@@ -518,11 +518,28 @@ function battleEffects(scene,g,marks){
    }
    used++
   }
+  for(const o of ships){
+   if(o.spindle?.until>g.w.time)throwLine(o,{...o,...o.spindle},0,.4,.3)
+   if(o.winch?.until>g.w.time){
+    const foe=ships.find(a=>a.id===o.winch.id)
+    if(foe)throwLine(o,foe,0,.4)
+   }
+  }
   if(bell)bell.visible=false
   if(staff)staff.visible=false
   if(pan)pan.visible=false
   for(const e of ships)if(e.ruse&&!e.post&&!e.ruse.broken){
    const now=g.w.time,q=e.ruse
+   if(q.stage===1&&q.slack){
+    const end=e.hunt==='queen'&&e.aimAt&&q.left?q.chain:q.slack
+    const hot=e.hunt==='queen'&&e.aimAt&&q.left
+    lantern(end,hot)
+    throwLine(e,{...e,...end},0,hot?.18:1.44,.69)
+    if(hot)for(let j=1;j<11;j++){
+     const x=e.x+(end.x-e.x)*j/11,z=e.z+(end.z-e.z)*j/11
+     puff(GLOW,x,.69+specs(e).H*(1-j/11),z,wx,2,wz,ember,.68,.48,{alpha:1.8})
+    }
+   }
    if(e.hunt==='assize'&&q.signal&&e.aimAt>now){
     const hand=netEnds(f,e)[q.signal-1]
     const flare=offset(hand,0,specs(hand).L*.5)

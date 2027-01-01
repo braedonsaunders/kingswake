@@ -81,6 +81,23 @@ function balance(b,r){
   lathe(b,'brass',brass,0,(y-.84)*r,side*r,[[.01,0],[.21,.04],[.34,.16],[.36,.2],[.31,.21],[.01,.035]].map(([x,h])=>[x*r,h*r]),16)
  }
 }
+function spindle(m,r=1){
+ lathe(m,'brass',brass,0,-.21*r,0,[[.13,0],[.16,.21],[.41,.25],[.4,.36],[.21,.41],[.21,1.08],[.4,1.14],[.4,1.28],[.08,1.29],[.075,1.76]].map(([a,y])=>[a*r,y*r]),16)
+ for(let i=0;i<8;i++)lathe(m,'oak',i%3?bone:red,0,(.2+i*.083)*r,0,[[.27*r,0],[.31*r,.052*r],[.28*r,.084*r]],12)
+ m.beam('brass',tar,[0,1.55*r,0],[0,1.55*r,-.63*r],.102*r)
+}
+function windlass(m,r){
+ const v=(x,y,z)=>[x*r,y*r,z*r]
+ for(const side of [-1,1]){
+  loop(m,.28*r*side,.65*r,0,.53*r,.075*r,tar)
+  m.beam('oak',tar,v(.35*side,-.25,0),v(.35*side,.7,0),.108*r)
+  for(let i=0;i<6;i++){
+   const a=i*PI/3
+   m.beam('brass',brass,v(.28*side,.65,0),v(.28*side,.65+.6*sin(a),.6*cos(a)),.06*r)
+  }
+ }
+ for(let j=-2;j<=2;j++)loop(m,j*.1*r,.65*r,0,.29*r,.083*r,j%2?iron:brass)
+}
 export function prizeRig(b,k,s,lights,root,palette){
  const {half,width,sheer}=k
  for(const sign of [-1,1]){
@@ -90,7 +107,9 @@ export function prizeRig(b,k,s,lights,root,palette){
   const {x,y,z,q}=mount(s,k,sign)
   const m=new Mason()
   for(const h of [-.49,-.32])m.beam('brass',brass,[0,h,0],[-sign*.48,h,0],.096)
-  if(key==='raid')colours(m,1.94,red)
+  if(key==='needle')spindle(m)
+  else if(key==='queen')windlass(m,1)
+  else if(key==='raid')colours(m,1.94,red)
   else if(key==='assize')balance(m,.94)
   else if(bow){
    m.beam('oak',tar,[0,-.5,0],[0,1.87,0],.11)
@@ -102,6 +121,25 @@ export function prizeRig(b,k,s,lights,root,palette){
   const piece=m.finish(palette)
   piece.name=seaPrizes[key].name
   piece.position.set(x,y,z);piece.scale.setScalar(q);root.add(piece)
+ }
+ if(s.hunt==='needle'){
+  const z=-half*.78,y=sheer(-.78)
+  for(const e of [-1,1])b.beam('oak',tar,[e*width(-.78),y,z],[0,12,z-14],.29)
+  b.beam('brass',brass,[0,y+2,z+1],[0,13,z-16],.24)
+  for(let i=0;i<7;i++){
+   const m=b.at(0,5.4+1.12*i,z-3.6-1.86*i)
+   m.tube('brass',iron,[[0,.2,0],[0,-2,0],[0,-2.6,-.51],[0,-2.61,-1.28],[0,-1.73,-1.27]],t=>.19-.16*t*t,8)
+   m.box('oak',red,0,-.15,0,.52,.46,.54)
+  }
+ }
+ if(s.hunt==='queen'){
+  const z=half*.72,y=sheer(.72)
+  for(const e of [-1,1]){
+   const p=b.at(e*(width(.72)+.32),y,0)
+   p.tube('oak',tar,Array.from({length:19},(_,i)=>[0,20*sin(i*PI/18),z*cos(i*PI/18)]),.53,12)
+   for(let i=2;i<=16;i++)loop(p,0,18.8*sin(i*PI/18),.92*z*cos(i*PI/18),.92,.16,i%3?iron:brass)
+   windlass(p.at(e*.63,2,z),2.56)
+  }
  }
  if(s.hunt==='raid'){
   for(const sign of [-1,1]){

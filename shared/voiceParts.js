@@ -6,6 +6,8 @@ export const voiceParts={
  // The captains have individual parts under their own names in the sea script.
  'Jacob Pike':['Jacob Pike'],
  'Septimus Grubb':['Septimus Grubb'],
+ 'Kit Squall':['Kit Squall'],
+ 'Hester Crow':['Hester Crow'],
  'Ada Wick':['Ada Wick'],
  'Lockjaw Bell':['Lockjaw Bell'],
  'dwarf-f1':["May Rowan","Penny Hill","Mabel Vance","Noëlla Lavoie","Madame Elodie Gagnon","Tova Sill"],

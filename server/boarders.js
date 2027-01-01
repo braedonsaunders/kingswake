@@ -1,3 +1,4 @@
+import {seaPrizes} from '../shared/seaPrizes.js'
 import {winterWild} from '../shared/winter.js'
 import {bearingIce} from '../shared/ice.js'
 import {reward} from './goods.js'
@@ -45,7 +46,7 @@ const send=(world,p,o={})=>world.emit({type:'expedition',only:p.id,travel:p.trav
 const ours=(s,e)=>toShip(e,s.x,s.z).x>0?1:-1
 // What is left of her people, and where they were when they heard the hooks.
 function muster(world,s,e,keel=false){
- const {w}=world,plan=hullPlan(e.hull),L=hulls[e.hull].L,marines=e.raidFit==='boarders',n=e.men??(marines?min(7,Math.ceil(e.crew/4)):flagship(e)?5:max(2,min(L>30?5:L>20?4:3,round(e.crew*.2)+1,s.prizes>1?9:s.prizes+2))-(s.order==='steel'?1:0)),lead=L>=19&&!e.headless
+ const {w}=world,plan=hullPlan(e.hull),L=hulls[e.hull].L,marines=e.raidFit==='boarders',n=e.men??(marines?min(7,Math.ceil(e.crew/4)):flagship(e)?5:max(2,min(L>30?5:L>20?4:3,round(e.crew*.2)+1,s.prizes>1?9:s.prizes+2))-(s.order==='steel'?1:0)),lead=(L>=19||e.ruse?.broken)&&!e.headless
  const at=plan.way(ours(s,e)),apart=(a,b)=>hypot(a.x-b.x,a.z-b.z)+abs(a.y-b.y)*2,taken=[{...at,far:1}]
  const pick=list=>{
   let q,far=-1
@@ -90,7 +91,7 @@ function muster(world,s,e,keel=false){
    const master=w.province.enemies.at(-1)
    armCaptain(master,'blade')
    if(flagship(e))Object.assign(master,{flint:true,plate:22,waits:w.time+48})
-   else Object.assign(master,{people:'human',as:e.hunt==='night'?'captain':'lord',plate:e.hunt==='night'?4:8})
+   else Object.assign(master,{people:seaPrizes[e.hunt]?.people||'human',as:e.hunt==='night'?'captain':'lord',plate:e.hunt==='night'?4:8})
   }
  }
  e.men=max(1,n)

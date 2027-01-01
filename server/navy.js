@@ -1756,6 +1756,9 @@ function changeLift(world,s,storm){
 }
 function step(w,s,h,helm,pilot){
  const ai=s.id<0||!!pilot,now=w.w.time,chart=w.atlas,stuck=!ai&&s.aground
+ if(s.spindle?.until>now&&!s.anchor&&!s.lift&&range(s,s.spindle)<85){
+  helm=s.spindle.side;s.sway+=.42*helm
+ }else if(s.spindle)delete s.spindle
  if(s.snaredUntil>now)s.speed*=.82
  if(h.airship&&(s.ballast||s.lift)){
   if(!s.mast&&(!s.ballast||s.ballast.b.y===cruising)&&weatherAt(now,s.x,s.z).storm>.5)changeLift(w,s,true)
@@ -2265,6 +2268,14 @@ export function tickNavy(world){
   if(s.flood)s.flood=Math.min(s.flood,Math.max(0,h.hp-s.hp))
   stations(world,s,h,dt)
   seenBy(world,world.active.get(helmsman(world,s))||p,()=>step(world,s,h,c.helm))
+  if(s.winch){
+   const e=f.enemies.find(o=>o.id===s.winch.id)
+   if(!e||e.lock||!boardable(e)||range(s,e)>150||s.winch.until<now||s.board||s.lift||refuge(world,e,true))delete s.winch
+   else{
+    const to=pullLine(s,e,(h.L+specs(e).L)*.5+4)
+    if(to&&clearTow(world,e,to))Object.assign(e,to)
+   }
+  }
   if(s.hawser)towPrize(world,s,h)
   const far=Math.floor(s.total/500)-Math.floor(old/500)
   if(far)for(const q of hands(world,s))if(q.skills&&aboard(q))q.skills.sailing+=far

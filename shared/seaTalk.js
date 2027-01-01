@@ -14,6 +14,22 @@ function part(events){
 const captain=part(['hail','taunt','taunt2','hurt','beaten','away','again'])
 const challenge=part(['hail','call','beaten','away','fire','last','stand'])
 export const skipper={
+ crow:challenge('Hester Crow','Crow’s Widow',
+  '[across the water] I buried three crews under that toll. Today it’s your turn to pay.',
+  '[sharp command] Cut the cloth. Leave the mast.',
+  '[winded, conceding] I hear them. All three cogs, sounding for home.',
+  '[over the shoulder] Take the east road. I’ll be waiting.',
+  '[to the hands] Fire the chain. Haul when you see the white of the bow.',
+  '[urgent shout] The drum’s running backwards! Hold her off!',
+  '[low, face to face] That bell belonged to my husband’s boat. Ring it once for me.'),
+ squall:challenge('Kit Squall','The Needle',
+  '[across the water] I only want the sailmaker. She stitched my sister into a shroud and charged me for a sail.',
+  '[sharp command] One stitch through the rudder. Draw tight.',
+  '[winded, conceding] Let her go. She’s paid me back in knots.',
+  '[over the shoulder] The thread will keep.',
+  '[to the hands] Spread the hooks. Mind that smoke.',
+  '[urgent shout] Cut the pontoon loose! She’s sawing through the footrope!',
+  '[low, face to face] See the needle in her hand? I taught her that.'),
  grubb:challenge('Septimus Grubb','The Last Assize',
   '[across the water] Tell the court what you owe me. We have all night.',
   '[sharp command] Writ! Summons! Call the first debt.',

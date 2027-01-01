@@ -11,6 +11,7 @@ export async function boardTrial(id,boat,observe){
  const {g,p,e,s,stats}=await trial(id,'board',0,{boat,perfect:boat==='skiff',observe({j,p}){
   if(j)return
   p.skills.fighting=Math.min(6,tier-1);p.gear.sword=tier
+  if(boats[id]&&tier>=9){p.gear.buckler=tier;(p.worn??={}).shield='buckler'}
   for(const [key,item] of Object.entries(armour))if(item.make===(tier>=9?'mail':tier>=5?'hide':'quilt')){
    p.gear[key]=tier;(p.worn??={})[item.at]=key
   }

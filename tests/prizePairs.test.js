@@ -41,3 +41,21 @@ test('The pennant draws a pursuer off and the scales spend a broadside directing
  assert.equal(escort.signal,'Attack');assert.equal(escort.quarry,e.id)
  assert.equal(Math.max(s.ready.left,s.ready.right),w.w.time+11)
 })
+test('The spindle needs firm ground and the drum only hauls a ship ready to board',()=>{
+ const {s,w,e,act,p,run}=encounter('queen',{time:1140,hull:'brig',distance:100})
+ p.seaPrizes={queen:true,needle:true}
+ const use=key=>act('fitting',{key})
+ use('queen');use('queen');assert.ok(!s.winch)
+ e.hp=1;use('queen');assert.equal(s.winch.id,e.id)
+ run(1)
+ assert.ok(Math.hypot(s.x-e.x,s.z-e.z)<100)
+ use('needle');use('needle')
+ assert.ok(!s.spindle)
+ const old=w.atlas.height
+ try{
+  s.yaw=0
+  w.atlas.height=(x,z)=>x>s.x+15?1:-30
+  use('needle')
+  assert.equal(s.spindle.side,1)
+ }finally{w.atlas.height=old}
+})

@@ -60,6 +60,25 @@ export function useFitting(w,p,key){
  if(key==='night'){
   for(const o of w.active.values())if(o.ship?.active&&!o.travel&&range(s,o.ship)<=320)o.ship.wakesUntil=time+22
   w.msg('Wakes lit for nearby ships · 22 s','bell',p.id)
+ }else if(key==='needle'){
+  const piers=w.atlas.ports.filter(o=>range(o,s)<66)
+  for(let i=0;i<24;i++){
+   const a={...s,yaw:s.yaw+i*Math.PI/12}
+   for(let d=8;d<=56;d+=6){
+    const q=offset(a,0,-d)
+    if(w.atlas.height(q.x,q.z)<-.2)continue
+    piers.push(q);break
+   }
+  }
+  const at=piers.sort((a,b)=>range(a,s)-range(b,s))[0]
+  if(!at||s.anchor||s.lift)return w.msg('Sail within 55 m of rock or pier.','',p.id)
+  s.spindle={x:at.x,z:at.z,until:time+3,side:wrap(bearing(s,at)-s.yaw)>0?1:-1}
+  w.msg('Turning line fast · 3 s','haul',p.id)
+ }else if(key==='queen'){
+  const foe=fleet.enemies.filter(e=>!e.lock&&!e.battle&&!e.warrant&&boardable(e)&&(!e.ruse||e.ruse.hands.includes(s.id))&&range(s,e)<140&&!safe(w,e)).sort((a,b)=>range(a,s)-range(b,s))[0]
+  if(!foe||s.lift)return w.msg('No disabled ship within 140 m.','',p.id)
+  s.winch={id:foe.id,until:time+16}
+  w.msg('Hauling '+foe.name+' alongside.','haul',p.id)
  }else if(key==='raid'){
   const mark={...offset(s,0,160),until:time+16}
   if(safe(w,mark)||w.atlas.height(mark.x,mark.z)>=0)return w.msg('Keep open water astern.','',p.id)
@@ -106,7 +125,7 @@ function tell(w,q,text,kind='toll'){
 function stage(w,e,n){
  const q=e.ruse
  q.stage=n;q.left=8;q.openUntil=0;q.strike=w.w.time+5
- delete q.float
+ delete q.float;delete q.slack
  for(const a of w.w.fleet.enemies)if(a.hunt===e.hunt&&a.ruse)a.ruse.stage=n
  tell(w,q,seaPrizes[e.hunt].stages[n]+' · Wait for the volley.','bell')
 }
@@ -141,7 +160,10 @@ export function chaseAction(w,s,a,credit){
   }
   return tell(w,q,'Two short calls · The trader answers. Shoot the high flag.','bell')
  }
- if(q.left)return score(w,e,s,1)
+ if(q.left){
+  if(e.hunt==='needle'&&q.stage===1&&!q.pinned)return
+  return score(w,e,s,1)
+ }
  for(const id of q.hands)say(w,e,id,q.stage?'last':e.hunt==='tongs'?'key':'fire')
  stage(w,e,q.stage+1)
 }
@@ -170,6 +192,7 @@ export function chaseHit(w,v,s,kind,credit){
  if(!s||!q.hands.includes(s.id)||kind==='ram'||q.openUntil<=w.w.time)return true
  if(e.hunt==='raid'&&!q.stage&&q.answer!==q.pass)return true
  if(e.hunt==='assize'&&q.stage===2&&Math.cos(bearing(e,s)-e.yaw)>-.2)return true
+ if(e.hunt==='needle'&&q.stage===1&&!q.pinned)return true
  if(targetOf(f,e,w.w.time).at!==v||q.stage===2&&range(s,e)>115)return true
  credit(w,e,s);score(w,e,s,2)
  return true
@@ -208,6 +231,10 @@ function attack(w,e,ships,hit){
  const q=e.ruse,{time:t,fleet:f}=w.w,night=e.hunt==='night'
  q.pass++;q.openUntil=t+7;q.strike=t+pace
  if(night&&q.stage===1)q.float=bellLine(e)
+ if(q.stage===1&&q.left){
+  if(e.hunt==='needle')q.slack=offset(e,24,-15)
+  if(e.hunt==='queen')q.slack=q.chain||offset(ships[0],38,-19)
+ }
  if(e.hunt==='raid'&&q.stage===2&&e.victim){
   const ally=trafficNear(w,e).find(o=>o.key===e.victim&&range(o,e)<360)
   if(ally){
@@ -224,7 +251,25 @@ function attack(w,e,ships,hit){
   if(s.shroud||s.board)continue
   const d=range(s,e)
   if(d>420)continue
-  if(e.hunt==='raid'){
+  if(e.hunt==='needle'){
+   if(d<116&&s.order!=='steel'&&!q.pinned){
+    s.fouled=4.6
+    hit(w,s,e,9,'boarders')
+    w.msg('Rudder caught · Order marines or use smoke.','anchor',s.id)
+   }
+   rake(w,e,s,q.stage===2?7:5)
+  }else if(e.hunt==='queen'){
+   if(!q.stage)s.rig=Math.max(12,s.rig-(s.brace>7?3:11))
+   if(q.stage===1&&overLine(s,e,q.slack)){
+    hit(w,s,e,2,'hot')
+    w.msg('Chain alight · Order carpenters.','toll',s.id)
+   }
+   if(q.stage===2&&d<126){
+    const a=bearing(s,e)-s.yaw
+    s.sway+=Math.sin(a)*4;s.speed+=Math.cos(a)*4
+   }
+   rake(w,e,s,7)
+  }else if(e.hunt==='raid'){
    const answered=q.answer===q.pass
    rake(w,e,s,!q.stage&&!answered?6:q.stage===2?3:2)
    if(q.stage===2&&d<38&&s.order!=='steel')hit(w,s,e,6,'boarders')
@@ -262,7 +307,9 @@ function guide(w,e,lead,s,step){
  const open=q.openUntil>t,side=e.post===1?-1:1
  const sweep=night?Math.sin((t-q.start)*.16)*.78:0
  const reach=clamp((q.strike-t)*5,12,61)
- const aim=e.hunt==='raid'?bearing(e,s)+(q.stage===2?0:(q.pass%2?1:-1)*1.15):
+ const aim=e.hunt==='needle'?bearing(e,offset(s,(q.pass%2?1:-1)*43,46)):
+  e.hunt==='queen'?bearing(e,s)+(q.stage===1?1.54:q.stage===2?0:.76):
+  e.hunt==='raid'?bearing(e,s)+(q.stage===2?0:(q.pass%2?1:-1)*1.15):
   e.hunt==='assize'?e.post?bearing(e,offset(lead,side*68,40)):q.stage===2?bearing(s,e):bearing(e,s)+.9:
   night?d<58?bearing(s,e)+sweep:bearing(e,s)+sweep:
   bearing(e,offset(s,e.post?side*reach:0,e.post?q.stage===1?0:24:q.stage===2?-24:-76))
@@ -299,6 +346,7 @@ export function chaseStep(w,e,step,hit){
   q.hands=ships.map(o=>o.id)
   if(e.hunt==='tongs')q.spare=netEnds(f,e)[0]===e
   if(t>=q.strike-3.5&&!e.aimAt){
+   if(e.hunt==='queen'&&q.stage===1&&q.left)q.chain=offset(s,q.pass%2?-38:38,-Math.max(20,s.speed*4))
    if(e.hunt==='assize'){
     q.signal=1+(q.pass%2)
     tell(w,q,witness(f,e).name+' signals · '+(q.signal===1?'Port':'Starboard'),'bell')
@@ -310,6 +358,10 @@ export function chaseStep(w,e,step,hit){
   if(t>=q.strike){
    attack(w,e,ships,hit)
    e.aimAt=0
+  }
+  if(e.hunt==='needle'&&q.stage===1&&!q.pinned&&ships.some(o=>(o.shroud||e.fouled||o.order==='steel'&&range(o,e)<30)&&range(o,e)<155)){
+   q.pinned=true;e.fouled=10
+   tell(w,q,'Hooks caught in the pontoon · Shoot the spar.','bell')
   }
   if(q.sentence&&t>=q.sentence){
    if(q.left&&!q.broken&&q.stage===1)for(const boat of ships)if(q.scored[boat.id]!==q.pass&&!boat.board&&!boat.shroud){

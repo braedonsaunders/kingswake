@@ -8,6 +8,7 @@ process.env.VITE_DIAG='1'
 const scenes=[]
 const selection=process.argv.slice(2)
 for(const [id,frames] of Object.entries({
+ needle:{80:'hooks',710:'spar'},queen:{80:'chain',745:'rewind'},
  raid:{35:'pardon',635:'flag'},assize:{85:'witness',595:'scales',1190:'stern'},
  night:{250:'lights',263:'shown',490:'rope',550:'float',990:'fire',1040:'rake',1400:'strike'},
  tongs:{190:'pincer',530:'net',590:'hooks',990:'anvil',1130:'crush',1510:'strike'}

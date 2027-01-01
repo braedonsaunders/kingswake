@@ -6,7 +6,7 @@ import {offset,bearing,wrap,clamp,specs,vessel,range} from '../shared/navy.js'
 import {prizeOffer,targetOf} from '../shared/seaPrizes.js'
 const {LIVE,TRACE,TRIALS,MODE,BOAT,PERFECT}=process.env
 const delay=250+Number(process.env.LAG||0),ticks=Math.floor(delay/100)
-export const boats={raid:['swift',122],assize:['crown',1790]}
+export const boats={needle:['scow',330],queen:['brig',1140],raid:['swift',122],assize:['crown',1790]}
 const round=Math.round
 function decide(c,e,f,t){
  const s=c.p.ship,q=e.ruse,orders=[]
@@ -25,7 +25,8 @@ function decide(c,e,f,t){
  send('helm',{helm:clamp(wrap(course-s.yaw-s.turn*.68)*2,-1,1),oars:1})
  const sail=stern?2:close?d>53?3:1:d>130?3:d>90?2:1
  if(s.sail!==sail)send('canvas',{sail})
- const defence=e.hunt==='tongs'&&q.strike-t<2.5
+ if(e.hunt==='needle'&&q.stage===1&&!q.pinned&&!s.shroud&&s.ready.stern<=t)send('stern')
+ const defence=['tongs','needle'].includes(e.hunt)&&q.strike-t<2.5
  const crew=s.fire?'pump':defence?'steel':close?'sheet':'gun'
  if(s.order!==crew)send('order',{order:crew})
  if(e.aimAt>t&&e.aimAt-t<.61&&c.seen!==e.aimAt&&!s.brace){

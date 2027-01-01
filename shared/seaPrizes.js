@@ -3,6 +3,14 @@ import {isNight} from './talk.js'
 import {day} from './traffic.js'
 import {range,offset,hulls,boardable} from './navy.js'
 export const seaPrizes={
+ needle:{voice:'squall',ship:'The Needle',people:'elf',captain:'Kit Squall',end:'bow',name:'Squall’s spindle',use:'Swing round a rock or pier under way.',
+  watch:[210,640],threat:['Rudder hooks · Order marines','Screen the spar with smoke','Spar out · Keep moving'],
+  stages:['Break the rudder hooks','Shoot the spar in smoke','Hit the footrope inside 115 m'],calls:['Reeve the turning line','Pin the spar to the pontoon'],
+  after:'The sailmaker has cut her footrope. She’s on the Rag Fair, mending sails for her passage.'},
+ queen:{voice:'crow',ship:'Crow’s Widow',captain:'Hester Crow',end:'stern',name:'Widow’s drum',use:'Draw a disabled foe to the beam for boarding.',
+  watch:[980,1380],threat:['Chain shot · Protect the rig','Burning chain · Turn out','The drum hauls your bow'],
+  stages:['Shoot the chain lockers','Shoot the brake','Break the drum inside 115 m'],calls:['Cut the sail clear','Slip under the slack end'],
+  after:'Three cogs crossed the narrows together. Nobody took a toll.'},
  raid:{voice:'pike',ship:'Pike’s Pardon',name:'Pardon pennant',end:'stern',captain:'Jacob Pike',use:'Lead pursuers off a friendly ship.',
   watch:[0,320],threat:['False colours · Answer the hail','Crossfire · Drop the false staff','Pike is coming alongside'],
   stages:['Answer, then shoot the hoist','Shoot the false flag afloat','Guard the trader · Fire inside 115 m'],calls:['Ask the trader for her signal','Send the trader back at Pike'],
@@ -36,7 +44,7 @@ export function netEnds(f,e){
 export function targetOf(f,e,t){
  const q=e.ruse,night=e.hunt==='night',part=seaPrizes[e.hunt]
  const {stage,left}=q
- const at=part.ship?left&&q.float?q.float:e.hunt==='assize'&&!stage&&left?witness(f,e):e:
+ const at=!left&&stage===1&&q.slack?q.slack:part.ship?left&&q.float?q.float:e.hunt==='assize'&&!stage&&left?witness(f,e):e:
   night?stage===1&&q.float?q.float:!left&&!stage?bellLine(e):e:
   stage===2||stage===1&&!left?e:netEnds(f,e)[stage]
  const open=q.openUntil>t,remaining=Math.ceil(Math.max(0,(open?q.openUntil:q.strike)-t))
@@ -85,6 +93,7 @@ export function chaseHint(f,s,t){
   return n+threat+' · '+(s.brace>7?'Braced':remaining<=2?'Brace B':'Brace in '+(remaining-1)+' s')
  }
  if(e.hunt==='raid'&&!q.stage&&q.left&&q.answer!==q.pass)return n+'Missed hail · Answer the next bell'
+ if(e.hunt==='needle'&&q.stage===1&&q.left&&!q.pinned)return n+'Smoke or marines inside 30 m'
  if(!q.left)return n+text+' · 36 m'
  if(q.scored[s.id]===q.pass)return n+'Line cut · Make room to turn'
  if(hulls[s.hull].oared)return n+'Cut the line · 36 m · '+q.left+' left'
