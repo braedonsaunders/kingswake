@@ -501,11 +501,12 @@ function combatHUD(game,scene) {
     const t=w.time
     const cx=innerWidth/2,cy=innerHeight/2
     const hit=clock-(feedback?.mark??feedback?.time??-20)
-    const near=w.enemies.concat(threats(w),Object.values(w.tracks||{}).filter(e=>!e.target&&e.hp>0&&e.hp<(animalSpec(e.kind)?.hp||0))).filter(e=>distance(e,p)<(e.danger?45:18)&&e.hp>0&&!e.calm)
+    const near=w.enemies.concat(threats(w),Object.values(w.tracks||{}).filter(e=>!e.target&&e.hp>0&&e.hp<(animalSpec(e.kind)?.hp||0))).filter(e=>distance(e,p)<(e.danger||e.den?45:18)&&e.hp>0&&!e.calm)
     wounded(scene,w,p,near)
     const bell=activeBell(game)
     const inHand=!p.down&&!game.swim&&!game.walker?.ride&&!game.walker?.rung&&!game.walker?.row&&!game.balloons?.riding&&!game.scope?.on
-    const shown=game.mode==='play'&&(bell||tally.length||p.stamina<100||near.length||inHand&&(isGun(p.tool)||isThrown(p.tool)||p.tool==='bow')||hit<.73||incoming)
+    const blood=p.blood&&(p.untilBlood>t||p.breath<100||t-p.gifts[p.blood].at<3.2)
+    const shown=game.mode==='play'&&(blood||bell||tally.length||p.stamina<100||near.length||inHand&&(isGun(p.tool)||isThrown(p.tool)||p.tool==='bow')||hit<.73||incoming)
     canvas.hidden=!shown
     // The sights are the mark then, and the dot would only lie on top of them.
     const sighted=game.mode==='play'&&inHand&&!!game.aim&&isGun(p.tool)&&(guns[p.tool].scope||!game.gun?.load);if(sighted!==dotless){dotless=sighted;document.getElementById('reticle')?.style.setProperty('visibility',sighted?'hidden':'')}
@@ -520,7 +521,7 @@ function combatHUD(game,scene) {
     // A steady reticle and an unchanged round count can stay on the glass.
     const gun=game.gun
     if(gun&&inHand&&isGun(p.tool)&&!game.aim&&!p.guard&&!gun.load&&!game.lean?.run&&shy<.001&&!gun.gun.x&&clock-gun.dry>2&&
-      !bell&&!near.length&&!tally.length&&p.stamina>=100&&hit>=.73&&!incoming){
+      !blood&&!bell&&!near.length&&!tally.length&&p.stamina>=100&&hit>=.73&&!incoming){
       const n=gun.left(p.tool),more=spare(p)
       if(still&&still.k===p.tool&&still.n===n&&still.more===more&&still.fov===camera.fov&&clock>=measured&&clock-measured<=.5)return
       still={k:p.tool,n,more,fov:camera.fov}
@@ -573,6 +574,7 @@ function combatHUD(game,scene) {
     }
     if(incoming)warn(incoming.pos,incoming.remain,'arrow',69,1-clamp(incoming.remain,0,1))
     near.sort((a,b)=>distance(a,p)-distance(b,p))
+    game.oldBlood?.draw(ctx,camera,text,near.find(e=>e.den&&!e.index))
     for(const e of near){
       const d=distance(e,p)
       const raised=e.beast&&e.kind==='bear'&&(e.warn||e.move==='maul'&&e.wind)
@@ -588,7 +590,7 @@ function combatHUD(game,scene) {
       if(active&&e.group==='den-keep'&&e.move==='pair'&&!e.wind&&e.follow>t&&d<2.28)warn(e,tells.return[0],'return',56,0)
       if(aimed&&e.move!=='arrow')warn(e,remain,e.move,56,progress)
       if(aimed&&e.move==='arrow'&&!incoming)warn(e,remain+d/17,e.move,69,progress*.48)
-      if(e.warn||coord.z<0||coord.z>1||Math.abs(coord.x)>1||d<.6)continue
+      if(e.den||e.warn||coord.z<0||coord.z>1||Math.abs(coord.x)>1||d<.6)continue
       const x=(1+coord.x)*cx
       let y=(1-coord.y)*cy
       const maxHP=e.full||animalSpec(e.kind)?.hp||fighters[e.kind]?.hp||80

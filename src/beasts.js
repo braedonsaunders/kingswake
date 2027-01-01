@@ -434,6 +434,11 @@ export function makeBeast(kind,{scale=1,seed=0,index=0,palette,prey,pace,coat,cl
      if(leap)for(const q of legs)q.u.rotation.x+=(q.f==='f'?.83:-.51)*run
     }
     bones.neck.rotation.x+=mood.alert*(way.warn??(kind==='wolf'?.52:.12))-.31*mood.tired-.29*hit+.3*flinch
+    if(want.call){
+     const lift=Math.sin(Math.PI*want.call)
+     bones.neck.rotation.x+=.79*lift
+     bones.head.rotation.x+=.4*lift
+    }
     if(want.part==='head')bones.head.rotation.x+=.63*flinch
     if(want.part==='leg')bones.hips.position.y-=reach*.21*flinch
     bones.chest.rotation.z+=side*flinch*(way.crawl?.065:.24)
