@@ -33,6 +33,7 @@ import {interruptEating} from './kit.js'
 import {breakFree} from './justice.js'
 import {guarded} from '../shared/medicine.js'
 import {dens,awake} from '../shared/greatBeasts.js'
+import {cutSilk} from './hollows.js'
 import {inPlace} from './deep.js'
 import {hideDamage} from './greatBeasts.js'
 import {hitAnimal,scatter,survey,tickHunt,leaveHunt} from './hunt.js'
@@ -279,6 +280,7 @@ function strike(game,cut){
   const arm=arms[weapon]
   const {w}=game
   if(game.active.get(p.id)!==p||game.away?.(p)||p.down||p.stagger>w.time||(pointed?!bayonet(p):!melee(p.tool))||p.hp<=0||!p.deck?.id&&distance(p,origin)>2.3)return
+  if(!bash&&game.hunt&&cutSilk(game,p))return
   if(!bash&&game.world&&weapon!=='maul'&&weapon!=='hands'&&cutRope(game,p,edgeOf(weapon,p),visible))return
   // Swing a short fan out from the blade. There is some forgiveness beside
   // the hilt, but no locking onto foes behind the player or on another floor.
@@ -426,6 +428,7 @@ export function combatAction(game,p,a){
   const {w}=game,now=w.time
   const state=stance(game,p)
   if(game.away?.(p))return
+  if(a.move==='escape'&&p.bound>now&&game.hunt)return cutSilk(game,p)
   if(a.move==='feint'&&!(p.stagger>now))return withdraw(game,p,state,visible)
   if(a.move==='arrowKind'){
     if(!arrows.includes(a.k)||a.k!=='plain'&&!(p.goods[a.k]>0))return
@@ -571,7 +574,8 @@ function defend(game,p,e,damage,move,from=e){
     if(move!=='arrow'&&move!=='shot')e.open=now+.69
     return 'evade'
   }
-  const result=meet(p,state,now,move,dot(p,from,-p.yaw)),parry=result==='parry',block=result==='crack'
+  if(move==='tines'&&p.guard)state.guardAt=-10
+  const result=meet(p,state,now,move==='tines'?'hook':move,dot(p,from,-p.yaw)),parry=result==='parry',block=result==='crack'
   const at=point(p,1.32)
   if(parry||result==='block'){
     emit(game,result,{id:p.id,enemy:e.id,at,blow:incoming(p,e,move,damage),from:point(from),move,wood:timber(p,result)})
@@ -1149,6 +1153,7 @@ export function tickCombat(game){
   roadsAtNight(game,players)
   outlawTick(game,players,outlawOps)
   for(const e of w.enemies){
+    if(e.rooted>w.time){e.walk=0;continue}
     if(e.hp<=0||e.contact||e.flight||e.shadow)continue
     if(e.bank){swimAshore(game,e,approach);continue}
     if(e.deck){game.onDeck(e);continue}

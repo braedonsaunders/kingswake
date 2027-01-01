@@ -6,6 +6,7 @@
 // where a stone may lie and how much room the scene behind it wants. A kept story
 // has no stone: it is only told in the book. Some are on land that belongs to
 // Dokis or Nipissing First Nation, some are too private and some are off the chart.
+import {awake as activeGift} from './greatBeasts.js'
 import spots from './echoSpots.js'
 
 export const eras={
@@ -435,7 +436,8 @@ for(const [index,e] of echoes.entries()){
 }
 export const echoById=new Map(echoes.map(e=>[e.id,e]))
 export const awake=echoes.filter(e=>!e.kept)
-export const reach=e=>e.stand==='water'?46:5
+export const throughVeil=(p,t)=>activeGift(p,'veilsight',t)
+export const reach=(e,p,t)=>throughVeil(p,t)?60:e.stand==='water'?46:5
 export const listeners=[
  {n:1,title:'Listener',gold:4,marks:6},
  {n:8,title:'Teller of Tales',gold:10,marks:14},

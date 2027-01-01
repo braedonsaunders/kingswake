@@ -2,7 +2,7 @@ import {warmLayout} from './webgpu/warmLayout.js'
 import {keepModel,modelIndex} from './modelCache.js'
 import {exposure} from './seasonView.js'
 import {followActor,markings} from './webgpu/livingBatches.js'
-import {Fn,If,mix as blendCoat,vec3,uniform,smoothstep,positionGeometry,varying} from 'three/tsl'
+import {Fn,If,materialReference,mix as blendCoat,vec3,uniform,smoothstep,positionGeometry,varying} from 'three/tsl'
 import * as T from 'three'
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js'
 import book from './wildCast.js'
@@ -16,7 +16,7 @@ import {roost} from './sedge.js'
 import {fitWarSeat} from './workingBeasts.js'
 import {makeBird} from './wildfowl.js'
 import {fisher} from './fishingBirds.js'
-import {upright,shepherd} from './oldWood.js'
+import {upright,shepherd,rootWalk} from './oldWood.js'
 import {gaits} from './gaits.js'
 import {makeGoose} from './goose.js'
 
@@ -107,6 +107,14 @@ export function coatOf(kind){
   // Keep the very dark undercoat warm even on the shadow side.
   if(kind==='bear')material.kw={...material.kw,key:'bear',output:({colour})=>blendCoat(colour,colour.dot(vec3(.299,.587,.114)).mul(vec3(1.22,.86,.62)),.84)}
  }
+ if(kind==='pineweaver'||kind==='hollowking'){
+  // Low reflected light inside the ribs, and the amber beads of sap.
+  material.kw={key:'hollow',glow:()=>{
+   const c=materialReference('map','texture').rgb
+   return vec3(.18,.86,1.08).mul(smoothstep(.1,.6,c.g.sub(c.r)))
+    .add(vec3(.32,.126,.021).mul(smoothstep(.45,.79,c.r.sub(c.b))))
+  }}
+ }
  coats.set(kind,material)
  return material
 }
@@ -177,6 +185,8 @@ export function statue(kind,h,{near=130,far=420,tint}={}) {
 
 // How each of them carries itself. run and walk in metres a second.
 export const manners={
+ pineweaver:{walk:1.7,run:7.8,swing:.32,roll:.026},
+ hollowking:{walk:1.47,run:11,swing:.41,roll:.018,gaits:1.54,rack:1.25,warn:-.26},
  cow:{walk:.92,run:4,swing:.34,roll:.033,heavy:.9},ox:{walk:.84,run:4,swing:.37,roll:.051,heavy:1},
  pig:{walk:.68,run:3.6,swing:.46,roll:.069,heavy:.67},goat:{walk:.94,run:5,swing:.49,roll:.025,heavy:.34},
  horse:{walk:1.4,run:8,swing:.43,roll:.028,heavy:.87,tail:[[.26,.3],[-.06,.08],[-.12,-.14]],gaits:1},
@@ -339,8 +349,8 @@ export function makeBeast(kind,{scale=1,seed=0,index=0,palette,prey,pace,coat,cr
  // ground speed. Correct the last few cm for haunch height, roll and
  // the individual lengths of the four scanned legs.
  const point=new T.Vector3(),delta=new T.Vector3(),inv=new T.Quaternion()
- if(bones.arm1){
-  const pose=upright(bones,base,scale,seed),crown=shepherd(kind,group,mesh,bones,crowns)
+ if(bones.arm1||bones.root0){
+  const pose=(bones.root0?rootWalk:upright)(bones,base,scale,seed),crown=shepherd(kind,group,mesh,bones,crowns)
   mesh.boundingSphere=new T.Sphere(new T.Vector3(0,high[1]*.5,0),high[1])
   return {group,mesh,bones,kind,way,rest:base,
    dispose(){if(crown)crowns.delete(crown);mesh.skeleton.dispose()},
@@ -384,7 +394,7 @@ export function makeBeast(kind,{scale=1,seed=0,index=0,palette,prey,pace,coat,cr
   dispose(){if(armour)armour.dispose();if(island)island.dispose();mesh.skeleton.dispose()},
   // speed in m/s over the ground. want: graze, rear, sit, sleep, swim, look (-1..1), up (head).
   update(t,dt,speed=0,want={},d=0){
-   mesh.geometry=p.levels[d<14?0:d<55?1:2]
+   mesh.geometry=p.levels[kind==='hollowking'?(d<29?0:d<94?1:2):d<14?0:d<55?1:2]
    mesh.visible=p.ready
    if(armour)armour.update(t,d,want)
    if(island)island.update(t,dt,d,speed>.3||want.wind||want.alert>.5)
@@ -563,6 +573,19 @@ export function makeBeast(kind,{scale=1,seed=0,index=0,palette,prey,pace,coat,cr
       q.u.rotation.z-=q.s*.73*drop
       q.e.rotation.z+=q.s*.51*drop
      }
+    }else if(drop&&kind==='hollowking'){
+     // The foreknees catch him first, then the haunches settle.
+     const bend=soft(min(1,drop*1.6)),rest=soft(max(0,(drop-.27)/.73))
+     bones.hips.position.y-=.31*bend+.83*rest
+     bones.hips.rotation.x-=.46*(bend-rest)
+     bones.neck.rotation.x-=.54*drop
+     bones.head.rotation.x-=.33*drop
+     for(const q of legs){
+      const front=q.f==='f',k=front?bend:rest
+      q.u.rotation.x+=(front?.84:-.87)*k
+      q.l.rotation.x+=(front?-2.11:2.19)*k
+      q.e.rotation.x+=(front?.46:-.63)*k
+     }
     }else if(drop){
      bones.hips.rotation.z+=side*1.48*drop
      if(way.rack){bones.neck.rotation.y-=side*.23*drop;bones.head.rotation.z-=side*way.rack*drop}
@@ -589,6 +612,13 @@ export function makeBeast(kind,{scale=1,seed=0,index=0,palette,prey,pace,coat,cr
     bones.hips.rotation.x=mix(bones.hips.rotation.x,(otter?.025:.1)+.03*sin(t*1.7),r)
     bones.chest.rotation.x*=1-r
     for(let i=0;i<tails.length;i++)tails[i].rotation.y=.35*sin(t*2.4-i)*r
+    }
+   }
+   if(bones.bell1){
+    for(const s of [-1,1]){
+     const bell=bones['bell'+s]
+     bell.rotation.x=-bones.neck.rotation.x-bones.head.rotation.x+.057*sin(t*3+s)+.45*go*cos(2*w-.6)
+     bell.rotation.z=-bones.head.rotation.z+.058*sin(2.4*t+s)+.22*go*sin(w+s)
     }
    }
    if(bones.charm){

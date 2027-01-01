@@ -94,12 +94,12 @@ export function oldBlood(g,send,chart){
   if(at&&at!==last&&t-at<2){wake(g.sound);last=at}
   // Remember the last few seconds even before the hunter raises their head.
   if(chosen!==p.blood){trails.clear();chosen=p.blood;sample=0}
-  const scent=chosen==='packscent',q=g.walker
+  const veil=awake(p,'veilsight',t),scent=chosen==='packscent'||veil,q=g.walker
   if(!q||!scent&&!awake(p,'beastward',t)){trails.clear();return}
   if(t<sample&&sample-t<.3)return
   sample=t+(p.untilBlood>t?.08:.25)
   function follow(id,at,color,prints){
-   if(!at||hypot(at.x-q.x,at.z-q.z)>65)return
+   if(!at||hypot(at.x-q.x,at.z-q.z)>(veil?60:65))return
    let line=trails.get(id)
    if(!line){
     trails.set(id,line={color,steps:[]})
@@ -133,9 +133,12 @@ export function oldBlood(g,send,chart){
   const foot=y*.96-min(64,max(38,x*.085))-45
   if(leader&&dens[leader.den]?.gift){
    const a=leader,h=a.hp/a.maxHp
-   const line=a.den==='sedgemaw'?(a.bellow>t?'Throat open · harpoon [’]':['The moving shore','The lanes','Open mud'][a.stage]):a.kind==='quarrywarden'?(a.dry>t?'Dry moss':'Wet moss')+'  ·  '+(4-(a.plates||0))+' plates':a.caught>t?a.den==='ironjaw'?'Stranded':'Antlers caught':a.gale>t?'Ice splitting':a.call+1.9>t?'Calling the pack':a.open>t?'Exposed':h>.95?'Unhurt':h>.66?'Blood drawn':h>.31?'Wounded':'Failing'
+   const line=a.kind==='pineweaver'?(a.burn?'Burning silk':a.stage===1?'In the boughs':'On the ground'):a.kind==='hollowking'?(a.move==='tines'&&a.wind?'Step inside the rack':'Watch for frost'):a.den==='sedgemaw'?(a.bellow>t?'Throat open · harpoon [’]':['The moving shore','The lanes','Open mud'][a.stage]):a.kind==='quarrywarden'?(a.dry>t?'Dry moss':'Wet moss')+'  ·  '+(4-(a.plates||0))+' plates':a.caught>t?a.den==='ironjaw'?'Stranded':'Antlers caught':a.gale>t?'Ice splitting':a.call+1.9>t?'Calling the pack':a.open>t?'Exposed':h>.95?'Unhurt':h>.66?'Blood drawn':h>.31?'Wounded':'Failing'
    text(a.name+'   ·   '+line,x,foot,'#edd9b6',18)
   }
+  const q=p.travel
+  if(q?.bound>t)text(q.hung?'Strike to cut free':'Held by roots',x,y*.59,'#f8d8ac',19)
+  else if(q?.cord>t)text('Silk · Cut low or use fire',x,y*.59,'#f8d8ac',17)
   if(!p.blood)return
   const age=t-p.gifts[p.blood].at
   if(age>=0&&age<3.2){
@@ -150,7 +153,7 @@ export function oldBlood(g,send,chart){
   }
   const pool=will(p)
   if(p.untilBlood>t||pool.now<pool.max||held||p.howl>t){
-   text(gifts[p.blood].name+'  ·  Will '+Math.ceil(pool.now)+((gifts[p.blood]?.tap||p.blood==='packscent')&&p.howl>t?'  ·  Ready in '+Math.ceil(p.howl-t)+'s':''),x,leader?foot-21:foot,'#eec78d',15)
+   text(gifts[p.blood].name+'  ·  Will '+Math.ceil(pool.now)+((p.blood==='mistmire'||p.blood==='packscent')&&p.howl>t?'  ·  Ready in '+Math.ceil(p.howl-t)+'s':''),x,leader?foot-21:foot,'#eec78d',15)
   }
   if(awake(p,'deepcurrent',t)&&g.walker){
    const q=g.walker
@@ -169,14 +172,14 @@ export function oldBlood(g,send,chart){
    }
    ctx.restore()
   }
-  if(!g.walker||!awake(p,'packscent',t)&&!awake(p,'beastward',t))return
+  if(!g.walker||!awake(p,'veilsight',t)&&!awake(p,'packscent',t)&&!awake(p,'beastward',t))return
   ctx.save()
   for(const {steps,color} of trails.values()){
    ctx.fillStyle=ctx.shadowColor=ctx.strokeStyle=color;ctx.shadowBlur=6
    let prev
    for(const b of steps){
     const age=t-b.t
-    if(age>10)continue
+    if(age>10||chosen==='veilsight'&&hypot(b.x-g.walker.x,b.z-g.walker.z)>60)continue
     point.set(b.x,b.y+.095,b.z).project(camera)
     if(point.z>1||point.z<0){prev=null;continue}
     const u=(point.x+1)*x,v=(1-point.y)*y*.5

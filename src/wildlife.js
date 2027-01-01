@@ -1,4 +1,5 @@
 import {prepareIron} from './cinder.js'
+import {hollowSigns} from './hollows.js'
 import {prepareIsland} from './sedge.js'
 import {isCurtain} from './streamQueue.js'
 import {saltRing,dressDeep,trimOf} from './drowned.js'
@@ -93,6 +94,9 @@ function followers(root,g,chart,country){
  }
 }
 
+// These beasts finish their fall in place without a separate carcass.
+const fallsInPlace=kind=>dens[kind]?.deep||dens[kind]?.hollow
+
 // Puts the nearest animals on the ground and lets them notice you.
 export function makeWildlife(scene,chart,g,quality,palette){
  if(g.p?.travel)approachDens(g.p.travel)
@@ -100,6 +104,7 @@ export function makeWildlife(scene,chart,g,quality,palette){
  let nextScan=-1,scanned=false,near=[],builds=[],nextBleat=0,zoom=false
  g.crowns=new Set()
  const root=new T.Group();root.name='Wildlife';scene.add(root)
+ const hollow=hollowSigns(root,chart,g,palette)
  const winter=winterView(root,chart,palette,g)
  const watch=burntWatch(root,chart,palette),rings=saltRing(root,palette,g)
  warmBirds(root);warmEyes(root);prepareIsland(root);prepareIron(root)
@@ -178,7 +183,7 @@ export function makeWildlife(scene,chart,g,quality,palette){
   const alert=e.listen>clock,aim=!!(alert||e.target||e.flee>clock||e.flush),lag=1-Math.exp(-dt*(e.running?32:16))
   const at=g.w.province.tracks?.[G.shotId]===e?actorStep(a,e,g.w,G.shotId):e
   const {x,z}=at,d=hypot(x-q.x,z-q.z),deep=dens[e.den]?.deep,wet=deep||floats(h.kind)||dens[h.kind]?.water,aloft=e.phase==='fly'||e.phase==='land'
-  const level=deep?e.y-(e.fell?max(0,clock-e.fell)**2*2.7:0):dens[e.den]?.ice||e.flush||e.passage||h.trunk||h.perch?e.y:wet?0:perchHeight(chart,h,x,z)
+  const level=deep?e.y-(e.fell?max(0,clock-e.fell)**2*2.7:0):h.kind==='pineweaver'||dens[e.den]?.ice||e.flush||e.passage||h.trunk||h.perch?e.y:wet?0:perchHeight(chart,h,x,z)
   const wave=wet&&!aloft?g.seaWave?.(x,z,clock)||0:0
   // Keep the back at the waterline. Only a rising strike carries the
   // shoulders through. A grounded pike rolls onto its flank instead.
@@ -244,7 +249,7 @@ export function makeWildlife(scene,chart,g,quality,palette){
   }
   const {swung}=actorAction(a,e,clock)
   const swing=swung?fraction(1-(clock-swung)/.48):0
-  const flinch=fraction(((e.flash||0)-clock)/.26),fall=e.fell?fraction((clock-e.fell)/.64):0
+  const flinch=fraction(((e.flash||0)-clock)/.26),fall=e.fell?fraction((clock-e.fell)/(h.kind==='hollowking'?2.55:.64)):0
   // In the glass the horizon is further off. Feather the outer range
   // by the bird's position, including its whole arc away from the flock.
   if(wet){
@@ -253,6 +258,7 @@ export function makeWildlife(scene,chart,g,quality,palette){
    if(!size){G.visible=false;a.at={x,y,z,d};return}
   }
   G.visible=wet||aloft||!!h.trunk||!!h.perch||roomForAnimal(builds,x,z)
+  if(h.kind==='pineweaver'&&!e.target&&!e.fell&&d>14)G.visible=false
   const hit=e.wound,jolt=flinch*(hit?.hard?.26:.13)
   a.y=a.y==null||abs(a.y-y)>4?y:a.y+(y-a.y)*lag
   G.position.set(x,a.y,z)
@@ -262,9 +268,9 @@ export function makeWildlife(scene,chart,g,quality,palette){
    a.heat=fall?0:e.heat??.38
    a.cooled=!fall&&e.cooled>clock
   }
-  const bear=e.kind==='bear'||e.kind==='warbear'||e.kind==='cinderback',rear=bear?(warning?1:e.move==='maul'||e.move==='coalroar'?wind:0):0
+  const bear=e.kind==='bear'||e.kind==='warbear'||e.kind==='cinderback',rear=e.kind==='pineweaver'&&e.wind?sin(Math.PI*wind*.85):bear?(warning?1:e.move==='maul'||e.move==='coalroar'?wind:0):0
   body.update(clock+k*3,dt,at.speed??e.speed,{
-   sit:e.sit,cooled:a.cooled,heat:a.heat,dry:e.dry>clock,plates:e.plates,caught:e.caught>clock,call:e.call?fraction(1-(clock-e.call)/1.9):0,rear,beat:e.flush||e.passage||h.perch?e.beat:0,dive:e.phase==='dive'?fraction(-level*2):0,rise:e.phase==='rise'?fraction(-level*2):0,swim:wet?1:0,graze:aim?0:e.rest,up:aim&&!warning?.72:0,wind,swing,move:move?.pose||e.move,side:e.beat%2?1:-1,
+   watch:e.kind==='pineweaver'?sin(atan2(q.x-x,z-q.z)-a.yaw):0,sit:e.sit,cooled:a.cooled,heat:a.heat,dry:e.dry>clock,plates:e.plates,caught:e.caught>clock,call:e.call?fraction(1-(clock-e.call)/1.9):0,rear,beat:e.flush||e.passage||h.perch?e.beat:0,dive:e.phase==='dive'?fraction(-level*2):0,rise:e.phase==='rise'?fraction(-level*2):0,swim:wet?1:0,graze:e.bow&&clock-e.bow<3?sin(Math.PI*(clock-e.bow)/3):aim?0:e.rest,up:aim&&!warning?.72:0,wind,swing,move:move?.pose||e.move,side:e.beat%2?1:-1,
    run:e.running?fraction((clock-e.running+.1)/.28):0,flinch,fall,part:hit?.part,
    tired:deep&&fall?fall:e.open>clock?fraction((e.open-clock)*2):0,alert:warning||alert?1:0,forage:aim?0:e.forage||0
   },d,e)
@@ -273,13 +279,13 @@ export function makeWildlife(scene,chart,g,quality,palette){
   if(cue&&cue!==a.cue&&d<36){
    a.cue=cue
    const key=warning?(bear?'huff':dens[e.kind]?.voice||e.kind):move.sound
-   if(!warning||e.kind!=='wolf'||!k)g.sound?.near(key,{x,y:y+.9,z},q)
+   if(e.move!=='whitehart'&&(!warning||e.kind!=='wolf'||!k))g.sound?.near(key,{x,y:y+.9,z},q)
   }
-  if(d<22&&e.running&&clock>(a.foot||0)){
+  if(e.kind!=='hollowking'&&d<22&&e.running&&clock>(a.foot||0)){
    a.foot=clock+(e.kind==='wolf'?.16:.22)
    g.sound?.near(wet?'splash':e.kind==='wolf'?'step-grass':'stomp',{x,y,z},q,.86)
   }
-  if(d<22&&e.fell&&!a.thud){
+  if(d<22&&e.fell&&!a.thud&&e.kind!=='hollowking'){
    a.thud=true;g.sound?.near('thud',{x,y,z},q,min(1,bodyHeight(e)))
   }
   if(e.flee>clock&&e.kind==='deer'&&clock>(a.blow||0)&&!k){
@@ -341,6 +347,7 @@ export function makeWildlife(scene,chart,g,quality,palette){
    const scan=g.clock>nextScan||zoom!==!!g.scope?.on
    rings(q,g.w.province)
    watch(q,g.w.province,w)
+   hollow(q,g.w.province,w,dt)
    winter(q,snow,dt)
    birdsAtWork?.(dt,q,scan,season)
    if(scan){
@@ -397,7 +404,7 @@ export function makeWildlife(scene,chart,g,quality,palette){
     // A boat can follow a diving loon over several cell boundaries.
     for(const id in tracks){
      const e=tracks[id]
-     if(g.mode==='loading'&&dens[e.den]?.ice||keep.has(id)||e.hp<=0&&!(live.has(id)&&dens[e.den]?.deep))continue
+     if(g.mode==='loading'&&dens[e.den]?.ice||keep.has(id)||e.hp<=0&&!(live.has(id)&&fallsInPlace(e.den)))continue
      if(dens[e.den]?.deep&&isCurtain())continue
      if((e.den||e.jobSpawn||e.testing)&&hypot(e.x-q.x,e.z-q.z)<far+40){
       keep.add(id)
@@ -435,7 +442,7 @@ export function makeWildlife(scene,chart,g,quality,palette){
    fieldSigns.update(q,clock)
    for(const [id,a] of live){
     if(a.h.kind==='loon'&&season.ice>0){a.body.group.visible=false;a.at=null;continue}
-    if(a.h.den&&!tracks[id]||tracks[id]?.fell!=null&&!dens[a.h.kind]?.deep){drop(id,a);continue}
+    if(a.h.den&&!tracks[id]||tracks[id]?.fell!=null&&!fallsInPlace(a.h.kind)){drop(id,a);continue}
     if(!a.fowl&&tracks[id]){tracked(a,tracks[id],clock,dt,q,camera,snow);continue}
     if(taken[id]>w){drop(id,a);continue}
     const {h,k,body}=a,p=tracks[id]||roam(chart,h,k,clock),kind=creatures[h.kind]

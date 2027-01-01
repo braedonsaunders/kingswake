@@ -29,7 +29,7 @@ export const toolUse={
 }
 // A few tools everybody has. The rest are made or bought, and some are used up.
 export const owns=(p,k)=>!!(tools.includes(k)&&(Object.hasOwn(thrown,k)||k==='grain'?p.goods?.[k]>0:Object.hasOwn(starter,k)&&(!p.issued||p.issued[k]||k==='sword'&&p.gear.steel)||p.gear[k])||Object.hasOwn(supplies,k)&&p.goods?.[k]>0)
-export const title=(p,k)=>k==='hands'?'Empty hands':k==='bow'&&p.elfbow?'Elven bow':k==='sword'&&p.gear.steel?'Steel blade':k==='axe'&&p.gear.axe?'Hardwood axe':names[k]||supplies[k]?.name
+export const title=(p,k)=>k==='hands'?'Empty hands':k==='spear'&&p.kingSpear?'The King’s old spear':k==='bow'&&p.elfbow?'Elven bow':k==='sword'&&p.gear.steel?'Steel blade':k==='axe'&&p.gear.axe?'Hardwood axe':names[k]||supplies[k]?.name
 // Empty hands are a stance. They never consume a slot or count as equipment.
 export function holdTool(p,k){
  if(k==='hands'){
