@@ -8,7 +8,10 @@ const known=new Set(Object.getOwnPropertyNames(globalThis).concat('window docume
 const files=['src','server','shared'].flatMap(d=>readdirSync(new URL('../'+d,import.meta.url),{recursive:true}).filter(f=>/\.js$/.test(f)).map(f=>d+'/'+f))
 // The one place a traveller can see a machine from another age. Dialogue
 // outside the visions, including hints about them, stays in our own age.
-const veilSight=new Set(['shared/echoes.js','src/echoTown.js','src/echoScenes.js','shared/echoSpots.js'])
+function veilSight(f,ast){
+ if(f==='shared/echoes.js')return ast.body.find(n=>n.declaration?.declarations?.[0].id.name==='echoes').end
+ return ['src/echoTown.js','src/echoScenes.js','shared/echoSpots.js'].includes(f)?Infinity:0
+}
 const gone=/\b(?:keith[’']s bay|lavigne|sturgeon falls|no[eë]lville|deux[- ]rives|bellows fork|highways?|railways?|railroads?|locomotives?|boxcars?|train stations?|take the train|took the train|platform tickets?|motor\w*|roadsters?|automobiles?|cars?|tractors?|trucks?|planes?|float[ -]?planes?|aeroplanes?|airplanes?|seaplanes?|aircraft|airfields?|hangars?|aerodromes?|fly over the lake|telegraph\w*|telephon\w*|electric\w*|photos?|photograph\w*|postcards?|tins?|rubber|concrete|galvanized|gasoline|diesel|asphalt|boaters?|bowlers?|flat caps?|top hats?|circus|19\d\ds?)\b/i
 function checkWords(f,n){
  const s=n.type==='Literal'?n.value:n.type==='TemplateElement'?n.value.cooked:null
@@ -16,18 +19,20 @@ function checkWords(f,n){
  // Keep real bays and falls, family names, old save keys and the joiner’s plane.
  if((f==='shared/gazetteer.js'&&s==='Keith’s Bay')||(f==='shared/rapids.js'&&s==='Sturgeon Falls')||(f==='shared/quebec.js'&&s==='Lavigne'))return
  if((f==='shared/quayRooms.js'||f==='src/quayTrades.js')&&!gone.test(s.replaceAll('plane','')))return
- if(/^(?:car|truck|tractor|roadster|telegraph|tin|plane)$/.test(s)||!gone.test(s.replaceAll('Vanna Tin','')))return
+ if(f==='server/oldVehicles.js'&&/^(?:car|truck|tractor|roadster|plane)$/.test(s))return
+ if(s==='telegraph'&&['shared/workshop.js','shared/outlaws.js'].includes(f)||s==='tin'&&f==='shared/caves/tally.js')return
+ if(s==='plane'||!gone.test(s.replaceAll('Vanna Tin','')))return
  return f+' '+s.slice(Math.max(0,s.search(gone)-28),s.search(gone)+42)
 }
 test('every name is declared and the other age stays behind the veil',()=>{
  const lost=[],words=[]
  assert.ok(files.length>200)
- for(const f of files){const src=readFileSync(new URL('../'+f,import.meta.url),'utf8'),ast=parseAst(src),bad=new Map
+ for(const f of files){const src=readFileSync(new URL('../'+f,import.meta.url),'utf8'),ast=parseAst(src),bad=new Map,visionEnd=veilSight(f,ast)
  const decl=new Set
  const pat=(n)=>{if(!n)return;if(n.type==='Identifier')decl.add(n.name);else if(n.type==='ObjectPattern')n.properties.forEach(p=>pat(p.value||p.argument));else if(n.type==='ArrayPattern')n.elements.forEach(pat);else if(n.type==='AssignmentPattern')pat(n.left);else if(n.type==='RestElement')pat(n.argument)}
  const uses=[]
  const go=(n,p,key)=>{if(!n||typeof n!=='object')return;if(Array.isArray(n))return n.forEach(m=>go(m,p,key));if(!n.type)return
-  if(!veilSight.has(f)){const badLine=checkWords(f,n);if(badLine)words.push(badLine)}
+  if(n.start>=visionEnd&&!(f==='shared/echoes.js'&&key==='key')){const badLine=checkWords(f,n);if(badLine)words.push(badLine)}
   if(n.type==='VariableDeclarator')pat(n.id);if(/Function/.test(n.type)){n.params.forEach(pat);if(n.id)decl.add(n.id.name)}if(/^Class/.test(n.type)&&n.id)decl.add(n.id.name);if(n.type==='CatchClause')pat(n.param);if(/^Import.*Specifier$/.test(n.type)){decl.add(n.local.name);return}
   if(n.type==='Identifier'&&!(p.type==='MemberExpression'&&key==='property'&&!p.computed)&&!(p.type==='Property'&&key==='key'&&!p.computed)&&!/^Export|Label|Break|Continue|MethodDef|PropertyDef|MetaProp/.test(p.type))uses.push([n.name,n.start])
   for(const k in n)if(k!=='type')go(n[k],n,k)}

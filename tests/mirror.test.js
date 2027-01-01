@@ -14,6 +14,11 @@ test('tidyLook validates hairstyles, male-only beards, glasses and hat compatibi
  assert.equal(m.glasses,'round')
  assert.equal(m.hat.name,'felt')
 
+ for(const [name,cut] of [['straw','straw'],['souwester','straw'],['topper','felt'],['bonnet','coif']]){
+  const look=tidyLook({sex:'m',face:'m01',hairStyle:'m11',hat:{name,tint:0x856634}})
+  assert.deepEqual(look.hat,{name:cut,tint:0x856634})
+ }
+
  // Beard is stripped for women; male hairstyles rejected for women.
  const w=tidyLook({sex:'w',face:'w04',hairStyle:'m11',beard:'full',glasses:'oval'})
  assert.equal(w.hairStyle,undefined)

@@ -12,7 +12,8 @@ test('aircraft owners are paid once and wagons keep their drivers, loads and equ
  const save=JSON.parse(JSON.stringify(world.save())),land=save.w.province
  const owner=save.people.a,guest=save.people.b
  for(const [id,kind,cost] of [[91,'car',147],[92,'plane',187],[93,'car'],[94,'buggy',23],[95,'tractor',15]])land.vehicles[id]={id,owner:a.id,kind,cost,x:0,y:0,z:0,yaw:0,v:0}
- land.trunks={91:{goods:{wood:14}},94:{goods:{ore:1}}}
+ land.trunks={91:{goods:{wood:14}},92:{goods:{ore:5},rack:{bow:[2,18],drill:[1,4]}},94:{goods:{ore:1}}}
+ owner.gear.drill=2
  owner.travel={ride:92,y:410};guest.travel={ride:91,passenger:1}
  guest.haul={ride:91};owner.goods.airframe=1
  const before=a.held.wood
@@ -22,6 +23,12 @@ test('aircraft owners are paid once and wagons keep their drivers, loads and equ
   assert.equal(people.a.gold,a.gold+187)
   assert.equal(people.b.gold,b.gold)
   assert.equal(people.a.held.wood,before+10)
+  assert.equal(people.a.held.ore,(a.held.ore||0)+5)
+  assert.equal(people.a.gear.bow,2)
+  assert.equal(people.a.condition.bow,18)
+  assert.equal(people.a.gear.drill,2)
+  assert.deepEqual(w.province.piles.filter(q=>q.rack?.drill).map(q=>q.rack),[{drill:[1,4]}])
+  assert.ok(!w.province.trunks[92])
   assert.equal(people.a.goods.airframe,undefined)
   assert.equal(people.b.haul.ride,91)
   assert.equal(people.b.travel.passenger,1)
