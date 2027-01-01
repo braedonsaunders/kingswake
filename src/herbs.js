@@ -49,10 +49,23 @@ const makes={
  },
  juniper(b){
   for(let i=0;i<9;i++){const a=i/9*PI*2+.2,d=.05+.13*(i%3),h=.5+.07*(i%3);frond(b,23,[d*sin(a),-.06,d*cos(a)],[d*2.4*sin(a),h,d*2.4*cos(a)],[1.0*cos(a+.9),0,-1.0*sin(a+.9)],.92,0xe4dca2,i%2?1:-1)}
-  // The berries take two years to ripen, so there are green ones among the blue.
-  for(let i=0;i<78;i++){
-   const a=i*2.39996,q=sqrt((i+.5)/78),y=.14+.4*sqrt(max(0,1-q*q))+.05*sin(i*5),r=.47*q+.06,s=.0125+.003*(i%3)
-   b.round('plain',i%7?[0x33456f,0x465b8c,0x2a3a60][i%3]:0x7f9a62,r*sin(a),y-s,r*cos(a),s*.8,s*.8,s,6,false);b.round('plain',i%7?0x5a70a4:0x94ae76,r*sin(a),y-s*.2,r*cos(a),s,s*.8,s*.35,6)
+  // Put the fruit in small groups at the forks. The berries take two
+  // years to ripen, so there are green ones among the blue.
+  for(let j=0;j<13;j++){
+   const a=j*2.39996,q=sqrt((j+.5)/13),r=.54*q,h=.23+.36*sqrt(1-q*q)+.04*sin(j*5)
+   const X=sin(a),Z=cos(a),tip=[X*r,h,Z*r],fork=[X*r*.7,h*.58,Z*r*.7]
+   b.tube('plain',0x655337,[[0,-.04,0],fork,tip],t=>.009-.006*t,4)
+   for(const side of [-1,1]){
+    const u=a+side*.57
+    frond(b,23,fork,[tip[0]+.09*sin(u),h+.11,tip[2]+.09*cos(u)],[.27*cos(u),0,-.27*sin(u)],.97,0xe4dca2,side)
+   }
+   for(let k=0;k<6;k++){
+    const i=j*6+k,s=.0125+.003*(i%3),t=.32+k*.119,u=a+i*2.4
+    const base=fork.map((v,l)=>v+(tip[l]-v)*t)
+    const x=base[0]+s*1.4*sin(u),y=base[1]+s,z=base[2]+s*1.4*cos(u)
+    b.tube('plain',0x697644,[base,[x,y-s,z]],.003,3)
+    b.round('plain',i%7?[0x33456f,0x465b8c,0x2a3a60][i%3]:0x7f9a62,x,y-s,z,s*.8,s*.8,s,6,false);b.round('plain',i%7?0x5a70a4:0x94ae76,x,y-s*.2,z,s,s*.8,s*.35,6)
+   }
   }
  },
  willow(b){
