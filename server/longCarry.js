@@ -9,12 +9,20 @@ const across=(e,p)=>abs((p.x-e.x)*cos(e.yaw)+(p.z-e.z)*sin(e.yaw))
 const forward=(e,p)=>(p.x-e.x)*sin(e.yaw)-(p.z-e.z)*cos(e.yaw)
 const quiet=(e,now)=>e.move==='bill'&&e.swung+8>now
 
+// An axe can part the far end too, beyond reach of the animal itself.
+export function cutsPainter(e,p){
+ if(!e.wind||e.move!=='painter'||!e.aim||distance(e,p)>10||
+   !['sword','steel','knife','axe','waraxe','boardingaxe','shortsword','longsword','greatsword'].includes(p.tool))return false
+ if(onShell(e,p))return true
+ const tip={x:p.x+1.34*sin(p.yaw),z:p.z-1.34*cos(p.yaw)}
+ return lineGap(e,tip)<1.43||lineGap(e,p)<.83
+}
+
 export function carryHit(game,e,p,n,melee,kind){
  const now=game.w.time
  if(distance(p,home)>home.r||distance(p,e)>home.r)return 0
  const riding=onShell(e,p)
- if(melee&&e.wind&&e.move==='painter'&&(riding||lineGap(e,p)<2.4)&&
-   ['sword','steel','knife','axe','waraxe','boardingaxe','shortsword','longsword','greatsword'].includes(p.tool)){
+ if(melee&&cutsPainter(e,p)){
   delete e.aim
   if(e.crossing>=7)e.secondBow=now
   else e.loose=now
@@ -28,7 +36,7 @@ export function carryHit(game,e,p,n,melee,kind){
  // The neck stays out for one long breath. From the shell the hook
  // can be reached over the front lip. A shell shot merely chips horn.
  const soft=open&&(hook||(e.loose||e.secondBow)&&e.move==='painter')
- return max(1,round(raw*(soft?.82:riding&&melee?.37:open?.23:.052)))
+ return max(1,round(raw*(soft?.82:open&&riding&&melee?.37:open?.23:.052)))
 }
 
 function turn(e,a){
@@ -39,7 +47,8 @@ function turn(e,a){
 function step(game,e,to,stride){
  const a=face(e,to)
  if(!turn(e,a))return
- if(stride(game,e,a,.154,true)){
+ if(stride(game,e,a,.154,true)||stride(game,e,a,.154)){
+  e.yaw=a
   const u=sin(a),v=-cos(a)
   e.slope=max(-.4,min(.4,(game.t.height(e.x+u,e.z+v)-game.t.height(e.x-u,e.z-v))*.5))
  }
@@ -90,12 +99,16 @@ export function carry(game,e,p,players,refs,stride,finish){
  if(!to&&!rider){
   if(!turn(e,face(e,p)))return
   if(d>6.18){
-   if(distance(e,home)<home.r-6&&d<32)step(game,e,p,stride)
+   const bank=e.stage?passage.at(-1):home
+   if(distance(e,bank)<2.4&&d<32)step(game,e,p,stride)
    return
   }
  }
  if(e.next>now||refs.stance(game,p).pause>now)return
- e.move=to?'painter':e.move==='bill'||rider?'gunwale':'bill'
+ // Once the wreckage is off, there is no broadside left to swing.
+ // On the far bank he digs in and waits for the next clean bite.
+ const bare=e.stage===2&&e.loose&&e.secondBow
+ e.move=to?'painter':rider||!bare&&e.move==='bill'?'gunwale':'bill'
  if(to)e.castAt=e.crossing
  const m=greatBlows[e.move]
  e.wind=e.launch=now+m.wind;e.duration=m.wind;e.beat++

@@ -1,3 +1,4 @@
+import {onShell} from '../shared/longCarry.js'
 import {summitWind} from '../shared/grove.js'
 import {iceMargin} from '../shared/ice.js'
 import {byRoad} from '../shared/marches.js'
@@ -147,8 +148,8 @@ export function oldBlood(g,send,chart){
    let line=phase|| (h===1?'Unhurt':h>.66?'Blood drawn':h>.31?'Wounded':'Failing')
    if(a.den==='longcarry'){
     if(a.wind)line=({bill:'Beak · Step sideways',gunwale:'Broadside · Back away or climb',painter:'Cut the rope or step clear'})[a.move]
-    else if(open)line=a.move==='painter'?'Bow loose · Strike under the rim':'Strike the red wool'
-    else if(a.stage===1&&a.crossing<8)line='Up the tail · Cut the rope'
+    else if(open)line=a.move==='painter'&&a.swung===(a.secondBow||a.loose)?'Bow loose · Strike under the rim':'Strike the red wool'
+    else if(a.stage===1&&a.crossing<8)line=g.walker&&onShell(a,g.walker)?'Wait for the rope to pull tight':'Up the tail · Cut the rope'
    }
    else if(a.den==='borrower'){
     if(open)line='White throat · Shoot'

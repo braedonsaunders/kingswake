@@ -1,4 +1,4 @@
-import {carryId,passage} from '../shared/longCarry.js'
+import {carryId,passage,painterRoot} from '../shared/longCarry.js'
 import {dens,wildGround} from '../shared/greatBeasts.js'
 import {Mason} from './portsMason.js'
 
@@ -65,8 +65,7 @@ export function carrySigns(root,chart,g,palette){
   if(!rope)return
   rope.visible=!!(e?.hp&&e.wind&&e.aim&&e.move==='painter')
   if(rope.visible){
-   const a=e.aim,b=e.crossing===7?-1:1
-   const x=e.x-1.6*b*cos(e.yaw),y=e.y+2.52,z=e.z-1.6*b*sin(e.yaw)
+   const a=e.aim,{x,y,z}=painterRoot(e)
    rope.position.set(x,y,z);rope.lookAt(a.x,a.y+.12,a.z)
    rope.scale.z=hypot(a.x-x,a.y+.12-y,a.z-z)*min(1,max(0,(t-e.wind+e.duration)*1.64))
   }

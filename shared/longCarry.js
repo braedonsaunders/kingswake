@@ -14,8 +14,12 @@ export function shellTop(e,x,z){
 }
 export const onShell=(e,q)=>!q.swim&&q.y>e.y+1.12&&abs(q.y-shellTop(e,q.x,q.z))<.48
 // Resolve a taut painter against the same line the hunter sees.
+export function painterRoot(e){
+ const side=e.crossing===7?-1:1
+ return {x:e.x-1.6*side*cos(e.yaw),y:e.y+2.52,z:e.z-1.6*side*sin(e.yaw)}
+}
 export function lineGap(e,p){
- const a=e.aim,x=a.x-e.x,z=a.z-e.z
- const k=min(1,max(0,((p.x-e.x)*x+(p.z-e.z)*z)/(x*x+z*z||1)))
- return hypot(e.x+k*x-p.x,e.z+k*z-p.z)
+ const b=painterRoot(e),a=e.aim,x=a.x-b.x,z=a.z-b.z
+ const k=min(1,max(0,((p.x-b.x)*x+(p.z-b.z)*z)/(x*x+z*z||1)))
+ return hypot(b.x+k*x-p.x,b.z+k*z-p.z)
 }

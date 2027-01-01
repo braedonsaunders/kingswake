@@ -39,6 +39,7 @@ import {interruptEating} from './kit.js'
 import {breakFree} from './justice.js'
 import {guarded} from '../shared/medicine.js'
 import {dens,awake} from '../shared/greatBeasts.js'
+import {cutsPainter} from './longCarry.js'
 import {cutSilk} from './hollows.js'
 import {decoy} from './borrowedStep.js'
 import {hideDamage} from './greatBeasts.js'
@@ -307,7 +308,7 @@ function strike(game,cut){
     const d=distance(p,e),front=dot(p,e,-p.yaw)
     if(e.hp<=0||abs(p.y-e.y)>(e.den==='longcarry'?3.35:2.25)||front<(d<.85?-.28:step===2?.58:.44))continue
     const short=gap(p,e)-(bash?1.61:edgeOf(weapon,p))
-    if(short>0){
+    if(short>0&&(bash||e.den!=='longcarry'||!cutsPainter(e,p))){
       if(!bash&&short<1.35&&front>.84&&distance(origin,e)>d+.05)closing=true
       continue
     }
