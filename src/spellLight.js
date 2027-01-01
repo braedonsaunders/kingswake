@@ -5,7 +5,7 @@ import {heat,ashMark} from './webgpu/spellMarks.js'
 import {frostRadius} from '../shared/ice.js'
 import {flight} from '../shared/spells.js'
 
-const {sin,cos,min,max,exp,floor,hypot,PI}=Math
+const {sin,cos,min,max,floor,hypot,PI}=Math
 const gold=[4,1.87,.44],white=[8,8.8,10],blue=[.6,1.76,4],ash=[.115,.074,.069],steam=[1.5,1.65,1.85]
 const hit={fire:'split',frost:'iceboom',bolt:'thunder-near',mend:'lantern',light:'bell'}
 const tau=2*PI,rand=i=>{const v=sin(127.17*i+16.1)*4271.71;return v-floor(v)}
@@ -208,5 +208,18 @@ export function spellLight(mist,g,scene){
   if(key==='fire')power*=flicker(t)
   if(power&&(!g.handLight||f.by===g.p.id||key==='bolt'))g.handLight={at:q,colour:{fire:0xff650d,bolt:0xa1d6ff,frost:0x83ceff,mend:0xffa444,light:0xffd588}[key],power,reach}
  }
- return {begin,thread,draw,end,arc}
+ function restore(q,a,t,c){
+  const k=fade((t-c.start)/(c.release-c.start)),dx=sin(a.yaw),dz=-cos(a.yaw)
+  for(let i=0;i<4;i++){
+   let prev=q
+   for(let j=1;j<=12;j++){
+    const u=j/12*k,b=i*1.7+u*6
+    const next=point(q,-dx*u*.41+.067*cos(b),-.16*u+.07*sin(b),-dz*u*.41-.072*cos(b))
+    mist.line(prev,next,.014,gold,.63*k)
+    prev=next
+   }
+  }
+  puff(point(q,-dx*.31,.19,-dz*.31),.19,81,k,.21*k,steam)
+ }
+ return {begin,thread,draw,end,arc,restore}
 }

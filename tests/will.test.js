@@ -214,3 +214,30 @@ test('a frost cast into the canoe leaves the hull clear',()=>{
  const f=lake.w.province.fields.find(f=>f.spell==='frost')
  assert.ok(f&&!f.plate&&!bearingIce(lake.atlas,f.x,f.z))
 })
+
+import {readFileSync} from 'node:fs'
+import {Tailor,unfold} from '../src/tailor.js'
+import {palm} from '../src/spellHands.js'
+
+test('the web between two fingers stays together through each gesture',async()=>{
+ const tailor=new Tailor(await unfold(new Response(readFileSync('public/folk/body.bin'))))
+ for(const sex of ['w','m']){
+  const pattern=tailor.palm(sex),{m,bend}=palm(pattern)
+  const a=pattern.position,b=m.geometry.attributes.position.array,ix=pattern.levels[0]
+  assert.ok(ix.length>3000)
+  const gap=(v,i,j)=>Math.hypot(v[i]-v[j],v[i+1]-v[j+1],v[i+2]-v[j+2])
+  const tips=new Set()
+  for(const key of [...Object.keys(spells),'hold']){
+   bend({key,k:1,push:0},1,7.4,{},key==='hold')
+   let stretch=0
+   for(let k=0;k<ix.length;k++){
+    const i=3*ix[k],j=3*ix[k%3===2?k-2:k+1]
+    stretch=Math.max(stretch,gap(b,i,j)*100-gap(a,i,j))
+   }
+   assert.ok(stretch<8,key+' pulled the skin '+stretch+' mm')
+   tips.add(Math.round(Math.min(...b)*1000))
+  }
+  assert.ok(tips.size>=4)
+  m.geometry.dispose()
+ }
+})

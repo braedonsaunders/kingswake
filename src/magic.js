@@ -21,7 +21,7 @@ export function magicView(scene,g){
  }
  let effects,prior,veiled=false
  const tendril=new Vector3()
- return camera=>{
+ return (camera,crew)=>{
   const p=g.p,t=g.w.time,age=wakeAge(p,t),eye=camera.position
   if(g.walker?.ride){
    camera.getWorldDirection(hand)
@@ -96,7 +96,9 @@ export function magicView(scene,g){
   for(const o of g.players){
    if(o!==p&&o.id!==p.id&&o.cast&&o.travel&&o.cast.release>t){
     const a=o.travel,d=o.cast.focus==='staff'?1.54:o.cast.focus==='wand'?.87:.49
-    charge(o.cast,{x:a.x+d*sin(a.yaw)+.24*cos(a.yaw),y:a.y+1.44+.28*d,z:a.z-d*cos(a.yaw)+.24*sin(a.yaw)})
+    const q=crew.get(o.id)?.spellTip||{x:a.x+d*sin(a.yaw)+.24*cos(a.yaw),y:a.y+1.44+.28*d,z:a.z-d*cos(a.yaw)+.24*sin(a.yaw)}
+    charge(o.cast,q)
+    if(o.cast.key==='mend')effects.restore(q,a,t,o.cast)
    }
    if(o.waking!=null||!(o.wisp?.until>t))continue
    const a=o.travel||o.ship

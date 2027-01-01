@@ -749,7 +749,7 @@ export async function province(renderer,chart,g,api,ready){
   if(landing)yield
   g.safe('battle',()=>battle.update(dt,camera))
   g.safe('loot',()=>g.drawLoot?.())
-  g.safe('magic',()=>magic(camera))
+  g.safe('magic',()=>magic(camera,crew))
   g.safe('self',()=>self.update(g.p.waking!=null||g.conjuring&&!g.conjuring.rowing?null:helm.rower??(helm.ashore&&g.walker?.row?skiffs.seatOf({travel:g.walker}):self.seated()?self.sit(camera):self.strumming()?self.stand(camera):null)))
   roomForEyes(scene,camera,walker&&helm.ashore&&!walker.ride&&!g.parley?.busy&&!g.soar?.on?walker:null)
   // A moving hull can travel many shadow texels in a single frame.
