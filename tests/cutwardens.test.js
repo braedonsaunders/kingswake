@@ -167,6 +167,9 @@ for(const pair of [false,true])for(const path of [0,1])test('Second Bell · '+(p
     }
     actOn(a,id,'step')
    }
+   if(a.jobs.done[id]&&orders.cutwardens.ranks.some(r=>r.need===num+1)){
+    assert.ok(st.who?.startsWith(fort.id+'.'),id+' promotes at Second Bell')
+   }
    for(const p of party)assert.ok(p.jobs.done[id]||p.jobs.open[id].s>e.index,id+' · '+st.do+' · '+e.index+' · '+p.name)
   }
   for(const p of party){
