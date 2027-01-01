@@ -333,6 +333,13 @@ export function survey(chart,port,bare=false){
   const edge=min(q,r)-2
   const climb=deck('stairs',0,edge*2,-5,street,quay,court)
   if(open)climb.road=true
+  // The ice house path meets the side of Lungehold's long stair.
+  // Cross the drop between the shipwright and the corner of the inn.
+  if(id==='drift'){
+   const run=7,z=-16.6
+   const foot=bed(edge+run,z,.2,3.2).hi+.05
+   deck('trail',edge+run/2,run,z+1.6,z-1.6,level(edge,z),foot).cross=1
+  }
   for(const f of [-1,1]){
    const w=edge-6
    if(f===side&&!fort){

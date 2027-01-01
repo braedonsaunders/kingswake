@@ -7,6 +7,25 @@ import {realmLand,walkable} from '../shared/lakeside.js'
 
 const atlas=await loadAtlas(),towns=atlas.ports.map(port=>district(atlas,port))
 
+test('The ice house path joins the stairs at Lungehold in both directions.',()=>{
+ const chart=realmLand(atlas),d=towns.find(t=>t.port.id==='drift'),w={builds:[],felled:{}}
+ for(const z of [-18,-17.055,-16.6,-15.2]){
+  const p={...d.world(41,z),y:d.level(41,z)}
+  for(const dir of [-1,1]){
+   const start=dir===1?27:41
+   for(let i=1;i<=280;i++){
+    const x=start+dir*i*.05,q=d.world(x,z),last=p.y
+    assert.ok(walkable(chart,p,q.x,q.z,w),`blocked at ${x}, ${z}`)
+    assert.ok(Math.abs(p.y-last)<.4)
+   }
+  }
+ }
+ // A walker saved at the foot of the old wall can step onto the new stair.
+ const p={...d.world(33.407,-17.055),y:1.47},q=d.world(33.34,-17.055)
+ assert.ok(walkable(chart,p,q.x,q.z,w))
+ assert.ok(p.y>3.7)
+})
+
 test('Two walkers returning from the grove can climb straight into Sylhaven market and walk back down.',()=>{
  const chart=realmLand(atlas),d=towns.find(t=>t.port.id==='oak'),w={builds:[]}
  for(const x of [17.4067,19.4379,19.8,21,22.6]){
