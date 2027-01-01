@@ -1,3 +1,4 @@
+import {markedLink} from '../shared/corkLine.js'
 import {workTalk} from '../shared/workTalk.js'
 import {resident} from '../shared/regard.js'
 import {castMember} from '../shared/cast.js'
@@ -243,8 +244,19 @@ export function createJobs(g,api){
   const missing=reason&&cost?Object.keys(cost).filter(k=>!hasCost(p,{[k]:cost[k]})):[]
   const sources=missing.map(k=>k==='wood'?'Use your axe to fell a tree, split the trunk and pick up the timber.'
    :wares[k]?.from?wares[k].name+' · '+wares[k].from:'').filter(Boolean)
-  const text=missing.length?sources.join('  ·  '):step.text
+  let text=missing.length?sources.join('  ·  '):step.text
+  if(id==='still.witness'&&!entry.index&&p.jobs.done['corkwater.line']?.b?.[0]===1)
+   text=markedLink+text
   mark.talk.nodes.first={text:text||stepTask(entry,p,w),leave:'Leave',choices}
+  if(id==='corkwater.line'&&!entry.index){
+   // The same testimony is available inside the errand and on every visit.
+   const nodes=mark.talk.nodes
+   choices[0].say='I’ll go out to him.'
+   for(const [key,say,lines] of who.lines.questions){
+    choices.splice(choices.length-1,0,{say,to:key+0})
+    lines.forEach((text,i)=>nodes[key+i]={text,choices:i+1<lines.length?[{say:'Go on.',to:key+(i+1)}]:choices})
+   }
+  }
   mark.pick=c=>{
    if(c.more){more();return true}
    if(!c.doStep)return false
@@ -319,7 +331,7 @@ export function createJobs(g,api){
    if(!t||t.anywhere||t.hidden||t.dive)continue
    const d=hypot(t.x-q.x,t.z-q.z)
    if(d>max(t.r||4.5,3.5))continue
-   if(e.step.site||t.kind==='find'||t.kind==='mend'){
+   if(e.step.site||t.kind==='choose'&&!t.who||t.kind==='find'||t.kind==='mend'){
     consider(.8,t,{focus:true,text:'<em class="tale">'+(e.step.label||(t.kind==='mend'?'Mend':'Look closely'))+'</em>',go:()=>showStep(e,null,null)})
    }else if(t.kind==='reachRetry'){
     consider(.7,t,{focus:true,text:'<em class="tale">Try again  ·  '+e.job.title+'</em>',go:()=>sendOp(id,'retry')})

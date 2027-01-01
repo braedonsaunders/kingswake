@@ -1,3 +1,4 @@
+import {sawRaid} from '../shared/corkLine.js'
 import {give as credit} from './goods.js'
 import {skies,glassAt,auroraPower,meteorPower,weatherAt} from '../shared/skies.js'
 import {fogAt} from '../shared/fog.js'
@@ -19,6 +20,12 @@ const could={
 }
 export function skyAction(world,p,a){
  const {w}=world,q=p.travel||(p.ship?.active?p.ship:null),o=typeof a.id==='string'&&Object.hasOwn(skies,a.id)&&skies[a.id]
+ // A glimpse belongs to its witness. It neither pays a sky bounty
+ // nor crosses to a friend who stayed inside.
+ if(a.id==='iron'){
+  if(q&&p.hp>0&&sawRaid(p)&&(w.time+110)%2400>900)p.sawIron=true
+  return
+ }
  if(!o||!q||p.hp<=0||p.skies.includes(a.id))return
  if(could[a.id]&&!could[a.id](w,q,p))return
  for(const o of [p,...beside(world,p,120)])if(!o.skies.includes(a.id)&&(o===p||!could[a.id]||could[a.id](w,o.travel||o.ship,o)))saw(world,o,a)

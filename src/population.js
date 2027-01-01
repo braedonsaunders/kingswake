@@ -56,7 +56,7 @@ export function population(throng){
      if(p.role==='police'){look.top=0x253442;look.bottom=0x222936}
      if(p.role==='speech'){look.style=1;look.second=0x63352e}
      const hand=stationHand(throng,{as:p.as,look,size:p.size,hat:p.hat,detail:p.detail},null)
-     hand.populationKey=key;hand.shotId=child(p)?false:key;hand.offset=p.offset??(p.pair!=null?0:r()*6)
+     hand.populationKey=key;hand.shotId=child(p)||p.visit?false:key;hand.offset=p.offset??(p.pair!=null?0:r()*6)
      if(p.galley)hand.voice=women.has(p.as)?3+Math.floor(r()*3):Math.floor(r()*3)
      q={...o,person:p,cast:c,hand}
      live.set(key,q)

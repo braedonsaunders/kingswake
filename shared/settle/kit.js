@@ -2069,6 +2069,8 @@ export function seatSite(s,baseHeight){
   if(!sp.shore&&!pads.some(o=>o._b!==b&&abs((o._b._y||0)-y)>.05&&hypot(max(0,abs(b.x-o.x)-o.w/2),max(0,abs(b.z-o.z)-o.d/2))<r+o.fall))continue
   s.shape.push({x:b.x,z:b.z,w:sp.w+.5,d:sp.d+.5,turn:[cos(b.a||0),sin(b.a||0)],y:s.y+y-.05,fall:1.3,_own:true,...(sp.shore?{mode:'cut'}:{})})
  }
+ // Include the full blend beyond a rotated corner. Recompute on resurvey.
+ s.shapeEdge=max(0,...s.shape.map(o=>hypot(o.x,o.z)+(o.ring?o.ring+o.t/2+o.out:o.w?hypot(o.w,o.d)/2+(o.fall||4):o.r+(o.fall||0))))
  for(const f of s.floors){
   if(f._b){
    const by=f._b._y||0
