@@ -1,3 +1,4 @@
+import {houseGround,houseWall} from './watchPlaces.js'
 import {shellTop,carryId} from './longCarry.js'
 import {mawGap,granite,timber,ringPost,ringFloor,ringClear,ringLevel} from './greatBeasts.js'
 import {cliffGap} from './cliffs.js'
@@ -454,7 +455,7 @@ export function nearbyGround(chart,p,x,z,w){
  const shell=w?.tracks?.[carryId]
  if(shell&&Math.abs(x-shell.x)<6&&Math.abs(z-shell.z)<6)y=Math.max(y,shellTop(shell,x,z))
  if(w?.encounters?.rafts&&p.y>-.78)y=Math.max(y,raftFloor(w.encounters.rafts,x,z))
- y=Math.max(y,ringFloor(x,z,w),ropeWalk(chart,w,x,z,p.y))
+ y=Math.max(y,houseGround(x,z,p.y),ringFloor(x,z,w),ropeWalk(chart,w,x,z,p.y))
  // The jetty at Red Sluice is low enough for a swimmer to climb out.
  if(Math.abs(x-sluice.x)<38&&Math.abs(z-sluice.z)<38&&p.y>=-.69&&!w?.encounters?.[sluice.id]?.retired){
   const dx=x-sluice.x,dz=z-sluice.z,a=Math.cos(sluice.facing),b=Math.sin(sluice.facing),u=a*dx-b*dz
@@ -673,6 +674,7 @@ function tread(chart,p,x,z,w,checkGrove){
    if(distance(q,o)<bulk(o)&&distance(q,o)<distance(p,o))return false
   }
  }
+ if(houseWall(x,z,y)&&!houseWall(p.x,p.z,p.y))return false
  if(siteBlocked(x,lift?Math.max(y,p.y+over):y,z,w?.sites)&&!siteBlocked(p.x,p.y,p.z,w?.sites))return false
  if(siteDrawn(x,lift?Math.max(y,p.y+over):y,z,p.x,p.z,w?.sites,_ot)===1)return false
  if(vergeBlocked(chart,x,z,y)&&!vergeBlocked(chart,p.x,p.z,p.y))return false

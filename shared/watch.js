@@ -1,3 +1,4 @@
+import {underWindow,lowHouse} from './watchPlaces.js'
 // Chapter VI. Only the pages on the direct road are linked by next.
 // Each report from a shore party is a lead that can be taken separately.
 export const field=(work,x,z,floor,yaw,label,winter,text,log,extra)=>({
@@ -57,3 +58,34 @@ export const gale={id:'gale.quiet',personal:true,requires:['pine.lock'],giver:'w
 export const thumb={work:'thumb',x:33117.447,z:-8446.975,yaw:3.37881,floor:1.29,r:1.24,reach:1.15,
  label:'Open the three hems at the last post on High-Anchor’s pier',winter:'Break the rime on the blanket hems at the last post',
  memory:{id:'reed.post',tell:'Inside the first hem, a note from Annis. She wants you to keep the irons. The twins will want to know how it was done.',wait:'In one of the hems a folded envelope. Leave it to the twins. You promised.'}}
+
+const tracks=field('hooves',31271,5350,3.017,0,'Follow the prints on the east skirt of the Hollow-King’s mist','Follow the churned snow east of the mist. Stay outside the trees.',
+ 'Two tracks. A stag walking in its own prints. A man coming the other way, putting his feet very carefully in the holes. Your hand comes away blue. It’s wool. The man is sixty paces south, asleep with his boots off.',
+ 'The patient came out of the fog on the stag’s tracks. He’s left his knitting between two trees to the south.',
+ {won:{beast:'hollowking',text:'With the Hollow-King gone you can see the end of the track. An old man is sitting on his boots, doing a little knitting. He says it helps to have the whole world to look at again.'}})
+const chart=field('knitting',31271,5420,1.445,-Math.PI/2,'Stretch the blue knitting between the two branches','Brush the rime off the blue wool. Pull it between the branches.',
+ 'The arms of the sweater come out and out. A neck. A bay. A small island with a medicine drummer on it. You put a finger in the dropped stitch. Exactly the size of the hole in Wren’s thumb. Through it you see the place to land.',
+ 'A blind wall under a turf roof. Walk uphill from the landing. Pull the short log where the stitch goes.',{reach:1.56})
+export const vane={id:'vane.chart',main:1,giver:'phineas',title:'A Cure for Getting Lost',kind:'mystery',
+ offer:'“I have mislaid a patient. I was in the act of pronouncing him a great deal better.”',
+ ask:'Which way did he go?',steps:[
+ {do:'ask',who:'escaped-drummer-camp.phineas',text:'“East. Into the mist. Said he had to take the old gentleman his knitting. I gave him a bottle for his chest. He gave me a bottle for mine.” Phineas takes an experimental sip. “You can hunt the Hollow-King if you like. I’d go round. Look for the prints on the eastern edge.”',log:'Look for hoofprints on the far side of the mist, out of reach of the stag.'},
+ tracks,chart,choose(chart,'The cure','There’s a little square worked into the wool, with a stick of wood across it. The old man puts your thumb through. “That’s the door. If you see my doctor, will you see he gets this?”',
+ answer('Take the bottle back for him.','bottle','You wrap the bottle in your coat. “That’s very good of you. He’ll know where it hurts.” Go east to the turf roof. The short log is the latch.'),
+ answer('Send him the pattern.','map','He pulls out a second sweater. “Tell him it’ll fit if he lets the west shore out a little.” Take the short log out of the woodpile under the turf roof.'))],
+ reward:{gold:26,cloth:3},after:'The hole is big enough for a thumb.',next:'rook.pay'}
+
+const atDoor=underWindow(0,3.47),atBench=underWindow(0,-.16)
+const latch=field('shortLog',atDoor.x,atDoor.z,lowHouse.y-.336,-lowHouse.yaw,'Pull the short log in the woodpile above the landing','Come off the ice at the foot of the woodpile path. Pull the short log.',
+ 'The whole stack swings in. Two deep grooves run back from the door. A chair stood here once, wedged hard under the latch. Somebody has put a little beeswax into the grooves to stop you catching a stocking. “Won’t you sit down?” says a voice under the window.',
+ 'Someone wedged a chair under this door. Look under the window.',{reach:1.37})
+const pay=field('dayPay',atBench.x,atBench.z,lowHouse.y,-lowHouse.yaw,'Fit the two halves of the coin under the window','Come inside. Warm the coin in your hand and fit the halves.',
+ 'Practice cuts for the seven figures. Half a coin in the slot. The other half slides in while you look. On the pins, a mitten small enough for a baby. Still no thumb. Behind it a family tree worked in wool. You read your mother’s name. The tail of the last letter goes all the way round the last little figure. It’s you, carrying an armful of wood. The top stick is under your chin. Your father did that too.',
+ 'From the little girl on his knee down to my mother. Then me.',{reach:1.31})
+export const underTheWindow='“That’s my daughter. You come down from her. I was to go and take her place when they shut the Cut. She came right up to this window. I sat on the floor under it.” He runs a finger along the groove. “She told them I must be out looking for her.”'
+export const wages={id:'rook.pay',main:1,giver:'phineas',title:'Under the Window',kind:'mystery',
+ offer:'A woodpile with a window in the back of it.',ask:'Where is the door?',
+ steps:[latch,pay,choose(pay,'Under the window',underTheWindow,
+ answer('Come and stand your watch.','come','He picks up the chair. Puts it down again. “I suppose there’ll be something to sit on.” He gets as far as the door before he says it. “Thank you.” Keeya will show you the narrows from Wind-Spire.'),
+ answer('I’ll leave you the chair.','chair','He sits with his back to the door. When you turn at the shore the little window is lit. He’s leaning over the table, writing something. Keeya at Wind-Spire knows the way in.'))],
+ reward:{gold:1},after:'A day’s pay. The coin is warm.'}

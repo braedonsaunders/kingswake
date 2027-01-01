@@ -220,4 +220,168 @@ function thumb({part,spot,plump}){
   wool.rotation.x=1.48-1.08*k(2);wool.rotation.y=1.1*(1-k(2))
  }}
 }
-export const watchWork={wickets,ratchet,plainDucks,badYears,hush,thumb}
+
+function hooves({part,spot,cold,plump}){
+ part(b=>{
+  for(let i=-2;i<=4;i++){
+   const x=i%2?.19:-.19,z=.58-.39*i,y=.041+z*.039
+   plump(b,cold?0xb7c3c7:0x84613f,x,y-.056,z+.049,.13,.069,.203,'plain')
+   for(const d of [-1,1])plump(b,bark,x+d*.035,y+.017,z,.029,.021,.074,'plain')
+   if(i<2){
+    plump(b,oak,x,y+.018,z+.081,.061,.023,.081,'plain')
+    plump(b,bark,x,y+.016,z+.183,.04,.024,.035,'plain')
+   }
+  }
+  for(let i=0;i<13;i++)plump(b,cold?0xcdd4d9:0x655738,.5+.149*sin(i),-.035,.26*cos(i),.06,.095,.056,'plain')
+ })
+ const thread=part(b=>b.cord(curve(60,t=>[-.19+.38*t,.08+.017*sin(t*40),-.59+t*.39]),.011,0x387fbe))
+ spot(-.19,.08,-.59,'Try the stag’s print');spot(.19,.08,-.2,'Catch the blue thread')
+ return {hint:['Look inside the hoofprint','Draw it up'],result:'A man going the other way',move(n,k){
+  thread.position.y=.19*k(0)+.78*k(1)
+  thread.rotation.z=.6*(k(1)-k(0))
+ }}
+}
+function knitting({part,spot}){
+ const blue=0x235480
+ part(b=>{
+  for(const f of [-1,1]){
+   b.cord([[f*.72,1.43,.1],[f*.36,1.367,.09],[0,1.35,.091]],.009,flax)
+   b.round('oak',bark,f*1.02,-.68,0,.122,3.9,.073,9)
+   b.tube('oak',oak,[[f,1,0],[f*.88,1.28,0],[f*.74,1.29,.083],[f*.672,1.48,.142]],.04)
+   for(let j=0;j<7;j++)b.beam('oak',bark,[f,1.67+j*.23,0],[f*(1.46+.27*cos(j)),1.61+j*.25,.35*sin(j)],.041)
+  }
+ })
+ const wool=part(b=>{
+  for(const f of [-1,1]){
+   b.box('canvas',blue,f*.524,1.146,.059,.322,.19,.055)
+   b.box('canvas',flax,f*.672,1.147,.059,.044,.184,.059)
+  }
+  b.box('canvas',blue,0,.638,.063,.726,.69,.059)
+  for(let j=0;j<28;j++)b.tube('canvas',j%8?0x406e94:flax,curve(68,t=>[-.36+t*.72,.657+j*.024+.005*sin(168*t),.095]),.005,4)
+  for(const d of [-1,1]){
+   b.cord(curve(64,t=>[-.34+.67*t,1.04+.068*sin(t*8)+d*(.07+.043*cos(t*10)),.11]),.014,flax)
+   b.cord(curve(20,t=>[.254+.045*cos(t*2*PI),.922+.053*sin(t*2*PI),.122]),.01,red)
+  }
+  b.cord([[.244,.87,.12],[.232,.818,.15],[.262,.741,.14],[.238,.69,.136]],.008,red)
+  b.cord(arc(0,1.32,.093,.085),.021,flax)
+ })
+ spot(-.25,1.22,.091,'Hook the first sleeve');spot(.35,1.22,.091,'Stretch the other across');spot(.254,.922,.122,'Feel for the dropped stitch')
+ return {hint:['First the left cuff','Now the right','Try the red loop'],result:'The whole bay, down to the door',move(n,k){
+  wool.scale.x=.38+.31*k(0)+.31*k(1);wool.position.x=.211*(k(1)-k(0));wool.rotation.x=.12*k(2);wool.position.z=-.16*k(2)
+ }}
+}
+
+// The stack and the wall share their course heights. The stock of firewood
+// goes round the door, leaving just the end grain of the latch to find.
+function logs(b,x,n,skip=false){
+ for(let i=0;i<11;i++)for(let j=0;j<n;j++){
+  if(skip&&i===5&&j===3)continue
+  const X=x+j*.187+.014*cos(i*2+j),y=.097+i*.18,z=.21+.035*sin(i*3+j*7)
+  b.tube('oak',i%3?bark:oak,[[X,y,-.055],[X,y,z]],.104,8)
+  for(let l=0;l<3;l++)b.tube('oak',l===1?0xc18b52:ash,[[X,y,z+.002*l],[X,y,z+.003+.002*l]],.086-l*.028,9)
+  b.beam('plain',bark,[X,y,z+.011],[X+.031*cos(j),y+.057*sin(i+j),z+.011],.006)
+ }
+}
+function shortLog({part,spot}){
+ const door=part(b=>{
+  b.box('oak',bark,.658,0,-.07,1.32,2.03,.077)
+  logs(b,.095,7,true)
+  for(const h of [.28,1.65])b.box('plain',iron,.65,h,-.122,1.29,.061,.045)
+ },-.66,.336,0)
+ const latch=part(b=>{
+  b.tube('oak',ash,[[0,0,-.18],[0,0,.308]],.091,9)
+  b.cord(arc(0,0,.315,.053),.008,0x305e7e)
+  b.cord([[0,-.053,.319],[.021,-.091,.34],[0,-.163,.331]],.008,0x305e7e)
+ },0,1.33,0)
+ spot(0,1.33,.315,'Pull the short log');spot(.35,1.43,.162,'Ease the stack inwards')
+ return {hint:['Find the blue loop','Push on the wood'],result:'Two grooves under the latch',move(n,k){
+  latch.position.z=.44*k(0);latch.position.y=1.33-.96*k(1)
+  latch.visible=k(1)<.9;door.rotation.y=1.52*k(1,.91)
+ }}
+}
+function dayPay({part,spot,plump}){
+ const halves=[-1,1].map(d=>part(b=>{
+  for(let i=0;i<18;i++){
+   const p=(j,y)=>[d*.112*sin(j*PI/18),y,.112*cos(j*PI/18)]
+   const a=d>0?i:i+1,c=d>0?i+1:i
+   b.face('brass',i%3?brass:0xc89448,[0,.021,0],p(a,.021),p(c,.021),[0,.021,0])
+   b.face('brass',brass,p(i,.001),p(i+1,.001),p(i+1,.021),p(i,.021))
+   b.beam('plain',oak,p(i,.022),p(i+1,.022),.008)
+  }
+  for(let i=0;i<3;i++)b.box('plain',bark,d*.043,.022,(i-1)*.043,.039,.008,.007)
+ },.339*d,.92,.154))
+ const mitten=part(b=>{
+  plump(b,red,0,.057,0,.071,.114,.034)
+  for(let i=0;i<13;i++)b.tube('canvas',i===1?flax:0xb13628,curve(22,t=>[.068*cos(2*PI*t),i*.011-.029,.035*sin(2*PI*t)]),.008,5)
+  for(const d of [-1,1])b.beam('oak',ash,[d*.04,-.068,0],[d*.04,.206,0],.009)
+ },.293,1.29,-.209)
+ spot(-.339,.945,.154,'Put your half in the slot');spot(.339,.945,.154,'Fit the broken edge');spot(.293,1.29,-.189,'Lift the mitten')
+ return {hint:['Your half','His half','The last name'],result:'The top stick is under your chin',sound:'coin',move(n,k){
+  halves.forEach((o,i)=>o.position.x=(2*i-1)*(.339-.338*k(i)))
+  mitten.position.x=.293+.32*k(2);mitten.rotation.z=-.34*k(2)
+ }}
+}
+
+function cottage({part,cold}){
+ part(b=>{
+  for(let i=-9;i<=9;i++)b.box('plain',i%3?oak:0x83503a,i*.304,-.49,0,.301,.49,4.32)
+  for(let i=0;i<3;i++)b.box('oak',ash,0,-.65,2.405+i*.51,2.62,.538-i*.112,.51)
+  for(const f of [-1,1]){
+   for(let j=0;j<12;j++){
+    const y=.1+j*.204
+    b.tube('oak',j%2?oak:bark,[[2.79*f,y,-2.23],[2.79*f,y,2.27]],.13,8)
+    const gap=j>5&&j<10?.68:0
+    b.tube('oak',ash,[[2.95*f,y,-2],[gap*f,y,-2]],.13,8)
+    b.box('oak',oak,1.74*f,j*.204,1.98,2.13,.2,.116)
+   }
+   logs(b,f===1?.788:-2.658,11)
+   b.box('oak',bark,.71*f,0,1.99,.109,2.19,.194)
+   b.box('plain',0x311917,.231*f,.001,1.23,.027,.004,1.43)
+   b.box('oak',ash,.259*f,.001,1.23,.013,.005,1.43)
+   b.box('oak',ash,.684*f,1.18,-1.811,.078,.92,.106)
+   for(let i=0;i<5;i++)b.beam('oak',bark,[0,2.86,i*1.12-2.21],[3.22*f,2.37,i*1.12-2.21],.16)
+   for(let i=0;i<17;i++){
+    const x=(.1+i*.2)*f,y=2.85-.031*i
+    b.box('oak',oak,x,y,-.035,.218,.128,5.4)
+    b.box('plain',cold?0xe5e2d5:i%3?0x545533:0x686334,x,y+.125,-.035,.221,.144,5.34+.07*sin(i))
+   }
+   b.box('oak',ash,1.04*f,0,-1.257,.129,.87,.119)
+  }
+  b.box('oak',bark,0,2.037,2,1.4,.54,.23)
+  for(let i=-2;i<=2;i++){
+   b.box('plain',i%2?ash:0xc18a56,0,.831,-1.461+i*.166,2.39,.089,.165)
+   for(const f of [-1,1])b.round('plain',iron,1.13*f,.92,-1.461+i*.166,.008,.003,.008,6)
+  }
+  for(const y of [1.204,1.989])b.box('oak',ash,0,y,-1.801,1.43,.063,.12)
+  for(let i=-2;i<=2;i++)b.box('oak',bark,.224*i,1.255,-1.788,.024,.756,.036)
+  for(let j=0;j<7;j++){
+   const x=-.983+.081*j
+   b.box('plain',ash,x,.922,-1.44,.072,.031,.286)
+   b.beam('plain',bark,[x,.955,-1.521],[x-.022,.955,-1.36],.008)
+   b.beam('plain',bark,[x,.955,-1.46],[x+.026,.955,-1.4],.009)
+  }
+  // Woven sampler. The first child wears blue. The last bundle is held
+  // under its carrier's chin. The unfinished mitten covers that figure.
+  b.box('canvas',flax,0,1.086,-1.84,.94,.623,.032)
+  for(const f of [-1,1])b.cord([[-.44*f,1.702,-1.82],[-.56*f,1.851,-1.8]],.009,flax)
+  b.cord(curve(50,t=>[.293+.106*cos(2*PI*t),1.23+.119*sin(2*PI*t),-1.803]),.004,red)
+  b.cord(curve(70,t=>[.052+.193*t,1.35+.014*sin(35*t),-1.8]),.004,red)
+  for(let j=0;j<5;j++){
+   const x=.146*(j-2),y=1.49-.067*j
+   if(j)b.cord([[x-.102,y+.079,-1.807],[x-.075,y+.079,-1.807],[x-.074,y,-1.807],[x-.035,y,-1.807]],.008,red)
+   b.tube('plain',bark,arc(x,y+.058,-1.811,.021),.01)
+   b.beam('canvas',j?0x354835:0x316c97,[x,y+.027,-1.807],[x,y-.033,-1.807],.037)
+   for(const f of [-1,1]){
+    b.beam('canvas',oak,[x,y-.028,-1.808],[x+.025*f,y-.064,-1.808],.011)
+    b.beam('canvas',oak,[x,y+.019,-1.808],[x+.042*f,y-.011,-1.808],.01)
+   }
+   if(j===4)for(let i=0;i<4;i++)b.beam('oak',i%2?ash:bark,[x-.049,y-.012+i*.012,-1.782],[x+.056,y-.01+i*.012,-1.782],.011)
+  }
+  b.box('plain',oak,-1.94,.433,.07,.582,.078,.568)
+  for(const f of [-1,1])for(const d of [-1,1])b.box('oak',ash,-1.94+f*.243,0,.07+d*.232,.069,d<0?1.15:.446,.071)
+  for(let i=0;i<3;i++)b.box('oak',oak,-1.94,.725+i*.132,-.16,.476,.091,.063)
+ })
+ return {move(){}}
+}
+
+export const watchWork={wickets,ratchet,plainDucks,badYears,hush,thumb,hooves,knitting,cottage,shortLog,dayPay}

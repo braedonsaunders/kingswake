@@ -260,7 +260,7 @@ const saltStair={
      text:'There’s a tally in each of the three hems. Two women and a boy. Three out, six left. You follow the thread up to the last post. This time it is not a bow. It is the last of it: a thumb. Somebody has stood a small red woollen thumb on the post, pointing south. The wind from there is warm, and it smells of nothing whatever. In the fog a light comes up, slowly, and slowly goes away. You have been watching it for some time before you notice that you are breathing with it.',
      log:'Wren has used up her mitten. She is in the warm bay, with five others, and something in there is breathing.'}
    ],
-   reward:{gold:90,food:12,dressing:4,oil:4},after:'Behind you a chain begins to run, and a long way out a gap opens in the dark, one boat wide.'}
+   reward:{gold:90,food:12,dressing:4,oil:4},after:'Behind you a chain begins to run, and a long way out a gap opens in the dark, one boat wide. There’s a man on Dr. Vane’s Island who knows the stitch.',next:'vane.chart'}
  ]
 }
 export default [acre,saltStair]

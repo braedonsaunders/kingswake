@@ -291,3 +291,28 @@ test('Whirra’s guests can finish listening without fighting the watch',()=>{
  assert.ok(keeper?.calm&&!keeper.target)
  assert.deepEqual(keeper.warned,{})
 })
+
+import {underWindow,lowHouse} from '../shared/watchPlaces.js'
+import {traveller,wizard} from '../shared/rook.js'
+for(const month of [1,7])test('A slipped stitch to the window, month '+month,()=>{
+ const {world,w,a,b}=start(month,'chapter6')
+ follow(world,'pine.lock')
+ follow(world,'crown.keys')
+ follow(world,'vane.chart')
+ const q=stand(world,a,'rook.pay')
+ stand(world,b,'rook.pay')
+ play(w,a,q)
+ send(world,a,'rook.pay')
+ // Walk straight in with both halves. A pace to the side meets the wall.
+ for(let i=34;i>=-2;i--){
+  const t=underWindow(0,i/10)
+  assert.ok(walkable(world.atlas,a.travel,t.x,t.z,w.province),i)
+ }
+ assert.equal(a.travel.y,lowHouse.y)
+ const wall=underWindow(2.79,0)
+ assert.ok(!walkable(world.atlas,a.travel,wall.x,wall.z,w.province))
+ const [guest]=traveller({p:a,walker:a.travel},world.atlas,a.travel,10)
+ assert.equal(guest.name,wizard)
+ follow(world,'rook.pay',+(month===7))
+ assert.equal(b.jobs.done['rook.pay'].e,month===7?'chair':'come')
+})

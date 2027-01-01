@@ -1059,6 +1059,7 @@ export function script(){
  cast['Injured oarsman']??=[null,null,'orc, tired, relieved to be listened to']
  cast['Rag Fair sailmaker']??=[null,'f','human sailmaker, economical, busy with needle and palm']
  const voices={
+  'rook.pay':wizard,'vane.chart':'Phineas Vane',
   'pine.lock':'Hart Oxley','gale.quiet':'Whirra Slipwind','crown.keys':'Clemency Vale',
   'mill.file':'Nora Kestrel','reed.post':'Lissk',
   'tarn.duck':'Lissk','box.lead':'Maren Lindqvist','white.stair':'Moruk','stair.roll':'Sal Hake','stair.tow':'Sal Hake',
@@ -1075,7 +1076,7 @@ export function script(){
    if(!text||seen.has(lineKey(text,voice)))return
    add('passage.'+job.id+'.'+key,text,part===n?n:{quote:part},voice)
   }
-  const pageStory=job.personal||job.id.startsWith('stair.')
+  const pageStory=['rook.pay','vane.chart'].includes(job.id)||job.personal||job.id.startsWith('stair.')
   if(pageStory){
    if(job.id.startsWith('stair.')||job.id==='box.lead')line('after',job.after,n)
    line('offer',job.offer,who,['carry.cradle','boompoint.pin'].includes(job.id)?who:'')

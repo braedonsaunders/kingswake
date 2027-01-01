@@ -1,3 +1,4 @@
+import {lowHouse} from '../shared/watchPlaces.js'
 import {brokenDrum,crossing} from '../shared/tow.js'
 import {pillows} from '../shared/fortyOars.js'
 import {crossingMark,workPose,benchWork,placeWork} from './oarWork.js'
@@ -564,6 +565,11 @@ export function makeJobMarks(scene,chart,g,palette){
    return
   }
   const want=new Map(),targets=new Set(),t=g.clock||0,vehicles=w.province?.vehicles||{}
+
+  if(hypot(q.x-lowHouse.x,q.z-lowHouse.z)<145){
+   const winter=calendar(w).season==='Winter'
+   want.set('cottage',{kind:'cottage-'+winter,entry:{step:{work:'cottage',yaw:0}},fixed:true,...lowHouse})
+  }
 
   // Active step spots (find, mend, reach, settlement drop-offs)
   for(const id of Object.keys(b?.open||{})){
