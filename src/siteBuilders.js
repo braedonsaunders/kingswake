@@ -6,6 +6,7 @@ const books=new Map(Object.entries({
  balloon:()=>import('./siteBalloons.js'),
  fleche:()=>import('./siteArchery.js'),
  livery:()=>import('./stables.js'),
+ roadside:()=>import('./settle/roadside.js'),
  settle:()=>import('./settle/index.js')
 }).map(([name,load])=>[name,{load}]))
 

@@ -1,3 +1,5 @@
+import {moving,movingEye} from './wonders/motion.js'
+import {wonderSounds} from './wonders/sound.js'
 import {castOther} from './spellPose.js'
 import {magicView} from './magic.js'
 import {answerFlag} from '../shared/officerTalk.js'
@@ -259,6 +261,7 @@ export async function province(renderer,chart,g,api,ready){
  const dives=diveSites(scene,chart)
  g.ports=chart.ports
  await nextTask()
+ const hearWonders=wonderSounds(g)
  const sites=g.sites=ready?.sites||makeSites(scene,chart,g,quality,renderer),marks=makeWayMarks(scene,chart,sites.palette,sceneStage(scene,renderer))
  await nextTask()
  dressBeasts(renderer,quality);bringRides(renderer);prepareTeams()
@@ -397,10 +400,11 @@ export async function province(renderer,chart,g,api,ready){
    const air=paths.get(p.id),here=air||p.travel
    if(p.id===g.p.id||!here||here.ride||p.flight||Math.hypot(helm.x-here.x,helm.z-here.z,air?camera.position.y-here.y:0)>(air?300:150))continue
    visible.add(p.id)
-   const deck=here.deck,aboard=!air&&skiffs.seatOf(p)
+   const deck=here.deck,aboard=!air&&!p.doing?.track&&skiffs.seatOf(p)
+   const ride=!air&&!aboard&&moving(p,g.w.time,g.w)
    // Sample the walk in deck coordinates before the ship adds this
    // frame's roll and heave. Nobody marches to keep up with the hull.
-   let q=air||aboard
+   let q=air||aboard||ride
    const spot=deck&&(crew.get(p.id)?.spot||{})
    if(!q&&deck){
     const step=tread(spot,deck,g.w,3,deck.lift),on=g.galley.stand(deck,step.x,step.y+step.lift,step.z)
@@ -414,7 +418,7 @@ export async function province(renderer,chart,g,api,ready){
     scene.add(other.group);crew.set(p.id,other)
    }
    const other=crew.get(p.id)
-   const way=air||deck||aboard?null:tread(other,q,g.w,3,p.jump)
+   const way=air||ride||deck||aboard?null:tread(other,q,g.w,3,p.jump)
    other.spot=spot
    const path=way||spot?.tread
    other.pace=(other.pace||0)+(Math.min(1,(path?.v||0)*.19)-(other.pace||0))*(1-Math.exp(-9*dt))
@@ -446,7 +450,7 @@ export async function province(renderer,chart,g,api,ready){
    const parcel=!busy&&!p.fishing&&!p.sign&&!p.travel.swim&&!p.travel.rung&&p.bale&&p.tool==='hands'
    const actor=p.cast||p.waking!=null?{...p,tool:'hands'}:air?{...p,travel:air,tool:'hands',doing:null,tuneEnd:0}:busy||p.fishing||p.tuneEnd>g.w.time?{...p,tool:'hands'}:p
    other.update(g.clock,busy?0:stride,air?0:swing,!air&&!!p.guard,actor,g.w.time,null,path)
-   posture(other,actor,g.clock,here,g.thief)
+   posture(other,actor,g.clock,here,g.thief,g.w)
    castOther(other,p,g.w.time)
    if(air)stream(other,g.clock,flying(other,air,g.clock,p.sign))
    else if(other.loose){other.loose.cloth?.dispose();other.loose=null}
@@ -518,6 +522,7 @@ export async function province(renderer,chart,g,api,ready){
     const elapsed=placeTime;placeTime=0
     if(landing)yield
     g.safe('outposts',()=>outposts.inspect(g,camera))
+    g.safe('wonder sounds',hearWonders)
     g.safe('lookouts',()=>beacons(elapsed,camera))
     g.safe('battery',()=>batteries(camera))
     g.safe('outposts',()=>outposts.update(g,camera))
@@ -849,7 +854,8 @@ export async function province(renderer,chart,g,api,ready){
     camera.quaternion.slerp(turn,1-over)
    }
   }
-  if(g.sitting?.busy)g.sitting.pose(camera,q,dt)
+  if(g.p.doing?.track)movingEye(g,camera,q)
+  else if(g.sitting?.busy)g.sitting.pose(camera,q,dt)
   g.thief?.pose(camera,q)
   g.dogs?.lean(camera,dt);g.cats?.lean(camera,dt)
   leanIn(g,camera,q,dt)

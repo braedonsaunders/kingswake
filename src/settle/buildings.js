@@ -9,10 +9,11 @@ import {block} from '../peoples/gralWreck.js'
 import {fittings,cookfire} from '../peoples/fittings.js'
 import {furnishRoom} from './rooms.js'
 import {hash} from '../timbers.js'
-import {sides} from '../portsMason.js'
+import {wheel} from '../farmYard.js'
+import {sides,iron,brass,tau} from '../portsMason.js'
 import {anvil,leaf,chalk,ashes} from './remains.js'
 
-const {PI,min,ceil}=Math
+const {PI,min,ceil,sin,cos}=Math
 const coal=0x272122
 function wall(m,p,q){
  const {far,wood,ruin:r,seed}=p,{w,h,post}=q
@@ -205,6 +206,7 @@ export function croft(root,b,y,place,kit){
    m.beam('oak',p.wood,[x,h-.47,d/2],[x,h+p.rise-.27,d/2-.74],.13)
   }
  }else if(ruin<.5)set.house(m.at(0,h,0,front?0:PI/2),p,l,0)
+ if(place.roadside&&!ruin)tradeRoof(m,b,p,front)
  if(!kit)return
  threshold(m.at(0,0,d/2),p,b,kit)
  if(ruin)ashes(m,b,p,kit)
@@ -213,4 +215,105 @@ export function croft(root,b,y,place,kit){
   furnishRoom(kit,m.at(0,-.08,0),b,p,{seed,place,frontGable:front,ridge:p.rise,
    holes:openings(b,p,parts),hearth:stack,look:{wallStyle,trim:fittings(p.race).rim}})
  }
+}
+
+// Keep the craft visible above the roofline, even from the road.
+function tradeRoof(m,b,p,frontGable){
+ const {h,w,d,wood:wallCol,rise:ridge,run:rw,span:rd}=p,X=w/2,Z=d/2
+ const trim=fittings(p.race).rim,wallStyle=p.race==='human'?'plaster':'log'
+ const roof={mat:'oak',col:p.col},rm=frontGable?m.at(0,0,0,Math.PI/2):m
+ if(b.type==='chapel'||b.type==='school'){
+  // Roof belfry / mission steeple seated into the front-gable ridge slope with substantial
+  // corner posts, upper cornice entablature, and slatted timber louvres on all four faces.
+  const isCh=b.type==='chapel'
+  const bx=0,bz=frontGable?Z*.42:0,baseY=h+ridge*.62,by=h+ridge+.32,bw=isCh?1.64:1.24,bh=isCh?2.18:1.38
+  const wMat=wallStyle==='plaster'?'lime':'oak'
+  // Solid lower belfry base rising from the ridge + moulded water-table sill
+  m.box(wMat,wallCol,bx,baseY,bz,bw,by-baseY+.10,bw,.86)
+  m.box('oak',trim,bx,by-.06,bz,bw+.22,.14,bw+.22,.92)
+  // Substantial corner posts with moulded plinth bases and upper frieze capitals
+  const pW=isCh?.24:.18,apronH=isCh?.34:.22,friezeH=isCh?.28:.20
+  m.box(wMat,wallCol,bx,by+.04,bz,bw-.06,apronH,bw-.06,.86)
+  m.box('oak',trim,bx,by+apronH,bz,bw+.06,.08,bw+.06,.90)
+  for(const fx of sides)for(const fz of sides){
+   const px=bx+fx*(bw/2-pW*.45),pz=bz+fz*(bw/2-pW*.45)
+   m.box('oak',trim,px,by,pz,pW,bh,pW,.90)
+   m.box('oak',trim,px,by+bh-friezeH-.08,pz,pW+.06,.10,pW+.06,.94)
+  }
+  // Solid upper entablature frieze & cornice crown seating the pyramid spire roof cleanly
+  m.box(wMat,wallCol,bx,by+bh-friezeH,bz,bw+.02,friezeH,bw+.02,.88)
+  m.box('oak',trim,bx,by+bh-.08,bz,bw+.26,.12,bw+.26,.94)
+  m.box('oak',trim,bx,by+bh-friezeH-.02,bz,bw+.14,.07,bw+.14,.90)
+  // Chapel slatted timber louvre bays on all four faces + recessed shadowed bell-chamber core
+  if(isCh){
+   const lBot=by+apronH+.08,lTop=by+bh-friezeH-.04,lH=lTop-lBot,lW=bw-pW*2+.06
+   m.box('oak',0x241f1a,bx,lBot,bz,lW-.10,lH,lW-.10,.45)
+   const slats=7
+   for(let faceI=0;faceI<4;faceI++){
+    const fm=m.at(bx,0,bz,faceI*PI/2)
+    // Inner louvre casing jambs
+    for(const sx of sides)fm.box('oak',trim,sx*(lW/2-.04),lBot,bw/2-.07,.07,lH,.10,.88)
+    // Angled horizontal wooden louvre slats shedding rain while venting the bell
+    for(let k=0;k<slats;k++){
+     const sy=lBot+.08+(k+.5)*(lH-.14)/slats
+     fm.face('oak',trim,[-lW/2+.05,sy-.045,bw/2-.01],[lW/2-.05,sy-.045,bw/2-.01],[lW/2-.05,sy+.055,bw/2-.13],[-lW/2+.05,sy+.055,bw/2-.13],.90)
+     fm.face('oak',0x322b23,[-lW/2+.05,sy+.055,bw/2-.13],[lW/2-.05,sy+.055,bw/2-.13],[lW/2-.05,sy-.045,bw/2-.01],[-lW/2+.05,sy-.045,bw/2-.01],.62)
+    }
+   }
+  }
+  m.put('bell',bx,by+bh*.48,bz,0,isCh?1.15:.9)
+  const spH=isCh?2.65:1.3,pk=[bx,by+bh+spH,bz],e=bw/2+.24
+  m.face(roof.mat,roof.col,[bx-e,by+bh,bz+e],[bx+e,by+bh,bz+e],pk)
+  m.face(roof.mat,roof.col,[bx+e,by+bh,bz-e],[bx-e,by+bh,bz-e],pk)
+  m.face(roof.mat,roof.col,[bx+e,by+bh,bz+e],[bx+e,by+bh,bz-e],pk)
+  m.face(roof.mat,roof.col,[bx-e,by+bh,bz-e],[bx-e,by+bh,bz+e],pk)
+  if(b.type==='chapel'){
+   m.box('plain',brass,bx,by+bh+spH,bz,.06,.75,.06,.95)
+   m.box('plain',brass,bx,by+bh+spH+.48,bz,.42,.06,.06,.95)
+  }
+ }
+ if(b.type==='sugarshack'){
+  // Ridge ventilator / sugarshack steam cupola seated along the true ridge axis
+  const cw=b.type==='sugarshack'?rw*.62:1.3,cd=1.1,cy=h+ridge-.48,ch=1.18
+  rm.box('oak',trim,0,cy,0,cw,ch,cd,.84)
+  for(const f of sides){
+   const a=[-cw/2-.18,cy+ch,f*(cd/2+.2)],c=[cw/2+.18,cy+ch,f*(cd/2+.2)],e=[-cw/2-.18,cy+ch+.48,0],g=[cw/2+.18,cy+ch+.48,0]
+   if(f>0)rm.face(roof.mat,roof.col,a,c,g,e,.9)
+   else rm.face(roof.mat,roof.col,c,a,e,g,.9)
+  }
+ }
+ if(b.type==='mill'){
+  // Spoked timber waterwheel mounted on the mill gable side
+  wheel(m,X+.38,1.55,0,1.65,0)
+  wheel(m,X+.88,1.55,0,1.65,0)
+  for(let k=0;k<12;k++){
+   const a=k*tau/12
+   m.box('oak',0x5c422a,X+.63,1.55+1.52*sin(a),1.52*cos(a),.54,.08,.24,.8)
+  }
+ }
+ if(b.type==='barn'){
+  // Loft door & projecting hay-hoist beam mounted on the true gable end + ridge weathervane
+  const bm=frontGable?m:m.at(0,0,0,PI/2),bZ=frontGable?Z:X
+  const ly=h+.25,lh=min(1.25,ridge*.52),lw=min(1.25,rd*.28)
+  bm.box('oak',trim,0,ly-.05,bZ+.13,lw+.18,lh+.14,.08,.85)
+  bm.box('oak',0x2a1e15,0,ly,bZ+.16,lw,lh,.05,.72)
+  bm.beam('oak',trim,[-lw/2,ly,bZ+.19],[lw/2,ly+lh,bZ+.19],.045)
+  bm.beam('oak',trim,[lw/2,ly,bZ+.19],[-lw/2,ly+lh,bZ+.19],.045)
+  const hy=h+ridge-.48
+  bm.box('oak',0x6b4d33,0,hy,bZ+.48,.14,.14,1.08,.86)
+  bm.cord([[0,hy,bZ+.94],[0,h+.35,bZ+.94]],.018,0x7a684e,4)
+  m.round('plain',iron,0,h+ridge+.1,0,.028,.95,.016,6)
+  m.box('plain',iron,0,h+ridge+.86,0,.78,.045,.035,.85)
+  m.box('plain',iron,.34,h+ridge+.88,0,.18,.12,.025,.85)
+ }
+ if(b.type==='henhouse'){
+  // Slatted chicken ramp ladder & pop-hole
+  m.box('plain',0x120e0b,X*.45,.32,Z+.06,.38,.44,.04,.6)
+  m.beam('oak',0x8d7252,[X*.45,.32,Z+.08],[X*.45,.0,Z+.82],.32,.04)
+ }
+ if(b.type==='privy'){
+  // Crescent vent cutout detail above door
+  m.round('plain',0x181310,0,h-.32,Z+.13,.1,.1,.04,8)
+ }
+
 }

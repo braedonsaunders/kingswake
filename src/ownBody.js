@@ -49,7 +49,7 @@ export function makeOwnBody(scene,g){
   me.update(g.clock,0,0,false,actor,g.w.time)
   // Hung from the eye by the neck, and then the arms again, because the oars
   // have stayed where they were.
-  const pose=()=>posture(me,actor,g.clock,g.walker,g.thief)
+  const pose=()=>posture(me,actor,g.clock,g.walker,g.thief,g.w)
   pose()
   if(seat.neck){me.group.updateMatrixWorld(true);me.bones.head.getWorldPosition(neck);want.copy(seat.neck);me.group.position.add(want.sub(neck));pose()}
   fit(me,p)

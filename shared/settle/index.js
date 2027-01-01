@@ -1,3 +1,8 @@
+import {chainStriderPose,chainStriderSnagAt} from '../chainStrider.js'
+import {houseBargePose} from '../houseBarge.js'
+import {mistHookCycle} from '../mistHook.js'
+import {planWonders} from '../wonders.js'
+import road01 from './road01.js'
 // Every village, camp and farm on the lake, all of them made by kit.js.
 import heights from './heights.js'
 import westArm from './westArm.js'
@@ -6,8 +11,21 @@ import openLake from './openLake.js'
 import {planPlace} from './kit.js'
 
 // One file to a chapter of the story.
-export const regions={westArm,trail,openLake,heights}
+export const regions={westArm,trail,openLake,heights,road01}
 export const settleSites=Object.values(regions).flat().map(p=>planPlace(p,{register:true}))
+for(const site of settleSites)if(site.settle.roadside){
+ const p=site.settle
+ if(site.id==='chain-strider'){
+  site.crawler=(t,w)=>chainStriderPose(t,w?.province?.sites?.state)
+  for(const m of site.marks)if(m._find)m.when=(_book,_night,w)=>chainStriderSnagAt(w?.time??0,w?.province?.sites?.state).id===m._find.id
+ }
+ if(site.id==='house-barge')site.crawler=(t,w)=>houseBargePose(t,w?.province?.sites?.state)
+ if(p.fogOnly)for(const m of site.marks)if(m._find)m.when=(book,_night,w)=>{
+  const fog=mistHookCycle(w?.time??0,book?.state)
+  return m._find===p.finds[0]?fog.hornCalled:!fog.active
+ }
+ planWonders(site)
+}
 // As built, not as drawn up: the plan may have moved the houses closer
 // together, and whoever asks for a house or a person means where they are.
 export const places=settleSites.map(s=>s.settle)
