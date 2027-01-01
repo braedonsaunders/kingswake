@@ -6,10 +6,10 @@ import {boatById,whereAt} from '../shared/traffic.js'
 import {packetThieves} from '../src/packetThieves.js'
 
 test('two crews see the same theft on the Lungehold packet and a late arrival only sees crumbs',()=>{
- const o=boatById(loadAtlas(),-100001003)
+ const o=boatById(loadAtlas(),-100000603)
  assert.equal(o.k,'packet')
  assert.equal(o.a,'drift')
- assert.equal(o.b,'elm')
+ assert.equal(o.b,'west')
  function watch(){
   const s=whereAt(o,1688),root=new Group(),sounds=[],animals=[],gone=[]
   const l={o,s,x:s.x,z:s.z,d:15,rig:{root}}

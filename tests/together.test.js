@@ -94,7 +94,7 @@ test('a dog leg, a grazing animal and a village alarm can be joined midway',{ski
  const d=district(world.atlas,world.atlas.ports.find(p=>p.id==='west'))
  walkDog(d,law,700,[])
  const leg=law.dogs.west
- const o={x:2,z:9,r:3},site=siteById.get('riviere-aux-joncs')
+ const o={x:2,z:9,r:3},site=siteById.get('shanty-bay')
  w.province.sites={state:{[site.id+'.shot']:700}}
  for(const dt of [0,.4,1,3,9,18,26]){
   w.time=700+dt
@@ -105,7 +105,7 @@ test('a dog leg, a grazing animal and a village alarm can be joined midway',{ski
  }
 })
 test('two lethal hits on the same tick produce one body, one inventory and one killer',{skip:few(1)},()=>{
- const {world,a,b}=pair(),w=world.w,s=siteById.get('riviere-aux-joncs')
+ const {world,a,b}=pair(),w=world.w,s=siteById.get('shanty-bay')
  w.time=700;a.travel=b.travel={x:s.x,z:s.z,y:s.y}
  const list=neighbours(world,a.travel),t={...list[0],saved:false,name:undefined}
  const first=harm(world,a,t,27,null,list,()=>true)
