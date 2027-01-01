@@ -4,7 +4,7 @@ import {writeFileSync} from 'node:fs'
 import {voyage} from '../../tests/harness.mjs'
 import {yearStartFor} from '../../shared/season.js'
 const kinds=process.argv.slice(2)
-if(!kinds.length)kinds.push('redthroat','irontusk','vesksnapper')
+if(!kinds.length)kinds.push('redthroat','irontusk','vesksnapper','barrowhound')
 const views=['side','front','run']
 if(process.env.POSES)views.push('walk','threat','strike','hit','fall')
 const x=-22005,z=-890,time=580
@@ -43,7 +43,7 @@ async function pictures(){
    hand.group.position.set(x-width*.354,y+.035,z-.38)
    hand.group.rotation.y=-2.32
    animal.group.position.set(x+offset,y,z)
-   animal.group.rotation.y=front?-2.79:speed?-1.88:-Math.PI/2
+   animal.group.rotation.y=front?-2.61:speed?-1.88:-Math.PI/2
    g.night.pose=c=>{
     c.position.set(x,y+eye,z+distance)
     c.rotation.set(-Math.atan((eye-height*.48)/distance),0,0,'YXZ')
@@ -67,7 +67,9 @@ async function pictures(){
      await r.backend.device.queue.onSubmittedWorkDone()
      for(let j=0;j<24;j++)window.advanceTime(0)
      await r.backend.device.queue.onSubmittedWorkDone()
-     return
+     let faces=0
+     animal.group.traverseVisible(o=>{if(o.isMesh)faces+=o.geometry.index.count/3})
+     return faces
     }
     await new Promise(done=>setTimeout(done,5))
    }
@@ -76,9 +78,9 @@ async function pictures(){
  },{x,y,z,time})
  await page.evaluate(kind=>window.pose(kind,'side'),kinds[0])
  for(const kind of kinds)for(const view of views){
-  await page.evaluate(args=>window.pose(...args),[kind,view])
+  const triangles=await page.evaluate(args=>window.pose(...args),[kind,view])
   await page.screenshot({path:v.out+'/'+kind+'-'+view+'.png'})
-  console.log(kind,view)
+  console.log(kind,view,triangles)
  }
  const rows=kinds.map(kind=>'<section><h2>'+kind+'</h2>'+views.map(view=>{
   const file=kind+'-'+view+'.png'

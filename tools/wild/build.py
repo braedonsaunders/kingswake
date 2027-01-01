@@ -140,6 +140,9 @@ def build(name,e,rigid):
    pw/=pw.sum(1,keepdims=True)
   for _ in range(e.get('soft',5)):pw=.5*pw+.5*(A@pw)
   w=pw[back]
+  if 'charm' in e:
+   J['charm']=np.array(e['charm']);up['charm']='neck';names.append('charm')
+   w=np.pad(w,((0,0),(0,1)))
   if 'rigid' in e:
    for bone,mask in e['rigid'](P):
     w*=1-mask[:,None];w[:,names.index(bone)]+=mask

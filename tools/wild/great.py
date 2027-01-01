@@ -19,6 +19,7 @@ def fit(p,n,e):
    u,w=v[:,0]-h,v[:,2]-k
    v[:,0],v[:,2]=h+u*c-w*s,k+w*c+u*s
   turn(p,cx,cz);turn(n,0,0)
+ if e.get('torn'):
   # A bite missing from the outer edge of the near ear.
   x+=.031*fade(x,-.085,-.159)*fade(abs(y-.957),.022,0)*fade(z,.51,.57)
  if 'grade' in e:
@@ -137,3 +138,29 @@ def snapper(p,n,c):
   c=mix(c,np.array([18,21,17]),fade(d,.048,.036))
   c=mix(c,np.array([93,96,85]),fade(d,.026,.014)*.73)
  return c
+
+def collar(p):
+ x,y,z=p.T
+ yield 'neck',fade(z+.48*y,.686,.737)*fade(z+.48*y,.86,.81)
+ yield 'charm',fade(y,.69,.654)*fade(z,.404,.433)*fade(abs(x),.09,.064)
+
+def hound(p,n,c):
+ x,y,z=p.T
+ # A cataract catches a cold sky, with a little of the iris still visible.
+ u=z-np.where(x<0,.653,.673)
+ v=y-np.where(x<0,.904,.898)
+ d=np.hypot(v*1.25,u)
+ c=mix(c,np.array([26,23,23]),fade(d,.033,.019))
+ c=mix(c,np.array([135,167,178]),fade(d,.018,.011))
+ c=mix(c,np.array([208,215,211]),fade(d,.011,.004))
+ c=mix(c,np.array([255,254,243]),fade(np.hypot(u-.003,v-.005),.005,.002))
+ dye=fade(c[:,0]-c[:,1],6,24)*fade(abs(z+.48*y-.765),.072,.039)
+ c=mix(c,c*[1.32,.79,.62],dye)
+ # Pick out the old branching device on the shield.
+ u=abs(x-.008);v=y-.613
+ branch=np.minimum(u,np.minimum(abs(v-u*.77+.014),abs(v-u*.66-.006)))
+ mark=fade(abs(v),.036,.026)*fade(u,.039,.024)*fade(z,.453,.465)
+ c=mix(c,np.array([44,67,53]),mark)
+ c=mix(c,np.array([191,151,83]),mark*fade(branch,.006,.001))
+ hide=fade(z,.425,.194)
+ return mix(c,c*[.88,.927,.96],hide)*(1+.079*np.sin(539*x+311*y+143*z+np.sin(z*257))[:,None])

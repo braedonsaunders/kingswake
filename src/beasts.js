@@ -166,6 +166,7 @@ export const manners={
  horse:{walk:1.4,run:8,swing:.43,roll:.028,heavy:.87,tail:[[.26,.3],[-.06,.08],[-.12,-.14]],gaits:1},
  vesksnapper:{walk:.39,run:1.65,swing:.43,roll:.062,heavy:1,crawl:1,warn:.26},
  irontusk:{walk:1.65,run:9.8,swing:.39,roll:.034,heavy:1,gaits:1.15,rack:1.13,warn:-.37},
+ barrowhound:{walk:1.36,run:8.7,swing:.45,roll:.024,heavy:.38,gaits:.72,warn:.31,tail:[[0,.32],[0,.22]]},
  redthroat:{walk:1.7,run:10,swing:.44,roll:.023,heavy:.65,locks:.022,gaits:.78,tail:[[.05,.43],[0,.27]],warn:.39},
  bear:{walk:1.0,run:7,swing:.42,roll:.05,heavy:1},wolf:{walk:1.5,run:8,swing:.5,roll:.02,heavy:.4},fox:{locks:.017,walk:1.1,run:7,swing:.52,roll:.015,heavy:.2},
  moose:{walk:1.4,run:8,swing:.42,roll:.03,heavy:.9},buck:{walk:1.2,run:9,swing:.46,roll:.015,heavy:.3},doe:{walk:1.2,run:9,swing:.46,roll:.015,heavy:.3},sheep:{walk:.8,run:4,swing:.4,roll:.03,heavy:.5},turtle:{walk:.1,run:.5,swing:.5,roll:.03,heavy:.2},skunk:{walk:.5,run:2,swing:.5,roll:.07,heavy:.3},
@@ -458,6 +459,12 @@ export function makeBeast(kind,{scale=1,seed=0,index=0,palette,prey,pace,coat,cl
     bones.hips.rotation.x=mix(bones.hips.rotation.x,(otter?.025:.1)+.03*sin(t*1.7),r)
     bones.chest.rotation.x*=1-r
     for(let i=0;i<tails.length;i++)tails[i].rotation.y=.35*sin(t*2.4-i)*r
+   }
+   if(bones.charm){
+    // A heavy pendant hangs plumb and swings a beat behind the chest.
+    const tilt=bones.neck.rotation.x+bones.chest.rotation.x+bones.hips.rotation.x
+    bones.charm.rotation.x=-tilt+.23*go*sin(2*w-.47)
+    bones.charm.rotation.z=.055*sin(3*t)+.08*go*sin(w)-bones.hips.rotation.z
    }
    return true
   }
