@@ -85,10 +85,17 @@ export function makeLibrary({root,release='local'}){
   const hashed=/^\/v\/([A-Za-z0-9_-]{8,16})(\/.*)$/.exec(name)
   const wantHash=hashed?hashed[1]:null,rel=hashed?hashed[2]:name
   const relPath=rel==='/'?'/index.html':rel
-  const path=resolve(root,'.'+relPath)
+  let path=resolve(root,'.'+relPath)
+  const voice=relPath.startsWith('/sound/voice/')
   let file
   if(path.startsWith(root+sep)&&!relPath.split('/').some(s=>s.startsWith('.'))&&types[extname(path)]){
    try{file=statSync(path,{throwIfNoEntry:false})}catch{}
+   // A bank can still contain MP3s during conversion. In the other
+   // direction an open page can ask for an MP3 we have already replaced.
+   if(!file&&voice&&/\.(mp3|webm)$/.test(path)){
+    path=path.slice(0,-extname(path).length)+(path.endsWith('.mp3')?'.webm':'.mp3')
+    try{file=statSync(path,{throwIfNoEntry:false})}catch{}
+   }
   }
   if(!file?.isFile()){
    res.setHeader('Cache-Control','no-store')
@@ -106,7 +113,7 @@ export function makeLibrary({root,release='local'}){
   res.setHeader('ETag',tag)
   res.setHeader('Vary','Accept-Encoding')
   if(!stale&&!req.headers.range&&matchesETag(req.headers['if-none-match'],tag)){res.writeHead(304);return res.end()}
-  const mime=types[extname(path)]
+  const mime=voice&&path.endsWith('.webm')?'audio/webm':types[extname(path)]
   res.setHeader('Content-Type',mime)
   if(relPath==='/index.html')return front(req,res,path)
   const isMedia=/^(video|audio)\//.test(mime)

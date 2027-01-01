@@ -1,7 +1,7 @@
 // Splits public/sound/voice/index.json (634 KB) into a tiny startup manifest
 // (~4.9 KB raw) plus immutable content-hashed line buckets (36), per-speaker
 // bark shards (79) and lazy speaker-spare shards (36) for runtime missing-clip
-// recovery, carrying per-clip content hashes so every MP3 caches forever.
+// recovery, carrying per-clip content hashes so every recording caches forever.
 // Never modifies public/sound/voice/index.json on disk.
 import {createHash} from 'node:crypto'
 import {existsSync,readFileSync} from 'node:fs'
@@ -17,11 +17,13 @@ export function buildVoiceShards(rootDir=process.cwd()){
  const indexFile=resolve(voiceDir,'index.json')
  if(!existsSync(indexFile))return {manifestName:'',manifestJson:'{}',shards:new Map(),stats:{buckets:0,barks:0,clips:0}}
  const raw=JSON.parse(readFileSync(indexFile,'utf8'))
+ const ext=raw.ext??'mp3'
  const clipHashCache=new Map()
  const clipHash=file=>{
   if(clipHashCache.has(file))return clipHashCache.get(file)
-  const p=resolve(voiceDir,file+'.mp3')
-  const h=existsSync(p)?hashOf(readFileSync(p)):''
+  const p=resolve(voiceDir,file+'.'+ext)
+  // Hash exactly the bytes served by the library during the cutover.
+  const h=hashOf(readFileSync(ext==='webm'&&!existsSync(p)?resolve(voiceDir,file+'.mp3'):p))
   clipHashCache.set(file,h)
   return h
  }
@@ -120,7 +122,7 @@ export function buildVoiceShards(rootDir=process.cwd()){
    }
   }
  }
- const manifest={story:storyLines,hashes:storyHashes,buckets,barks,spares}
+ const manifest={ext,story:storyLines,hashes:storyHashes,buckets,barks,spares}
  const {full:manifestName,size:manifestBytes}=add('manifest',manifest)
 
  return {
