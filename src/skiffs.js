@@ -66,7 +66,7 @@ export function makeSkiffs(scene,chart,g,{wave,send,sky}){
   flood(m.root,land().damageAtSea?.['r'+id],g.w.time,2)
   if(s.bilge&&!m.pool)pool(m)
   m.pool?.update(s.bilge,m.pitch,m.roll,m.beat,max(abs(m.l),abs(m.r)),g.clock,dt)
-  m.root.oars(m.l,m.r,m.beat,m.load&&(mine?!armed()&&!g.conjuring:crewOf(id).some(p=>!p.travel.seat&&p.tool==='hands'))?1:0,dt,1-(g.day??1),m.load>1)
+  m.root.oars(m.l,m.r,m.beat,m.load&&(mine?!armed()&&g.p.waking==null&&(!g.conjuring||g.conjuring.rowing):crewOf(id).some(p=>!p.travel.seat&&p.tool==='hands'))?1:0,dt,1-(g.day??1),m.load>1)
   m.root.updateMatrixWorld(true);return m
  }
  // Each blade leaves a little eddy turning away from the boat.

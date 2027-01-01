@@ -1,9 +1,9 @@
 import {castingPose} from './spellPose.js'
 import {spellLight} from './spellLight.js'
 import {Mason} from './portsMason.js'
-import {DoubleSide,MeshStandardMaterial,Vector3} from 'three'
+import {Group,DoubleSide,MeshStandardMaterial,Vector3} from 'three'
 import {vapour,GLOW,SMOKE} from './vapour.js'
-import {cutPoint,wakeAge,firstLight} from '../shared/spells.js'
+import {cutPoint,wakeAge,firstLight,flight,spells} from '../shared/spells.js'
 
 const {min,max,sin,cos,PI,hypot}=Math
 const fade=u=>min(1,max(0,u)),smooth=u=>fade(u)**2*(3-2*fade(u))
@@ -12,7 +12,7 @@ const gold=[4,1.74,.38],silver=[1.2,3.3,4],white=[5,4.7,3.3]
 // One broken ring, seven cuts. No decals across a cleft or above the skyline.
 // A shallow V with a broken outer lip. The dark root and the pale cut
 // are lit by the same sun as the cliff. Only the narrow seam shines.
-function bevel(points,side){
+function bevel(points,side,material){
  const stone=new Mason()
  for(let j=1;j<points.length;j++){
   const a=points[j-1],b=points[j]
@@ -26,7 +26,7 @@ function bevel(points,side){
   for(let i=1;i<shape.length;i++)stone.face('stone',[0,0x706962,0xb8ad9f,0x202231,0x46404a,0x95897e][i],
    edge(a,...shape[i-1]),edge(b,...shape[i-1]),edge(b,...shape[i]),edge(a,...shape[i]),.76+.22*sin(33*j))
  }
- return stone.finish({stone:new MeshStandardMaterial({vertexColors:true,side:DoubleSide,roughness:.94})})
+ return stone.finish({stone:material})
 }
 function inscription(chart,u,side){
  const points=[]
@@ -57,7 +57,7 @@ function inscription(chart,u,side){
  return points
 }
 export function magicView(scene,g,chart){
- let mist,runes=[],last=-1
+ let mist,runes=[],last=-1,rock,carved
  const hand=new Vector3()
  const spark=(q,r,c,k=1,h=1)=>mist.add(GLOW,q.x,q.y,q.z,r,0,0,k,c,0,h)
  function glow(q,n){
@@ -78,15 +78,22 @@ export function magicView(scene,g,chart){
   const near=hypot(eye.x+35466,eye.z-4895)<112
   const awake=age>=0,light=p.wisp?.until>t
   if(awake!==veiled){document.body.classList.toggle('awakening',awake);veiled=awake}
+  if(rock)rock.visible=near
   if(near&&runes.length<7){
+   if(!rock){
+    rock=new Group()
+    carved=new MeshStandardMaterial({vertexColors:true,side:DoubleSide,roughness:.94})
+    scene.add(rock)
+   }
    const i=runes.length
    const side=i%3===1?1:-1,sign=inscription(chart,11+i*9,side)
    runes.push(sign)
-   if(sign.length)scene.add(bevel(sign,side))
+   if(sign.length)rock.add(bevel(sign,side,carved))
   }
   g.conjuring=g.handLight=null
-  const fields=g.w.province.fields
-  if(!mist&&!near&&!awake&&!light&&!p.awakened&&!fields?.some(f=>f.spell)&&!g.players.some(o=>o.wisp||o.cast))return
+  const {fields,enemies,tracks}=g.w.province
+  const warning=e=>e.casting?.release>t&&e.hp>0
+  if(!mist&&!near&&!awake&&!light&&!p.awakened&&!enemies?.some(warning)&&!Object.values(tracks||{}).some(warning)&&!fields?.some(f=>f.spell)&&!g.players.some(o=>o.wisp||o.cast))return
   if(!mist){mist=vapour(3600,{close:true});effects=spellLight(mist,g);scene.add(mist.mesh)}
   mist.begin()
   if(near)for(const [i,sign] of runes.entries()){
@@ -100,9 +107,9 @@ export function magicView(scene,g,chart){
   }
   function curl(side,k,c){
    for(let j=0;j<84;j++){
-    const u=j/84,a=2*PI*u*1.65+t*2.44,r=.037+.012*cos(u*4+t)
-    tendril.set(side*(.31+.052*cos(a)-.11*u),-.213+.123*u+r*sin(a)-.32*(1-k),-.69-.065*sin(a)-u*.09).applyQuaternion(camera.quaternion).add(eye)
-    spark(tendril,.011+.004*sin(u*PI),j%17?c:white,k*sin(u*PI)*1.7)
+    const u=j/84,a=2*PI*u*2.05+t*2.44,r=.022+.013*cos(u*5+t)
+    tendril.set(side*(.306+.036*cos(a)-.084*u),-.208+.103*u+r*sin(a)-.26*(1-k),-.69-.065*sin(a)-u*.09).applyQuaternion(camera.quaternion).add(eye)
+    spark(tendril,.004+.006*sin(u*PI),j%17?c:white,k*k*sin(u*PI)*1.57)
    }
   }
   if(awake){
@@ -115,7 +122,7 @@ export function magicView(scene,g,chart){
     hand.set(-.09+.06*sin(i*3)*a,-.15+a*.24,-.32-a*.85).applyQuaternion(camera.quaternion).add(eye)
     mist.add(SMOKE,hand.x,hand.y,hand.z,.036+.13*a,i/11,a,.078*sin(a*PI),silver)
    }
-   if(k){curl(-1,k,silver);curl(1,k,gold)}
+   if(k&&age<18.5){curl(-1,k,silver);curl(1,k,gold)}
    if(rise){
     hand.set(.18+.42*u,-.091+.36*u,-.81-1.8*u).applyQuaternion(camera.quaternion).add(eye)
     const power=rise*smooth((age-12)/5)
@@ -123,19 +130,41 @@ export function magicView(scene,g,chart){
     g.handLight={at:hand,colour:0xffcf78,power:power*(2+10*u),reach:9}
    }
   }else last=-1
+  function charge(c,q){
+   const k=fade((t-c.start)/(c.release-c.start))
+   effects.thread(q,t,c.key,.09+.23*k,.4+k)
+   glow(q,6+8*k)
+  }
+  function tell(e){
+   if(!warning(e)||hypot(e.x-eye.x,e.z-eye.z)>68)return
+   charge(e.casting,e.casting.pos)
+  }
+  for(const e of enemies||[])tell(e)
+  for(const id in tracks)tell(tracks[id])
   if(p.cast){prior=p.cast;g.priming=null}
-  else if(g.priming){prior=g.priming;g.priming=null}
+  else if(prior&&prior.hp!=null&&prior.release>t+.15)prior=null
+  if(g.priming){prior=g.priming;g.priming=null}
   if(prior&&t<prior.release+.44&&t>=prior.start-.15&&!p.down){
    const c=g.conjuring=castingPose(prior,t,p),key=prior.key
    const k=c.k*(1-c.push),lens=Math.tan(camera.fov*PI/360)/Math.tan(51*PI/360)
    hand.copy(c.tip).multiplyScalar(.1);hand.x*=lens;hand.y*=lens
    hand.applyQuaternion(camera.quaternion).add(eye)
-   g.handLight={at:hand,colour:c.colour,power:2.1*k,reach:6}
-   effects.thread(hand,t,key,(.049+.024*k)*(key==='bolt'?1.35:1),k)
-   if(c.focus==='hand')curl(1,k,key==='fire'?gold:silver)
+   g.handLight={at:hand,colour:c.colour,power:(c.staff?9:2.1)*k,reach:6}
+   effects.thread(hand,t,key,(.049+.024*k)*(c.staff?2.48:key==='bolt'?1.35:1),k)
+   if(c.focus==='hand')curl(1,c.k,key==='fire'?gold:silver)
   }
-  for(const f of fields||[])if(f.spell&&hypot(f.x-eye.x,f.z-eye.z)<105)effects.draw(f,t)
+  for(const f of fields||[])if(f.spell&&hypot(f.x-eye.x,f.z-eye.z)<105){
+   effects.draw(f,t)
+   if(f.by===p.id&&f.spell!=='mend'&&t<f.land+.4){
+    const at=t<f.land?flight(f,t):f
+    g.handLight={at,colour:spells[f.spell].colour,power:9*fade((f.land+.4-t)*2.5),reach:7}
+   }
+  }
   for(const o of g.players){
+   if(o!==p&&o.id!==p.id&&o.cast&&o.travel&&o.cast.release>t){
+    const a=o.travel,d=o.cast.focus==='staff'?1.54:o.cast.focus==='wand'?.87:.49
+    charge(o.cast,{x:a.x+d*sin(a.yaw)+.24*cos(a.yaw),y:a.y+1.44+.28*d,z:a.z-d*cos(a.yaw)+.24*sin(a.yaw)})
+   }
    if(o.waking!=null||!(o.wisp?.until>t))continue
    const a=o.travel||o.ship
    if(!a||hypot(eye.x-a.x,eye.z-a.z)>95)continue

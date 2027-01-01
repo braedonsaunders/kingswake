@@ -440,7 +440,7 @@ export async function province(renderer,chart,g,api,ready){
    other.time=g.w.time
    const busy=air||p.doing||p.down||p.lifting||aboard
    const parcel=!busy&&!p.fishing&&!p.sign&&!p.travel.swim&&!p.travel.rung&&p.bale&&p.tool==='hands'
-   const actor=air?{...p,travel:air,tool:'hands',doing:null,tuneEnd:0}:busy||p.fishing||p.tuneEnd>g.w.time?{...p,tool:'hands'}:p
+   const actor=p.cast||p.waking!=null?{...p,tool:'hands'}:air?{...p,travel:air,tool:'hands',doing:null,tuneEnd:0}:busy||p.fishing||p.tuneEnd>g.w.time?{...p,tool:'hands'}:p
    other.update(g.clock,busy?0:stride,air?0:swing,!air&&!!p.guard,actor,g.w.time,null,path)
    posture(other,actor,g.clock,here,g.thief)
    castOther(other,p,g.w.time)
@@ -748,7 +748,7 @@ export async function province(renderer,chart,g,api,ready){
   g.safe('battle',()=>battle.update(dt,camera))
   g.safe('loot',()=>g.drawLoot?.())
   g.safe('magic',()=>magic(camera))
-  g.safe('self',()=>self.update(g.conjuring?null:helm.rower??(helm.ashore&&g.walker?.row?skiffs.seatOf({travel:g.walker}):self.seated()?self.sit(camera):self.strumming()?self.stand(camera):null)))
+  g.safe('self',()=>self.update(g.p.waking!=null||g.conjuring&&!g.conjuring.rowing?null:helm.rower??(helm.ashore&&g.walker?.row?skiffs.seatOf({travel:g.walker}):self.seated()?self.sit(camera):self.strumming()?self.stand(camera):null)))
   roomForEyes(scene,camera,walker&&helm.ashore&&!walker.ride&&!g.parley?.busy&&!g.soar?.on?walker:null)
   // A moving hull can travel many shadow texels in a single frame.
   // Keep the deck and water in sync with the current rig and hull pose.

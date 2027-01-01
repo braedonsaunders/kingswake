@@ -44,18 +44,19 @@ export function spellLight(mist,g){
    if(heard.size>60)heard.delete(heard.keys().next().value)
   }
   const late=Math.max(0,u)
-  g.lamps.move(q.x,q.y+.18,q.z,(u<0?8:19)*max(0,1-late*1.4),1)
+  g.lamps.move(q.x,q.y+.18,q.z,(k==='mend'?3:u<0?5:11)*max(0,1-late*1.4),1)
   if(k==='mend'){
+   const origin=f.pos
    for(let i=0;i<74;i++){
     const v=(i/74+late*.66)%1,a=t*5+i*2.4
-    pos.copy(f.pos).lerp(f,Math.min(1,late*3+v*.5))
-    pos.x+=.39*cos(a);pos.z+=.39*sin(a);pos.y+=1.32*v-.88
-    dot(pos,.032,i%3?c:white,sin(v*PI)*max(0,1-late*.71),2)
+    pos.copy(origin).lerp(f,Math.min(1,late*3+v*.5))
+    pos.x+=.65*cos(a);pos.z+=.65*sin(a);pos.y+=1.32*v-1.28
+    dot(pos,.044,i%3?c:white,sin(v*PI)*max(0,1-late*.71),2)
    }
    return
   }
   if(u<0){
-   thread(q,t,k,k==='light'?.13:.23,1)
+   thread(q,t,k,k==='light'?.16:.26,1)
    for(let j=1;j<=47;j++){
     const a=j*2.4+t*6,v=j/47
     const b=flight(f,t-v*(k==='bolt'?.056:.18))
@@ -65,6 +66,7 @@ export function spellLight(mist,g){
    }
   }else{
    const life=max(0,1-u*1.15),r=Math.sqrt(u)
+   if(k==='light')return
    if(k==='fire'&&!f.steam)mist.add(FLASH,q.x,q.y,q.z,1.9,.68,1-life,life,white)
    if(k==='bolt'){
     let a=q

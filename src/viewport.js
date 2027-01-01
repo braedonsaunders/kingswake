@@ -81,6 +81,7 @@ export async function viewport(game,lost){
    }
    return null
   }
+  if(game.p.waking!=null&&!game.conjuring)return null
   let own,stroke
   if(game.angling?.active)own=game.angling.hands(dt,(hands??=makeHands()).arm)
   else{

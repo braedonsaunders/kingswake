@@ -435,6 +435,7 @@ export function makeHands() {
   left.scale.x=-1;left.rotation.y=-cock;
   const shieldGrip=new THREE.Group(),shields={buckler:buckler()};
   let shieldName;
+  const offhand=new Map();
   scene.add(grip,arm,support,left,pluck,shieldGrip);
   let combo=0,lastSwing=0,lastCut=-10,block=0,focus=0,calm=0,reading=0,rest=1,run=0,fall=0,lastYaw,lastPitch,serverCut;
   const kickTurn=new THREE.Quaternion(),kickAxis=new THREE.Vector3(.67,.41,.61).normalize(),upAxis=new THREE.Vector3(0,1,0)
@@ -475,6 +476,7 @@ export function makeHands() {
   function update(dt, time, kind, swing, speed, aspect, game={}) {
     if (!Object.hasOwn(tools,kind)&&!isGun(kind)&&!carried(kind)) kind = 'axe';
     if (!equipped||game.conjuring&&equipped!=='hands'){equip(kind);transition=1}
+    for(const item of offhand.values())item.visible=false;
     const focusItem=focusIn(scene,game.conjuring,10);
     if (equipped !== kind && transition >= 1) transition = 0;
     if (transition < 1) {
@@ -535,7 +537,7 @@ export function makeHands() {
     const s=edge?heldStroke(swing,swingTime(equipped,game.power),ageAtEdge,wood?edge.stop:feedback.stop):
       swing>0?max(0,swing-min(max(0,swing-.34),stop*1.8)):0;
     if(hitAge>(feedback.stop??.048))stop=max(0,stop-dt*.8);
-    block=damp(block,p.guard&&melee(equipped)?1:0,22,dt);
+    block=damp(block,p.guard&&(melee(equipped)||!!focusItem)?1:0,22,dt);
     focus=damp(focus,game.aim&&(isGun(equipped)||equipped==='bow')?1:0,10,dt);
 
     const wind = smooth(s,0,.207) * (1-smooth(s,.209,.425));
@@ -660,18 +662,35 @@ export function makeHands() {
         const c=game.conjuring;
         focusItem.position.copy(c.at);focusItem.rotation.copy(c.turn);
         pool.position.copy(c.tip);
+        if(c.staff){pool.distance=16;pool.intensity*=7}
         hand.visible=true;open.visible=false;
         grip.position.copy(c.at);grip.rotation.set(1.24-c.turn.x,.17,-.19);
         if(c.two){
           other.visible=false;left.visible=true;
           left.position.set(0,0,-3.15).applyEuler(c.turn).add(c.at);
           left.rotation.set(1.22,-.28,-.43);
-        }else if(p.guard)raiseShield(0);
+        }else if(c.rowing){
+          // The left arm still follows the real oar on the hull.
+          other.visible=support.visible=false;
+        }else if(p.guard||p.worn?.shield){
+          other.visible=false;raiseShield(0);
+        }else if(p.tool==='sword'||p.tool==='pistol'){
+          const key=p.tool==='sword'&&p.gear.steel?'steel':p.tool;
+          if(!offhand.has(key)){
+            const tool=makeTool(key,p.gear);scene.add(tool);offhand.set(key,tool);
+          }
+          const tool=offhand.get(key);
+          tool.visible=left.visible=true;other.visible=false;
+          left.position.set(-2.9,-2.34-.21*c.push,-5.5);
+          left.rotation.set(.77,-.33,-.24);
+          tool.position.copy(left.position);
+          tool.rotation.set(key==='pistol'?.19:-1.06,-.31,.21);
+        }
       }
       if(left.visible){
         heel('grip').applyQuaternion(left.quaternion).add(left.position);
         reach(support,pivot,-side-1.31,-3.6,-2.89,left.quaternion,-1,1.3);
-      }else{
+      }else if(!game.conjuring?.rowing){
       heel('open').applyQuaternion(other.quaternion).add(other.position);
       reach(support,pivot,-side-1.31,-3.6-drop,-2.89);
       }

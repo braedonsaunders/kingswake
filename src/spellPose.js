@@ -12,7 +12,7 @@ export function castingPose(c,t,p){
  const at=new Vector3((bare?2.1:2.59)-push*.88,-3.9+k*2.26+.07*sin(9*t),-5.7-1.52*push)
  const turn=new Euler((staff?.27:.54)*(1-push*.51),staff?.08+.13*push:.17+.12*push,.23)
  const tip=bare?at.clone().add(new Vector3(-.5,.74,-.93)):tipOf(c.focus,c.tier).multiplyScalar(10).applyEuler(turn).add(at)
- return {k,push,at,turn,tip,colour:spells[c.key].colour,staff,two:staff&&!practised(p),focus:c.focus,tier:c.tier}
+ return {k,push,at,turn,tip,rowing:!!p.travel?.row&&p.tool==='hands'&&!bare&&(!staff||practised(p)),colour:spells[c.key].colour,staff,two:staff&&!practised(p),focus:c.focus,tier:c.tier}
 }
 // A casting pose may borrow an arm for less than a second. Keep the
 // underlying outfit, including its grip and its buckler, intact.
