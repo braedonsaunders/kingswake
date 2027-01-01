@@ -73,13 +73,22 @@ test('a kill counts for both hunters including one down, even if they hear the s
 
 test('a company can win with ordinary blades and one tick of input latency',()=>{
  const {crew:team,e,w,log,moves,stages,seconds}=play('redthroat')
- assert.ok(seconds>40&&seconds<90)
+ assert.ok(seconds>=60&&seconds<=120)
  assert.ok(log.some(m=>m.kind==='parry'||m.kind==='block'))
  assert.equal(stages.size,3)
  assert.equal(moves.size,4)
  assert.equal(e.hp,0)
  assert.ok(team.every(p=>p.gifts.packscent))
  assert.ok(w.province.bodies.some(b=>b.actor===e.id))
+})
+
+test('Red-Throat can be read in starting gear and still takes a fight with the best blades',()=>{
+ for(const n of [1,2]){
+  const {crew,low}=play('redthroat',n,false,true,true)
+  assert.ok(crew.every(p=>!Object.keys(p.worn).length))
+  assert.ok(low.some(hp=>hp<80))
+  play('redthroat',n,true)
+ }
 })
 
 test('shots from a ledge draw a hook, even beyond the edge of the den',()=>{
@@ -205,6 +214,8 @@ test('two swords can finish Iron-Tusk through blocks and parries',()=>{
 
 test('a hunter can walk back after a defeat without losing the wounds already dealt',()=>{
  const {team:[p],world,game,e,tick,beast}=hunters('redthroat',1)
+ const wolf=game.hunt.animals[e.group+'/1']
+ hitAnimal(game,wolf,p.travel,wolf.hp)
  hitAnimal(game,e,p.travel,110)
  const q=p.travel
  p.travel=null;tick(10)
@@ -212,9 +223,18 @@ test('a hunter can walk back after a defeat without losing the wounds already de
  p.travel=q;tick(8)
  assert.equal(beast().hp,e.hp)
  const saved=new World(JSON.parse(JSON.stringify(world.save())),()=>{})
+ saved.w.time+=580
  const back=saved.add('hunter0','Hunter')
  back.travel=q
  saved.tick()
+ assert.equal(saved.w.province.tracks[e.id].hp,e.hp)
+ assert.ok(!saved.w.province.tracks[wolf.id])
+ back.travel=null
+ for(let i=0;i<10;i++)saved.tick()
+ saved.w.time+=21
+ back.travel=q
+ saved.tick()
+ assert.ok(saved.w.province.tracks[wolf.id]?.hp)
  assert.equal(saved.w.province.tracks[e.id].hp,e.hp)
 })
 
