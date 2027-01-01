@@ -1,4 +1,4 @@
-import {crowns,copper} from '../shared/purse.js'
+import {crowns,copper,pileOf} from '../shared/purse.js'
 import {forceLine} from '../shared/spells.js'
 import {bowRange} from '../shared/combat.js'
 import {powerAt,focusPower} from '../shared/ladder.js'
@@ -281,7 +281,7 @@ export function makeInventory(g,{modal,send,select,resume,note,began}){
   const info=piece(pack,k,c),dim=find&&!nameOf(k).toLowerCase().includes(find),pin=pack?p.belt.indexOf(hand):-1
   const worn=pack&&(isArmour(k)?wornOf(p,armour[k].at)===k:p.tool===hand)
   const file=k==='axe'&&(pack?p.gear.axe:!info.entry?.[2])?'oak':k
-  return `<button class="iv-cell${mine?' on':''}${worn?' held':''}${dim?' dim':''}" data-cell="${at}/${i}" data-key="${k}" aria-label="${nameOf(k)}, ${k==='gold'?crowns(n):n}">${k==='gold'?'<span class="iv-coins">'+icon('gold')+'</span>':'<img alt="" draggable="false" src="/art/gear/'+file+'.webp">'}<b>${k==='gold'?crowns(n,true):n>1?'×'+n:info.tier>1?'T'+info.tier:''}</b><i>${weightOf(k)?num(n*weightOf(k))+' lb':''}</i>${info.used!=null&&info.used<100?`<em class="iv-fit${info.used<30?' bad':''}" title="Condition ${round(info.used)}%"><s style="width:${max(4,info.used)}%"></s></em>`:''}${worn?'<u>On</u>':pin>=0?`<u>${pin+1}</u>`:''}<span>${nameOf(k)}</span></button>`
+  return `<button class="iv-cell${mine?' on':''}${worn?' held':''}${dim?' dim':''}" data-cell="${at}/${i}" data-key="${k}" aria-label="${nameOf(k)}, ${k==='gold'?crowns(n):n}">${k==='gold'?'<span class="iv-coins">'+icon(pileOf(copper(n)))+'</span>':'<img alt="" draggable="false" src="/art/gear/'+file+'.webp">'}<b>${k==='gold'?crowns(n,true):n>1?'×'+n:info.tier>1?'T'+info.tier:''}</b><i>${weightOf(k)?num(n*weightOf(k))+' lb':''}</i>${info.used!=null&&info.used<100?`<em class="iv-fit${info.used<30?' bad':''}" title="Condition ${round(info.used)}%"><s style="width:${max(4,info.used)}%"></s></em>`:''}${worn?'<u>On</u>':pin>=0?`<u>${pin+1}</u>`:''}<span>${nameOf(k)}</span></button>`
  }
  function piece(pack,k,c){
   if(!stowable(k))return {}
@@ -572,13 +572,13 @@ ${grid('pack',5)}`}</section><section class="iv-side iv-right">${c?storage(c):yo
    }
   }
   if(down)root.querySelector('.iv-right').scrollTop=down
-  const host=root.querySelector('#turntable');if(host){dial??=turntable();const ref=activeRef(),s=look?.kit||ref&&side(ref.at)?.lay[ref.i]?.[0]||'me';dial.attach(host,s,ref&&ref.at!=='pack'&&s!=='me'?{[s]:piece(false,s,other()).tier}:g.p.gear,g.p,eldest(g.players,g.p));dial.render(g.clock)}
+  const host=root.querySelector('#turntable');if(host){dial??=turntable();const ref=activeRef(),s=look?.kit||ref&&side(ref.at)?.lay[ref.i]?.[0]||'me';dial.attach(host,s==='gold'?pileOf(copper(side(ref.at).lay[ref.i][1])):s,ref&&ref.at!=='pack'&&s!=='me'?{[s]:piece(false,s,other()).tier}:g.p.gear,g.p,eldest(g.players,g.p));dial.render(g.clock)}
   drawn=stamp()
  }
  function syncDetail(){
   if(!open()||guide.length)return
   const box=root.querySelector('.iv-detail');if(box)box.innerHTML=detail()
-  const host=root.querySelector('#turntable');if(host){dial??=turntable();const ref=activeRef(),s=look?.kit||ref&&side(ref.at)?.lay[ref.i]?.[0]||'me';dial.attach(host,s,ref&&ref.at!=='pack'&&s!=='me'?{[s]:piece(false,s,other()).tier}:g.p.gear,g.p,eldest(g.players,g.p));dial.render(g.clock)}
+  const host=root.querySelector('#turntable');if(host){dial??=turntable();const ref=activeRef(),s=look?.kit||ref&&side(ref.at)?.lay[ref.i]?.[0]||'me';dial.attach(host,s==='gold'?pileOf(copper(side(ref.at).lay[ref.i][1])):s,ref&&ref.at!=='pack'&&s!=='me'?{[s]:piece(false,s,other()).tier}:g.p.gear,g.p,eldest(g.players,g.p));dial.render(g.clock)}
  }
  // ---- Hands on it ------------------------------------------------------------
  const parse=e=>{const el=e?.closest?.('[data-cell]');if(!el||!root.contains(el))return null;const [at,i]=el.dataset.cell.split('/');return {at,i:+i,el}}

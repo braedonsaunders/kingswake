@@ -1,4 +1,4 @@
-import {crowns,amountOf,copper} from '../shared/purse.js'
+import {crowns,amountOf,copper,pileOf} from '../shared/purse.js'
 import {carried} from '../shared/goods.js'
 import {tools} from '../shared/rules.js'
 import {isArmour,armour} from '../shared/armour.js'
@@ -10,7 +10,7 @@ import {inUse,picture} from './pocket.js'
 // how many that makes. Nothing is put in a pocket or taken out without a word.
 const MOST=6,STAY=3600
 const title=k=>k==='gold'?'Coin':materials[k]||(isArmour(k)?armour[k].name:nameOf(k))
-const sign=k=>k==='gold'?icon('gold'):picture(k)
+const sign=(k,n)=>k==='gold'?icon(pileOf(n)):picture(k)
 export function makePurse(g){
  let last=null,box=null,sum={},since=0,reason='',until=0
  const lines=new Map()
@@ -22,7 +22,7 @@ export function makePurse(g){
   const why=k==='gold'&&reason&&g.clock<until?`<em>${reason}</em>`:'';if(why)reason=''
   l.why=why||l.why||''
   const quantity=n=>k==='gold'?crowns(amountOf(n),true):n
-  l.el.innerHTML=`${l.why}<b class="${l.n<0?'down':'up'}">${l.n>0?'+':l.n<0?'−':''}${quantity(Math.abs(l.n))}</b><span>${sign(k)}${title(k)}</span>${last[k]>1&&last[k]!==l.n?`<small>${quantity(last[k])}</small>`:''}`
+  l.el.innerHTML=`${l.why}<b class="${l.n<0?'down':'up'}">${l.n>0?'+':l.n<0?'−':''}${quantity(Math.abs(l.n))}</b><span>${sign(k,l.n)}${title(k)}</span>${last[k]>1&&last[k]!==l.n?`<small>${quantity(last[k])}</small>`:''}`
  }
  function show(){
   const list=Object.entries(sum).filter(([,n])=>n).sort((a,b)=>b[1]-a[1]);sum={};if(!list.length)return

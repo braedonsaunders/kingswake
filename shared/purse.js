@@ -12,3 +12,13 @@ export function crowns(n,short=false){
  return (value<0?'−':'')+(s||!c?s+(short?'s':' silver'):'')+(s&&c?' ':'')+(c?c+(short?'c':' copper'):'')
 }
 export const rations=n=>n+(n===1?' ration':' rations')
+
+// Trading quantities are copper throughout. Bare numbers mean silver.
+export const fromSilver=n=>n*perSilver
+export function readAmount(input){
+ const match=/^(?:(\d+)\s*s(?:\s*(\d+)\s*c)?|(\d+)\s*c|(\d+))$/i.exec(input.trim())
+ if(!match)return 0
+ const n=fromSilver(Number(match[1]||match[4]||0))+Number(match[2]||match[3]||0)
+ return Number.isSafeInteger(n)?n:0
+}
+export const pileOf=n=>Math.abs(n)<perSilver&&n?'copperPenny':n%perSilver?'mixedCoin':'gold'

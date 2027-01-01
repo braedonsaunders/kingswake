@@ -39,7 +39,7 @@ import {armour} from '../shared/armour.js'
 
 export const starts=new Map()
 function card(group,id,title,line,minutes,options={}){
- starts.set(id,{id,group,title,line,minutes,picture:id,...options})
+ starts.set(id,{id,group,title,line,minutes,picture:id,gold:options.opening?0:80,...options})
 }
 const beginning='The beginning',winter='Winter on the lake'
 card(beginning,'july','Shanty Bay in July','Chapter one. Make a character and look for the missing villagers.',15,{opening:true})
@@ -350,7 +350,6 @@ function town(world,p,i,{id}){
  equip(p,raid?5:BEST)
  p.gear.shovel=p.gear.pick=p.gear.axe=BEST
  p.skills.building=p.skills.mining=5
- p.gold=500
  if(!i){
   stand(world,p,X,Z+6)
   p.goods.wood=12
@@ -399,8 +398,8 @@ function town(world,p,i,{id}){
   }
  }
 }
-card('Fleet','raid','A town under siege','Rally the townsfolk against Grubb’s raiders.',10,{time:420,chapter:'lamp.glass',place:town})
-card('Builder','builder','A town and a mine','Build by the fire or take the lift down to the cart.',15,{chapter:'crown.keys',place:town})
+card('Fleet','raid','A town under siege','Rally the townsfolk against Grubb’s raiders.',10,{time:420,chapter:'lamp.glass',place:town,gold:500})
+card('Builder','builder','A town and a mine','Build by the fire or take the lift down to the cart.',15,{chapter:'crown.keys',place:town,gold:500})
 function master(world,p,i){
  equip(p,BEST,'parade')
  for(const k of ['sword','axe','pick','shovel','cloak','staff','wand'])p.gear[k]=BEST
@@ -408,16 +407,15 @@ function master(world,p,i){
  p.skills.magic=5
  for(const a of Object.values(forms))p.jobs.done[a.job]=1
  for(const h of Object.values(dens))if(h.gift)p.gifts[h.gift]={at:world.w.time}
- p.gold=5000
  nearby(world,p,i)
 }
-card('Top of the ladder','master','Tier 15','Try every power and every spell.',10,{chapter:'crown.keys',place:master})
+card('Top of the ladder','master','Tier 15','Try every power and every spell.',10,{chapter:'crown.keys',place:master,gold:5000})
 export function placePlayer(world,p,i,point){
  if(point.opening)return
  // Enough time for the first page and the other player's arrival.
  p.safe=world.w.time+20
  story(world,p,point.chapter||'oak.stone')
- p.gold=80;Object.assign(p.goods,{food:8,bannock:3,salve:2})
+ p.gold=point.gold;Object.assign(p.goods,{food:8,bannock:3,salve:2})
  point.place(world,p,i,point)
 }
 export function buildStart(point,people,emit){
