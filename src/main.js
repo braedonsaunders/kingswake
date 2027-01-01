@@ -1,4 +1,5 @@
 import {address,gamePage,invited,mark as markGame} from './games.js'
+import {presses,askHere,answered} from './evening.js'
 import {skipper} from '../shared/seaTalk.js'
 import {bowLike} from '../shared/weapons.js'
 import {band,speaker} from '../shared/regard.js'
@@ -217,6 +218,7 @@ g.night=makeNight(g,{send,after:()=>g.town.morning()})
 g.town=makeHoldBook(g,{modal,resume,note,send,mode,btn,stock,chart:()=>ocean?.chart,dialog:key=>menuPage=key})
 g.ferry=makeFerryRide(g,{send});g.galley=makeGalleyRide(g,{send,note,converse,modal,resume,dialog:key=>menuPage=key});g.boarders=makeBoarders(g,{send,note});anyDeck(g);g.hail=makeHail(g,{send,note,resume})
 g.cards=later(()=>import('./cardTable.js').then(m=>m.makeCards(g,{send,note,resume,enter(){if(g.mode==='nav')g.navPaused=true;menuPage='cards';mode('dialog');$('dialog').innerHTML=''}})),{values:['root','table','shown'],waits:['open','decks','event']})
+g.pressed=presses(send)
 g.report=send;g.resume=resume;g.dealers=makeDealers(g,{send,note})
 g.wield=select
 g.sitting=makeSitting(g,{send})
@@ -640,6 +642,10 @@ function pause(){
  <div class="pm-top">${btn(sea?'Return to helm':fly?'Fly on':'Continue','resume','action')}<button class="pm-tile" data-do="fullscreen" title="Alt + Enter">${icon('whole')}<b>${fullLabel()}</b></button></div>
  <div class="pm-go n${go.length}">${go.map(tile).join('')}</div>${flips.length?`<div class="pm-flips">${flips.map(flip).join('')}</div>`:''}
  <div class="pm-rest">${rest.map(link).join('')}</div>${g.players.length>1||sea?`<div class="hint">${sea&&g.players.length<2?'If someone joins, your crew drops anchor and play resumes.':'The game pauses when everyone has a page open.'}</div>`:''}`,'Paused')
+ if(game?.testing){
+  const view=fly?'Flying':sea?ocean?.state()?.cameraView:g.walker?.swim?'Swimming':g.walker?.row?'Rowing':'On foot'
+  askHere($('dialog').firstChild,send,view,ocean?.eye())
+ }
  $('dialog').firstChild.classList.add('pm')
  $('dialog').firstChild.classList.add('start')
 }
@@ -1816,6 +1822,7 @@ async function start(){
   Object.assign(g.p,p,{shipless:p.shipless,waking:p.waking,cast:p.cast,wisp:p.wisp,outline:p.outline,sounding:p.sounding,relief:p.relief,offerHand:p.offerHand,cold:p.cold,air:p.air,tool:!owns(p,tool)&&(arms[tool]||isThrown(tool)||tool==='grain')&&!g.swing?'hands':tool,guard,mate:p.mate,deckhand:p.deckhand,race:lead?lead.race:p.race,down:p.down,lifting:p.lifting,doing:p.doing,course:p.course,pair:p.pair,eating:p.eating,farm:p.farm,kin:p.kin});g.clan.hear();soar.hear();g.night.hear(p,g.w)
  }
  async function onmessage(m){
+  if(m.type==='eveningNote')return answered(m)
   if(m.type==='renamed'){game.name=m.name;markGame(game);return}
   if(m.type==='restart'||m.type==='deleted'){
    if(m.type==='deleted')address()

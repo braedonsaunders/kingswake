@@ -1,4 +1,5 @@
 import {writer} from './save.js'
+import {evening} from './evening.js'
 import {pace,local} from './pace.js'
 import {prepare,paths,scouting} from './prepare.js'
 import http from 'node:http'
@@ -139,7 +140,9 @@ function load(game=games.resolve('main')){
 }
 function makeRoom(file,saved,game,run){
  const clients=new Set()
+ let report
  const broadcast=m=>{
+  report?.reply(m)
   const str=JSON.stringify(m)
   for(const c of clients)if(!m.only||m.only===c.p.id){
    if((m.type==='earth'||m.type==='earthPage'&&m.append)&&!c.ground.includes(m.e))continue
@@ -161,6 +164,8 @@ function makeRoom(file,saved,game,run){
  world.safe=timing.guard(guard((name,e)=>console.error('Part of the lake failed',game.id,name,e?.stack||e)))
  if(timing!==meter)timing.start()
  const room={game,run,meter:timing,ticks:0,idle:Date.now(),world,clients,broadcast,file,watch:earthArchive(world.earth),joining:new Map(),tale:tidings(roadThreat)}
+ room.report=report=evening(room)
+ world.onDeath=report.death
  room.save=writer(room,()=>ending?Infinity:due-performance.now())
  return room
 }
@@ -180,6 +185,7 @@ ws.on('connection',c=>{
   try{a=JSON.parse(data)}catch{return}
   if(c.readyState!==1||!a||typeof a.type!=='string')return
   if(a.type==='graphics'){
+   if(c.room&&['slow','still'].includes(a.event))c.room.run(()=>c.room.report.graphics(c,a))
    const t=k=>String(a[k]??'').replace(/[^\x20-\x7e]/g,' ').slice(0,k==='why'?700:120)
    const event=/^[a-z]{3,8}$/.test(a.event)?a.event:'lost'
    if(c.room&&(c.lostTold=(c.lostTold||0)+1)<26){console.log(`${new Date().toISOString()} game ${c.room.game.id} graphics ${event} person ${c.p.id}: ${['chip','quality','tries','settled','screen','secs','why'].map(k=>k+' '+t(k)).join(', ')}`)}
@@ -240,14 +246,20 @@ ws.on('connection',c=>{
      const all=room.tale.welcome(c.view)
      c.ground=room.watch()
      room.clients.add(c)
+     room.report.join(c)
      send(c,{type:'welcome',game:games.welcome(room,key),doorTime:Date.now(),id:c.p.id,release,fresh:opening,rev:c.rev,...c.ground.welcome(c.p),lore:lore(c.p),hearths:hearths(room.world),...all,news,fleetNotice:player.fleetNotice,said:room.world.said.slice(-30).map(({id,name,text})=>({id,name,text}))})
      const aboard=player.travel?.aboard||!player.travel&&player.ship?.active
      room.broadcast({type:'notice',text:name+(aboard?' returned aboard '+player.ship.name:' came ashore')})
     })
    }else if(!elsewhere(c,a)){
     const room=c.room
+    if(a.type==='eveningNote'){
+     const result=await room.run(()=>room.report.note(c,a))
+     return send(c,{type:'eveningNote',saved:result===true,text:result===true?'Note saved.':result})
+    }
+    if(a.type==='repeatPrompt')return room.run(()=>room.report.prompt(c,a))
     if(!room.game.testing&&['testing','soar','season','wardrobe'].includes(a.type))return
-    room.run(()=>room.world.action(c.p,a))
+    room.run(()=>room.report.action(c,a))
    }
   }catch(err){
    c.joining=false
@@ -266,6 +278,7 @@ function leave(c,back=false){
  const room=c.room
  if(!room)return
  c.room=null
+ room.run(()=>room.report.leave(c))
  room.run(()=>room.world.safe('leave',()=>room.world.remove(c.p,true)));room.world.active.delete(c.p.id);room.clients.delete(c)
  room.idle=Date.now()
  games.visited(room,c)
@@ -327,6 +340,7 @@ function turn(room,turns){
  if(turns>8)for(const p of room.world.active.values())p.safe=Math.max(p.safe||0,room.world.w.time+turns*.1+1)
  room.ticks++
  if(room.clients.size){
+  room.report.tick()
   const {world}=room,steps=hurry(world)
   world.safe('tick',()=>world.tick())
   if(steps>1)setImmediate(night,room,world.rest,steps-1,ticks)
@@ -349,7 +363,7 @@ for(const sig of ['SIGINT','SIGTERM'])process.on(sig,()=>{
  if(ending)return
  const put=async()=> (await Promise.all(Array.from(rooms.values(),room=>room.run(()=>{
   for(const p of room.world.active.values())farewell(room.world,p)
-  return room.save()
+  return ending?Promise.all([room.save(),room.report.close()]).then(([saved])=>saved):room.save()
  })))).every(Boolean)
  const end=async()=>{ending=true;process.exit(await put()?0:1)}
  if(mending||!open||!playing())return end()
