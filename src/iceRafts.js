@@ -1,6 +1,6 @@
 import * as T from 'three/webgpu'
 import {skin} from './surfaces.js'
-import {mix,vec3,attribute,cameraPosition,vec4,smoothstep,varyingProperty,texture,positionGeometry,positionPrevious} from 'three/tsl'
+import {mix,vec3,attribute,cameraPosition,vec4,smoothstep,varyingProperty,texture,positionPrevious} from 'three/tsl'
 import {matrix} from './webgpu/land.js'
 import {read} from './webgpu/water.js'
 import {iceState,plate,plateSize,plateFreeze,hash,iceHeight} from '../shared/ice.js'

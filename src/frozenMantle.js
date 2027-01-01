@@ -39,7 +39,7 @@ function crown(){
   [.157,-.16,.093,.067],[.173,-.07,.092,.064],[.19,-.21,.092,.059]]
  const film=(i,j,lift=0)=>{
   const [y,start,r,z]=rows[j],a=start+(1.69-start)*i/18
-  const k=r+lift+.0013*cos(i*17+j*27)
+  const k=r+lift+.0013*cos(i*17+j*27)-.019*(i/18)**2
   return [k*sin(a),y+.0022*sin(i*27+j*13),-z-k*cos(a)]
  }
  for(let i=0;i<18;i++)for(let j=0;j<rows.length-1;j++){
@@ -119,7 +119,7 @@ function cloak(){
 export function frozenMantle(a,palette){
  // The ice on the cheek is a skin. It only has an outside.
  const glass=palette.glass.clone()
- glass.side=FrontSide;glass.opacity=.46
+ glass.side=FrontSide;glass.opacity=.46;glass.roughness=.21
  a.bones.head.add(crown().finish({...palette,glass}))
  a.bones.chest.add(cloak().finish(palette))
  a.group.add(burning([['smoke',-.34,1.39,0,.38,-1],['smoke',.33,1.39,.04,.4,-1],['smoke',0,.64,.27,.5,-1]]))
