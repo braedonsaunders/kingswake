@@ -2,7 +2,7 @@
 
 At 3defa22c the ten region lists had 464 entries and 525 buildings, 297 open by buildingSpec. At efc2b88cb the four chapter lists had 12 entries and 48 buildings, 38 open. West Arm Ferry alone matches by id. The difference of 452 includes eleven new locations. All 463 absent ids are below, plus the crossing as a check. An open shelter counts here, a furnished enclosed room is a separate measure.
 
-Batch numbers follow the twelve commits, starting with the custom trades. See [the counts, measurements and pictures](roadside-proof.md) and [the exclusions](#what-stays-out-and-why). The place, resident, job, action, find, flag and keepsake identifiers are the original save keys. Display names can change independently.
+Building and open counts in this survey describe the original places. The new bunkhouse interior at Wasi Shingle Mill brings its open count to two. Batch numbers follow the twelve commits, starting with the custom trades. See [the counts, measurements and pictures](roadside-proof.md) and [the exclusions](#what-stays-out-and-why). The place, resident, job, action, find, flag and keepsake identifiers are the original save keys. Display names can change independently.
 
 | Batch | Old region | Original id | Buildings | Open | Decision and new name |
 |---:|---|---|---:|---:|---|
@@ -608,4 +608,4 @@ The following accounts for every settlement outside the 458 returns. The five om
 | Old travelling companies and Daisy | Today's wayfarers own movement and encounters on these roads. The separate travelling company renderer and its mule deformation would add an obsolete cast with no current company to drive it. |
 | Superseded speech and fittings | Modern references and equipment change with the trade. Lines with changed words or speakers await recording. The existing villagers, day planner and rooms replace their retired counterparts. |
 
-Of 103 historical village jobs, 98 return here, one already runs at the ferry and four are assigned to the town team. The 28 original town quests are also theirs. [The historical key table](../tests/roadsideKeys.js) records the expected IDs for all 458 plans.
+Of 103 historical village jobs, 98 return here, one already runs at the ferry and four now run in town. [Where the old stories went](returning-jobs.md) lists each job alongside the 28 town quests. [The historical key table](../tests/roadsideKeys.js) records the expected IDs for all 458 plans.
