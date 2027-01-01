@@ -72,7 +72,7 @@ function parts(kind,key,bend,sample){
 }
 // The eagle and heron share both poses. Match the packed attributes
 // from beasts.js without fetching a bird or placing one in the world.
-export function warmBirds(root){
+export function warmBirds(root,approach=false){
  const g=new T.BufferGeometry()
  g.setAttribute('position',new T.Float32BufferAttribute([0,0,0],3))
  g.setAttribute('normal',new T.Int8BufferAttribute([0,127,0,0],4,true))
@@ -80,6 +80,7 @@ export function warmBirds(root){
  g.setIndex([0])
  const up=standing(forms.heron,g).o,air=flying(forms.heron,g).o
  up.castShadow=true
+ if(approach)up.userData.approach=air.userData.approach=true
  warmLayout(root,up)
  warmLayout(root,air)
 }

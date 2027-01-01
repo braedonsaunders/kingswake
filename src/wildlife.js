@@ -39,6 +39,7 @@ function followers(root,g,chart,country){
  const time={value:0},gulls=flock(2,time),place=new T.Object3D()
  gulls.mesh.boundingSphere=new T.Sphere(new T.Vector3(0,7,0),115)
  gulls.mesh.visible=false
+ gulls.mesh.living.warm=true
  root.add(gulls.mesh)
  let crows,field=null,behind=95,heading=0
  function furrow(q){
@@ -108,8 +109,15 @@ export function makeWildlife(scene,chart,g,quality,palette){
  const hollow=hollowSigns(root,chart,g,palette)
  const winter=winterView(root,chart,palette,g)
  const watch=burntWatch(root,chart,palette),rings=saltRing(root,palette,g)
- warmBirds(root);warmEyes(root);prepareIsland(root);prepareIron(root);prepareCrag(root)
+ warmBirds(root,g.p?.ship?.active);warmEyes(root);prepareIsland(root);prepareIron(root);prepareCrag(root)
  const prints=signs(root,chart),fieldSigns=makeWildSigns(root,chart,g),logs=new Map(),country=chart.source?.country||chart.country
+ // Low omits the wake flock. A harbour still has gulls, so reserve
+ // its pose alongside the other empty draws on a sailing start.
+ if(quality==='low'&&g.p?.ship?.active){
+  const {mesh}=flock(1,{value:0})
+  mesh.visible=false;mesh.living.warm=true
+  root.add(mesh)
+ }
  const birdsAtWork=quality==='low'?null:followers(root,g,chart,country)
  // A basking log is often the first oak and moss outside town. Draw
  // neither surface, but prepare both with the real scene and lights.

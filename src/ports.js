@@ -589,11 +589,11 @@ export function makePorts(scene,chart,quality='balanced',renderer=null){
    const expected=helm?.bowAhead?count:d.npc.length
    if(target<(helm?.bowAhead?street+75:165)&&distance>=street&&people.length<expected&&(helm?.bowAhead||wards[0].done&&performance.now()-start<budget)){
     const next=actor(site,people.length,palette)
-    if(helm?.bowAhead)next.clothed=next.outfitted()
+    if(helm?.bowAhead)next.clothed=next.fitAhead()
     people.push(next)
    }else if(helm?.bowAhead&&target<street+75&&distance>=street){
     const waiting=people.find(o=>!o.clothed)
-    if(waiting)waiting.clothed=waiting.outfitted()
+    if(waiting)waiting.clothed=waiting.fitAhead()
    }
    if(distance<street){
     if(wards[0].done&&(first||(!defer||target<165)&&performance.now()-start<budget)){
