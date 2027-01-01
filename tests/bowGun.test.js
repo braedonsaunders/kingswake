@@ -27,11 +27,13 @@ test('broadside gun eye sits above the gunwale on every hull',()=>{
   if(h.oared){assert.ok(!crewDeck(key).posts.some(p=>['deck','left','right'].includes(p.job)));continue}
   const f=form(key),d=crewDeck(key)
   for(const side of ['left','right']){
-   const post=d.posts.find(p=>p.job===side)
-   assert.ok(post,`missing ${side} post on ${key}`)
-   const [,y,z]=gunEye(key,side,post.at,post)
-   const rail=f.sheer(z/(h.L/2))+f.wall(z/(h.L/2))
-   assert.ok(y>=rail+.25,`${key} ${side}: eye ${y.toFixed(2)} must clear rail ${rail.toFixed(2)}`)
+   const posts=d.posts.filter(p=>p.job===side)
+   assert.ok(posts.length,`missing ${side} post on ${key}`)
+   for(const post of posts){
+    const [,y,z]=gunEye(key,side,post.at,post)
+    const rail=f.sheer(z/(h.L/2))+f.wall(z/(h.L/2))
+    assert.ok(y>=rail+.25,`${key} ${side}: eye ${y.toFixed(2)} must clear rail ${rail.toFixed(2)}`)
+   }
   }
  }
 })
