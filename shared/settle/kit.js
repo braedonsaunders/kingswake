@@ -1300,14 +1300,14 @@ function kept(v,i,time){
  return sum?[x/sum,z/sum]:[0,0]
 }
 // How a walk starts from, and comes to, the places kept at its two ends. The
-// part of that place along the way is eased off over two seconds. The part to one
+// part of that place along the way is eased off in a second. The part to one
 // side is where the step to one side starts from and finishes. A door at either
 // end holds nobody to anything.
 function ends(v,i,q){
  const key=i+'|'+q.go+'|ends'
  let got=v.book.courses.get(key)
  if(got)return got
- const at=t=>alone(v.site,v.people[i],t,v.weather,v.w),span=min(2,q.stop-q.go)
+ const at=t=>alone(v.site,v.people[i],t,v.weather,v.w),span=min(1,q.stop-q.go)
  got={span,along:[[0,0],[0,0]],side:[null,null]}
  for(const [n,time,past,from,to] of [[0,q.go,q.go-.05,q.go,min(q.stop,q.go+.5)],[1,q.stop,q.stop+.05,max(q.go,q.stop-.5),q.stop]]){
   const other=at(past)
