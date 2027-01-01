@@ -16,17 +16,17 @@ export const makes={
  fur:{name:'Fur',guard:22,shot:12,warm:100,weight:20,bonus:'You get hungry half as fast.'},
  mail:{name:'Steel',guard:62,shot:46,warm:10,weight:48,bonus:'Nobody can shove you off balance.'},
  lakeguard:{issued:true,name:'Lake Guard',guard:57,shot:42,warm:26,weight:41,bonus:'Parry an arrow to ready a riposte.',source:'The outfitter at Tusk Water sells the full uniform.',port:'thorn',price:26},
- stove:{name:'Stovepipe Knight',guard:47,shot:31,warm:48,weight:46,bonus:'A hot meal keeps the fire lit against the cold on land.',source:'Make the rest at a weapons bench.',port:'kiln',price:17},
+ stove:{name:'Hearth Knight',guard:47,shot:31,warm:48,weight:46,bonus:'A hot meal keeps the fire lit against the cold on land.',source:'Make the rest at a weapons bench.',port:'kiln',price:17},
  storm:{name:'Storm Captain',guard:51,shot:39,warm:43,weight:39,bonus:'Your silver gorget rings before a squall arrives.',source:'Dive for lost port relics or visit the royal outfitter in the capital.',port:'crown',price:46,issued:true,coat:true},
  warden:{name:'Winter Warden',guard:44,shot:30,warm:88,weight:38,bonus:'The hood keeps out winter chill on dry land.',source:'Work the set from fur and steel at a weapons bench, or visit the Pine-Reach outfitter.',fur:true,port:'rook',price:36,coat:true},
  sturgeon:{name:'River Sovereign',guard:54,shot:43,warm:37,weight:40,bonus:'The scales keep you warm while swimming.',source:'Find the other scales at the Sturgeon’s Gate outfitter.',port:'saint',price:43,issued:true},
  ranger:{name:'Night Ranger',guard:38,shot:26,warm:31,weight:22,bonus:'Crouch still in darkness to hide from distant camp lookouts.',source:'Win pieces from defeated outlaw camp chests or visit the Valnairia outfitter.',port:'pine',price:31,issued:true,coat:true},
- diver:{name:'Copper Bell',guard:60,shot:48,warm:45,weight:54,bonus:'Hold your breath twice as long underwater.',source:'Find the rest at the Lothalen outfitter.',port:'bell',price:44,issued:true},
+ diver:{name:'Deepwater Guard',guard:60,shot:48,warm:45,weight:54,bonus:'Hold your breath twice as long underwater.',source:'Find the rest at the Lothalen outfitter.',port:'bell',price:44,issued:true},
  beacon:{name:'Lighthouse Keeper',guard:42,shot:33,warm:66,weight:33,bonus:'Rain and storm wind never chill you through the wool.',source:'Find the rest at the Stone Keel outfitter.',port:'lamp',price:35,issued:true,coat:true},
  parade:{name:'Crown Parade',guard:65,shot:52,warm:22,weight:52,bonus:'Nobody can shove you off balance.',source:'Commission the full suit at the Drowned Reach outfitter.',port:'white',price:52,issued:true},
  moose:{name:'Antlered Guard',guard:46,shot:32,warm:74,weight:41,bonus:'Animals let you come twice as close.',source:'Find the rest at the Sylhaven outfitter.',fur:true,port:'oak',price:33,issued:true},
- crease:{name:'Pond Keeper',guard:40,shot:54,warm:72,weight:32,bonus:'Blocks take a quarter less breath and cover more of your side.',source:'Find the full kit at the Hammer Point outfitter.',port:'cairn',price:34,issued:true,coat:true},
- dairy:{name:'Milk-Can Knight',guard:58,shot:45,warm:28,weight:49,bonus:'You get hungry half as fast.',source:'Find the rest at the Crown Shore outfitter.',port:'salt',price:29,issued:true}
+ crease:{name:'Gate Keeper',guard:40,shot:54,warm:72,weight:32,bonus:'Blocks take a quarter less breath and cover more of your side.',source:'Find the full kit at the Hammer Point outfitter.',port:'cairn',price:34,issued:true,coat:true},
+ dairy:{name:'Churn Knight',guard:58,shot:45,warm:28,weight:49,bonus:'You get hungry half as fast.',source:'Find the rest at the Crown Shore outfitter.',port:'salt',price:29,issued:true}
 }
 // How much of a make each place is, and which garment or hat shows it.
 const part={head:.2,body:.45,hands:.15,legs:.1,feet:.1}
@@ -76,7 +76,7 @@ suit('lakeguard',[
 ],0x702332,0x752536,0x362327,0x352227)
 suit('stove',[
  ['Chimney pot','Includes a rain cap. The sweep charges by the foot.'],
- ['Parlour stove','A fire door with an adjustable draught.'],
+ ['Forge belly','A fire door with an adjustable draught.'],
  ['Oven gloves','Copper cuffs lined with hide.'],
  ['Bellows trousers','A row of gussets at each knee.'],
  ['Ash boots','The ash pan slides out at the heel.']
@@ -110,7 +110,7 @@ suit('ranger',[
  ['Quiet boots','Soft heels for a gravel path.']
 ],0x273129,0x22231e,0x38261e,0x392821)
 suit('diver',[
- ['Bell helmet','Bolted spun copper with barred glass. Nobody hears you swear inside.'],
+ ['Deepwater sallet','A green stone holds a second breath under the fluted copper brow.'],
  ['Ballast corselet','Riveted copper collar and lead weights over dry canvas.'],
  ['Seal gauntlets','Clamped brass cuffs keep the lake out of your sleeves.'],
  ['Sounding trousers','Heavy canvas legs strapped with copper plates.'],
@@ -138,18 +138,18 @@ suit('moose',[
  ['Hoof boots','Bone-laced moose-hide greaves shod with cloven iron toes.']
 ],0x2b4330,0x263c2b,0x4a3423,0x3d2a1c)
 suit('crease',[
- ['Cage mask','Steel cap over an iron-wire mask. Keeps out pucks and elbows.'],
- ['Pond tunic','Maroon and cream wool strapped under a quilted leather belly pad.'],
- ['Blocker and trapper','A board on the left, a basket on the right. Still holds an oar.'],
- ['Padded breezers','Heavy quilted hip pads cut wide for dropping to one knee.'],
- ['Pond pads','Buckled stitched-leather shin rolls over steel-rimmed pond boots.']
+ ['Gate helm','A narrow sight beneath a band of oxblood red.'],
+ ['Guard’s tunic','Maroon and cream wool strapped under a quilted leather belly pad.'],
+ ['Gate gauntlets','Leather mitts with brass bars across the knuckles.'],
+ ['Padded breeches','Heavy quilted hip pads cut wide for dropping to one knee.'],
+ ['Quilted greaves','Buckled stitched-leather shin rolls over steel-rimmed boots.']
 ],0x7c1f29,0x6e1d27,0x8f5b2d,0x221f1e)
 suit('dairy',[
- ['Cream-pail helm','An upturned tin bucket with a spout, a bail handle and one hopeful slit.'],
- ['Milk-can cuirass','Ten-gallon galvanized tin with brass badge and carrying handles.'],
- ['Churn cuffs','Brass-hooped tin vambraces hammered on a creamery anvil.'],
- ['Creamery breeches','Apron canvas strapped with tin bands and measuring-cup knees.'],
- ['Flagon boots','Hooped tin greaves over barn-red creamery clogs.']
+ ['Cream-pail helm','An upturned copper bucket with a spout, a bail handle and one hopeful slit.'],
+ ['Dairy cuirass','A great hammered copper churn with brass badge and carrying handles.'],
+ ['Churn cuffs','Brass-hooped copper vambraces hammered on a creamery anvil.'],
+ ['Creamery breeches','Apron canvas strapped with copper bands and measuring-cup knees.'],
+ ['Flagon boots','Hooped copper greaves over barn-red creamery clogs.']
 ],0xc9c0ac,0xbcb39f,0x5c3e28,0x4a3022)
 export const armourKeys=Object.keys(armour),bodyPlaces=Object.keys(part)
 export const isArmour=k=>typeof k==='string'&&Object.hasOwn(armour,k)

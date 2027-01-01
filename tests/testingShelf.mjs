@@ -12,15 +12,15 @@ try{
  },{width,height:width*9/16,framed:width>1600,quality:'low',init:fakePad})
  const {frame:f,page,snap}=v,{press,down}=thumbs(f,snap)
  const until=fn=>f.waitForFunction(fn,null,{timeout:7500})
- const cars=()=>f.evaluate(()=>Object.values(kw.w.province.vehicles).filter(o=>o.kind==='car'&&o.owner===kw.p.id).length)
+ const wagons=()=>f.evaluate(()=>Object.values(kw.w.province.vehicles).filter(o=>o.kind==='wagon'&&o.owner===kw.p.id).length)
  await v.key('Tab')
  await f.click('[data-leaf=testing]',{timeout:7000})
  await until(()=>document.activeElement===document.querySelector('.ct-tools input'))
- await page.keyboard.type('car')
- await wait(400);await snap('car')
+ await page.keyboard.type('wagon')
+ await wait(400);await snap('wagon')
  await page.keyboard.press('Enter')
- await until(()=>Object.values(kw.w.province.vehicles).some(o=>o.kind==='car'&&o.owner===kw.p.id))
- assert.equal(await cars(),1)
+ await until(()=>Object.values(kw.w.province.vehicles).some(o=>o.kind==='wagon'&&o.owner===kw.p.id))
+ assert.equal(await wagons(),1)
  await f.click('[data-ct=control2]')
  await until(()=>!Object.values(kw.w.province.vehicles).some(o=>o.owner===kw.p.id))
  await f.click('#ledger [data-exit]');await wait(400)
@@ -34,15 +34,15 @@ try{
   await wait(300)
  }
  await open()
- await until(()=>document.querySelector('.ct-grid [aria-pressed=true]')?.dataset.item==='vehicle.car')
+ await until(()=>document.querySelector('.ct-grid [aria-pressed=true]')?.dataset.item==='vehicle.wagon')
  assert.ok(await f.evaluate(()=>{
   const rect=s=>document.querySelector(s).getBoundingClientRect()
   return rect('.ct h2').top>=rect('#ledger').bottom&&rect('.ct-controls').bottom<=rect('.ct-help').top+1
  }))
- await snap('controller');await press('A');await wait(350);assert.equal(await cars(),1)
+ await snap('controller');await press('A');await wait(350);assert.equal(await wagons(),1)
  await press('View');await until(()=>kw.mode==='play')
  await until(()=>{
-  const v=Object.values(kw.w.province.vehicles).find(o=>o.kind==='car'&&o.owner===kw.p.id)
+  const v=Object.values(kw.w.province.vehicles).find(o=>o.kind==='wagon'&&o.owner===kw.p.id)
   let ready=false
   if(v)kw.scene.getObjectByName('vehicle-'+v.id)?.traverseVisible(o=>{if(o.isMesh)ready=true})
   return ready

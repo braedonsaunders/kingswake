@@ -1,5 +1,4 @@
 import {gunGoods} from '../shared/arms.js'
-import {planeParts} from '../shared/planeCraft.js'
 import {materials as resources,pay as debit,reward,canBuild} from './goods.js'
 import {cabinBase,inRoom,shipLocal} from '../shared/cabins.js'
 import {deckhand} from './stations.js'
@@ -38,7 +37,7 @@ function produce(world,p,b,id){
  if(!pay(w,p,cost))return false
  const kit=p.workshop??={}
  const end=w.time+duration(b,n)
- if(has(materials,key)||key==='gold'||has(gunGoods,key)||has(planeParts,key))reward(world,p,{[key]:n})
+ if(has(materials,key)||key==='gold'||has(gunGoods,key))reward(world,p,{[key]:n})
  else if(has(supplies,key)||isAmmo(key)){
   reward(world,p,{[key]:n})
   newItem(p,key)

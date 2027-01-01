@@ -9,7 +9,7 @@ import {aside,overlap,pressed} from '../shared/bodies.js'
 import {reachMark,siteById,siteBlocked,sites,retire} from '../shared/sites.js'
 import {roadThreat} from '../shared/marches.js'
 import {walkable,nearbyGround} from '../shared/lakeside.js'
-import {track} from '../shared/roads.js'
+import {roadLines,isRoad,track} from '../shared/roads.js'
 import {loadedTrunk} from '../shared/trunks.js'
 import {give,pay} from './goods.js'
 const {hypot,sin,cos,ceil,PI,abs}=Math
@@ -30,6 +30,22 @@ export function vehicleSite(world,spots,kind,except){
   if(Object.values(land.vehicles).some(o=>o.id!==except&&overlap(o,v,.5))||walkers(world).some(p=>aside(v,p.travel.x,p.travel.z,p.travel.y,.45)))continue
   if(fitsOnLand(world.atlas,land,v,{...v},true))return v
  }
+}
+// Stand a new wagon facing out along the first clear stretch beyond the gate.
+export function wagonSite(world,port){
+ function* along(){
+  for(const r of roadLines){
+   if(!isRoad(r)||r[0]!==port&&r[1]!==port)continue
+   const line=r[3],step=r[0]===port?2:-2
+   for(let i=step>0?0:line.length-2,j=i+step;j>=0&&j<line.length;i=j,j+=step){
+    const x=line[i],z=line[i+1],dx=line[j]-x,dz=line[j+1]-z
+    if(Math.abs(r.S[i/2]-(step>0?0:r.length_))>55)break
+    const yaw=Math.atan2(dx,-dz)
+    yield {x,z,y:world.atlas.height(x,z),yaw}
+   }
+  }
+ }
+ return vehicleSite(world,along(),'wagon')
 }
 export function dealerAction(world,p,a){
  const q=p.travel,{w}=world,land=w.province,fail=(text,reply)=>{
@@ -58,7 +74,7 @@ export function dealerAction(world,p,a){
   return done({op:'bought',id:v.id,name:o.name,kind:o.kind,cost:o.cost})
  }
  const v=Number.isSafeInteger(a.id)&&land.vehicles[a.id]
- if(!v||(a.op==='fetch'?!ours(v.owner,p):v.owner!==p.id)||riders(world).has(v.id)||!takes[d.kind].includes(v.kind)&&!(a.op==='fetch'&&v.kind!=='plane'))return
+ if(!v||(a.op==='fetch'?!ours(v.owner,p):v.owner!==p.id)||riders(world).has(v.id)||!takes[d.kind].includes(v.kind)&&a.op!=='fetch')return
  const what=v.name||machines[v.kind].name
  if(a.op==='fetch'){
   if(p.gold<fee)return fail('You need '+fee+' crowns.','money')
@@ -110,7 +126,7 @@ export function initDealers(world,saved){
  }
  retire(land.wayGone||[])
  if(saved&&land.roadside!==layout){
-  for(const v of Object.values(land.vehicles))if(v.kind!=='plane'&&machines[v.kind])standClear(world,v)
+  for(const v of Object.values(land.vehicles))if(machines[v.kind])standClear(world,v)
   for(const p of Object.values(world.people)){
    const q=p.travel;if(!q||q.deck||q.aboard||q.row||q.swim||q.rung||q.gang)continue
    const v=land.vehicles[q.ride];if(v){Object.assign(q,travelSeat(v,q.passenger));continue}

@@ -4,29 +4,29 @@ import {ours} from './clans.js'
 import {dealers} from './dealers.js'
 import {plans} from './wayPlans.js'
 import {toRoad} from './roads.js'
-const own=(p,w)=>Object.values(w?.province?.vehicles||{}).some(v=>v.owner===p.id&&v.kind!=='plane')
-const bring=(p,w)=>Object.values(w?.province?.vehicles||{}).some(v=>ours(v.owner,p)&&v.kind!=='plane')
+const own=(p,w)=>Object.values(w?.province?.vehicles||{}).some(v=>v.owner===p.id)
+const bring=(p,w)=>Object.values(w?.province?.vehicles||{}).some(v=>ours(v.owner,p))
 const trade=[{say:'What have you got?',act:'stock'}],keep=[{say:'Can somebody bring mine here?',act:'fetch',when:bring},{say:'What would you give me for mine?',act:'sell',when:own}]
 // What each of them says. first is how they greet a stranger.
 const said={
  'livery.west':['Rudd’s Livery','“You will want something with legs. Everybody who comes off a boat walks as though the ground owes them something. Come and see who is in.”',
   ['Who is the best of them?','best','“You are asking the wrong way round. They have all had a look at you already. One of them has made up her mind. I am only here for the money.”'],
-  ['Where does the road go?','road','“Out of the gate there is one road, and it cannot settle. North and it is Hammer Point, and money. West and round and it is Reed-Hold, and damp. The long one goes up the shore to Stone Keel, and it is a day, and there is nobody on it who will not talk to you.”']],
+  ['Where does the road go?','road','“Narrow Port. It follows the south shore, more or less. Take something to eat. If you come to a horse looking over a gate, that’s Jessop’s and you’re there.”']],
  'livery.elm':['Jessop’s Remounts','“Halt. Eleven years in the remounts. I cannot stop saying it, and they cannot stop doing it. What can I show you?”',
   ['Do they all have ranks?','rank','“They had numbers. I would not have it. You cannot ask a number to swim a river. I have never told the Captain that I was only a corporal.”'],
-  ['Where does the road go?','road','“West, Tusk Water. East, Lungehold. There is a crossroads by the archery, and people have stood at it for hours. Read the post. That is what it is for.”']],
- 'livery.salt':['Petrie & Daughter','“He is not here, whoever told you to ask for my father. He went to buy one horse in Pine-Reach, the year before last, and he writes that he is nearly sure about it. I am the Daughter. It is on the sign.”',
+  ['Where does the road go?','road','“West to Still Water. No turns to speak of, unless you count the ones the lake makes you take.”']],
+ 'livery.salt':['Petrie & Daughter','“He is not here, whoever told you to ask for my father. He went to buy one horse at Sturgeon’s Gate, the year before last, and he writes that he is nearly sure about it. I am the Daughter. It is on the sign.”',
   ['Do you manage alone?','alone','“I do now what I did then. The difference is that nobody explains it to me while I am doing it.”'],
-  ['Where does the road go?','road','“To Stone Keel, past nothing much and then a good deal of it. Or up to Pine-Reach. If you see a man there walking round and round a horse, tell him that it is a horse.”']],
+  ['Where does the road go?','road','“To Sturgeon’s Gate. If you see a man there walking round and round a horse, tell him that it is a horse.”']],
  'livery.saint':['The Crewe Mews','“You have an appointment. You have now. The gentlemen send a man round. The ladies come themselves, and I like the ladies better. Which are you?”',
   ['Did a duke really fall off?','duke','“I said that we do not speak of it. He said afterwards that he had <i>dismounted</i>. Over the front.”'],
-  ['Where does the road go?','road','“Two gates. The west one goes to Pine-Reach, by the painter’s falls. The other goes round to Lothalen, by the old fort at La Vase, and that is the pretty one. My horses know both. You need only sit there.”']],
+  ['Where does the road go?','road','“Crown Shore. Petrie’s girl keeps the yard there. Tell her I said the mare has stopped biting. Leave off when.”']],
  'livery.bell':['Dunnock’s Horses','“Listen. That is the best sound there is. I have a glassworks on one side of me that thinks otherwise. Were you wanting to buy one, or only to hear?”',
   ['Do you ever regret selling one?','sorry','“Every one. I write it all down, who took them and where, and in the winter I go round by sleigh and knock. They are always very surprised.”'],
-  ['Where does the road go?','road','“High-Anchor that way, and Valnairia the other, with the falls at Wasi in between. If you come to a woman asking for a penny to lift a pole, give her the penny. It is a good pole.”']],
+  ['Where does the road go?','road','“Hammer Point. We share the island with the dwarves. You can hear the smiths long before you can see them.”']],
  'livery.pine':['Halloran’s Barn','“I heard you from the gate. You walk like a customer. Come in out of the road. They do not bite, or he does not, and she only does it on Sundays.”',
   ['What is it like, in the camps?','camps','“You get up in the dark and so do they. They go home in the dark and you follow them, because they know the way. I have never once known a horse lose a camp. I have known several men who did.”'],
-  ['Where does the road go?','road','“North it goes to Lothalen. West, all the way to Silt-Fang, and that is a long one. You will see the last coach go by. It has not moved in four years, but people still say it.”']]
+  ['Where does the road go?','road','“Over the bridge and along the shore to Silt-Fang. From there you can ride clear to Pine-Reach. Wait for the keeper to lower the span. My horses will, even if you won’t.”']]
 }
 const yards=dealers.map(d=>{
  const s={x:d.x,z:d.z,y:d.y,yaw:d.yaw},{mark,...plan}=plans[d.kind](s,d),[talk,first,...asks]=said[d.id]

@@ -20,7 +20,7 @@ const records=[
  ["Warren Bay","bay",1,-33213,2279,600],
  ["Deer Bay","bay",1,-35792,1220,500],
  ["Blind Bay","bay",1,-34450,2968,500],
- ["Big Cut","narrows",1,-35550,4767,400],
+ ["Big Cut","narrows",1,-35465,4899,400],
  ["Little Cut","narrows",1,-36680,5548,400],
  ["North Muskrat Bay","bay",1,-28089,475,500],
  ["South Muskrat Bay","bay",1,-27870,998,500],

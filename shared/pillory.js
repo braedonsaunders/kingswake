@@ -74,7 +74,7 @@ const list=[
   pear:'PARDON?',sore:'“I DID NOT HEAR THAT PEAR,” shouts Hubertine Tong. “BUT I KNOW WHO IT WAS.”'},
  {id:'pine',name:'Amos Ledder',as:'docker',crime:'Adding a pin to the great pine',
   hello:'“History,” says Amos Ledder, “is written by whoever has a hammer.”',
-  why:'“There is a pin for the Frenchman, and one for the railway. So I put one in for me. Amos Ledder, it says, had his lunch here.” He looks at you, daring you to laugh. “It was a very good lunch. Somebody should know about it.”',
+  why:'“There is a pin for the Frenchman, and one for the old portage. So I put one in for me. Amos Ledder, it says, had his lunch here.” He looks at you, daring you to laugh. “It was a very good lunch. Somebody should know about it.”',
   nose:'“Much obliged. I would put that down as well, if I had my hands.”',
   pear:'Put a pin in that!',sore:'“I have thought about what to write on yours,” says Amos Ledder. “Threw a pear. That is all it will say.”'},
  {id:'tarn',name:'Barrow Finn',as:'sailor',crime:'Feeding Old Bartholomew before a race',

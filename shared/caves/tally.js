@@ -100,8 +100,8 @@ export default {
   {id:'ky5',kind:'crystal',at:[15.76,-17.94,-109.65],wall:[-.4,.1,.9],color:0x3078cc,r:1.2}
  ],
  things:[
-  {id:'tin',kind:'tin',at:[4.4,-24.68,-43.4],label:'Open the surveyor’s tin',
-   text:'A rusted biscuit tin weighted with blue kyanite. Inside is a folded tally slip: “No. 14. The dark water runs seventy paces north under the ridge. The old cedar skiff still holds dry. Sound the middle rock first.”',
+  {id:'tin',kind:'tin',at:[4.4,-24.68,-43.4],label:'Open the surveyor’s box',
+   text:'A rusted iron box weighted with blue kyanite. Inside is a folded tally slip: “No. 14. The dark water runs seventy paces north under the ridge. The old cedar skiff still holds dry. Sound the middle rock first.”',
    give:{gold:6},once:'player'},
   {id:'lead',kind:'lead',at:[2.2,-24.66,-72.8],label:'Inspect the sounding lead',
    text:'A notched lead weight tied to waxed hemp line beside a slate tally. Chalk marks read: “Twelve foot at the oar. Hole overhead opens clean to the pines. Look east behind the white water.”',

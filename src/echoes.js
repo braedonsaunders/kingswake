@@ -19,7 +19,7 @@ const beds={'echo-fire':'bonfire','echo-blaze':'steamer','echo-deep':'deep','ech
 // has moored one. Touch it and the years behind it stand up in front of you.
 export function makeEchoes(scene,chart,g,palette,quality,{send,wave,dusk,hush}){
  const marks=new Map(),shows=new Map(),voicePrefetched=new Set(),known=id=>!!g.p?.echoes?.includes(id)
- let stage=null,asked=false,look=0,near=null,playing=null,dream=0,clock=0
+ let stage=null,loading=null,look=0,near=null,playing=null,dream=0,clock=0
  // While somebody is listening, the rest of the world goes a long way off.
  const veil=new T.Mesh(new T.PlaneGeometry(2,2),darken())
  veil.frustumCulled=false;veil.renderOrder=890;veil.visible=false;scene.add(veil)
@@ -69,7 +69,7 @@ export function makeEchoes(scene,chart,g,palette,quality,{send,wave,dusk,hush}){
   const d=hypot(q.x-near.sx,q.z-near.sz);if(d>reach(near)||g.walker&&(near.stand==='water'||abs(q.y-near.sy)>2.4))return null
   return near
  }
- const verb=e=>known(e.id)?'Listen again':e.stand==='water'?'Listen':'Touch the stone'
+ const verb=e=>known(e.id)?'Listen again':e.stand==='water'?'Listen':'Touch the stone  ·  Veil-Sight'
  function use(e=at()){if(!e)return false;send('echo',{id:e.id});return true}
 
  // --- the telling
@@ -92,22 +92,21 @@ export function makeEchoes(scene,chart,g,palette,quality,{send,wave,dusk,hush}){
    const told=pieces(e);q.s=0;q.t0=g.clock;q.rest=false;q.lead=5.2
    playing={e,q,m,told,end:max(q.lead+told.time+4.5,q.o.time||26),at:-1,said:0,since:g.clock}
    const o=marks.get(e.id);if(o)o.flare=1
-   g.sound?.play('echo-wake',1);year.textContent=e.year;title.textContent=e.name;el.style.setProperty('--tint','#'+new T.Color(eras[e.era].tint).lerp(new T.Color(1,1,1),.35).getHexString());line.textContent=''
+   g.sound?.play('echo-wake',1);year.textContent='Veil-Sight  ·  '+e.year;title.textContent=e.name;el.style.setProperty('--tint','#'+new T.Color(eras[e.era].tint).lerp(new T.Color(1,1,1),.35).getHexString());line.textContent=''
    el.className='on card';document.body.classList.add('echoing')
    if(!g.walker)g.gaze={x:e.x,z:e.z,until:g.clock+4}
    else face(e.x,e.z)
   }
   const ready=(e._h&&!e._loaded?ensureEchoText(e).catch(()=>{}):Promise.resolve())
    .then(()=>g.sound?.ensureVoiceLines?.(words(e))?.catch?.(()=>{}))
-  const start=()=>{ready.then(()=>go())}
-  if(stage)start();else{load();const wait=setInterval(()=>{if(stage){clearInterval(wait);start()}},60)}
+  Promise.all([ready,stage||load()]).then(go,()=>g.places?.say('The veil stays shut','Touch the stone again.'))
  }
  function finish(early){
   const {m,e}=playing;playing=null;el.className='';document.body.classList.remove('echoing');g.gaze=null
   if(early)g.sound?.hushGroup?.('echo')
   if(m.first){
-   g.places?.say(m.n===1?'The other lake':e.name,m.n===1?'There is another lake under this one, with the same shores and a different story. In some places it shows. All of it is true.':'',{kind:m.n===1?'An echo':'Now in your Lake Book',big:m.n===1,note:m.n+' of '+m.of+' echoes · +'+7+' crowns',time:m.n===1?9:4.5})
-   if(m.rank)g.places?.say(m.rank,'People have started asking you what used to be here.',{big:true,kind:'Listening',note:'+'+m.gold+' crowns',time:6})
+   g.places?.say(m.n===1?'Veil-Sight':e.name,m.n===1?'For a minute the veil lifts. You see the true history of this shore in another age.':'',{kind:m.n===1?'An echo':'Now in your Lake Book',big:m.n===1,note:m.n+' of '+m.of+' echoes · +'+7+' crowns',time:m.n===1?9:4.5})
+   if(m.rank)g.places?.say(m.rank,'People have started asking what you saw beyond the veil.',{big:true,kind:'Listening',note:'+'+m.gold+' crowns',time:6})
   }
  }
  function telling(){
@@ -121,7 +120,9 @@ export function makeEchoes(scene,chart,g,palette,quality,{send,wave,dusk,hush}){
   if(i===p.told.list.length-1&&s>p.q.lead+p.told.time+1.6)line.classList.remove('up')
   if(s>p.end)finish()
  }
- const load=()=>{if(asked)return;asked=true;import('./echoStage.js').then(m=>stage=m,()=>asked=false)}
+ // Keep the other age out of ordinary travel. A stone the player has
+ // already heard can open again by moonlight.
+ const load=()=>loading??=import('./echoStage.js').then(m=>stage=m).finally(()=>loading=null)
 
  function update(dt,camera){
   clock+=dt
@@ -134,8 +135,10 @@ export function makeEchoes(scene,chart,g,palette,quality,{send,wave,dusk,hush}){
     if(d<640&&!marks.has(e.id))mark(e)
     if(d<420||D<420)prefetchEchoText(e)
     if(D<180&&(!e._h||e._loaded)&&e.text&&!voicePrefetched.has(e.id)){voicePrefetched.add(e.id);g.sound?.prefetchNearby?.({lines:[{text:e.text,priority:2}]})}
-    if(D<260)load()
-    if(D<(e.stand==='water'?150:84)&&stage&&!g.soar?.on)show(e)
+    if(night&&known(e.id)&&!g.soar?.on&&D<(e.stand==='water'?120:62)){
+     if(stage)show(e)
+     else load().catch(()=>{})
+    }
     if(d<best){best=d;near=e}
     const v=shows.get(e.id);if(v&&D>(e.stand==='water'?330:190)&&playing?.e!==e)clear(v)
    }

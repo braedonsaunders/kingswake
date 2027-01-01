@@ -73,7 +73,7 @@ function sampleVillage(over={}){
    }
   ],
   finds:[
-   {id:'tin',x:1,z:-8,y:.8,label:'Open the biscuit tin',text:'Two brass crowns tucked under spruce gum.',give:{gold:2}}
+   {id:'box',x:1,z:-8,y:.8,label:'Open the birch box',text:'Two brass crowns tucked under spruce gum.',give:{gold:2}}
   ],
   jobs:[
    {
@@ -118,11 +118,11 @@ test('SeatSite places buildings, floors, lookout climb marks and finds idempoten
  const s=planPlace(p)
  const flat=(x,z)=>5+(x+22000)*.01
  seatSite(s,flat)
- const y1=s.y,by1=p.buildings[0]._y,fy1=s.marks.find(m=>m.id==='find.tin').y
+ const y1=s.y,by1=p.buildings[0]._y,fy1=s.marks.find(m=>m.id==='find.box').y
  seatSite(s,flat)
  assert.equal(s.y,y1)
  assert.equal(p.buildings[0]._y,by1)
- assert.equal(s.marks.find(m=>m.id==='find.tin').y,fy1)
+ assert.equal(s.marks.find(m=>m.id==='find.box').y,fy1)
  // Lookout tower adds climb up/down marks.
  assert.ok(s.marks.some(m=>m.id==='up.tower'))
  assert.ok(s.marks.some(m=>m.id==='down.tower'))
@@ -290,17 +290,17 @@ test('Server trade, inn bed and per-traveller finds work end to end',()=>{
   assert.equal(a.gold,6)
   assert.equal(purse(a,'whitefish'),0)
   // Per-traveller find: Alice gets gold once, not twice; Bob also gets it once.
-  const fMark=s.marks.find(m=>m.id==='find.tin')
+  const fMark=s.marks.find(m=>m.id==='find.box')
   const fAt=markAt(s,fMark,world.w.time)
   a.travel={...fAt,steps:0,yaw:0,pitch:0}
   b.travel={...fAt,steps:0,yaw:0,pitch:0}
   const ag0=a.gold,bg0=b.gold
   world.w.time+=1
-  siteAction(world,a,{site:s.id,mark:'find.tin'})
+  siteAction(world,a,{site:s.id,mark:'find.box'})
   world.w.time+=1
-  siteAction(world,a,{site:s.id,mark:'find.tin'})
+  siteAction(world,a,{site:s.id,mark:'find.box'})
   world.w.time+=1
-  siteAction(world,b,{site:s.id,mark:'find.tin'})
+  siteAction(world,b,{site:s.id,mark:'find.box'})
   assert.equal(a.gold,ag0+2,'Alice receives find once')
   assert.equal(b.gold,bg0+2,'Bob receives find once independently')
  }finally{

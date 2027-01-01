@@ -22,7 +22,7 @@ import {seaScript} from '../../shared/seaTalk.js'
 import {boatCalls} from '../../shared/afloat.js'
 import {ports} from '../../shared/harbors.js'
 import {cries} from '../../shared/ferries.js'
-import {gossip,local,parts as sides} from '../../shared/gossip.js'
+import {exchanges,parts as sides} from '../../shared/gossip.js'
 import {awake} from '../../shared/echoes.js'
 import {holdScript,calls as holdCalls} from '../../shared/holdTalk.js'
 import {people} from './people.mjs'
@@ -43,7 +43,7 @@ const pending={
  "story":"arrival",
  "white":"warning",
  "crown":"warning",
- "place.westair.pilot":"first",
+ "place.westair.pilot":"first kinfolk",
  "inn.crown":"house bed",
  "square":"west-1 oak-1 veil-1 thorn-2 cairn-2 elm-1 saint-1 kiln-1 white-1 white-2 crown-1 bell-1 pine-1 pine-2 tarn-1 drift-2",
  "pie.rope":"back",
@@ -108,16 +108,41 @@ const pending={
  "galley.drover":"first walk rest",
  "galley.aunt":"euphemia araminta ottilie seraphina",
  "rumour":"westair fleche",
- "hello.folk-3":"west-3 crown-3 crown-6",
- "hello.folk-6":"west-3 crown-3 crown-5",
- "hello.folk-1":"west-4 rook-1 crown-4",
- "hello.folk-5":"west-4 salt-2 crown-4 tarn-2",
- "hello.folk-2":"salt-2 crown-5 tarn-2",
- "hello.folk-4":"rook-1 crown-6",
+ "hello.folk-3":"west-3 cairn-3 year-3 year-6",
+ "hello.folk-6":"west-3 cairn-3 year-3 year-5",
+ "hello.folk-1":"rook-1 year-1 year-4",
+ "hello.folk-5":"salt-2 tarn-2 year-2 year-4",
+ "hello.folk-2":"salt-2 tarn-2 year-2 year-5 year-8",
+ "hello.folk-4":"rook-1 year-1 year-6 year-8",
  "hold.folk-1":"cook-2",
  "hold.folk-3":"cook-2",
  "hold.folk-5":"cook-2",
- "hold.folk-6":"cook-2"
+ "hold.folk-6":"cook-2",
+ "place.roundair.pilot":"reply",
+ "air.hobb":"callander",
+ "air.ozias":"callander",
+ "pie.step":"back",
+ "stocks.pine":"why",
+ "farm.man-Rufus Clay":"19 ask-2",
+ "farm.man-watch-pine":"19 ask-2",
+ "room.west":"hello",
+ "room.white":"house",
+ "room":"riddle-scute riddle-runner riddle-core riddle-chain riddle-float",
+ "people.qc-pierre":"city-fr-news-1",
+ "people.qc-maude":"city-fr-news-1",
+ "people.qc-don":"city-fr-news-2 city-fr-news-4 city-fr-news-8",
+ "people.qc-kasandra":"city-fr-news-2 city-fr-news-4 city-fr-news-8",
+ "town.watch-quay":"start-1 fallen-8",
+ "town.watch-north":"start-1 fallen-8",
+ "town.watch-abbey":"start-1 fallen-8",
+ "town.watch-fort":"start-1 fallen-8",
+ "town.watch-pine":"start-1 fallen-8",
+ "town.watch-gate":"start-1 fallen-8",
+ "near.settle.high-pinion.skarra":"hello again",
+ "near.settle.scarp-hold.karrak":"hello again",
+ "near.settle.gale-roost.whirra":"hello again",
+ "near.settle.talon-crag.tirrik":"hello again",
+ "near.settle.wind-spire.keeya":"hello again"
 }
 export const unspoken={test(id){
  const at=id.lastIndexOf('.')
@@ -242,11 +267,20 @@ export function script(){
   c.direct=c.direct?c.direct.replace(']',', '+accent+']'):'['+accent+'] '
  return list
 }
-export function shouts(){
+// A few shopkeepers have new names and trades. Never greet a customer
+// with a former keeper's name while waiting for the new performance.
+const unvoiced={
+ 'Sorrel Dellane':'meet-1','Mother Sesska':'meet-1 again-1 deal-1',Rissek:'meet-1 again-1 deal-1',
+ Tessik:'again-1','Lord Thorn':'meet-1 deal-1',Mogra:'meet-1 again-1',Uruul:'meet-1 again-1',
+ Hroom:'meet-1 again-1 deal-1',Glaum:'meet-1 again-1 deal-1','Clemency Vale':'meet-1','Odo Penn':'meet-1',
+ Ussha:'meet-1 again-1',Skeesh:'meet-1 again-1 deal-1',Lissk:'meet-1 again-1 deal-1','folk-5':'greet-3'
+}
+export function shouts(all=false){
  return Object.entries(barks).flatMap(([who,events])=>Object.entries(events).flatMap(([event,texts])=>
   texts.map((text,i)=>({who,event,file:'bark/'+who+'/'+event+'-'+(i+1),text:text.replace(/\[[^\]]*\]\s*/g,'').trim(),direct:text}))))
+  .filter(c=>all||!unvoiced[c.who]?.split(' ').includes(c.file.split('/').pop()))
   // Both sides of every conversation in the street, each by a man and by a woman.
-  .concat([...gossip.entries(),...Object.entries(local).flatMap(([town,l])=>l.map((talk,n)=>[town+n,talk]))].flatMap(([n,talk])=>talk.flatMap((text,i)=>sides[i%2].map(who=>({who,event:'g'+n+'.'+i,file:'bark/'+who+'/g'+n+'-'+i,text,direct:'[casually] '+text})))))
+  .concat(Object.values(exchanges(all)).flat().flatMap(({list:n,lines})=>lines.flatMap((text,i)=>sides[i%2].map(who=>({who,event:'g'+n+'.'+i,file:'bark/'+who+'/g'+n+'-'+i,text,direct:'[casually] '+text})))))
   .concat(campShouts())
   .concat(crewShouts())
   // What is shouted from one boat to another.
@@ -255,7 +289,7 @@ export function shouts(){
 }
 export {watchPorts}
 if(import.meta.url===pathToFileURL(process.argv[1]||'').href){
- const lines=script(),cries=shouts()
+ const lines=script(),cries=shouts(true)
  if(process.argv[2]==='--json')console.log(JSON.stringify({cast,lines,barks:cries}))
  else{
   const sum={}

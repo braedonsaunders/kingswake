@@ -13,7 +13,6 @@ import {transport} from './transport.js'
 import {retire} from '../shared/sites.js'
 import {makeDealers} from './dealers.js'
 import {haulage} from './haulage.js'
-import {makePlaneYard} from './planeYard.js'
 import {gesture,posture} from '../shared/posture.js'
 import {roomToRise} from '../shared/lakeside.js'
 import {fleetMenu} from './flotilla.js'
@@ -209,7 +208,7 @@ g.night=makeNight(g,{send,after:()=>g.town.morning()})
 g.town=makeHoldBook(g,{modal,resume,note,send,mode,btn,stock,chart:()=>ocean?.chart,dialog:key=>menuPage=key})
 g.ferry=makeFerryRide(g,{send});g.galley=makeGalleyRide(g,{send,note,converse,modal,resume,dialog:key=>menuPage=key});g.boarders=makeBoarders(g,{send,note});anyDeck(g);g.hail=makeHail(g,{send,note,resume})
 g.cards=later(()=>import('./cardTable.js').then(m=>m.makeCards(g,{send,note,resume,enter(){if(g.mode==='nav')g.navPaused=true;menuPage='cards';mode('dialog');$('dialog').innerHTML=''}})),{values:['root','table','shown'],waits:['open','decks','event']})
-g.report=send;g.resume=resume;g.dealers=makeDealers(g,{send,note});g.planeYard=makePlaneYard(g,{modal,resume,send,btn,page:k=>menuPage=k})
+g.report=send;g.resume=resume;g.dealers=makeDealers(g,{send,note})
 g.wield=select
 g.sitting=makeSitting(g,{send})
 g.note=note
@@ -608,7 +607,7 @@ function pause(){
  if(fly)go.push(['Find a place','book','locate','Tab'],['Set down here','soar-land','places','Enter'],['Back to where I was','soar-stop','compass','F4'])
  else{
   if(!sea)go.push(['Your ships','ship','ship','N'],['Workshop','workshop','tools','O'])
-  if(settings.flying||g.p.god)go.push(['Fly over the lake','soar','wings','F4'])
+  if(settings.flying||g.p.god)go.push(['Take the raven’s view','soar','feather','F4'])
  }
  const flips=[settings.flying||g.p.god?['God mode','god',g.p.god]:0,fly?['Place names','soar-names',soar.choices().names]:0,month?[month+' preview','soar-date',true]:0].filter(Boolean)
  const rest=[[g.clan.clan?'Clan '+escaped(g.clan.clan.name):'Clan','clan'],...sea||fly?[]:[['How you look','mirror']],['Settings','settings'],['Controls','guide'],['Title screen','exit']]
@@ -637,7 +636,7 @@ const thumbs=[
  ['Right stick','Press the right stick for a heavy attack or bayonet thrust. With a bow, it switches arrows. With bare hands or a tool, it raises the spyglass.']]
 // Everything there is to know about the hands. One subject at a time.
 const lessons={
- 'On foot':{keys:[['W A S D','Walk'],['Shift','Run'],['Space','Jump'],['E','Talk, open, sit, pick up'],['1 – 8','Take out a tool'],['R','Put it away, or draw it again. Reloads a gun'],['0','Put a gun away'],['Tab','Map, quests, gear, skills'],['J','Lake Book'],['T','Spyglass, tap or held'],['N','Open the shipyard or return to your ship at sea'],['Z','Wave, cheer, clap or dance'],['Enter','Write to everybody on the lake. Shift Enter while flying'],['Middle click or .','Mark a spot for the others'],['F4','Fly over the lake']],
+ 'On foot':{keys:[['W A S D','Walk'],['Shift','Run'],['Space','Jump'],['E','Talk, open, sit, pick up'],['1 – 8','Take out a tool'],['R','Put it away, or draw it again. Reloads a gun'],['0','Put a gun away'],['Tab','Map, quests, gear, skills'],['J','Lake Book'],['T','Spyglass, tap or held'],['N','Open the shipyard or return to your ship at sea'],['Z','Wave, cheer, clap or dance'],['Enter','Write to everybody on the lake. Shift Enter while flying'],['Middle click or .','Mark a spot for the others'],['F4','Take the raven’s view']],
   text:[['On foot','Look with the mouse or the arrow keys. Select a thing in your gear and press 1–8 to give it a slot. Walk under the striped awning beside a port’s gate to enter the inn. G opens the Town Book in a town of your own.'],
    ['Gather','Face a pine or rock and hold left click or X with the axe or pick. Split fallen trunks with the axe. Press K near water to fish. Hold a click or Space and release to cast. Eat with Q. C is crafting, Tab the journal.'],
    ['Port life','Press L to read local rumours, answer a stranger or track a quest. Visit an inn after helping its port. People startle when you draw a weapon. Press R to put it away. If the watch charges you, press P to put it away and pay, or Y to give yourself up and stand in the stocks. A warrant follows you across the lake.']]},
@@ -1368,8 +1367,8 @@ function press(k){
  if(k==='KeyE'){
   pose()
   if(g.swimmer?.active){
-   const plane=g.transport.offer(g.walker)
-   if(plane?.vehicle)return plane.go()
+   const ride=g.transport.offer(g.walker)
+   if(ride?.vehicle)return ride.go()
    const site=g.diveFind()
    if(site)send('dive',{id:site.id})
    else if(bottleAt(g.w.province.drift,g.walker))ocean.interact()
@@ -1489,7 +1488,6 @@ function hud(){
  waterHUD(g)
  g.quests.refresh()
  if(g.mode==='dialog'&&menuPage==='hold')return g.town.draw()
- if(g.mode==='dialog'&&menuPage==='planeYard')return g.planeYard.update()
  if(g.mode==='play')return ocean.hud()
  if(g.mode==='dialog'&&menuPage==='pack')return g.inventory.update()
  if(g.mode==='dialog'&&menuPage==='journal'){
@@ -1870,7 +1868,7 @@ async function start(){
   if(m.type==='race'||m.type==='raceGhost')g.races?.event(m)
   if(m.type==='butts')g.butts?.event(m)
   if(m.type==='sky')g.skies?.event(m)
-  if(m.type==='echo')g.echoes?.event(m)
+  if(m.type==='echo')g.echoes?.begin(m)
   if(m.type==='kitOut')g.equipment.event(m)
   if(m.type==='hold'){g.holds?.event(m);g.town.event(m)}
   if(m.type==='rest')g.night.event(m)

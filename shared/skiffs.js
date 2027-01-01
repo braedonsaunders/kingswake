@@ -15,7 +15,8 @@ import {distance} from './rules.js'
 import {berthOf,hull as galleyHull} from './galleys.js'
 import {headOf} from './ferries.js'
 const {sin,cos,abs,min,max,hypot,exp,atan2,PI}=Math
-export const hull={L:4.5,B:1.72,draft:.3}
+// draft: how deep her bark is drawn. needs: the least water she slides over, sitting light.
+export const hull={L:4.5,B:1.72,draft:.3,needs:.16}
 // Forward of amidships and off to starboard, for the oarsman and a guest.
 export const seats=[{u:-.55,v:0},{u:-1.46,v:0}]
 export const top=11,fetch=600,drag=.9,scoop=32
@@ -46,7 +47,7 @@ function wetAt(chart,land,x,z,level){
   const h=hollow(x,level,z)
   if(!h)return false
   const pl=cavePoolAt(cc,x,h.lo,z,land)
-  return abs(pl-level)<.08&&h.lo<level-hull.draft&&air(x,level+.45,z)>.26
+  return abs(pl-level)<.08&&h.lo<level-hull.needs&&air(x,level+.45,z)>.26
  }
  const town=townAt(chart,x,z)
  if(town){
@@ -58,7 +59,7 @@ function wetAt(chart,land,x,z,level){
  const l=levelAt(chart,x,z)
  if(l===null||abs(l-level)>.06||bridgeBlocked(x,z,level,.08,1.45,bridgeTime(land)))return false
  probe.x=x;probe.z=z;probe.y=level+1.45
- return nearbyGround(chart,probe,x,z,land)<level-hull.draft&&!siteBlocked(x,level,z,land?.sites)
+ return nearbyGround(chart,probe,x,z,land)<level-hull.needs&&!siteBlocked(x,level,z,land?.sites)
 }
 // How much of her is on something, and which way is off it.
 export function aground(chart,land,b){

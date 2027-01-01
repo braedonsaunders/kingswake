@@ -1,6 +1,6 @@
 const {abs,min,max,hypot,cos,sin,PI}=Math
 
-// Unified base for moving walkable sites (crawlers, towed barges, cable ferries).
+// Unified base for moving walkable sites (towed barges and cable ferries).
 // Each moving site registers its pose, local floor, and optional overrides once;
 // every engine caller talks only to this registry so carrying, syncing, reconnects,
 // overhead clearance, hull hits, and skiff tying work identically across all of them.
@@ -47,7 +47,6 @@ export function registerMovingSite(spec){
  const {
   id,
   label=id,
-  crawler=true,
   reach=32,
   trackRadius=1800,
   pose,
@@ -220,7 +219,7 @@ export function registerMovingSite(spec){
   return carrySkiff(s,time,state)
  }
  const craft={
-  id,label,crawler,reach,trackRadius,tie,pose,waveAt,
+  id,label,reach,trackRadius,tie,pose,waveAt,
   craftFloor,floor,over,hullHit,carry,sync,reconnect:reconnectPlayer,
   tieSpot,tieSkiff,carrySkiff
  }

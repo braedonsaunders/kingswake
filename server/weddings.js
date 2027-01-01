@@ -28,7 +28,7 @@ const wedding=[
  'They had forgotten to invite the cook. The cook had invited everybody.',
  'The ring fitted. It had been tried on in secret for a fortnight.',
  'A little rain fell. Somebody held a plate over the cake.',
- 'They stood quite still for a photograph. Nobody had a camera.',
+ 'They stood quite still for a portrait. Nobody could draw.',
  'The cake went round twice. The second time it was a very thin cake.',
  'A passing boat dipped her flag.',
  'The best speech was five words. Three of them were names.',

@@ -22,7 +22,7 @@ export function rideSound(g){
  }
  // An impact is heard from the driver's seat even with the camera far back.
  function impact(kind,material,k){
-  const snd=g.sound,metal=kind==='car'||kind==='plane',horse=kind==='horse'
+  const snd=g.sound,metal=kind==='wagon',horse=kind==='horse'
   const play=(key,v=1,delay=0)=>snd.emit(key,{v:v*(.5+.85*k),delay})
   if(material==='person'){play('thump');return}
   play(horse?'thump':k<.25?'ride-bump':metal?'ride-crash':'split')
@@ -34,19 +34,18 @@ export function rideSound(g){
  return {impact,update(dt,s,m,volume=1){
   const wanted=new Set(),use=(k,v,...a)=>{wanted.add(k);set(k,v*volume,...a)}
   if(s&&g.sound?.ctx){
-   const v=abs(s.u),plane=s.kind==='plane',car=s.kind==='car',at=m.at
-   const onIce=m.see.onIce,snow=!plane&&seasonAt(g.w).snow>.25
+   const v=abs(s.u),wagon=s.kind==='wagon',at=m.at
+   const onIce=m.see.onIce,snow=seasonAt(g.w).snow>.25
    const surface=(along=0)=>rideSurface(g.shore,at.x+Math.sin(at.yaw)*along,at.y,at.z-Math.cos(at.yaw)*along,onIce,snow).kind
-   if(car){
+   if(wagon){
     const load=min(1,abs(s.pull??s.throttle??0))
     use('ride-steam',.18+.54*load+.1*min(1,v/20),.72+v*.042+.18*load,2200+4800*load)
    }
-   if(!plane&&s.kind!=='horse'&&!s.air&&v>.1){
-    const path=surface(-1),k=wheelBeds[path]||(car?'ride-wheels':'ride-wagon')
-    use(k,min(car?.55:.62,v*(car?.035:.085)),car?.8+v*.018:.72+v*.045,path==='dirt'?1600:path==='snow'?3500:5200)
+   if(s.kind!=='horse'&&!s.air&&v>.1){
+    const path=surface(-1),k=wheelBeds[path]||'ride-wagon'
+    use(k,min(wagon?.55:.62,v*(wagon?.035:.085)),wagon?.8+v*.018:.72+v*.045,path==='dirt'?1600:path==='snow'?3500:5200)
    }
-   if(plane){use('ride-prop',(s.power>.02?.24:0)+.5*s.power,.6+.55*s.power+(s.air?.004*v:0),3000+3500*s.power);use('gale',s.air?min(.5,v*.011):0,1.1,2400);if(!s.air&&!s.onIce)use('wash',min(.6,v*.045),1.15)}
-   if(s.kind!=='car'&&!plane&&v>.3&&!s.air){
+   if(s.kind!=='wagon'&&v>.3&&!s.air){
     // Four feet: a walk is even, a trot goes in pairs, a gallop comes in threes.
     foot-=dt*v;if(foot<=0){const run=v>7.4,trot=v>2.7;beat=(beat+1)%(run?4:2);foot+=run?(beat===3?2.1:.62):trot?1.25:.62
      if(!(run&&beat===3)){
@@ -55,7 +54,7 @@ export function rideSound(g){
      }
     }
    }
-   if(volume===1&&v>7&&!plane)use('gale',min(.3,(v-7)*.016),1.05,1500)
+   if(volume===1&&v>7)use('gale',min(.3,(v-7)*.016),1.05,1500)
   }
   for(const [k,l] of layers){
    if(!wanted.has(k))set(k,0)

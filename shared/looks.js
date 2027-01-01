@@ -7,7 +7,7 @@ const face=new Map(faces.map(f=>[f.id,f])),hue=v=>Number.isInteger(v)&&v>=0&&v<=
 export const vats=['top','bottom','second','hair','fixed']
 // What a body can be more or less of, from -1 to 1. bust is only asked of women.
 export const build=['tall','weight','muscle','age','shoulders','belly','hips','neck','bust','jaw','chin','cheeks','bones','brow','nose','noseWidth','noseLength','hump','lips','mouth','ears']
-export const hatNames={felt:'Felt cap',straw:'Straw hat',coif:'Linen coif',fur:'Fur hat',kettle:'Kettle helm',nasal:'Nasal helm'}
+export const hatNames={felt:'Felt cap',straw:'Woven field hat',coif:'Linen coif',fur:'Fur hat',kettle:'Kettle helm',nasal:'Nasal helm'}
 export const hats=Object.keys(hatNames)
 // Only the save reader knows the old cuts. One suit may supply more
 // than one slot, and a coat must leave room for the shirt underneath.

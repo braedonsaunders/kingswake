@@ -144,7 +144,7 @@ export async function crossing(g,view,api){
  dressFigures(view.renderer);askHeads()
  // The mail crosses the starting pier too. Start the small model now
  // so its paint and glass are ready for the hidden draws on foot.
- bringRides(view.renderer,true)
+ bringRides(view.renderer)
  loadProps(view.renderer);loadSurfaces(view.renderer);loadPlants(view.renderer)
  const base=await atlasP
  const ready=await preparing?.catch(()=>null)
@@ -509,7 +509,6 @@ export async function crossing(g,view,api){
   const shopOffer=g.shops.offer()
   if(shopOffer)return shopOffer
   const sale=g.dealers.at();if(sale)add(.9,sale.at,{focus:true,...sale})
-  const yard=g.planeYard?.near();if(yard)add(.92,yard,{focus:true,text:g.planeYard.prompt(yard),go:()=>g.planeYard.open(yard)})
   const echo=g.echoes.at()
   if(echo)add(2.35,null,{focus:true,text:g.echoes.verb(echo),go:()=>g.echoes.use(echo)})
   // Two newcomers start on the same plank. Trading with the person

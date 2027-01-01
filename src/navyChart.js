@@ -759,9 +759,7 @@ export function mapTools(chart){
     c.fillText(({gun:'G',general:'+',cloth:'C',hardware:'H'})[v.kind],x,y+.46*r)
    }else if(v.kind==='inn'){
     c.rect(x-r*.46,y-r*.4,r*.68,r*.92);c.moveTo(x+r*.22,y-r*.18);c.bezierCurveTo(x+r*.68,y-r*.2,x+r*.68,y+r*.32,x+r*.22,y+r*.3);c.moveTo(x-r*.2,y-r*.12);c.lineTo(x-r*.2,y+r*.28)
-   }else if(v.kind==='plane'){
-    c.moveTo(x,y-r*.7);c.lineTo(x,y+r*.63);c.moveTo(x-r*.64,y-.2*r);c.lineTo(x+r*.64,y-.2*r);c.moveTo(x-r*.28,y+.46*r);c.lineTo(x+r*.28,y+.46*r)
-   }else if(v.owner||v.kind==='car'){
+   }else if(v.owner||v.kind==='wagon'){
     c.arc(x,y,r*.56,0,tau)
     for(let j=0;j<6;j++){c.moveTo(x,y);c.lineTo(x+r*.56*Math.sin(j*pi/3),y+r*.56*Math.cos(j*pi/3))}
    }else{c.moveTo(x-r*.4,y-r*.5);c.bezierCurveTo(x-r*.83,y+r*.9,x+r*.83,y+r*.9,x+r*.4,y-r*.5)}
