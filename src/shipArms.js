@@ -13,10 +13,10 @@ let cast
 function bombard(){
  if(cast)return cast
  const b=new Mason(),m='plain'
- lathe(b,m,bronze,0,0,0,[[0,-.41],[.08,-.41],[.1,-.36],[.09,-.27],[.18,-.24],[.241,-.14],[.233,.1],[.207,.32],[.186,.94],[.203,1.11],[.234,1.14],[.234,1.197],[.22,1.226],[.143,1.226]],20)
- lathe(b,m,0x211911,0,0,0,[[.144,1.226],[.129,1.16],[.104,.68],[0,.65]],20)
+ lathe(b,m,bronze,0,0,0,[[0,-.41],[.08,-.41],[.1,-.36],[.09,-.27],[.18,-.24],[.241,-.14],[.233,.1],[.207,.32],[.186,.94],[.203,1.11],[.234,1.14],[.234,1.197],[.22,1.226],[.143,1.226]],16)
+ lathe(b,m,0x211911,0,0,0,[[.144,1.226],[.129,1.16],[.104,.68],[0,.65]],16)
  for(const [z,r] of [[-.12,.245],[.05,.241],[.32,.216],[.39,.214],[.94,.194],[1.14,.239]]){
-  lathe(b,m,edge,0,0,0,[[r-.013,z],[r,z+.009],[r,z+.037],[r-.013,z+.045]],20)
+  lathe(b,m,edge,0,0,0,[[r-.013,z],[r,z+.009],[r,z+.037],[r-.013,z+.045]],16)
  }
  // Turn the barrel onto the trunnions before adding the bed.
  const batch=b.batches.plain,p=batch.vertices
@@ -27,7 +27,7 @@ function bombard(){
  // A vent, the raised lip of the breech and a worn lifting ring.
  b.round(m,tar,0,.888,.068,.038,.018,.026,8)
  b.round(m,edge,0,.894,.068,.021,.016,.015,8)
- b.tube(m,bronze,Array.from({length:15},(_,i)=>[.088*cos(i*tau/14),.66+.088*sin(i*tau/14),.457]),.021,7)
+ b.tube(m,bronze,Array.from({length:13},(_,i)=>[.088*cos(i*tau/12),.66+.088*sin(i*tau/12),.457]),.021,6)
  for(let i=0;i<10;i++){
   const a=i*tau/10
   b.tube(m,edge,[[.145*cos(a),.66+.145*sin(a),.274],[.205*cos(a),.66+.205*sin(a),.183]],.009,5)
@@ -38,13 +38,13 @@ function bombard(){
   b.box(m,tar,x,.012,0,.19,.09,1.26)
   for(let i=0;i<2;i++)b.box(m,i?0x804728:0x65371e,x,.1+i*.119,0,.166,.115,1.225)
   b.box(m,iron,x,.1,.614,.17,.234,.021)
-  for(const y of [.15,.28])b.round(m,edge,x,y,.627,.019,.025,.018,7)
+  for(const y of [.15,.28])b.box(m,edge,x,y,.626,.03,.027,.014)
   b.box(m,0x99562f,x,.34,-.159,.163,.21,.898)
   b.beam(m,0x744022,[x,.45,.226],[x,.25,.55],.15,.132)
   for(const z of [-.49,.045,.507]){
    const h=z>.4?.34:.56
    b.box(m,iron,x,.065,z,.182,h-.065,.077)
-   for(const y of [.177,h-.07])b.round(m,edge,x+e*.089,y,z,.017,.025,.017,6)
+   for(const y of [.177,h-.07])b.box(m,edge,x+e*.093,y,z,.019,.027,.027)
   }
   b.tube(m,iron,Array.from({length:9},(_,i)=>[x,.54+.16*sin(i*pi/8),-.28+.108*cos(i*pi/8)]),.024,6)
   for(let i=0;i<4;i++)b.tube(m,i%2?0xba8952:0xd3a978,[[x-.092,.082,.246+i*.041],[x-.092,.343,.246+i*.041],[x+.092,.343,.246+i*.041],[x+.092,.082,.246+i*.041]],.021,6)
@@ -111,7 +111,7 @@ export function armament(root,b,s,k,material){
  }
  const [,y,z]=muzzle(k.h,'deck'),at=[0,y,z+.85],kind=s.fit.deck,foot=k.sheer(at[2]/k.half)+.03
  const name=kind==='pot'?'mortar':'ballista'
- if(kind==='pot')lathe(b,'oak',0x664632,0,foot,at[2],[[.62,0],[.62,.08],[.5,.12],[.5,y-.5-foot]],20)
+ if(kind==='pot')lathe(b,'oak',0x664632,0,foot,at[2],[[.62,0],[.62,.08],[.5,.12],[.5,y-.5-foot]],16)
  else lathe(b,'oak',0xa07853,0,foot,at[2],[[.24,0],[.24,.06],[.17,.1],[.13,.3],[.115,.6],[.14,.68],[.14,.74],[.115,.78],[.12,y-.42-foot],[.0,y-.42-foot]],16),
   b.tube('plain',iron,[[0,y-.5,at[2]],[0,y-.44,at[2]]],.13,16)
  put(name,at,kind==='pot'||kind==='bolt'?1:.68)
