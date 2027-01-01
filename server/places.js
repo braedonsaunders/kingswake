@@ -1,3 +1,4 @@
+import {hush,giveBack,findLost,knocked} from './manitou.js'
 import {meetOddities,listenForEcho,waterStop,doWonder,knockFirst,crossLine} from './wonders.js'
 import {deal} from '../shared/talk.js'
 import {speaker,earn} from '../shared/regard.js'
@@ -211,10 +212,12 @@ export function siteAction(world,p,a){
  }
  // Something heard. The page is read where one stands, and remembered here.
  if(mark.hear){if(!p.tales.includes(mark.flag)){p.tales.push(mark.flag);tell(world,p)}return say({sound:mark.sound})}
+ if(mark.returns){if(!giveBack(world,p,fail))say({sound:'page'});else tell(world,p);return}
+ if(mark.lost)return findLost(world,p)
  if(mark.opens&&!mark.once){
   if(book.open[known(mark.opens)])return
   book.open[known(mark.opens)]=p.name;if(mark.tell)world.msg(mark.tell,'',p.id)
-  return say({sound:mark.sound,opened:mark.opens})
+  say({sound:mark.sound,opened:mark.opens});return hush(world,p)
  }
  if(mark.go){
   if(mark.flag&&!p.tales.includes(mark.flag)){p.tales.push(mark.flag);tell(world,p)}
@@ -228,11 +231,13 @@ export function siteAction(world,p,a){
  if(mark.steps){
   const n=book.state[key]=((book.state[key]??mark.start??0)+1)%mark.steps
   say({sound:mark.sound||'stone',n})
+  if(mark.id==='room12')knocked(world,p,n)
   const done=site.solved
   if(done&&!book.open[site.id+'.'+done.gate]){
    const read=id=>book.state[site.id+'.'+id]??site.marks.find(m=>m.id===id).start??0
    if(done.test(read)){
     book.open[site.id+'.'+done.gate]=p.name
+    if(site.id==='mine')(book.motion??={})['mine.heart']={from:0,at:Date.now(),ms:2600}
     world.msg(done.text,'success')
     reward(world,p,done);tell(world,p);share(world,p,done)
     say({sound:'success',opened:done.gate})

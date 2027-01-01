@@ -1,3 +1,4 @@
+import {makeManitou} from './manitou.js'
 import {mistHookFogAt,mistHookCycle,MIST_X,MIST_Z} from '../shared/mistHook.js'
 import {moving,movingEye} from './wonders/motion.js'
 import {wonderSounds} from './wonders/sound.js'
@@ -307,6 +308,7 @@ export async function province(renderer,chart,g,api,ready){
  const herbs=g.herbs=makeHerbs(scene,chart,g,quality)
  await nextTask()
  const wildlife=g.wild=makeWildlife(scene,chart,g,quality,sites.palette)
+ const isle=g.isle=makeManitou(scene,chart,g,sites.palette)
  const drift=g.drift=makeDrift(scene,chart,g,sites.palette)
  const meetings=g.meetings=makeWaterMeetings(scene,chart,g,sites.palette,api.send)
  const balloons=g.balloons=makeBalloons(scene,chart,g,sites.palette)
@@ -560,7 +562,7 @@ export async function province(renderer,chart,g,api,ready){
     if(landing)yield
     if(landing&&farms.landing)yield* steps('farms',farms.landing(elapsed,camera))
     else g.safe('farms',()=>farms.update(elapsed,camera))
-    g.safe('drift',()=>drift.update(elapsed,camera));g.safe('quay rooms',()=>rooms.update(elapsed,camera,g.night?.dark||0));g.safe('great halls',()=>civic.update(elapsed,camera,g.night?.dark||0))
+    g.safe('drift',()=>drift.update(elapsed,camera));g.safe('islands',()=>isle.update(elapsed,camera));g.safe('quay rooms',()=>rooms.update(elapsed,camera,g.night?.dark||0));g.safe('great halls',()=>civic.update(elapsed,camera,g.night?.dark||0))
    }
    if(both||!nextPlace){
     const elapsed=wildTime;wildTime=0
@@ -610,7 +612,7 @@ export async function province(renderer,chart,g,api,ready){
    const f=1+.05*Math.sin((g.w?.time||0)*11)+.03*Math.sin((g.w?.time||0)*27.3)
    // Nobody holds a lantern right up to somebody's face.
    const d=held?g.crowd?.face?.()??9:9;shade+=(Math.min(1,Math.max(.4,(d/2.7)**.8))-shade)*(1-Math.exp(-.1))
-   lamp.intensity=held?(star?230:full?150:95)*(g.p.gear?.glass?1.35:1)*f*shade:0;lamp.distance=(star?52:full?42:32)*(g.p.gear?.glass?1.5:1)
+   lamp.intensity=held?(star?230:full?150:95)*(g.p.gear?.glass?1.35:1)*f*isle.flame*shade:0;lamp.distance=(star?52:full?42:32)*(g.p.gear?.glass?1.5:1)
   }
   const wick=(g.w.province.shafts||g.w.province.mineProps||g.w.province.mineRails||g.trackPlan||g.roofDust||ladders)&&(ladders??=shaftWorks(scene))(g.w.province,camera.position,g)
   const underground=mining?coast.light(lamp,g.w.province.builds,camera.position,g.clock,wick,g.w.time):0
@@ -645,7 +647,7 @@ export async function province(renderer,chart,g,api,ready){
   }
   const mistNow=g.w?.time||0,mistDist=Math.hypot(camera.position.x-MIST_X,camera.position.z-MIST_Z)
   if(mistDist<4600){
-   const localMist=mistHookFogAt(mistNow,camera.position.x,camera.position.z,g.w?.province?.sites?.state)
+   const localMist=Math.max(isle.mist,mistHookFogAt(mistNow,camera.position.x,camera.position.z,g.w?.province?.sites?.state))
    sea.uniforms.inside.value=Math.max(sea.uniforms.inside.value,localMist*(1-T.MathUtils.smoothstep(camera.position.y,bank.top*.6,bank.top*1.1)))
    if(localMist>.01&&fog.inside<.3){
     sea.uniforms.wall.value.set(-300,300,bank.top*.6,localMist)
@@ -908,7 +910,7 @@ export async function province(renderer,chart,g,api,ready){
   if(g.wounds?.on)g.wounds.pose(camera,floor)
   camera.fov=g.scope.lens(dt,g.options.fov)-7*(g.sitting?.seat?.k||0)
   if(g.parley?.busy)g.parley.pose(camera,dt,q)
-  if(q.deck?.hull&&!g.options.steadyDeck)g.boarders.lean(camera);g.boarders?.pose(camera)
+  isle.pose(camera,dt);if(q.deck?.hull&&!g.options.steadyDeck)g.boarders.lean(camera);g.boarders?.pose(camera)
   if(g.night?.pose(camera))eye=-1000
   g.transport.draw(scene,chart,dt,q)
   if(q.ride)g.transport.camera(camera,chart)

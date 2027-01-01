@@ -1,3 +1,4 @@
+import {joinManitou,tickManitou} from './manitou.js'
 import {magicAction,tickMagic,joinMagic,leaveMagic} from './magic.js'
 import {bowLike} from '../shared/weapons.js'
 import {armedAtOars} from '../shared/waterMeetings.js'
@@ -197,7 +198,7 @@ export class World{
   initKit(p)
   joinNavy(this,p)
   joinAngling(this,p)
-  joinPlaces(p);joinJobs(this,p)
+  joinPlaces(p);joinJobs(this,p);joinManitou(p)
   p.race=null;delete p.resting;delete p.down;delete p.lifting;delete p.doing;delete p.eating;delete p.ateInFight;delete p.ping;delete p.sign;if(p.ship&&!p.mate)p.ship.racing=false
   fleetLog(this,p,fresh)
   this.active.set(p.id,p);this.still.delete(p.id)
@@ -401,7 +402,7 @@ export class World{
   this.safe('shops',()=>tickShops(this))
   if(!(++this.beats%10))this.safe('farms',()=>tidyFarms(this))
   for(const p of this.active.values()){const rid=p.travel?.rideSite?.id;if(rid){const ox=p.travel.x,oz=p.travel.z;if(carryOnMovingSite(p.travel,w.time,w.province.sites?.state)&&p.doing?.track?.site===rid){p.doing.x+=p.travel.x-ox;p.doing.z+=p.travel.z-oz}}}
-  for(const part of [tickSoar,tickTransport,tickTraffic,underway,tickNavy,tickMarkets,workOutposts,tickHolds,tickGalleys,tickBoarders,tickMarches,tickBlood,tickMagic,tickAngling,tickFlights,tickCards,tickPlaces,tickJobs,tickDrift,tickWaterMeetings,tickRaces,tickArchery,tickThieves,tickSkies,tickTunes,tickFallen,tickDoing,tickCompany,tickBarter,tickSkiffs,tickCaves,tickBody,tickMeals,tickWaypoints])this.safe(part.name,()=>part(this))
+  for(const part of [tickSoar,tickTransport,tickTraffic,underway,tickNavy,tickMarkets,workOutposts,tickHolds,tickGalleys,tickBoarders,tickMarches,tickBlood,tickMagic,tickAngling,tickFlights,tickCards,tickPlaces,tickManitou,tickJobs,tickDrift,tickWaterMeetings,tickRaces,tickArchery,tickThieves,tickSkies,tickTunes,tickFallen,tickDoing,tickCompany,tickBarter,tickSkiffs,tickCaves,tickBody,tickMeals,tickWaypoints])this.safe(part.name,()=>part(this))
   syncStorage(this)
  }
 }

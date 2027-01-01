@@ -1,3 +1,4 @@
+import {roadsideReplies} from './roadTalk.js'
 import {milkCarts} from './verner.js'
 import {mistHookCycle} from '../mistHook.js'
 // Turns a region settlement entry into a shared site plan: ground pads,
@@ -54,7 +55,7 @@ export const BUILDING_TYPES=new Set(Object.keys(BUILDINGS))
 
 export const PROP_TYPES=new Set([
  'sawhorse','telescope','pump','still','harp','canoe','rowboat','nets','fishrack','fire','woodpile','ropewalk','well','garden','fence','cart',
- 'sledge','barrels','crates','trough','hitch','bench','table','washing','sign','lantern','grindstone',
+ 'sledge','barrels','crates','trough','hitch','bench','table','vats','washing','sign','lantern','grindstone',
  'stump','beehives','scarecrow','swing','hemp','flag','jetty','footbridge','stones','graves','whitefish','raft','trap',
  'hides','kettle','pitchpot','spindle','easel','loom'
 ])
@@ -1612,12 +1613,8 @@ export function seatsOutdoors(site){
  return site._stools=out
 }
 
-// A passing call can be a greeting already recorded by the same person.
-// Keep one copy in the script and leave any other written lines intact.
-export function passingLine(person){
- const lines=person?.lines
- return person?.passFrom?lines?.[person.passFrom]?.[0]:lines?.hello?.[1]
-}
+// The second hello is a separate call across the yard.
+export const passingLine=person=>person?.lines?.hello?.[1]
 
 // Build a shared/talk.js conversation tree from a person's lines and trade.
 export function buildTalk(place,person){
@@ -1659,8 +1656,13 @@ export function buildTalk(place,person){
  if(!place.town&&(homeB?.type==='inn'||/\binn/i.test(occ))){
   choices.push({say:'Take a bed until morning.',bed:true,flag:met,leave:true})
  }
- choices.push({say:'Good day to you.',flag:met,leave:true})
  const nodes={}
+ const local=roadsideReplies(place,person)
+ if(local)for(const [to,{say,line,when,tale}] of Object.entries(local)){
+  choices.push({say,to,when,flag:tale?[met,tale]:met})
+  nodes[to]={text:'“'+line+'”',line,choices:[]}
+ }
+ choices.push({say:'Good day to you.',flag:met,leave:true})
  if(L.guardian)for(const [i,line] of L.guardian.entries())nodes[i?'answered':'bell']={text:'“'+line+'”',line,choices:choices.slice(-1)}
  const addOpen=(id,text,when)=>{
   if(!text)return

@@ -1,6 +1,9 @@
-import {MeshBasicNodeMaterial,AdditiveBlending,DoubleSide,Color} from 'three/webgpu'
+import {MeshBasicNodeMaterial,AdditiveBlending,DoubleSide,NormalBlending,Color} from 'three/webgpu'
 import {Fn,uniform,vec2,vec3,vec4,float,atan,mix,smoothstep,step,attribute,uv,varying,positionGeometry,positionPrevious,positionView,positionViewDirection,normalViewGeometry,materialEmissive,modelWorldMatrix,modelWorldMatrixInverse,cameraWorldMatrix,cameraPosition} from 'three/tsl'
 import {frames} from './places.js'
+import {grain3} from './placesShips.js'
+
+const screenOffset=xy=>cameraWorldMatrix.mul(vec4(xy,0,0)).xyz
 
 // Use the output hook so three writes motion into the second attachment too.
 // Unlit glows are already in scene-linear light and have their own falloff.
@@ -73,7 +76,74 @@ export function burner(){
  }))
 }
 
+const rock=Fn(([q])=>grain3(q,x=>x.dot(vec3(127.1,311.7,74.7)).sin().mul(43758.5453).fract()))
 const within=(w,x)=>smoothstep(0,w,x).oneMinus()
+export function ironHeart(){
+ return effect('Iron heart',{t:0,power:1},({t,power})=>{
+  const q=p.mul(1.5),a=rock(q).add(rock(q.mul(2.1).add(3)).mul(.5)).sub(.74).abs(),b=rock(q.mul(2.4).add(9)).sub(.5).abs()
+  const beat=wave(t.mul(2.1)).pow(6).add(wave(t.mul(2.1).sub(.7)).pow(8).mul(.6))
+  const line=within(.07,a).add(within(.04,b).mul(.5)),glow=within(.34,a)
+  const n=normalViewGeometry.normalize(),rim=n.dot(positionViewDirection).max(0).oneMinus().pow3()
+  const c=vec3(.005,.004,.004).mul(n.dot(vec3(.3,.8,.5).normalize()).max(0).mul(2).add(1))
+   .add(vec3(1,.36,.06).mul(line.mul(beat.mul(2.6).add(1.1)).add(glow.mul(beat.mul(.3).add(.09)))))
+   .add(vec3(1,.75,.4).mul(line,line,beat,1.4),vec3(1,.42,.12).mul(rim,beat.mul(.5).add(.25)))
+  return vec4(c.mul(power),1)
+ },{transparent:false,depthWrite:true,blending:NormalBlending})
+}
+
+export function singingSeam(){
+ return effect('Singing seam',{power:0,t:0},({power,t})=>{
+  const q=p.mul(vec3(.7,.34,.7)),a=rock(q).add(rock(q.mul(2.3)).mul(.5)).sub(.75).abs(),b=rock(q.mul(1.7).add(9)).sub(.5).abs()
+  const line=within(.028,a).add(within(.02,b).mul(.5)),glow=within(.2,a).mul(.12)
+  const run=p.y.mul(.9).sub(t.mul(1.6)).add(p.x).sin().mul(.45).add(.55)
+  const f=line.mul(run.add(.4)).add(glow).mul(power,smoothstep(.6,2.4,p.y))
+  f.lessThan(.004).discard()
+  return vec4(vec3(.42,.82,1).mul(f,1.8),1)
+ },{polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2})
+}
+
+export function rainbow(radius,half=46){
+ return effect('Rainbow',{power:0,r:radius,w:half},({power,r,w})=>{
+  const t=p.xy.length().sub(r.sub(w)).div(w.mul(2))
+  const u=t.sub(.1).div(.8).clamp()
+  const red=square(u.sub(.8).div(.25)).negate().exp().add(square(u.sub(.05).div(.15)).negate().exp().mul(.36))
+  const green=square(u.sub(.56).div(.25)).negate().exp().mul(.88)
+  const blue=square(u.sub(.19).div(.22)).negate().exp().mul(.92)
+  const c=vec3(red,green,blue)
+  const e=smoothstep(0,.28,t).mul(smoothstep(.72,1,t).oneMinus()),a=atan(p.y,p.x).div(3.1416)
+  const k=e.mul(power,smoothstep(.35,1,a.max(a.oneMinus())).mul(.42).add(.58),smoothstep(0,.05,p.y.div(r)))
+  k.lessThan(.0015).discard()
+  return vec4(mix(vec3(c.dot(vec3(.299,.587,.114))),c,.72).mul(k,.075),1)
+ },{side:DoubleSide})
+}
+
+export function breath(){
+ const site=attribute('site','vec4'),seed=attribute('seed','vec4'),t=uniform(0)
+ const age=time=>time.add(seed.w).mod(seed.z).sub(seed.x.mul(2.1))
+ const k=age(t).div(3.4).clamp(),a=varying(smoothstep(0,.2,k).mul(square(k.oneMinus()),.5))
+ return effect('Breath',{t,tint:new Color(1,1,1),power:1},({power,tint})=>{
+  const q=p.xy.mul(2),d=q.dot(q).oneMinus().max(0)
+  const f=d.mul(d,mist(q.mul(2.1).add(a.mul(9),q.yx)).mul(.95).add(.35),a,power)
+  f.lessThan(.004).discard()
+  return vec4(tint,f.min(.9))
+ },{blending:NormalBlending},moving(t,time=>{
+  const u=age(time),k=u.div(3.4).clamp(),up=u.max(0).mul(-2.1).exp().oneMinus(),c=seed.y.mul(6.283)
+  const y=up.mul(seed.y.mul(2.6).add(2.3),site.w.mul(.7).add(.6)).add(k.mul(.8))
+  const centre=site.xyz.add(vec3(c.sin(),0,c.cos()).mul(site.w,k.mul(.9).add(.25)),vec3(.9,0,.35).mul(k,k,3.2),vec3(0,y,0))
+  const s=site.w.mul(k.mul(4.6).add(1.3),seed.y.mul(.6).add(.7)),r=seed.y.mul(9).add(time.mul(.2,seed.y.sub(.5)))
+  const xy=p.xy.mul(r.cos()).add(vec2(p.y,p.x.negate()).mul(r.sin())).mul(s)
+  return centre.add(modelWorldMatrixInverse.mul(vec4(screenOffset(xy),0)).xyz)
+ }))
+}
+
+export function sunShaft(){
+ return effect('Shaft of light',{power:0,tint:new Color(1,.95,.82),t:0},({power,tint,t})=>{
+  const q=uv(),edge=normalViewGeometry.normalize().dot(varying(positionViewDirection).normalize()).abs().pow(2.2)
+  const flicker=q.x.mul(44).add(t.mul(.4)).sin().mul(.14,q.x.mul(19).sub(t.mul(.23)).sin()).add(.86)
+  const f=edge.mul(smoothstep(.6,3.4,positionView.z.negate()),q.y.mul(.8).oneMinus(),smoothstep(0,.03,q.y),flicker,power)
+  return vec4(tint.mul(f),1)
+ },{side:DoubleSide})
+}
 
 export function raceGate(){
  return effect('Gate',{power:0,t:0,tint:new Color(1,.78,.36)},({power,t,tint})=>{

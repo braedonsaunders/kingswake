@@ -50,7 +50,7 @@ streets:`
 4 Would you read the inscription?|It says, until the birch takes back its bark.|I can't make out the last word.|The birch has nearly kept its side of it.
 5 I've forgotten the middle verse.|The boat goes out.|The boat comes back.|In between, sai. There was a whole life in between.
 6 You still set out a saucer for the cat.|I do.|It's been so long.|There was a print in the cream this morning. Very small.
-7 You remember the old king?|I remember the boy who held his train.|What became of him?|He grew too tall for it.|And then?|He took my hand and we came to live here.
+7 You remember the old king?|I remember the boy who held the hem of his cloak.|What became of him?|He grew too tall for it.|And then?|He took my hand and we came to live here.
 8 Those trees are a long way apart for a swing.|They were close enough once.|What do we do with the rope?|Make a swing for each of them. I'll race you to the sky.
 9 I'm going to leave before the leaves turn.|You say that every summer.|This time I've sold the house.|Then we'll watch them turn from mine.
 0 Do you hear the high part coming across the water?|There's only one person left who can sing it.|I know. Hurry.
@@ -108,7 +108,7 @@ mine Sometimes the stone opens on a leaf so old that none of us knows its name.|
 reeds You can cut a whole octave of pipes from the reeds of one sheltered inlet.|I leave the tall ones standing. That is where the warblers fasten their nests.
 cliff They carry a surprisingly soft lining up to those bare ledges.|The cliff nests are easier to find by the long shadows of the returning birds.
 ice Beneath the ice a single bubble holds a little of the colour of the sky.|I remember hearing a skater from below the ice. It sounded like silk tearing.
-wood The sweet smell comes back as soon as you plane away a little of the grey.|I have been waiting for that branch to grow into a handle.
+wood The sweet smell comes back as soon as you shave away a little of the grey.|I have been waiting for that branch to grow into a handle.
 dock The old mooring rings have worn quite oval with the coming and going.|Make fast here. The wood will yield a little without marking the boat.
 loaded Excuse me. This load has a wider turning circle than I remembered.|A little space, please. I promised this would arrive in one piece.
 angler The same fish has learnt my habits rather better than I have learnt hers.|It is possible to spend a morning fishing and remember only a kingfisher.

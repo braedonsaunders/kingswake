@@ -1,3 +1,4 @@
+import {silenced,hushed} from '../shared/manitou.js'
 import {stairTurn} from '../shared/wards.js'
 import {openLedger} from './wonders/ledger.js'
 import {divePos} from '../shared/pair.js'
@@ -351,10 +352,11 @@ export async function crossing(g,view,api){
   if(mark.read&&(mark._slim||site?.settle?._h&&!site.settle._loaded)){try{await ensureSiteText(site)}catch{return}}
   // Something listened to is told while one stands there and hears it.
   if(mark.hear){
-   const [title,said]=mark.hear
+   const book=g.w.province.sites,[title,text,after]=mark.hear,still=after&&(mark.hush?silenced(book,mark.hush):hushed(book)),said=still?after:text
    // Longer ones turn a page.
    const parts=said.split('<br><br>'),cut=said.length>260?Math.ceil(parts.length/2):parts.length,card=(l,now)=>{const text=l.join('<span class="gap"></span>');if(text)g.places.say(title,text,{kind:site.name,time:3.2+text.length*.038,reading:true,now})}
    card(parts.slice(0,cut),true);card(parts.slice(cut),false)
+   if(!still&&mark.id==='caller')setTimeout(()=>g.isle.say('“'+String(g.p.name).replace(/[<>&]/g,'')+'.”'),4200)
    return send('site',{site:site.id,mark:mark.id})
   }
   if(mark.read)api.letter(...(typeof mark.read==='function'?mark.read(g.w):mark.read),site.name)
@@ -857,6 +859,7 @@ export async function crossing(g,view,api){
   g.pace=Math.min(1,step/(dt*5))
   if(q.steps>nextStep&&q.lift===0&&!q.swim){
    footfall(g,q,chart,x,z,vx,vz)
+   if(!q.aboard&&!q.gang)g.isle?.step()
    nextStep=q.steps+1.85
   }
   if(g.clock-last>(g.lunge&&g.clock-g.lunge.time<.28?.024:.074))pose()
@@ -1021,7 +1024,7 @@ export async function crossing(g,view,api){
   g.work=danger||!able?null:p.tool==='hammer'?{plan:b}:{node,log:p.tool==='axe'?log:null}
   document.getElementById('reticle').classList.toggle('focus',!danger&&!!(now?.focus||log||node))
   // On some islands the needle has opinions.
-  let html='';const yaw=q.yaw
+  let html='';const yaw=q.yaw+(g.isle?.heading()||0)
   for(let i=0;i<24;i++){
    const d=wrap(i*Math.PI/12-yaw)*180/Math.PI
    if(Math.abs(d)<68)html+='<span style="left:'+(50+d*.79)+'%">'+(i%3?'·':['N','NE','E','SE','S','SW','W','NW'][i/3])+'</span>'

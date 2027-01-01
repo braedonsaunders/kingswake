@@ -309,7 +309,7 @@ export default [
   {"id":"key-high","do":"play","x":-0.75,"z":-1.1,"note":7,"order":3,"sound":"note","flag":"reef-chord","shared":true,"label":"Strike the high treble key","lines":["A bright high chime rings out, slightly sharp from the sun on the water."],"finish":"All three strings catch together in a warm parlour chord across West Arm. The damp bass string settles a quarter-tone truer on visit {all}."}
  ],
  finds:[
-  {"id":"piano-bench-pouch","x":-0.95,"z":-0.9,"y":0.5,"label":"Lift the warped lid of the harp keyboard","text":"Inside the felt-lined keybed lie a dry roll of linen cloth and ten silver coins from the Thornweir hall deposit.","give":{"gold":10,"cloth":1}}
+  {"id":"piano-bench-pouch","x":-0.95,"z":-0.9,"y":0.5,"label":"Lift the warped lid of the harp keyboard","text":"Inside the felt-lined keybed lie a dry roll of linen cloth and ten silver coins from the Tusk Water hall deposit.","give":{"gold":10,"cloth":1}}
  ],
  race:"gral",
  roadside:true
@@ -624,7 +624,7 @@ export default [
  z:-8503.77,
  yaw:-3.0336,
  r:15,
- text:"Broad sun-heated slabs of grey shield rock north of Oakmere ringed with wild white yarrow, pungent juniper brush, and tied cedar herb-drying hurdles.",
+ text:"Broad sun-heated slabs of grey shield rock north of Sylhaven ringed with wild white yarrow, pungent juniper brush, and tied cedar herb-drying hurdles.",
  props:[
   {"type":"stones","x":0,"z":0,"a":0.1},
   {"type":"bench","x":-2,"z":1,"a":0.2},
@@ -674,7 +674,7 @@ export default [
  z:7532.45,
  yaw:0.13553,
  r:15,
- text:"A broad, solid old beaver dam across a mossy creek south of Thornweir, flanked by gnawed aspen stumps and crowned with two flat-adzed cedar walking poles.",
+ text:"A broad, solid old beaver dam across a mossy creek south of Tusk Water, flanked by gnawed aspen stumps and crowned with two flat-adzed cedar walking poles.",
  props:[
   {"type":"footbridge","x":0,"z":0,"to":[0,5]},
   {"type":"stump","x":-2,"z":-1,"a":0.2},
@@ -970,7 +970,7 @@ export default [
  z:4060.2,
  yaw:3.14159,
  r:18,
- text:"Four whitewashed beehives hum along the sunlit Thornweir verge beside an honesty coin-box and a cedar bench. An unhurried beekeeper watches who counts out fair change.",
+ text:"Four whitewashed beehives hum along the sunlit Tusk Water verge beside an honesty coin-box and a cedar bench. An unhurried beekeeper watches who counts out fair change.",
  sight:[
   [-14,16,18]
  ],
@@ -991,7 +991,7 @@ export default [
   {"id":"bee-bench-jar","x":-7.4,"z":7,"y":0.7,"label":"Check the sample shelf beside the coin-box","text":"Two neat beeswax cakes and a jar of pale clover honey-sugar sit wrapped in brown paper with a note: \"MIND THE STRIPED LANDLORDS.\"","give":{"sugar":2,"salve":1}}
  ],
  people:[
-  {"id":"eileen","name":"Eileen O’Connor","sex":"f","age":58,"craft":"beekeeper","looks":"veiled straw hat pushed back on her shoulders, beeswax-stained cuffs, sharp blue eyes","temper":"dry","day":[[6,"hives-west","checks brood boards"],[11,"bee-seat","renders wax"],[15,"hives-east","counts honey jars"],[20,"bee-seat","listens to hives"]],"lines":{"hello":["Stand easy, do not wave your arms. Ten thousand workers have better manners than most horse-traders.","Best honey on the Thornweir road comes off fireweed in August, pale as gin and twice as persuasive."],"again":["Back for another jar? The bees knew your boots before you cleared the ditch.","Copper box came out two pennies ahead since you passed. Somebody must have felt guilty."],"evening":["Once the sun drops behind the pines they fold in for the night and sing like a kettle on low coals."],"rain":["Wet wings keep the girls indoors. Sit on the bench and enjoy the quiet while it lasts."],"winter":["Wrap the hives in tar paper and let them sleep on their own honey till the willows break."],"known":["There walks an honest coin-dropper. Take the back jar, it has the thickest comb."],"trouble":["Put that iron down before you rattle my hives, or you will outrun your own boots to the creek!"],"about":["North on the Cache Bay road four fat frogs have annexed a whole pine horse trough and won’t yield to a single mare.","Down south in the timber a Finnish fellow splits cedar shakes on a shaving-horse clean as paper."]},"people":"elf","passFrom":"hello"}
+  {"id":"eileen","name":"Eileen O’Connor","sex":"f","age":58,"craft":"beekeeper","looks":"veiled straw hat pushed back on her shoulders, beeswax-stained cuffs, sharp blue eyes","temper":"dry","day":[[6,"hives-west","checks brood boards"],[11,"bee-seat","renders wax"],[15,"hives-east","counts honey jars"],[20,"bee-seat","listens to hives"]],"lines":{"hello":["Leave what you think clover is worth. The bees never touch a man who pays square and never forget a thumb that cheats the copper.","Stand easy, do not wave your arms. Ten thousand workers have better manners than most horse-traders.","Best honey on the Tusk Water road comes off fireweed in August, pale as gin and twice as persuasive."],"again":["Back for another jar? The bees knew your boots before you cleared the ditch.","Copper box came out two pennies ahead since you passed. Somebody must have felt guilty."],"evening":["Once the sun drops behind the pines they fold in for the night and sing like a kettle on low coals."],"rain":["Wet wings keep the girls indoors. Sit on the bench and enjoy the quiet while it lasts."],"winter":["Wrap the hives in tar paper and let them sleep on their own honey till the willows break."],"known":["There walks an honest coin-dropper. Take the back jar, it has the thickest comb."],"trouble":["Put that iron down before you rattle my hives, or you will outrun your own boots to the creek!"],"about":["North on the Cache Bay road four fat frogs have annexed a whole pine horse trough and won’t yield to a single mare.","Down south in the timber a Finnish fellow splits cedar shakes on a shaving-horse clean as paper."]},"people":"elf"}
  ],
  race:"elf",
  roadside:true

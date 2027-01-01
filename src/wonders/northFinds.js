@@ -312,7 +312,7 @@ export function overlyHonestFingerpost(m,far,kit){
   ['IF MISSED · 412 MI', 3.24, 2.95, 0xc89a42, '#c89a42', '#1d2228', 1.64],
   ['MOSQUITOES · EVERYWHERE', 2.80, 1.48, 0x364a5e, '#364a5e', '#f2ead6', 1.84],
   ['TURN BACK · 200 YDS', 2.38, -1.62, 0x8e4228, '#8e4228', '#f6edd8', 1.68],
-  ['OTTAWA · MAYBE', 1.96, .75, 0x6e543a, '#6e543a', '#f6edd8', 1.56],
+  ['CROWN SHORE · MAYBE', 1.96, .75, 0x6e543a, '#6e543a', '#f6edd8', 1.56],
   ['BLACKFLIES · AHEAD', 1.54, -2.35, 0x485838, '#485838', '#f4ebd4', 1.64]
  ]
  arms.forEach(([txt,ay,ang,bgHex,bgCss,inkCss,len],i)=>{

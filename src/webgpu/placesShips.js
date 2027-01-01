@@ -95,7 +95,7 @@ const oilH=field('shipOilHash',q=>{
  const p=q.mul(.1031).fract(),v=p.add(p.dot(p.zyx.add(31.32)))
  return v.x.add(v.y).mul(v.z).fract()
 })
-function grain3(p,hash){
+export function grain3(p,hash){
  const i=p.floor(),f=cubic(p.fract())
  const row=(y,z)=>mix(hash(i.add(vec3(0,y,z))),hash(i.add(vec3(1,y,z))),f.x)
  const layer=z=>mix(row(0,z),row(1,z),f.y)

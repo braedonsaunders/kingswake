@@ -118,7 +118,7 @@ export function* makeSettleLife(kit,boats=[]){
        const own=passingLine(q.o.person),day=Math.floor(time/2400),who=s.id+'.'+q.o.id
        if(own&&hailed.get(who)!==day&&g.sound?.say){
         hailed.set(who,day);nextGreetSound=t+24
-        g.sound.say(own,{voice:q.o.person.name,at:from,rank:1,wait:0,by:q.o.person.name}).then(ok=>{if(!ok){hailed.delete(who);bid()}})
+        g.sound.say(own,{exact:!!place.roadside,voice:q.o.person.name,at:from,rank:1,wait:0,by:q.o.person.name}).then(ok=>{if(!ok&&!place.roadside){hailed.delete(who);bid()}})
        }else bid()
       }
      }

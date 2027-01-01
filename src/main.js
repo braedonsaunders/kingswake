@@ -286,7 +286,7 @@ async function converse(site,mark,node,opts={}){
   lead.hidden=true;lead.dataset.line=page.lead;lead.className='lead-voice'
   $('dialog').querySelector('.talk').before(lead)
  }
- sound.read($('dialog'),'.lead-voice,.talk',null,null,page.voice||t.voice,{by:t.name,place:site?.id})
+ sound.read($('dialog'),'.lead-voice,.talk',null,null,page.voice||t.voice,{by:t.name,place:site?.id,exact:!!(site?.settle?.roadside||t.exact)})
  $('dialog').querySelector('.replies').onclick=e=>{
   const b=e.target.closest('[data-say]')
   if(!b)return
@@ -1880,6 +1880,7 @@ async function start(){
   }
   if(m.type==='magpie')g.magpies.event(m)
   if(m.type==='place'||m.type==='sight'||m.type==='creature')g.places.event(m)
+  if(m.type==='isle')g.isle?.event(m)
   if(m.type==='site'){g.sites?.event(m);g.places.event(m)}
   if(m.type==='stockkeeper')g.pens.event(m)
   if(m.type==='shop')g.shops.event(m)

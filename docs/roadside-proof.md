@@ -1,5 +1,7 @@
 # The road back to the lake
 
+[The High rides and controller run](roadside-rides.md) revisit the sites in the live browser.
+
 [The original inventory](roadside.md) records the decisions by old id. [The new lines](roadside-voices.md) are for the release owner.
 
 ## What is on the lake
@@ -8,10 +10,10 @@
 |---|---:|---:|---:|
 | Original at `3defa22c` | 464 | 525 | 297 |
 | Starting lake at `efc2b88cb` | 12 | 48 | 38 |
-| Restored in this branch | 458 | 499 | 285 |
-| Combined | 470 | 547 | 323 |
+| Restored in this branch | 458 | 499 | 286 |
+| Combined | 470 | 547 | 324 |
 
-Open means `buildingSpec(b).open` in each version. It includes shelters. Of the 323 open plans, 218 have enclosed rooms after excluding towers, pavilions, open fronts and canvas. Of those, 184 are in the restored batches. Twenty-three buildings use individually registered builders. The other houses use the seven peoples’ architecture and the shared furnished rooms. The carpentry includes the porch stairs, turned railings, signs, spoked mill wheels, louvred towers, ventilators and loft hoists from the old builders.
+Open means `buildingSpec(b).open` in each version. It includes shelters. Of the 324 open plans, 219 have enclosed rooms after excluding towers, pavilions, open fronts and canvas. Of those, 185 are in the restored batches, including the new sleeping quarters at Wasi Shingle Mill. Twenty-three buildings use individually registered builders. The other houses use the seven peoples’ architecture and the shared furnished rooms. The carpentry includes the porch stairs, turned railings, signs, spoked mill wheels, louvred towers, ventilators and loft hoists from the old builders.
 
 Only West Arm Ferry appears on both lists. Its present crossing stays. The 452 net loss therefore comprises 463 missing ids and eleven later arrivals. Omitting the two rail yards, locomotive plough, derailed handcar and telephone booth leaves 458. The batches start with the custom trades, then the largest villages.
 
@@ -21,7 +23,7 @@ Only West Arm Ferry appears on both lists. Its present crossing stays. The 452 n
 | trail | 2 | 3 | 3 | 2 | 2 | 2 | 6 |
 | openLake | 2 | 4 | 4 | 3 | 4 | 4 | 7 |
 | heights | 5 | 16 | 7 | 7 | 5 | 12 | 0 |
-| road01 | 40 | 111 | 55 | 50 | 89 | 272 | 25 |
+| road01 | 40 | 111 | 56 | 51 | 89 | 272 | 25 |
 | road02 | 40 | 241 | 115 | 109 | 312 | 453 | 62 |
 | road03 | 40 | 61 | 42 | 21 | 117 | 214 | 7 |
 | road04 | 40 | 51 | 47 | 1 | 109 | 254 | 2 |
@@ -34,7 +36,7 @@ Only West Arm Ferry appears on both lists. Its present crossing stays. The 452 n
 | road11 | 40 | 4 | 2 | 1 | 4 | 7 | 0 |
 | road12 | 18 | 2 | 1 | 0 | 5 | 9 | 0 |
 
-The restored plans have 713 authored people, 1,438 residents including households and 98 jobs. The seven traditions account for 174 human, 66 elf, 58 dwarf, 56 orc, 36 Gral, 36 Krell and 32 Vesk sites. Residents use the village cast and its day planner. At `24000ce3d` there were 1,855 reused clips and 284 unrecorded entries. The [voice review](roadside-audio-review.md) removed 173 old clips. The [current recording list](roadside-voices.md) has 110 entries and 2,894 characters. The five changed [livery directions](roads.md#keeper-directions) now use the release owner’s recordings from `cfaece9ef`. No audio was generated here.
+The restored plans have 713 authored people, 1,438 residents including households and 98 jobs. The seven traditions account for 174 human, 66 elf, 58 dwarf, 56 orc, 36 Gral, 36 Krell and 32 Vesk sites. Residents use the village cast and its day planner. At `24000ce3d` there were 1,855 reused clips and 284 unrecorded entries. The [voice review](roadside-audio-review.md) retired 180 old clips. The [current recording list](roadside-voices.md) has 5,413 entries and 621,178 characters. The five changed [livery directions](roads.md#keeper-directions) now use the release owner’s recordings from `cfaece9ef`. No audio was generated here.
 
 The restored plans preserve all 713 authored residents, 98 village jobs, 451 actions, 474 finds and 499 buildings of those same 458 originals. A comparison of the saved identifiers, items, grants, gold and rewards found no differences in those fields. The [regression fixture](../tests/roadsideKeys.js) fixes those original place and story IDs in the tests. See [what stays out and why](roadside.md#what-stays-out-and-why).
 

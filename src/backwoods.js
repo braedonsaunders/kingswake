@@ -2,7 +2,9 @@ import {materialEmissive} from 'three/tsl'
 import {live} from './webgpu/land.js'
 import {worked} from './webgpu/lightPlain.js'
 import * as T from 'three'
-import {Mason,tau} from './portsMason.js'
+import * as water from './webgpu/landFalls.js'
+import {curve} from './masonry.js'
+import {Mason,tau,brass,iron} from './portsMason.js'
 import {norm,add,cross,hash,mix,lathe} from './timbers.js'
 import {openBoat,oar} from './boatwright.js'
 import {yard} from './shipwright.js'
@@ -96,6 +98,63 @@ export function shingles(b,eave0,eave1,ridge0,ridge1,{rows,seed=1,colours=shakes
    ok?b.face('oak',c,f[0],f[1],q[1],q[0],.55):b.face('oak',c,f[1],f[0],q[0],q[1],.55)
    s=e;i++
   }
+ }
+}
+// --- on the water
+// Logs crossed and pinned, filled with stone and sunk. Every old dock on the
+// lake stands on these.
+export function cabin(b,{w,d,h=2.5,r=.14,rise=w*.0+d*.36,holes=[],tints=peeled,chimney,porch=0,seed=1,lit=true,base=.35,inside=true}){
+ const rows=ceil(h/(r*1.82)),step=h/rows,X=w/2,Z=d/2
+ // Laid stone under the sills.
+ for(const [x,z,W,D] of [[0,Z,w+.3,.5],[0,-Z,w+.3,.5],[X,0,.5,d+.3],[-X,0,.5,d+.3]])b.box('rock',0xb5ada0,x,-base-1.2,z,W,base+1.2-.02,D,.8)
+ for(const [side,L,to] of [['f',w,(u)=>[u,0,Z]],['b',w,u=>[u,0,-Z]],['l',d,u=>[-X,0,u]],['r',d,u=>[X,0,u]]]){
+  const mine=holes.filter(o=>o.side===side),shift=side==='l'||side==='r'?.5:0
+  for(let j=shift?-1:0;j<rows;j++){
+   const y=(j+.5+shift)*step;if(y>h+step*.6)continue
+   let runs=[[-L/2-.24-.1*hash(j,L),L/2+.24+.1*hash(j+4,L)]]
+   for(const o of mine)if(y+r*.8>o.y0&&y-r*.8<o.y1)runs=runs.flatMap(([p,q])=>[[p,min(q,o.at-o.w/2)],[max(p,o.at+o.w/2),q]].filter(([u,v])=>v-u>.12))
+   for(const [p,q] of runs)log(b,add(to(p),[0,y,0]),add(to(q),[0,y,0]),r*(1+.06*(hash(j,p)-.5)),{tint:tints[floor(hash(j*3+L,seed)*tints.length)]})
+  }
+  for(const o of mine){
+   const at=b.at(...to(o.at),{f:0,b:PI,l:-PI/2,r:PI/2}[side]),H=o.y1-o.y0,t=.09
+   for(const f of [-1,1])at.box('oak',0x6b4d33,f*(o.w/2+.02),o.y0,0,t,H,r*2.5)
+   at.box('oak',0x6b4d33,0,o.y1-.02,0,o.w+.28,.12,r*2.7);at.box('oak',0x75563a,0,o.y0-.08,.02,o.w+.24,.09,r*2.9)
+   if(o.kind==='window'){
+    const pane=lit&&o.lit!==false?'lit':'pane'
+    for(const f of [1,-1]){const q=at.at(0,0,0,f>0?0:PI);q.panel(pane,pane==='lit'?0xffc98a:0x6f8a92,0,o.y0,.03,o.w,H)}
+    at.box('oak',0x4a3524,0,o.y0,0,.045,H,.1);at.box('oak',0x4a3524,0,o.y0+H*.5-.02,0,o.w,.045,.1)
+    for(const f of [-1,1])for(let k=0;k<3;k++)at.box('oak',o.dye||0x3f5f4a,f*(o.w/2+.1+(k+.5)*.13),o.y0-.02,r+.05,.12,H+.04,.035,.8)
+   }else if(o.kind==='door'){
+    const m=at.at(-o.w/2+.03,0,-.02,o.ajar?? -1.2);for(let k=0;k<4;k++)m.box('oak',o.dye||0x6e4a30,(k+.5)*(o.w-.06)/4,o.y0,0,(o.w-.06)/4-.008,H-.06,.055)
+    for(const y of [.3,H-.5])m.box('plain',iron,o.w*.36,o.y0+y,.036,o.w*.66,.06,.014);m.box('brass',brass,o.w-.2,o.y0+H*.47,.06,.05,.12,.05)
+   }
+  }
+ }
+ // Gables of shorter logs, then purlins, boards and shingles.
+ const eave=h-.05,slope=rise/Z
+ for(const f of [-1,1])for(let j=0;;j++){const y=h+(j+.5)*step,half=Z-(y-h+.12)/slope;if(half<.25)break;log(b,[f*X,y,-half],[f*X,y,half],r,{tint:tints[j%tints.length]})}
+ const over=.55,out=.62,E=Z+out,ey=h-out*slope+.12
+ for(const f of [-1,1]){
+  const a=[-X-over,ey,f*E],c=[X+over,ey,f*E],e=[-X-over,h+rise+.12,0],g=[X+over,h+rise+.12,0]
+  if(f>0)b.face('oak',0x7a5e42,e,g,c,a,.7);else b.face('oak',0x7a5e42,g,e,a,c,.7)
+  shingles(b,a,c,e,g,{seed:seed+f})
+  for(const t of [.2,.6])log(b,mix(a,e,t).map((v,i)=>i===1?v-.1:v),mix(c,g,t).map((v,i)=>i===1?v-.1:v),.075,{tint:tints[1]})
+  for(const s of [-1,1])b.beam('oak',0x5b432e,[s*(X+over),ey-.06,f*E],[s*(X+over),h+rise+.06,0],.05,.22)
+ }
+ log(b,[-X-over-.1,h+rise+.03,0],[X+over+.1,h+rise+.03,0],.1,{tint:tints[2]});b.box('oak',0x6e5f50,0,h+rise+.14,0,w+over*2,.05,.3)
+ if(inside)for(let i=0,n=round(d/.24);i<n;i++)b.box('oak',peeled[i%4],0,-.05,-Z+(i+.5)*d/n,w-.1,.055,d/n-.01,.75)
+ if(chimney){
+  // Field stone, gathered in above the hearth. It may stand on a range instead of the ground.
+  const [cx,cz]=[chimney.x,chimney.z],top=h+rise+1.1,deep=1.02*(chimney.deep||1)
+  for(let j=0,y=chimney.from??-1;y<top;j++){const k=y<h*.8?1:y<h*1.05?.8:.62,H=.27+.08*hash(j,2);for(const [i,q] of [[-1,0],[0,1],[1,0]].entries())boulder(b,cx+q[0]*.42*k*(chimney.wide||1),y+H/2,cz,.72*k*(chimney.wide||1),H*1.35,deep*k,{seed:i+j*3,fine:2,planes:9,moss:0,a:(hash(i,j)-.5)*.3,tint:[0xb8ae9d,0xa59b8c,0xc4b9a5][(i+j)%3],unit:2.4});y+=H}
+  b.box('rock',0x9b9183,cx,top-.05,cz,1.15,.14,1.05);b.effect('smoke',cx,top+.2,cz,.45,.3)
+ }
+ if(porch){
+  for(let i=0,n=round(w/.22);i<n;i++)b.box('oak',grey[i%4],-X+(i+.5)*w/n,-.07,Z+porch/2+.1,w/n-.012,.06,porch)
+  for(const f of [-1,-.33,.33,1]){log(b,[f*(X-.12),-.9,Z+porch],[f*(X-.12),2.32,Z+porch],.085,{tint:tints[1]});if(abs(f)===1||0)for(const y of [.45,.9])log(b,[f*(X-.12),y,Z+.15],[f*(X-.12),y,Z+porch],.045,{tint:tints[2]})}
+  log(b,[-X-.35,2.36,Z+porch],[X+.35,2.36,Z+porch],.1,{tint:tints[0]})
+  const a=[-X-.45,2.38,Z+porch+.4],c=[X+.45,2.38,Z+porch+.4],e=[-X-.45,min(h+.1,3.0),Z-.05],g=[X+.45,min(h+.1,3.0),Z-.05]
+  b.face('oak',0x7a5e42,e,g,c,a,.7);shingles(b,a,c,e,g,{seed:seed+7})
  }
 }
 // --- on the water
@@ -198,4 +257,126 @@ export function canoe(b,{L=9.4,B=1.5,D=.62,bark=0xd9bd8c,end=0x8f3a2b,mark=0xf0e
 export function paddle(b,{L=1.45}={}){
  b.tube('oak',0xb98a52,[[0,.5,0],[0,-.55,0]],.017,6);b.tube('oak',0xb98a52,[[-.06,.5,0],[.06,.5,0]],.017,6)
  for(const f of [1,-1]){const z=f*.009,q=[[-.03,-.5,z],[.03,-.5,z],[.075,-.7,z],[.075,-1.02,z],[0,-1.09,z],[-.075,-1.02,z],[-.075,-.7,z]];for(let i=1;i<6;i++)f>0?b.face('oak',i%2?0x8f3a2b:0x9a4232,q[0],q[i+1],q[i]):b.face('oak',i%2?0x8f3a2b:0x9a4232,q[0],q[i],q[i+1])}
+}
+
+export function tent(b,{w=2.2,d=2.8,h=1.9,dye=0xcfc3a4,open=.7}={}){
+ // Crossed poles behind. In front only their tips show over the canvas: whole
+ // legs would cross the way in.
+ for(const f of [-1,1]){
+  log(b,[f*(w/2+.12),-.1,-d/2],[-f*.12,h+.18,-d/2],.035,{tint:peeled[1],sides:7})
+  log(b,[f*w*.07,h*.86,d/2],[-f*.12,h+.18,d/2],.035,{tint:peeled[1],sides:7})
+ }
+ log(b,[0,h+.02,-d/2-.25],[0,h+.02,d/2+.25],.035,{tint:peeled[2],sides:7})
+ const n=8,at=(f,i,j)=>{const t=j/6,u=i/n,sag=.09*sin(PI*t)*(.4+.6*sin(PI*u)**2);return [f*(w/2*(1-t)-sag*.8),h*t-sag*.3+(j?0:.01),(u-.5)*d]}
+ for(const f of [-1,1])for(let i=0;i<n;i++)for(let j=0;j<6;j++){const q=[at(f,i,j),at(f,i+1,j),at(f,i+1,j+1),at(f,i,j+1)];b.face('canvas',dye,...q,.92);b.face('canvas',dye,...q.reverse(),.66)}
+ const back=[[-w/2,0,-d/2],[w/2,0,-d/2],[0,h,-d/2]];b.face('canvas',dye,back[1],back[0],back[2],null,.85);b.face('canvas',dye,...back,null,.6)
+ // Flaps tied back high, with the peak closed over them.
+ for(const f of [-1,1]){const k=w/2,x=k*(1-open*.75);const q=[[f*k,0,d/2],[f*x*.98,.02,d/2+.28],[f*k*.2,h*.86,d/2]];b.face('canvas',dye,...(f>0?[q[1],q[0],q[2]]:q),null,.9);b.face('canvas',dye,...(f>0?q:[q[1],q[0],q[2]]),null,.7)}
+ const peak=[[-w*.1,h*.86,d/2],[w*.1,h*.86,d/2],[0,h,d/2]];b.face('canvas',dye,...peak,null,.9);b.face('canvas',dye,peak[1],peak[0],peak[2],null,.7)
+}
+const flowing={value:0}
+export const flow=t=>{flowing.value=t%3600}
+let sheet
+function fallMaterial(){
+ if(sheet)return sheet
+ sheet=new T.MeshStandardMaterial({name:'Falling water',color:0xffffff,roughness:.32,metalness:0,transparent:true,depthWrite:false,side:T.DoubleSide})
+ sheet.kw=water.waterfall(flowing)
+ return sheet
+}
+// Water running over a path of points, wide enough at each to be given its own
+// width as a fourth number.
+export function falls(kit,points,{fine=5,cross:n=8,bulge=.16}={}){
+ const path=curve(points,fine),pos=[],nor=[],run=[],col=[],index=[];let s=0
+ for(const [i,p] of path.entries()){
+  const a=path[max(0,i-1)],c=path[min(path.length-1,i+1)],d=norm([c[0]-a[0],c[1]-a[1],c[2]-a[2]]),flat=norm([d[0],0,d[2]]),side=hypot(d[0],d[2])<.05?(nor.side||[1,0,0]):[flat[2],0,-flat[0]]
+  nor.side=side;const N=norm(cross(d,side).map(v=>v)),up=N[1]<0?N.map(v=>-v):N;if(i)s+=hypot(p[0]-a[0],p[1]-a[1],p[2]-a[2])
+  const steep=min(1,max(0,-d[1]*1.25))
+  for(let j=0;j<=n;j++){const u=j/n*2-1,k=(1-u*u)*bulge+.03*sin(j*2.1+i*.9);pos.push(...[0,1,2].map(q=>p[q]+side[q]*u*p[3]/2+up[q]*k));const m=norm(add(up,side,u*.5));nor.push(...m);run.push(u*p[3]/2,s,steep);col.push(1-abs(u)**3,min(1,i/2)*min(1,(path.length-1-i)/2),1)}
+  if(i)for(let j=0;j<n;j++){const q=i*(n+1)+j,o=q-n-1;index.push(o,q,o+1,o+1,q,q+1)}
+ }
+ const g=new T.BufferGeometry();for(const [k,v] of [['position',pos],['normal',nor],['run',run],['color',col]])g.setAttribute(k,new T.Float32BufferAttribute(v,3));g.setIndex(index);g.computeBoundingSphere()
+ const o=new T.Mesh(g,fallMaterial());o.name='Falls';o.renderOrder=2;o.receiveShadow=true;kit.root.add(o);return o
+}
+// The white boil where a fall goes in: rings of broken water, shoved outwards.
+let churn
+export function boil(kit,x,y,z,w,d,{a=0}={}){
+ if(!churn){
+  churn=new T.MeshStandardMaterial({name:'Boiling water',color:0xffffff,roughness:.7,transparent:true,depthWrite:false})
+  churn.kw=water.boil(flowing)
+ }
+ const g=new T.CircleGeometry(1,28);g.rotateX(-PI/2)
+ const o=new T.Mesh(g,churn);o.position.set(x,y,z);o.rotation.y=a;o.scale.set(w/2,1,d/2);o.renderOrder=3;o.receiveShadow=true;o.name='Boil';kit.root.add(o);return o
+}
+// The same, finding its own way down whatever rock is really there. from and to
+// are [x,z,width]; it stops at the water it falls into.
+export function cataract(kit,a,c,{end=.05,lift=.22,start,step=.55,leap=.5,...o}={}){
+ const L=hypot(c[0]-a[0],c[1]-a[1]),n=ceil(L/step),pts=[],u=[(c[1]-a[1])/L,-(c[0]-a[0])/L]
+ let y=start??1e3
+ for(let i=0;i<=n;i++){
+  const t=i/n,x=a[0]+(c[0]-a[0])*t,z=a[1]+(c[1]-a[1])*t,w=a[2]+(c[2]-a[2])*t,g=max(...[-.38,-.19,0,.19,.38].map(k=>kit.ground(x+u[0]*w*k,z+u[1]*w*k)))+lift
+  // It leaves the lip with some way on, so it stands clear of a steep face.
+  const next=min(y,max(end,g)),drop=y-next;y=i&&drop>step*1.2?y-min(drop,step*(1.2+leap*pts.length*0+(pts.at(-1)?.[4]||0)*1.6)):next
+  pts.push([x,y,z,w,i&&drop>step*1.2?(pts.at(-1)?.[4]||0)+.55:0]);if(y<=end+.01)break
+ }
+ return falls(kit,pts.map(p=>p.slice(0,4)),{fine:2,...o})
+}
+// Still water above the lake: a tarn, a basin, a hot spring.
+const tarns=new Map()
+export function pool(kit,x,y,z,r,{edge,colour=0x173c3a,shallow=0x4f8b80,clear=.86,warm=0}={}){
+ const key=[colour,shallow,clear,warm].join()
+ let m=tarns.get(key)
+ if(!m){
+  tarns.set(key,m=new T.MeshStandardMaterial({name:'Pool',color:colour,roughness:.07,metalness:.0,transparent:true,depthWrite:false,opacity:clear}))
+  m.kw=water.pool(flowing,shallow,warm)
+ }
+ const n=40,g=new T.BufferGeometry(),pos=[0,0,0],rim=[0],index=[]
+ for(let k=1;k<=4;k++)for(let i=0;i<n;i++){const a=i*tau/n,R=(edge?edge(a):r)*k/4;pos.push(R*sin(a),0,R*cos(a));rim.push(k/4)}
+ for(let i=0;i<n;i++){index.push(0,1+i,1+(i+1)%n);for(let k=0;k<3;k++){const a=1+k*n+i,b=1+k*n+(i+1)%n;index.push(a,a+n,b,b,a+n,b+n)}}
+ g.setAttribute('position',new T.Float32BufferAttribute(pos,3));g.setAttribute('normal',new T.Float32BufferAttribute(pos.map((_,i)=>i%3===1?1:0),3));g.setAttribute('rim',new T.Float32BufferAttribute(rim,1));g.setIndex(index);g.computeBoundingSphere()
+ const o=new T.Mesh(g,m);o.position.set(x,y,z);o.renderOrder=1;o.receiveShadow=true;o.name='Pool';kit.root.add(o);return o
+}
+// Spray hanging where water lands, or steam over a warm pool.
+export function mist(kit,list,{tint=0xffffff,power=.3}={}){
+ const n=list.length*9,g=new T.InstancedBufferGeometry(),q=new T.PlaneGeometry(1,1);g.index=q.index;g.attributes={...q.attributes}
+ const site=[],seed=[];for(const [i,[x,y,z,r,h=r]] of list.entries())for(let j=0;j<9;j++){site.push(x,y,z,r);seed.push(hash(i,j),j/9,h)}
+ g.setAttribute('site',new T.InstancedBufferAttribute(new Float32Array(site),4));g.setAttribute('seed',new T.InstancedBufferAttribute(new Float32Array(seed),3));g.instanceCount=n
+ const colour=new T.Color(tint),m=water.mist(flowing,colour,power)
+ const o=new T.Mesh(g,m);o.frustumCulled=false;o.renderOrder=4;o.name='Mist';o.release=()=>{g.dispose();m.dispose()};kit.root.add(o)
+ o.day=(d)=>colour.set(tint).multiplyScalar(.07+.75*d)
+ return o
+}
+
+// Small lights that wander about a box w by h by d and blink when they like.
+const spark=new Map()
+export function fireflies(kit,x,y,z,w,h,d,n,{colours=[0xd6ff6a],size=1,always=false}={}){
+ if(!spark.has(size))spark.set(size,water.fireflies(flowing,size))
+ const {m,power}=spark.get(size)
+ const g=new T.InstancedBufferGeometry(),quad=new T.PlaneGeometry(),p=[],way=[],tint=[],c=new T.Color()
+ g.index=quad.index;g.attributes={...quad.attributes};g.instanceCount=n
+ for(let i=0;i<n;i++){p.push(x+(kit.rng()-.5)*w,y+kit.rng()*h,z+(kit.rng()-.5)*d);way.push(.25+.5*kit.rng(),.3+.5*kit.rng(),.25+.5*kit.rng(),kit.rng()*6.28);c.set(colours[i%colours.length]);tint.push(c.r,c.g,c.b)}
+ for(const [key,values,k] of [['site',p,3],['way',way,4],['tint',tint,3]])g.setAttribute(key,new T.InstancedBufferAttribute(new Float32Array(values),k))
+ g.boundingSphere=new T.Sphere(new T.Vector3(x,y+h/2,z),hypot(w,h,d)*.5+2)
+ const o=new T.Mesh(g,m);o.name='Fireflies';o.renderOrder=6;kit.root.add(o)
+ return {o,night(v){power.value=v;o.visible=v>.02}}
+}
+// The hollow shell of a very old tree, open towards +z, r across and h tall.
+export function hollow(b,r,h,{gap=.62,seed=1,roots=8,tint=0xb8ab9a,moss=true}={}){
+ const n=26,rows=9,R=(a,t)=>r*(1.28-.42*t+.5*Math.max(0,.16-t)*3)*(1+.07*Math.sin(a*5+seed)+.045*Math.sin(a*11+seed*2+t*4)),top=a=>h*(.72+.28*hash(Math.floor((a+9)*4),seed)),gate=t=>gap*(1-Math.max(0,(t-.18)/.34)**2)
+ const at=(a,t,k)=>{const y=t*top(a),q=R(a,t)*k;return [q*Math.sin(a),y,q*Math.cos(a)]}
+ for(let j=0;j<rows;j++)for(let i=0;i<n;i++){
+  const t0=j/rows,t1=(j+1)/rows,edge=t=>{const w=gate(t);return Number.isFinite(w)&&w>0?w:0},A=(u,t)=>edge(t)+u*(2*Math.PI-2*edge(t)),u0=i/n,u1=(i+1)/n
+  b.face('bark',tint,at(A(u0,t0),t0,1),at(A(u1,t0),t0,1),at(A(u1,t1),t1,1),at(A(u0,t1),t1,1),.75+.2*t0);b.face('bark',0x5a4636,at(A(u1,t0),t0,.8),at(A(u0,t0),t0,.8),at(A(u0,t1),t1,.8),at(A(u1,t1),t1,.8),.6)
+  if(j===rows-1)b.face('oak',0x9a7a54,at(A(u0,1),1,1),at(A(u1,1),1,1),at(A(u1,1),1,.8),at(A(u0,1),1,.8))
+  if(edge(t0)>0){if(i===0)b.face('oak',0x8a6a47,at(A(0,t0),t0,.8),at(A(0,t0),t0,1),at(A(0,t1),t1,1),at(A(0,t1),t1,.8));if(i===n-1)b.face('oak',0x8a6a47,at(A(1,t0),t0,1),at(A(1,t0),t0,.8),at(A(1,t1),t1,.8),at(A(1,t1),t1,1))}
+ }
+ for(let i=0;i<roots;i++){const a=gap+.25+i*(2*Math.PI-2*gap-.5)/(roots-1),L=r*(1.1+.7*hash(i,seed)),k=r*1.25;b.tube('bark',tint,[[k*.8*Math.sin(a),h*.13,k*.8*Math.cos(a)],[(k+L*.35)*Math.sin(a),h*.05,(k+L*.35)*Math.cos(a)],[(k+L)*Math.sin(a+.15),-.18,(k+L)*Math.cos(a+.15)]],t=>r*.2*(1-t*.75),7)}
+}
+// A birchbark canoe, bow towards +z, keel at y 0. Everything on it is bark,
+// split cedar or spruce root.
+export function cavern(b,x,y,z,r,h,{seed=1,gaps=[],tint=0x7d7870,rows=9,n=34}={}){
+ const at=(i,j)=>{const a=i*tau/n,t=j/rows,k=cos(t*PI/2*.96)**.55,w=1+.09*sin(a*3+seed+t*3)+.06*sin(a*7+t*9+seed)+.05*(hash(i%n,j+seed*9)-.5)*2;return [x+r*k*w*sin(a),y+h*sin(t*PI/2)*(1+.06*(hash(i%n+3,j+seed)-.5)),z+r*k*w*cos(a)]}
+ for(let j=0;j<rows;j++)for(let i=0;i<n;i++){const a=(i+.5)*tau/n;if(gaps.some(([g,half,top])=>abs(Math.atan2(sin(a-g),cos(a-g)))<half&&h*sin((j+.4)/rows*PI/2)<top))continue
+  const A=at(i,j),B=at(i+1,j),C=at(i+1,j+1),E=at(i,j+1),s=.62+.3*hash(i,j+seed);b.face('rock',tint,B,A,E,undefined,s);b.face('rock',tint,B,E,C,undefined,s*.94)}
+ const top=[x,y+h*1.02,z];for(let i=0;i<n;i++)b.face('rock',tint,at(i+1,rows),at(i,rows),top,undefined,.6)
+ return {at,n,rows}
 }
