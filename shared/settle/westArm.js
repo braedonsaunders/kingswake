@@ -1,3 +1,4 @@
+import {mooring,relief} from '../corkLine.js'
 // The West Arm, where the story starts.
 import {FERRY_DECK_Y,FERRY_ID,FERRY_ORIGIN_X,FERRY_ORIGIN_Z} from '../westArmFerry.js'
 
@@ -211,7 +212,7 @@ const shantyBay={
     {do:'ask',who:'west.local',
      text:'“They dragged a water hose through my brother’s nets. Look what somebody tied to the mesh.” Nell has kept the piece. There’s a little bow of red wool in it. “He says they turned north of the islands, for Sylhaven. The other end’s on the mooring. Take the skiff out. If he’s left his knife in it again, it’s mine.”',
      log:'Wren tied a red bow. The iron ship turned towards Sylhaven. Search the water boat’s mooring.'},
-    {do:'find',afloat:true,x:-34592,z:4478,r:6,label:'Lift the cut net from the mooring',
+    {do:'find',afloat:true,...mooring,r:6,label:'Lift the cut net from the mooring',
      text:'There is a knife in it. On the blade, scratched through the rust, a number. A little lead ticket on the net has the same number. LEW HART. LUNGEHOLD. LOT 23.',
      log:'Lew Hart was selling their loot in Lungehold. Take the west waters north to him.'}
    ],
@@ -236,7 +237,7 @@ const shantyBay={
     {do:'ask',who:'west.local',
      text:'“I saw her roll. The mast went first, then the fir on the flag. Go out past the mooring and listen. That lid has never fitted. My brother made it.”',
      log:'Follow dark open water past the mooring to the relief wreck. Listen for Nell’s loose lid.'},
-    {do:'find',afloat:true,x:-34447,z:4300,r:6,label:'Free the pot from the gunwale',
+    {do:'find',afloat:true,...relief,r:6,label:'Free the pot from the gunwale',
      text:'The next wave lifts the lid. Inside, wrapped in the elven flag, is a little spoon. The handle has been bent round to fit a hand much smaller than yours.',
      log:'Take the pot and the folded fir back to Nell Hake.'},
     {do:'ask',who:'west.local',

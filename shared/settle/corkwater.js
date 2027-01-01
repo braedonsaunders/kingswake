@@ -1,4 +1,4 @@
-import {float,snag} from '../corkLine.js'
+import {float,snag,ridgeLamp} from '../corkLine.js'
 // The terrace above the Cut. The two landings start where the bank drops
 // through a metre. Leave the west side of the long one clear to look up-lake.
 export default [{
@@ -167,8 +167,8 @@ export default [{
   steps:[
    {do:'ask',who:'corkwater.bee',
     text:'“Last night I let my lamp go out.” Bee Bell has a wick laid across her palm. “I thought, well, if he won’t. Then I sat up thinking of the boat between us.” She closes your fingers round it. “South ridge of Haddo. At dusk. If the long shadow moves first, step aside. Put Light on it.”',
-    log:'Light the lamp on Haddo’s south ridge at dusk. Cast Light on the long shadow to hold the Borrower.'},
-   {do:'find',x:-33530,z:2686,r:3.8,label:'Light the ridge lamp at dusk',
+    log:'Follow dark water past Still Water to Haddo. Land west of the south ridge. Light the lamp at dusk. Cast Light on the long shadow to hold the Borrower.'},
+   {do:'find',...ridgeLamp,r:3.8,label:'Light the ridge lamp at dusk',
     text:'There is oil in the lamp. The wick is gone. You put in Bee’s and strike a spark. Across the black water a window goes dark. Then bright. Then dark. Then bright.',
     log:'Bee saw the light. I can return at dusk for the Borrower and his Borrowed Step.'}
   ],
