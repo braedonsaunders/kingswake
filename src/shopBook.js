@@ -74,8 +74,10 @@ export function makeShops(g,{send,note}){
   const paint=root=>{
    const look=clothesOf(g.p)
    paintCards(root,look)
-   const pilot=root.querySelector('[data-item^="lined."]')
-   if(pilot)paintCards(pilot,{...look,second:s.list[0].tint})
+   for(const pilot of root.querySelectorAll('[data-item^="lined."]')){
+    const o=s.list.find(o=>o.k===pilot.dataset.item)
+    if(o)paintCards(pilot,{...look,second:o.tint})
+   }
   }
   g.counter.open(()=>{
    const groups=new Map()

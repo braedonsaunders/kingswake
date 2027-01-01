@@ -121,8 +121,15 @@ function hardware(s){
  return list.map(([k,base,qty,desc])=>({k,base,qty,desc:desc||provisions[k][1]}))
 }
 const dyes=[0x385668,0x516038,0x286759,0x893934,0x4a4e69,0x37483c,0x9d642e,0x485268,0x416379,0x974931,0x323237,0xaba08e,0x682e49,0x365659,0x2f5348,0x725442,0x764636,0x54454b]
+// The old pilots' linings have their original dyes and wardrobe receipts.
+const pilots={
+ elm:[['deux',11,'North bank'],['vieux',2,'South bank']],
+ saint:[['glasshouse',12,'Ferry']],crown:[['bellows',1,'Mail cutter']]
+}
 function clothes(s,port){
- const list=[{k:'lined.'+port.id,name:port.name+' lined cloak',wear:'cloak',tint:dyes[s.n],base:14,desc:'A wool lining adds 24 warmth in the cold.'}]
+ const list=[[port.id,s.n,port.name],...pilots[port.id]||[]].map(([id,n,name])=>({
+  k:'lined.'+id,name:name+' lined cloak',wear:'cloak',tint:dyes[n],base:14,desc:'A wool lining adds 24 warmth in the cold.'
+ }))
  for(const [wear,w] of Object.entries(wardrobe)){
   if(w.arms)continue
   const at=slotOf(wear)
