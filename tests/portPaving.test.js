@@ -3,7 +3,10 @@ import assert from 'node:assert/strict'
 import {loadAtlas} from '../server/atlas.js'
 import {district} from '../shared/streets.js'
 import {Mason,pigments} from '../src/portsMason.js'
-import {roadbed,footing} from '../src/portsPaving.js'
+import {yard} from '../src/portsYards.js'
+import {deck} from '../src/portsQuay.js'
+import {roadMap} from '../src/roads.js'
+import {roadbed,footing,laidBy} from '../src/portsPaving.js'
 import {crew} from '../src/peoples/index.js'
 import {banner,flag} from '../src/portsStreet.js'
 import {surfaceKey} from '../src/webgpu/lightPlain.js'
@@ -81,4 +84,57 @@ test('streamers and hanging cloth share the flag batch and keep their attachment
   if(uv.getX(i)===0&&uv.getY(i)>=0){mast++;assert.equal(v.getX(i),0);assert.equal(v.getZ(i),0)}
  }
  assert.ok(bar>10&&mast>4)
+})
+
+test('the seven street bonds stay fixed on a 64 metre shift of the floating origin',()=>{
+ const patterns=new Set()
+ for(const id of d.port.people){
+  const [x,y]=laidBy(id)
+  assert.ok(Number.isInteger(64*x)&&Number.isInteger(64*y))
+  assert.ok(Math.abs(x*y)*(x<0?2:1)>1.875*2.4375)
+  patterns.add([x,y].join('/'))
+ }
+ assert.equal(patterns.size,7)
+})
+
+test('the landward stair carries the country bond onto the last six treads and out to the fork',()=>{
+ const p=d.decks.find(p=>p.type==='trail'&&p.x>0)
+ const b=new Mason()
+ deck(b,p,1,d)
+ const {uv}=b.batches.street.geometry().attributes
+ let loose=0
+ for(let i=0;i<uv.count;i+=4)if(uv.getX(i)===0){
+  assert.ok(Math.abs(uv.getY(i)-p.x)<.01)
+  loose++
+ }
+ assert.equal(loose,6)
+ const start=d.world(p.x,p.back-1)
+ const roads=roadMap()
+ roads.update(start.x,start.z)
+ const {data,width}=roads.uniforms.roadbed.value.image
+ const {x,y}=roads.uniforms.roadCentre.value
+ function stone(z){
+  const q=d.world(p.x,z)
+  const i=Math.floor((q.x-x)*2+width/2),j=Math.floor((q.z-y)*2+width/2)
+  return data[4*(j*width+i)+2]
+ }
+ assert.equal(stone(p.back-1),255)
+ assert.equal(stone(p.back-11),0)
+})
+
+test('each doorstep in the outer wards is faced by the household that built it',()=>{
+ const who=crew(d),seen=new Set()
+ for(const p of d.lots.filter(p=>p.type==='house'&&p.use==='outskirts')){
+  const b=new Mason().at(p.x,p.y,p.z,p.a),l=who(p)[1]
+  yard(b,p,l,1,d)
+  const {uv,normal}=b.batches.street.geometry().attributes
+  const [x,y]=laidBy(l.style.id)
+  seen.add(l.style.id)
+  for(let i=0;i<uv.count;i++){
+   assert.equal(uv.getX(i),x)
+   assert.equal(uv.getY(i),y)
+   assert.equal(normal.getY(i),1)
+  }
+ }
+ assert.ok(seen.has('krell'))
 })

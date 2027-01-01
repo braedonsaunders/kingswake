@@ -1,4 +1,5 @@
-import {roadbed} from './portsPaving.js'
+import {quarter} from '../shared/peoples.js'
+import {roadbed,bond,laidBy} from './portsPaving.js'
 import {lanes,berth} from './portsLanes.js'
 import {market} from './portsMarket.js'
 import {Mason,sides,soot,oak,honey,iron,lime,granite,tau} from './portsMason.js'
@@ -206,7 +207,12 @@ export function deck(b,p,stage,town){
     // nosing. Carry the cut over the corner onto the vertical face.
     const a=rand(),t=rand(),r=w/4.3*(.93+.14*rand()),s=step/4.3
     const cut=(h,r)=>{const l=t+min(0,h),u=t+max(0,h);return [a,l,a+r,l,a+r,u,a,u]}
-    b.box('pave',paving[town.port.id]??0xd3c1ac,0,v-.28,u,w,.28,step-.002,.8+.09*rand(),cut(s,r),cut(-.28/4.3,r))
+    // On the landward stair, loose stone from the road continues
+    // over the first treads. Higher up, the local masons take over.
+    const faced=town.port.id==='crown',country=faced&&type==='trail'&&j>=n-6
+    const course=faced?(country?bond([0,p.x]):laidBy(quarter(town.port,p.x,p.z+u))):cut(s,r)
+    b.box('pave',country?0xffffff:paving[town.port.id]??0xd3c1ac,0,v-.28,u,w,.28,step-.002,.8+.09*rand(),
+     course,cut(-.28/4.3,r),0,faced?'street':'pave')
     const length=w/4.7*(.89+.22*rand())
     b.box('stone',rand()<.23?0xbcae9f:0xcec1ad,0,v-.082,u+step/2,w,.094,.086,.82,cut(.086/4.7,length),cut(-.094/4.7,length))
    }

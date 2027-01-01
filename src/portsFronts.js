@@ -1,3 +1,4 @@
+import {laidBy} from './portsPaving.js'
 import {candle,opening} from './peoples/humanTimber.js'
 import {boathouses,baths} from './peoples/humanShore.js'
 import {display} from './portsMarket.js'
@@ -84,7 +85,8 @@ export function walkway(b,p,stage,d,l){
  // The reed quarter fires clay by the canal. On the other side of
  // the landing, the slip crews cut rough flags for wet feet.
  const mole=kind==='mole'&&d.port.id==='crown'
- const floorStone=mole?{top:p.x<0?['pavers',0xb89973]:['flags',0x91a2a2]}:{}
+ const floorStone=mole?{top:['street',p.x<0?0xb89973:0x91a2a2]}:{}
+ if(mole)b.bond=laidBy(p.x<0?'vesk':'gral')
  const stock=l.port.id==='veil'||l.port.id==='tarn'?[0x836b54,0x7b6e5d,0x8f7862,0x96856e,0x9d8466]:board
  if(kind==='marble'&&rise){
   // Broad steps going down into the lake, and on for a while underneath it.

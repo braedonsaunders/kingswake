@@ -7,16 +7,20 @@ import {sides} from './portsMason.js'
 import {plant} from './portsGreens.js'
 
 const {sin,cos,PI,min,floor}=Math
-// Field, edging, replacement stone and the direction and scale of the courses.
+// A negative first number turns the courses diagonally. A negative
+// second number means the edges are more closely dressed. These are
+// whole multiples of 1/64 stones per metre for the moving origin.
 const work={
- human:['pave',0xcfb79b,0x8a715b,0x9c856b,0,4.1],
- elf:['flags',0xbcc0a0,0x507364,0xb2ad90,PI/4,3.8],
- dwarf:['flags',0x979797,0x484851,0x8b705c,0,3.3],
- orc:['pave',0xb59883,0x674031,0x8c6049,PI/2,5.3],
- gral:['pave',0x97a8a5,0x354a52,0x829798,PI/4,5],
- vesk:['pavers',0xb28969,0x795637,0xcb9d6a,PI/2,3.1],
- krell:['flags',0xb9a383,0x634d3c,0xa2774b,-PI/4,4.6]
+ human:[[3,3.875],0xcfb79b,0x8a715b,0x9c856b],
+ elf:[[-1.75,-3.25],0xbcc0a0,0x507364,0xb2ad90],
+ dwarf:[[2.25,-2.25],0xaba8a2,0x484851,0x8b705c],
+ orc:[[3.125,2],0xb59883,0x674031,0x8c6049],
+ gral:[[-1.75,1.75],0x97a8a5,0x354a52,0x829798],
+ vesk:[[6,-3.25],0xb28969,0x795637,0xcb9d6a],
+ krell:[[-3.5,1.75],0xb9a383,0x634d3c,0xa2774b]
 }
+export function bond([x,y]){return [x,y,x,y,x,y,x,y]}
+export const laidBy=id=>bond(work[id][0])
 
 export function roadbed(b,p,town,stage){
  const W=p.w/2,D=p.d/2,rise=(p.end-p.y)/p.d
@@ -24,42 +28,39 @@ export function roadbed(b,p,town,stage){
  const point=(x,z,h=0)=>[x,(D-z)*rise+h,z]
  // Each strip replaces its share of the top. The curved lips and shallow
  // channel therefore survive the view along the street without decals.
- function course(l,r,front,back,mat,c,h=0,k=h,turn=0,scale=4.3){
-  const u=rng(),v=rng(),a=cos(turn)/scale,t=sin(turn)/scale
-  const uv=(x,z)=>[u+x*a+z*t,v+x*t-z*a]
-  b.face(mat,c,point(l,front,h),point(r,front,k),point(r,back,k),point(l,back,h),1,
-   [...uv(l,front),...uv(r,front),...uv(r,back),...uv(l,back)])
+ function course(l,r,front,back,pattern,c,h=0,k=h){
+  b.face(stage?'dressed':'street',c,point(l,front,h),point(r,front,k),point(r,back,k),point(l,back,h),1,
+   stage?undefined:bond(pattern))
  }
- if(!stage)course(-2.48,2.48,D,-D,'pave',0xd2c2a8,0,0,0,4.85)
+ const kerb=[2.75,-5.5],walk=[2.625,-3.25]
+ if(!stage)course(-2.48,2.48,D,-D,[3.625,4.25],0xd2c2a8)
  for(const f of sides){
   const style=x=>work[quarter(town.port,p.x+f*x,p.z)]
   const strip=(a,c,...args)=>f>0?course(a,c,...args):course(-c,-a,...args)
   const [,,edge]=style(5)
   if(!stage){
-   strip(2.48,2.73,D,-D,'flags',0xc9b595)
-   strip(2.73,2.82,D,-D,'flags',edge,...(f>0?[0,-.046]:[-.046,0]))
-   strip(2.82,3.06,D,-D,'pave',0x615844,-.046)
-   strip(3.06,3.17,D,-D,'flags',edge,...(f>0?[-.046,.022]:[.022,-.046]))
-   strip(3.17,3.54,D,-D,'flags',0xae9f86,.022,.022,PI/2)
-   strip(3.54,3.62,D,-D,'flags',edge,...(f>0?[.022,0]:[0,.022]))
-   // Set the walks across the run of the road. The outer yards belong
-   // to the households behind the stalls, not the market ward.
+   strip(2.48,2.73,D,-D,kerb,0xc9b595)
+   strip(2.73,2.82,D,-D,kerb,edge,...(f>0?[0,-.046]:[-.046,0]))
+   strip(2.82,3.06,D,-D,[5,3],0x615844,-.046)
+   strip(3.06,3.17,D,-D,kerb,edge,...(f>0?[-.046,.022]:[.022,-.046]))
+   strip(3.17,3.54,D,-D,kerb,0xae9f86,.022)
+   strip(3.54,3.62,D,-D,kerb,edge,...(f>0?[.022,0]:[0,.022]))
+   // The outer yards belong to the households behind the stalls.
    let x=3.62
    for(const end of [8.45,13.72,30,43,W]){
     if(x>=W)break
-    const r=min(W,end),[mat,tint,border,,angle,span]=style((x+r)/2)
-    const walk=x<8,cut=r<W?.22:0
+    const r=min(W,end),[pattern,tint,border]=style((x+r)/2)
+    const cut=r<W?.22:0
     if(p.type==='dais'&&x>=8){
-     // Across the top of the royal stair the watch has its own
-     // course of slate, edged in pale stone on both sides.
-     const line=(a,c,m,tint,turn,size)=>strip(x,r-cut,D-a,D-c,m,tint,0,0,turn,size)
-     line(0,3.84,mat,tint,angle,span)
-     line(3.84,4.04,'flags',0xd6c6ad,0,2.8)
-     line(4.04,7.32,'flags',0x929699,PI/4,3.52)
-     line(7.32,7.52,'flags',0xd6c6ad,0,2.8)
-     line(7.52,p.d,mat,tint,angle,span)
-    }else strip(x,r-cut,D,-D,walk?'flags':mat,walk?0xbfb19a:tint,0,0,walk?PI/2:angle,walk?3.35:span)
-    if(cut)strip(r-cut,r,D,-D,'flags',border)
+     // A broad walk across the top of the palace stair.
+     const line=(a,c,m,tint)=>strip(x,r-cut,D-a,D-c,m,tint)
+     line(0,3.84,pattern,tint)
+     line(3.84,4.04,kerb,0xd6c6ad)
+     line(4.04,7.32,[-2,-2],0x929699)
+     line(7.32,7.52,kerb,0xd6c6ad)
+     line(7.52,p.d,pattern,tint)
+    }else strip(x,r-cut,D,-D,x<8?walk:pattern,x<8?0xbfb19a:tint)
+    if(cut)strip(r-cut,r,D,-D,kerb,border)
     x=r
    }
    continue
