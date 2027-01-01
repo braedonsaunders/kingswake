@@ -112,6 +112,11 @@ export function jumpHeight(world,q){
 export function walkTo(world,p,a,locked){
  const q=p.travel,{x,z,yaw,pitch}=a,chart=world.atlas
  if(![x,z,yaw,pitch].every(Number.isFinite))return
+ if(q.bound>world.w.time){
+  q.yaw=yaw;q.pitch=pitch
+  if(Math.hypot(q.x-x,q.z-z)>.13)correct(world,p,'speed')
+  return
+ }
  if(q.rung){if(a.rung!==undefined)return rung(world,p,a);delete q.rung}
  else if(a.rung!==undefined)return correct(world,p,'ladder')
  // The animals have moved on since the browser stepped round them.

@@ -7,7 +7,7 @@ export const refined={
  leather:{name:'Leather',weight:.6,base:175,from:'Tanner’s frame'},
  spirit:{name:'Extract',weight:.25,base:69,from:'Apothecary still'},
  ink:{name:'Ink',weight:.2,base:84,from:'Writing desk'},
- ribs:{name:'Ship ribs',weight:4,base:1780,from:'Crafting table'}
+ ribs:{name:'Living-timber ship ribs',weight:4,base:1780,from:'Crafting table or Pine-Hollow Weaver'}
 }
 export const refinedNames=Object.fromEntries(Object.entries(refined).map(([k,o])=>[k,o.name.toLowerCase()]))
 export const refinedWeights=Object.fromEntries(Object.entries(refined).map(([k,o])=>[k,o.weight]))

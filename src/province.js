@@ -58,6 +58,7 @@ import {makeNovember} from './november.js'
 import {makeGalleys} from './galleys.js'
 import {buildGalley,fleetSamples} from './galley.js'
 import {makeSkies} from './skies.js'
+import {dens} from '../shared/greatBeasts.js'
 import {fogAt,bank,lean} from '../shared/fog.js'
 import {highSeas} from './highseas.js'
 import {distantShore} from './webgpu/waterSky.js'
@@ -419,6 +420,7 @@ export async function province(renderer,chart,g,api,ready){
    const at=other.group.position
    if(air?air.speed<=6:way&&!p.travel.swim)approachFriend(at,way||q,way?.lift)
    else{at.copy(way||q);if(way)at.y+=way.lift}
+   if(p.travel.hung&&p.travel.bound>g.w.time)other.group.position.y=q.y+Math.min(1.58,(g.w.time-p.travel.hung)*3.4)
    if(!air&&p.travel.swim&&!p.travel.cave&&!p.travel.pool){
     other.group.position.y+=sea.wave(q.x,q.z,g.clock)*Math.max(0,1-(p.travel.depth||0)*.39)
     if(!(p.travel.depth>.2)){
@@ -587,6 +589,13 @@ export async function province(renderer,chart,g,api,ready){
   g.safe('dives',()=>dives(g,camera))
   g.safe('watch',()=>watch(dt,camera,helm))
   const fog=g.fog=fogAt(g.w?.time||0,camera.position.x,camera.position.z)
+  const fell=g.w?.province?.taken?.['den:hollowking/0']-12
+  if(fell>0&&g.w.time-fell<12){
+   const lift=T.MathUtils.smoothstep(g.w.time-fell,0,3)*(1-T.MathUtils.smoothstep(g.w.time-fell,9,12))
+   const d=Math.hypot(camera.position.x-dens.hollowking.x,camera.position.z-dens.hollowking.z)
+   const left=1-lift*(1-T.MathUtils.smoothstep(d,65,130))
+   fog.inside*=left;fog.k*=left
+  }
   sea.uniforms.wall.value.set(fog.back-lean(camera.position.z+3100)-camera.position.x,fog.front-lean(camera.position.z)-camera.position.x,bank.top,fog.k);sea.uniforms.wander.value=1;sea.uniforms.inside.value=fog.inside*(1-T.MathUtils.smoothstep(camera.position.y,bank.top*.6,bank.top*1.1))
   if(landing)yield
   for(const f of g.w.province.fields||[]){
@@ -813,6 +822,7 @@ export async function province(renderer,chart,g,api,ready){
   if(q.row)g.skiffs.pose(camera,q,dt)
   g.footsteps?.ease(camera)
   // A hand on each stile: the weight goes from one side to the other.
+  if(g.p.travel?.hung&&g.p.travel.bound>g.w.time)camera.position.y+=Math.min(1.58,(g.w.time-g.p.travel.hung)*3.4)
   if(q.rung){const s=Math.sin(q.y*5.2);camera.rotation.z+=.016*s;camera.position.y+=.02*Math.abs(s)}
   if(g.grip){const t=(g.clock-g.grip.at)/g.grip.secs;if(t>=0&&t<1){const s=1-t*t*(3-2*t),p=g.grip.from;camera.position.x+=(p.x-camera.position.x)*s;camera.position.y+=(p.y-camera.position.y)*s;camera.position.z+=(p.z-camera.position.z)*s}else if(!q.rung)g.grip=null}
   // The lines are fast. Down from the air to where one is standing, by the wheel.
