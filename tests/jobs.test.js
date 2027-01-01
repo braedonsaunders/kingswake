@@ -7,7 +7,7 @@ import {tickJobs,hurtEscort} from '../server/jobs.js'
 import {absent} from '../shared/citizens.js'
 import {carried,cargoNames} from '../shared/goods.js'
 import {places as settlePlaces} from '../shared/settle/index.js'
-import {setPlaces,allJobs,jobById,readJob,allBranches,flattenSteps,stepTarget,jobEffort,normalizeBundle,resolvePerson,placeById,stepWorldPos,guideLine,personMark,emptyJobs,stepCost,parcelOf,escortOf,placeChanges,hasChange,sameCompany} from '../shared/jobs.js'
+import {setPlaces,allJobs,jobById,readJob,allBranches,flattenSteps,stepTarget,jobEffort,normalizeBundle,resolvePerson,placeById,stepWorldPos,guideLine,bundleText,personMark,emptyJobs,stepCost,parcelOf,escortOf,placeChanges,hasChange,sameCompany} from '../shared/jobs.js'
 
 // Three invented test jobs covering find, ask, bring, carry, choose + branches,
 // and persistent world changes, in the exact shape shared/settle/* uses.
@@ -908,4 +908,10 @@ test('absolute instructions name the destination even when the chapter opens els
  const job={_place:'listening-stone',_giver:{place:'cairn'}}
  assert.equal(stepWorldPos(job,{x:-30440,z:3625}).area,'Hammer Point')
  assert.equal(stepWorldPos(job,{x:-27900,z:3200}).area,'The wilds')
+})
+
+test('job rewards and missing goods distinguish a single tool or berry from several',()=>{
+ assert.equal(bundleText({tools:1,ore:6,gold:20}),'1 tool · 6 iron · 20 crowns')
+ assert.equal(bundleText({food:1,juniper:1}),'1 ration · 1 juniper berry')
+ assert.equal(bundleText({tools:2,juniper:3}),'2 tools · 3 juniper berries')
 })

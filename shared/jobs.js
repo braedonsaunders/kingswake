@@ -179,7 +179,7 @@ export function stepCost(step){
 function goodName(k,n=1){
  if(k==='gold'||k==='marks')return n===1?'crown':'crowns'
  const base=cargoNames[k]||k
- if(n===1)return base
+ if(n===1)return base.replace(/berries$/,'berry').replace(/(tools|rations|furs|arrows|oatcakes|ribs|caltrops)$/,word=>word.slice(0,-1))
  if(base.endsWith('s')||base.endsWith('fish')||base.endsWith('trout')||base.endsWith('grease')||base==='pemmican'||base==='hard maple'||base==='timber'||base==='stone'||base==='iron'||base==='cloth'||base==='grain'||base==='fish'||base==='furs'||base==='maple sugar'||base==='stew'||base==='beacon oil'||base==='leather'||base==='charcoal'||base==='gum'||base==='soapstone'||base==='ammo'||base==='grease'||base==='ink'||base==='laudanum'||base==='spirit'||base==='yarrow'||base==='juniper'||base==='hemlock'||base==='willow'||base==='game meat'||base==='blueberries')return base
  return base+'s'
 }
