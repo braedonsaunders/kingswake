@@ -186,7 +186,7 @@ export function cragPose(mesh,b,skin){
   flap+=dt*(w.dive?1.24:3.83)
   const f=flight*(1-fall),walk=min(1,speed*.55)*(1-f),breath=sin(t*1.77)
   b.hips.position.y=1.393+.016*breath+.089*f*sin(flap-.48)+.048*walk*cos(2*step)-fall*.81
-  b.hips.rotation.set(.08*load-.37*snap+.13*f,.07*walk*sin(step),fall*1.16)
+  b.hips.rotation.set(.08*load-.37*snap+.13*f,.07*walk*sin(step),fall*1.16+f*(w.dive?0:.18))
   b.neck.rotation.set(.14*breath+.21*load-.38*f-.43*snap,(w.look||0)*.54,.068*sin(t*.89))
   b.head.rotation.set(-.105*breath-.11*load+.16*f+.062*sin(t*1.17),.115*sin(t*.79),.084*sin(t*1.76))
   b.nape.rotation.x=.063*sin(t*3.8)+.092*load+.049*flight*sin(flap)
@@ -199,8 +199,8 @@ export function cragPose(mesh,b,skin){
    const beat=w.dive?.12:.51*sin(flap)
    wing.rotation.set(0,.24*s*stride,s*((.808+.034*breath-.12*stride-.51*load)*(1-f)+f*beat-.7*sweep))
    wrist.rotation.set(0,s*((1.292+s*.061-.51*load)*(1-f)-.93*sweep),s*((-1.025+s*.04)*(1-f)+.31*sin(flap-.82)*f))
-   b['leg'+s].rotation.x=-.73*f+.49*stride
-   b['foot'+s].rotation.x=.43*f-.32*stride
+   b['leg'+s].rotation.x=(w.dive?.57:-.73)*f+.49*stride
+   b['foot'+s].rotation.x=(w.dive?-.48:.43)*f-.32*stride
   }
  }
 }

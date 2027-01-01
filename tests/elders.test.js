@@ -207,6 +207,11 @@ test('Wind-Call spends Will once, turns a hostile shaft at six metres, and reach
  const s=p.ship
  s.active=true;s.yaw=windAt(w.time).yaw+Math.PI
  q.travel=null;q.ship=s;q.mate=p.id
+ const hull=s.hull
+ s.hull='raft'
+ bloodAction(world,q,{tap:true})
+ assert.equal(s.fairWind,undefined)
+ s.hull=hull
  const speed=sailing(s,w.time).top
  bloodAction(world,q,{tap:true})
  assert.equal(q.will,70)

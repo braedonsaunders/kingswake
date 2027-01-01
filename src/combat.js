@@ -324,11 +324,15 @@ function effects(scene,game) {
       crag.drift=game.clock+.058
       if(wind){
         const run=wind.warning?5:13
-        for(let i=0;i<4;i++){
-          const x=q.x+rnd()*17-wind.x*3,z=q.z+rnd()*17-wind.z*3,y=game.t.height(x,z)+.1
-          const vx=wind.x*run,vz=wind.z*run
-          if(!i)puff(SMOKE,x,y,z,[vx,.6,vz],[.74,.67,.52],.78,.82,{alpha:.26,grow:1.68,drag:.5})
-          if(drops.length<90)drops.push({p:V(x,y,z),v:V(vx,1.6+Math.random()*3,vz),life:.88,size:.012,aspect:6,flat:.5,tint:i%2?0x99744a:0x595829})
+        // Lift litter from the ground ahead of the eye, so a hunter
+        // facing into the gust sees the first rush even on bare stone.
+        for(let i=0;i<6;i++){
+          const side=rnd()*10,lead=3+Math.random()*5
+          const x=q.x+sin(q.yaw)*lead+cos(q.yaw)*side-wind.x*1.7
+          const z=q.z-cos(q.yaw)*lead+sin(q.yaw)*side-wind.z*1.7
+          const y=game.t.height(x,z)+.22,vx=wind.x*run,vz=wind.z*run
+          if(i<2)puff(SMOKE,x,y,z,[vx,1.5,vz],[.74,.67,.52],1.36,.92,{alpha:.42,grow:1.68,drag:.5})
+          if(drops.length<90)drops.push({p:V(x,y,z),v:V(vx+rnd()*4,3.9+Math.random()*3,vz+rnd()*4),life:.88,size:.022,aspect:5,flat:.6,tint:i%2?0xb48442:0x595829})
         }
       }
     }
@@ -612,7 +616,7 @@ function combatHUD(game,scene) {
       if(remaining>=deadline)return
       deadline=remaining
       const label=(attacks[move]?.label||tells[move]?.[4]||'').toUpperCase()
-      const dodge=move==='shot'||!melee(p.tool)||!timed&&remaining<=parryWindow
+      const dodge=!['crosswind','stoop','wingbeat'].includes(move)&&(move==='shot'||!melee(p.tool)||!timed&&remaining<=parryWindow)
       warning={side:Math.abs(off)<.8?'':Math.abs(off)>2.3?'BEHIND · ':off>0?'RIGHT · ':'LEFT · ',label:timed?'PARRY':dodge?'DODGE':label,color}
     }
     if(incoming)warn(incoming.pos,incoming.remain,'arrow',69,1-clamp(incoming.remain,0,1))
@@ -700,7 +704,7 @@ function combatHUD(game,scene) {
     }
     if(inHand&&bowLike(p.tool)){
       const k=p.arrowKind||'plain'
-      if(!p.down&&!game.quick?.active&&(!charge||k!=='plain'))text(arrowName(k)+' arrows  '+(k==='plain'?'∞':p.goods[k]),cx,cy+98,ivory)
+      if(!warning&&!p.down&&!game.quick?.active&&(!charge||k!=='plain'))text(arrowName(k)+' arrows  '+(k==='plain'?'∞':p.goods[k]),cx,cy+98,ivory)
       const settled=charge>=1
       const radius=8+9*(1-charge)
       for(let i=0;i<4;i++){

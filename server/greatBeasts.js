@@ -1,3 +1,4 @@
+import {hulls} from '../shared/navy.js'
 import {enemyCast} from './magic.js'
 import {casts,worldPose} from '../shared/population.js'
 import {snare} from './rootSnare.js'
@@ -198,6 +199,7 @@ export function bloodAction(world,p,a){
     // Signed-on hands share the ship object with the helm.
     const ship=!q||q.aboard?p.ship:null
     if(ship?.racing||p.flight)return
+    if(ship&&(hulls[ship.hull]?.oared||hulls[ship.hull]?.steam))return world.msg('Wind-Call needs a sail.','',p.id)
     if(ship)ship.fairWind=until
     else if(!q||q.deck||q.swim||q.row)return
     else q.sideWind=until
