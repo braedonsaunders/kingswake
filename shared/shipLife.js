@@ -144,7 +144,7 @@ export function orders(s,t,list,victory){
  const underway=!s.anchor&&s.sail>0,steam=hulls[s.hull].steam
  // Only the first mast goes by the board. On a war galley the taller
  // mainmast still has its shrouds and its working party.
- const dismasted=s.mastAt!=null&&watches(s.hull)[1]?.main.i===0
+ const dismasted=!hulls[s.hull].oared&&s.mastAt!=null&&watches(s.hull)[1]?.main.i===0
  const trim=!steam&&!dismasted&&(setting||abs(s.turn)>.08||storm>.7||underway&&s.trim!=null)&&(t+abs(s.id)*7)%52<32
  const reload=max(s.ready?.left||0,s.ready?.right||0,s.ready?.deck||0)
  const hit=s.hitAt?t-s.hitAt:Infinity
@@ -336,6 +336,11 @@ function onDeck(s,t,i,o,previous){
  return q
 }
 export function shipLife(s,t,i,o=orders(s,t),previous){
+ const h=hulls[s.hull]
+ if(h.oared){
+  const z=(i-1)*h.L*.17
+  return {track:{path:hullPlan(s.hull).spots},x:0,y:h.H+.05,z,yaw:0,walk:0,job:o.underway?'haul':'watch',time:t}
+ }
  const q=onDeck(s,t,i,o,previous)
  if(q){
   below(s,i,q,o)
@@ -756,7 +761,7 @@ export function cabinWatch(s,t,watch,o,players){
 
 export const crewKey=(s,i)=>'crew.'+s.id+'.'+i
 export const watchKinds=['sailor','deckhand','docker','sailor','smith','deckhand','docker','cook','sailor']
-export const watchSize=s=>min(s.hull==='dreadnought'?6:9,floor(hulls[s.hull].hands/2)+(s.fit.hold==='hammocks'?2:0))
+export const watchSize=s=>hulls[s.hull].oared?Math.min(3,hulls[s.hull].hands-1):min(s.hull==='dreadnought'?6:9,floor(hulls[s.hull].hands/2)+(s.fit.hold==='hammocks'?2:0))
 
 // Six hands already have individual routes to the first, middle and
 // last gun on each side. Fill in the rest of the three-decker by pairs.

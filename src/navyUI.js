@@ -128,7 +128,7 @@ export function launch(s,d,port,ports,lock,gold,ws){
  return (edit?'<small>Preview</small>':(lock?'<small>'+lock+'</small>':'')+'<select id="nv-port" aria-label="Departure port" disabled>'+ports.filter(q=>q.id===s.port).map(q=>'<option value="'+q.id+'" '+(q.id===port?'selected':'')+'>'+q.name+'</option>').join('')+'</select>')+
  button('depart',(edit?bill?'Buy &amp; board &nbsp; '+coin(bill):'Fit &amp; board':'Go aboard')+' &nbsp; ›','nv-gold',edit&&(bill==null||bill>gold||!!buildLock(ws,s,d)))
 }
-const metrics=h=>[['Hull',h.hp,620],['Speed',Math.round(h.speed*1.944)+' kn',50],['Helm',h.turn.toFixed(0)+'°/s',52],['Broadside',h.guns*h.shot.dmg,250],['Hands',h.hands,38],['Cargo',h.cargo,44],['Repair kits',h.kits,3]]
+const metrics=h=>[['Hull',h.hp,620],['Speed',h.mph+' mph',75],['Helm',h.turn.toFixed(0)+'°/s',52],['Broadside',h.guns*h.shot.dmg,250],['Hands',h.hands,38],['Cargo',h.cargo,44],['Repair kits',h.kits,3]]
 export function yardUI({s,d,tab,port,chart,ports=chart.ports,stock,pins,lock,ws,friends=[],autoRefill=true,refillBuy=!!s.refill}){
  const h=specs(d)
  if(tab==='aboard')return '<div class="nv-yard nv-guest"><div class="nv-preview"><div class="nv-inspect"></div><div class="nv-bill">'+
@@ -241,7 +241,7 @@ export function hudUI(set,s,depth,t,flow,port,interact,alert,aim,tip,combat,boun
   const label=pad.on?[cap('LB')+' Port',cap('RT')+' '+h.gun.name,cap('RB')+' Starboard'][i]:[key('Q')+' Port',key('X')+' '+h.gun.name,key('Shift E')+' Starboard'][i],cool=Math.max(0,s.ready[bank]-t)
   return button('fire/'+bank,label+gauge(loadTime(s,bank,h)-cool,loadTime(s,bank,h)),(cool?'nv-loading ':'')+(aim===bank?'on':''))
  }).join('')+'</div>')
- set('sail','<div>'+button('passage',(pad.on?'':key('N')+' ')+(s.passage?'Passage ×'+s.warp.toFixed(0):'Passage'),s.passage?'on':'')+'<b>'+Math.abs(s.speed*1.944).toFixed(1)+' <small>kn</small></b></div>'+
+ set('sail','<div>'+button('passage',(pad.on?'':key('N')+' ')+(s.passage?'Passage ×'+s.warp.toFixed(0):'Passage'),s.passage?'on':'')+'<b>'+(Math.hypot(s.speed,s.sway)/.44704).toFixed(1)+' <small>mph</small></b></div>'+
  '<div><span class="nv-depth'+(depth<2?' shoal':'')+'">Heading '+degrees(s.yaw)+' &nbsp; · &nbsp; Depth '+depth.toFixed(1)+' m</span>'+(s.pilotage?(s.pilotage.kind==='in'?'Docking':'Casting off → '+heading(pilotEnd(s.pilotage).yaw)):[1,2,3].map(i=>'<i class="'+(s.sail>=i?'on':'')+'"></i>').join('')+' '+(s.anchor?Math.abs(s.speed)>.5?'Anchor down':'Anchored':s.oars?s.oars>0?flow.steam?'Slow ahead':'Rowing':flow.steam?'Astern':'Backing':(flow.steam?steamNames:gearNames)[s.sail]))+'</div>'+
  '<small>'+(flow.steam?'Steam':'Trim '+(s.trim==null?'auto':Math.round(flow.trim)+'° / '+Math.round(flow.wanted)+'°'))+' &nbsp; · &nbsp; Wind '+Math.round(flow.wind.speed*1.944)+' kn</small><div class="nv-breath'+(s.burst?' on':(s.breath??1)<.3?' spent':'')+'"><span>'+'All hands</span><u style="--k:'+Math.round((s.breath??1)*100)+'%"></u></div>')
  set('use',interact?button('use',(pad.on?cap('X'):key('F'))+' '+interact):'')

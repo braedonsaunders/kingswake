@@ -1478,6 +1478,7 @@ function nameboard(root,b,s,k,back){
 
 // --- People -------------------------------------------------------------------
 export function helmPoint(k,hull){
+ if(k.oared)return [0,k.floorY+.12,k.L*.265,true]
  const staff=hull==='swift'||hull==='mackinaw'
  // The socket and the compass beside it must clear the companion hood.
  if(staff){
@@ -1488,7 +1489,7 @@ export function helmPoint(k,hull){
 }
 // Where the captain's eye is, standing behind the wheel.
 export function lookout(h,hull){
- const {floorY}=form(hull),wheel=helmPoint({L:h.L,floorY},hull)
+ const {floorY}=form(hull),wheel=helmPoint({L:h.L,floorY,oared:h.oared},hull)
  return [0,floorY+1.66,wheel[2]+.47]
 }
 // The player's own gloves on the rim, for the view from behind the wheel, and
@@ -1703,6 +1704,89 @@ function keel(s,detail,lamps,ready){
   return true
  }}
 }
+// Cut the dugout from a single flared shell. The skiff has overlapping
+// strakes and a transom, the raft has individual trunks and a bound wale.
+function pullingBoat(root,b,s,k,palette){
+ const {B,H,half,width}=k,[,paint,trim]=liveries[s.fit.paint],raft=s.hull==='raft'
+ const square=s.hull==='skiff',heavy=s.hull==='canoe'
+ const rim=t=>H+.23+(square?.16:heavy?.67:.53)*t**4
+ const edge=(side,t,u)=>[side*width(t)*(.65+.35*u),H-.58+u*(rim(t)-H+.58),half*t]
+ const sample=fn=>Array.from({length:41},(_,i)=>fn(i/20-1))
+ if(raft){
+  for(let j=-5;j<=5;j++){
+   const x=j*.305,d=half-.07*cos(j*7)
+   b.tube('hull',grain[j+5>>2],[[x,H-.17,-d],[x,H-.17,d]],.163,12)
+   for(const e of sides)for(let i=0;i<12;i++){
+    const p=a=>[x+.16*cos(a*tau/12),H-.17+.16*sin(a*tau/12),d*e]
+    b.face('oak',honey,[x,H-.17,d*e],p(i),p(i+e))
+   }
+  }
+  for(const z of [-2.6,0,2.6]){
+   b.beam('oak',dark,[-1.7,H+.06,z],[1.7,H+.06,z],.14)
+   for(let j=-5;j<=5;j++)for(let n=0;n<3;n++){
+    const x=j*.305+.052*(n-1)
+    b.cord([[x,H-.24,z-.17],[x,H+.15,z-.07],[x,H+.15,z+.07],[x,H-.24,z+.17]],.022,honey)
+   }
+  }
+ }else{
+  for(const e of sides){
+   const lip=sample(t=>edge(e,t,1))
+   b.tube('oak',dark,lip,.072,9)
+   b.tube('oak',trim,sample(t=>edge(e,t,.84)),.031,7)
+   for(let j=0;j<6;j++){
+    const a=sample(t=>edge(e,t,j/6)),v=sample(t=>edge(e,t,(j+1)/6))
+    for(let i=0;i<40;i++){
+     const pts=[a[i],v[i],v[i+1],a[i+1]]
+     if(e<0)pts.reverse()
+     b.face('hull',j>=4?paint:grain[j],...pts)
+     b.face('oak',j>=5?trim:grain[j],...pts.reverse())
+    }
+    if(square)b.tube('oak',dark,a,.016)
+   }
+   for(let i=-8;i<=8;i+=2){
+    const t=i/10
+    b.beam('oak',dark,[e*width(t)*.78,H,t*half],edge(e,t,1),.065)
+   }
+  }
+  for(const e of sides){
+   const cap=[edge(-1,e,0),edge(1,e,0),edge(1,e,1),edge(-1,e,1)]
+   b.face('oak',paint,...cap);b.face('oak',dark,...cap.reverse())
+  }
+  for(let i=-10;i<10;i++){
+   const p=(j,e)=>[e*width(j/10)*.92,H+.01,half*j/10]
+   b.face('deck',grain[(i+10)%5],p(i,-1),p(i+1,-1),p(i+1,1),p(i,1))
+  }
+  for(const t of [-.68,.68]){
+   const w=width(t)*.98
+   b.beam('oak',honey,[-w,H+.21,t*half],[w,H+.21,t*half],.1,.21)
+  }
+ }
+ const wheel=[0,H+.12,half*.53,true],oars=[]
+ b.tube('oak',honey,[wheel.slice(0,3),[0,H+1.29,wheel[2]]],.052)
+ for(const e of sides){
+  const a=new Mason(),x=e*(B*.48),y=H+(raft?.16:.29)
+  for(const z of heavy||square?[-.93,.93]:[0]){
+   a.tube('oak',honey,[[-e*.75,0,z],[e*1.88,0,z]],.043)
+   a.beam('oak',paint,[e*1.32,0,z],[e*2.09,0,z],.21,.06)
+   a.beam('oak',trim,[e*1.94,0,z],[e*2,0,z],.22,.065)
+   b.tube('plain',iron,[[x-.07,y-.08,z],[x-.07,y+.07,z],[x+.07,y+.07,z],[x+.07,y-.08,z]],.022)
+  }
+  const m=a.finish(palette);m.position.set(x,y,0);root.add(m);oars.push([m,e])
+ }
+ carry(root,B+2,H+2,half+1,-1)
+ const crew=company(root,s,k,{},true,wheel)
+ return {spot:crew.spot,stand:crew.stand,veil(){},struck(){},
+  update(q,t,dt,wave,aim,helm,day,worldTime=t,list){
+   const motion=ride(wave,q.x,q.z,q.yaw,k.L,k.B,t)
+   root.visible=true
+   root.position.set(q.x,motion.y-(q.hp<=0?clamp((worldTime-q.lost)/sinkingTime,0,1)*3:0),q.z)
+   root.rotation.set(motion.pitch,-q.yaw,q.heel*.42+motion.roll,'YXZ')
+   const stroke=clamp(abs(q.speed)/3,0,1)
+   for(const [m,e] of oars)m.rotation.set(0,e*sin(t*3)*stroke*.49,-e*(.24+stroke*.19*cos(t*3)),'YXZ')
+   crew.update(q,worldTime,dt,root.rotation.z,helm,away(q.x,0,q.z),list,true,day,[])
+  }}
+}
+
 function* construction(root,own,sheets,s,detail,lamps){
  const k=lines(s),palette={...yard()},hurt={value:0},shots={value:Array.from({length:10},()=>new T.Vector4(0,0,0,0))}
  root.name='Ship · '+(s.name||s.hull)
@@ -1717,6 +1801,11 @@ function* construction(root,own,sheets,s,detail,lamps){
  own.push(cabin,panes)
  const b=new Mason(),fine=new Mason(),lights=[]
  yield
+ if(k.oared){
+  const boat=pullingBoat(root,b,s,k,palette)
+  root.add(freezeLocal(b.finish(palette)))
+  return boat
+ }
  const {ports,back}=yield* planking(b,s,k)
  yield
  const deck=yield* decks(b,s,k,ports)

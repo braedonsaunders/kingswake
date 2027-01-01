@@ -8,6 +8,7 @@ const ease=(t,a,b)=>{const k=min(1,max(0,(t-a)/(b-a)));return k*k*(3-2*k)}
 // the port stair, centre of the companion and boarding station along the rail.
 const breaks={
  dreadnought:[2.65,-1.68,3.46,5.34],
+ sovereign:[1.75,-1.42,1.42,3.58],
  swift:[.65,-.69,.66,.08],mackinaw:[.71,-.86,.62,-1.12],
  heron:[1.03,-.72,.71,-.3],schooner:[1.07,-.78,.78,1.23],
  scow:[.84,-1.26,1.27,0],trader:[1.75,-1.23,1.23,1.75],
@@ -28,6 +29,7 @@ export function form(hull){
  const wall=t=>waist+castle*ease(t,.5,.63)+.34*ease(-t,.52,.82)
  const inward=y=>.045*y
  const quarter=.6,floorY=sheer(1)+castle,rise=floorY-sheer(quarter),steps=max(4,round(rise/.214)),run=.215*steps
+ if(h.oared)return {tall:false,door:0,gang:0,plain:true,keel:1,flat:.62,half,beam,castle:0,width,sheer:()=>H,waist:.25,wall:()=>.25,inward,floorY:H,quarter:1,rise:0,steps:0,run:0,stairs:[],flank:0}
  const stairs=h.lower?[{x:stair,w:.56},{x:-stair,w:.56}]:[{x:stair,w:.54}]
  return {tall,door,gang,plain:!!c.plain,keel:c.keel??1,flat:c.flat??.57,half,beam,castle,width,sheer,waist,wall,inward,floorY,quarter,rise,steps,run,stairs,flank:stairs.at(-1).x+stairs.at(-1).w}
 }
@@ -163,7 +165,7 @@ export function machinery(h){
 export const partners=hull=>hulls[hull].steam?1.21:hull==='swift'?1.9:2.5
 export function windlass(hull){
  const h=hulls[hull],z=-.27*h.L
- if(h.open||h.steam||hull==='swift')return
+ if(h.oared||h.open||h.steam||hull==='swift')return
  return [z,z-.95,z+.95].find(q=>h.masts.every(([m])=>abs(q-m*h.L)>1.08)&&q>-.395*h.L+1.15&&(!h.house||q<(h.house.at-h.house.d)*h.L-.42))
 }
 // Fixed stores on the after deck. Coordinates and half extents are
@@ -198,18 +200,18 @@ export function hullPlan(hull){
  // An open hold is not for walking over, and neither is a boiler.
  if(h.plant)solid[0].push(...machinery(h).solids)
  for(const q of [h.open,!h.plant&&h.house])if(q)solid[0].push([-B*q.w,B*q.w,L*(q.at-q.d),L*(q.at+q.d)])
- {const [,,z]=muzzle({...h},'deck');solid[0].push(post(0,z+.85,.42))}
+ if(!h.oared){const [,,z]=muzzle({...h},'deck');solid[0].push(post(0,z+.85,.42))}
  const a=lowerDeck(hull)
  if(a)solid[0].push([a.x-.56,a.x+.56,a.z-a.run,a.z])
  const hood=companion(hull)
- if(hood.low)solid[1].push([hood.x-hood.w-.08,hood.x+hood.w+.08,brk,brk+hood.run+.21])
- const wz=L*.38+.18;solid[1].push([-.2,.2,wz-.24,wz+.3],post(.74,wz-.02,.2))
+ if(!h.oared&&hood.low)solid[1].push([hood.x-hood.w-.08,hood.x+hood.w+.08,brk,brk+hood.run+.21])
+ const wz=L*.38+.18;if(!h.oared)solid[1].push([-.2,.2,wz-.24,wz+.3],post(.74,wz-.02,.2))
  // Nobody walks through the high end of a flight from the side.
  for(const s of stairs)solid[0].push([s.x-s.w+.1,s.x+s.w-.1,brk-min(run*.68,run-R-.06),brk])
  const floors=(x,z,pad)=>{
   const out=[],t=z/half
   if(z>-half*.93+pad&&z<brk-.04-pad&&abs(x)<width(t)-.36-pad)out.push([sheer(t)+.05,0])
-  if(z>brk+.1&&z<half-.12-pad&&abs(x)<width(t)-.21-pad)out.push([floorY+.03,1])
+  if(!h.oared&&z>brk+.1&&z<half-.12-pad&&abs(x)<width(t)-.21-pad)out.push([floorY+.03,1])
   const u=(z-brk+run)/run;if(u>-.02&&z<brk+.14&&stairs.some(s=>abs(x-s.x)<s.w-pad*.5))out.push([footY+.05+(floorY-footY-.02)*max(0,min(1,u)),.5])
   return out
  }
@@ -240,7 +242,7 @@ export function hullPlan(hull){
  // Somebody up on the quarterdeck is out of reach of somebody in the waist.
  const unwalled=(a,b)=>abs(a.y-b.y)<=1.5
  // Every place anybody can walk to from the wheel, for choosing where to stand.
- const spots=[],seen=new Set(),open=[{x:stairs[0].x,z:brk+.32,y:floorY+.03,level:1}]
+ const spots=[],seen=new Set(),open=[h.oared?{x:0,y:H+.05,z:0,level:0}:{x:stairs[0].x,z:brk+.32,y:floorY+.03,level:1}]
  while(open.length){
   const q=open.pop(),k=round(q.x/.3)+','+round((q.z-L*.38+.55)/.3)+','+round(q.y/.7);if(seen.has(k))continue;seen.add(k)
   if(q.level%1===0&&free(q.x,q.z,q.y))spots.push({x:q.x,z:q.z,y:q.y,l:q.level})
@@ -248,7 +250,7 @@ export function hullPlan(hull){
  }
  // Over the side amidships, as near the rail as there is room.
  const way=side=>spots.filter(o=>o.l===0&&o.x*side>0).reduce((a,o)=>{const n=abs(o.z-k.gang)+(width(o.z/half)-abs(o.x))*2.4;return !a||n<a.n?{...o,n}:a},null)
- const chest={x:-(width(.76)-.95),z:half*.76,y:floorY+.03},colours={x:0,z:half-.62,y:floorY+.03}
+ const chest=h.oared?{x:-B*.24,z:L*.2,y:H+.05}:{x:-(width(.76)-.95),z:half*.76,y:floorY+.03},colours={x:0,z:half-.62,y:floorY+.03}
  const plan={hull,L,B,half,width,start:way(1),floors,standing,free,pacing,unwalled,spots,way,chest,colours,solid,floorY,deckY:sheer(0)+.05}
  plans.set(hull,plan);return plan
 }

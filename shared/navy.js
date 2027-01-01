@@ -234,6 +234,7 @@ export const supply=s=>{
   fire:0,repair:0,flood:0,breath:1,burst:false,ready:{left:0,right:0,deck:0,stern:0},shroud:0,fouled:0,board:null,brace:0})
 }
 export function builder(hull,port){
+ if(hulls[hull].people&&hull!=='swift')return hulls[hull].people
  const town=founders(port)
  return hulls[hull].steam?'dwarf':settled.includes(town)?town:'human'
 }
@@ -263,20 +264,20 @@ export const burst={push:1.46,spend:6.5,rest:10,again:.3}
 export function sailing(s,t,h=specs(s)){
  const w=windAt(t),rel=wrap(w.yaw-s.yaw),run=(1+Math.cos(rel))*.5,reach=Math.abs(Math.sin(rel))
  const wanted=Math.sign(rel)*Math.min(75,Math.abs(rel)*31),trim=s.trim??wanted
- const efficiency=h.steam?1:s.trim==null?.93:clamp(1.09-Math.abs(trim-wanted)*.009,.23,1.09)
+ const efficiency=h.steam||h.oared?1:s.trim==null?.93:clamp(1.09-Math.abs(trim-wanted)*.009,.23,1.09)
  const polar=s.fit.rig==='square'?.15+1.08*run+.25*reach:s.fit.rig==='lateen'?.34+.46*run+.53*reach:.21+.79*run+.42*reach
  const crew=.66+.34*s.crew/h.hands
  // Between racing buoys it blows the same for everybody, from wherever is kindest.
  // The wind helps those who use it. It never leaves anybody standing.
- const pull=h.steam?1.12:s.racing?1.06:.76+.32*Math.min(1.3,polar*(.42+.58*w.speed/10))
+ const pull=h.oared?1:h.steam?1.12:s.racing?1.06:.76+.32*Math.min(1.3,polar*(.42+.58*w.speed/10))
  const skilled=s.stations?.trim&&s.trim!=null&&!h.steam?1+.08*clamp(1-Math.abs(trim-wanted)/15,0,1):1
- const top=h.speed*pull*efficiency*skilled*(.36+.64*s.rig/100)*crew*(s.order==='sheet'?1.1:1)*(s.gust>t?1.3:1)*(s.burst?burst.push:1)
+ const top=h.speed*(h.oared||s.oldSpeed||h.steam||h.enemy?1:.797)*pull*efficiency*skilled*(.36+.64*s.rig/100)*crew*(s.order==='sheet'?1.1:1)*(s.gust>t?1.3:1)*(s.burst?burst.push:1)
  return {wind:w,rel,trim,wanted,efficiency,skilled,top,crew,steam:!!h.steam}
 }
 export const damp=(a,b,r,dt)=>b+(a-b)*Math.exp(-dt*r)
 // How fast she goes backwards. An engine only has to be put the other way
 // round, and even a big ship under oars has to be able to leave a bad berth.
-export const astern=(h,k=Math.sqrt(22/h.mass))=>h.steam?Math.max(3.6*k,h.speed*(h.plant==='tug'?.42:.28)):Math.max(3.2,3.7*k)
+export const astern=(h,k=Math.sqrt(22/h.mass))=>h.oared?h.speed*.43:h.steam?Math.max(3.6*k,h.speed*(h.plant==='tug'?.42:.28)):Math.max(3.2,3.7*k)
 // The helmsman gets leverage from sculling at low speed. Through-water
 // velocity lags hull yaw, so hard over costs speed and throws the stern out.
 export function drive(s,h,flow,helm,dt){
@@ -287,7 +288,7 @@ export function drive(s,h,flow,helm,dt){
  const response=clamp(3.65*Math.sqrt(k),2.9,4.45)
  s.rudder=damp(s.rudder,rudder,s.pilot?6.4*k+2:response*1.23,dt)
  s.canvas=damp(s.canvas,anchor||row<0?0:s.sail/3,2.2*k+.9,dt)
- const side=flow.steam?0:Math.sin(flow.rel)*s.canvas,v=s.speed
+ const side=flow.steam||h.oared?0:Math.sin(flow.rel)*s.canvas,v=s.speed
  // She turns tightest at a jog, and widest with everything set.
  const rate=h.turn*pi/180*s.rudder*(.5+.5*clamp(Math.abs(v)/4.5,0,1))*(1-.3*clamp((v/h.speed-.55)/.95,0,1))*(v<-.45?-1:1)
  s.turn=damp(s.turn,anchor?0:rate,s.pilot?(rudder?5.4:6.6)*k+.5:response,dt)
@@ -302,6 +303,11 @@ export function drive(s,h,flow,helm,dt){
  // The stern steps out on a hard turn and comes back as she straightens.
  s.sway=damp(s.sway,anchor?0:side*.5-v*s.turn*.4,2.7*k+.2,dt)
  s.heel=damp(s.heel,clamp(-side*.13-v*s.turn*.038,-.34,.34),2.7*k+.3,dt)
+ // Cap the track, including sideways motion and bursts. Old light
+ // hulls retain their faster lines up to the lake limit.
+ const limit=s.oldSpeed?75*.44704:h.mph*.44704
+ const ratio=limit/Math.hypot(s.speed,s.sway)
+ if(ratio<1){s.speed*=ratio;s.sway*=ratio}
  return offset(s,s.sway*dt,-s.speed*dt)
 }
 export const loadTime=(s,bank,h=specs(s))=>(bank==='deck'?h.gun:h.shot).load*(s.order==='gun'?.75:1)*(s.fit.hold==='locker'?.88:1)*(1+.65*(1-s.crew/h.hands))
@@ -326,7 +332,7 @@ export const loft=(kind,d)=>kind==='pot'?Math.max(9,d*.26):Math.max(.6,d*.052)
 // Where every gun of a bank stands and where each of its shots will come down.
 // The guide on the water and the guns themselves both ask here.
 export function volley(s,bank,point,h=specs(s)){
- const aim=solution(s,bank,point),mid=offset({...s,yaw:aim.yaw},0,-aim.distance),n=bank==='deck'?1:h.guns
+ const aim=solution(s,bank,point),mid=offset({...s,yaw:aim.yaw},0,-aim.distance),n=h.oared?0:bank==='deck'?1:h.guns
  const guns=Array.from({length:n},(_,i)=>{
   const [x,y,z]=muzzle(h,bank,i),k=bank==='deck'?0:z*.8
   return {i,y,from:offset(s,x,z),to:{x:mid.x-Math.sin(s.yaw)*k,z:mid.z+Math.cos(s.yaw)*k}}

@@ -216,7 +216,7 @@ export function sight(canvas,camera,s,game,mouse,focus,view,labels){
    c.strokeStyle=d<=grapple?cyan:gold;c.lineWidth=2.4;c.setLineDash([10,6]);c.stroke();c.restore()
   }
   const spotted=s.spotted?.ship===e.id
-  marker(e,eh.masts[0][1]+2,spotted?cyan:red,e.name,(x,y)=>{
+  marker(e,(eh.masts[0]?.[1]??2)+2,spotted?cyan:red,e.name,(x,y)=>{
    line(x-48,y,x+48,y,'#081114',7);line(x-48,y,x-48+96*Math.min(1,e.hp/eh.hp),y,red,4)
   })
   if(focus.showArc&&focus.pick===e){
@@ -242,7 +242,7 @@ export function sight(canvas,camera,s,game,mouse,focus,view,labels){
   })
  }
  if(!privateIce(game))for(const p of game.players){
-  if(p.ship?.active&&p.ship.id===p.id&&p.id!==s.id&&range(s,p.ship)<1500)marker(p.ship,specs(p.ship).masts[0][1]+1,cyan,p.name+'  ·  '+distanceLabel(range(s,p.ship)))
+  if(p.ship?.active&&p.ship.id===p.id&&p.id!==s.id&&range(s,p.ship)<1500)marker(p.ship,(specs(p.ship).masts[0]?.[1]??2)+1,cyan,p.name+'  ·  '+distanceLabel(range(s,p.ship)))
  }
  for(const q of f.mines||[])if(range(s,q)<70)marker(q,1.8,gold,'Powder  ·  '+distanceLabel(range(s,q)))
  for(const q of f.wrecks)if(range(s,q)<440)marker(q,2.8,gold,'Salvage  ·  '+distanceLabel(range(s,q)))

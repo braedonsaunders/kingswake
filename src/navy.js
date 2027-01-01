@@ -56,7 +56,8 @@ function signal(mark,s,time){
  // A single-masted boat loses her signal with the spar. The ensign
  // still comes down on the stern staff as she settles.
  const h=hulls[s.hull]
- const broken=s.mastAt!=null&&time>=s.mastAt&&(h.masts.length===1||!h.steam&&!spars(s.hull)[1].width)
+ if(h.oared)return
+ const broken=s.mastAt!=null&&time>=s.mastAt&&(h.masts.length===1||!h.steam&&!h.oared&&!spars(s.hull)[1].width)
  const up=!broken&&(s.lost?fallen<1:s.hp>0&&!s.struck&&(s.second||s.brace>7))
  if(!up&&!mark.signal)return
  if(!mark.signal){
@@ -1029,7 +1030,7 @@ export function makeNavy(scene,g,chart,{send,note,ashore,wave,pause}){
   }
   const boardingTarget=s.board&&enemies().find(q=>q.id===s.board.enemy)
   if(volley&&(clock>=volley.until||clock<manual||drag||travel!==0))volley=null
-  const yard=!s.active,top=Math.max(...spars(s.hull).map(m=>m.height))
+  const yard=!s.active,top=Math.max(3,...spars(s.hull).map(m=>m.height))
   const track=locked||volley?.id,enemy=track&&enemies().find(q=>q.id===track)
   const frame=enemy&&travel===0&&!steady()&&!glass()&&!drag&&clock>manual&&range(s,enemy)<520
   if(!yard){

@@ -129,7 +129,6 @@ export function initNavy(world,chart){
  for(const e of f.enemies){restore(e);e.fouled??=0;reinforce(e)}
 }
 export function joinNavy(world,p){
- if(p.newKeels){world.msg('Your ships have new hulls. Names, colours and cargo are safe.','',p.id);delete p.newKeels}
  const back=world.returning.get(p.id)
  if(back){
   world.returning.delete(p.id)
@@ -885,6 +884,7 @@ function mines(w,ships){
 // independently. A range or target bearing is a request, never a hit report.
 function fire(world,s,bank,target,gunner,lower=false,challenge){
  const deck=bank==='deck',npc=s.id<0,h=specs(s),f=world.w.fleet,now=world.w.time
+ if(h.oared)return
  if(!lower&&s.ready[bank]>now||s.brace>7||s.hp<=0)return
  let kind=lower?s.phase==='hot'?'hot':'round':deck?s.fit.deck:s.ammo
  // Nobody stands at an empty locker in a fight. There is always round shot.
@@ -1472,8 +1472,8 @@ function skipper(w,e,targets){
 // How hard she sits on the bottom. Nothing or less, and she floats.
 function shoal(world,q,h,yaw){
  const chart=world.atlas,v=world.w.province
- let k=Math.max(chart.height(q.x,q.z),ringFloor(q.x,q.z,v))+.34
- for(const d of [-.45,.42]){const a=offset({...q,yaw},0,d*h.L);k=Math.max(k,chart.height(a.x,a.z)+.17,ringFloor(a.x,a.z,v))}
+ let k=Math.max(chart.height(q.x,q.z),ringFloor(q.x,q.z,v))+draught(h)
+ for(const d of [-.45,.42]){const a=offset({...q,yaw},0,d*h.L);k=Math.max(k,chart.height(a.x,a.z)+Math.min(.17,draught(h)),ringFloor(a.x,a.z,v))}
  return k
 }
 const grounded=(world,q,h,yaw)=>shoal(world,q,h,yaw)>0
@@ -1481,7 +1481,7 @@ const grounded=(world,q,h,yaw)=>shoal(world,q,h,yaw)>0
 // sticks, and the bigger the hull the sooner it is felt.
 export function shallows(chart,s,h){
  const deep=-chart.height(s.x,s.z),need=draught(h)
- return deep>=need?1e9:2.6+7*clamp((deep-.34)/(need-.34),0,1)
+ return deep>=need?1e9:need<=.34?2.6:2.6+7*clamp((deep-.34)/(need-.34),0,1)
 }
 // Poles translate the hull into deeper water without turning or setting sail.
 function poleOff(w,s,h){
@@ -1882,6 +1882,10 @@ export function tickNavy(world){
    if(id===o.s.id&&hands(world,o.s).length)continue
    world.returning.delete(id)
   }
+ }
+ for(const p of world.active.values())if(p.newKeels){
+  world.msg('Your ships have new hulls. Names, colours and cargo are safe.','',p.id)
+  delete p.newKeels
  }
  tickWrecks(world)
  for(const p of world.active.values())if(p.travel?.floatPost)carryPost(world,p)
