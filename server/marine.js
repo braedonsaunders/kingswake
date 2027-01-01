@@ -1,10 +1,10 @@
-import {muster,station,passengerAt} from '../shared/steamCrew.js'
-import {roster,floorY} from '../shared/steamLife.js'
+import {muster,station,passengerAt} from '../shared/galleyCrew.js'
+import {roster,floorY} from '../shared/galleyLife.js'
 import {shipsOf} from './flotilla.js'
 import {berthKey} from '../shared/flotilla.js'
 import {district} from '../shared/streets.js'
 import {craft,around,whereAt,boatById,day} from '../shared/traffic.js'
-import {ships,steamAt} from '../shared/steamers.js'
+import {ships,galleyAt} from '../shared/galleys.js'
 import {vesselOf} from '../shared/barges.js'
 import {near as skiffs} from '../shared/skiffs.js'
 import {specs} from '../shared/navy.js'
@@ -40,7 +40,7 @@ export function trafficNear(world,q){
   const key='t'+o.id
   add(key,Object.assign(whereAt(o,escapeTime(wreck(v,key),w.time)),v.yielding?.[o.id]),o.k,craft[o.k],{own:o.own,seed:o.seed})
  }
- for(const o of ships)add('s'+o.id,steamAt(atlas,o,w.time,v.steam?.[o.id]),'steamer',{L:46,B:12,H:8,name:o.name,crew:12},{id:o.id})
+ for(const o of ships)add('s'+o.id,galleyAt(atlas,o,w.time,v.galley?.[o.id]),'galley',{L:46,B:12,H:8,name:o.name,crew:12},{id:o.id})
  for(const {s,id} of skiffs(atlas,v,q,900))add('r'+id,s,'rowboat',{L:4.5,B:1.72,H:1.02,name:'Rowing skiff'},{id,of:s.of})
  if(v.hearths)for(const s of getaways(world))if(hypot(q.x-s.x,q.z-s.z)<=880)list.push({...s,H:s.H,leg:undefined})
  const port=atlas.nearest(q.x,q.z)
@@ -59,11 +59,11 @@ export function trafficNear(world,q){
  cache.set(world,{time:w.time,x:q.x,z:q.z,list})
  return list
 }
-export function boatTrace(world,p,a,b,pad=0,steam=true){
+export function boatTrace(world,p,a,b,pad=0,galley=true){
  if(!world?.atlas||!world.w.province||!p)return
  let best
  for(const s of trafficNear(world,a)){
-  if(!steam&&s.type==='steamer'||wreck(world.w.province,s.key)?.sunk!=null)continue
+  if(!galley&&s.type==='galley'||wreck(world.w.province,s.key)?.sunk!=null)continue
   if(s.type==='rowboat'&&p.travel?.row===s.id||s.type==='moored'&&!s.hull&&p.travel?.aboard&&p.ship?.id===s.id)continue
   if(abs(s.x-a.x)>abs(b.x-a.x)+s.L+pad||abs(s.z-a.z)>abs(b.z-a.z)+s.L+pad)continue
   const u=hullHit(a,b,s,pad)
@@ -74,20 +74,20 @@ export function boatTrace(world,p,a,b,pad=0,steam=true){
 function cargo(world,s){
  // Private holds and consignments never spill into public salvage.
  if(s.own||s.type==='moored'||s.type==='rowboat')return
- const {w}=world,goods=s.type==='raft'?{wood:12}:s.type==='steamer'?{cloth:4,tools:2,food:5}:
+ const {w}=world,goods=s.type==='raft'?{wood:12}:s.type==='galley'?{cloth:4,tools:2,food:5}:
   ['trader','pedlar','barge','packet'].includes(s.type)?{cloth:2,grain:4,oil:1}:{fish:2,food:1}
  const off=s.B*.5+1.4
  ;(w.province.loot??=[]).push({id:++w.serial,x:s.x+cos(s.yaw)*off,z:s.z+sin(s.yaw)*off,y:s.y||0,wet:true,by:s.name,goods,until:w.time+day})
 }
 function aboardAtLoss(world,s,d){
- const {time,province:v}=world.w,id=s.id,b=v.steam?.[id],people=[]
+ const {time,province:v}=world.w,id=s.id,b=v.galley?.[id],people=[]
  const add=(key,as,seed,q)=>{
   if(!b?.lost?.includes(key))people.push({as,seed,x:q.x,z:q.z,y:q.y??floorY[q.l]})
  }
  const ship=ships.find(o=>o.id===id)
  if(!ship)return
  for(const [i,m]of muster(id).entries())add(m.key,m.as,ship.n*61+11+i*17,station(id,m,b,time))
- const at=steamAt(world.atlas,ship,time,b)
+ const at=galleyAt(world.atlas,ship,time,b)
  for(const p of roster(id,at,time,{loud:b?.alarm?.until>time}))add(p.i+'/'+p.key,p.as,p.seed,passengerAt(id,p,b,time))
  for(const e of v.enemies)if(e.deck?.id===id&&e.hp>0)people.push({as:'sailor',seed:e.id,x:e.deck.x,z:e.deck.z,y:e.deck.y})
  d.people=people;d.crew=people.length
@@ -101,7 +101,7 @@ function evacuate(world,s){
  for(const p of world.active.values()){
   const q=p.travel
   if(!q)continue
-  if(!(s.type==='rowboat'&&q.row===s.id||s.type==='steamer'&&!q.deck?.hull&&q.deck?.id===s.id||s.type==='moored'&&(q.aboard&&s.id===p.ship.id||q.deck?.visitor===s.id)))continue
+  if(!(s.type==='rowboat'&&q.row===s.id||s.type==='galley'&&!q.deck?.hull&&q.deck?.id===s.id||s.type==='moored'&&(q.aboard&&s.id===p.ship.id||q.deck?.visitor===s.id)))continue
   delete q.row;delete q.seat;delete q.deck;delete q.aboard;delete q.gang
   const gap=s.B*.5+2
   Object.assign(q,{x:s.x+cos(s.yaw)*gap,y:(s.y||0)-.59,z:s.z+sin(s.yaw)*gap,swim:true,depth:0})
@@ -121,7 +121,7 @@ export function damageBoat(world,p,hit,n,fire=false,raw,arrow){
  if(!p&&!hit?.pirate||world.alone||!hit||!(n>0))return false
  if(hit.s.type==='raider')return hurtBoat(world,p,hit,n,{raw,fire,arrow,ball:raw===undefined&&n>15})
  const {s}=hit,{w}=world,v=w.province,now=w.time
- const all=v.damageAtSea??={},max=s.type==='steamer'?495:s.type==='moored'?225:Math.round(18+s.L*3.8)
+ const all=v.damageAtSea??={},max=s.type==='galley'?495:s.type==='moored'?225:Math.round(18+s.L*3.8)
  const d=all[s.key]??={max,damage:0,type:s.type,name:s.name,crew:s.crew}
  if(d.sunk!=null)return false
  const first=!(d.hit>now-9)
@@ -132,7 +132,7 @@ export function damageBoat(world,p,hit,n,fire=false,raw,arrow){
  const sink=d.damage>=max
  if(sink){
   d.sunk=now;d.returns=now+(s.type==='rowboat'||s.type==='moored'?120:2*day)
-  if(s.type==='steamer')aboardAtLoss(world,s,d)
+  if(s.type==='galley')aboardAtLoss(world,s,d)
   else d.H=s.H||.9
   cargo(world,s);evacuate(world,s)
  }

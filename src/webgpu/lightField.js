@@ -54,7 +54,7 @@ lampMap.minFilter=lampMap.magFilter=T.LinearFilter;lampMap.needsUpdate=true
 export const deep=uniform(0).setGroup(renderGroup)
 export function setLamps(x=1e6,z=1e6,k=0,n=0){set(6,x,z,k,n)}
 setLamps()
-// Below both of them, the decks of one steamer in her own frame, side by side.
+// Below both of them, the decks of one galley in her own frame, side by side.
 export const deckMap={across:96,along:deckRows,wide:32,long:64,row:lampSize*2,width:lampSize,data:lampMap.image.data,changed(){lampMap.needsUpdate=true}}
 export function setDeck(x=0,z=0,yaw=0,k=0){set(deck,x,z,Math.cos(yaw),Math.sin(yaw));set(deck+1,k,0,0,0)}
 export function setMover(i,x,y,z,w,beam){

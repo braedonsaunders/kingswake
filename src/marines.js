@@ -1,6 +1,6 @@
 import * as T from 'three'
 import {form} from '../shared/hullDeck.js'
-import {toShip} from '../shared/steamDeck.js'
+import {toShip} from '../shared/galleyDeck.js'
 import {marinePlaces} from '../shared/deckPeople.js'
 
 // Camera framing and state for marine boarding clashes. The fighters themselves

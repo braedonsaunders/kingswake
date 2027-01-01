@@ -62,7 +62,7 @@ const westArmFerry={
     ],
     again:[
      'Back for another ride across the narrows? Catch her right as the iron straps kiss the crib lip.',
-     'She rides that three-quarter-inch steel wire truer than any steamer ever held a channel.'
+     'She rides that three-quarter-inch steel wire truer than any galley ever held a channel.'
     ],
     evening:['Best crossing on Lake Nipissing is after sundown when the bow lantern throws a gold path all the way to the East Bank shelter.'],
     rain:['A wet deck only makes the cedar smell sharper. Keep your boots between the cart tracks and you will cross dry.'],

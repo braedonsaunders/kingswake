@@ -38,7 +38,7 @@ import {inEngine,inRoom,ladderSide,shipLocal} from '../shared/cabins.js'
 import {gangway,atWheel,canBoard} from '../shared/gangway.js'
 import {canTrade} from '../shared/barter.js'
 import {friendly,wayUp} from '../shared/crewmates.js'
-import {plank,toWorld} from '../shared/steamDeck.js'
+import {plank,toWorld} from '../shared/galleyDeck.js'
 import {swimSpeed,swimDepth,leaveWater,swimPrompt,wading} from './swimming.js'
 import {nearbyGround,pierLanding,airRoom} from '../shared/lakeside.js'
 import {wedged,clearSpot} from '../shared/unstuck.js'
@@ -392,7 +392,7 @@ export async function crossing(g,view,api){
   if(bottle)return {bottle:true,text:'Pick up bottle',go:()=>send('bottle',{id:bottle.id})}
   if(q.swim){const meet=g.meetings?.offer(q);if(meet)return meet}
   const bag=lootOffer(g,chart,q);if(bag)return bag
-  if(q.deck)return g.steam.offer(q)
+  if(q.deck)return g.galley.offer(q)
   if(ladderSide(p.ship,q))return {text:'Climb aboard '+p.ship.name,go:()=>takeHold(()=>send('cabin',{op:'climb'}))}
   if((q.swim||q.row)&&boarding<=g.clock){const theirs=friendShip(q);if(theirs)return theirs}
   if(q.aboard){
@@ -539,8 +539,8 @@ export async function crossing(g,view,api){
    const dock=g.dock()
    add(!g.p.ship.total&&!best?.who?1.9:1.2,dock.foot||dock.distant,{ahead:true,...boardingOffer((dock.foot?'Go aboard ':'Row out to ')+g.p.ship.name)})
   }
-  const steamer=g.steam.pier()
-  if(steamer)add(dry?1.5:3,dry?toWorld(steamer.at,plank.x,plank.z):null,{ahead:true,text:g.steam.verb(steamer),go:()=>g.steam.board(steamer)})
+  const galley=g.galley.pier()
+  if(galley)add(dry?1.5:3,dry?toWorld(galley.at,plank.x,plank.z):null,{ahead:true,text:g.galley.verb(galley),go:()=>g.galley.board(galley)})
   const hooks=dry?null:g.boarders.climb(q);if(hooks)return hooks
   const lying=dry&&g.p.ship?.active&&g.p.ship.anchor&&g.p.ship.hp>0&&q.y<.9&&distance(q,g.p.ship)<75?g.p.ship:null
   if(lying)add(2.4,null,{soft:true,text:'Row out to '+lying.name,go:()=>api.board()})
@@ -580,8 +580,8 @@ export async function crossing(g,view,api){
   const skiff=g.skiffs.entry(q)
   if(skiff)add(dry?1.6:3.2,dry?skiff:null,q.swim?{...skiff,go:()=>takeHold(skiff.go)}:skiff)
   if(danger||!dry)return best
-  const board=g.steamers?.times.near(q)
-  if(board)add(.2,board,{text:'Read the steamer times',go:()=>g.steam.times(board.port)})
+  const board=g.galleys?.times.near(q)
+  if(board)add(.2,board,{text:'Read the packet times',go:()=>g.galley.times(board.port)})
   const packet=g.ferry.near()
   if(packet)add(.9,g.ferry.at(packet),{text:g.ferry.verb(packet),go:()=>g.ferry.board(packet)})
   const counter=who?null:stand(town,q)
@@ -711,7 +711,7 @@ export async function crossing(g,view,api){
    for(const i of ['x','y','z'])q[i]=from[i]+(to[i]-from[i])*k
    vx=vz=jump=0;q.lift=0;g.pace=0;if(t>=1)slip=null;if(g.clock-last>.074)pose();return
   }
-  if(q.deck&&g.steam.steer(input)){vx=vz=jump=0;g.pace=0;q.lift=0;if(g.clock-last>.1)pose();return}
+  if(q.deck&&g.galley.steer(input)){vx=vz=jump=0;g.pace=0;q.lift=0;if(g.clock-last>.1)pose();return}
   if(g.p.flight){vx=vz=jump=0;g.pace=0;if(g.clock-last>.12)pose();return}
   if(g.mode==='play'&&g.sitting.step(input,dt)){vx=vz=jump=0;g.pace=0;q.lift=0;return}
   if(g.haul){
@@ -772,7 +772,7 @@ export async function crossing(g,view,api){
    return
   }
   if(q.deck){
-   const [u,w]=crowd.step(...env.battle.step(vx,vz),dt),step=g.steam.pace(q,u*dt,w*dt),a=q.yaw-q.deck.yaw
+   const [u,w]=crowd.step(...env.battle.step(vx,vz),dt),step=g.galley.pace(q,u*dt,w*dt),a=q.yaw-q.deck.yaw
    q.velocity=[u*Math.cos(a)+w*Math.sin(a),w*Math.cos(a)-u*Math.sin(a)]
    q.lift=Math.min(q.lift,headroom(q.deck.hull,q.deck))
    leaveWater(g,q);q.steps+=step;g.steps+=step*.21;g.pace=Math.min(1,step/(dt*5))
@@ -789,7 +789,7 @@ export async function crossing(g,view,api){
   }
   g.footsteps.advance(chart,q,dx,dz,dt,v,{leap:q.lift>0||input.jump,settle:q.bed!==chart.version})
   if(q.fall){g.footsteps.mark(q);pose();return}
-  g.steam.gangway(q,x,z)
+  g.galley.gangway(q,x,z)
   if(q.swim){
    hulls.fend(q)
    if(!g.swimmer?.active)swimSpeed(g,q,input,dt)
@@ -817,7 +817,7 @@ export async function crossing(g,view,api){
   q.underground=chart.height(q.x,q.z)>q.y+2.1
   const goal=realmObjective(w,p,town)
   const point=chart.nearest(q.x,q.z)
-  const name=q.floatPost?postDecks.get(q.floatPost).name:deck?g.steam.where(q):town?town.port.name:'The wilds  ·  '+point.name
+  const name=q.floatPost?postDecks.get(q.floatPost).name:deck?g.galley.where(q):town?town.port.name:'The wilds  ·  '+point.name
   const hunt=byRoad.get(g.hunt)
   if(hunt&&v.encounters?.[hunt.id]?.looted)g.hunt=''
   const danger=roadThreat(w,q)
@@ -831,7 +831,7 @@ export async function crossing(g,view,api){
    const act=needs.shortKey?needs.action:p.tool!=='hammer'&&owns(p,'hammer')?{op:'mallet',label:'Take mallet'}:needs.action
    malletCard={title:(bSite.block?'Foundation':plans[bSite.kind].name)+' · '+bSite.count+'/'+bSite.total,text:'<ol class="steps">'+needs.rows.map(r=>`<li class="${r.done?'done':r.short?'now':''}">${r.name} · ${r.paid}/${r.need}${r.short?`<small>Short ${r.short} ${r.word}</small>`:''}</li>`).join('')+'</ol>',target:bSite,action:act}
   }
-  const begin=g.boarders.guide()||g.steam.guide()||g.raids.guide()||!danger&&g.farms.guide(),pin=!begin&&!seek&&(site||v.builds.find(b=>b.id===g.shorePin)||(g.hunt&&hunt)||g.lakePin)
+  const begin=g.boarders.guide()||g.galley.guide()||g.raids.guide()||!danger&&g.farms.guide(),pin=!begin&&!seek&&(site||v.builds.find(b=>b.id===g.shorePin)||(g.hunt&&hunt)||g.lakePin)
   const clue=!pin&&!danger&&(g.jobs?.guide?.()||g.quests.guide()),home=seek||!pin&&!danger&&!g.quests.pinned?.()&&!g.jobs?.pinned?.()&&g.town.guide(),story=malletCard||begin||home||clue,person=!!seek||!!clue?.person
   const pinNeeds=pin&&pin.kind&&!pin.done?buildingNeeds(pin,suppliesAt(w,p,pin)):null
   const nextAct=story?.action||pinNeeds?.action||(pin&&pin.x!=null?{op:'map',x:pin.x,z:pin.z,name:pin.name||(pin.kind?plans[pin.kind]?.name:'Marked spot'),buildId:pin.kind?pin.id:undefined,label:'Show on map'}:null)
@@ -998,7 +998,7 @@ export async function crossing(g,view,api){
   seaView(env.scene,g.p.air||g.walker||g.p.ship,g.w.fleet,g.w.time,g.population,g.sound)
   if(g.w.province.piles.length||bundles.size)drawPiles()
   if(g.walker){
-   g.safe('balloon',()=>g.balloons.carry(dt,g.walker));g.safe('steam',()=>g.steam.carry(dt,g.walker))
+   g.safe('balloon',()=>g.balloons.carry(dt,g.walker));g.safe('galley',()=>g.galley.carry(dt,g.walker))
    const mark=g.lakePin,near=mark?distance(mark,g.walker):1/0
    // Hearsay is only ever right to within a hundred metres. It stays up until the thing is found.
    if(mark?.vague){

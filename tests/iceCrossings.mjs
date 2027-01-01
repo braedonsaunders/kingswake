@@ -2,8 +2,8 @@ import {voyage,wait} from './harness.mjs'
 import {townSpot} from './townSpot.mjs'
 import {yearStartFor} from '../shared/season.js'
 import {iceHeight} from '../shared/ice.js'
-import {shipOf,steamAt} from '../shared/steamers.js'
-import {toWorld} from '../shared/steamDeck.js'
+import {shipOf,galleyAt} from '../shared/galleys.js'
+import {toWorld} from '../shared/galleyDeck.js'
 import assert from 'node:assert/strict'
 for(const kind of process.env.SHOTS?.split(',')||['ferry','pier','edge','thaw']){
  const game=await voyage('ice-crossing',({world,p,w,ashore})=>{
@@ -11,7 +11,7 @@ for(const kind of process.env.SHOTS?.split(',')||['ferry','pier','edge','thaw'])
   w.yearStart=yearStartFor(w.time,kind==='thaw'?4:1,kind==='thaw'?1:7)
   w.fleet.enemies=[]
   if(kind==='ferry'){
-   const s=steamAt(world.atlas,shipOf.get('augusta'),w.time)
+   const s=galleyAt(world.atlas,shipOf.get('augusta'),w.time)
    p.travel={...toWorld(s,4.4,-2),y:4.72,yaw:s.yaw+.58,pitch:-.13,steps:0,deck:{id:'augusta',x:4.4,z:-2,y:4.72,yaw:.58}}
    p.district='';p.line={paid:'augusta'}
   }

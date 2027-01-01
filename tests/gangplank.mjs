@@ -1,12 +1,12 @@
-// Walk aboard a steamer over her plank with nothing but the W key, and off again.
+// Walk aboard a galley over her plank with nothing but the W key, and off again.
 import assert from 'node:assert/strict'
 process.env.VITE_DIAG='1'
 const {voyage,wait}=await import('./harness.mjs')
 import {loadAtlas} from '../server/atlas.js'
-import {shipOf,steamAt} from '../shared/steamers.js'
-import {toWorld,plank} from '../shared/steamDeck.js'
+import {shipOf,galleyAt} from '../shared/galleys.js'
+import {toWorld,plank} from '../shared/galleyDeck.js'
 import {headOf} from '../shared/ferries.js'
-const A=loadAtlas(),T=16,s=steamAt(A,shipOf.get('augusta'),T),h=headOf(A,s.port)
+const A=loadAtlas(),T=16,s=galleyAt(A,shipOf.get('augusta'),T),h=headOf(A,s.port)
 async function walk(name,gold,play){
  const v=await voyage('gangplank-'+name,({world,p,ashore,w})=>{w.time=T;p.shipless=false;p.gold=gold;p.tool='hands';const q=toWorld(s,13,plank.z);ashore(q.x,q.z,h.top,s.yaw-Math.PI/2);p.district=s.port},{width:1280,height:720})
  const read=()=>v.page.evaluate(()=>{const g=window.kw,q=g.walker;return {deck:q.deck&&{x:q.deck.x,z:q.deck.z},swim:!!q.swim,y:q.y,gold:g.p.gold,yaw:q.yaw}})

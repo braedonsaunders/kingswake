@@ -1,5 +1,5 @@
 import {seasonAt,dayOfYear} from './season.js'
-import {ways} from './steamWays.js'
+import {ways} from './galleyWays.js'
 import {berthOf,isPier} from './works.js'
 
 // One truth about the ice. The sheet is made of plates that lie where they lie
@@ -7,7 +7,7 @@ import {berthOf,isPier} from './works.js'
 // is looking, from where, or how finely it is drawn: the walker, the sleigh, the
 // hull and the picture all ask about the same plate.
 // The front travels out from sheltered, shallow water. A track that the Line's
-// steamers use stays broken all winter. No changes to the atlas or bathymetry.
+// galleys use stays broken all winter. No changes to the atlas or bathymetry.
 const {floor,max,min,hypot,imul}=Math
 const previews=new WeakSet(),lakes=new WeakMap(),years=new WeakMap(),seasons=new WeakMap(),nets=new WeakMap()
 const cell=(x,z)=>floor(x/192)+2048*floor(z/192)
@@ -81,7 +81,7 @@ function index(lines){
 }
 const track=22
 let trunk
-// Only the steamers go all winter, so only their rounds are kept open. They
+// Only the galleys go all winter, so only their rounds are kept open. They
 // call at every town on the lake.
 function mainCuts(){
  if(trunk)return trunk
@@ -143,7 +143,7 @@ function network(chart,w,plot){
  if(old)for(const [k,t] of old.tiles)if(t.cuts===cutsOf(net,t.a,t.b))net.tiles.set(k,t)
  nets.set(chart,net);return net
 }
-// Where the steamers go, for whoever would like to lie out of their way.
+// Where the galleys go, for whoever would like to lie out of their way.
 let main
 export const cutsFor=chart=>nets.get(chart)?.bins||(main??=index(mainCuts()))
 // --- The lattice -------------------------------------------------------------
@@ -160,7 +160,7 @@ function cutsOf(net,a,b){
  for(let x=floor(a*tileSpan/192)-1;x<=(a+1)*tileSpan/192+1;x++)for(let z=floor(b*tileSpan/192)-1;z<=(b+1)*tileSpan/192+1;z++)for(const l of net.own.get(x+2048*z)||[])seen.add([l.x,l.z,l.u,l.v,l.r].join())
  return [...seen].sort().join('|')
 }
-// A second lead can snake away from the steamer and rejoin her farther on.
+// A second lead can snake away from the galley and rejoin her farther on.
 // Keep the water she needs even where the two tracks fork.
 function lead(net,x,z,gap){
  const dx=54*swell(x,z,231)+16*swell(x,z,63),dz=54*swell(z+721,x,204)+16*swell(z,x,81)

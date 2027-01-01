@@ -8,7 +8,7 @@ import {pad,cap} from './pad.js'
 import {icon} from './icons.js'
 import {besideMark,chartKeys,parts,order,rail} from './chartCard.js'
 import {chartControls,mark,sameMark,placeCard} from './waypoint.js'
-import {callsAt,rounds} from '../shared/steamers.js'
+import {callsAt,rounds} from '../shared/galleys.js'
 import {most} from '../shared/archery.js'
 import {stolen,stolenById} from '../shared/magpies.js'
 import {racers,marbleRanks} from '../shared/youngsters.js'
@@ -214,7 +214,7 @@ export function makeLakebook(g,{modal,resume,note,chart}){
    '<h3>Settlements</h3>'+[5,4,3,2].map(rank=>sign('<path fill-rule="evenodd" fill="#ffd18a" d="'+skyline(rank)+'"/>',['','','Hamlet or camp','Village','Town','City'][rank])).join('')+
    '<h3>Ports</h3>'+sign(anchor('#f2e6cc','#fff7e2','#1d2a2a'),'Town','You have been here')+sign(anchor('#1b2f30','#c49c6d','#e2c08c'),'Town','Not visited yet')+sign(anchor('#85f4e3','#fff7e2','#1d2a2a'),'Town','Your cargo is for here')+
    sign('<path d="M-10 8V-2L-3 -9 3 -2V-5L7 -9 11 -5V8Z" fill="#0b2a2c" stroke="#ffd18a" stroke-width="1.7"/>','A town players built')+sign(house('#071b20','#85f4e3'),'Outpost')+sign('<circle r="11" fill="#ffd18a" stroke="#201914" stroke-width="2"/><circle r="9" fill="#2c2619"/><path d="M-4 -5C-8 7 8 7 4 -5" fill="none" stroke="#ffd18a" stroke-width="2"/>','Livery stable','Horses and carriages for sale')+
-   '<h3>On the water</h3>'+rounds.map(r=>sign(`<path d="M0 -12Q5 -5 4 11H-4Q-5 -5 0 -12Z" fill="#f6efe0" stroke="#071b20"/><path d="M-7 -3h3v7h-3zM4 -3h3v7h-3z" fill="${hex(r.sash)}" stroke="#071b20" stroke-width=".7"/>`,'Steamer',r.name.replace(/^The /,''))).join('')+
+   '<h3>On the water</h3>'+rounds.map(r=>sign(`<path d="M0 -12Q5 -5 4 11H-4Q-5 -5 0 -12Z" fill="#f6efe0" stroke="#071b20"/><path d="M-7 -3h3v7h-3zM4 -3h3v7h-3z" fill="${hex(r.sash)}" stroke="#071b20" stroke-width=".7"/>`,'Galley',r.name.replace(/^The /,''))).join('')+
    sign('<path d="M-7 -7L7 7M7 -7L-7 7" stroke="#1d1206" stroke-width="6"/><path d="M-7 -7L7 7M7 -7L-7 7" stroke="#ffd18a" stroke-width="3"/>','Wreck or cargo adrift')+sign('<circle r="11" fill="#e9e3d2" stroke="#0b0d10" stroke-width="2"/><path d="M7 -2L1 -2 -6 -7 -3 0 -8 5 -1 2 4 0Z" fill="#14171c"/>','The Magpies','Thieves')+
    sign('<path d="M-5 11V-10" stroke="#1b1108" stroke-width="3"/><path d="M-4 -10h12v9h-12z" fill="#fff3dc" stroke="#1b1108"/><path d="M-4 -10h4v4.500h-4zM4 -10h4v4.500h-4zM0 -5.500h4v4.500h-4z" fill="#1b1108"/>','Start of a race')+
    sign('<path d="M0 -11L10 -5V5L0 11 -10 5V-5Z" fill="#402c38" stroke="#efc897" stroke-width="1.8"/><path d="M-2 6V-6L6 -4 -2 -1" fill="none" stroke="#efc897" stroke-width="1.8"/>','Floating post')+
@@ -244,14 +244,14 @@ export function makeLakebook(g,{modal,resume,note,chart}){
   return out
  }
  const soonest=s=>soon(Math.max(0,s)),townName=id=>chart().ports.find(q=>q.id===id)?.name||id
- // Which steamers are due at a pier, the soonest first.
- const calls=id=>'<div class="lb-times"><small>Steamers from here</small>'+callsAt(id,g.w.time,g.w.province?.steam||{},3).map(c=>`<span><i style="background:${hex(c.ship.round.sash)}"></i><b>${c.ship.name} for ${townName(c.to)}</b>${c.at<=g.w.time?'at the pier now':soonest(c.at-g.w.time)}</span>`).join('')+'</div>'
- const liner=id=>{const s=g.steamers?.list.find(l=>l.s.id===id)?.at;return s?s.port?'At '+townName(s.port)+'. Leaving '+soonest(s.left)+'.':'Next stop '+townName(s.to)+', '+soonest(s.eta)+'.':''}
+ // Which galleys are due at a pier, the soonest first.
+ const calls=id=>'<div class="lb-times"><small>Packets from here</small>'+callsAt(id,g.w.time,g.w.province?.galley||{},3).map(c=>`<span><i style="background:${hex(c.ship.round.sash)}"></i><b>${c.ship.name} for ${townName(c.to)}</b>${c.at<=g.w.time?'at the pier now':soonest(c.at-g.w.time)}</span>`).join('')+'</div>'
+ const liner=id=>{const s=g.galleys?.list.find(l=>l.s.id===id)?.at;return s?s.port?'At '+townName(s.port)+'. Leaving '+soonest(s.left)+'.':'Next stop '+townName(s.to)+', '+soonest(s.eta)+'.':''}
  // Everything there is to say about one thing. bare: only to look at.
  function told(o,inline,bare){
   const known=g.p.places||[],been=o.place&&known.includes(o.id)||o.site&&visited(g.p,o)
   const at=o.x===undefined?'':`<small>${o.kindName||''} · ${far(o)} ${heading(self(),o)} of you</small>`,pin=sameMark(g.p.waypoint,o)
-  const text=o.quay?(g.p.ship?.known?.includes(o.id)?'You have been here.':'You have not been here yet.'):o.track==='steamer'?liner(o.id):o.race?o.note:o.place?been?o.note||'You have been here.':'You have not been here yet.':o.site?been?o.line:g.p.heard?.includes(o.id)?o.land?'Marked from directions on the road.':o.rumour||o.line:'You have not been here yet.':o.text||''
+  const text=o.quay?(g.p.ship?.known?.includes(o.id)?'You have been here.':'You have not been here yet.'):o.track==='galley'?liner(o.id):o.race?o.note:o.place?been?o.note||'You have been here.':'You have not been here yet.':o.site?been?o.line:g.p.heard?.includes(o.id)?o.land?'Marked from directions on the road.':o.rumour||o.line:'You have not been here yet.':o.text||''
   const guide=o.quay?market(o.id,g.p):o.id==='frenchriver'?'For the falls, look for Chaudière Rapids on the French River.':o.id==='chaudiererapids'?'Fast water over rock shelves. Approach on foot from the upper bank.':''
   const next=o.id==='frenchriver'?['p.chaudiererapids','Find the rapids']:o.id==='chaudiererapids'?['bank','Find the upper bank']:null
   return (inline?'':`<strong>${say(o.name)}</strong>`)+at+(text?`<em>${text}</em>`:'')+(guide?`<em>${guide}</em>`:'')+(next&&!bare?`<div class="row"><button class="secondary small" data-lb="see/${next[0]}">${next[1]}</button></div>`:'')+(o.quay?calls(o.id):'')+(o.html||'')+(bare?'':(o.echo&&!o.echo.kept?'<div class="row"><button class="secondary small" data-lb="hear">Hear it again</button></div>':'')+
@@ -337,7 +337,7 @@ export function makeLakebook(g,{modal,resume,note,chart}){
   paint()
   const s=g.p.ship,me=self(),m=tools.map,now=performance.now(),dt=Math.min(.05,(now-tick)/1000);tick=now
   // Something under way keeps its card beside it.
-  if(chosen?.track==='steamer'){const l=g.steamers?.list.find(l=>l.s.id===chosen.id)?.at;if(l){chosen.x=l.x;chosen.z=l.z}}
+  if(chosen?.track==='galley'){const l=g.galleys?.list.find(l=>l.s.id===chosen.id)?.at;if(l){chosen.x=l.x;chosen.z=l.z}}
   if(chosen?.track==='mate'&&now>=friendAt){
    friendAt=now+250
    const o=crew(g).find(o=>o.id===chosen.id)
@@ -365,7 +365,7 @@ export function makeLakebook(g,{modal,resume,note,chart}){
   if(best)return read(best.key)
   const q=tools.target(x,y),hit=tools.named(x,y),port=!q.track&&!hit?.place&&chart().ports.find(o=>Math.hypot(w+(o.x-m.x)*m.scale-x,h+(o.z-m.z)*m.scale-y)<tools.hand())
   if(q.track==='mate')return read('f.'+q.id)
-  if(q.track)return {...q,kindName:{steamer:'Steamer',barge:'Barge',enemy:'Hostile ship',mate:'Player'}[q.track]||'Ship'}
+  if(q.track)return {...q,kindName:{galley:'Galley',barge:'Barge',enemy:'Hostile ship',mate:'Player'}[q.track]||'Ship'}
   if(hit?.place)return placeCard(hit.place)
   if(hit?.wonder)return read('s.'+hit.wonder.id)
   if(hit?.cave)return read('c.'+hit.cave.id)

@@ -227,9 +227,9 @@ export function survey(chart,port,bare=false){
  }
  court=max(court,quay)
  // The big pier is long enough for the longest hull on the lake to lie along it and
- // leave the head to the packet and the steamers: everybody can dock everywhere.
+ // leave the head to the packet and the galleys: everybody can dock everywhere.
  // The small boats and the second piers stay in where the water is quiet.
- const inner=rustic?32:id==='crown'?48:40,tip=id==='saint'?44:54 // Saint Jude has an island in front: a steamer could not come about off a longer one.
+ const inner=rustic?32:id==='crown'?48:40,tip=id==='saint'?44:54 // Saint Jude has an island in front: a galley could not come about off a longer one.
  const timber=rustic||id==='drift'
  const pierY=1.29
  deck(timber?'boards':'quay',0,q*2,8,-5,quay)
@@ -254,7 +254,7 @@ export function survey(chart,port,bare=false){
  }
  pier(0,7.6,tip,inner)
  // Bathing steps go down beside it, near the shore and between two of the posts:
- // the packet and the steamers want the head to themselves. The bottom tread stays
+ // the packet and the galleys want the head to themselves. The bottom tread stays
  // below the waterline, so that a swimmer can step up from any depth. They are on
  // the skiff's side: on the other one ships lie alongside.
  {

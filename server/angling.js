@@ -1,5 +1,5 @@
 import {seenBy} from './season.js'
-import {nearbySteam,crossed} from '../shared/fishingTraffic.js'
+import {nearbyGalley,crossed} from '../shared/fishingTraffic.js'
 import {railSpot,crewAtRail,newBoarder} from '../shared/railFishing.js'
 import {helmOf} from '../shared/crewmates.js'
 import {benefit} from '../shared/meals.js'
@@ -41,7 +41,7 @@ function inPlace(world,p,line){
   if(Math.hypot(q.rail.x-line.local.x,q.rail.z-line.local.z)>.8)return null
   if(q.side===0){
    // Preserve the distance astern through a turn. The usual open-water
-   // and steamer checks below still apply at the new float position.
+   // and galley checks below still apply at the new float position.
    const f=p.fishing,lane=line.lane,turn=q.out-line.out
    if(lane&&Number.isFinite(f?.x)){
     const c=Math.cos(turn),s=Math.sin(turn),x=f.x-line.x,z=f.z-line.z
@@ -130,9 +130,9 @@ function cast(world,p,a,line,q){
   if(!Number.isFinite(a.yaw)||Math.abs(a.yaw-q.out)>Math.PI*2)return lose(world,p,'shore')
   q.yaw=a.yaw
  }
- const boats=nearbySteam(t,world.w,q)
+ const boats=nearbyGalley(t,world.w,q)
  const lane=castLane(t,q,rank(p.angling.xp),q.yaw,boats),held=time-line.at
- if(!lane&&boats.length&&castLane(t,q,rank(p.angling.xp)))return lose(world,p,'steamer')
+ if(!lane&&boats.length&&castLane(t,q,rank(p.angling.xp)))return lose(world,p,'galley')
  if(!lane||held>10)return lose(world,p,'shore')
  // Subtick release precision is supplied by the client within a small
  // envelope around the server-measured duration of the backswing.
@@ -284,7 +284,7 @@ export function tickAngling(world){
   if(f.phase==='wind'){
    if(now-line.at>10)lose(world,p,'shore')
   }else if(!seenBy(world,p,()=>openWater(world.atlas,f.x,f.z,!!line.lane?.ice)))lose(world,p,'shore')
-  else if(crossed(world.atlas,world.w,line,f))lose(world,p,'steamer')
+  else if(crossed(world.atlas,world.w,line,f))lose(world,p,'galley')
   else if(f.phase==='fight')play(world,p,line,now)
   else if(f.phase==='net'){
    if(now>f.until)lose(world,p,'late')

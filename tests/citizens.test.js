@@ -73,7 +73,7 @@ test('an isolated fatal hit has no witness until another player finds the body',
 })
 test('warrants cool one level and half the fine per eight minutes of free play, independent of standing',()=>{
  const {game,p,w}=setup(),messages=[];game.msg=text=>messages.push(text)
- wanted(game,p,3,'steamer');const j=p.justice
+ wanted(game,p,3,'galley');const j=p.justice
  j.pursuit=true;w.time+=600;tickReputation(game);assert.equal(j.level,3)
  j.pursuit=false;w.time+=479.9;tickReputation(game);assert.equal(j.level,3)
  w.time+=.1;tickReputation(game);assert.equal(j.level,2);assert.equal(j.fine,8)
@@ -84,26 +84,26 @@ test('warrants cool one level and half the fine per eight minutes of free play, 
  assert.equal(messages.filter(s=>s.includes('expired')).length,1)
 })
 
-import {poseOf,tickSteamers,steamAction} from '../server/steamers.js'
+import {poseOf,tickGalleys,galleyAction} from '../server/galleys.js'
 import {passengers} from '../server/passengers.js'
-import {relief} from '../shared/steamCrew.js'
-import {toWorld as onDeck,Y1} from '../shared/steamDeck.js'
-test('passengers and two distinct hands are on the active deck. Fallen passengers cannot be robbed and a hand relieves the captain',()=>{
+import {relief} from '../shared/galleyCrew.js'
+import {toWorld as onDeck,Y1} from '../shared/galleyDeck.js'
+test('passengers and two distinct hands are on the active deck. Fallen passengers cannot be robbed and a hand relieves the master',()=>{
  const {game,p,w,v}=setup(),id='augusta';w.time=560
  const s=poseOf(game,id)
  p.travel={...onDeck(s,0,3),y:Y1,steps:0,yaw:s.yaw,pitch:0,deck:{id,x:0,y:Y1,z:3,yaw:0}}
  p.district='';p.line={paid:id};p.tool='sword'
- const list=passengers(game,p.travel),t=list.find(o=>o.token.includes('/')),captain=list.find(o=>o.token==='captain')
- assert.ok(t&&Number.isFinite(t.x+t.y+t.z)&&captain)
- for(const target of [t,captain,list.find(o=>o.token==='hand')])harm(game,p,target,99,null,list,clear)
- const b=v.steam[id]
+ const list=passengers(game,p.travel),t=list.find(o=>o.token.includes('/')),master=list.find(o=>o.token==='master')
+ assert.ok(t&&Number.isFinite(t.x+t.y+t.z)&&master)
+ for(const target of [t,master,list.find(o=>o.token==='hand')])harm(game,p,target,99,null,list,clear)
+ const b=v.galley[id]
  assert.ok(b.lost.includes(t.token));assert.ok(!passengers(game,p.travel).some(o=>b.lost.includes(o.token)))
  assert.ok(passengers(game,p.travel).some(o=>o.token==='hand2'))
  assert.equal(v.bodies[0].deck.id,id);assert.equal(v.bodies[0].seed,t.seed)
  const gold=p.gold;Object.assign(p.travel.deck,t.deck)
- steamAction(game,p,{type:'steam',op:'purse',i:parseInt(t.token)});assert.equal(p.gold,gold)
+ galleyAction(game,p,{type:'galley',op:'purse',i:parseInt(t.token)});assert.equal(p.gold,gold)
  assert.ok(!relief(b,'hand2',w.time+59));assert.ok(relief(b,'hand2',w.time+60))
- w.time+=DAY+1;tickSteamers(game);assert.ok(!b.lost)
+ w.time+=DAY+1;tickGalleys(game);assert.ok(!b.lost)
 })
 
 import {homeAt} from '../shared/farms.js'

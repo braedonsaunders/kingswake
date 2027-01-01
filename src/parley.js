@@ -11,7 +11,7 @@ const {sin,cos,atan2,tan,min,max,PI}=Math,ease=k=>k*k*(3-2*k),turnTo=a=>atan2(si
 export function makeParley(g){
  let who=null,k=0,going=false,side=1,line='',pretend=0,reading='',heard=false,spans=[],body=null,seat=null
  const H=new T.Vector3(),P=new T.Vector3(),E=new T.Vector3(),eyes=new T.Vector3(),look=new T.Euler(0,0,0,'YXZ'),turn=new T.Quaternion(),lens={k:0,from:2,to:9}
- const headAt=()=>{who.head.getWorldPosition(H);H.y+=.155;if(g.walker?.deck){H.x+=g.steam.step.x;H.z+=g.steam.step.z}return H}
+ const headAt=()=>{who.head.getWorldPosition(H);H.y+=.155;if(g.walker?.deck){H.x+=g.galley.step.x;H.z+=g.galley.step.z}return H}
  const facing=()=>{const m=who.group.matrixWorld.elements;return atan2(-m[8],-m[10])}
  // Is there a tree, a wall or an easel in the way? Only asked once.
  const ray=new T.Raycaster(),ball=new T.Sphere(),dir=new T.Vector3(),from=new T.Vector3()
@@ -29,8 +29,8 @@ export function makeParley(g){
   })
   return open
  }
- // Aboard a steamer the walls are hers. The whole face has to be clear of them.
- const seen=(a,far)=>{const d=g.walker?.deck;if(!d||d.hull||!g.steam?.sight)return true;const X=sin(a),Z=cos(a),p={x:H.x+X*(far+.2),z:H.z+Z*(far+.2)};return [0,.3,-.3].every(w=>g.steam.sight({x:H.x+Z*w,z:H.z-X*w},p))}
+ // Aboard a galley the walls are hers. The whole face has to be clear of them.
+ const seen=(a,far)=>{const d=g.walker?.deck;if(!d||d.hull||!g.galley?.sight)return true;const X=sin(a),Z=cos(a),p={x:H.x+X*(far+.2),z:H.z+Z*(far+.2)};return [0,.3,-.3].every(w=>g.galley.sight({x:H.x+Z*w,z:H.z-X*w},p))}
  const self={
   lens,eyes,
   get on(){return !!who&&!going},get with(){return who?.group},get busy(){return k>0||!!who},get k(){return ease(k)},
@@ -126,7 +126,7 @@ export function makeParley(g){
     const fov=min(58,Math.atan(tan(PI/12)*1.56/far)*360/PI)
     seat={a,far,up,fov,x:H.x,y:H.y,z:H.z}
    }
-   if(g.walker?.deck&&g.steam?.step){seat.x+=g.steam.step.x;seat.z+=g.steam.step.z}
+   if(g.walker?.deck&&g.galley?.step){seat.x+=g.galley.step.x;seat.z+=g.galley.step.z}
    const f=1-Math.exp(-dt*3.2);seat.x+=(H.x-seat.x)*f;seat.y+=(H.y-seat.y)*f;seat.z+=(H.z-seat.z)*f
    const t=g.clock,drift=.012*sin(t*.33)
    P.set(seat.x+sin(seat.a+drift)*seat.far,seat.y+seat.up,seat.z+cos(seat.a+drift)*seat.far)

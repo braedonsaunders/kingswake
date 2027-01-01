@@ -107,7 +107,7 @@ import {makeHoldBook} from './holdBook.js'
 import {makeNight} from './nightfall.js'
 import {makeHail} from './hail.js'
 import {makeFerryRide} from './ferryRide.js'
-import {makeSteamRide} from './steamRide.js'
+import {makeGalleyRide} from './galleyRide.js'
 import {makeBoarders,anyDeck} from './boarders.js'
 import {titleFilm} from './titleFilm.js'
 import {makeSitting} from './sitting.js'
@@ -205,7 +205,7 @@ g.goChecklist=function(act){
 // The town you are making yourself: who lives there and what it is short of.
 g.night=makeNight(g,{send,after:()=>g.town.morning()})
 g.town=makeHoldBook(g,{modal,resume,note,send,mode,btn,stock,chart:()=>ocean?.chart,dialog:key=>menuPage=key})
-g.ferry=makeFerryRide(g,{send});g.steam=makeSteamRide(g,{send,note,converse,modal,resume,dialog:key=>menuPage=key});g.boarders=makeBoarders(g,{send,note});anyDeck(g);g.hail=makeHail(g,{send,note,resume})
+g.ferry=makeFerryRide(g,{send});g.galley=makeGalleyRide(g,{send,note,converse,modal,resume,dialog:key=>menuPage=key});g.boarders=makeBoarders(g,{send,note});anyDeck(g);g.hail=makeHail(g,{send,note,resume})
 g.cards=later(()=>import('./cardTable.js').then(m=>m.makeCards(g,{send,note,resume,enter(){if(g.mode==='nav')g.navPaused=true;menuPage='cards';mode('dialog');$('dialog').innerHTML=''}})),{values:['root','table','shown'],waits:['open','decks','event']})
 g.report=send;g.resume=resume;g.dealers=makeDealers(g,{send,note});g.planeYard=makePlaneYard(g,{modal,resume,send,btn,page:k=>menuPage=k})
 g.wield=select
@@ -293,13 +293,13 @@ function warrantArm(k){
  const label=k==='steel'?'Steel blade':title({gear:{}},k)
  return `<span class="row"><img width="52" height="52" alt="" src="/art/gear/${k}.webp"><span>${label}${k==='maul'?' · Step aside, then strike while the head is down.':''}</span></span>`
 }
-function showNotices(name,{trade,steamer,jobs}){
+function showNotices(name,{trade,galley,jobs}){
  menuPage='letter'
  const notices=jobs.map((q,i)=>{
   const km=(distance(g.walker,q)/1000).toFixed(1)
   return '<div class="card road-entry"><div class="label">'+q.kind+' · '+km+' km · '+q.reward+' crowns</div><strong>'+q.name+'</strong><span class="desc">'+q.who+'</span>'+warrantArm(q.weapon)+btn('Mark on chart','notice/'+i,'small')+'</div>'
  }).join('')
- modal(name+' notices','<div class="letter"><p>'+trade+'</p><p>'+steamer+'</p></div><div class="grid">'+notices+'</div>'+btn('Continue','resume','action'),'Notices, bounties and departures',true)
+ modal(name+' notices','<div class="letter"><p>'+trade+'</p><p>'+galley+'</p></div><div class="grid">'+notices+'</div>'+btn('Continue','resume','action'),'Notices, bounties and departures',true)
 }
 g.people=makePeople(g,{send,note})
 g.equipment.register()
@@ -907,7 +907,7 @@ function cutlass(power,reply){
 function attack(fill=false,special=false,load=false){
  if(g.waking)return
  if(g.p.stagger>g.w.time)return
- if(g.steam?.steering())return g.steam.whistle()
+ if(g.galley?.steering())return g.galley.horn()
  if(g.quick.active||g.earthTools.active)return
  if(g.p.tool==='shovel'){
   const brush=strokes[g.stroke]
@@ -1279,7 +1279,7 @@ function press(k){
   if(menuPage==='bed'&&g.workshop.bedKey(k))return
   if(menuPage==='cook'&&g.cook.cookKey(k))return
   if(g.parley.key(k))return
-  if(g.steam.key(k))return
+  if(g.galley.key(k))return
   if(menuPage==='pack'){
    if(k==='KeyI'||k==='Tab')return resume()
    if(g.inventory.key(k))return
@@ -1303,9 +1303,9 @@ function press(k){
   if(k==='KeyV')return g.transport.view()
   if(k!=='KeyM'&&k!=='KeyI'&&k!=='KeyF')return
  }
- if(g.mode==='play'&&g.steam?.steering()){
-  if(['KeyE','Backspace','KeyX'].includes(k))return g.steam.release()
-  if(k==='KeyV'||k==='AltLeft')return g.steam.view()
+ if(g.mode==='play'&&g.galley?.steering()){
+  if(['KeyE','Backspace','KeyX'].includes(k))return g.galley.release()
+  if(k==='KeyV'||k==='AltLeft')return g.galley.view()
  }
  if(g.mode==='play'&&!g.p.down&&justiceKey(g,k,send))return
  if(detained()&&['KeyN','KeyB','KeyO','KeyE','KeyV','AltLeft'].includes(k)){if(k==='KeyN')note('Cannot send for a ship while in custody.');return}
@@ -1313,8 +1313,8 @@ function press(k){
  if(g.mode==='play'&&g.walker?.aboard&&k==='KeyO'&&shipWorkshop(g))return
  if((g.mode==='play'||g.mode==='survey')&&k==='KeyO')return trigger('workshop')
  if(g.balloons?.riding&&g.mode==='play'&&['KeyB','KeyO','KeyN','KeyV','AltLeft','KeyK','KeyG','KeyM'].includes(k))return note('Not from up here')
- if(k==='KeyG'&&g.mode==='play'&&g.walker?.deck&&!g.walker.deck.hull&&!g.p.down&&!g.steam?.steering()&&g.town.book(undefined,'town'))return
- if(g.walker?.deck&&g.mode==='play'&&['KeyB','KeyO','KeyN','KeyK','KeyG','AltLeft'].includes(k))return note(g.walker.deck.hull?'Not from somebody else’s deck':'Not from the deck of a steamer')
+ if(k==='KeyG'&&g.mode==='play'&&g.walker?.deck&&!g.walker.deck.hull&&!g.p.down&&!g.galley?.steering()&&g.town.book(undefined,'town'))return
+ if(g.walker?.deck&&g.mode==='play'&&['KeyB','KeyO','KeyN','KeyK','KeyG','AltLeft'].includes(k))return note(g.walker.deck.hull?'Not from somebody else’s deck':'Not from the deck of a galley')
  if(g.p.down)return
  if(k==='KeyE'&&g.mode==='play'&&g.party.help())return
  if(k==='KeyK'&&g.mode==='play'&&!g.angling.ready){if(!g._anglingWait){g._anglingWait=true;g.angling.enter().catch(()=>{}).finally(()=>{g._anglingWait=false})}return}
@@ -1680,7 +1680,7 @@ function frame(ms){
  const refresh=!moving||ms-lastAside>=80
  asideTime+=dt
  if(refresh)lastAside=ms
- if(refresh&&view&&!curtain&&!g.opening.active){safe('places',()=>g.places.update());safe('sitting',()=>g.sitting.update());safe('ferry',()=>g.ferry.update());safe('steam',()=>g.steam.update(asideTime));safe('youngsters',()=>g.youngsters.update(asideTime));safe('people',()=>g.people.update());safe('magpies',()=>g.magpies.update())}
+ if(refresh&&view&&!curtain&&!g.opening.active){safe('places',()=>g.places.update());safe('sitting',()=>g.sitting.update());safe('ferry',()=>g.ferry.update());safe('galley',()=>g.galley.update(asideTime));safe('youngsters',()=>g.youngsters.update(asideTime));safe('people',()=>g.people.update());safe('magpies',()=>g.magpies.update())}
  if(refresh&&view&&(!curtain||g.opening.active))safe('dogs',()=>{g.dogs.update(asideTime);g.cats.update(asideTime)})
  if(refresh)asideTime=0
  // Nobody is robbed or sunk while they read. With friends aboard the lake only
@@ -1711,7 +1711,7 @@ window.advanceTime=ms=>{
 window.render_game_to_text=()=>{
  if(!view)return JSON.stringify({mode:g.mode,page:menuPage,error:serverError})
  const {p,w}=g
- return JSON.stringify({mode:g.mode,time:+(w.time||0).toFixed(2),soar:soar.on?{...soar.body,god:!!p.god}:undefined,swim:g.swimmer,salvage:w.salvage,quests:g.quests.state(),workshop:g.workshop.state(),cards:g.cards.state(),steam:g.steam.state(),boarding:g.boarders.state(),fans:g.fans?.state(),thief:g.thief?.state(),skies:g.skies?.state(),steamer:g.steamer?.state(),hall:g.halls?.state()||undefined,great:g.great?.state()||undefined,race:g.races?.state(),butts:g.sight||g.butts?.busy()?g.butts.state():undefined,nav:g.mode==='nav'||g.navPaused?ocean?.state():undefined,travel:g.walker,flight:g.balloons?.ends()||undefined,district:g.p.district,watch:g.walker&&w.province?.justice?.guards?.map(b=>({x:b.x,z:b.z,kind:'guard',walk:b.walk,target:b.target||undefined})),crowd:g.towns?.count?{people:g.towns.count(),drawn:g.towns.throng.update.shown}:undefined,folk:g.folk?.map(b=>({x:b.x,z:b.z,kind:b.who.kind,act:b.who.act||undefined,fear:b.who.fear||undefined,as:b.who.as,down:b.who.down,felt:b.who.hurt,chat:b.who.chat?.turn})),heard:g.sound.lastSaid,outposts:w.province?.builds,earth:g.earth?.length,page:g.mode==='dialog'?menuPage:null,coordinates:'metres, y up, north -z, yaw 0 north increases clockwise',player:p,players:g.players.map(a=>a.name),logs:w.province?.logs,damage:w.province?.damage,enemies:w.province?.enemies,stroke:strokes[g.stroke].name,diameter:brushAt(g.stroke,g.width).r*2,prompt:$('prompt').textContent,survey:g.mode==='survey'?g.survey:null})
+ return JSON.stringify({mode:g.mode,time:+(w.time||0).toFixed(2),soar:soar.on?{...soar.body,god:!!p.god}:undefined,swim:g.swimmer,salvage:w.salvage,quests:g.quests.state(),workshop:g.workshop.state(),cards:g.cards.state(),galley:g.galley.state(),boarding:g.boarders.state(),fans:g.fans?.state(),thief:g.thief?.state(),skies:g.skies?.state(),november:g.november?.state(),hall:g.halls?.state()||undefined,great:g.great?.state()||undefined,race:g.races?.state(),butts:g.sight||g.butts?.busy()?g.butts.state():undefined,nav:g.mode==='nav'||g.navPaused?ocean?.state():undefined,travel:g.walker,flight:g.balloons?.ends()||undefined,district:g.p.district,watch:g.walker&&w.province?.justice?.guards?.map(b=>({x:b.x,z:b.z,kind:'guard',walk:b.walk,target:b.target||undefined})),crowd:g.towns?.count?{people:g.towns.count(),drawn:g.towns.throng.update.shown}:undefined,folk:g.folk?.map(b=>({x:b.x,z:b.z,kind:b.who.kind,act:b.who.act||undefined,fear:b.who.fear||undefined,as:b.who.as,down:b.who.down,felt:b.who.hurt,chat:b.who.chat?.turn})),heard:g.sound.lastSaid,outposts:w.province?.builds,earth:g.earth?.length,page:g.mode==='dialog'?menuPage:null,coordinates:'metres, y up, north -z, yaw 0 north increases clockwise',player:p,players:g.players.map(a=>a.name),logs:w.province?.logs,damage:w.province?.damage,enemies:w.province?.enemies,stroke:strokes[g.stroke].name,diameter:brushAt(g.stroke,g.width).r*2,prompt:$('prompt').textContent,survey:g.mode==='survey'?g.survey:null})
 }
 // One line in the server's log on what went wrong here. Nobody else can see it.
 const report=(event,why)=>{if(ws?.readyState===1)ws.send(JSON.stringify({type:'graphics',event,settled:g.mode,secs:Math.round(performance.now()/1000),why}))}
@@ -1809,16 +1809,16 @@ async function start(){
    // until the destination terrain arrives and position replaces them.
    if(m.soared&&soar.on)soar.leave()
    if(m.ferried)g.ferry.arrived(m)
-   // Off a steamer and back to one's own helm, without a yard in between.
+   // Off a galley and back to one's own helm, without a yard in between.
    // Out of the air and onto one's own deck.
    if(m.soared&&!m.travel){Object.assign(g.p,{travel:null,district:'',atYard:false});await ocean?.open(false);return}
-   if(m.soft&&!m.travel||g.walker?.fall&&m.travel===null&&!m.sailed&&!m.boarders&&!m.steam&&!m.fell){Object.assign(g.p,{travel:null,district:'',atYard:false});await ocean?.open(false);return}
+   if(m.soft&&!m.travel||g.walker?.fall&&m.travel===null&&!m.sailed&&!m.boarders&&!m.galley&&!m.fell){Object.assign(g.p,{travel:null,district:'',atYard:false});await ocean?.open(false);return}
    if(m.sailed){Object.assign(g.p,{travel:null,district:'',atYard:false,ship:m.sailed});ocean?.open(false)}
    else if(m.boarders&&!m.travel){const home=async()=>{g.boarders.moved(m);if(g.p.travel&&!g.p.travel.deck?.hull)return;Object.assign(g.p,{travel:null,district:'',atYard:!!m.atYard});if(ocean)await ocean.open(!!m.atYard)};if(m.boarders.op==='thrown'&&g.walker&&g.mode==='play')g.wounds.begin(m,home);else await home()}
-   else if(m.steam?.op==='sail'){Object.assign(g.p,{travel:null,district:'',atYard:false});if(ocean)await ocean.open()}
+   else if(m.galley?.op==='sail'){Object.assign(g.p,{travel:null,district:'',atYard:false});if(ocean)await ocean.open()}
    else if(m.fell&&g.walker&&g.mode==='play')g.wounds.begin(m,()=>ocean?.position(m))
    else ocean?.position(m)
-   if(m.steam)g.steam.moved(m)
+   if(m.galley)g.galley.moved(m)
    if(m.boarders&&m.travel)g.boarders.moved(m)
   }
   if(m.type==='soar'&&m.refused)soar.refused()
@@ -1859,8 +1859,8 @@ async function start(){
   if(m.type==='hall')g.halls?.event(m)
   if(m.type==='great')g.great?.event(m)
   if(m.type==='farm')g.farms?.event(m)
-  if(m.type==='phantom')g.steamer?.event(m)
-  if(m.type==='steam')g.steam.event(m)
+  if(m.type==='phantom')g.november?.event(m)
+  if(m.type==='galley')g.galley.event(m)
   if(m.type==='boarders')g.boarders.event(m)
   if(m.type==='tune'&&m.id===g.p.id)note('♪  '+tunes[m.n].name)
   if(m.type==='adrift'||m.type==='fished'||m.type==='map'||m.type==='hoard')g.drift?.event(m)

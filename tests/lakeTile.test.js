@@ -15,7 +15,7 @@ import {decodeAtlas,decodeTiledAtlas,tiledSurvey} from '../shared/atlas.js'
 import {decodeCountry} from '../shared/country.js'
 import {ports} from '../shared/harbors.js'
 import {headOf} from '../shared/ferries.js'
-import {berthOf} from '../shared/steamers.js'
+import {berthOf} from '../shared/galleys.js'
 import {buildLakeSplit,buildPropsSplit,computeKtxCuts} from '../tools/packPlugin.mjs'
 import {sliceKtx2Prefix} from '../src/ktxStream.js'
 
@@ -40,7 +40,7 @@ test('tiled lake atlas matches monolithic server atlas bit-for-bit at every port
  const tiled=decodeTiledAtlas(baseAB)
 
  // Even with ZERO spatial tiles loaded (base.bin only), all 18 ports must have
- // bit-for-bit exact steamer berths and ferry heads so distant steamers/woodland
+ // bit-for-bit exact galley berths and ferry heads so distant galleys/woodland
  // never compute or cache a null/coarse port layout.
  for(const p of ports){
   const th=headOf(tiled,p.id),mh=headOf(mono,p.id)

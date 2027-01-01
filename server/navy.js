@@ -34,7 +34,7 @@ import {release,takeStation,soundAhead,stations,pace,deckhand} from './stations.
 import {shipLocal,safeAboard} from '../shared/cabins.js'
 import {dutyOf} from '../shared/stations.js'
 import {deckId,form} from '../shared/hullDeck.js'
-import {toShip,toWorld} from '../shared/steamDeck.js'
+import {toShip,toWorld} from '../shared/galleyDeck.js'
 import {shipDeckId} from '../shared/deckFall.js'
 import {marinePlaces} from '../shared/deckPeople.js'
 import {crewKey} from '../shared/shipLife.js'
@@ -53,7 +53,7 @@ import {castOff,comeIn,pose,free,canvasOf} from '../shared/pilotage.js'
 import {gangway,atWheel} from '../shared/gangway.js'
 import {crewDeck} from '../shared/crewDeck.js'
 import {tickMagpies,minded,keepStation,run,spill,wing} from './magpies.js'
-import {shotAt,struckSteamer} from './steamers.js'
+import {shotAt,struckGalley} from './galleys.js'
 import {struckRaid} from './raids.js'
 import {open as openChest} from './boarders.js'
 import {hands,aboard,canTakeHelm,helmsman,give,wheel,signOff,leaveDeck,allAboard,mayTake,takeOut} from './mates.js'
@@ -1108,7 +1108,7 @@ function ballistics(w,ships){
    if(b.prey&&pirateShot(w,b)){fx(w,b,'hit',{id:0,damage:b.dmg,kindOf:b.kind,by:b.id});return false}
    if(!b.battery&&b.id>0&&(fortHit(w,b)||strikeBattery(w,b))){fx(w,b,'impact',{material:'pier',hard:14});return false}
    if(b.id>0&&seaShot(w,b)){fx(w,b,'hit',{id:0,damage:b.dmg,kindOf:b.kind,by:b.id});return false}
-   if(!b.battery&&b.id>0&&struckSteamer(w,firer,b)){fx(w,b,'hit',{id:0,damage:b.dmg,kindOf:b.kind,by:b.id});return false}
+   if(!b.battery&&b.id>0&&struckGalley(w,firer,b)){fx(w,b,'hit',{id:0,damage:b.dmg,kindOf:b.kind,by:b.id});return false}
    if(b.id>0&&struckRaid(w,firer,b)){fx(w,b,'hit',{id:0,damage:b.dmg,kindOf:b.kind,by:b.id});return false}
    if(w.atlas.height(b.x,b.z)>(b.battery?Math.max(0,b.alt):0)){fx(w,b,'splash',{kindOf:b.kind,land:1});return false}
    if(!b.warning&&!b.prey&&b.kind!=='pot'){
@@ -1141,7 +1141,7 @@ const companies=[
  {name:'Gallows Knot',paint:'crow',rig:'lateen',deck:'bolt',battery:'drake',shot:'grape',distance:47,ram:true},
  {name:'Dust & Iron',paint:'fog',rig:'square',deck:'falcon',battery:'basilisk',shot:'round',distance:134},
  {name:'The Turncoat',paint:'night',rig:'lateen',deck:'falcon',battery:'saker',shot:'chain',distance:85},
- // The cutter the Thripp Line sends after whoever has been rude to a steamer.
+ // The cutter the Thripp Line sends after whoever has been rude to a galley.
  {name:'The Long Account',paint:'ox',rig:'square',deck:'falcon',battery:'saker',shot:'chain',distance:74}
 ],rogues=5
 // Water to turn in, and a clear way across: nobody lies in wait in a marsh.
@@ -1674,7 +1674,7 @@ function impact(w,s,hard,material,x=s.x,z=s.z){
  fx(w,s,'impact',{x,z,hard,material})
 }
 const poseBefore=s=>({x:s.x,z:s.z,yaw:s.yaw})
-const civilian=v=>({L:v.L,B:v.B,mass:v.type==='steamer'?400:Math.max(2,v.L*v.B*.33)})
+const civilian=v=>({L:v.L,B:v.B,mass:v.type==='galley'?400:Math.max(2,v.L*v.B*.33)})
 
 // Keep scrapes out of the gunfire ledger. Otherwise the next shot looks
 // like a second hit and nobody reports it. A long rub is only one blow.

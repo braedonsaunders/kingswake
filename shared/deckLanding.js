@@ -1,7 +1,7 @@
 import {fallStep} from './deckJump.js'
 import {hullPlan} from './hullDeck.js'
-import {ships,steamAt} from './steamers.js'
-import {toShip,free} from './steamDeck.js'
+import {ships,galleyAt} from './galleys.js'
+import {toShip,free} from './galleyDeck.js'
 import {nearbyGround,walkable} from './lakeside.js'
 
 // Freeze the ships for one tick, not for the whole flight.
@@ -13,7 +13,7 @@ export function landings(chart,w,players,q){
  for(const {ship:s} of players)if(s?.active&&s.hp>0)add(s,'p:'+s.id,s.hull)
  if(chart.source)for(const line of ships){
   if(v.damageAtSea?.['s'+line.id]?.sunk!=null)continue
-  add(steamAt(chart,line,w.time,v.steam?.[line.id]),line.id)
+  add(galleyAt(chart,line,w.time,v.galley?.[line.id]),line.id)
  }
  return list
 }

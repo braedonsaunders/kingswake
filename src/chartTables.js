@@ -11,7 +11,7 @@ export async function readTables(url){
   row[3]=run(row[3])
   row[4]=run(row[4])
  }
- for(const legs of Object.values(data.steam))for(const leg of legs)leg[1]=run(leg[1])
+ for(const legs of Object.values(data.galley))for(const leg of legs)leg[1]=run(leg[1])
  data.survey=new Uint8Array(buffer,offset+length,data.soundings)
  data.relief=new Uint8Array(buffer,offset+length+data.soundings)
  return data

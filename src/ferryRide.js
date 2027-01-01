@@ -32,7 +32,7 @@ export function makeFerryRide(g,{send}){
    if(!sent&&t>850){sent=performance.now();if(ask){ask();ask=null}else send('ferry',{id:g.ferryId})}
    if(sent&&!answered&&performance.now()-sent>3500)return lift()
    // Until the town is standing.
-   if(answered&&t>5200){const to=answered.to;lift();const name=wharfName(to);if(!answered.steam)g.sound?.say?.(cries.in(name),{voice:'folk-5',rank:2,wait:1})}
+   if(answered&&t>5200){const to=answered.to;lift();const name=wharfName(to);if(!answered.galley)g.sound?.say?.(cries.in(name),{voice:'folk-5',rank:2,wait:1})}
   },
   // The skipper calls out as she comes in, and again before she goes.
   call(here,next,at){

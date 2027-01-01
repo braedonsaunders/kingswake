@@ -1,4 +1,4 @@
-import {steamHit} from './steamDeck.js'
+import {galleyHit} from './galleyDeck.js'
 import {shipHullHit} from './hullDeck.js'
 // Only deviations from a scheduled voyage are saved. A frightened crew
 // rows hard, then gradually falls back to the timetable.
@@ -16,7 +16,7 @@ export function founder(d,time,depth=4){
 // Intersect a finite shot segment with an oriented hull including the sides
 // above the water. The result is the first contact on the segment.
 export function hullHit(a,b,s,pad=0){
- if(s.type==='steamer')return steamHit(a,b,s,pad)
+ if(s.type==='galley')return galleyHit(a,b,s,pad)
  if(s.hull)return shipHullHit(a,b,s,pad)
  const f=Math.cos(s.yaw),g=Math.sin(s.yaw),x=a.x-s.x,z=a.z-s.z,dx=b.x-a.x,dz=b.z-a.z
  let near=0,far=1
@@ -42,7 +42,7 @@ export function castaway(d,time,i){
  const side=-d.side,c=Math.cos(d.yaw),s=Math.sin(d.yaw)
  const u=p?.x??side*d.B*.26,z=p?.z??((i+.5)/d.crew-.5)*(d.L||3)*.7
  const y=p?.y??d.H??.9
- const a=!d.max?{drop:0,roll:0}:founder(d,d.sunk+Math.min(start,age),d.type==='steamer'?10:4)
+ const a=!d.max?{drop:0,roll:0}:founder(d,d.sunk+Math.min(start,age),d.type==='galley'?10:4)
  const x0=u*Math.cos(a.roll)-y*Math.sin(a.roll),y0=y*Math.cos(a.roll)+u*Math.sin(a.roll)-a.drop
  const t=Math.max(0,age-start),flight=(2.6+Math.sqrt(6.76+19.6*Math.max(0,y0+1.28)))/9.8
  const jump=Math.min(1,t/flight),swim=Math.min(1,Math.max(0,t-flight)/14)
