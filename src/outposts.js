@@ -1,3 +1,4 @@
+import {buildersOf,landAt} from '../shared/stores.js'
 import {entrance} from './holdIndoors.js'
 import {removeTarget,lookingAt} from './buildRemove.js'
 import {startingSite} from './buildStart.js'
@@ -153,11 +154,12 @@ export function makeOutposts(scene,chart){
   if(!s.error&&b.kind==='camp'&&g.p.goods.wood<site.cost.wood)s.error='Fell a tree for two timber'
   if(below&&distance(b,q)>9)s.error='Stand closer on dry rock'
   s.clears=below?'':clears(b,town)
-  const tag=[b.kind,!!wall,!!below,b.block,b.skin,b.on,b.trestle,site.baseDepth,site.jetty,site.posts?.join(),site.steps,site.ladder].join('/')
+  const builders=landAt(town,b.x,b.z)?.builders||'human'
+  const tag=[builders,b.kind,!!wall,!!below,b.block,b.skin,b.on,b.trestle,site.baseDepth,site.jetty,site.posts?.join(),site.steps,site.ladder].join('/')
   if(key!==tag){
    key=tag
    if(preview)disposeBuild(preview)
-   preview=structure({...b,...site,baseDepth:Math.min(6,site.baseDepth||0)||undefined})
+   preview=structure({...b,...site,builders,baseDepth:Math.min(6,site.baseDepth||0)||undefined})
    if(below&&b.kind==='lamp')preview.scale.y=.75
    holo.apply(preview)
    cursor.add(preview)
@@ -179,6 +181,7 @@ export function makeOutposts(scene,chart){
  }
  function update(g,camera,enclosed=false){
   const seen=new Set()
+  let until=0
   for(const b of g.w.province.builds){
    const mine=Number.isFinite(b.mine)
    if(enclosed&&!mine)continue
@@ -189,13 +192,26 @@ export function makeOutposts(scene,chart){
    // How its panels are cut depends on the bays around it as well.
    if(b.fit&&fits.get(b.id)?.[0]!==b.fit)fits.set(b.id,[b.fit,JSON.stringify(b.fit)])
    const cut=b.fit&&fits.get(b.id)[1]
-   if(!obj||obj.userData.done!==b.done||obj.userData.level!==(b.level||0)||obj.userData.stage!==!!b.stage||obj.userData.joinRev!==(b.joinRev||0)||obj.userData.base!==b.baseDepth||obj.userData.fit!==cut||obj.userData.custom!==custom){
+   const builders=buildersOf(g.w.province,b)
+   // Stream the view of a new town and refit an existing one over several
+   // frames. Keep the old drawing live until its replacement is ready.
+   let redraw=!obj||obj.userData.builders!==builders
+   if(redraw&&!mine&&b.done){
+    const now=performance.now()
+    if(!until)until=now+3
+    else if(now>until&&Math.hypot(b.x-camera.position.x,b.z-camera.position.z)>10){
+     if(!obj)continue
+     redraw=false
+    }
+   }
+   if(redraw||obj.userData.done!==b.done||obj.userData.level!==(b.level||0)||obj.userData.stage!==!!b.stage||obj.userData.joinRev!==(b.joinRev||0)||obj.userData.base!==b.baseDepth||obj.userData.fit!==cut||obj.userData.custom!==custom){
     if(obj){obj.userData.doors?.removeFromParent();field.remove(b.id,g.clock*1000);disposeBuild(obj)}
-    obj=structure(b,(x,z)=>mine?chart.floor(x,b.y,z):chart.height(x,z))
+    obj=structure({...b,builders},(x,z)=>mine?chart.floor(x,b.y,z):chart.height(x,z))
     // Keep the lantern below a gallery ceiling, level with the rock light.
     if(mine&&b.kind==='lamp')obj.scale.y=.75
     obj.userData.mineKeep=mine
     if(b.goods&&b.done)obj.userData.lid=obj.getObjectByName('Chest lid')
+    obj.userData.builders=builders
     obj.userData.custom=custom
     obj.userData.joinRev=b.joinRev||0;obj.userData.base=b.baseDepth;obj.userData.fit=cut
     if(!b.done)obj.userData.grow=construction(obj,b)

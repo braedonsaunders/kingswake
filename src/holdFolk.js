@@ -1,3 +1,4 @@
+import {fittings,knee} from './peoples/fittings.js'
 import {stationHand} from './stationHand.js'
 import {reactFigure} from './reactFigure.js'
 import {wearTownKit} from './kitOutWear.js'
@@ -127,7 +128,7 @@ export function makeHolds(scene,chart,g,throng,quality='balanced'){
  }
  function sign(l,h,d){
   const fallen=g.w.factions?companies.filter(f=>g.w.factions[f.id].gone):[]
-  const loon=d.gifts?.includes('loon'),key=h.name+h.grade+(h.paint||'')+loon+(d.flags||0)+'/'+fallen.length+'/'+(h.warning?.at||0);if(l.signKey===key)return
+  const loon=d.gifts?.includes('loon'),key=(h.builders||'human')+h.name+h.grade+(h.paint||'')+loon+(d.flags||0)+'/'+fallen.length+'/'+(h.warning?.at||0);if(l.signKey===key)return
   l.signKey=key;clear(l.sign);const root=l.sign=new T.Group()
   // On the side the boats come from.
   if(!l.look){let best=null;for(let r=4;r<90&&!best;r+=2)for(let i=0;i<24;i++){const a=i*PI/12;if(chart.height(h.x+r*sin(a),h.z+r*cos(a))<-.35){best=a;break}}l.look=best??0}
@@ -141,7 +142,9 @@ export function makeHolds(scene,chart,g,throng,quality='balanced'){
   if(h.sideSign)a=l.look
   const m=new Mason(),y=chart.height(x,z),c=cos(a),s=sin(a)
   for(const f of [-1,1])trunk(m,[f*.98,chart.height(x+f*c*.98,z-f*s*.98)-y-.45,0],[f*.98,2.02,0],.07,seeded(f+3),{peeled:true})
-  m.beam('oak',0x6f5a45,[-1.18,1.92,0],[1.18,1.92,0],.09,.1)
+  const style=fittings(h.builders)
+  m.beam('oak',style.wood,[-1.18,1.92,0],[1.18,1.92,0],.14,.14)
+  for(const f of [-1,1])knee(style,(col,u,v,w,d)=>m.beam('oak',col,u,v,w,d),f*.98,1.92,-.086,-f,.47,.42,.098)
   for(const f of [-1,1])m.cord([[f*.62,1.9,.0],[f*.62,1.72,.0]],.012)
   if(d.flags)trophies(m,d.flags,1.72,-.25,chart.height(x+1.72*c-.25*s,z-1.72*s-.25*c)-y)
   if(h.warning){

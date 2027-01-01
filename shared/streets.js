@@ -1,4 +1,5 @@
 import {shopPlan,shopPoint,shopRow} from './shops.js'
+import {quarter} from './peoples.js'
 import {taproom} from './taproom.js'
 import {ward} from './wards.js'
 // Harbour plans, in metres. The same survey drives the meshes, the server's
@@ -148,7 +149,7 @@ export function survey(chart,port,bare=false){
  function lot(type,x,z,y,w,d,a=0,options={},collision=true){
   const item={type,x,z,y,w,d,a,seed:floor(random()*4294967296),...options}
   if(type==='house'&&options.use==='inn'&&!a&&z>-5){
-   const room=item.room=taproom(id,w,3.22+.44*streetRandom(item.seed)())
+   const room=item.room=taproom(id,w,3.22+.44*streetRandom(item.seed)(),quarter(port,x,z))
    const {door,bar,shelf,table,hearth,screen}=room,X=w/2,Z=d/2,wing=X-door/2
    plot(x,z,w,d)
    plot(x,z-Z+.173,w,.346,true)
@@ -159,7 +160,7 @@ export function survey(chart,port,bare=false){
    }
    plot(x+bar.x,z+bar.z,bar.w+.04,.81,true,null,bar.a)
    plot(x+table.x,z+table.z,table.w,2.13,true)
-   plot(x+hearth.x,z+hearth.z,2.02,1.04,true,null,hearth.a)
+   if(!room.pit)plot(x+hearth.x,z+hearth.z,2.02,1.04,true,null,hearth.a)
    plot(x+shelf.x,z+shelf.z,bar.w,.44,true,null,shelf.a)
    if(room.settle){const s=room.settle;plot(x+s.x,z+s.z,s.w,s.d,true)}
    if(screen)plot(x+screen.x,z+screen.z,screen.w,screen.d,true)

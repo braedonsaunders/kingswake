@@ -86,6 +86,25 @@ test('holding a panel lays once per empty bay, never across an existing wall',()
  assert.equal(s.run,null)
 })
 
+test('a whole street batches on the first idle frame of a refit',()=>{
+ const scene=new T.Scene(),field=panelField(scene),eye=new T.Camera()
+ const geometry=new T.BoxGeometry(),mat=new T.MeshBasicMaterial()
+ geometry.setAttribute('color',new T.Float32BufferAttribute(new Float32Array(geometry.attributes.position.count*3),3))
+ for(const now of [0,32]){
+  const row=[]
+  for(let i=0;i<6;i++){
+   field.remove(i,now)
+   const root=new T.Group()
+   root.add(new T.Mesh(geometry,mat))
+   field.add(i,root,now)
+   row.push(root)
+  }
+  field.update(eye,now+16)
+  assert.ok(row.every(o=>!o.parent))
+  assert.equal(scene.children.length,1)
+ }
+})
+
 test('a batched bay can be cut away, edited and removed without a duplicate',()=>{
  const scene=new T.Scene(),field=panelField(scene),eye=new T.Camera()
  const geometry=new T.BoxGeometry(),mat=new T.MeshBasicMaterial(),root=new T.Group()

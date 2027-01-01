@@ -151,3 +151,30 @@ test('the packet forecast follows the actual food, mood, berth and bed limits',(
  t.stock.food=0
  assert.deepEqual(boat(),{in:111,aboard:2})
 })
+
+test('only the founder can refit the town, without changing a saved plan',()=>{
+ const {world,v,p,plan,run,of}=setting()
+ p.goods.wood=2
+ plan('camp',X,Z)
+ run(.1)
+ const h=v.holds[0],before=JSON.stringify(v.builds),other=world.add('guest','Guest')
+ h.with.push(other.name)
+ const choose=(who,people)=>world.action(who,{type:'hold',hold:h.id,op:'builders',people})
+ other.standing.elf=60
+ choose(other,'elf')
+ Object.assign(p.standing,{dwarf:19,elf:60,orc:20,human:-80,gral:100})
+ choose(p,'dwarf')
+ assert.equal(h.builders,undefined)
+ p.standing.dwarf=20
+ for(const id of ['gral','toString',null])choose(p,id)
+ assert.equal(h.builders,undefined)
+ for(const id of ['dwarf','orc','human','elf']){
+  choose(p,id)
+  assert.equal(h.builders,id)
+  assert.equal(of('builders').at(-1).people,id)
+ }
+ assert.equal(JSON.stringify(v.builds),before)
+ p.standing.elf=-40
+ const saved=setting(JSON.parse(JSON.stringify(world.save())))
+ assert.equal(saved.v.holds[0].builders,'elf')
+})

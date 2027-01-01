@@ -27,7 +27,7 @@ export function courses(b,w,h,seed,gap=0,high=0,lean=.23){
 
 // Both rafters continue through the joint. The pale tips are the roots,
 // cut back to the curve of a boar's tooth.
-function fork(b,size,stage,tint=bone){
+export function fork(b,size,stage,tint=bone){
  for(const f of sides){
   const pt=(x,y,z)=>[f*x*size,y*size,(z+f*.084)*size]
   if(!stage){

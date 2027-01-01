@@ -7,7 +7,6 @@ import {dishes} from './meals.js'
 import {batches,townTools} from './industry.js'
 import {isArmour} from './armour.js'
 import {isWeapon} from './weapons.js'
-import {planeStages} from './planeCraft.js'
 
 let index
 function catalogue(){
@@ -25,7 +24,6 @@ function catalogue(){
   }
  }
  add(townTools)
- for(const s of planeStages)add({id:s.id,key:s.key||null,n:1,name:s.name,desc:s.desc,at:plans.airSlip.name,need:'flight',cost:s.cost})
  for(const [key,r] of Object.entries(supplies)){
   if(!r.station)add({...r,key,n:r.batch,at:'Inventory'})
   else if(dishes[key]?.tech==='fire')add({...r,key,n:r.batch,at:'Cooking fire'})

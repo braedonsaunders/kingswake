@@ -11,9 +11,6 @@ export const works={
  slipway:{name:'Slipway',group:'work',w:5,d:7,cost:{wood:14,stone:4,ore:3},needs:'shore',grade:1,
   desc:'Anchor within 45 m and order a repair. Uses two spare timber from your town instead of a kit.',
   solids:[[0,-2.3,3.8,1.15,1.35],[-1.85,0,.27,5.8,.52],[1.85,0,.27,5.8,.52]]},
- airSlip:{name:'Plane boathouse',group:'work',w:7,d:9,cost:{wood:22,stone:8,ore:6,gold:25},needs:'shore',grade:1,
-  desc:'A lakeside boathouse and slipway. After studying Aviation, assemble an airframe, floats, wings and steam engine stage by stage and launch your own floatplane.',
-  solids:[[-3.2,-.4,.46,6.8,3.6],[3.2,-.4,.46,6.8,3.6],[0,-3.8,6.8,.46,3.6]]},
  dockCrane:{name:'Dock crane',group:'work',w:4,d:4,cost:{wood:10,stone:3,ore:5},needs:'shore',grade:1,
   desc:'Bargemen load twice as much each trip to a landing within 24 m.',solids:[[0,0,2.6,2.6,2.1]]},
  coveredBridge:{name:'Covered bridge',group:'work',w:4,d:12,cost:{wood:22,stone:4,ore:2},span:true,grade:1,
@@ -95,7 +92,7 @@ export const works={
  footpath:{clear:.24,name:'Worn path',group:'comfort',w:1.8,d:3,cost:{stone:1},desc:'A three metre stretch of bare earth edged with fieldstone.',solids:[]},
  torch:{clear:.2,name:'Wall torch',group:'comfort',w:.4,d:.4,cost:{wood:1},comfort:1,most:4,
   desc:'Aim at a wall, in a cave or at home, and it hangs there. On open ground it stands on a stake. It burns day and night.',solids:[],spots:[]},
- lamp:{name:'Lamp post',group:'comfort',w:1,d:1,cost:{wood:1,ore:1},comfort:2,most:3,
+ lamp:{name:'Candle post',group:'comfort',w:1,d:1,cost:{wood:1,ore:1},comfort:2,most:3,
   desc:'Lit at dusk by whoever passes. People sleep better with one outside the door.',
   solids:[[0,0,.26,.26,3]],spots:[]},
  table:{name:'Long table',group:'comfort',w:4,d:3,cost:{wood:3},comfort:4,most:2,
@@ -140,7 +137,7 @@ export const clearing=b=>works[b.kind]?.clear??(roleOf(b)?(b.kind==='lamp'?.5:1.
 export const swath=(b,n)=>clearing(b)+(n.type==='rock'?n.s+.12:0)
 // The air a building wants round it: eaves, log ends, and room for somebody to
 // walk past with a plank. What has none may stand against anything.
-const air={sawpit:.35,smokeShed:.5,rootCellar:.35,dockCrane:.25,slipway:.25,airSlip:.5,henHouse:.5,pigsty:.5,sheepfold:.5,byre:.5,camp:.5,cabin:.5,cottage:.5,store:.5,woodyard:.25,mine:.25,smelter:.25,masonry:.25,fishery:.5,garden:.25,kitchen:.5,well:.5,table:.25,market:.5,tavern:.75,smithy:.5,watchtower:.5,beacon:.5,keep:1}
+const air={sawpit:.35,smokeShed:.5,rootCellar:.35,dockCrane:.25,slipway:.25,henHouse:.5,pigsty:.5,sheepfold:.5,byre:.5,camp:.5,cabin:.5,cottage:.5,store:.5,woodyard:.25,mine:.25,smelter:.25,masonry:.25,fishery:.5,garden:.25,kitchen:.5,well:.5,table:.25,market:.5,tavern:.75,smithy:.5,watchtower:.5,beacon:.5,keep:1}
 export const airOf=k=>air[k]||0
 export const gapOf=(a,b)=>air[a.kind]&&air[b.kind]?airOf(a.kind)+airOf(b.kind):0
 export const hasDoor=k=>['cabin','cottage','tavern','smithy','keep'].includes(k)
