@@ -13,6 +13,7 @@ try{
  await p.waitForFunction(()=>!document.getElementById('loading').hidden);await p.waitForFunction(()=>document.getElementById('loading').hidden,null,{timeout:60000});await p.waitForTimeout(12000)
 }finally{await b.close();rmSync(dir,{recursive:true})}
 // The biggest first, and small things as they were asked for.
-const list=[...all].filter(([u])=>u.length>1&&existsSync(root+'public'+u)&&!/^\/(art\/kingswake|seal)/.test(u)),big=list.filter(([,n])=>n>1e6).sort((a,b)=>b[1]-a[1])
+// A random greeting belongs to the nearby speaker's prefetch queue.
+const list=[...all].filter(([u])=>u.length>1&&existsSync(root+'public'+u)&&!/^\/(art\/kingswake|seal|sound\/voice\/)/.test(u)),big=list.filter(([,n])=>n>1e6).sort((a,b)=>b[1]-a[1])
 writeFileSync(root+'src/ahead.json',JSON.stringify([...big,...list.filter(e=>!big.includes(e))].map(([u])=>u),null,1)+'\n')
 console.log(list.length+' files, '+(list.reduce((a,[,n])=>a+n,0)/1e6).toFixed(1)+' MB ahead')
