@@ -1,3 +1,4 @@
+import {readJob,stepTarget} from '../shared/jobs.js'
 import {test} from 'node:test'
 import assert from 'node:assert/strict'
 import {World} from './sailors.js'
@@ -18,4 +19,17 @@ test('A crouching player can cross the last board at Gander, and every landing h
   const {x,z}=toWorld(site,...f._prop.to),y=site.y+f.y
   assert.ok(Math.abs(siteFloor(x,z,y)-y)<.01,site.id)
  }
+})
+
+test('A swimmer can climb the Glass-Well steps and reach Bea on the deck named in the journal',()=>{
+ const world=new World(),s=siteById.get('glass-well-scow')
+ world.w.time=600
+ const t=stepTarget(readJob('shoal.saw',{}),600,world.w)
+ assert.equal(t.y,s.y)
+ const q={...toWorld(s,0,13),swim:true,y:-.59,depth:0}
+ for(const [x,z] of [[0,5],[-3.8,5],[-3.8,-4]]){
+  const to=toWorld(s,x,z),steps=Math.ceil(Math.hypot(q.x-to.x,q.z-to.z)/.15)
+  for(let i=steps;i>0;i--)assert.ok(walkable(world.atlas,q,q.x+(to.x-q.x)/i,q.z+(to.z-q.z)/i,world.w.province))
+ }
+ assert.ok(!q.swim&&Math.abs(q.y-t.y)<.2&&Math.hypot(q.x-t.x,q.z-t.z)<t.r)
 })
