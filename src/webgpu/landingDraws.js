@@ -78,6 +78,9 @@ export function* landingDraws(renderer,draw,eye,preview=false){
  }finally{late.pending--}
 }
 
+// Somebody who walks up must be seen from the first step, raiders above all.
+const alive=o=>/^Posed · (people|bodies|heads)$/.test(o.name)
+
 // Hold only empty layouts. If a real actor uses a sample before we reach
 // it, let the normal draw through immediately. Recheck before each pass.
 function defer(renderer,direct,items,eye){
@@ -198,7 +201,7 @@ function* prepare(renderer,item,seen){
   renderer._nodes.updateForRender(work)
   renderer._bindings.updateForRender(work)
   // patience() supplies the promise list and counts outstanding pipelines.
-  const {late}=renderer,spare=empty(object)
+  const {late}=renderer,spare=empty(object)&&!alive(object)
   late.spare=spare
   try{renderer._pipelines.getForRender(work,[])}finally{late.spare=false}
   // Somebody else may have asked for the same one with nothing to draw.
