@@ -1,3 +1,4 @@
+import {trade} from './portsTrades.js'
 import {marsh} from './peoples/veskHold.js'
 import {palisade} from './peoples/orcStockade.js'
 import {population} from './population.js'
@@ -60,6 +61,7 @@ function draw(b,p,who,k,d){
   case 'throat':throat(m,d,k);break
   case 'customs':customs(m,l,k,d);break
   case 'procession':procession(m,p,l,k);break
+  case 'trade':trade(m,p,l,k);break
   case 'marsh':marsh(m,p,l,k);break
   case 'stakes':palisade(m,p,k);break
   case 'sheers':sheers(m,k);break
