@@ -59,3 +59,14 @@ test('The spindle needs firm ground and the drum only hauls a ship ready to boar
   assert.equal(s.spindle.side,1)
  }finally{w.atlas.height=old}
 })
+test('Old Kiln saves another burning ship. Reed puts a lookout up for both crews.',()=>{
+ const {w,s,p,act}=encounter('match',{time:900,hull:'scow'})
+ const other=w.add('friend','Tess')
+ Object.assign(other,{travel:null,shipless:false})
+ Object.assign(other.ship,{x:s.x+52,z:s.z,fire:7,active:true})
+ p.seaPrizes={match:true,bellows:true}
+ for(const key of ['match','bellows'])for(let i=0;i<2;i++)act('fitting',{key})
+ assert.equal(other.ship.fire,0)
+ assert.equal(other.ship.birdUntil,w.w.time+28)
+ assert.equal(s.birdUntil,other.ship.birdUntil)
+})

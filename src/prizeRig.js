@@ -98,6 +98,22 @@ function windlass(m,r){
  }
  for(let j=-2;j<=2;j++)loop(m,j*.1*r,.65*r,0,.29*r,.083*r,j%2?iron:brass)
 }
+function perch(m,h){
+ const v=(x,y,z)=>[x*h,y*h,z*h]
+ m.beam('oak',tar,v(0,0,0),v(0,1,0),h*.056)
+ m.beam('oak',brass,v(0,.85,-.21),v(0,.85,.21),h*.061)
+ for(const e of [-1,1]){
+  m.beam('oak',red,v(0,.61,0),v(0,.86,e*.16),h*.039)
+  m.tube('brass',brass,[v(0,.84,e*.18),v(0,.92,e*.24),v(0,1.06,e*.26)],t=>h*(.04-t*.035),7)
+ }
+ lathe(m,'oak',0x865330,0,.8*h,0,[[.04,0],[.19,.09],[.21,.16],[.18,.16],[.05,.052]].map(([x,y])=>[x*h,y*h]),16)
+}
+function scoop(m){
+ m.beam('oak',tar,[0,-.39,0],[0,1.75,0],.12)
+ lathe(m,'oak',red,0,.22,0,[[.03,0],[.27,.07],[.37,.65],[.34,.74],[.3,.68],[.21,.11],[.04,.08]],16)
+ for(const y of [.39,.84])lathe(m,'brass',brass,0,y,0,[[.3+(y-.39)*.16,0],[.31+(y-.39)*.16,.06]],16)
+ loop(m,0,1.04,0,.31,.048)
+}
 export function prizeRig(b,k,s,lights,root,palette){
  const {half,width,sheer}=k
  for(const sign of [-1,1]){
@@ -107,7 +123,9 @@ export function prizeRig(b,k,s,lights,root,palette){
   const {x,y,z,q}=mount(s,k,sign)
   const m=new Mason()
   for(const h of [-.49,-.32])m.beam('brass',brass,[0,h,0],[-sign*.48,h,0],.096)
-  if(key==='needle')spindle(m)
+  if(key==='match')scoop(m)
+  else if(key==='bellows')perch(m,1.86)
+  else if(key==='needle')spindle(m)
   else if(key==='queen')windlass(m,1)
   else if(key==='raid')colours(m,1.94,red)
   else if(key==='assize')balance(m,.94)
@@ -121,6 +139,26 @@ export function prizeRig(b,k,s,lights,root,palette){
   const piece=m.finish(palette)
   piece.name=seaPrizes[key].name
   piece.position.set(x,y,z);piece.scale.setScalar(q);root.add(piece)
+ }
+ if(s.hunt==='match'){
+  for(let i=-1;i<=1;i++){
+   const z=half*i*.71,y=sheer(i*.71),x=width(i*.71)+.54,h=12-i*2
+   const p=b.at(x,y,z)
+   p.beam('oak',tar,[-1.1,0,0],[0,2,0],.57)
+   lathe(p,'plain',iron,0,0,0,[[1,0],[1.17,1.3],[.74,2.1],[.61,h-1.2],[1,h],[.71,h],[.53,h-1.8]],14)
+   for(const v of [1,2.38,h-1.22,h-.34])lathe(p,'brass',v<2?brass:red,0,v,0,[[v<2?1.16:v>h-1?.96:.77,0],[v<2?1.19:v>h-1?1:.78,.24]],14)
+   lights.push(['smoke',x,y+h,z,1.1,7],['halo',x,y+h,z,3.6],['flame',x,y+h-.56,z,1.45,1.83])
+  }
+ }
+ if(s.hunt==='bellows'){
+  for(const v of [-.76,.76]){
+   const x=width(v),z=half*v
+   b.beam('oak',tar,[-x,sheer(v),z],[x,11,z],.28)
+   perch(b.at(x,sheer(v),z),v<0?15:19)
+  }
+  const m=b.at(-width(0)-1,sheer(0),0)
+  lathe(m,'brass',iron,0,0,0,[[1.25,0],[2.3,.9],[1.37,2.7],[1.46,7],[1.92,7.24],[1.91,8],[1.29,8],[1.14,4]],20)
+  for(let i=0;i<3;i++)lathe(m,'brass',brass,0,3+i*1.95,0,[[1.51,0],[1.54,.25]],20)
  }
  if(s.hunt==='needle'){
   const z=-half*.78,y=sheer(-.78)

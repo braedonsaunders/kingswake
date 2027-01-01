@@ -1337,7 +1337,7 @@ function ballistics(w,ships){
    }
    if(age>=b.life-.06){
     if(b.kind==='pot'){
-     for(const v of ships)if(v.id*b.id<0&&v.hp>0&&range(v,b)<(b.radius||14)&&(!b.raid||exposed(w,b.raid,v))&&(v.id<0||!firer||!spared(w,firer,v)))hit(w,v,firer,b.dmg,'pot')
+     for(const v of ships)if(v.id*b.id<0&&v.hp>0&&range(v,b)<(b.radius||14)&&(!b.raid||exposed(w,b.raid,v))&&(b.quarry?b.quarry===v.id&&firer?.ruse&&!v.board&&!refuge(w,v,true):v.id<0||!firer||!spared(w,firer,v)))hit(w,v,firer,b.dmg,'pot')
      fx(w,b,'burst')
     }else{fx(w,b,'splash',{kindOf:b.kind});if(!b.escort&&!b.battery&&b.id>0)shotAt(w,firer,b.x,b.z)}
     return false

@@ -2,7 +2,7 @@ import {seaPrizes,prizeOffer,targetOf,bellLine,netEnds,rigged,witness} from '../
 import {trafficNear} from './marine.js'
 import {hail} from './rovers.js'
 import {refuge} from '../shared/encounters.js'
-import {offset,bearing,wrap,range,specs,clamp,boardable,loft} from '../shared/navy.js'
+import {offset,bearing,wrap,range,specs,clamp,boardable,loft,windAt} from '../shared/navy.js'
 
 // A challenge belongs to the existing hunt. No other party can be
 // caught in this net, even if they cross it with the quarry.
@@ -60,6 +60,15 @@ export function useFitting(w,p,key){
  if(key==='night'){
   for(const o of w.active.values())if(o.ship?.active&&!o.travel&&range(s,o.ship)<=320)o.ship.wakesUntil=time+22
   w.msg('Wakes lit for nearby ships · 22 s','bell',p.id)
+ }else if(key==='match'){
+  const target=[...w.active.values()].map(o=>o.ship).filter(a=>a?.active&&a.fire>0&&range(s,a)<85&&!a.lift).sort((a,b)=>b.fire-a.fire)[0]
+  if(!target)return w.msg('No burning deck within 85 m.','',p.id)
+  target.fire=0
+  fleet.events.push({kind:'splash',n:++fleet.seq,id:target.id,t:time,x:target.x,z:target.z})
+  w.msg('Fire out on '+target.name+'.','haul',p.id)
+ }else if(key==='bellows'){
+  for(const o of w.active.values())if(o.ship?.active&&!o.travel&&range(o.ship,s)<320)o.ship.birdUntil=time+28
+  w.msg('Lookout aloft · 28 s','bell',p.id)
  }else if(key==='needle'){
   const piers=w.atlas.ports.filter(o=>range(o,s)<66)
   for(let i=0;i<24;i++){
@@ -193,6 +202,7 @@ export function chaseHit(w,v,s,kind,credit){
  if(e.hunt==='raid'&&!q.stage&&q.answer!==q.pass)return true
  if(e.hunt==='assize'&&q.stage===2&&Math.cos(bearing(e,s)-e.yaw)>-.2)return true
  if(e.hunt==='needle'&&q.stage===1&&!q.pinned)return true
+ if(e.hunt==='bellows'&&q.stage===1&&range(s,e)>120)return true
  if(targetOf(f,e,w.w.time).at!==v||q.stage===2&&range(s,e)>115)return true
  credit(w,e,s);score(w,e,s,2)
  return true
@@ -251,7 +261,20 @@ function attack(w,e,ships,hit){
   if(s.shroud||s.board)continue
   const d=range(s,e)
   if(d>420)continue
-  if(e.hunt==='needle'){
+  if(e.hunt==='match'){
+   rake(w,e,s,4)
+   for(let j=-q.stage;j<=q.stage;j+=2){
+    const at=offset(s,j*6,-Math.max(4,s.speed*1.8))
+    q.fires.push({...at,from:{x:e.x,z:e.z},arm:t+1.2,until:t+11})
+   }
+  }else if(e.hunt==='bellows'){
+   rake(w,e,s,13)
+   for(const mark of q.falls||[])if(mark.id===s.id){
+    const distance=range(e,mark)
+    f.shots.push({id:e.id,quarry:s.id,n:++f.seq,bank:'deck',kind:'pot',i:0,x:e.x,y:5,z:e.z,
+     yaw:bearing(e,mark),age:0,v:Math.max(6,distance/1.95),life:2.01,arc:Math.max(29,loft('pot',distance)),dmg:16,radius:12})
+   }
+  }else if(e.hunt==='needle'){
    if(d<116&&s.order!=='steel'&&!q.pinned){
     s.fouled=4.6
     hit(w,s,e,9,'boarders')
@@ -307,7 +330,9 @@ function guide(w,e,lead,s,step){
  const open=q.openUntil>t,side=e.post===1?-1:1
  const sweep=night?Math.sin((t-q.start)*.16)*.78:0
  const reach=clamp((q.strike-t)*5,12,61)
- const aim=e.hunt==='needle'?bearing(e,offset(s,(q.pass%2?1:-1)*43,46)):
+ const aim=e.hunt==='match'?windAt(t).yaw+Math.PI/2+(d>96?wrap(bearing(e,s)-windAt(t).yaw-Math.PI/2):0):
+  e.hunt==='bellows'?d<60?bearing(s,e):bearing(e,s)+1.07:
+  e.hunt==='needle'?bearing(e,offset(s,(q.pass%2?1:-1)*43,46)):
   e.hunt==='queen'?bearing(e,s)+(q.stage===1?1.54:q.stage===2?0:.76):
   e.hunt==='raid'?bearing(e,s)+(q.stage===2?0:(q.pass%2?1:-1)*1.15):
   e.hunt==='assize'?e.post?bearing(e,offset(lead,side*68,40)):q.stage===2?bearing(s,e):bearing(e,s)+.9:
@@ -346,6 +371,9 @@ export function chaseStep(w,e,step,hit){
   q.hands=ships.map(o=>o.id)
   if(e.hunt==='tongs')q.spare=netEnds(f,e)[0]===e
   if(t>=q.strike-3.5&&!e.aimAt){
+   if(e.hunt==='bellows'){
+    q.falls=ships.flatMap(o=>(q.stage===1?[0,24]:[0]).map(x=>({id:o.id,...offset(o,x,-o.speed*(q.stage===2?5:3))})))
+   }
    if(e.hunt==='queen'&&q.stage===1&&q.left)q.chain=offset(s,q.pass%2?-38:38,-Math.max(20,s.speed*4))
    if(e.hunt==='assize'){
     q.signal=1+(q.pass%2)
@@ -372,6 +400,7 @@ export function chaseStep(w,e,step,hit){
   }
   if(q.fires.length)q.fires=q.fires.filter(a=>{
    if(a.until<t)return false
+   if(e.hunt==='match'&&t>=a.arm)Object.assign(a,offset({...a,yaw:windAt(t).yaw},0,-.19))
    if(t>=a.arm)for(const ship of ships)if(range(ship,a)<3.4&&!ship.board&&!safe(w,a)){
     const burning=ship.fire||0
     hit(w,ship,e,1,'hot',a.x,a.z)

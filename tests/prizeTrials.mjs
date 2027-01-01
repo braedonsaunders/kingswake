@@ -6,7 +6,7 @@ import {offset,bearing,wrap,clamp,specs,vessel,range} from '../shared/navy.js'
 import {prizeOffer,targetOf} from '../shared/seaPrizes.js'
 const {LIVE,TRACE,TRIALS,MODE,BOAT,PERFECT}=process.env
 const delay=250+Number(process.env.LAG||0),ticks=Math.floor(delay/100)
-export const boats={needle:['scow',330],queen:['brig',1140],raid:['swift',122],assize:['crown',1790]}
+export const boats={match:['scow',900],bellows:['frigate',740],needle:['scow',330],queen:['brig',1140],raid:['swift',122],assize:['crown',1790]}
 const round=Math.round
 function decide(c,e,f,t){
  const s=c.p.ship,q=e.ruse,orders=[]
@@ -15,15 +15,17 @@ function decide(c,e,f,t){
  const send=(op,extra)=>orders.push({type:'navy',op,id:e.id,...extra})
  if(q.broken&&c.board&&range(s,e)<68){
   if(s.board)return [{type:'boarders',op:'storm'}]
+  if(s.hull==='frigate'&&s.order!=='steel')send('order',{order:'steel'})
   send('board')
   return orders
  }
  const d=range(s,at),close=!q.left&&!q.broken||q.broken&&c.board||specs(s).oared
  const angle=bearing(s,at),rel=wrap(angle-s.yaw)
  const stern=e.hunt==='assize'&&q.stage===2&&!close&&(d>92||Math.cos(bearing(e,s)-e.yaw)>-.36)
- const course=stern?bearing(s,offset(e,0,d>92?31:68)):close?angle:angle-c.sign*clamp(Math.PI/2-(d-79)*.013,.3,2.12)
+ const fall=e.hunt==='bellows'&&e.aimAt>t&&q.falls.find(o=>o.id===s.id&&range(o,s)<33)
+ const course=fall?bearing(s,fall)-c.sign*1.45:stern?bearing(s,offset(e,0,d>92?31:68)):close?angle:angle-c.sign*clamp(Math.PI/2-(d-79)*.013,.3,2.12)
  send('helm',{helm:clamp(wrap(course-s.yaw-s.turn*.68)*2,-1,1),oars:1})
- const sail=stern?2:close?d>53?3:1:d>130?3:d>90?2:1
+ const sail=fall?3:stern?2:close?d>53?3:1:d>130?3:d>90?2:1
  if(s.sail!==sail)send('canvas',{sail})
  if(e.hunt==='needle'&&q.stage===1&&!q.pinned&&!s.shroud&&s.ready.stern<=t)send('stern')
  const defence=['tongs','needle'].includes(e.hunt)&&q.strike-t<2.5

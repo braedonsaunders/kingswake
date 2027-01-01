@@ -14,6 +14,22 @@ function part(events){
 const captain=part(['hail','taunt','taunt2','hurt','beaten','away','again'])
 const challenge=part(['hail','call','beaten','away','fire','last','stand'])
 export const skipper={
+ reed:challenge('Reed','The Bellows',
+  '[across the water] Give back our nesting cliffs. Your fort stands on a hundred broken eggs.',
+  '[sharp command] Follow her shadow. Drop one there.',
+  '[winded, conceding] Listen. She’s calling the little ones out.',
+  '[over the shoulder] They’ll know the cut of your sail now.',
+  '[to the hands] The first bird’s gone! Run the long tether out.',
+  '[urgent shout] That’s the last of them. Aim by the sound of the oars.',
+  '[low, face to face] Hush. There’s one more egg under that coat.'),
+ kiln:challenge('Old Kiln','The Slow Match',
+  '[across the water] The wreck burns with the ledger. Those debts would keep my children in irons.',
+  '[sharp command] Tip the first pot to windward. Let the lake do the stirring.',
+  '[winded, conceding] Keep your prize. Have you a dry shirt? The little one’s shaking.',
+  '[over the shoulder] Run now. Sparks travel.',
+  '[to the hands] They’ve wet the trough! Bring the slow match up by hand.',
+  '[urgent shout] All three pots together! Mind your sleeves, boys!',
+  '[low, face to face] Give me the page with my children’s names. The rest is yours.'),
  crow:challenge('Hester Crow','Crow’s Widow',
   '[across the water] I buried three crews under that toll. Today it’s your turn to pay.',
   '[sharp command] Cut the cloth. Leave the mast.',

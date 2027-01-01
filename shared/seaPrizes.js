@@ -3,6 +3,14 @@ import {isNight} from './talk.js'
 import {day} from './traffic.js'
 import {range,offset,hulls,boardable} from './navy.js'
 export const seaPrizes={
+ match:{voice:'kiln',ship:'The Slow Match',people:'orc',captain:'Old Kiln',end:'bow',name:'Kiln’s red scoop',use:'Quench a burning deck within 85 m.',
+  watch:[780,1130],threat:['Pitch runs downwind','Fire pots · Sheer away','All three pots · Keep moving'],
+  stages:['Shoot the pitch pipes','Break the fuse locks','Shoot the last pot inside 115 m'],calls:['Flood the trough under sail','Rescue the ledger'],
+  after:'The wreckers left the ledger in a bucket. Six names have washed out.'},
+ bellows:{voice:'reed',ship:'The Bellows',people:'vesk',captain:'Reed',end:'stern',name:'Reed’s perch',use:'Show ships beyond a headland.',
+  watch:[550,950],threat:['Bird marks the fall · Turn','Twin falls · Run inside 120 m','Blind mortar · Change speed'],
+  stages:['Shoot the range flags','Cut the long tether inside 120 m','Hit the mortar inside 115 m'],calls:['Free the first bird','Loose the last tether'],
+  after:'Eagles nest above Flintlock again. A range flag hangs from the tallest pine.'},
  needle:{voice:'squall',ship:'The Needle',people:'elf',captain:'Kit Squall',end:'bow',name:'Squall’s spindle',use:'Swing round a rock or pier under way.',
   watch:[210,640],threat:['Rudder hooks · Order marines','Screen the spar with smoke','Spar out · Keep moving'],
   stages:['Break the rudder hooks','Shoot the spar in smoke','Hit the footrope inside 115 m'],calls:['Reeve the turning line','Pin the spar to the pontoon'],
@@ -74,6 +82,7 @@ export function prizeOffer(f,s,t){
   const {at,open,text}=targetOf(f,e,t)
   if(e.hunt==='raid'&&!q.stage&&q.left&&e.aimAt>t&&q.answer!==q.pass+1&&range(s,e)<240)return {id:e.id,op:'snatch',text:'Answer the trader'}
   if(!open||s.snaredUntil>t||range(s,at)>36)continue
+  if(!q.left&&e.hunt==='match'&&!q.stage&&Math.abs(s.speed)<3)return
   if(!q.left)return {id:e.id,op:q.stage?'unlock':'snatch',text}
   if(hulls[s.hull].oared&&q.scored[s.id]!==q.pass)return {id:e.id,op:'snatch',text:'Cut a lashing'}
  }

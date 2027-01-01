@@ -206,6 +206,7 @@ export function sight(canvas,camera,s,game,mouse,focus,view,labels){
   if(extra)extra(p.x,up)
  }
  const f=game.w.fleet
+ if(s.birdUntil>game.w.time)for(const o of f.enemies)if(o.hp>0&&range(s,o)<1900&&!o.unlit&&!o.iced)marker(o,20,cyan,'Lookout · '+o.name+' · '+distanceLabel(range(s,o)))
  const wakes=s.wakesUntil>game.w.time&&!privateIce(game)
  if(wakes){
   for(const q of Object.values(game.w.province.tracks||{}))if(q.den&&q.hp>0&&q.y<=0&&range(s,q)<740)marker(q,.38,cyan,'Under the wake  ·  '+distanceLabel(range(s,q)))
@@ -244,6 +245,8 @@ export function sight(canvas,camera,s,game,mouse,focus,view,labels){
   if(wake&&d<740&&e.speed>1)marker(offset(e,0,eh.L*.5+5),.4,cyan,'Wake  ·  '+distanceLabel(d))
   if(e.ruse?.hands?.includes(s.id)&&!e.ruse.broken&&d<620){
    const q=e.ruse,night=e.hunt==='night',{at,open,remaining}=targetOf(f,e,t)
+   if(e.hunt==='bellows'&&e.aimAt>t)for(const spot of q.falls||[])if(spot.id===s.id)marker(spot,.5,red,'Mortar · '+remaining+' s')
+   if(e.hunt==='match')for(const o of q.fires)if(range(o,s)<60)marker(o,1.2,red,'Pitch')
    if(night){
     for(const a of q.fires)if(range(s,a)<85)marker(a,1.4,red,'Burning oil')
     if(!open&&!wake){

@@ -1,4 +1,5 @@
 import {bellLine,falseLight,netEnds,targetOf} from '../shared/seaPrizes.js'
+import {makeBird} from './wildfowl.js'
 import {cage,bellFloat,colours} from './prizeRig.js'
 import {spars} from '../shared/hullDeck.js'
 import {speed} from './webgpu/placesEffects.js'
@@ -263,7 +264,7 @@ function battleEffects(scene,g,marks){
  gust.frustumCulled=false;gust.count=0;gust.renderOrder=930;gust.instanceMatrix.setUsage(T.DynamicDrawUsage);group.add(gust)
  const lanes=Array.from({length:threads},(_,i)=>({x:rnd()*46,y:.6+random()**1.5*17,z:random()*90,l:3+random()*7,v:.7+random()*.6}))
  const floats=[]
- let lanternFrame,staff,pan
+ let lanternFrame,staff,pan,scout
  let bell
  let rushed=0
  function rush(dt,s,camera){
@@ -525,11 +526,31 @@ function battleEffects(scene,g,marks){
     if(foe)throwLine(o,foe,0,.4)
    }
   }
+  if(scout)scout.group.visible=false
+  function circle(at,y,r){
+   if(!scout){
+    scout=makeBird('eagle',{scale:2})
+    scout.pose.air=true;group.add(scout.group)
+   }
+   const a=time*1.37
+   scout.group.visible=true
+   scout.group.position.set(at.x+r*sin(a),y+1.4*sin(2*a),at.z+r*cos(a))
+   scout.group.rotation.set(.08,Math.PI*.5-a,-.46,'YXZ')
+   scout.pose.power=.4+.37*cos(a);scout.draw(dt,range(s,at))
+  }
+  if(s.birdUntil>g.w.time)circle(s,19,27)
   if(bell)bell.visible=false
   if(staff)staff.visible=false
   if(pan)pan.visible=false
   for(const e of ships)if(e.ruse&&!e.post&&!e.ruse.broken){
    const now=g.w.time,q=e.ruse
+   if(e.hunt==='match')for(const fire of q.fires)lantern(fire,true)
+   if(e.hunt==='bellows'&&q.stage<2){
+    const fall=q.falls?.find(o=>o.id===s.id)
+    circle(e.aimAt&&fall?fall:e,e.aimAt?10:22,9)
+    const {x,y,z}=scout.group.position
+    throwLine(e,{...e,x,z},0,2,y)
+   }
    if(q.stage===1&&q.slack){
     const end=e.hunt==='queen'&&e.aimAt&&q.left?q.chain:q.slack
     const hot=e.hunt==='queen'&&e.aimAt&&q.left
@@ -753,6 +774,9 @@ function battleEffects(scene,g,marks){
   battles.delete(scene)
   if(lanternFrame)dispose(lanternFrame)
   if(bell)dispose(bell)
+  if(staff)dispose(staff)
+  if(pan)dispose(pan)
+  scout?.dispose()
   flying.dispose();cloth.material.dispose()
   for(const mesh of [chipsMesh,cloth,cable]){mesh.geometry.dispose();mesh.dispose()}
   air.dispose();group.removeFromParent()

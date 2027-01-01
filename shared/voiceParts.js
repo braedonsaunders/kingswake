@@ -8,6 +8,8 @@ export const voiceParts={
  'Septimus Grubb':['Septimus Grubb'],
  'Kit Squall':['Kit Squall'],
  'Hester Crow':['Hester Crow'],
+ 'Old Kiln':['Old Kiln'],
+ 'Reed':['Reed'],
  'Ada Wick':['Ada Wick'],
  'Lockjaw Bell':['Lockjaw Bell'],
  'dwarf-f1':["May Rowan","Penny Hill","Mabel Vance","Noëlla Lavoie","Madame Elodie Gagnon","Tova Sill"],

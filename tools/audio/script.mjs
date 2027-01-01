@@ -68,6 +68,8 @@ const n='narrator'
 const accent='thick Québécois accent'
 // Wording that has changed since the last recording session.
 const pending={
+ 'captain.reed':'hail call beaten away fire last stand',
+ 'captain.kiln':'hail call beaten away fire last stand',
  'captain.crow':'hail call beaten away fire last stand',
  'captain.squall':'hail call beaten away fire last stand',
  'captain.grubb':'hail call beaten away fire last stand',
