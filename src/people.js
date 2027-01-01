@@ -919,7 +919,14 @@ export function fitting(name) {
   if (!fittings.has(name)) {
     const m = new Tailor({base:0});
     m.bind('base');
-    if(name==='buckler'){
+    if(name==='scalebuckler'){
+      m.oval(bronze,0,0,-6,20,20,3,32,8)
+      for(const [r,n,z] of [[15,16,-9],[10,11,-11],[5,6,-13]])for(let i=0;i<n;i++){
+        const a=i*tau/n
+        m.oval(i%2?0x56706a:0x789188,r*cos(a),r*sin(a),z,3.7,4.5,1.8,10,5)
+      }
+      m.oval(gold,0,0,-14,5,5,3,16,6)
+    }else if(name==='buckler'){
       m.oval(iron,0,0,-6,17,17,4,26,8);
       m.oval(steel,0,0,-9,16.6,16.6,4,26,8);
       m.oval(bronze,0,0,-12,7.2,7.2,3,13,7);

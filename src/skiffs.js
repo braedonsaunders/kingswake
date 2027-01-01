@@ -1,3 +1,4 @@
+import {awake} from '../shared/greatBeasts.js'
 import {armedAtOars} from '../shared/waterMeetings.js'
 import {caveNear} from '../shared/caves/index.js'
 import {flood} from './foundering.js'
@@ -55,7 +56,14 @@ export function makeSkiffs(scene,chart,g,{wave,send,sky}){
   // so both people can bail her out.
   const draft=.21*min(1,(s.bilge||0)/100)
   m.draft=draft+((m.draft??draft)-draft)*exp(-dt*1.6)
-  settle(m,m.at,dt);flood(m.root,land().damageAtSea?.['r'+id],g.w.time,2)
+  settle(m,m.at,dt)
+  const leap=g.w.time-s.heaveAt
+  if(leap>=0&&leap<1.35){
+   m.root.position.y+=1.08*sin(Math.PI*leap/1.35)
+   m.root.rotation.z+=.27*sin(5.5*leap)
+   if(mine&&m.lastHit!==s.heaveAt){m.lastHit=s.heaveAt;g.shake?.(.48)}
+  }
+  flood(m.root,land().damageAtSea?.['r'+id],g.w.time,2)
   if(s.bilge&&!m.pool)pool(m)
   m.pool?.update(s.bilge,m.pitch,m.roll,m.beat,max(abs(m.l),abs(m.r)),g.clock,dt)
   m.root.oars(m.l,m.r,m.beat,m.load&&(mine?!armed():crewOf(id).some(p=>!p.travel.seat&&p.tool==='hands'))?1:0,dt,1-(g.day??1),m.load>1)
@@ -113,7 +121,7 @@ export function makeSkiffs(scene,chart,g,{wave,send,sky}){
    }
   }
   if(g.angling?.active){b.vx*=exp(-dt*4);b.vz*=exp(-dt*4)}
-  if(!isTiedToMovingSite(b))pull(b,drive,dt,{chart,land:land(),sea:s,strong:g.p.perks?.sailor?1.24:1,fend:g.shoves})
+  if(!isTiedToMovingSite(b))pull(b,drive,dt,{chart,land:land(),sea:s,strong:(s?.lostOars>g.w.time?.12:1)*(g.p.perks?.sailor?1.24:1)*(awake(g.p,'bloodcurrent',g.w.time)?1.65:1),fend:g.shoves})
   const v=b.vx*sin(b.yaw)-b.vz*cos(b.yaw)
   b.surge=(b.surge||0)+(((v-v0)/max(dt,.004))-(b.surge||0))*(1-exp(-dt*5));b.lean=max(-.09,min(.09,-b.w*v*.016))
   q.yaw+=wrap(b.yaw-yaw);place(q,b,0)

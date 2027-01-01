@@ -1,3 +1,4 @@
+import {awake} from '../shared/greatBeasts.js'
 import {snapper} from '../shared/skiffs.js'
 import {armedAtOars} from '../shared/waterMeetings.js'
 import {stoppedByChain} from '../shared/sluice.js'
@@ -111,7 +112,7 @@ function move(world,p,a){
  const {x,z,yaw}=a
  if(![x,z,yaw,a.look,a.pitch].every(Number.isFinite))return
  const dx=x-s.x,dz=z-s.z,d=Math.hypot(dx,dz)
- const credit=allowance(world,p,top*rowingPace(s,Math.atan2(dx,-dz)),true)
+ const credit=allowance(world,p,(awake(p,'bloodcurrent',now)?top*1.65:top)*rowingPace(s,Math.atan2(dx,-dz)),true)
  if(d>credit.limit+.15)return correct(world,p,'row speed',s)
  if(stoppedByChain(world.w.province,s,a,hull))return correct(world,p,'chain',s)
  credit.spend(d)
@@ -151,6 +152,7 @@ export function tickSkiffs(world){
   // Carried off by a balloon, a doctor or a magistrate, one is no longer in a boat.
   if(!s||p.flight||p.down||p.hp<=0||q.deck||Math.hypot(q.x-s.x,q.z-s.z)>3.2)leaveSkiff(p)
   else{
+   if(awake(p,'deepcurrent',now))s.quietUntil=now+.4
    occupied.set(s,occupied.get(s)||!!p.firstWatch)
    if(q.seat){sit(world,p,q.row,s,q.seat);p.district=townAt(world.atlas,q.x,q.z)?.port.id||''}
   }
@@ -201,7 +203,7 @@ export function weatherSkiff(world,s,first,due=true){
  }
  if(m.height==null)return
  const shell=snapper(world.w.province,s)
- const cap=shell?.hp&&distance(s,shell)<5?.35:first?firstCrossing(s.x,s.z):Infinity
+ const cap=s.quietUntil>time?.08:shell?.hp&&distance(s,shell)<5?.35:first?firstCrossing(s.x,s.z):Infinity
  const target=Math.min(m.height,cap),k=1-Math.exp(-dt*(target<(m.h||0)?1.9:.68))
  m.h=Math.min(cap,(m.h??target)+(target-(m.h??target))*k)
  const turn=m.angle-(m.yaw??m.angle)
@@ -215,5 +217,5 @@ export function weatherSkiff(world,s,first,due=true){
   const side=Math.abs(Math.sin(s.yaw-s.downwind))
   if(s.sea>.76)s.bilge=Math.min(100,(s.bilge||0)+Math.round((s.sea-.76)*(6+side*6)))
  }
- if(s.bilge&&s.sea<.43)s.bilge=Math.max(0,s.bilge-1)
+ if(s.bilge&&s.sea<.43&&!(s.heaveAt>time-18))s.bilge=Math.max(0,s.bilge-1)
 }

@@ -1,4 +1,6 @@
 import * as T from 'three/webgpu'
+import {isCurtain} from './streamQueue.js'
+import {dens,ringStones,ringClear} from '../shared/greatBeasts.js'
 import {district,moorings} from '../shared/streets.js'
 
 // Bake the contact line and a little height field in *port* coordinates.
@@ -66,7 +68,7 @@ export function harbour(scene,chart,u,quality){
  const transform=new T.Vector4()
  const lamps=Array.from({length:5},()=>new T.Vector4())
  Object.assign(u,{
-  quay:{value:tex},pierBasis:{value:transform},harbourFade:{value:0},lanterns:{value:lamps}
+  quay:{value:tex},pierBasis:{value:transform},harbourFade:{value:0},ringWash:{value:0},lanterns:{value:lamps}
  })
  let current
  // Soft signed distances to the pilings, quay wall and fishing boats.
@@ -123,8 +125,31 @@ export function harbour(scene,chart,u,quality){
   current=port
   transform.z=Math.cos(town.yaw);transform.w=Math.sin(town.yaw)
  }
- return camera=>{
-  const {x,z}=camera.position
+ // The bell stones stand well away from town. Reuse the idle pier
+ // texture so the very same wavelets break against the individual blocks.
+ function well(){
+  data.fill(0)
+  roofs.survey({lots:[]})
+  for(const lamp of lamps)lamp.set(0,0,0,0)
+  for(const o of ringStones){
+   const s=Math.sin(o.a),c=Math.cos(o.a),d=o.width/2
+   for(let j=-1;j<=1;j++)stamp(o.x+j*c*.49,o.z-j*s*.49,d*.89,d*.89,o.y,true,0,true)
+   if(o.high)stamp(o.x+s*(d-.56),o.z+c*(d-.56),.83,.83,4,true,0,true)
+  }
+  for(const side of [-1,1])stamp(2.52*side,11,.89,.89,3.6,true,0,true)
+  transform.set(0,0,1,0)
+  current=dens.drowned
+  tex.needsUpdate=true
+ }
+ return (camera,province)=>{
+  const {x,z}=camera.position,dx=x-dens.drowned.x,dz=z-dens.drowned.z
+  u.ringWash.value=0
+  if(dx*dx+dz*dz<240**2&&!isCurtain()&&province&&ringClear(province)){
+   if(current!==dens.drowned){well();roofs.follow(dx,dz,0)}
+   u.harbourFade.value=u.ringWash.value=1-T.MathUtils.smoothstep(Math.hypot(dx,dz),120,240)
+   transform.x=dx;transform.y=dz
+   return
+  }
   const port=chart.nearest?.(x,z)
   const distance=port?Math.hypot(port.landX-x,port.landZ-z):Infinity
   u.harbourFade.value=0

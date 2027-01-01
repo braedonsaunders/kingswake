@@ -20,6 +20,7 @@ import {edgeOf,gap,impactTime,swingTime} from '../shared/reach.js'
 import {demolition} from './buildRemove.js'
 import {cook} from './cook.js'
 import {footsteps} from './footsteps.js'
+import {bell} from '../shared/greatBeasts.js'
 import {oldBlood} from './greatBeasts.js'
 import {makeQuickArms} from './quickArms.js'
 import {arms,melee,isThrown,weaponDelay} from '../shared/weapons.js'
@@ -1400,6 +1401,20 @@ window.addEventListener('keydown',e=>{
  if(e.code==='F3'&&view){e.preventDefault();if(!e.repeat)meter.toggle();return}
  if(g.mode==='nav'&&e.code==='KeyY'&&!e.repeat&&g.cards.yes())e.stopImmediatePropagation()
  if(g.mode==='nav'&&['F4','Backquote'].includes(e.code)&&!e.repeat){e.preventDefault();e.stopImmediatePropagation();return grounded()||void soar.start()}
+ if(g.mode==='nav'&&ocean?.state()?.page==='helm'&&!e.repeat){
+  if(e.code==='Comma')keys.add(e.code)
+  if(e.code==='Semicolon'&&g.p.blood)note(g.oldBlood.cycle())
+ }
+ if((g.mode==='play'||g.mode==='nav'&&ocean?.state()?.page==='helm')&&!e.repeat){
+  if(e.code==='KeyE'&&g.walker?.swim&&Math.hypot(g.walker.x-bell.x,g.walker.z-bell.z)<3){
+   e.preventDefault();return send('blood',{bell:true})
+  }
+  if(e.code==='Quote'&&!e.target.matches('input,select,textarea')){
+   const raid=g.w.meetings?.find(m=>m.kind==='keel'&&m.state==='knock'&&m.hands.includes(g.p.id))
+   if(raid)send('meeting',{id:raid.id,food:e.shiftKey})
+   else send('blood',{harpoon:true})
+  }
+ }
  if(g.mode==='nav'||g.mode==='workshop')return
  if(g.counter.active&&g.counter.key(e))return
  if(e.target.matches('input,select')&&e.code!=='Escape')return

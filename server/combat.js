@@ -33,6 +33,7 @@ import {interruptEating} from './kit.js'
 import {breakFree} from './justice.js'
 import {guarded} from '../shared/medicine.js'
 import {dens,awake} from '../shared/greatBeasts.js'
+import {inPlace} from './deep.js'
 import {hideDamage} from './greatBeasts.js'
 import {hitAnimal,scatter,survey,tickHunt,leaveHunt} from './hunt.js'
 import {animalSpec,bodyHeight} from '../shared/hunt.js'
@@ -156,6 +157,7 @@ const breath=p=>(p.skills?.fighting||0)<3?1.6:(p.skills?.fighting||0)<6?.75:.35
 function impact(game,e,p,n,kind,at,force=0,gun,origin=p){
   if(e.submerged)return
   if(e.hp<=0)return
+  if(dens[e.den]?.deep&&(!(e.open>game.w.time)||e.den==='drowned'&&(!inPlace(e,p)||p.row)))return
   // Only a guard close enough to step between them can take a blow.
   // A bash, a counter or a shot from behind gets past the shield.
   if(e.escort&&!e.yield&&!e.leaving&&kind!=='counter'&&kind!=='riposte'&&kind!=='ram'&&kind!=='smash'){

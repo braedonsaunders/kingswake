@@ -1407,6 +1407,13 @@ export function makeNavy(scene,g,chart,{send,note,ashore,wave,pause}){
   if(yard||page!=='helm')guns.draw(cam,local,null,[],0,clock)
   const crewed=yard||winter?[]:prizes(ships,local,dt)
   const effects=yard?{labels:[],shake:0}:fx.update(dt,cam,local,g.clock,crewed.length?[...ships,...crewed]:ships,aim?.close)
+  const heave=g.w.time-g.p.ship?.heaveAt
+  if(!yard&&heave>=0&&heave<1.4){
+   const decay=Math.exp(-heave*2.7)
+   cam.position.y+=Math.sin(heave*8)*.67*decay
+   cam.rotation.z+=Math.sin(heave*11)*.15*decay
+   cam.updateMatrixWorld()
+  }
   if(effects.shake>.001){
    const a=effects.shake*(aim?.16:travel===1?.56:1)
    cam.position.y+=Math.sin(clock*95)*a

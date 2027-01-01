@@ -322,6 +322,7 @@ export const cast={
  },
  white:{
   court:{name:'Uruul',title:'Warden of the steps',look:'beard silver 0 hood',lines:{
+   guardian:['West of us, under the south arch, hangs a bell. Dive in night fog. He tests the lock.','He let you up. Good. He used to keep people for supper. They had to stay for breakfast.'],
    hello:['You came by the dry door. So. You are a visitor.'],
    again:['I have been up here for two hours. I do it for the post. My skin is tight and I can hear the sun.','Your people fall in all the time. You do it with so much noise. We always come to look.','I am told that my face is a difficulty. It is only a face. It is made for the dark, where it does not matter.'],
    evening:['Now it is better. When the light goes, up here is nearly down there.'],

@@ -53,6 +53,7 @@ export const armour={
  furLegs:piece('legs','fur','Trapper’s trousers','The fur faces in. Make the set at a tanner’s frame.',{furs:2,leather:1},'tanner','hides',{wear:'trousers',dye:0x68523b}),
  mailLegs:piece('legs','mail','Steel cuisses','Jointed thigh plates. Forge the set at a weapons bench.',{bar:2,leather:1},'bench','arms',{wear:'breeches',dye:0x44464a}),
  // A shield counts only when it is up. breath: how much of the usual breath a block takes.
+ scalebuckler:{at:'shield',name:'Scale buckler',desc:'Old Iron-Jaw’s scales turn a blow with little effort.',breath:.45,wide:-.08,weight:4},
  buckler:{at:'shield',name:'Round shield',desc:'Everybody on the lake has one behind the door. You can use it from fighting rank 2.',breath:1,wide:.12,weight:0,free:true},
  targe:{at:'shield',name:'Leather targe',desc:'Hide over oak, with a boss in the middle. Light on the arm, and blocks take a quarter less breath.',cost:{wood:2,leather:2,peg:1},bench:'tanner',need:'hides',breath:.75,wide:.12,weight:5},
  heater:{at:'shield',name:'Steel shield',desc:'Faced and rimmed with steel. Blocks take half the breath, and it covers more of your side.',cost:{wood:2,bar:3,leather:1},bench:'bench',need:'arms',breath:.5,wide:-.12,weight:11}
@@ -202,7 +203,7 @@ export const diveAir=p=>setOf(p)==='diver'?.5:1
 // breath comes back later. Nobody dies of it, and any fire or roof puts it right.
 // ---- Making it ----------------------------------------------------------------
 // One line at a bench does for the first one and for both better ones after it.
-export const recipes=Object.fromEntries(armourKeys.filter(k=>!armour[k].free).map(k=>[k,[armour[k].bench,armour[k].name,armour[k].need,armour[k].cost,k,1,armour[k].desc]]))
+export const recipes=Object.fromEntries(armourKeys.filter(k=>armour[k].cost).map(k=>[k,[armour[k].bench,armour[k].name,armour[k].need,armour[k].cost,k,1,armour[k].desc]]))
 export const nextCost=(p,k)=>gradeOf(p,k)?betterCost(k,gradeOf(p,k)):armour[k].cost
 // ---- Cold --------------------------------------------------------------------
 export const COLD=60
