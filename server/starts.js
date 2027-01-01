@@ -1,3 +1,4 @@
+import {giveTrophies} from './workshop.js'
 import {pullUp,portOf} from './navy.js'
 import {byFold} from '../shared/keptAnimals.js'
 import {fireSite,firstTitle,grove} from '../shared/firstFire.js'
@@ -580,6 +581,7 @@ export function placePlayer(world,p,i,point){
  if(fifth)begin(world,p,'ash.nail')
  p.gold=point.gold??80;Object.assign(p.goods,{food:8,bannock:3,salve:2})
  point.place(world,p,i,point)
+ giveTrophies(p)
 }
 export function buildStart(point,people,emit){
  const world=new World(null,emit),{w}=world

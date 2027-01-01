@@ -14,7 +14,7 @@ import {enemyCast} from './magic.js'
 import {casts,worldPose} from '../shared/population.js'
 import {snare} from './rootSnare.js'
 import {climb,quiet,web,pilgrims,apparitions,catchRoots} from './hollows.js'
-import {issueGear} from './workshop.js'
+import {issueGear,giveTrophies} from './workshop.js'
 import {will,spend} from '../shared/will.js'
 import {inPlace,answerBell,deepWatch,keepDeep,harpoon} from './deep.js'
 import {melee as iron} from '../shared/weapons.js'
@@ -179,8 +179,9 @@ function grantBlood(world,kind,ids){
    o.gifts[key].stone='The Big Cut · An old key-stone. Seven notches. Six worn smooth, one fresh.'
    world.msg(o.gifts[key].stone,'page',id)
   }
+  giveTrophies(o)
   o.blood=key;o.untilBlood=0;o.will=will(o).max
-  world.msg(gifts[key].name+' wakes in your blood. '+gifts[key].line,'',id)
+  world.msg(gifts[key].name+' wakes in your blood. '+gifts[key].line+' Trophy in Decor.','',id)
  }
 }
 
