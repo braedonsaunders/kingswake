@@ -41,10 +41,13 @@ try{
  await tick(2)
  await page.keyboard.down('Backslash');await v.key('Digit1');await wait(360);await v.snap('wheel')
  await page.keyboard.up('Backslash');await wait(1800);await v.snap('flags')
+ const first=await page.evaluate(()=>kw.p.ship.flagAt)
+ assert.ok(first>680)
  await pad.down('A',0);await wait(320);await pad.down('R3');await wait(560)
  await pad.stick('R',0,-1);await wait(430);await v.snap('pad')
  await pad.down('R3',0);await wait(200);await pad.stick('R',0,0)
  await wait(550);console.log('hoist',await page.evaluate(()=>[kw.p.ship.hoist,kw.p.ship.flagAt,kw.w.time]))
+ assert.ok(await page.evaluate(()=>kw.p.ship.flagAt)>first)
  if(process.env.STRIP)for(let s=8;s<=62;s+=6)await tick(s)
  if(film){
   await film.send('Page.stopScreencast')
@@ -73,5 +76,6 @@ try{
  await wait(6500);await v.snap('fight2')
  console.log('foes',await page.evaluate(()=>kw.w.fleet.enemies.map(e=>[e.name,e.x,e.z,e.tactic,e.hp,e.aimAt])))
  console.log('orders',await page.evaluate(()=>[kw.p.ship.hoist,...kw.w.province.berths.map(o=>[o.signal,o.tactic,o.hp])]))
+ assert.ok(await page.evaluate(()=>kw.w.province.berths.filter(o=>o.signal==='Attack').length===4))
  assert.deepEqual(v.errors,[])
 }catch(e){await v.snap('error');throw e}finally{await v.close()}

@@ -1,4 +1,4 @@
-import {bearing,wrap,clamp,offset,specs,range,nearest,draught,channel,boardable,flagship} from '../shared/navy.js'
+import {hulls,bearing,wrap,clamp,offset,specs,range,nearest,draught,channel,plot,boardable,flagship} from '../shared/navy.js'
 import {rank,talent,learn} from '../shared/officers.js'
 import {cloakPower,focusPower} from '../shared/ladder.js'
 import {will} from '../shared/will.js'
@@ -31,9 +31,10 @@ function station(path,s,gap){
  const b=path[i-1],k=(a.run-at)/(a.run-b.run)
  return {x:a.x+(b.x-a.x)*k,z:a.z+(b.z-a.z)*k,yaw:bearing(b,a)}
 }
-function clearWay(chart,s,dest,h,path){
+function clearWay(chart,s,dest,h,job,now){
+ const {path}=job
  const need=draught(h)
- if(channel(chart,s,dest,need,4))return dest
+ if(channel(chart,s,dest,need,4)){job.route=null;return dest}
  // Take the furthest visible mark on the same wake. Never follow a
  // shallow pilot across a bar that this ship cannot cross.
  let best,score=Infinity
@@ -42,7 +43,22 @@ function clearWay(chart,s,dest,h,path){
   if(d<5||d>88||range(q,dest)>=Math.min(score,range(s,dest)))continue
   if(channel(chart,s,q,need,3)){best=q;score=range(q,dest)}
  }
- return best
+ if(best)return best
+ // A deep ship can have a different fairway from the boat ahead.
+ // Reuse the chart's pilot, and wait if even that passage is closed.
+ if(job.route&&range(job.route.at(-1),dest)>100)job.route=null
+ if(!job.route&&!(job.retry>now)&&range(s,dest)<900){
+  job.retry=now+9
+  if(chart.height(dest.x,dest.z)<=-need){
+   const route=plot(chart,s,dest,h)
+   if(route.length)job.route=route
+  }
+ }
+ const route=job.route
+ if(!route)return
+ while(route.length>1&&range(route[0],s)<12&&channel(chart,s,route[1],need,3))route.shift()
+ if(channel(chart,s,route[0],need,3))return route[0]
+ job.route=null
 }
 const wait=(s,why)=>{anchorEscort(s);s.tactic=why}
 export function flotilla(world,players){
@@ -53,9 +69,16 @@ export function flotilla(world,players){
   let path,gap=0
   for(const o of p.ships){
    if(!o.escort)continue
-   if(p.mate||!players.includes(s)||p.travel||s.lost||p.down||p.soar){wait(o,'At anchor');continue}
-   if(!path){gap=specs(s).L/2;path=wake(s)}
-   const h=specs(o)
+   if(p.mate||!players.includes(s)||p.travel||s.lost||p.down||p.soar){
+    if(o.board){
+     const enemy=world.w.fleet.enemies.find(e=>e.lock===o.id)
+     if(enemy)enemy.lock=0
+     o.board=null
+    }
+    wait(o,'At anchor');continue
+   }
+   if(!path){gap=hulls[s.hull].L/2;path=wake(s)}
+   const h=hulls[o.hull]
    const station=gap+h.L/2+(talent(o,'captain',5)===0?10:talent(o,'captain',5)===1?24:16)
    gap=station+h.L/2
    let job=pilots.get(o)
@@ -81,11 +104,21 @@ export function beaten(world,s){
  Object.assign(s,{limp:true,hp:1,rig:12,fire:0,flood:0,repair:0,crew:Math.max(1,s.crew)})
  limpHome(world,p,s)
 }
+// All captains see the same state of an enemy before she moves.
+const targets=new WeakMap()
+function target(w,e){
+ let value=targets.get(e)
+ if(value?.time!==w.w.time){
+  value={time:w.w.time,sheltered:refuge(w,e,true),struck:boardable(e)}
+  targets.set(e,value)
+ }
+ return value
+}
 export function escortOrders(w,s){
- const job=pilots.get(s),{lead,path,gap}=job,h=specs(s),now=w.w.time
+ const job=pilots.get(s),{lead,path,gap}=job,now=w.w.time
  const action=s.signal,board=action==='Board',attack=action==='Attack',defend=action==='Defend'
- const at=station(path,lead,gap),chart=w.atlas
- let dest=at,pace=lead.speed
+ const chart=w.atlas
+ let dest,pace=lead.speed
  s.tactic=action
  if(s.fire&&talent(s,'captain',10)===0&&action!=='Retreat'){s.signal='Retreat';delete s.mark}
  if(s.aimAt&&s.aimAt<now-1)s.aimAt=0
@@ -100,15 +133,18 @@ export function escortOrders(w,s){
  const enemies=w.w.fleet.enemies
  const cover=defend&&s.mark||lead
  const foe=(attack||board||defend)&&!refuge(w,s,true)&&!refuge(w,lead,true)&&nearest(s,enemies.filter(e=>
-  e.hp>0&&!e.merchant&&!e.iced&&!e.lock&&!e.passed&&!refuge(w,e,true)&&range(lead,e)<560&&
+  e.hp>0&&!e.merchant&&!e.iced&&!e.lock&&!e.passed&&range(lead,e)<560&&!target(w,e).sheltered&&
   (!s.quarry||e.id===s.quarry)&&(!defend||range(e,cover)<205&&!e.quiet)&&
-  (board?boardable(e)&&!flagship(e):!boardable(e))&&(!e.quiet||s.quarry===e.id)))
+  (board?target(w,e).struck&&!flagship(e):!target(w,e).struck)&&(!e.quiet||s.quarry===e.id)))
  if(foe&&!board){s.anchor=false;return foe}
  s.aimAt=0
  if(foe){dest=foe;pace=0}
  else if((attack||board||defend)&&s.mark){dest=s.mark;pace=0}
- if(range(s,dest)<4&&pace<.5)return wait(s,'At anchor')
  if(foe&&range(s,foe)<55){wait(s,'Hooks ready');return foe}
+ const at=dest?null:station(path,lead,gap)
+ dest??=at
+ if(range(s,dest)<4&&pace<.5)return wait(s,'At anchor')
+ const h=specs(s)
  if(dest===at&&range(s,at)>45){
   // Lead through bends by a few seconds, without cutting straight
   // from the inside bank to the outside of the next reach.
@@ -120,14 +156,14 @@ export function escortOrders(w,s){
    if(score<best){best=score;dest=q;pace=12}
   }
  }
- const mark=clearWay(chart,s,dest,h,path)
+ const mark=clearWay(chart,s,dest,h,job,now)
  if(!mark)return wait(s,'Waiting for depth')
- const d=range(s,mark),slow=dest===at&&d<12
+ const d=range(s,mark),slow=mark===at&&d<12
  const course=slow?at.yaw:bearing(s,mark)
  const speed=slow?pace+Math.cos(bearing(s,mark)-course)*d*.45:Math.max(0,pace)+d*.38
  s.sail=speed<.55?0:Math.min(3,Math.ceil(speed*3/h.speed))
  s.anchor=false;s.oars=0
- return {course,speed}
+ return {course,speed,h}
 }
 // Both watches use the pier pilot's passing rule. Ships following the
 // same keel slow in line instead of overtaking at a bend.
@@ -138,14 +174,25 @@ export function escortHelm(w,s,h,course,speed,ships){
  const yaw=course+(avoid?.turn||0)
  for(const b of ships){
   if(b===s||b.hp<=0||range(s,b)>110)continue
-  const r=(h.L+specs(b).L)*.5+4,d=range(s,b),a=wrap(bearing(s,b)-s.yaw)
+  const r=(h.L+hulls[b.hull].L)*.5+4,d=range(s,b),a=wrap(bearing(s,b)-s.yaw)
   if(Math.cos(a)<0||Math.abs(d*Math.sin(a))>r)continue
   const other=b.speed*Math.cos(b.yaw-s.yaw)
   limit=Math.min(limit,Math.max(0,Math.max(0,other)+.48*(d-r)))
  }
  const error=wrap(yaw-s.yaw)
  const cap=Math.max(0,1.1-Math.abs(error)*1.1)
- return {helm:clamp(error*2.35-.62*s.turn,-1,1),limit:Math.min(limit,h.speed*cap),traffic}
+ const {lead,gap}=pilots.get(s)
+ // Fast passage compresses open water for the whole line. Never jump
+ // past a turn, the stern ahead or a boat waiting in the channel.
+ let warp=1
+ if(s.signal==='Follow'&&lead.warp>1&&!avoid&&Math.abs(error)<.2){
+  const slack=Math.max(0,range(s,lead)-gap)
+  let room=slack+5
+  for(const b of ships)if(b!==s&&b.hp>0&&Math.cos(bearing(s,b)-s.yaw)>0)
+   room=Math.min(room,range(s,b)-(h.L+hulls[b.hull].L)/2-4)
+  warp=Math.max(1,Math.min(lead.warp*1.25,room*10/Math.max(1,s.speed+1)))
+ }
+ return {warp,helm:clamp(error*2.35-.62*s.turn,-1,1),limit:Math.min(limit,h.speed*cap),traffic}
 }
 export function watchWork(w,s,h,dt){
  const o=s.officers

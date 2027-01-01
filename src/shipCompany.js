@@ -121,7 +121,9 @@ export function company(root,s,k,deck,detail,wheel){
    list.game.belowVisible=belowVisible
    list.game.gunSight=list.sight||null
   }
-  if(hide){division?.hide();return}
+  // The shared deck cast already places the watch. A distant escort
+  // needs no second pass for close-up rammers and cabin sounds.
+  if(hide||s.escort&&far>50){division?.hide();return}
   if(list?.people&&list.viewer?.ship?.id===s.id){
    list.people.crew={id:s.id,folk:emptyFolk,division:true}
   }

@@ -193,6 +193,14 @@ const duties={
  frigate:{7:['canvas','mend'],8:['coil','splice']},
  longbarge:{3:['tally','coil'],4:['hammer','caulk'],5:['splice','coil'],6:['tally','read']}
 }
+// On a four-hand boat the purser and healer relieve the gunner and
+// bosun on alternate watches. The captain keeps the after stair.
+export function watchRole(s,i,t){
+ const posts=s.officers,regular=watchRoles[i]
+ if(!posts||i>1)return regular
+ const relief=watchRoles[i+4],hands=hulls[s.hull].hands
+ return hands<8&&posts[relief]&&(!posts[regular]||floor(t/300)%2)?relief:regular
+}
 function duty(s,t,i,q,track,o,back,turn){
  const {bank,side,rail,main}=track
  q.yaw=side*2.45
@@ -208,6 +216,9 @@ function duty(s,t,i,q,track,o,back,turn){
  if(o.swimmer!=null&&i===0){q.yaw=-o.swimmer;return 'rescue'}
  if(o.ship!=null&&i===2){q.yaw=-o.ship;return 'wave'}
  if(s.pilotage&&i<2){q.yaw=-side*PI/2;return s.pilotage.kind==='off'?'weigh':'moor'}
+ const role=watchRole(s,i,t),officer=s.officers?.[role]
+ if(officer&&o.supper)return 'bite'
+ if(officer&&o.night&&(floor(t/180)+i)%3===0)return 'doze'
  if(o.night&&i===0)return 'lamp'
  if(i<2&&o.dismasted)return i?'splice':'coil'
  if(i<2&&!o.steam&&(o.trim||o.underway&&!back)){
@@ -218,9 +229,6 @@ function duty(s,t,i,q,track,o,back,turn){
  if(o.storm>.67)return gale[i]
  if(i===0&&o.steam&&!lowerDeck(s.hull))return 'stoke'
  if(i===3&&rail&&!back&&o.underway){q.yaw=-side*PI/2;return 'sound'}
- const role=watchRoles[i],officer=s.officers?.[role]
- if(officer&&o.supper)return 'bite'
- if(officer&&o.night&&(floor(t/180)+i)%3===0)return 'doze'
  if(officer&&turn%3!==0)return habits[role]
  if(i===2&&o.supper){q.yaw=side*.67;return 'bite'}
  if(i===2&&back)return 'gaze'

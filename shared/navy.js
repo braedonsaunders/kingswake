@@ -139,7 +139,7 @@ export const ammo={
 export const special=Object.keys(ammo).filter(k=>ammo[k].lot)
 export const lockerRoom=(s,k)=>ammo[k].room*(s.fit.hold==='locker'?2:1)
 export const missing=(s,k)=>Math.max(0,lockerRoom(s,k)-(s.mag?.[k]||0))
-export const priceOf=(k,n,s)=>quarterPrice(s,Math.round(ammo[k].cost*n/ammo[k].lot)||Number(n>0))
+export const priceOf=(k,n,s)=>n?quarterPrice(s,Math.max(1,Math.round(ammo[k].cost*n/ammo[k].lot))):0
 export const refillCost=s=>special.reduce((n,k)=>{
  const lot=ammo[k].lot,m=missing(s,k)
  return n+Math.floor(m/lot)*priceOf(k,lot,s)+priceOf(k,m%lot,s)

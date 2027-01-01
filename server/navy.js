@@ -1451,7 +1451,7 @@ function engage(w,e,s,pie,ships){
  if(friend){
   const pilot=escortHelm(w,e,h,e.yaw+turn,h.speed,ships)
   step(w,e,h,pilot.helm,pilot)
-  if(talent(e,'gunner',10)!==1&&ships.some(q=>q!==e&&q.id>0&&range(e,q)<d&&Math.abs(wrap(bearing(e,q)-a))*range(e,q)<specs(q).B+3))return
+  if(talent(e,'gunner',10)!==1&&ships.some(q=>q!==e&&q.id>0&&range(e,q)<d&&Math.abs(wrap(bearing(e,q)-a))*range(e,q)<hulls[q.hull].B+3))return
  }else step(w,e,h,clamp(turn*2.5,-1,1)*(flagship(e)&&e.rig<=45?.19:1))
  // They will not fire into two hulls lashed together, with their own people on one.
  if(shy||s.board?.foot){e.aimAt=e.lowerAt=0;return}
@@ -1650,6 +1650,7 @@ function step(w,s,h,helm,pilot){
   Object.assign(next,offset(s,s.sway*dt,-s.speed*dt))
  }
  if(pilot){
+  s.warp=pilot.warp
   s.speed=clamp(s.speed,0,pilot.limit)
   Object.assign(next,offset(s,0,-s.speed*dt))
  }
@@ -1657,8 +1658,8 @@ function step(w,s,h,helm,pilot){
  const n=Math.max(1,Math.ceil(Math.hypot(dx,dz)/(ai?1.8:.42))),shore=barriers(chart,s,h.L/2+3+Math.hypot(dx,dz),w.w.province?.builds,moored(w,s))
  guardBoom(w,s,shore)
  if(pilot){
-  const near=pilot.traffic.filter(o=>range(s,o)<(h.L+o.L)/2+5)
-  if(near.length)shore.push(...barriers({},s,h.L/2+5,null,near))
+  const near=pilot.traffic.filter(o=>range(s,o)<(h.L+o.L)/2+5+Math.hypot(dx,dz))
+  if(near.length)shore.push(...barriers({},s,h.L/2+5+Math.hypot(dx,dz),null,near))
   const probe={...offset(s,0,-s.speed*.28),yaw:s.yaw}
   if(touching(shore,probe,h,s.yaw,.5)||!floatable(chart,probe,h)||chart.height(next.x,next.z)>-draught(h)){
    s.speed=s.turn=s.sway=0;s.yaw=priorYaw;s.tactic='Waiting for room'
@@ -1675,12 +1676,17 @@ function step(w,s,h,helm,pilot){
  const rising=q=>shoal(w,q,h,s.yaw)<=shoal(w,s,h,priorYaw)+(s.oars<0?1e-6:-1e-6)
  for(let i=0;i<n;i++){
   const q={x:s.x+dx/n,z:s.z+dz/n}
+  if(pilot&&(shore.length&&touching(shore,q,h,s.yaw,.25)||n>1&&!floatable(chart,{...q,yaw:s.yaw},h))){
+   s.speed=s.turn=s.sway=0;s.yaw=priorYaw;s.tactic='Waiting for room'
+   return
+  }
   // Thin ice slows her, sound ice stops her, and the way back stays free.
   const ice=!(s.cutUntil>now)&&throughIce(chart,h,{x:s.x,z:s.z,yaw:priorYaw},{x:q.x,z:q.z,yaw:s.yaw})
   if(ice){
    const hard=Math.hypot(s.speed,s.sway);if(ice.stop&&hard>.8)impact(w,s,hard,'ice',q.x,q.z)
    q.x=ice.x;q.z=ice.z;s.yaw=ice.yaw;s.speed=slowed(s.speed,ice.top,dt);s.sway*=.8;s.passage=false;s.warp=1
    if(ice.stop){
+    if(pilot){s.yaw=priorYaw;s.speed=0;s.tactic='Waiting for ice';return}
     if(ai){s.yaw=wrap(priorYaw+1.8);s.speed*=.1;return}
     s.turn*=.7
     if((s.iceNotice||0)<now){
@@ -1930,7 +1936,7 @@ function command(w,s,ships){
   }
   return
  }
- const h=specs(s),pilot=escortHelm(w,s,h,move.course,move.speed,ships)
+ const {h}=move,pilot=escortHelm(w,s,h,move.course,move.speed,ships)
  step(w,s,h,pilot.helm,pilot)
 }
 export function tickNavy(world){

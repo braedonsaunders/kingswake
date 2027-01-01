@@ -1,3 +1,6 @@
+import {tierOf,focusPower,powerAt,BEST} from '../shared/ladder.js'
+import {tipOf,weaponHand} from '../src/armsHands.js'
+import {Box3} from 'three'
 import {test} from 'node:test'
 import assert from 'node:assert/strict'
 import {World} from './sailors.js'
@@ -150,4 +153,39 @@ test('The fleet can take a disabled ship and bring back a prisoner through the p
  assert.equal(p.ship.prizes,1);assert.equal(p.ships.at(-1).takenFrom,e.name)
  assert.equal(p.ship.officers.gunner.origin,'Freed')
  assert.ok(s.officers.boarding.xp>0)
+})
+test('While the owner sleeps the same pilot carries the whole line on fast passage',()=>{
+ const {p,world,ships}=five()
+ for(const [i,s] of ships.entries())Object.assign(s,{x:-17500-i*36,z:-3500,yaw:Math.PI/2})
+ Object.assign(p.ship,{pilot:false,passage:true,route:[]})
+ p.resting='ship:'+p.ship.id
+ run(world,30)
+ assert.ok(p.ship.x> -16700)
+ for(const [i,s] of ships.entries())if(i){
+  const d=range(s,ships[i-1])
+  assert.ok(d>22&&d<48)
+  assert.equal(s.hp,specs(s).hp)
+ }
+})
+test('A healer channels Will through the same tier of focus the sailor keeps after changing ships',()=>{
+ const {p,world,w}=five()
+ p.ship.anchor=true
+ p.gear.wand=1;p.gear.staff=BEST
+ const other=p.ships[1]
+ other.officers.mage=recruit(other,'mage',0)
+ assert.ok(takeShip(world,p,other))
+ Object.assign(p,{travel:null,awakened:true})
+ w.time=700
+ const channel=key=>{
+  p.tool=key;p.will=0
+  watchWork(world,p.ship,specs(p.ship),.1)
+  const tier=tierOf(p,key),focus=focusPower(p)
+  assert.equal(focus.tier,tier)
+  assert.ok(focus.power>=powerAt(tier))
+  const model=new Box3().setFromObject(weaponHand(key,tier))
+  assert.ok(model.containsPoint(tipOf(key,tier)))
+  return p.will
+ }
+ assert.ok(channel('staff')>channel('wand'))
+ assert.equal(tierOf(p,'staff'),BEST)
 })

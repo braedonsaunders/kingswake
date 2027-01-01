@@ -22,9 +22,9 @@ export function signal(mark,s,time){
  if(!mark.signal){
   const mast=spars(s.hull).filter(q=>h.steam||q.width).at(-1)
   const g=new T.Group()
-  g.position.set(0,mast.height*.88,mast.z)
+  g.position.set(0,mast.height*(s.id>0?1:.88),mast.z)
   mark.root.add(g)
-  mark.signal={g,height:g.position.y,cloth:sailcloth(g,cover,'flag',h.B*1.56,h.B*.42,false)}
+  mark.signal={g,height:g.position.y,cloth:sailcloth(g,cover,'flag',h.B*(s.id>0?1.95:1.56),h.B*(s.id>0?.53:.42),false)}
  }
  const {g,cloth}=mark.signal
  g.visible=up

@@ -449,9 +449,10 @@ export function makeNavy(scene,g,chart,{send,note,ashore,wave,pause}){
   const one=aimed(mine),foe=aimed(enemies())||enemies().find(e=>e.id===locked)
   const d=clamp(camera.position.y/Math.max(.02,-ray.y),18,400)
   const point=camera.position.clone().addScaledVector(ray,d)
-  const target=foe?.name||'Ahead · '+Math.round(range(s,point))+' m'
-  const label=(one?.name||'All ships')+'  ·  '+target
-  dispatch={source,uid:one?.uid,target:foe?.id,x:point.x,z:point.z,dx:0,dy:0}
+  const mark=!one&&!foe&&range(s,point)>specs(s).L+8&&ray.y<-.015&&chart.water(point.x,point.z)
+  const target=foe?.name||(mark?'Ahead · '+Math.round(range(s,point))+' m':'')
+  const label=(one?.name||'All ships')+(target?'  ·  '+target:'')
+  dispatch={source,uid:one?.uid,target:foe?.id,x:mark?point.x:undefined,z:mark?point.z:undefined,dx:0,dy:0}
   spokes.show(signals.map((name,i)=>({name,note:label,flag:true,icon:'<svg style="color:'+flagDyes[i]+'" viewBox="0 0 32 28"><path d="M4 27V2"/><path style="fill:currentColor" d="M5 3Q13 0 18 4T30 4L26 11L30 18Q23 21 18 18T5 17Z"/></svg>'})))
  }
  function hoist(q){

@@ -134,7 +134,7 @@ export function berths(world){
  for(const [p,s] of shipsOf(world)){
   if(s===p.ship&&(world.active.has(p.id)||boatless(p)||world.returning?.has(p.id)&&busy(world,p)))continue
   const {id,uid,x,z,yaw,port,fit,hull,hp,rig,crew,fire,speed,sail,canvas,heel,rudder,oars,trim,sway,turn,waiting,eta,name,mascot,rented,destination,active,second,harbourPlan}=s
-  list.push({id,uid,x,z,yaw,port,fit,hull,hp,rig,crew,fire,speed,sail,canvas,heel,rudder,oars,trim,sway,turn,waiting,eta,name,mascot,rented,destination,active,second,harbourPlan,owner:p.id,anchor:s.anchor,ready:s.ready,hitAt:s.hitAt,board:s.board,mastAt:s.mastAt,officers:s.officers,signal:s.signal,escort:s.escort,tactic:s.tactic,limp:s.limp,flagAt:s.flagAt,takenFrom:s.takenFrom})
+  list.push({id,uid,x,z,yaw,port,fit,hull,hp,rig,crew,fire,speed,sail,canvas,heel,rudder,oars,trim,sway,turn,waiting,eta,name,mascot,rented,destination,active,second,harbourPlan,owner:p.id,warp:s.warp,anchor:s.anchor,ready:s.ready,hitAt:s.hitAt,board:s.board,mastAt:s.mastAt,officers:s.officers,signal:s.signal,escort:s.escort,tactic:s.tactic,limp:s.limp,flagAt:s.flagAt,takenFrom:s.takenFrom})
  }
  return list
 }
@@ -350,7 +350,7 @@ export function fleetLog(world,p,fresh){
 }
 export function anchorEscort(s){
  if(!s.escort)return
- Object.assign(s,{anchor:true,speed:0,sway:0,turn:0,sail:0,oars:0,canvas:0,aimAt:0})
+ Object.assign(s,{anchor:true,speed:0,sway:0,turn:0,sail:0,oars:0,canvas:0,aimAt:0,warp:1})
 }
 export function layEscort(s){
  anchorEscort(s)
@@ -413,7 +413,7 @@ function orders(world,p,a){
  if(a.op==='hire'&&roles.includes(role)&&!s.officers?.[role]&&Number.isInteger(a.i)&&a.i>=0&&a.i<7){
   if(!port)return say('Hire at a harbour.')
   const o=recruit(s,role,a.i)
-  if(ships.some(q=>roles.some(k=>q.officers?.[k]?.name===o.name)))return say(o.name+' already sails with you.')
+  if(ships.some(q=>roles.some(k=>q.officers?.[k]?.name===o.name)))o.name+=' of '+s.name
   if(!pay(p,{gold:wage(role)}))return say('Not enough crowns.')
   muster(s)[role]=o
   return say(o.name+' joins '+s.name+'.')
