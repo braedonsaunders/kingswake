@@ -159,7 +159,9 @@ export function makeBustle(site,throng,share=1){
    streetPose(d,g.w,here[i].key,plan.list[i],i)
    if(i%4===3)yield
   }
-  yield* throng.prepareWalk(new Set(plan.list.map(q=>q.as)))
+  // During play the regular crowd update already sews the walk
+  // strips within its own budget. Only the title needs to drive it.
+  if(!g)yield* throng.prepareWalk(new Set(plan.list.map(q=>q.as)))
  }
  function update(dt,time,eye,busy,g){
   if(!ready){

@@ -280,6 +280,13 @@ export async function province(renderer,chart,g,api,ready){
  for(const key of ['oak','brick','print','flag','hemp','deck','hull','gilt'])furniture.box(key,0xffffff,0,0,0,1,1,1)
  if(afloat)furniture.box('slate',0xffffff,0,0,0,1,1,1)
  const palette=yard()
+ // The small ducks use the plain vertex colours without receiving
+ // the sun map. This is a separate layout from the ship's timbers.
+ if(afloat){
+  const feathers=new T.Mesh(furniture.batches.oak.geometry(),palette.plain)
+  feathers.userData.approach=true
+  warmLayout(scene,feathers)
+ }
  if(renderer.late)renderer.late.atSea=!!g.p?.ship?.active
  for(const mesh of [...furniture.finish(palette).children]){
   if(g.p?.ship?.active&&(mesh.material===palette.hull||mesh.material===palette.flag||mesh.material===palette.slate))mesh.userData.approach=true
