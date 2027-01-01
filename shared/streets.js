@@ -814,7 +814,11 @@ export function survey(chart,port,bare=false){
     const t=shopPoint(l,i*X/3,j*Z/3)
     l.y=max(l.y,height(t.x,t.z)+.12)
    }
-   const {x,z}=porch,h=l.y
+   // The uphill corner of the porch can be higher than the entire room.
+   // Carry the same clear level through the doorway and onto the ramp.
+   const {x,z}=porch
+   l.y=max(l.y,bed(x,z,3.4,3.4).hi+.28)
+   const h=l.y
    const across=(u,v,z,y,end)=>walk((u+v)/2,z,abs(v-u),2.7,y,{end,cross:Math.sign(v-u)})
    walk(x,z,3.4,3.4,h)
    if(id==='saint'&&l.row!=='L3'){

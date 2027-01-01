@@ -24,37 +24,57 @@ export const colours={
  drift:[0xaf481b,0x516d7b,0x82482d,0x355364],
  ash:[0xaa3822,0x343539,0x483d38,0x6b3524]
 }
+// A sewn panel. Sample both tangents across a seam so the light rolls
+// across it without breaking on every triangle. Share vertices within
+// each dye, including the hems and the device sewn into the cloth.
+export function silk(b,point,cols,rows,colour,hanging){
+ const cache=new Map()
+ function vertex(i,j,c){
+  const key=(c*rows.length+j)*cols.length+i
+  if(cache.has(key))return cache.get(key)
+  const u=cols[i],v=rows[j],e=.0005
+  const tangent=(a,b)=>a.map((x,k)=>x-b[k])
+  const [x,y,z]=tangent(point(u+e,v),point(u-e,v))
+  const [l,m,n]=tangent(point(u,v-e),point(u,v+e))
+  const N=[y*n-z*m,z*l-x*n,x*m-y*l],length=Math.hypot(...N)
+  const at=b.vertex('flag',c,point(u,v),N.map(q=>q/length),u,hanging?-1-v:v,1-v*.11)
+  cache.set(key,at)
+  return at
+ }
+ for(let i=0;i<cols.length-1;i++)for(let j=0;j<rows.length-1;j++){
+  // Turn the diagonal at the two axes of a lozenge. Each half of
+  // the square can be cut from a different bolt of cloth.
+  const back=(i<cols.length/2-.5)===(j<rows.length/2-.5)
+  const a=colour(i,j,0),c=colour(i,j,1)
+  const at=(x,y,t)=>vertex(i+x,j+y,t)
+  if(back)b.link('flag',at(0,1,a),at(1,1,a),at(1,0,a),at(0,1,c),at(1,0,c),at(0,0,c))
+  else b.link('flag',at(0,0,a),at(0,1,a),at(1,1,a),at(0,0,c),at(1,1,c),at(1,0,c))
+ }
+}
 export function flag(b,x,y,z,h,w,dye){
  const mast=.046*w
  b.round('oak',soot,x,y,z,mast,h,mast*.68,6)
  b.round('brass',gilt,x,y+h,z,mast*1.6,mast*5,0,6)
  const m=b.at(x,y+h-.1,z,.16)
- for(let i=0;i<10;i++){
-  const u=i*.1,v=u+.1
-  const point=(u,t)=>[u*w,-w*(t*(.56-u*.19)+.12*sin(3*u)),w*.08*sin(u*8)]
-  for(const [j,k,c]of [[0,.075,brass],[.075,.92,i===2?gilt:dye],[.92,1,brass]])
-   m.face('flag',c,point(u,k),point(v,k),point(v,j),point(u,j),.94,[u,k,v,k,v,j,u,j])
- }
+ const point=(u,t)=>[u*w,-w*(t*(.56-u*.19)+.12*sin(3*u)),w*u*(.093*sin(u*8+t)+.027*sin(u*17-3*t))]
+ const cols=Array.from({length:21},(_,i)=>i/20)
+ silk(m,point,cols,[0,.075,.31,.55,.76,.92,1],(i,j)=>!j||j===5?brass:i===4||i===5?gilt:dye,false)
 }
 export function banner(b,x,y,z,w,h,dye){
  const r=.03+.008*w
  b.tube('brass',brass,[[x-w*.66,y,z+r],[x-w*.63,y,z+r],[x-w*.61,y,z+r],[x+w*.61,y,z+r],[x+w*.63,y,z+r],[x+w*.66,y,z+r]],t=>t<.02||t>.98?r*.3:t<.035||t>.965?r*1.7:r,9)
- // Heavy cloth, hanging in shallow folds from its rings and hemmed in gold.
- const deep=.012+.012*w,fold=(u,t)=>deep*(.25+.75*t)*(sin(u*8.4+x*3)+.5*sin(u*17+1.7*t+y))
- const at=(u,t)=>[x+u*w,y-t*(h+w*.53*(1-2*Math.abs(u))),z+.016+deep+fold(u,t)]
- const hem=.044,cols=[-.5,-.5+hem,-.31,-.155,0,.155,.31,.5-hem,.5],rows=[0,.2,.45,.7,1-hem*w/h,1]
- for(let j=0;j<cols.length-1;j++)for(let i=0;i<rows.length-1;i++){
-  const c=!j||j===cols.length-2||i===rows.length-2?gilt:dye,uv=(u,t)=>[u*w/.9+.5,t*h/.9]
-  const q=[[cols[j],rows[i+1]],[cols[j+1],rows[i+1]],[cols[j+1],rows[i]],[cols[j],rows[i]]].map(([u,t])=>{
-   const e=.02,du=(fold(u+e,t)-fold(u-e,t))/(2*e*w),dt=(fold(u,t+e)-fold(u,t-e))/(2*e*h),n=[-du,dt,1],l=Math.hypot(...n)
-   return b.vertex('canvas',c,at(u,t),n.map(v=>v/l),...uv(u,t),1-.12*t)
-  })
-  b.link('canvas',q[0],q[1],q[2],q[0],q[2],q[3])
+ const deep=.02+w*.029
+ const at=(u,t)=>{
+  const v=u-.5,fold=sin(v*12+x*3+t*2)+.42*sin(v*23-3.2*t+y)
+  return [x+v*w,y-t*h-w*.53*(1-2*Math.abs(v))*t**4,z+r+deep*(1.6+fold)*Math.min(1,t*6)]
  }
- const v=y-h*.51
- const k=z+.02+deep*2.1
- b.face('canvas',gilt,[x,v-w*.47,k],[x+w*.29,v,k],[x,v+w*.47,k],[x-w*.29,v,k])
- b.face('canvas',dye,[x,v-w*.25,k+.006],[x+w*.14,v,k+.006],[x,v+w*.25,k+.006],[x-w*.14,v,k+.006])
+ const cols=Array.from({length:21},(_,i)=>i/20)
+ const size=Math.min(.36,.46*w/h)
+ const rows=[0,.06,...Array.from({length:13},(_,i)=>.5+size*(i-6)/6),.94,1]
+ silk(b,at,cols,rows,(i,j,top)=>{
+  const ring=Math.abs(i-9.5)+Math.abs(j-7.5)+(top===(j<8?1:0)?1:0)
+  return !i||i===19||j===rows.length-2||ring>3&&ring<=6?gilt:dye
+ },true)
 }
 export function roof(b,y,w,d,rise,col,hip=0){
  const x=w/2+.45,z=d/2+.52,t=y+rise
