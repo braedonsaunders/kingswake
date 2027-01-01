@@ -4,7 +4,7 @@ import {sides,tau,iron,granite,soot,oak,honey,brass,gilt,lime} from './portsMaso
 import {band,moulding,lathe,slab,scale,norm} from './timbers.js'
 import {wrought,worn} from './portsIronwork.js'
 import {openBoat,oar} from './boatwright.js'
-import {turns} from './cordage.js'
+import {turns,sweep} from './cordage.js'
 import {has} from './props.js'
 
 // The desks where a town hears petitions, each carrying the tools of its
@@ -341,19 +341,30 @@ function mastTree(b,p,k){
     const m=b.at(x,h,z,a*tau/6)
     m.beam('oak',soot,[0,.28,.62],[0,1.54,.41],.11)
    }
-   for(let n=0;n<4;n++)b.tube('hemp',honey,[along(i-.044+n*.022),along(i-.033+n*.022)],.826-i*.15,10)
+   for(let n=0;n<4;n++)b.tube('hemp',honey,[along(i-.044+n*.022),along(i-.033+n*.022)],.826-i*.15,12)
   }
  }
- if(!k){
-  const log=[along(-.34),along(.5),along(1.34)]
-  b.tube('oak',0xffd89a,log,t=>.84-.28*t,12)
-  for(const f of sides){
-   const t=f<0?-.34:1.34
-   b.tube('oak',soot,[along(t),along(t-.004*f),along(t-.042*f)],u=>u===0?.001:f<0?.854:.581,12)
+ const log=[along(-.34),along(1.34)],radius=t=>.84-.28*t
+ if(!k)b.tube('oak',0xffd89a,log,radius,12)
+ const cut=[[],[]]
+ sweep(log,radius,12,(point,normal,u,d)=>cut[d?1:0].push(point))
+ for(let j=0;j<12;j++){
+  if(!k){
+   b.face('oak',0xc58b4a,log[0],cut[0][j+1],cut[0][j])
+   b.face('oak',0xe6bb7c,log[1],cut[1][j],cut[1][j+1])
+   continue
   }
- }else for(let j=0;j<5;j++){
-  const t=-.28+j*.37
-  b.tube('bark',0x96613f,[along(t),along(t+.095)],.806-.165*t,10)
+  // Broken ribbons left by the drawknife. Use the same facets as the
+  // peeled wood so no slivers of pale grain come through the bark.
+  const strip=(i,t)=>cut[0][i].map((p,v)=>{
+   const q=p+t*(cut[1][i][v]-p),axis=log[0][v]+t*(log[1][v]-log[0][v])
+   return q+.024*(q-axis)
+  })
+  for(const [start,end] of [[0,.12],[.39,.48],[.76,.81],[.94,1]]){
+   const edge=(i,t)=>strip(i,t===0||t===1?t:Math.min(.994,t+.054*sin(i*tau/6+t*28)+.017*sin(i*tau*5/12+t*8)))
+   const a=edge(j,start),c=edge(j+1,start),d=edge(j+1,end),e=edge(j,end)
+   if(start===0||end===1||a[0]+.25<e[0]&&c[0]+.25<d[0])b.face('bark',0x906044,a,c,d,e)
+  }
  }
 }
 
