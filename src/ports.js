@@ -729,6 +729,9 @@ export function makePorts(scene,chart,quality='balanced',renderer=null){
   g.population.update(g,camera.position)
   throng.update.hurry=!!helm?.firstLanding||!!renderer?.late?.people;throng.update.defer=defer&&!throng.update.hurry
   throng.update(dt,camera,g.w?.time??t,null,g.w?.province?.casualties)
+  g.hatchLamps=closest&&least<240?(closest.hatchLamps??=closest.lots.filter(p=>p.type==='lamp').map(p=>({
+   ...closest.world(p.x+(p.x>0?-.54:.54),p.z),y:p.y+(p.standard?3.54:2.62)
+  }))):null
   if(lightTarget){
    lamp.position.set(lightTarget.x,lightTarget.y,lightTarget.z)
    lamp.intensity=(1-T.MathUtils.smoothstep(lightRange,7,14))*(lightTarget.shop?12:6.4-3.6*(g.lamps?.dark||0))*(1+.09*sin(11*t)+.03*cos(22*t))
