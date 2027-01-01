@@ -1,7 +1,7 @@
 import * as T from 'three'
 import {skin,pair} from './surfaces.js'
 import {snowOn} from './seasonView.js'
-import {sashGlass} from './glazing.js'
+import {panelGlass} from './glazing.js'
 
 // What the panels of a hand-built house are cut from. Every shape goes into one
 // batch for each material, in metres, with the grain along the longest side, so
@@ -26,7 +26,7 @@ function stuff(){
  }
  // Small things are left out at a distance, so they are kept apart from the rest.
  const fine=m=>{const c=m.clone();c.kw=m.kw;c.name=m.name+' · small';c.userData={fine:true};return c}
- stores={wood,paint,stone,brick,plaster,roof,slate,metal,glass:sashGlass(),woodFine:fine(wood),paintFine:fine(paint),metalFine:fine(metal)}
+ stores={wood,paint,stone,brick,plaster,roof,slate,metal,glass:panelGlass(),woodFine:fine(wood),paintFine:fine(paint),metalFine:fine(metal)}
  snowOn(roof);snowOn(slate)
  return stores
 }

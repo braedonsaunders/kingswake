@@ -30,13 +30,13 @@ export const trades=[
   ['deck','piles','block','brick'],['wall','hearth'],['glazed','window','bay','lights'],['door','arch'],['rail','paint'],
   ['stairs','steps','ladder'],['loft','pine','parquet','flag'],['slope','dormer','corner','valley','gable','hip','spire','shed'],['porch','porchend']
 ]
-export const tradeNames=['Foundations','Walls','Windows','Doors','Rails and trim','Stairs','Floors','Roofs','Verandahs']
+export const tradeNames=['Foundations','Walls','Windows','Doors','Rails and trim','Stairs','Floors','Roofs','Porches']
 export const finishes={wall:wallMats,roof:roofMats,paint:Object.keys(paints)}
 export const tints={timber:0xb07a48,log:0x7d5433,batten:0xc29a69,lime:0xe9e3d2,brick:0x9a5a42,stone:0x9b968a,shake:0x9a7350,silver:0xa3a39a,slate:0x525c66,copper:0x5f9a86}
 const directions={
   ladder:'Fit a ladder on an outside edge. Press E at its foot to climb onto a raised deck.',
   steps:'Fit on an outside edge. It reaches the ground, or whatever floor lies below, by itself.',
-  lights:'Glass from the sill to the ceiling. Under a roof it follows the slope.',
+  lights:'Leaded panes from the sill to the ceiling. Under a roof it follows the slope.',
   hearth:'Fit it on an outside wall. The chimney goes up past the roof by itself.',
   floor:'Point at a finished deck to surface one square.',
   edge:'Point at an edge to fit a panel. Leave shared edges empty to join rooms.',
@@ -47,8 +47,8 @@ const directions={
   dormer:'A roof slope with a window one can stand up in.',
   corner:'Where two slopes turn an outside corner.',
   valley:'Where two slopes meet over an inside corner.',
-  porch:'A low roof on posts, for a verandah along a wall.',
-  porchend:'Where a verandah turns the corner of a house.',
+  porch:'A low roof on posts, for a porch along a wall.',
+  porchend:'Where a porch turns the corner of a house.',
   roof:'Cap a single bay. Posts are included.',
   trim:'Repaint the boards, trim, doors and shutters on one bay.'
 }
@@ -72,7 +72,7 @@ export const icons={
   hip:'M2 15L16 2 30 15 16 21ZM16 2V21M6 11L16 16 26 11',
   shed:'M3 7L17 3 30 14 16 20 3 17ZM3 7L16 20M5 12L10 18M9 13L23 8',
   glazed:'M5 2H28V20H5ZM3 21.5H30M16.5 2V20M5 9L11 3L16 9L22 3L28 9M5 14L11 20L22 9L28 15M5 15L11 9L22 20L28 14',
-  lights:'M3 2H30V21H3ZM3 18H30M10 2V18M16.5 2V18M23 2V18M3 6H30M3 10H30M3 14H30',
+  lights:'M3 2H30V21H3ZM3 18H30M10 2V18M16.5 2V18M23 2V18M3 10L10 3L23 17L30 10M3 10L10 17L23 3L30 10',
   bay:'M3 8L11 5H22L30 8V18L22 21H11L3 18ZM11 5V21M22 5V21M3 13L11 13H22L30 13M16.5 5V21M7 3L16.5 1 26 3',
   hearth:'M12 1H21V7L26 10V22H7V10L12 7ZM7 11H26M12 22V16Q16.5 12 21 16V22M10 1H23M16.5 21Q14 19 16.5 16 19 19 16.5 21',
   steps:'M3 5H9V9H15V13H21V17H27V21H30M3 5V9L20 22M5 5V1M12 8V4M19 12V8M26 16V12M5 1L26 12',
