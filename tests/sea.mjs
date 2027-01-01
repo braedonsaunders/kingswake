@@ -1,5 +1,6 @@
+import {testLake} from './harness.mjs'
 import {townSpot} from './townSpot.mjs'
-import {sale,castOff,face} from './castOff.mjs'
+import {atPier,castOff,face} from './castOff.mjs'
 import {skipOpening} from './skipOpening.mjs'
 import {chromium} from 'playwright'
 import {mkdirSync} from 'node:fs'
@@ -8,13 +9,14 @@ const out=process.env.OUT||'output/sea'
 mkdirSync(out,{recursive:true})
 const errors=[]
 const browser=await chromium.launch({channel:'chrome',headless:true})
+const {url,close}=await testLake(browser,'Ross','June')
 let page
 try{
  page=await browser.newPage({viewport:{width:1536,height:900}})
  page.setDefaultTimeout(32000)
  page.on('pageerror',e=>{if(/WebSocket/.test(e.message))return;errors.push(e.message);console.log(e.stack.slice(0,780))})
  page.on('console',m=>{if(m.type()==='error'&&!/vite|24678/.test(m.text()))errors.push(m.text());if(['warning','error'].includes(m.type()))console.log(m.text().slice(0,850))})
- await page.goto(process.env.URL||'http://127.0.0.1:4181/')
+ await page.goto(url)
  const state=()=>page.evaluate(()=>JSON.parse(window.render_game_to_text()))
  const until=async(fn,t=32000)=>{
   await page.waitForFunction(()=>!!window.render_game_to_text)
@@ -35,7 +37,7 @@ try{
  await page.fill('#pass','red canoe')
  await page.fill('#name','Ross')
 
- await page.click('#start-btn');await sale(page,true)
+ await page.click('#start-btn');await atPier(page,true)
  await until(o=>o.nav?.page==='yard')
  await snap('yard')
  await page.click('[data-nav="ashore"]')
@@ -69,7 +71,7 @@ try{
   await until(o=>o.players.length===1)
  }
  if(!process.env.SKIP_BOOK){
-  // The gangway is just behind Osric. Look straight at him after the sale.
+  // The gangway is just behind Osric. Face him from the pier.
   const {travel:q}=await state(),at=townSpot('west',0,0).town.npc.find(n=>n.role==='market')
   await face(page,Math.atan2(at.x-q.x,q.z-at.z))
   await until(o=>/Osric/.test(o.prompt),4500)
@@ -129,4 +131,4 @@ try{
   await page.screenshot({path:out+'/failure.jpg',quality:90})
  }
  throw e
-}finally{await browser.close()}
+}finally{await close()}

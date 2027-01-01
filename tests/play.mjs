@@ -1,22 +1,18 @@
-import {sale,castOff} from './castOff.mjs'
-// A new voyage from the front page, the way everybody meets the game: the pier
+import {atPier,castOff} from './castOff.mjs'
+// A returning sailor from the front page, starting on the pier
 // at Still Water, the pages, a flight, the survey on an empty shore, the yard.
 // OUT=dir node tests/play.mjs
 import assert from 'node:assert/strict'
-import {spawn} from 'node:child_process'
-import {once} from 'node:events'
-import {mkdirSync,mkdtempSync,rmSync} from 'node:fs'
+import {mkdirSync} from 'node:fs'
 import {resolve} from 'node:path'
 import {chromium} from 'playwright'
-import {steady,pulse,wait} from './harness.mjs'
-import {shore} from '../shared/firstLight.js'
+import {testLake,known,steady,pulse,wait} from './harness.mjs'
+const shore={x:-21240,z:-300}
 const out=resolve(process.env.OUT||'output/play');mkdirSync(out,{recursive:true})
-const data=mkdtempSync(out+'/saves-'),errors=[]
-const server=spawn(process.execPath,['server/index.js','--dev'],{env:{...process.env,VITE_DIAG:'1',PORT:'0',KINGSWAKE_DATA:data},stdio:['ignore','pipe','inherit']})
-process.once('exit',()=>server.kill())
-let said='',port,home
-while(!(port=said.match(/listening on (\d+)/)?.[1]))said+=(await once(server.stdout,'data',{signal:AbortSignal.timeout(20000)}))[0]
+const errors=[]
+let home
 const browser=await chromium.launch({channel:'chrome',headless:true,args:steady})
+const {url,close}=await testLake(browser,'Rowan')
 const page=await browser.newPage({viewport:{width:1280,height:760}})
 page.on('pageerror',e=>/WebSocket/.test(e.message)||errors.push(e.stack.slice(0,600)))
 page.on('console',m=>{if(m.type()==='error'&&!/vite|24678/.test(m.text()))errors.push(m.text().slice(0,300))})
@@ -27,11 +23,11 @@ const key=async(k,ms=60)=>{await page.keyboard.down(k);await wait(ms);await page
 async function until(test,t=30000){for(const end=Date.now()+t;Date.now()<end;await wait(90)){const s=await state();if(test(s))return s}throw Error('Timeout '+test+' '+JSON.stringify(await state()).slice(0,400))}
 const step=async(name,work)=>{const t=Date.now();const said=await work();await snap(name);assert.deepEqual(errors,[],name);console.log('ok',name,((Date.now()-t)/1000).toFixed(1)+' s',said||'')}
 try{
- await page.goto('http://127.0.0.1:'+port+'/');await wait(700)
+ await known(page,url,'Rowan');await page.goto(url);await wait(700)
  await step('landfall',async()=>{
-  await page.fill('#pass','red canoe');await page.fill('#name','Rowan');await page.click('#start-btn')
+  await page.click('[data-do="continue"]')
   await page.waitForFunction(()=>window.render_game_to_text&&document.querySelector('#loading')?.hidden,null,{timeout:60000})
-  const s=await until(s=>s.mode==='play');assert.ok(s.travel,'on foot');home=s.travel;assert.equal(s.district,'west');assert.equal(s.player.tool,'hands');await sale(page)
+  const s=await until(s=>s.mode==='play');assert.ok(s.travel,'on foot');home=s.travel;assert.equal(s.district,'west');await atPier(page)
  })
  await step('walked',async()=>{
   await wait(1500);await page.mouse.click(640,380);await wait(600)
@@ -62,5 +58,5 @@ try{
  })
  console.log('ok play')
 }catch(e){await snap('failed').catch(()=>{});console.log(errors.slice(0,5));throw e}finally{
- await browser.close();server.kill();await Promise.race([once(server,'close'),wait(3000)]);rmSync(data,{recursive:true,force:true})
+ await close()
 }
