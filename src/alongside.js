@@ -69,7 +69,7 @@ export function makeAlongside(scene,chart,g){
   }
   scene.add(root);return {...rig,rope,lines}
  }
- function ladder(s){
+ function ladder(s,buoy=false){
   const b=new Mason(),f=form(s.hull),high=f.sheer(0)+f.wall(0)+.25
   for(const side of [-1,1]){
    const x=side*(f.width(0)+.21)
@@ -79,7 +79,12 @@ export function makeAlongside(scene,chart,g){
    }
    for(let y=high-.22;y>-.75;y-=.31)b.box('oak',ash,x,y,0,.14,.06,.74,.84)
   }
-  const root=b.finish(holdPalette());scene.add(root);return {root}
+  if(buoy){
+   const x=f.width(0)+3
+   b.put('buoy',-x,-.12,0,0,2.2,0xda612d)
+   b.cord([[-x,.35,0],[-x+1,.55,.9],[-f.width(0),high-1,2]],.043,tar,8)
+  }
+  const root=b.finish(holdPalette());scene.add(root);return {root,ladder:true}
  }
  const key=(id,s)=>id+':'+s.port+':'+s.hull+(s.second?':second':'')+(s.waiting?':ladder':'')
  return {
@@ -88,11 +93,14 @@ export function makeAlongside(scene,chart,g){
   // off: how far her plank and her lines have been let go of, while she leaves or comes in.
   tie(id,s,root,off=null){
    const k=key(id,s);let q=shown.get(k)
-   if(s.waiting){
-    if(!q)shown.set(k,q=ladder(s))
+   if(!q){
+    const dock=gangway(chart,g.w.province,s)
+    if(!dock?.foot&&!dock?.distant&&!s.waiting)return
+    shown.set(k,q=dock?.foot?build(s,dock):ladder(s,!!dock?.distant))
+   }
+   if(q.ladder){
     q.seen=true;q.root.position.copy(root.position);q.root.quaternion.copy(root.quaternion);return
    }
-   if(!q){const dock=gangway(chart,g.w.province,s);if(!dock?.foot)return;shown.set(k,q=build(s,dock))}
    q.seen=true;root.updateMatrixWorld();q.steps.position.copy(root.position);q.steps.quaternion.copy(root.quaternion);top.copy(q.rail);root.localToWorld(top)
    // The top is hooked over her side. The bottom slides about on the pier.
    const rise=max(-q.L,min(q.L,top.y-q.low)),yaw=s.yaw
@@ -112,6 +120,6 @@ export function makeAlongside(scene,chart,g){
     }
    });q.rope.instanceMatrix.needsUpdate=true
   },
-  end(){for(const [k,q] of shown)if(!q.seen){scene.remove(q.root);q.root.traverse(m=>m.isMesh&&m!==q.rope&&m.geometry.dispose());q.rope?.dispose();shown.delete(k)}}
+  end(){for(const [k,q] of shown)if(!q.seen){scene.remove(q.root);q.root.getObjectByName('Goods')?.release?.();q.root.traverse(m=>m.isMesh&&m!==q.rope&&m.geometry.dispose());q.rope?.dispose();shown.delete(k)}}
  }
 }
