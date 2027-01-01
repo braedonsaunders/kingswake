@@ -27,8 +27,8 @@ try{
   const view=await province(renderer,chart,g,{send(){}})
   const {dens}=await import('/shared/greatBeasts.js')
   window.shot=async (kind)=>{
-   const bill=kind==='bill',barbels=kind==='barbels',far=kind==='forty',stone=kind==='stone',strike=kind==='strike'
-   if(bill||strike)kind='ironjaw'
+   const shoal=kind==='shoal',bill=kind==='bill',barbels=kind==='barbels',far=kind==='forty',stone=kind==='stone',strike=kind==='strike'
+   if(bill||strike||shoal)kind='ironjaw'
    if(barbels)kind='sturgeon'
    if(far)kind='drowned'
    if(stone)kind='rings'
@@ -58,7 +58,7 @@ try{
    const {camera}=view
    const render=()=>{
     g.clock+=.025
-    camera.position.set(x+7,1.38,z-6);camera.lookAt(x,.36,z-2);if(ring){camera.position.set(x+16,6.5,z+30);camera.lookAt(x,1.5,z+6)}
+    camera.position.set(x+7,1.38,z-6);camera.lookAt(x,.36,z-2);if(ring){camera.position.set(x-9,7.1,z+31);camera.lookAt(x,1.5,z+6)}
     else if(below){camera.position.set(x+.94,-1.36,z+14);camera.lookAt(x,-1.3,z+11)}
     else if(kind==='drowned'){camera.position.set(x+11.1,flood?3.78:2.63,z+8.46);camera.lookAt(x+1,flood?4.65:2.58,z+3)}
     else if(charge){camera.position.set(x+1.1,1.07,z-26);camera.lookAt(x,.67,z-14)}
@@ -74,8 +74,9 @@ try{
      camera.lookAt(cx,cy,cz+(bill?.37:.57))
      camera.zoom=bill?1.19:2.16
     }
-    if(far){camera.position.set(x+24,2.5,z+32);camera.lookAt(x,2.8,z)}
-    if(stone){camera.position.set(x+9,1.52,z+14);camera.lookAt(x+4,.89,z+10)}
+    if(shoal){camera.position.set(x+5,5.8,z-3);camera.lookAt(x,-.41,z-.94)}
+    if(far){camera.position.set(x-32,3.92,z+24);camera.lookAt(x,2.8,z)}
+    if(stone){camera.position.set(x+8,1.16,z+14);camera.lookAt(x+4,.89,z+10)}
     camera.updateProjectionMatrix()
     view.render(.025,{x,z,ashore:true,speed:0,yaw:0,wind:1.35})
    }

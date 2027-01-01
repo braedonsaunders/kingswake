@@ -51,7 +51,7 @@ const shoreCover=Fn(([profile,rise,range,fleck,visibility])=>{
 ]})
 
 export function lakeMaterial(u,quality,cast){
- const zone=inputs(u,'current').current
+ const {current:zone,back:spine}=inputs(u,'current back'),billow=varyingProperty('float')
  const detailed=quality!=='low'
  const {time,drive,energy,wind,size,pattern,driftUV,gustDrift,surveyWindow,detailWindow,ship,hollow,intoBoat,coast,bed,rings,swimming}=inputs(u,'time drive energy wind size pattern driftUV gustDrift surveyWindow detailWindow ship hollow intoBoat coast bed rings swimming')
  const {banks,ripples,calm,bankMask,bankUV,canalUV,canal,impacts,impactCount,trailMap,trailNear,trailFar,trailCount,quay,roofs,pierBasis,lanterns,harbourFade,ringWash,canvas,spar,cloth,rigCount}=inputs(u,'banks ripples calm bankMask bankUV canalUV canal impacts impactCount trailMap trailNear trailFar trailCount quay roofs pierBasis lanterns harbourFade ringWash canvas spar cloth rigCount')
@@ -207,6 +207,7 @@ export function lakeMaterial(u,quality,cast){
     const right=vec2(cos(zone.z),sin(zone.z)),ahead=vec2(right.y,right.x.negate())
     const beam=dot(delta,right).toVar(),a=dot(delta,ahead).add(beam.mul(beam,.34)).toVar()
     const peak=exp(a.mul(a,-1.15).sub(beam.mul(beam,.165))).mul(zone.w.sub(2)).toVar()
+    if(current)billow.assign(peak.mul(3.7))
     h.addAssign(peak)
     slope.subAssign(ahead.mul(a,2.3).add(right.mul(beam,a.mul(1.564).add(.33))).mul(peak))
    }).Else(()=>{
@@ -910,7 +911,7 @@ export function lakeMaterial(u,quality,cast){
    })
    // A bow wave breaks like any other crest. Use its coverage in the
    // same bubbles instead of drawing a second wash over the whole wake.
-   const wake=churn.add(bow.x.mul(.78)).mul(cells.r.mul(.52).add(.82),frozen.oneMinus())
+   const wake=churn.add(bow.x.mul(.78),billow).mul(cells.r.mul(.52).add(.82),frozen.oneMinus())
    // An occasional feather also lifts on a sunny sand bar. Keep
    // the water clear between these short patches of spent bubbles.
    const feather=shoal.mul(sand,smoothstep(.52,.76,eddy.g),smoothstep(.54,.73,cells.r),smoothstep(.14,.58,energy),clearSky,.44)
@@ -1016,6 +1017,21 @@ export function lakeMaterial(u,quality,cast){
    // drawn, so look through at that from the air instead of guessing.
    const unsounded=sub(1,smoothstep(.2,2.3,seen)).toVar()
    alpha.assign(mix(alpha,1,saturate(fresnel.mul(add(1,mul(2,unsounded))).add(cap).add(foam).add(clearSky.oneMinus().mul(.74,smoothstep(.04,.68,seen))).add(glitter).add(contact).add(smoothstep(mix(38,240,unsounded),mix(106,620,unsounded),range)))))
+   // The chart cannot see the pike. Thin the film only where the ray
+   // continues through its body. Opening a patch around it reveals sky
+   // behind the lake wherever the bed has already been culled.
+   If(spine.y.greaterThan(-4).and(range.lessThan(38)),()=>{
+    const right=vec2(cos(spine.w),sin(spine.w)),ahead=vec2(right.y,right.x.negate())
+    const delta=relative.add(cameraPosition.sub(spine.xyz)).toVar()
+    const centre=vec3(dot(delta.xz,right),delta.y,dot(delta.xz,ahead).sub(.47)).toVar()
+    const ray=vec3(dot(eye.xz,right),eye.y,dot(eye.xz,ahead)).toVar()
+    const radii=vec3(.391,.52,2.76)
+    const v=ray.div(radii),offset=centre.div(radii)
+    const behind=dot(v,offset).div(dot(v,v)).max(0).toVar()
+    const core=smoothstep(.27,1,length(offset.sub(v.mul(behind)))).oneMinus()
+    const pass=core.mul(smoothstep(.18,.64,incidence),frozen.oneMinus(),foam.oneMinus(),cap.oneMinus(),smoothstep(16,38,range).oneMinus())
+    alpha.mulAssign(pass.mul(.34).oneMinus())
+   })
    const wet=heightAt.mul(.68).clamp(.115,.62).add(fine.g.sub(.5).mul(.042))
    const wetSand=beach.mul(smoothstep(.015,.085,fringe).oneMinus(),smoothstep(-.008,.081,shore.add(wet)),exposed)
    const shine=saturate(fresnel.mul(.24).add(.032))
@@ -1059,6 +1075,7 @@ export function lakeMaterial(u,quality,cast){
   const side=abs(view.x.mul(cameraProjectionMatrix.element(0).x))
   const pad=length(positionGeometry.xz).mul(.38).add(7)
   relative.assign(flat)
+  billow.assign(0)
   // The submerged camera ends at 32 m. Leave a few cells for the
   // moving edge of the grid and omit both wave sums beyond it.
   If(side.add(view.z).lessThan(pad).and(submerged.lessThan(.5).or(view.z.greaterThan(-41))),()=>{

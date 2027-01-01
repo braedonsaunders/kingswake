@@ -59,6 +59,7 @@ export async function highSeas(scene,chart,quality='balanced',renderer){
  // Among reeds and up the rivers nothing breaks on the shore.
  u.calm={value:0}
  u.current={value:new T.Vector4()}
+ u.back={value:new T.Vector4()}
  Object.assign(u,chuteUniforms)
  const land=(chart.source||chart).country
  const still_=land?quiet(land,chart):()=>0
@@ -117,6 +118,14 @@ export async function highSeas(scene,chart,quality='balanced',renderer){
   const warden=g.w.province?.tracks?.['den:drowned/0'],jaw=g.w.province?.tracks?.['den:ironjaw/0']
   const q=g.walker||g.p?.ship
   const zone=u.current.value
+  // Use the interpolated skin, including heave. A network sample can
+  // already be a metre ahead of it by the time the wave is drawn.
+  const fish=g.wild?.live.get('den:ironjaw/0')?.body
+  const back=u.back.value
+  if(jaw&&fish?.mesh.visible&&fish.group.visible&&Math.abs(fish.group.rotation.x)<.06){
+   const {x,y,z}=fish.group.position
+   back.set(x,y,z,-fish.group.rotation.y-fish.bones.hips.rotation.y)
+  }else back.y=-100
   if(warden?.tide)zone.set(dens.drowned.x,dens.drowned.z,warden.tide,1)
   else if(q&&awake(g.p,'deepcurrent',g.w.time))zone.set(q.x,q.z,0,-1)
   else if(jaw?.wind||jaw?.open>t){

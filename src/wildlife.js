@@ -186,7 +186,7 @@ export function makeWildlife(scene,chart,g,quality,palette){
    const dx=sin(e.yaw),dz=-cos(e.yaw)
    if(e.open>clock&&e.speed>1&&clock>(a.foam||0)){
     g.trails?.pass(e.id,x,z,e.yaw,9,11,2.1)
-    for(const side of [-1,1])g.ripple?.(x+dx*5-dz*side,z+dz*5+dx*side,.82,{wet:1.35})
+    if(!jaw)for(const side of [-1,1])g.ripple?.(x+dx*3-dz*side,z+dz*3+dx*side,1.16,{wet:1.35})
     a.foam=clock+.085
    }
    if(e.wind&&clock>(a.crest||0)){
