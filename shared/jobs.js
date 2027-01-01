@@ -511,6 +511,7 @@ export function guideLine(entry,p,w,live){
  if(seen&&p.travel){
   spot.target={...spot.target,x:seen.x,z:seen.z}
   spot.range=distance(p.travel,seen)
+  spot.here=!p.travel.swim&&spot.range<=spot.target.r
  }
  const here=spot.here&&(!spot.who||spot.range<=3.2)&&!(p.travel?.row&&spot.target?.kind==='clear')
  const dist=here?'Here':Number.isFinite(spot.range)?metres(spot.range):''

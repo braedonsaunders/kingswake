@@ -142,6 +142,12 @@ test('the guide follows a moving speaker and gives metres until close enough to 
  assert.match(line.text,/4 m/)
  p.travel.x+=2
  assert.match(guideLine(e,p,s.w,live).text,/Here/)
+ // Stopped for a greeting well away from the scheduled position.
+ p.travel.x=to.x+9
+ live.set(to.personKey,{x:to.x+10,z:to.z})
+ assert.match(guideLine(e,p,s.w,live).text,/Here/)
+ p.travel.swim=true
+ assert.doesNotMatch(guideLine(e,p,s.w,live).text,/Here/)
 })
 
 test('at night the job points to the door of a sleeping keeper and lets a caller knock',()=>{
