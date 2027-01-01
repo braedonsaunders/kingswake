@@ -69,6 +69,9 @@ export function unused(o){
  return o.warmOnly||g.drawRange.count===0||o.isInstancedMesh&&o.count===0||g.isInstancedBufferGeometry&&g.instanceCount===0
 }
 
+// Somebody who walks up must be seen from the first step, raiders above all.
+export const spares=o=>unused(o)&&!/^Posed · (people|bodies|heads)$/.test(o.name)
+
 // Three skips a draw until the pipeline exists. In r188 the switch between
 // synchronous and asynchronous creation is the list of promises passed to
 // the backend. Supply one even for objects first seen during a frame.
@@ -86,9 +89,11 @@ export function patience(renderer){
   const create=backend[name]
   backend[name]=function(...args){
    const list=args[count]??=[],start=list.length,owner=count===1&&turns?args[0].pipeline:null
-   // Nobody counts a spare one until something is there to be drawn with it.
-   let counted=!(owner&&late.spare),over=false
-   if(owner){turns.owner=owner;turns.later=late.spare;turns.wanted=()=>{if(!counted&&!over){counted=true;late.pending++}}}
+   // Nobody counts a spare one until something is there to be drawn with it. A start
+   // aboard ship draws straight away, empty things and all, without the survey.
+   const spare=!!owner&&(late.spare||late.all&&!!args[0].object&&spares(args[0].object))
+   let counted=!spare,over=false
+   if(owner){turns.owner=owner;turns.later=spare;turns.wanted=()=>{if(!counted&&!over){counted=true;late.pending++}}}
    try{create.apply(this,args)}finally{if(owner){turns.owner=turns.wanted=null;turns.later=false}}
    for(let i=start;i<list.length;i++){
     late.settle=2
