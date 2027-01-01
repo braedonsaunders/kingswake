@@ -305,7 +305,7 @@ export async function province(renderer,chart,g,api,ready){
  await nextTask()
  const adapt=frameScale(quality,g.view)
  const compose=ready?.compose||optics(renderer,camera,sea.uniforms,quality)
- const lamps=g.lamps=makeLampfield(g),magic=magicView(scene,g,chart)
+ const lamps=g.lamps=makeLampfield(g),magic=magicView(scene,g)
  let anglingLoad
  const models=new Map(),crew=new Map()
  // Going over the rail changes the camera, not the ship. Take ownership

@@ -1,63 +1,15 @@
 import {castingPose} from './spellPose.js'
 import {spellLight} from './spellLight.js'
-import {Mason} from './portsMason.js'
-import {Group,DoubleSide,MeshStandardMaterial,Vector3} from 'three'
+import {seals} from './webgpu/inscription.js'
+import {Vector3} from 'three'
 import {vapour,GLOW,SMOKE} from './vapour.js'
-import {cutPoint,wakeAge,firstLight,flight,spells} from '../shared/spells.js'
+import {wakeAge,firstLight,flight,spells} from '../shared/spells.js'
 
 const {min,max,sin,cos,PI,hypot}=Math
 const fade=u=>min(1,max(0,u)),smooth=u=>fade(u)**2*(3-2*fade(u))
 const gold=[4,1.74,.38],silver=[1.2,3.3,4],white=[5,4.7,3.3]
-// Follow the contour of the actual granite for every point of a stroke.
-// One broken ring, seven cuts. No decals across a cleft or above the skyline.
-// A shallow V with a broken outer lip. The dark root and the pale cut
-// are lit by the same sun as the cliff. Only the narrow seam shines.
-function bevel(points,side,material){
- const stone=new Mason()
- for(let j=1;j<points.length;j++){
-  const a=points[j-1],b=points[j]
-  if(Math.hypot(a.x-b.x,a.y-b.y,a.z-b.z)>.28)continue
-  const du=(b.x-a.x)*.911+(b.z-a.z)*.412,dy=b.y-a.y,d=hypot(du,dy)||1
-  function edge(q,r,h){
-   const w=r*(1+.19*sin(88*q.y+27*q.x)),x=dy/d*w,z=h*side
-   return [q.x+.911*x+.412*z,q.y-du/d*w,q.z+.412*x-.911*z]
-  }
-  const shape=[[-.074,-.14],[-.045,.012],[-.012,-.018],[.013,-.018],[.045,.012],[.084,-.14]]
-  for(let i=1;i<shape.length;i++)stone.face('stone',[0,0x706962,0xb8ad9f,0x202231,0x46404a,0x95897e][i],
-   edge(a,...shape[i-1]),edge(b,...shape[i-1]),edge(b,...shape[i]),edge(a,...shape[i]),.76+.22*sin(33*j))
- }
- return stone.finish({stone:material})
-}
-function inscription(chart,u,side){
- const points=[]
- function pin(x,y){
-  const at=v=>cutPoint(u+x,2+side*v)
-  let l=0,r=15,q=at(r)
-  if(chart.height(q.x,q.z)<y)return
-  for(let i=0;i<10;i++){
-   const v=(l+r)/2;q=at(v)
-   if(chart.height(q.x,q.z)>y)r=v
-   else l=v
-  }
-  q=at(l-.092)
-  points.push({...q,y})
- }
- for(let i=0;i<=94;i++){
-  const a=.3+5.62*i/94
-  pin(.89*sin(a),2.48+.89*cos(a))
- }
- for(let j=-3;j<=3;j++){
-  const a=PI+j*.72
-  for(let i=0;i<13;i++){
-   const r=.56+i*.052
-   pin(r*sin(a),2.48+r*cos(a))
-  }
- }
- for(let i=0;i<33;i++)pin(0,2.28+i*.051)
- return points
-}
-export function magicView(scene,g,chart){
- let mist,runes=[],last=-1,rock,carved
+export function magicView(scene,g){
+ let mist,last=-1
  const hand=new Vector3()
  const spark=(q,r,c,k=1,h=1)=>mist.add(GLOW,q.x,q.y,q.z,r,0,0,k,c,0,h)
  function glow(q,n){
@@ -78,33 +30,13 @@ export function magicView(scene,g,chart){
   const near=hypot(eye.x+35466,eye.z-4895)<112
   const awake=age>=0,light=p.wisp?.until>t
   if(awake!==veiled){document.body.classList.toggle('awakening',awake);veiled=awake}
-  if(rock)rock.visible=near
-  if(near&&runes.length<7){
-   if(!rock){
-    rock=new Group()
-    carved=new MeshStandardMaterial({vertexColors:true,side:DoubleSide,roughness:.94})
-    scene.add(rock)
-   }
-   const i=runes.length
-   const side=i%3===1?1:-1,sign=inscription(chart,11+i*9,side)
-   runes.push(sign)
-   if(sign.length)rock.add(bevel(sign,side,carved))
-  }
+  seals.value.set(age,smooth((24-age)/4),light?.58:p.awakened?.084*(1-g.day):0,near?1:0)
   g.conjuring=g.handLight=null
   const {fields,enemies,tracks}=g.w.province
   const warning=e=>e.casting?.release>t&&e.hp>0
   if(!mist&&!near&&!awake&&!light&&!p.awakened&&!enemies?.some(warning)&&!Object.values(tracks||{}).some(warning)&&!fields?.some(f=>f.spell)&&!g.players.some(o=>o.wisp||o.cast))return
   if(!mist){mist=vapour(3600,{close:true});effects=spellLight(mist,g);scene.add(mist.mesh)}
   mist.begin()
-  if(near)for(const [i,sign] of runes.entries()){
-   const k=awake?smooth((age-1-(6-i)*.85)/1.55)*smooth((24-age)/4):light?.62:p.awakened?.105*(1-g.day):0
-   if(!k||!sign.length)continue
-   const q=sign[0]
-   glow(q,k*4)
-   for(const [j,v] of sign.entries())if(!awake||j<sign.length*min(1,k*3)){
-    spark(v,.068,i===6?silver:gold,k*(.49+.21*sin(j*.27+t*3)))
-   }
-  }
   function curl(side,k,c){
    for(let j=0;j<84;j++){
     const u=j/84,a=2*PI*u*2.05+t*2.44,r=.022+.013*cos(u*5+t)
