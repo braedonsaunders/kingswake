@@ -1,7 +1,7 @@
 import {keepModel,modelIndex} from './modelCache.js'
 import {exposure} from './seasonView.js'
 import {followActor,markings} from './webgpu/livingBatches.js'
-import {Fn,If,mix as blendCoat,vec3,uniform,smoothstep,positionGeometry,varying} from 'three/tsl'
+import {Fn,If,materialReference,mix as blendCoat,vec3,uniform,smoothstep,positionGeometry,varying} from 'three/tsl'
 import * as T from 'three'
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js'
 import book from './wildCast.js'
@@ -12,7 +12,7 @@ import {carry} from './optics.js'
 import {little} from './quayDucks.js'
 import {makeBird} from './wildfowl.js'
 import {fisher} from './fishingBirds.js'
-import {upright,shepherd} from './oldWood.js'
+import {upright,shepherd,rootWalk} from './oldWood.js'
 import {gaits} from './gaits.js'
 import {makeGoose} from './goose.js'
 
@@ -103,6 +103,13 @@ export function coatOf(kind){
   // Keep the very dark undercoat warm even on the shadow side.
   if(kind==='bear')material.kw={...material.kw,key:'bear',output:({colour})=>blendCoat(colour,colour.dot(vec3(.299,.587,.114)).mul(vec3(1.22,.86,.62)),.84)}
  }
+ if(kind==='pineweaver'||kind==='hollowking'){
+  // Only the cold turquoise in the hole and between ribs lights itself.
+  material.kw={key:'hollow',glow:()=>{
+   const c=materialReference('map','texture').rgb
+   return vec3(.28,1.48,1.76).mul(smoothstep(.18,.64,c.g.sub(c.r)))
+  }}
+ }
  coats.set(kind,material)
  return material
 }
@@ -173,6 +180,8 @@ export function statue(kind,h,{near=130,far=420,tint}={}) {
 
 // How each of them carries itself. run and walk in metres a second.
 export const manners={
+ pineweaver:{walk:1.7,run:7.8,swing:.32,roll:.026},
+ hollowking:{walk:1.47,run:11,swing:.41,roll:.018,gaits:1.54,rack:1.25,warn:-.26},
  cow:{walk:.92,run:4,swing:.34,roll:.033,heavy:.9},ox:{walk:.84,run:4,swing:.37,roll:.051,heavy:1},
  pig:{walk:.68,run:3.6,swing:.46,roll:.069,heavy:.67},goat:{walk:.94,run:5,swing:.49,roll:.025,heavy:.34},
  horse:{walk:1.4,run:8,swing:.43,roll:.028,heavy:.87,tail:[[.26,.3],[-.06,.08],[-.12,-.14]],gaits:1},
@@ -287,8 +296,8 @@ export function makeBeast(kind,{scale=1,seed=0,index=0,palette,prey,pace,coat,cr
  // ground speed. Correct the last few cm for haunch height, roll and
  // the individual lengths of the four scanned legs.
  const point=new T.Vector3(),delta=new T.Vector3(),inv=new T.Quaternion()
- if(bones.arm1){
-  const pose=upright(bones,base,scale,seed),crown=shepherd(kind,group,mesh,bones,crowns)
+ if(bones.arm1||bones.root0){
+  const pose=(bones.root0?rootWalk:upright)(bones,base,scale,seed),crown=shepherd(kind,group,mesh,bones,crowns)
   mesh.boundingSphere=new T.Sphere(new T.Vector3(0,high[1]*.5,0),high[1])
   return {group,mesh,bones,kind,way,rest:base,
    dispose(){if(crown)crowns.delete(crown);mesh.skeleton.dispose()},
@@ -332,7 +341,7 @@ export function makeBeast(kind,{scale=1,seed=0,index=0,palette,prey,pace,coat,cr
   dispose(){mesh.skeleton.dispose()},
   // speed in m/s over the ground. want: graze, rear, sit, sleep, swim, look (-1..1), up (head).
   update(t,dt,speed=0,want={},d=0){
-   mesh.geometry=p.levels[d<14?0:d<55?1:2]
+   mesh.geometry=p.levels[kind==='hollowking'?(d<29?0:d<94?1:2):d<14?0:d<55?1:2]
    mesh.visible=p.ready
    if(eyes)eyes.visible=d<11
    // Distant or deeply sleeping animals do not need 60 Hz bone updates.
@@ -523,6 +532,13 @@ export function makeBeast(kind,{scale=1,seed=0,index=0,palette,prey,pace,coat,cr
     bones.hips.rotation.x=mix(bones.hips.rotation.x,(otter?.025:.1)+.03*sin(t*1.7),r)
     bones.chest.rotation.x*=1-r
     for(let i=0;i<tails.length;i++)tails[i].rotation.y=.35*sin(t*2.4-i)*r
+   }
+   if(bones.bell1){
+    for(const s of [-1,1]){
+     const bell=bones['bell'+s]
+     bell.rotation.x=-bones.neck.rotation.x-bones.head.rotation.x+.057*sin(t*3+s)+.45*go*cos(2*w-.6)
+     bell.rotation.z=-bones.head.rotation.z+.058*sin(2.4*t+s)+.22*go*sin(w+s)
+    }
    }
    if(bones.charm){
     // A heavy pendant hangs plumb and swings a beat behind the chest.
