@@ -10,6 +10,7 @@ import {guns,gunGoods} from '../shared/arms.js'
 import {arms,expendables} from '../shared/weapons.js'
 import {books} from '../server/shops.js'
 import {give} from '../server/goods.js'
+import {vendorsOf} from '../shared/citizens.js'
 
 const world=new World(undefined,()=>{}),a=world.atlas,towns=a.ports.map(p=>district(a,p))
 const point=(d,l,x,z)=>{
@@ -45,6 +46,46 @@ test('from the landing to every shop counter, with room for a customer',()=>{
  }
  assert.equal(keepers.size,74+Object.values(trades).flat().length)
  for(const k of [...Object.keys({...guns,...gunGoods,...arms,...expendables}),'bow','steel','sword','axe','bayonet'])assert.equal(stock.has(k),!['repeater','rifle','scalebuckler','hawkfeather'].includes(k),k)
+})
+test('catch can go straight from the landing to the slab without changing witness keys',()=>{
+ for(const [id,index,name] of [['salt',12,'Gilles Bisson'],['tarn',11,'Sses Pike']]){
+  const town=towns.find(d=>d.port.id===id),lot=town.shops.find(l=>l.shop.kind==='market')
+  const vendor=vendorsOf(town)[index]
+  assert.equal(vendor.keeper.name,name)
+  assert.equal(vendor.shop,lot.shop.id)
+  assert.equal(lot.a,0)
+  assert.equal(lot.y,town.quay)
+  const pier=town.piers.find(p=>p.x<0&&p.back===8),start=town.world(pier.x,pier.back)
+  const q={...start,y:town.quay},c=lot.shop.counters[0],end=point(town,lot,c.x,c.z+1.25)
+  for(let i=1;i<=100;i++){
+   const x=start.x+(end.x-start.x)*i/100,z=start.z+(end.z-start.z)*i/100
+   assert.ok(walkable(a,q,x,z,world.w.province)&&!q.swim,id)
+   q.x=x;q.z=z
+  }
+ }
+})
+test('old fish market saves keep the till and put customers clear of the new walls',()=>{
+ const game=new World(null,()=>{})
+ game.w.time=700
+ for(const id of ['salt','tarn']){
+  const town=towns.find(d=>d.port.id===id),old=town.lots.find(l=>l.row==='L1')
+  const p=game.add(id,'Marin')
+  p.travel=point(town,old,0,1.4)
+  p.district=id
+  const market=town.shops.find(l=>l.shop.kind==='market').shop
+  p.waypoint={...town.world(old.x,old.z),name:market.name}
+  books(game.w,market).gold=76
+ }
+ const lake=JSON.parse(JSON.stringify(game.save()))
+ for(const id of ['salt','tarn'])lake.towns[id][2]=3
+ const saved=new World(lake)
+ for(const id of ['salt','tarn']){
+  const town=towns.find(d=>d.port.id===id),q=saved.people[id].travel
+  assert.ok(!town.blocked(q.x,q.z))
+  const market=town.shops.find(l=>l.shop.kind==='market')
+  assert.deepEqual(saved.people[id].waypoint,{...town.world(market.x,market.z),name:market.shop.name})
+  assert.equal(saved.w.shops[id+'.market'].gold,76)
+ }
 })
 const d=towns[0],l=d.shops.find(l=>l.shop.kind==='gun'),s=l.shop,c=s.counters[0]
 function visit(p){

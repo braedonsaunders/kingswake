@@ -17,7 +17,7 @@ import {arms,expendables} from './weapons.js'
 const rows={
  west:['R1','L1','L2'],oak:['L1','R0','R2','L2'],veil:['L1','R1','L2'],thorn:['L1','R1','R2'],
  cairn:['R0','L0','R2'],elm:['L0','R0','L2'],lamp:['R0','L0','L1'],saint:['R1','L1','R2'],
- salt:['L0','R0','L2'],kiln:['L1','R1','R2'],rook:['R0','L0','L1'],white:['L0','R0','R1'],
+ salt:['L1','R0','L2'],kiln:['L1','R1','R2'],rook:['R0','L0','L1'],white:['L0','R0','R1'],
  crown:['R0','L0','R2','R3'],bell:['R1','L1','L2'],pine:['R1','L2','R2'],tarn:['R1','R0','R2'],
  drift:['L1','R1','R2'],ash:['R1','L1','R2']
 }

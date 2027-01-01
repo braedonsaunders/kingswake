@@ -30,6 +30,12 @@ The original armourer, general store and outfitter remain everywhere. High-Ancho
 
 See [the 131 earlier stories](returning-jobs.md) for the old routes, rewards and recorded pages and [the voice list](town-voices.md) for pending dialogue.
 
+## Fish landings
+
+Crown Shore and Silt-Fang take the catch at L0, on the left as you come in from the lake. At Crown Shore, Gilles Bisson trades beside the crane. Joan May took his former L1 room uphill. At Silt-Fang, Sses Pike trades at the foot of the pier beside the weir. The former L1 shop is a house again.
+
+Sturgeon’s Gate and Ash Isle each have only two quay buildings, the inn and the trade hall. Luce Roy stays at L2 in Sturgeon’s Gate, where the waterfront has a chapel crossing and two canal piers. Alice Leduc stays at L3 on Ash Isle, where the kilns occupy the waterfront platform.
+
 ## High-Anchor
 
 Door | Room | Keeper | Former post | Local pack
@@ -48,7 +54,7 @@ R1 | Herbalist | Martha Weeks | Bellows Fork | Grove dressing
 
 Door | Room | Keeper | Former post | Local pack
 --- | --- | --- | --- | ---
-L1 | Fish & Game | Gilles Bisson | Deux-Rives | Night watch
+L0 | Fish & Game | Gilles Bisson | Deux-Rives | Night watch
 R1 | Stables | Luc Brisson | Deux-Rives | Night watch
 
 - **Sim Senn · Cask broker** — Thirteen Eggs · Fresh Fog
@@ -198,7 +204,7 @@ R2 | Jeweller | Leth Moss | New | Grove dressing
 
 Door | Room | Keeper | Former post | Local pack
 --- | --- | --- | --- | ---
-L1 | Fish & Game | Sses Pike | New | Reed boat
+L0 | Fish & Game | Sses Pike | New | Reed boat
 
 - **Lissk · Painter of decoys** — A Decoy for Winter · A flock of mirrors
 - **Skeesh · Mender of traps** — A Ring on the Line
