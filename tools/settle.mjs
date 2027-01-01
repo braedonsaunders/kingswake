@@ -9,7 +9,6 @@ import {ports} from '../shared/harbors.js'
 import {castMember} from '../shared/cast.js'
 import {clearings,dens} from '../shared/clearings.js'
 import {roadLines,track} from '../shared/roads.js'
-import {rows} from '../shared/roadLines.js'
 import {reserveAt} from '../shared/reserves.js'
 import {cargoKeys} from '../shared/goods.js'
 import {creatures} from '../shared/wildlife.js'
@@ -45,7 +44,6 @@ function buildGatePoints(){
  }
  for(const [n,r] of roadLines.entries()){
   // A branch of the track ends at the fork.
-  if(!rows[n]||rows[n][6]==='join')continue
   const line=r[3]
   if(!line||line.length<4)continue
   if(portIds.has(r[0]))pts.push({id:r[0],x:line[0],z:line[1]})

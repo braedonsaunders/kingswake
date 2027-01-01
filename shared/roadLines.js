@@ -31,7 +31,7 @@ function decode(bytes){
  return roads.concat(walks)
 }
 export const roadLines=decode(local?read('network'):await download())
-export const posts=[]
+export {posts} from './roadSigns.js'
 const names=new Map(roadSheets.map(([x,z])=>[sheetKey(x,z),x+'_'+z]))
 const profiles=new Map()
 export function addRoadSheet(id,bytes){

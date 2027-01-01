@@ -1,3 +1,4 @@
+import {wagonRoute} from '../shared/roads.js'
 import {pad} from './pad.js'
 import {kinds} from '../shared/gazetteer.js'
 
@@ -50,6 +51,14 @@ export function chartAim(c,canvas,w,h){
  c.restore()
 }
 
+let cached
+export function landCourse(q,p){
+ if(!p||!q||q.aboard||q.swim||q.row||q.air)return
+ if(!cached||Math.hypot(q.x-cached.x,q.z-cached.z)>12||Math.hypot(p.x-cached.u,p.z-cached.v)>2){
+  cached={x:q.x,z:q.z,u:p.x,v:p.z,route:wagonRoute(q,p,true)}
+ }
+ return cached.route
+}
 const degrees=(p,m)=>Math.atan2(m.x-p.x,p.z-m.z)
 const relative=(p,m)=>{const d=degrees(p,m)-p.yaw;return Math.atan2(Math.sin(d),Math.cos(d))}
 const label=(q,p)=>{const d=Math.hypot(q.x-p.x,q.z-p.z);return p.name+' · '+(d<1000?Math.round(d)+' m':(d/1000).toFixed(1)+' km')}
@@ -68,8 +77,11 @@ export function footMark(g,camera,chart,v){
   el.style.cssText='position:absolute;transform:translate(-50%,-125%);font:600 17px var(--small);letter-spacing:.02em;color:#ffe0a3;background:#07191ee0;border-bottom:2px solid #f9cb7c;padding:4px 9px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:24vw;pointer-events:none'
   document.getElementById('hud').append(el)
  }
- const {text,x,y,yaw}=onScreen(q,p,camera,chart.height(p.x,p.z),v)
- el.hidden=false;el.textContent='◆  '+text
+ const route=landCourse(q,p)
+ const turn=route?.points.find(t=>Math.hypot(q.x-t.x,q.z-t.z)>16)
+ const aim=turn&&route.distance>45?{...turn,name:p.name}:p
+ const {text,x,y,yaw}=onScreen(q,aim,camera,chart.height(aim.x,aim.z),v)
+ el.hidden=false;el.textContent='◆  '+(aim===p?text:p.name+' · '+(route.distance/1000).toFixed(1)+' km by road')
  el.style.left=Math.min(innerWidth-el.offsetWidth/2-12,Math.max(el.offsetWidth/2+12,x*innerWidth))+'px'
  el.style.top=y*100+'%'
  return '<b style="color:#ffca78;left:'+Math.max(5,Math.min(95,50+yaw*180/Math.PI*.79))+'%">◆</b>'
