@@ -579,7 +579,7 @@ test('every animal at every place uses the shared base, flees gunfire, can be sh
  const faults=[]
  let checked=0
  const game={
-  w:{time:2400,tracks:{},taken:{},builds:[],felled:{},sites:world.w.province.sites},
+  w:{time:2400,tracks:{},taken:{},enemies:[],builds:[],felled:{},sites:world.w.province.sites},
   t:world.atlas,
   world,
   active:new Map(),

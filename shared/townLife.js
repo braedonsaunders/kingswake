@@ -72,7 +72,7 @@ export const asks={
  iron:{text:['Every hinge in this town is a disgrace. {n} iron would shut them up.','The pump, the gate and my left boot. {n} iron would see to all three.'],hint:'{n} iron, out of the store',gold:4,take:'ore'},
  stone:{text:['There is a draught under my door you could sail on. {n} stone.','I want a step. One flat, dry step. {n} stone and I will never ask again.'],hint:'{n} stone, out of the store',gold:4,take:'stone'},
  wood:{text:['Somebody is going to go through that walkway up to the knee. {n} timber.','I am making something. I will not say what. {n} timber, and nobody look.'],hint:'{n} timber, out of the store',gold:4,take:'wood'},
- lamp:{text:['There is a corner by the store where I keep meeting the wheelbarrow in the dark.','One more light. Then I will stop walking about with a candle on my hat.'],hint:'One more lamp post',gold:4,build:'lamp'},
+ lamp:{text:['There is a corner by the store where I keep meeting the wheelbarrow in the dark.','One more light. Then I will stop walking about with a candle on my hat.'],hint:'One more candle post',gold:4,build:'lamp'},
  table:{text:['We are eating in shifts. It is like being in the navy.','Somebody sat on me at supper. A second table, please.'],hint:'One more long table',gold:4,build:'table'},
  fell:{text:['That tree by my window leans a little more every night. So do I.','It is coming down one way or another, that tree. I would like us to choose.'],hint:'Fell the marked tree by {f}’s door yourself',gold:4},
  cards:{text:['They are saying in the harbours that we cannot play Three Waters. Go and win one.'],hint:'Win a hand of Three Waters in any town',gold:9},

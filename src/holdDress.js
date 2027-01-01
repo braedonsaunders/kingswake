@@ -2,6 +2,7 @@
 // finest thing for miles: flowers first, because they are free, then paint,
 // pennants and a vine that somebody waters. And what the town makes for
 // whoever founded it.
+import {fittings as craft} from './peoples/fittings.js'
 import {Mason,sides,brass,iron} from './portsMason.js'
 import {trunk,holdPalette,glow} from './holdWorks.js'
 import {stock} from './props.js'
@@ -111,7 +112,7 @@ function open(m,g,b,rnd,dye,bed){
  bunting(m,[-W+.02,top,D],[W-.02,top,D],.05*w+.12,[main,trim])
 }
 export function dressing(b,ground=()=>0){
- const fx={},goods=[],m=new Mason({},fx,0,0,0,0,goods),rnd=seeded(b.id*977+31),dye=cloths[(b.id*7)%cloths.length],bed=beds[(b.id*3)%beds.length];rnd()
+ const fx={},goods=[],m=new Mason({},fx,0,0,0,0,goods,craft(b.builders)),rnd=seeded(b.id*977+31),dye=m.style.id==='human'?cloths[(b.id*7)%cloths.length]:[m.style.cloth,m.style.rim],bed=beds[(b.id*3)%beds.length];rnd()
  if(b.kind==='well'){for(let i=0;i<26;i++){const a=i/26*tau,R=1.3+rnd()*.14;if(Math.abs(sin(a*2))<.24)continue;border(m,ground,R*sin(a),R*cos(a),bed,rnd,i)}if(b.level>1){for(const s of sides)vine(m,s*.8,ground(s*.8,0),0,2,rnd);lamppost(m,ground,1.25,-1.1,2.1,rnd,-1)}}
  else(homes[b.kind]?house:open)(m,ground,b,rnd,dye,bed)
  const list=m.goods.splice(0),root=fresh(m.finish(holdPalette()));root.name='Done up'

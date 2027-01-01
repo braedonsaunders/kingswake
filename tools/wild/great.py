@@ -13,12 +13,20 @@ def fit(p,n,e):
  x,y,z=p.T
  if 'straight' in e:
   cx,cz,angle,start,end=e['straight']
-  a=np.radians(angle)*fade(z,start,end)*fade(y,.46,.68)
+  # The ox carries his chin lower than the hounds. Turn it with his skull.
+  bottom,top=(.38,.528) if e.get('muzzle') else (.46,.68)
+  a=np.radians(angle)*fade(z,start,end)*fade(y,bottom,top)
   c,s=np.cos(a),np.sin(a)
   def turn(v,h,k):
    u,w=v[:,0]-h,v[:,2]-k
    v[:,0],v[:,2]=h+u*c-w*s,k+w*c+u*s
   turn(p,cx,cz);turn(n,0,0)
+ if e.get('muzzle'):
+  # Level the bull's nose and broaden the soft pad above the lip.
+  end=fade(z,.655,.78)*fade(y,.72,.645)
+  x+=end*(.19*(x+.055)-.005)
+  y+=end*(.24*(y-.606)-.015)
+  z-=end*.015
  if e.get('torn'):
   # A bite missing from the outer edge of the near ear.
   x+=.031*fade(x,-.085,-.159)*fade(abs(y-.957),.022,0)*fade(z,.51,.57)
@@ -52,6 +60,23 @@ def redthroat(p,n,c):
   c=mix(c,np.array([65,38,28]),fade(d,.014,.005)*ends)
   c=mix(c,np.array([174,137,118]),fade(d,.006,.002)*ends)
  return c*(1+grain[:,None]*.092)
+
+def ox(p,n,c):
+ x,y,z=p.T
+ grain=np.random.default_rng(218).normal(size=len(x))
+ # Keep cream hair around the wet nose, with a dark rim at the lip.
+ r=abs(x+.056)
+ pad=fade(z+.002*grain,.701,.756)*fade(y,.704,.638)
+ c=mix(c,np.array([211,187,149]),pad*.67)
+ c=mix(c,np.array([66,50,45]),fade(z,.744,.763)*fade(y,.677,.648))
+ nostril=np.hypot(r-.046,(y-.607)*1.23)
+ c=mix(c,np.array([22,13,11]),fade(nostril,.024,.012)*fade(z,.727,.759))
+ hair=1-fade(y,.84,.93)*fade(z,.41,.54)
+ return c*(1+grain*hair*.094)[:,None]
+
+def horns(p):
+ x,y,z=p.T
+ yield 'head',fade(z,.413,.507)*fade(y,.581,.728)
 
 # The tines and the wood caught in them have to turn as one with the skull.
 def rack(p):

@@ -92,7 +92,7 @@ export const works={
  footpath:{clear:.24,name:'Worn path',group:'comfort',w:1.8,d:3,cost:{stone:1},desc:'A three metre stretch of bare earth edged with fieldstone.',solids:[]},
  torch:{clear:.2,name:'Wall torch',group:'comfort',w:.4,d:.4,cost:{wood:1},comfort:1,most:4,
   desc:'Aim at a wall, in a cave or at home, and it hangs there. On open ground it stands on a stake. It burns day and night.',solids:[],spots:[]},
- lamp:{name:'Lamp post',group:'comfort',w:1,d:1,cost:{wood:1,ore:1},comfort:2,most:3,
+ lamp:{name:'Candle post',group:'comfort',w:1,d:1,cost:{wood:1,ore:1},comfort:2,most:3,
   desc:'Lit at dusk by whoever passes. People sleep better with one outside the door.',
   solids:[[0,0,.26,.26,3]],spots:[]},
  table:{name:'Long table',group:'comfort',w:4,d:3,cost:{wood:3},comfort:4,most:2,

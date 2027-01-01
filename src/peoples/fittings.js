@@ -176,10 +176,10 @@ export function boundary(b,style,a,e){
 }
 
 // What crowns a stall can be seen over the heads of a crowd.
-export function marketFrame(b,style){
+export function marketFrame(b,style,half=1.78){
  const {id,rim,wood}=style
  for(const f of sides){
-  const m=b.at(f*1.78,2.32,1.12)
+  const m=b.at(f*half,2.32,1.12)
   if(id==='krell'){
    // Pinions spread away from the upright.
    for(let i=0;i<5;i++){
@@ -193,7 +193,7 @@ export function marketFrame(b,style){
    for(const y of [-1.57,-.75,-.13])m.box('oak',0x322722,0,y,-.12,.24,.21,.29)
    m.beam('oak',wood,[0,-.66,0],[-f*.68,.03,0],.165)
   }else if(id==='elf'){
-   const arc=Array.from({length:13},(_,i)=>[-f*(1.78-1.78*cos(i*PI/24)),-.63+.96*sin(i*PI/24),.06])
+   const arc=Array.from({length:13},(_,i)=>[-f*(half-half*cos(i*PI/24)),-.63+.96*sin(i*PI/24),.06])
    m.tube('oak',rim,arc,.071,7)
    for(let i=1;i<5;i++)m.put('herbs',-f*i*.35,-.21,.016,i,.68)
   }else if(id==='gral'){
@@ -206,4 +206,25 @@ export function marketFrame(b,style){
    m.box('oak',rim,0,-.025,0,.15,.22,.41)
   }
  }
+}
+
+// A knee between a post and a plate. Both the joiner and the mason use
+// this cut. x is the post, y the underside of the plate, f points in.
+export function knee(style,beam,x,y,z,f,w,h,d){
+ const {id,wood,rim}=style
+ let step=0
+ const rib=(a,b,c,e,r,tint=wood)=>beam(tint,[x+f*a*w,y-b*h,z],[x+f*c*w,y-e*h,z],d+.002*step++,r)
+ if(id==='elf'){
+  for(let j=0;j<2;j++)for(let i=0;i<5;i++){
+   const a=i*PI/10,b=a+PI/10,t=j?.61:1
+   rib((1-cos(a))*t,1-sin(a)*t-j*.044,(1-cos(b))*t,1-sin(b)*t-j*.044,.089-i*.009,j?wood:rim)
+  }
+ }else if(id==='dwarf'){
+  for(let i=0;i<3;i++)rib(0,.72-.27*i,.42+.29*i,.72-.27*i,.28*h,i===1?rim:wood)
+ }else if(id==='orc'){
+  rib(0,1,.95,0,.19)
+  rib(.07,0,.16,.37,.14,rim)
+  rib(.16,.34,.41,.59,.104,rim)
+  rib(.39,.58,.71,.68,.065,rim)
+ }else rib(0,1,1,0,.154)
 }

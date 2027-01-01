@@ -187,7 +187,8 @@ export function weatherSkiff(world,s,first,due=true){
   m.period=Math.max(1.8,q.period)
  }
  if(m.height==null)return
- const cap=first?firstCrossing(s.x,s.z):Infinity
+ const shell=world.w.province?.tracks?.['den:vesksnapper/0']
+ const cap=shell?.hp&&distance(s,shell)<5?.35:first?firstCrossing(s.x,s.z):Infinity
  const target=Math.min(m.height,cap),k=1-Math.exp(-dt*(target<(m.h||0)?1.9:.68))
  m.h=Math.min(cap,(m.h??target)+(target-(m.h??target))*k)
  const turn=m.angle-(m.yaw??m.angle)

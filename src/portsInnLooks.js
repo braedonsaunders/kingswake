@@ -53,14 +53,14 @@ export function facing(m,look,wide,z,ceiling,l,{windows=false,open=false,rng}={}
  return false
 }
 // Stagger the joints in a flagstone floor.
-export function ground(b,look,w,d){
+export function ground(b,look,w,d,lit){
  if(look.floor==='boards')return false
  const X=w/2-.34,Z=d/2-.33,nx=round(2*X/.78),nz=round(2*Z/.62),sx=2*X/nx,sz=2*Z/nz
  for(let j=0;j<nz;j++)for(let i=-1;i<nx;i++){
   const off=(j%2)*.5*sx,x=max(-X,-X+i*sx+off),u=min(X,-X+(i+1)*sx+off)
   if(u-x<.08)continue
   const z=-Z+j*sz,v=z+sz,k=sin(i*12.9+j*78.2)
-  b.face('stone',look.boards[k>.1?1:0],[x,.012,v],[u-.01,.012,v],[u-.01,.012,z+.01],[x,.012,z+.01],.77+.11*k)
+  b.face('stone',lit(look.boards[k>.1?1:0],(x+u)/2,(z+v)/2),[x,.012,v],[u-.01,.012,v],[u-.01,.012,z+.01],[x,.012,z+.01],.77+.11*k)
  }
  return true
 }

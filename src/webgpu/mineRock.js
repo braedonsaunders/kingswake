@@ -7,21 +7,6 @@ import {horizons} from '../../shared/resources.js'
 export const wetLine=uniform(new Vector4(0,0,0,0))
 export const seep=uniform(new Vector4(0,0,0,0))
 
-// A thin coat of paint, bare pitted iron and the remains of old oil.
-export function castIron(base){
- const mat=base.clone()
- mat.name='Pump casting'
- mat.kw={key:'pump iron',tint:({colour})=>{
-  const p=varying(positionGeometry),q=p.xz.add(p.y.mul(vec2(.57,1.21)))
-  const grit=noise.sample(q.mul(2.7)),stain=noise.sample(q.mul(.76))
-  const wear=smoothstep(.59,.78,grit.g.add(stain.r.sub(.5).mul(.52)))
-  const metal=mix(colour,vec3(.064,.051,.041),wear)
-  const oil=smoothstep(.58,.74,stain.b).mul(.48)
-  return metal.mul(grit.a.mul(.37).add(.78),oil.oneMinus())
- }}
- return mat
-}
-
 // The bank has its own local coordinates. A downward normal needs the
 // horizontal scan just as much as an upward one does. A second, finer
 // pass keeps the grain when the eye is a hand's breadth from a wall.

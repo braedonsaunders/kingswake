@@ -65,8 +65,10 @@ export function layMine(chart){
   const pump=v.mine?.pumps?.find(p=>Math.hypot(p.x-q.x,p.y-q.y,p.z-q.z)<2.4)
   if(pump&&mode==='pump')return {boxes,error:'',text:'Hold to pump'}
   const o=pump||{...front,y:chart.floor(front.x,q.y,front.z),yaw:q.yaw}
-  box(o.x,o.y+.45,o.z,.5,.9,.5,o.yaw);box(o.x,o.y+1,o.z,.12,.12,1.1,o.yaw)
-  return plan(mode==='steam'?{ore:4,tools:1}:{wood:2,ore:1},mode==='steam'?!pump?'Fit a hand pump first':pump.steam?'Steam pump running':'':!v.mine?'No leak here':'')
+  box(o.x,o.y+.45,o.z,.5,.9,.5,o.yaw)
+  if(mode==='steam')box(o.x-.48*Math.cos(o.yaw),o.y+1,o.z-.48*Math.sin(o.yaw),.36,.933,.933,o.yaw)
+  else box(o.x-.22*Math.cos(o.yaw),o.y+1.17,o.z-.22*Math.sin(o.yaw),1.02,.09,.12,o.yaw)
+  return plan(mode==='steam'?{ore:4,tools:1}:{wood:2,ore:1},mode==='steam'?!pump?'Fit a hand pump first':pump.steam?'Bucket chain running':'':!v.mine?'No leak here':'')
  }
 }
 

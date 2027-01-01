@@ -1,12 +1,13 @@
 import * as T from 'three'
-import {Mason,sides,tau} from './portsMason.js'
-import {sculpt} from './beasts.js'
+import {Mason,pigments,sides,tau} from './portsMason.js'
+import {bump,PRI} from './streamQueue.js'
+import {makeBeast} from './beasts.js'
 import {band,norm} from './timbers.js'
 import {tread,Y0,Y2} from '../shared/galleyDeck.js'
 
 // The walking surface is the inside of the drum. Its axle drives a small
 // pinion in the trunk beside it, leaving the line of sight from the helm free.
-const {sin,cos,sqrt,max,min,PI,abs}=Math,{w,r}=tread
+const {sin,cos,PI,abs}=Math,{w,r}=tread
 const iron=0x403931,oak=0x93613c,horn=0xefdbab,hoof=0x2c211a
 export function drum(near){
  const b=new Mason(),n=near?36:18
@@ -125,71 +126,44 @@ export function goats(b){
   }
  }
 }
-// Both oxen and their tackle share one deck batch. Keep the smooth normals
-// of the herd sculpt and dye the hide here so neither coat needs a map.
-function yoke(g){
- const b=new Mason(),{position:p,normal:n}=g.attributes,ix=g.index.array
+// Six turns of the paddle shaft turn the drum once. The oxen walk
+// against its inside face at that speed, with their steps out of time.
+export function team(shadow){
+ const o=new T.Group(),scale=.94,radius=r-.078,rise=.09,offset=-.26
+ const want={tread:{radius:radius/scale,rise:rise/scale,offset:offset/scale}}
+ o.position.set(tread.x,tread.y-radius+rise,offset)
+ const pair=sides.map(f=>{
+  const ox=makeBeast('ox',{scale,seed:f<0?.17:.58})
+  ox.group.position.x=f*.56-.083
+  ox.mesh.castShadow=shadow
+  ox.mesh.isGoods=false
+  o.add(ox.group)
+  return ox
+ })
+ // The bows pass through the beam and are pegged above it. Leave
+ // enough play below the throat for the two different strides.
+ const b=new Mason(),z=-.706
+ b.box('oak',0x956340,0,1.463,z,2.03,.137,.158)
  for(const f of sides){
-  const a=b.at(f*.56,0,-.31),start=b.batches.plain?.count||0
-  for(let i=0;i<p.count;i++){
-   const x=p.getX(i),y=p.getY(i),z=p.getZ(i),u=abs(x)
-   const fleck=.017*sin(x*71+z*24)*sin(y*39+z*22)
-   let c=f<0?0x944723:0x51352a
-   if(f>0?z<-.945&&u<.033+fleck+.05*max(0,1.4-y):z<-.99&&u<.043&&y>1.345&&y<1.424)c=0xe3c49b
-   if(y>1.497&&z<-.66&&u>.106)c=y>1.654?hoof:horn
-   if(y<.27+fleck&&x*z*f>0)c=0xd6b18c
-   if(y<.101||z< -1.148&&y<1.17||y<.64&&z>1.18)c=hoof
-   a.vertex('plain',c,[x,y,z],[n.getX(i),n.getY(i),n.getZ(i)],x*1.31+z*.57,y*1.26+z*.48,.71+.27*y+fleck*7)
+  const x=.56*f-.026
+  const bow=[[.3,1.69],[.313,1.07],[.275,.787],[.17,.667],[0,.604]]
+  const around=[...bow,...bow.slice(0,-1).reverse().map(([a,h])=>[-a,h])]
+  b.tube('oak',0x5b311c,around.map(([a,h])=>[x+a,h,z]),.035,7)
+  for(const a of [-.3,.3]){
+   b.box('oak',iron,x+a,1.545,z,.096,.036,.164)
+   b.beam('oak',0xd39f5e,[x+a-.08,1.587,z-.058],[x+a+.08,1.587,z+.058],.021)
   }
-  for(let i=0;i<ix.length;i+=3)a.link('plain',start+ix[i],start+ix[i+1],start+ix[i+2])
-  for(const e of sides){
-   a.round('plain',0x20150e,e*.161,1.336,-.937,.026,.034,.023,8)
-   a.round('plain',0xffeac7,e*.182,1.36,-.953,.006,.009,.005,5)
-   a.round('plain',0x140f0d,e*.071,1.052,-1.286,.026,.046,.019,7)
-   a.tube('plain',0x402c21,[[e*.114,1.388,-.978],[e*.158,1.4,-.94],[e*.174,1.379,-.89]],.015,6)
-   a.tube('plain',0x937656,[[e*.157,1.471,-.857],[e*.193,1.493,-.87]],.053,8)
-   const cheek=[e*.157,1.142,-1.124]
-   a.tube('plain',0x693419,[[0,1.283,-1.12],[e*.113,1.245,-1.128],cheek,[e*.145,.98,-1.119],[0,.942,-1.117]],.023,6)
-   a.tube('plain',0x422519,[cheek,[e*.201,1.267,-.884],[e*.204,1.4,-.771],[0,1.493,-.674]],.022,6)
-   a.round('plain',0xe8a451,e*.178,1.114,-1.132,.028,.06,.026,7)
-   a.tube('plain',0xbb8947,[[e*.172,1.128,-1.135],[e*.198,1.07,-1.084],[e*.224,1.023,-.84],[e*.25,1.102,-.52]],.012,6)
-   a.tube('plain',0x9e6533,[[e*.247,1.55,-.531],[e*.264,1.124,-.5],[e*.17,.927,-.471],[0,.89,-.47]],.033,7)
-  }
-  a.box('plain',oak,0,1.442,-.524,1.12,.112,.146)
-  a.box('plain',iron,-f*.51,1.425,-.524,.1,.146,.174)
-  for(const e of sides)a.box('plain',iron,e*.294,1.431,-.524,.052,.144,.154)
  }
- return b.batches.plain.geometry()
-}
-export function oxen(){
- const kit={}
- sculpt('ox',1).then(g=>{kit.rest=yoke(g)}).catch(e=>console.warn('No ox team',e.message))
- return kit
-}
-export function team(kit,material,shadow){
- const o=new T.Mesh(new T.BufferGeometry(),material)
- o.position.set(tread.x,tread.y-r+.078,0)
- o.castShadow=shadow;o.receiveShadow=true;o.visible=false
- o.walk=(turn,t,speed)=>{
-  if(!kit.rest)return
-  if(!o.visible){
-   o.geometry.dispose();o.geometry=kit.rest.clone();o.visible=true
-   o.geometry.attributes.position.data.setUsage(T.DynamicDrawUsage)
-  }
-  const k=min(1,abs(speed)*1.5),p=o.geometry.attributes.position,src=kit.rest.attributes.position
-  for(const f of sides){
-   const a=turn*2+f*.85,chew=.022*sin(t*5+f),nod=.039*k*sin(a*2)+.021*sin(t*1.6+f),bob=.019*k*sin(a*2+.7)
-   for(let i=f<0?0:p.count/2,end=f<0?p.count/2:p.count;i<end;i++){
-    const x=src.getX(i),y=src.getY(i),z=src.getZ(i)
-    const foot=abs(z)<.93?max(0,1-y/.91):0,phase=a+((z>0?0:1)+(x>f*.56?2:0))*PI/2
-    const u=z+.31*k*sin(phase)*foot,lift=.15*k*max(0,-cos(phase))
-    const head=min(1,max(0,(-z-.84)*3)),jaw=z< -1.38?min(1,max(0,(1.08-y)*11)):0
-    // Both shoulders lift the same yoke. Hold its iron joint still.
-    const sway=bob*min(1,abs(x)*4)*(1-foot)
-    p.setXYZ(i,x+chew*jaw*.45,y+sway+nod*head+chew*jaw+foot*(lift+r-sqrt(r*r-u*u)),u)
-   }
-  }
-  p.data.needsUpdate=true
+ for(let i=-2;i<=2;i++)b.box('oak',i%2?0x52301a:0x704125,.027*i,1.455,z,.023,.165,.182)
+ const yoke=b.finish(pigments().palette)
+ o.add(yoke);yoke.visible=false
+ o.dispose=()=>{for(const ox of pair)ox.dispose();for(const m of yoke.children)m.geometry.dispose()}
+ bump('beast:ox',PRI.FIRST)
+ o.walk=(time,dt,speed,d)=>{
+  const pace=abs(speed||0)*radius/(6*3.35)
+  for(const ox of pair)ox.update(time,dt,pace,want,d)
+  yoke.visible=d<48&&pair[0].mesh.visible
+  yoke.position.y=pair[0].bones.chest.rotation.x*-.21
  }
  return o
 }

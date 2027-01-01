@@ -31,7 +31,7 @@ import {wares,wareKeys} from '../shared/market.js'
 import {berthOf,jettyBox,jettyEnd,isPier,stageFor,stagingSpot,watchFishing} from '../shared/works.js'
 import {ownId,traders,duesOf} from '../shared/harbours.js'
 import {specs,beamOf} from '../shared/navy.js'
-import {maple,layOfLand,landOf,buildsOf,onSurface,DAY,reach,hours,span,partOf,grades,traits,wants,newcomer,census,nextSettlers,goalsOf,slotsOf,placeName,soilAt,wornBy,lengthOf,whereIs} from '../shared/holds.js'
+import {canHireBuilders,maple,layOfLand,landOf,buildsOf,onSurface,DAY,reach,hours,span,partOf,grades,traits,wants,newcomer,census,nextSettlers,goalsOf,slotsOf,placeName,soilAt,wornBy,lengthOf,whereIs} from '../shared/holds.js'
 import {arrival,along,play,tagAction} from './kids.js'
 import {consider,guardTown,tickCallers,landed,shoo,callOf} from './callers.js'
 import {bearing} from '../shared/raids.js'
@@ -950,6 +950,12 @@ function think(world,c){
 // ---- What a player asks for ------------------------------------------------
 export function holdAction(world,p,a){
  const {w}=world,v=w.province,h=v.holds?.find(h=>h.id===a.hold);if(!h)return
+ if(a.op==='builders'){
+  if(h.owner!==p.id||!canHireBuilders(p,a.people)||a.people===(h.builders||'human'))return
+  h.builders=a.people
+  world.emit({type:'hold',op:'builders',id:h.id,people:h.builders})
+  return
+ }
  if(!manages(h,p)&&!['talk','bye','shoo','tag','rest','up'].includes(a.op))return world.msg('The owner has not shared this town with you. Ask for an invitation to their clan.','',p.id)
  const c=open(world,h),{d}=c,q=d.folk.find(q=>q.id===a.id),at=p.travel
  if(a.op==='rename'){const name=(typeof a.name==='string'?a.name:'').replace(/[^\p{L}\d '’.-]/gu,'').replace(/\s+/g,' ').trim().slice(0,26);if(name.length<2)return

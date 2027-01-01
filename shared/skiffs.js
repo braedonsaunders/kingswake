@@ -109,6 +109,11 @@ export function pull(b,input,dt,{chart,land,strong=1,fend=null,sea=null}){
  const power=(hard?6.9:3.55)*strong*pace,braking=mean*along<0?1.5:1
  const drag=.12+.1*hypot(b.vx,b.vz)/pace
  let ax=ux*mean*power*shove*braking,az=uz*mean*power*shove*braking
+ const shell=land?.tracks?.['den:vesksnapper/0']
+ if(shell?.hp&&shell.tow===b.id&&b.id){
+  const dx=shell.x-b.x,dz=shell.z-b.z,k=min(2.4,5/max(.1,hypot(dx,dz)))
+  ax+=dx*k-b.vx*.75;az+=dz*k-b.vz*.75
+ }
  b.vx+=(ax-b.vx*drag)*dt;b.vz+=(az-b.vz*drag)*dt
  // A keel. Little of the old heading survives a turn, but some of it does.
  const [a,c]=helmOf(b.yaw),fore=b.vx*a+b.vz*c,sx=b.vx-a*fore,sz=b.vz-c*fore,keep=exp(-dt*2.3)

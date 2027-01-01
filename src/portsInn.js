@@ -13,7 +13,7 @@ const {cos,sin,PI,floor,max,min,abs,round}=Math,walnut=0x5b3a26
 
 // Four walls, a floor and a beamed ceiling behind an open door. The room on the
 // other side of the gate is built the same way.
-export function shell(b,l,{w,d,door,ceiling,endWall},look,stage){
+export function shell(b,l,{w,d,door,ceiling,endWall,room},look,stage){
  const base=-.12,X=w/2,Z=d/2,cap_=look.cap||oak
  if(stage===0){
   const wing=X-door*.5
@@ -37,9 +37,10 @@ export function shell(b,l,{w,d,door,ceiling,endWall},look,stage){
  b.box('oak',honey,0,2.575,Z+.22,door+.29,.16,.063)
  b.box('stone',lime,0,0,Z-.051,door,.023,.679)
  b.box('oak',look.sky,0,ceiling-.084,0,w-.591,.114,d-.614)
- rafters(b,w,d,ceiling,look.style)
+ if(room?.vault)vault(b,X,Z,ceiling,l)
+ else rafters(b,w,d,ceiling,look.style)
  const n=max(3,floor(w/2.21))
- for(let j=0;j<=n;j++){
+ for(let j=0;!room?.vault&&j<=n;j++){
   const x=(w-.86)*(j/n-.5)
   b.box('oak',look.beam,x,ceiling-.31,0,.196,.246,d-.52)
   for(const f of sides){
@@ -50,9 +51,17 @@ export function shell(b,l,{w,d,door,ceiling,endWall},look,stage){
  // Boards underfoot, worn pale down the middle, and limewash over oak panelling.
  const lay=[],inside=d-.66
  for(let i=0,x=-X+.34;x<X-.36;i++){const k=.2+.07*sin(i*2.7)**2;lay.push([x+k/2,min(k,X-.34-x)]);x+=k}
- if(!ground(b,look,w,d))for(const [i,[x,k]]of lay.entries()){
+ const basket=room?.barrels.length&&(room.pit||look.style.id==='gral')?room.barrels[0]*(X-1.068):null
+ if(basket!=null)brazier(b.at(basket,0,1.91))
+ function lit(c,x,z){
+  if(basket==null)return c
+  const h=room.hearth,dx=max(0,abs(x-h.x)-(room.pit?room.table.w*.41:.5))
+  const glow=(room.pit?.73:1.67)/(1+dx*dx+(z-h.z)**2)+1.52/(1+(x-basket)**2+(z-1.91)**2)
+  return min(255,(c>>16)+115*glow)<<16|min(255,(c>>8&255)+41*glow)<<8|c&255
+ }
+ if(!ground(b,look,w,d,lit))for(const [i,[x,k]]of lay.entries()){
   const cut=(i*.618%1-.5)*inside*.7,walked=1.05-.3*min(1,abs(x)/2.6)
-  for(const [from,to]of[[-inside/2,cut],[cut,inside/2]])b.face('oak',look.boards[i%3?0:1],[x-k/2+.003,.012,to],[x+k/2-.003,.012,to],[x+k/2-.003,.012,from+.004],[x-k/2+.003,.012,from+.004],walked*(.9+.12*sin(i*5+from)))
+  for(const [from,to]of basket!=null?[[-inside/2,-1.42],[-1.42,cut*.4],[cut*.4,1.45],[1.45,inside/2]]:[[-inside/2,cut],[cut,inside/2]])b.face('oak',lit(look.boards[i%3?0:1],x,(from+to)/2),[x-k/2+.003,.012,to],[x+k/2-.003,.012,to],[x+k/2-.003,.012,from+.004],[x-k/2+.003,.012,from+.004],walked*(.9+.12*sin(i*5+from)))
  }
  b.box('plain',0x17100c,0,.0,0,w-.7,.006,inside)
  const chalk=look.chalk
@@ -111,7 +120,7 @@ export function taproom(b,p,l,stage){
  // wall. The sign over the door and the furnishings stay in the room.
  const a=room.bar.a,bar=a?{x:0,z:-.89,w:room.bar.w}:room.bar
  const counter=a?b.at(room.bar.x+.89*sin(a),0,room.bar.z+.89*cos(a),a):b
- shell(b,l,{w,d,door,ceiling,endWall},look,stage)
+ shell(b,l,{w,d,door,ceiling,endWall,room},look,stage)
  if(!stage)return
  const near=stage===2
  if(!near){
@@ -167,13 +176,13 @@ export function taproom(b,p,l,stage){
   }
  }
  const rng=streetRandom(p.seed)
- bench(b.at(table.x,0,table.z),table.w,near,look,rng)
- grate(b.at(hearth.x,0,hearth.z,hearth.a),near,l)
+ bench(b.at(table.x,0,table.z),table.w,near,look,rng,room.pit)
+ if(!room.pit)grate(b.at(hearth.x,0,hearth.z,hearth.a),near,l)
  if(room.settle)settle(b,room.settle,l,near)
  if(screen)partition(b.at(screen.x,0,screen.z),screen.d,ceiling,look,near)
  if(!near)return
  keepsakes(b,p,l)
- rushes(b,0,.021,.32,1.73,3.3,p.seed)
+ if(!room.pit)rushes(b,0,.021,.32,1.73,3.3,p.seed)
  hanging(b.at(.04,0,.17),look,ceiling,w*.5)
  for(const y of [1.08,1.61,2.168]){
   const n=floor((bar.w-.5)/.24)
@@ -202,6 +211,7 @@ export function taproom(b,p,l,stage){
  counter.box('oak',walnut,bar.x,.17,bar.z+.45,bar.w,.124,.16)
  if(room.barrels.length){
   for(const f of room.barrels){
+   if(room.pit||look.style.id==='gral'&&f===-1)continue
    const u=b.at(f*(X-1.068),0,1.91)
    u.put('barrel',0,0,0,f,1.14)
    u.put('candelabra',.05,.99,0,f,.62)
@@ -262,20 +272,22 @@ function crock(b,x,y,z,rng){
  const k=['jug','jar','pewter','mug','jug','ewer','jar'][floor(rng()*7)]
  b.put(k,x,y,z,rng()*6,min(.88,.25/size(k)[0],.38/high(k)))
 }
-function bench(b,w,near,l,rng){
+function bench(b,w,near,l,rng,pit){
+ if(pit)firePit(b,w,near,l.style)
  if(!near){
   // A trestle board, a cloth down the middle and a form either side.
-  for(let i=0;i<3;i++)moulding(b,'oak',i===1?0xb8854f:honey,[[-w/2,.835,(i-1)*.332],[0,.831,(i-1)*.332],[w/2,.835,(i-1)*.332]],[0,0,1],[[-.163,-.045],[.163,-.045],[.166,-.03],[.166,.03],[.156,.043],[-.156,.043],[-.166,.03],[-.166,-.03]])
-  for(let k=0;k<2;k++)b.box('canvas',k?walnut:l.style.cloth,0,.876-k*.003,0,w*.985,.005,k?.47:.43)
+  if(!pit)for(let i=0;i<3;i++)moulding(b,'oak',i===1?0xb8854f:honey,[[-w/2,.835,(i-1)*.332],[0,.831,(i-1)*.332],[w/2,.835,(i-1)*.332]],[0,0,1],[[-.163,-.045],[.163,-.045],[.166,-.03],[.166,.03],[.156,.043],[-.156,.043],[-.166,.03],[-.166,-.03]])
+  if(!pit)for(let k=0;k<2;k++)b.box('canvas',k?walnut:l.style.cloth,0,.876-k*.003,0,w*.985,.005,k?.47:.43)
   for(const f of sides){
    const x=f*(w/2-.24);b.seat(0,.5,f*.93,f>0?Math.PI:0,w,'table')
-   trestle(b,x,1,.795,l.style)
+   if(!pit)trestle(b,x,1,.795,l.style)
    moulding(b,'oak',honey,[[-w/2,.465,f*.904],[w/2,.465,f*.904]],[0,0,1],[[-.155,-.03],[.155,-.03],[.162,-.02],[.162,.02],[.15,.032],[-.15,.032],[-.162,.02],[-.162,-.02]])
    for(const k of sides)b.box('oak',oak,k*(w/2-.22),.01,.904*f,.14,.44,.26)
   }
-  moulding(b,'oak',oak,[[-w/2+.24,.12,0],[w/2-.24,.12,0]],[0,0,1],[[-.04,-.03],[.04,-.03],[.04,.03],[-.04,.03]])
+  if(!pit)moulding(b,'oak',oak,[[-w/2+.24,.12,0],[w/2-.24,.12,0]],[0,0,1],[[-.04,-.03],[.04,-.03],[.04,.03],[-.04,.03]])
   return
  }
+ if(pit)return
  const n=max(2,floor(w/.94))
  for(let i=0;i<n;i++){
   const x=w*((i+.5)/n-.5)
@@ -290,23 +302,6 @@ function bench(b,w,near,l,rng){
 }
 function grate(b,near,l){
  const id=l.style?.id
- if(id==='orc'){
-  if(near)return
-  for(let j=0;j<11;j++){
-   const a=j*2*PI/11
-   b.facets('stone',l.rock,.78*cos(a),.02,.34*sin(a),.18,.18+.05*sin(j*4),.129,5)
-  }
-  for(const f of sides){
-   b.beam('oak',walnut,[f*.89,.04,-.08],[f*.56,1.67,-.18],.121)
-   b.beam('oak',0xc2a27a,[f*.37,1.32,-.16],[f*.86,1.66,-.21],.094)
-  }
-  b.box('oak',oak,0,1.39,-.14,1.64,.129,.18)
-  b.cord([[0,1.42,-.08],[0,.91,.04]],.018)
-  b.put('cauldron',0,.68,.035,0,1)
-  b.put('embers',0,.11,0,0,[1.15,.81,1.06])
-  b.fire(0,.15,.015,1.18,.87,{n:7,depth:.32,halo:2.58})
-  return
- }
  if(!near){
   b.box('stone',granite,0,0,-.097,2,.181,.871)
   b.panel('plain',soot,0,.171,-.288,1.501,1.45)
@@ -342,5 +337,71 @@ function grate(b,near,l){
   if(has('cauldron')){const k=.42/Math.max(...[0,2].map(i=>size('cauldron')[i]));b.put('cauldron',.02,1.02-high('cauldron')*k,.03,.4,k)}
   b.tube('brass',worn,[[.02,1.17,.03],[.02,1.1,.03],[.02,.98,.03]],.008,5)
   b.put('candlestick',-.86,1.872,.12,.3,1.1);b.put('candlestick',.86,1.872,.12,2,1.1);b.put('plates',.5,1.872,.05,.4,.8);b.put('jug',-.5,1.872,.05,2,.8)
+ }
+}
+
+// The pot hangs between the two forms. Everyone can reach a trencher
+// without putting an arm through the fire.
+function firePit(b,w,near,s){
+ const r=w*.5-.24,n=round(w/.91)
+ if(near){
+  for(let i=0;i<n;i++){
+   const x=(i-(n-1)/2)*.81,f=i%2?1:-1
+   cup(b,x,.77,f*.49,i)
+   b.put(i%3?'stew':'loaf',x,.77,-f*.49,i,.67)
+  }
+  return
+ }
+ b.box('stone',soot,0,0,0,w,.1,.76)
+ for(const f of sides){
+  b.box('oak',s.rim,0,.681,f*.514,w,.088,.294)
+  for(const k of sides)b.box('oak',s.wood,k*r,0,f*.489,.14,.7,.16)
+  for(let i=0;i<n*2;i++)b.facets('stone',i%2?granite:0xb19871,(i+.5-n)*r/n,.02,f*.32,.26,.24+.05*sin(i*4),.124,5)
+  b.beam('oak',walnut,[f*r,.04,0],[f*(r-.18),1.82,0],.141)
+  b.beam('oak',s.rim,[f*(r-.46),1.33,0],[f*r,1.82,0],.093)
+  b.put('cauldron',f*r*.47,.73,0,f,.93)
+  b.cord([[f*r*.47,1.65,0],[f*r*.47,.98,0]],.023)
+ }
+ b.box('oak',oak,0,1.56,0,w-.25,.131,.14)
+ for(const f of sides)for(let i=0;i<4;i++)b.cord([[f*(r-.17),1.54+i*.027,-.091],[f*(r-.05),1.54+i*.027,-.085],[f*(r-.05),1.54+i*.027,.091]],.017)
+ for(let i=0;i<n;i++){
+  const x=(2*i+1-n)*r/n
+  b.put('embers',x,.11,0,i*PI,[1.14,.81,.87])
+  b.fire(x,.15,0,.8,.73+.22*sin(i*4),{n:4,depth:.23,halo:1.67})
+ }
+}
+function brazier(b){
+ b.round('stone',granite,0,.01,0,.42,.52,.29,8)
+ b.round('brass',wrought,0,.53,0,.26,.32,.41,10)
+ b.put('embers',0,.84,0,1,.72)
+ for(let i=0;i<10;i++){
+  const a=i*PI/5,x=cos(a),z=sin(a)
+  b.beam('brass',iron,[.26*x,.54,.26*z],[.44*x,1.13,.44*z],.042)
+ }
+ b.fire(0,.88,0,.67,.91,{n:7,halo:2.84})
+}
+// A shallow barrel vault runs the length of the mountain inn. Ribs
+// spring from the side walls, with votive recesses beside the entry.
+function vault(b,X,Z,h,l){
+ function point(x,i){
+  const a=(i-6)*PI/12
+  return [x,2.44+(h-2.54)*cos(a),(Z-.33)*sin(a)]
+ }
+ for(let i=0;i<12;i++){
+  b.face('stone',0x837771,point(-X,i),point(X,i),point(X,i+1),point(-X,i+1),.83)
+  for(const x of [-X+.61,-1.52,1.52,X-.61])b.beam('stone',i===6?0xba9772:l.rock,point(x,i),point(x,i+1),.234,.24)
+ }
+ for(const k of sides){
+  const a=b.at(k*(X/2+.55),0,Z-.38,PI)
+  a.panel('plain',soot,0,1.13,.085,1.04,.65)
+  for(let i=0;i<9;i++){
+   const p=j=>[.512*cos(PI*j/9),1.77+.512*sin(PI*j/9),.089]
+   a.face('plain',soot,[0,1.76,.089],p(i),p(i+1))
+  }
+  a.arch(0,1.77,.18,.51,.17,.31,l.rock)
+  for(const j of sides)a.box('stone',l.rock,.59*j,1.08,.18,.17,.69,.31)
+  a.box('stone',granite,0,1.06,.179,1.56,.15,.42)
+  a.put('ewer',0,1.21,.21,1,.85)
+  a.lamp(.28,1.74,.22,.59,{glow:1.5})
  }
 }

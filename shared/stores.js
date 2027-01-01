@@ -13,6 +13,8 @@ export const holdAt=(v,x,z,pad=0)=>nearest(v,x,z,reach+pad)
 export const landAt=(v,x,z)=>nearest(v,x,z,lands)
 // What was put up out on the land says which town it belongs to.
 export const landOf=(v,b)=>holdAt(v,b.x,b.z)||(b.land?v.holds?.find(h=>h.id===b.land):undefined)
+// The town owns the choice. A plan drawn before its fire was lit follows it too.
+export const buildersOf=(v,b)=>landOf(v,b)?.builders||'human'
 export const manages=(h,p)=>!!h&&!!p&&(ours(h.owner,p)||!!h.with?.includes(p.name))
 // Seconds until a tree stands again that is not to come back.
 export const forever=1e9

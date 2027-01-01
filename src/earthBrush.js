@@ -9,7 +9,7 @@ export const shapes=[
 export const kit=[
  ['ladder','Ladder',11,{wood:1}],['prop','Prop',12,{wood:2}],['lift','Lift',13,{wood:5,ore:3,tools:1}],
  ['cart','Cart rail',14,{wood:3,ore:2}],['dam','Dam',8,{wood:3}],['pump','Pump',9,{wood:2,ore:1}],
- ['steam','Steam pump',10,{ore:4,tools:1}],['lamp','Lamp',null,{wood:1,ore:1}],['blast','Blast',7,{ammo:1}]
+ ['steam','Bucket chain',10,{ore:4,tools:1}],['lamp','Candle post',null,{wood:1,ore:1}],['blast','Blast',7,{ammo:1}]
 ]
 
 // Round off a bump without taking the floor of a neighbouring shaft
