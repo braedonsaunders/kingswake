@@ -44,7 +44,7 @@ Each region file has `export default [ place, ... ]`.
   trade: {sells: {bannock: 2}, buys: {whitefish: 3}}
  }],
  finds: [
-  {id: 'tin', x: 2, z: -3, y: .8, label: 'Open the biscuit tin', text: '...', give: {gold: 2}}
+  {id: 'box', x: 2, z: -3, y: .8, label: 'Open the birch box', text: '...', give: {gold: 2}}
  ],
  jobs: []
 }
@@ -54,30 +54,30 @@ Each region file has `export default [ place, ... ]`.
 
 - Local coordinates `(x, z)` rotate by `yaw` around `(place.x, place.z)` with `+Z` facing the front.
 - `seatSettle` in `shared/settle/kit.js` runs once during `decodeAtlas` and seats `place.y`, every building's ground pad, floors, solids, rooms, jetties, finds, and marks onto real terrain height. Authors do not need to hard-code `y` unless placing a find on a table or shelf (where `f.y` is height above the floor or ground).
-- Buildings with `open: true` get walkable floors, doorway openings, roofed interior darkness, and interior furnishings. Otherwise the door is closed and the building is a solid exterior volume. `tent`, `bigtent`, `leanto`, and `bandstand` default to open. `lookout` gets a climbable deck and ladder marks.
+- Buildings with `open: true` get walkable floors, doorway openings, roofed interior darkness, and interior furnishings. Otherwise the door is closed and the building is a solid exterior volume. `hull`, `tent`, `bigtent`, `leanto` and `bandstand` default to open. `lookout` gets a climbable deck and ladder marks.
 
 ## Building types
 
-All 28 types with default `(w, d, h)` in metres (any building may override `w`, `d`, `h`, `ridge`, `door`, `porch`, `paint`, `seed`, `style`, `open`, `name`):
+All 29 types with default `(w, d, h)` in metres (any building may override `w`, `d`, `h`, `ridge`, `door`, `porch`, `paint`, `seed`, `style`, `open`, `name`):
 
 - Dwellings: `cabin`, `house`, `hut`, `bunkhouse`, `cookhouse`, `inn`
 - Trade & civic: `store`, `chapel`, `school`, `depot`, `station`, `bandstand`, `lookout`
 - Work & farm: `smithy`, `barn`, `stable`, `mill`, `sugarshack`, `smokehouse`, `icehouse`, `cellar`, `henhouse`, `privy`
-- Shore & camp: `boathouse`, `netshed`, `tent`, `bigtent`, `leanto`
+- Shore & camp: `hull`, `boathouse`, `netshed`, `tent`, `bigtent`, `leanto`
 
-`boathouse` and `netshed` are marked `shore: true` so they can sit near the waterline without raising a land pad into the lake.
+`hull`, `boathouse` and `netshed` are marked `shore: true` so they can sit near the waterline without raising a land pad into the lake.
 
 ## Prop types
 
-All 39 types (give any prop an `id` if a person's `day` schedule refers to it):
+All 41 types (give any prop an `id` if a person's `day` schedule refers to it):
 
-`canoe`, `rowboat`, `nets`, `fishrack`, `fire`, `woodpile`, `sawhorse`, `well`, `garden`, `fence`, `cart`, `sledge`, `barrels`, `crates`, `trough`, `hitch`, `bench`, `table`, `washing`, `sign`, `lantern`, `grindstone`, `stump`, `beehives`, `scarecrow`, `swing`, `pump`, `flag`, `jetty`, `footbridge`, `stones`, `raft`, `trap`, `hides`, `kettle`, `still`, `telescope`, `easel`, `piano`.
+`canoe`, `rowboat`, `nets`, `fishrack`, `fire`, `woodpile`, `ropewalk`, `well`, `garden`, `fence`, `cart`, `sledge`, `barrels`, `crates`, `trough`, `hitch`, `bench`, `table`, `washing`, `sign`, `lantern`, `grindstone`, `stump`, `beehives`, `scarecrow`, `swing`, `hemp`, `flag`, `jetty`, `footbridge`, `stones`, `graves`, `whitefish`, `raft`, `trap`, `hides`, `kettle`, `pitchpot`, `spindle`, `easel`, `loom`.
 
 `jetty` and `footbridge` require `to: [x, z]` in local coordinates and produce walkable decking. `fence` accepts `to: [x, z]` to span a run of rail fencing.
 
 ## Beasts
 
-All 10 kinds: `horse`, `ox`, `cow`, `sheep`, `goat`, `pig`, `hen`, `duck`, `dog`, `cat`.
+The 12 kinds are `horse`, `ox`, `cow`, `sheep`, `goat`, `pig`, `hen`, `duck`, `goose`, `gander`, `dog`, `cat`.
 
 Optional fields: `n` (count, 1..20), `a` (facing), `r` (roam radius), `coat` (dog/horse coat index), `size` (dog scale).
 
@@ -91,7 +91,7 @@ Optional fields: `n` (count, 1..20), `a` (facing), `r` (roam radius), `coat` (do
 
 ## Extending with one-off meshes
 
-To register a bespoke building or prop renderer for a landmark without changing the core files, call `registerBuilding(type, fn)` or `registerProp(type, fn)` from `src/settle/index.js`.
+Use `croft` in `src/settle/buildings.js` for the building shell and `drawProp` in `src/settle/props.js` for props. The near and distant builders in `src/settle/index.js` both read the shared plan.
 
 ## Validation
 
