@@ -22,7 +22,7 @@ export function lineKey(text,voice=''){
 
 // Two lines are started by name.
 export const story={
- arrival:['narrator','The king left no heir. The lords took the roads. So we took the water.'],
+ arrival:['narrator','They came by night, through solid rock, and they took everybody. You were out on the water.'],
  steel:['Bryn','Listen to that ring. That’s good steel.']
 }
 

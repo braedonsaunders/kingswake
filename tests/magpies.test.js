@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {World} from '../server/world.js'
+import {World} from './sailors.js'
 import {loadAtlas} from '../server/atlas.js'
 import {stolen,flights,flightAt,period,away,cargo} from '../shared/magpies.js'
 import {range,specs,estimate,offset} from '../shared/navy.js'
@@ -10,7 +10,7 @@ const atlas=loadAtlas()
 // Out on the lake, so far off the beam of the flight that is under way.
 function out(k,far,t=200){
  const events=[],w=new World(undefined,e=>events.push(JSON.parse(JSON.stringify(e)))),p=w.add('one','Iris'),s=p.ship
- w.w.time=k*period+t;p.first={s:9}
+ w.w.time=k*period+t;p.shipless=false
  const q=flightAt(atlas,w.w.time),at=offset(q,far,0)
  p.travel=null;p.atYard=false
  Object.assign(s,{active:true,anchor:false,sail:0,x:at.x,z:at.z,yaw:q.yaw,grace:1e9,ambush:1e9,total:0});w.helms.get(p.id).calm=0

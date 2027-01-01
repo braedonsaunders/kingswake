@@ -1,7 +1,7 @@
 import {test} from 'node:test'
 import assert from 'node:assert/strict'
 import {campObstacle} from '../shared/combat.js'
-import {World} from '../server/world.js'
+import {World} from './sailors.js'
 import {fort,emplacements,boom,chest,blockedFort} from '../shared/islandFort.js'
 import {offset,specs} from '../shared/navy.js'
 import {navyAction,tickNavy} from '../server/navy.js'
@@ -10,7 +10,7 @@ import {touching} from '../shared/fending.js'
 
 function siege(){
  const g=new World(),p=g.add('pilot','Pilot'),s=p.ship,f=g.w.fleet
- g.w.time=700;p.first={s:9};p.travel=null;p.atYard=false
+ g.w.time=700;p.shipless=false;p.travel=null;p.atYard=false
  Object.assign(s,offset(fort,-6,-150),{hull:'brig',yaw:fort.yaw+Math.PI,active:true,anchor:true,grace:1e8,ambush:1e8})
  s.crew=20;s.fit.deck='falcon';s.hp=specs(s).hp
  g.helms.get(p.id).calm=0
@@ -22,7 +22,7 @@ function siege(){
 }
 test('the fort keeps firing on the ship when a crewmate takes over a lost line',()=>{
  const {g,p,s,run,state}=siege(),b=g.add('crew','Crew')
- b.first={s:9};g.action(b,{type:'mate',op:'join',id:p.id})
+ b.shipless=false;g.action(b,{type:'mate',op:'join',id:p.id})
  assert.equal(b.ship,s)
  const hp=s.hp
  run(10);g.remove(p,true);run(60)

@@ -5,7 +5,7 @@ import assert from 'node:assert/strict'
 const {sin,cos}=Math
 let target
 const v=await voyage('helmUse',({world,p,w})=>{
- w.time=700;p.first={s:5};p.travel=null;p.atYard=false
+ w.time=700;p.shipless=false;p.travel=null;p.atYard=false
  const boat=around(world.atlas,w.time,-21800,900,5000).find(o=>{
   if(o.k!=='pedlar')return false
   const q=whereAt(o,w.time),c=whereAt(o,w.time+25)

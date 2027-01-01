@@ -1,7 +1,7 @@
 import {carried} from '../shared/goods.js'
 import {test} from 'node:test'
 import assert from 'node:assert/strict'
-import {World} from '../server/world.js'
+import {World} from './sailors.js'
 import {questAction} from '../server/quests.js'
 import {quests,readQuest,place,locate,hospitality,emptyJournal,rewardText} from '../shared/quests.js'
 import {shores} from '../shared/realm.js'
@@ -127,7 +127,7 @@ test('Play every fork to the end with surveyed locations and server rewards, the
 
 test('Local choices, private rewards, abandon, save and one inn stay per traveller per port',()=>{
  const {game,p,b,w}=fixture()
- p.first={s:3};game.action(p,{type:'expedition',op:'yard'})
+ p.shipless=false;game.action(p,{type:'expedition',op:'yard'})
  game.action(p,packet(p,'bowls','track'))
  assert.equal(p.quests.track,'bowls')
  reject(game,p,packet(p,'bowls'))

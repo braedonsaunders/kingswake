@@ -7,7 +7,7 @@ const X=-18390,Z=2271
 process.env.VITE_DIAG='1'
 const v=await voyage('founding-name',({world,p,w})=>{
  const q=world.add('iris','Iris');w.time=600
- p.first={s:9};q.first={s:9};p.gold=40;q.gold=40
+ p.shipless=false;q.shipless=false;p.gold=40;q.gold=40
  Object.assign(p.goods,{wood:60,stone:40,ore:8,food:20})
  p.ship.active=false;q.ship.active=false
  p.travel={x:X,z:Z+7,y:world.atlas.height(X,Z+7),yaw:Math.PI,pitch:0,steps:0};p.district=''

@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {World} from '../server/world.js'
+import {World} from './sailors.js'
 import {armour,armourKeys,makes,bodyPlaces,wearing,soak,wornOf,titleOf,nextCost,piecePower,setOf,dodgeShare,hunger,quiet,steady,blockShare,blockWidth,diveAir,breathing,bite,coldFor,COLD,chilled,recipes} from '../shared/armour.js'
 import {tech,furniture,recipes as all,costOf,needOf,useError} from '../shared/workshop.js'
 import {burden} from '../shared/goods.js'

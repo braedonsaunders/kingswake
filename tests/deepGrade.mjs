@@ -5,7 +5,7 @@ process.env.VITE_DIAG='1'
 const {voyage,wait}=await import('./harness.mjs')
 const X=-21000,Z=383;let H=0
 const v=await voyage('deep-grade',({p,w,ashore,world})=>{
- w.time=700;p.first={s:9};p.ship.active=false;p.district='';H=Math.round(world.atlas.height(X,Z)*100)/100
+ w.time=700;p.shipless=false;p.ship.active=false;p.district='';H=Math.round(world.atlas.height(X,Z)*100)/100
  for(let y=H;y>H-1.7;y-=.8)for(let a=-1.8;a<2;a+=1.2)for(let b=-1.8;b<2;b+=1.2){const e={x:X+a,y,z:Z+b,r:1.45};world.earth.push(e);world.atlas.apply(e)}
  ashore(X,Z+4.6);p.tool='shovel';p.belt=['shovel','axe'];p.gear.shovel=true;p.goods.stone=0
 },{quality:'high',options:{god:true},width:1280,height:720})

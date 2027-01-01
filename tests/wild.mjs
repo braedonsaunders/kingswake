@@ -3,7 +3,7 @@
 // kind:which,metres away[,eye height][,walk at it m/s]@clock>seconds,seconds
 import {chromium} from 'playwright'
 import {mkdirSync} from 'node:fs'
-import {World} from '../server/world.js'
+import {World} from './sailors.js'
 import {herds} from '../shared/wildlife.js'
 const sheet=process.env.SHEET,budget=process.env.BUDGET,farm=process.env.FARM
 const url=process.env.URL||'http://127.0.0.1:4181/',out=process.env.OUT||'output/wild',quality=process.env.QUALITY||'balanced';mkdirSync(out,{recursive:true})

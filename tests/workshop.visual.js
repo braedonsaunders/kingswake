@@ -4,7 +4,7 @@
 import {chromium} from 'playwright'
 import {mkdirSync} from 'node:fs'
 import assert from 'node:assert/strict'
-import {World} from '../server/world.js'
+import {World} from './sailors.js'
 import {tech} from '../shared/workshop.js'
 import {nearbyGrove} from '../shared/grove.js'
 const out=process.env.OUT||process.env.HOME+'/.scratch/tmp/kw-workshop'

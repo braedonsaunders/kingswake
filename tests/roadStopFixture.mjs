@@ -1,5 +1,5 @@
 // Stop the procession long enough to walk up to the saddle from the side.
-import {World} from '../server/world.js'
+import {World} from './sailors.js'
 import {journeys} from '../shared/wayfarers.js'
 import {start} from '../server/wayfarers.js'
 const tick=World.prototype.tick

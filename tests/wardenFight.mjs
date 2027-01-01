@@ -1,6 +1,6 @@
 // Vary wind, range and bearing. All ships use the game tick and the
 // helmsman can only give orders, never change position or heading.
-import {World} from '../server/world.js'
+import {World} from './sailors.js'
 import {tickNavy,navyAction} from '../server/navy.js'
 import {tickPatrols} from '../server/patrols.js'
 import {supply,offset,range,boardable,bearing,wrap,specs,clamp} from '../shared/navy.js'
@@ -9,7 +9,7 @@ const r=hunts.find(q=>q.id==='warden')
 const {PI,abs,cos,sin,round}=Math
 function battle(mode,i){
  const g=new World(),p=g.add('test','Test'),s=p.ship,w=g.w
- w.time=500+47*i;p.god=false;p.travel=null;p.atYard=false;p.first={s:9}
+ w.time=500+47*i;p.god=false;p.travel=null;p.atYard=false;p.shipless=false
  const best=!['brig','swift','escape','cutter'].includes(mode),moving=mode!=='park'
  s.hull=best?'frigate':mode==='swift'||mode==='cutter'?'swift':'brig'
  if(best)Object.assign(s.fit,{frame:'iron',battery:'basilisk',rig:'lateen',hold:'locker'})

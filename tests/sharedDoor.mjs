@@ -9,7 +9,7 @@ const v=await voyage('shared-door',({world,p,w})=>{
  w.clans=[{id:++w.serial,name:'Two',lead:other.id,with:[other.id,p.id],asked:[]}]
  w.province.builds.push({id:++w.serial,kind:'deck',x,y,z,r:0,owner:other.id,done:true,paid:{wood:4},joinRev:1,
   joinery:{e00:{kind:'door',mat:'timber',open:false},e02:{kind:'wall',mat:'timber'},roof:{kind:'gable',mat:'shake',r:0}}})
- for(const o of [p,other]){o.first={s:9};o.district='';o.tool='hands';o.ship.active=false}
+ for(const o of [p,other]){o.shipless=false;o.district='';o.tool='hands';o.ship.active=false}
  p.travel={x,z:z+2.24,y:world.atlas.height(x,z+2.24),yaw:0,pitch:0,steps:0}
  other.travel={x:x+.8,z:z+.7,y,yaw:Math.PI,pitch:0,steps:0}
 },{quality:'low',width:800,height:540})

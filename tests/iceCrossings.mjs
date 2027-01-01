@@ -7,7 +7,7 @@ import {toWorld} from '../shared/galleyDeck.js'
 import assert from 'node:assert/strict'
 for(const kind of process.env.SHOTS?.split(',')||['ferry','pier','edge','thaw']){
  const game=await voyage('ice-crossing',({world,p,w,ashore})=>{
-  p.first={s:5};w.time=kind==='ferry'?530:681
+  p.shipless=false;w.time=kind==='ferry'?530:681
   w.yearStart=yearStartFor(w.time,kind==='thaw'?4:1,kind==='thaw'?1:7)
   w.fleet.enemies=[]
   if(kind==='ferry'){

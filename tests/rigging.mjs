@@ -3,7 +3,7 @@ import {shipOf,galleyAt} from '../shared/galleys.js'
 import {toWorld} from '../shared/galleyDeck.js'
 import assert from 'node:assert/strict'
 const v=await voyage('rigging',({w,p,ashore,world})=>{
- w.time=+(process.env.HOUR||1770);p.first={s:3}
+ w.time=+(process.env.HOUR||1770);p.shipless=false
  const s=galleyAt(world.atlas,shipOf.get('augusta'),w.time),q=toWorld(s,-40,7)
  ashore(q.x,q.z,-.59,s.yaw+Math.PI/2)
  p.travel.swim=true

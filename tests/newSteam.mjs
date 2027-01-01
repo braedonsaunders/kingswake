@@ -5,7 +5,7 @@ const v=await voyage('newSteam',({world,w,p,ashore})=>{
  const town=world.atlas.ports.find(o=>o.id==='west'),D=district(world.atlas,town)
  const q=D.world(1,D.tip-10)
  ashore(q.x,q.z,D.spawn.y,0)
- p.gold=1900;p.first={s:9};w.time=670
+ p.gold=1900;p.shipless=false;w.time=670
  Object.assign(w.workshop.known,{fire:true,forge:true,master:true})
 },{width:1600,height:900})
 const {key,page,until,snap}=v

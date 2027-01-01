@@ -1,5 +1,5 @@
 // Preloaded into a test's own lake: the test hands it a function to run there.
-import {World} from '../server/world.js'
+import {World} from './sailors.js'
 import {quarry} from '../shared/hunt.js'
 import {fighters} from '../shared/combat.js'
 

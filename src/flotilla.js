@@ -1,4 +1,5 @@
 import {ours,berthSize,controlsPier,recallBlock} from '../shared/flotilla.js'
+import {boatless,noShip} from '../shared/start.js'
 import {specs,range} from '../shared/navy.js'
 import {gangway,canBoard} from '../shared/gangway.js'
 import {harbour,harbours} from '../shared/harbours.js'
@@ -10,7 +11,7 @@ export function fleetMenu(g,{modal,resume,note,send,escaped,btn,embark}){
  const accessible=s=>!s.active&&canBoard(dock(s),g.walker,s)
  const request=(op,s)=>send('fleet',{op,uid:s.uid})
  function offer(q){
-  if(g.p.mate||g.first.locked)return
+  if(g.p.mate||boatless(g.p))return
   for(const s of ours(g.w.province,g.p)){
    if(s.eta||range(s,q)>68||!accessible(s))continue
    const d=dock(s),at=d.foot||d.distant
@@ -23,7 +24,7 @@ export function fleetMenu(g,{modal,resume,note,send,escaped,btn,embark}){
   return q&&!q.swim&&!q.row&&!q.deck&&!s.active&&!s.eta&&!s.waiting&&range(q,s)<280
  }
  function open(){
-  if(g.first.locked)return note(g.first.reason)
+  if(boatless(g.p))return note(noShip)
   if(!g.walker||g.p.mate||g.walker.deck||g.soar.on||g.walker.aboard||g.walker.gang)return note('Go ashore or into the water to send for a ship.')
   const v=g.w.province,ships=all(),here=g.walker
   const list=ships.map(s=>{

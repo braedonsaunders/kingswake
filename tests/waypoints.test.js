@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {World} from '../server/world.js'
+import {World} from './sailors.js'
 import {tickWaypoints} from '../server/waypoint.js'
 import {shipOf,galleyAt} from '../shared/galleys.js'
 import {placeCard} from '../src/waypoint.js'

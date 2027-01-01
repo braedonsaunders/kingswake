@@ -1,7 +1,7 @@
 // Aboard a ship in a crowded yard: she stays yours, and there is always a way off.
 import {test} from 'node:test'
 import assert from 'node:assert/strict'
-import {World} from '../server/world.js'
+import {World} from './sailors.js'
 import {testDock} from '../tools/testyard-dock.mjs'
 import {gangway,besidePier} from '../shared/gangway.js'
 import {crewDeck} from '../shared/crewDeck.js'
@@ -10,7 +10,7 @@ import {takeShip,untangle} from '../server/flotilla.js'
 import {harbour} from '../shared/harbours.js'
 function yard(){
  const game=new World(),p=game.add('wayfarer','Wayfarer'),w=game.w
- p.first={s:9};w.serial=30
+ p.shipless=false;w.serial=30
  w.province.holds=[{id:3,owner:p.id,x:-19638.5,z:-774.5,grade:1,name:'Bear Landing'}]
  w.province.builds=[{id:30,kind:'deck',x:-19627,z:-760.5,y:1.33,r:0,done:true,owner:p.id}]
  testDock(game,p);return {game,p}
@@ -41,7 +41,7 @@ test('two ships never lie in one slip, however the save was left',()=>{
 
 test('opening the shipyard and closing it returns you to where you were standing',()=>{
  const game=new World(),p=game.add('gus','Gus')
- p.first={s:9};p.ship.active=false;p.ship.port='west'
+ p.shipless=false;p.ship.active=false;p.ship.port='west'
  const spot={x:-22164,y:4.2,z:-437,yaw:1.3,pitch:-.1,steps:5}
  p.travel={...spot};p.district='west'
  game.action(p,{type:'expedition',op:'yard'})

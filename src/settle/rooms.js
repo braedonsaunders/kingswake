@@ -226,7 +226,7 @@ function coatRack(w,x,fy,z,seed=1,n=4){
  const L=n*.34+.28
  w.box('oak',walnut,x,fy+1.52,z+.02,L,.13,.04,.86)
  w.box('oak',honey,x,fy+1.65,z+.05,L+.06,.045,.1,.9)
- const hats=['hat_felt','hat_tuque','hat_fur','hat_straw']
+ const hats=['hat_felt','hat_felt','hat_fur','hat_straw']
  const coats=[0x3f4e5c,0x6e4736,0x3c5241,0x5a4c3e,0x78382e]
  for(let i=0;i<n;i++){
   const px=x-(L/2-.24)+i*(L-.48)/max(1,n-1)
@@ -742,7 +742,7 @@ const TRADE_STOCK={
   tools:['coil','lantern','hatchet','bucket','hat_straw','hat_felt']
  },
  timber:{
-  shelf:['can','bolts','jar','jug','bottle','lantern','mug','plates','plane','hat_tuque'],
+  shelf:['can','bolts','jar','jug','bottle','lantern','mug','plates','plane','hat_felt'],
   floor:['barrel','sack','grain','crate','keg','bucket','chest','coil'],
   hang:['ham','pan','bucket','lantern','coil','onions'],
   tools:['axe','saw','hatchet','plane','coil','lantern']
@@ -751,7 +751,7 @@ const TRADE_STOCK={
   shelf:['jar','cheese','loaf','pitcher','bowl','plates','bottle','bolts','can','mug'],
   floor:['barrel','apples','potato','sack','grain','pumpkin','cabbage','crate'],
   hang:['garlic','onions','herbs','ham','handbasket','bucket'],
-  tools:['spade','trowel','hat_straw','hat_bonnet','axe','bucket']
+  tools:['spade','trowel','hat_straw','hat_coif','axe','bucket']
  },
  rail:{
   shelf:['lantern','compass','can','bottle','jar','bolts','case','pewter','hat_felt','mug'],
@@ -872,7 +872,7 @@ function furnishStore(kit,m,b,sp,ctx,il){
      const p=st.shelf[(i*2+seed)%st.shelf.length]
      if(has(p))backW.put(p,bx+.18,sy,.19,-.2,.88)
     }else{
-     const hats=['hat_felt','hat_straw','hat_tuque','hat_bonnet','pitcher','basket']
+     const hats=['hat_felt','hat_straw','hat_felt','hat_coif','pitcher','basket']
      for(let k of [-1,1]){
       const p=hats[(i*2+(k>0?1:0)+seed)%hats.length]
       if(has(p))backW.put(p,bx+k*inner*.25,sy,.2,k*.25,.9)
@@ -1725,7 +1725,7 @@ function furnishBunkhouse(kit,m,b,sp,ctx,il){
    // Footlocker chest tucked snugly under the lower bunk + wool cap on post
    m.box('oak',0x523722,bx,fy+.01,bz+.12,.58,.32,.78,.78)
    m.box('plain',0x2a2826,bx-f*.295,fy+.18,bz+.12,.018,.07,.16,.75)
-   const ht=['hat_tuque','hat_felt','hat_fur'][(i+seed+(f>0?2:0))%3]
+   const ht=['hat_felt','hat_felt','hat_fur'][(i+seed+(f>0?2:0))%3]
    if(has(ht))m.put(ht,bx-f*(bw/2-.04),fy+2.05,bz+bl/2-.04,i*.5,.88)
    if(tierBedroll(i,f,seed)&&has('bedroll'))m.put('bedroll',bx,fy+1.58,bz+bl/2-.32,f*PI/2,.78)
   }

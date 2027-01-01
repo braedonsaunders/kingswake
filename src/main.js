@@ -89,7 +89,7 @@ import {watchLoading} from './loading.js'
 import {quiet} from './quiet.js'
 import {makePurse} from './purse.js'
 import {makeParley} from './parley.js'
-import {makeFirst} from './firstLight.js'
+import {boatless,shipless,noShip} from '../shared/start.js'
 import {makeKeeper} from './keeper.js'
 import {makeCounter} from './counter.js'
 import {makeShops} from './shopBook.js'
@@ -284,7 +284,6 @@ g.quick=makeQuickArms(g,{send,select,note,pose})
 g.cook=cook(g,send,{modal,dialog:()=>$('dialog'),resume,page:p=>{menuPage=p}})
 g.inventory=later(()=>import('./inventory.js').then(m=>m.makeInventory(g,{modal,send,select,resume,note,stock,began(){menuPage='pack'}})),
  {values:['isOpen'],waits:['open','loot','inspect']})
-g.first=makeFirst(g,{converse,send,note,chart:()=>ocean.chart})
 g.keeper=makeKeeper(g,{converse,send,note,resume,names:innNames})
 g.counter=makeCounter(g,{modal,resume,page(k){if(g.mode==='nav')g.navPaused=true;menuPage=k},turn:d=>ledger.turn(d)})
 g.shops=makeShops(g,{send,note})
@@ -500,7 +499,7 @@ function whereAt(q,town){
 }
 // She may be lying a long way off. Nobody is taken there without being asked.
 function toShip(){
- if(g.first.locked)return note(g.first.reason)
+ if(boatless(g.p))return note(noShip)
  if(g.p.ship?.active&&g.walker&&!g.walker.swim&&distance(g.walker,g.p.ship)<75)return embark()
  if(g.fleet.yard()&&(g.walker.aboard||!g.w.province.berths?.some(o=>o.owner===g.p.id)))return embark()
  return g.fleet.open()
@@ -535,9 +534,9 @@ g.fleet=fleetMenu(g,{modal,resume,note,send,escaped,btn,embark})
 function crewList(){
  const me=whereabouts(g.p),list=mates(g)
  const offer=g.p.rumour,track=g.p.quests?.track
- const visiting=g.p.first?.visit
+ const visiting=shipless(g.p)
  const ashore=g.p.travel&&!g.p.travel.gang&&!g.p.travel.aboard
- const back=visiting&&ashore&&g.p.district!=='west'?btn('Return to Osric Grey<span class="desc">Still Water pier'+(g.p.mate?' · leave the crew':'')+'</span>','mate-osric'):''
+ const back=visiting&&ashore?btn('Go home<span class="desc">Shanty Bay, where your canoe is'+(g.p.mate?' · leave the crew':'')+'</span>','mate-home'):''
  if(!list.length&&!offer)return back
  const accept=offer?btn('Track '+escaped(rumours[offer.id].title)+'<span class="desc">Shared by '+escaped(offer.name)+'</span>','rumour-'+offer.id):''
  return '<div class="crewmates">'+back+accept+list.map(o=>{
@@ -545,7 +544,7 @@ function crewList(){
   const same=o.ship?.id===g.p.ship?.id,by=same&&aboard(o)&&aboard(g.p),lead=o.mate?g.players.find(q=>q.id===o.mate):o
   const here=o.air?escaped(o.name)+' · '+g.clan.location(o.id):by?escaped(o.name)+' is aboard with you':d<30&&escaped(o.name)+' is right here with you'
   // One ship for the two of you, if they are anywhere near the water.
-  const asCrew=g.first.locked&&at?.ship
+  const asCrew=boatless(g.p)&&at?.ship
   const sign=!same&&lead&&!lead.soar&&lead.id!==g.p.id&&whereabouts(lead)?btn('Sail with '+escaped(o.name)+`<span class="desc">${lead.travel?'Meet ashore as crew of':'Join the crew aboard'} ${escaped(lead.ship.name)}${asCrew?' · no boat needed':''}</span>`,'mate-'+lead.id):''
   const tradeBtn=me?.foot&&at?.foot&&d<=12?btn((g.barter?.incomingFrom(o.id)?'Accept trade with ':'Trade with ')+escaped(o.name)+'<span class="desc">Hand goods or crowns over and agree on the same terms.</span>','barter-'+o.id):''
   const bout=g.p.spar===o.id?btn('End sparring','spar-'+o.id):!g.p.spar&&me?.foot&&at?.foot&&d<=12?
@@ -558,7 +557,7 @@ function crewList(){
    j.level?btn('Pay the fine for '+escaped(o.name)+' · '+j.fine+' crowns','cover-'+o.id+'-'+j.fine):'':''
   const ask=g.clan.canAsk(o.id)&&!g.clan.asks().some(c=>c.with.includes(o.id))?btn('Invite '+escaped(o.name)+' to your clan<span class="desc">share towns, buildings and vehicles</span>','clan-invite-'+o.id):''
   return (here?'<p class="with">'+here+'</p>':asCrew?'':btn('Join '+escaped(o.name)+`<span class="desc">${o.flight?'up in a balloon':!at?'on the way':(at.foot?'ashore':at.yard?'in the shipyard':'at sea')+(d<Infinity?' · '+apart(d)+' away':'')}</span>`,'rejoin-'+o.id))+both+help+tradeBtn+bout+sign+share+pass+ask
- }).join('')+(g.p.mate?btn(visiting?'Leave the crew<span class="desc">'+(ashore?'Stay here · Daybreak is at Still Water':'Return to Still Water')+'</span>':'Take your own ship<span class="desc">it is laid alongside</span>','mate-leave'):'')+'</div>'
+ }).join('')+(g.p.mate?btn(visiting?'Leave the crew<span class="desc">'+(ashore?'Stay here':'Return to Shanty Bay')+'</span>':'Take your own ship<span class="desc">it is laid alongside</span>','mate-leave'):'')+'</div>'
 }
 async function rejoined(m){
  // Nobody stands on a deck before the ship under it is theirs.
@@ -1845,7 +1844,6 @@ async function start(){
   if(['rumour','glimpse','spoils','outlaw','gunFind'].includes(m.type))g.places.event(m)
   if(m.type==='card'||m.type==='cards'||m.type==='cardsAsk')g.cards.event(m)
   if(m.type==='fan')g.fans?.event(m)
-  if(m.type==='first')g.first.event(m)
   if(m.type==='thief')g.thief?.event(m)
   if(m.type==='race'||m.type==='raceGhost')g.races?.event(m)
   if(m.type==='butts')g.butts?.event(m)

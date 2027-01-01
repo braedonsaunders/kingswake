@@ -6,7 +6,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import * as T from 'three'
-import {World} from '../server/world.js'
+import {World} from './sailors.js'
 import {peopleNear,frighten} from '../server/citizens.js'
 import {reactionAt} from '../shared/citizens.js'
 import {lawAt} from '../shared/lawPlaces.js'
@@ -32,9 +32,9 @@ import {crewCast} from '../shared/crewCalls.js'
 import {shopPoint} from '../shared/shops.js'
 import {seeded} from '../shared/rules.js'
 import {Mason,pigments} from '../src/portsMason.js'
-import {livery} from '../src/portsStreet.js'
+import {crew} from '../src/peoples/index.js'
 import {deck} from '../src/portsQuay.js'
-import {square,frontage} from '../src/portsCourts.js'
+import {square} from '../src/portsCourts.js'
 import {front,walkway} from '../src/portsFronts.js'
 import {dressShop,SHOP_KINDS} from '../src/shopDressing.js'
 import {registerPaving,paving} from '../src/webgpu/paving.js'
@@ -443,14 +443,14 @@ test('no paved place anywhere has drawn ground above paving or grass on a steep 
   for(const row of rows){
    const meshes=[]
    if(row.port){
-    const d=district(a,row.port),b=new Mason(),l=livery(d)
+    const d=district(a,row.port),b=new Mason(),[own,l]=crew(d)({})
     for(const q of d.decks){
      const m=b.at(q.x,q.y,q.z,q.a||0)
      if(q.type==='walk')walkway(m,q,1,d,l)
      else{deck(m,q,1,d);square(m,q,l,1)}
     }
     for(const q of d.front?.list||[])front(b.at(q.x,q.y,q.z,q.a||0),q,l,1,d)
-    for(const q of d.lots||[])if(q.type==='monument')frontage(b.at(q.x,q.y,q.z,q.a||0),q,l,1)
+    for(const q of d.lots||[])if(q.type==='monument')own.monument(b.at(q.x,q.y,q.z,q.a||0),q,l,1)
     if(b.batches.pave?.used){
      const mesh=new T.Mesh(b.batches.pave.geometry())
      mesh.position.set(d.port.x,0,d.port.z);mesh.rotation.y=d.yaw

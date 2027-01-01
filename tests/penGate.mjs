@@ -14,7 +14,7 @@ const v=await voyage(selling?'buyPair':'feedPair',({p,w,world,ashore})=>{
   const b={x,z,y:world.atlas.height(x,z),r:0,id:++w.serial,kind,done:true,paid:{},cost:{},count:1,total:1,owner:p.id}
   w.province.builds.push(b);return b
  }
- w.time=750;p.first={s:3};p.gold=100
+ w.time=750;p.shipless=false;p.gold=100
  const h=found(world,p,add('camp',-20388,3575))
  w.province.hearths[h.id].next=1e8
  const pen=add('byre',-20388,3607)

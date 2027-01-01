@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {World} from '../server/world.js'
+import {World} from './sailors.js'
 import {buildingReturn,removePress} from '../shared/reclaimBuild.js'
 
 test('remove on press for plans, one complete hold per finished target',()=>{

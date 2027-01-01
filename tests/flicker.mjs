@@ -7,7 +7,7 @@ import {writeFileSync} from 'node:fs'
 const {voyage,wait}=await import('./harness.mjs'),{townSpot}=await import('./townSpot.mjs')
 const [W,H]=(process.env.SIZE||'1920x1080').split('x').map(Number),way=process.env.WAY||'fly',secs=+(process.env.SECS||14),speed=+(process.env.SPEED||110)
 const spot=townSpot(process.env.TOWN||'west',+(process.env.X||0),+(process.env.Z||6),+(process.env.TURN||Math.PI))
-const v=await voyage(process.env.NAME||'flicker-'+way,({w,p})=>{w.time=+(process.env.HOUR||1560);p.first={s:9};p.travel={x:spot.x,z:spot.z,y:spot.y,yaw:spot.yaw,pitch:-.02,steps:0};p.district=process.env.TOWN||'west'},
+const v=await voyage(process.env.NAME||'flicker-'+way,({w,p})=>{w.time=+(process.env.HOUR||1560);p.shipless=false;p.travel={x:spot.x,z:spot.z,y:spot.y,yaw:spot.yaw,pitch:-.02,steps:0};p.district=process.env.TOWN||'west'},
  {width:W,height:H,dpr:+(process.env.DPR||2),quality:process.env.QUALITY||'balanced',init:()=>{
   const own=window.requestAnimationFrame.bind(window),c=document.createElement('canvas');c.width=96;c.height=54;const x=c.getContext('2d',{willReadFrequently:true});let last=-1
   window.__rec=[];window.requestAnimationFrame=f=>own(t=>{

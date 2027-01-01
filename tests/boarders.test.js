@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {World} from '../server/world.js'
+import {World} from './sailors.js'
 import {hulls,vessel,range} from '../shared/navy.js'
 import {cabinOf,below,inRoom} from '../shared/cabins.js'
 import {makeBoarders} from '../src/boarders.js'
@@ -14,7 +14,7 @@ const alive=(w,e)=>w.w.province.enemies.filter(o=>o.group==='ship:'+e.id&&o.hp>0
 // A struck ship of one hull alongside, with the lines made fast, in deep water.
 function hooked(hull='brig',mate=false){
  const heard=[],w=new World(undefined,m=>heard.push(m)),p=w.add('a','Ann'),q=mate&&w.add('b','Bob')
- w.w.time=600;const s=p.ship;p.travel=null;p.atYard=false;p.first=null
+ w.w.time=600;const s=p.ship;p.travel=null;p.atYard=false;p.shipless=false
  Object.assign(s,{active:true,anchor:true,x:-17000,z:1500,yaw:.7,speed:0,sail:0,grace:1e9,ambush:1e9})
  if(q)Object.assign(q,{ship:s,own:q.ship,mate:p.id,travel:null,atYard:false,first:null})
  w.helms.set(p.id,{helm:0,until:0,calm:0});if(q)w.helms.set(q.id,{helm:0,until:0,calm:0})

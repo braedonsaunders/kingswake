@@ -418,8 +418,8 @@ export const SHOP_KINDS={
   minX:4.5,deepZ:5.4,bayInset:1.15,floorCover:'carpet',
   mannequins:ARMOUR_SETS,
   hatTrees:{
-   spacious:[['topper','felt','tricorne','straw','tuque'],['fur','kettle','peaked','souwester','bonnet']],
-   compact:['topper','felt','tricorne','straw','bonnet'],
+   spacious:[['fur','felt','coif','straw','nasal'],['fur','kettle','felt','straw','coif']],
+   compact:['fur','felt','nasal','straw','coif'],
    cat:{coat:2}
   },
   wings:{minX:4.5,cornerRear:['loom','tanner']},
@@ -428,7 +428,7 @@ export const SHOP_KINDS={
    {kind:'table',side:'o',wall:1.15,z:'bolt',w:1.48,d:.74,cloth:0x2b4866,
     top:[['bolts',0,.82,-.51,0,.60,DYES[0]],['bolts',0,.82,-.17,.25,.60,DYES[1]],
      ['bolts',0,.82,.17,.50,.60,DYES[2]],['bolts',0,.82,.51,.75,.60,DYES[3]],
-     ['hat_bonnet',0,.98,-.18,.3,.95]]}
+     ['hat_coif',0,.98,-.18,.3,.95]]}
   ],
   corners:[
    ['piece:chest','f',1.15,0,1.25,'inward'],
@@ -447,7 +447,7 @@ export const SHOP_KINDS={
    {put:['bolts','f',.74,.40,'front',.82,.3,.56,DYES[0]]},
    {put:['bolts','f',.74,.54,'front',.82,-.2,.52,DYES[1]]}
   ],
-  counterTop:{edge:[['hat_topper',1.045,.2,.95],['hat_tricorne',1.045,-.3,.95]],edgeOff:.38,edgeScale:.35,edgeMin:.55,side:-1}
+  counterTop:{edge:[['hat_fur',1.045,.2,.95],['hat_nasal',1.045,-.3,.95]],edgeOff:.38,edgeScale:.35,edgeMin:.55,side:-1}
  },
 
  hardware:{

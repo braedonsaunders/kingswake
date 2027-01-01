@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {World} from '../server/world.js'
+import {World} from './sailors.js'
 import {allowance,walkTo} from '../server/footsteps.js'
 import {footsteps} from '../src/footsteps.js'
 import {pierside} from '../shared/harbours.js'
@@ -10,7 +10,7 @@ import {stride,walkable} from '../shared/lakeside.js'
 
 function pier(){
  const events=[],w=new World(null,e=>events.push(structuredClone(e))),p=w.add('w','Walker')
- w.action(p,{type:'expedition',op:'land',port:'west'});p.first={s:1}
+ w.action(p,{type:'expedition',op:'land',port:'west'});p.shipless=false
  const D=pierside(w.atlas,w.atlas.ports[0],p.ship).D
  events.length=0
  const send=(x,z,data={})=>walkTo(w,p,{x,z,yaw:0,pitch:0,...data},false)
@@ -151,7 +151,7 @@ test('whoever walks at the edge of a dock goes over it, whoever walks along it s
 test('running jumps over open country are never put back, on any screen or connection',()=>{
  for(const [fps,late] of [[60,0],[144,.4],[30,1.1]]){
   const events=[],w=new World(null,e=>events.push(structuredClone(e))),p=w.add('w','Walker'),v=w.w.province,chart=w.atlas
-  w.action(p,{type:'expedition',op:'land',port:'west'});p.first={s:1}
+  w.action(p,{type:'expedition',op:'land',port:'west'});p.shipless=false
   let seed=7;const roll=()=>(seed=(seed*1664525+1013904223)>>>0)/4294967296
   let hops=0
   for(let n=0;n<8;n++){
@@ -186,7 +186,7 @@ test('a claimed floor counts only where there is one, and a wall the two saw dif
 test('a runner is where they are after the line has stood still, for four seconds or for forty',()=>{
  for(const still of [1,4,40])for(const fps of [30,144]){
   const events=[],w=new World(null,e=>events.push(structuredClone(e))),p=w.add('w','Walker'),v=w.w.province,chart=w.atlas
-  w.action(p,{type:'expedition',op:'land',port:'west'});p.first={s:1}
+  w.action(p,{type:'expedition',op:'land',port:'west'});p.shipless=false
   let seed=still*97+fps;const roll=()=>(seed=(seed*1664525+1013904223)>>>0)/4294967296
   let q=null
   while(!q){const c=chart.ports[0],x=c.x+(roll()-.5)*1800,z=c.z+(roll()-.5)*1800,at={x,z,y:chart.height(x,z),yaw:0,pitch:0,steps:0};if(at.y>1.5&&walkable(chart,at,x+.1,z,v)&&!at.swim)q=at}

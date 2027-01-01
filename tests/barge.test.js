@@ -2,7 +2,7 @@
 // she earns, what she brings home, and what happens when the server goes away.
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {World} from '../server/world.js'
+import {World} from './sailors.js'
 import {tickHolds,hearths} from '../server/holds.js'
 import {outpostError,nearbyGround} from '../shared/lakeside.js'
 import {moorage,berthOf,jettyEnd,jetty} from '../shared/works.js'

@@ -2,7 +2,7 @@ import './quests.css'
 import {quests,emptyJournal,readQuest,unlocked,place,locate,impediment,requirement,rewardText,hospitality} from '../shared/quests.js'
 import {objectiveFor,stories,shores,traveler,openRealmState} from '../shared/realm.js'
 import {grades} from '../shared/holds.js'
-import {shore as empty} from '../shared/firstLight.js'
+import {shipless} from '../shared/start.js'
 import {townAt} from '../shared/lakeside.js'
 import {harbour} from '../shared/harbours.js'
 import {roadThreat} from '../shared/marches.js'
@@ -10,7 +10,6 @@ import {portFinds,diveBed} from '../shared/dives.js'
 import {distance} from '../shared/rules.js'
 import {armed} from '../shared/justice.js'
 import {icon} from './icons.js'
-import {firstLightAction} from '../shared/checklists.js'
 import {pad} from './pad.js'
 import {panorama} from './questsArt.js'
 
@@ -72,23 +71,15 @@ export function createQuests(g,api){
 // Everything else that somebody is waiting for: the crown, letters, parcels,
  // supper, and what a town of one's own is short of. One list for the lot.
  function errands(){
-  const out=[],w=g.w,p=g.p,r=w.realm||openRealmState(),a=p.realm||traveler(),b=state(),jt=g.jobs?.state?.().track||"",me=g.walker||p.ship,s=g.first?.step??p.first?.s
+  const out=[],w=g.w,p=g.p,r=w.realm||openRealmState(),a=p.realm||traveler(),b=state(),jt=g.jobs?.state?.().track||"",me=g.walker||p.ship
   const far=o=>o&&Number.isFinite(o.x)?Math.hypot(o.x-me.x,o.z-me.z):Infinity
-  if(s===0){
-   const port=api.chart()?.ports?.find(p=>p.id==='west')
-   out.push({id:'~lot',kind:'Encounter',tag:'Still Water',title:'A boat for a button',text:'Osric Grey is selling something on the pier. There are no other bidders.',on:!b.track&&!jt,action:firstLightAction({step:0,osric:port})})
-  }
-  if(s===1){
-   const to=g.first.destination()
-   out.push({id:'~light',kind:'Survival',tag:to===empty?'Across Keith’s Bay':'By skiff',title:'First light',text:'Take the boat to a shore with nobody on it, light a fire, and see who comes. Any empty shore will do.',range:far(to),on:!b.track&&!jt,pin:to&&{...to},action:firstLightAction({step:1,destination:to})})
-  }
   const full={...w,realm:r},one={...p,realm:a}
   for(const k of new Set(['wake','bale',...(r.moths?['moths']:[]),...Object.keys(r.tales),a.track])){
    const q=k&&objectiveFor(full,one,k);if(!q)continue
    // The one it is about, where they are standing now, for whoever is in their town.
    const port=shores[q[2]],near=g.walker&&port&&townAt(api.chart(),g.walker.x,g.walker.z),who=near?.port.id===q[2]&&near.npc.find(n=>n.role===(q[3]==='wake'?'court':q[3])),t=who||{x:port?.landX,z:port?.landZ}
    out.push({id:'~'+k,realm:k,kind:k==='wake'?'Intrigue':k==='bale'?'Expedition':'Encounter',tag:k==='wake'?'The crown':k==='bale'?'A parcel':k==='moths'?'The moth boats':stories[k]?'A favour':'An invitation',
-    title:q[0],text:q[1],more:stories[k]?.opening&&r.tales[k]?'“'+stories[k].opening+'”':k==='wake'?'The king left no heir. Four people on this lake each have a piece of what he meant to happen next.':'',range:far(t),on:!b.track&&!jt&&!(s<2)&&a.track===k})
+    title:q[0],text:q[1],more:stories[k]?.opening&&r.tales[k]?'“'+stories[k].opening+'”':k==='wake'?'The king left no heir. Four people on this lake each have a piece of what he meant to happen next.':'',range:far(t),on:!b.track&&!jt&&!shipless(p)&&a.track===k})
   }
   const pies=g.magpies?.errand();if(pies)out.push(pies)
   for(const h of w.province?.holds||[]){
@@ -107,7 +98,7 @@ export function createQuests(g,api){
   return `<div class="q-hero q-plain">${icon(glyph[o.kind])}<div>${tag(o.tag)}<h3>${o.title}</h3></div></div><div class="q-body"><div class="q-goal"><div>${tag(near)}<h4>${o.text}</h4></div>${track}</div>${go}${o.more?'<p>'+o.more+'</p>':''}</div>`
  }
  function jobPage(row){
-  const e=row.entry,J=g.jobs,jb=J.state(),k=J.kindInfo(e.job.kind),pay=J.bundleText(e.reward)
+  const e=row.entry,J=g.jobs,jb=J.state(),k=J.kindInfo(e.job.main?'main':e.job.kind),pay=J.bundleText(e.reward)
   const head='<div class="q-hero q-plain">'+icon(k.icon)+'<div>'+tag(k.label+(e.spot?.area?' &nbsp; / &nbsp; '+e.spot.area:''))+'<h3>'+e.job.title+'</h3></div></div>'
   const logHtml=e.logs?.length?'<details open><summary>Notes · '+e.logs.length+'</summary><ul class="q-job-log">'+e.logs.map(l=>'<li>'+l+'</li>').join('')+'</ul></details>':''
   if(e.done){
@@ -308,7 +299,7 @@ export function createQuests(g,api){
   const links=tabs.map(t=>btn('tab '+t,t+' <span>'+(list[t].length+(t==='Active'?others.length:0))+'</span>','',false,'aria-pressed="'+(tab===t)+'"')).join('')
   const rows=entries.map(({id,story,spot,record,isJob,entry,...o})=>{
    if(isJob){
-    const k=g.jobs.kindInfo(entry.job.kind),label=spot?.here?'Here':spot?.area||k.label
+    const k=g.jobs.kindInfo(entry.job.main?'main':entry.job.kind),label=spot?.here?'Here':spot?.area||k.label
     return btn('read '+id,icon(k.icon)+'<span>'+tag(label+(record?' · Job':''))+'<b>'+entry.job.title+'</b></span>'+(jTrack===entry.id?pin():''),'q-row',false,'aria-pressed="'+(id===selected)+'"')
    }
    if(!story)return btn('read '+id,icon(glyph[o.kind])+'<span>'+tag(o.tag)+'<b>'+o.title+'</b></span>'+(o.on?pin():''),'q-row',false,'aria-pressed="'+(id===selected)+'"')
@@ -359,13 +350,13 @@ export function createQuests(g,api){
    paint(list,reset)
   }else if(g.mode==='play'&&g.clock-lastCheck>.65){
    lastCheck=g.clock
-   if(g.opening?.quiet||g.first?.hush||g.clean||g.angling?.active||g.clock-lastHint<9||g.walker&&(g.p.justice?.level||roadThreat(g.w,g.walker)))return
+   if(g.opening?.quiet||g.clean||g.angling?.active||g.clock-lastHint<9||g.walker&&(g.p.justice?.level||roadThreat(g.w,g.walker)))return
    const b=state()
    const about=ids.filter(id=>{const s=quests[id];return s.kind==='Encounter'&&s.requires&&!b.done[id]&&!b.open[id]&&unlocked(s,b,g.p,g.w)})
    const fresh=word&&about.find(id=>!word.has(id));word??=new Set(about)
    if(fresh){word.add(fresh);lastHint=g.clock;api.note('A new rumour  ·  '+quests[fresh].title+'  ·  L');return}
    const near=pages().Nearby.find(e=>!e.isJob&&e.spot.here&&!heard.has(e.id)&&!e.record&&!impediment(g.w,player(),e.spot))
-   if(near&&g.first?.step!==1&&(near.spot.port==='field'||!b.track&&!g.jobs?.state?.().track)){
+   if(near&&(near.spot.port==='field'||!b.track&&!g.jobs?.state?.().track)){
     heard.add(near.id);lastHint=g.clock
     const one=g.questFolk?.of(near)
     api.note(near.spot.who||one?(one?.thing?near.page.task:(one?.name||near.spot.name)+' has something on their mind'):near.spot.port==='field'?'L  ·  On the trail  ·  '+near.story.title:near.page.task)
@@ -410,7 +401,7 @@ export function createQuests(g,api){
  function ready(role=null){
   if(g.clock-seen.at>.3){
    const b=state()
-   seen={at:g.clock,list:g.p?.justice?.level||g.p?.hp<=0?[]:pages().Nearby.filter(e=>!e.isJob&&e.spot.here&&!(g.first?.step===1&&!e.record&&!inPerson(e))&&(e.spot.port!=='field'||e.record&&b.track===e.id&&e.page.choices.some(c=>!requirement(g.w,player(),e,c)))&&(e.spot.role!=='road'||!impediment(g.w,player(),e.spot)))}
+   seen={at:g.clock,list:g.p?.justice?.level||g.p?.hp<=0?[]:pages().Nearby.filter(e=>!e.isJob&&e.spot.here&&(e.spot.port!=='field'||e.record&&b.track===e.id&&e.page.choices.some(c=>!requirement(g.w,player(),e,c)))&&(e.spot.role!=='road'||!impediment(g.w,player(),e.spot)))}
   }
   return seen.list.find(e=>(e.spot.who?e.spot.role:null)===role&&(e.record||!later.has(e.id)||g.questFolk?.of(e)?.actor)&&(!g.questFolk||g.questFolk.near(e)))
  }

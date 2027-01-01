@@ -6,7 +6,7 @@ import {turns} from './cordage.js'
 import {has} from './props.js'
 
 // The desks where a town hears petitions, each carrying the tools of its
-// trade, and the bells and clocks that hang over the squares.
+// trade, and the bells that hang over the squares.
 const {sin,cos,PI,floor,abs}=Math
 const walnut=0x5b3a26,pale=0xc9b48f,bronze=0xb98a3e
 
@@ -26,45 +26,6 @@ export function bell(b,x,y,z,r,{stock=true,metal=bronze}={}){
   b.tube('brass',wrought,[[x+f*.3*r,y+1.46*r,z+.2*r],[x+f*.3*r,y+1.86*r,z+.2*r]],.026*r,5)
  }
  moulding(b,'oak',soot,[[x-.92*r,y+1.6*r,z],[x-.4*r,y+1.68*r,z],[x+.4*r,y+1.68*r,z],[x+.92*r,y+1.6*r,z]],[0,0,1],[[-.17,-.17],[.17,-.17],[.2,-.13],[.2,.13],[.17,.17],[-.17,.17],[-.2,.13],[-.2,-.13]].map(([u,v])=>[u*r,v*r]))
-}
-
-const strokes={I:[[0,0,0,1]],V:[[-.32,1,0,0],[0,0,.32,1]],X:[[-.32,0,.32,1],[-.32,1,.32,0]]}
-const numeral=['XII','I','II','III','IIII','V','VI','VII','VIII','IX','X','XI']
-// A painted dial with gilt hours, in a moulded stone surround.
-export function clockFace(b,r,hour=8.35){
- const n=48,pt=(a,u,z)=>[r*sin(a)*u,r*cos(a)*u,z]
- const ring=(m,c,u,v,z,w=z,shade=1)=>band(b,m,n,(i,e)=>{const a=-i/n*tau,k=e?v:u;return [pt(a,k,e?w:z),norm([sin(a)*(z-w)/(v-u)*-1/r,cos(a)*(z-w)/(v-u)*-1/r,1]),i/n*6,k,c,shade]})
- ring('plain',0x1c2a3e,0,.66,.03);ring('plain',0x263b58,.66,.98,.03)
- ring('brass',gilt,.975,1.0,.05);ring('brass',gilt,.63,.65,.045)
- ring('stone',granite,1,1.06,.03,.17,.8);ring('stone',lime,1.06,1.17,.17);ring('stone',granite,1.17,1.22,.17,.0,.8)
- for(let i=0;i<60;i++){const a=i/60*tau;b.beam('brass',gilt,pt(a,i%5?.94:.92,.04),pt(a,.965,.04),r*(i%5?.008:.022),.012)}
- for(let h=0;h<12;h++){
-  const a=h/12*tau,s=numeral[h],w=.066,size=.17
-  const wide=[...s].map(c=>c==='I'?.6:1.15),total=wide.reduce((x,y)=>x+y,0)
-  let at=-total/2
-  for(let k=0;k<s.length;k++){
-   const c=at+wide[k]/2;at+=wide[k]
-   for(const [x0,y0,x1,y1]of strokes[s[k]]){
-    const put=(x,y)=>{const u=(c+x*1.3)*w,v=.785+(y-.5)*size;return [r*(sin(a)*v+cos(a)*u),r*(cos(a)*v-sin(a)*u),.045]}
-    b.beam('brass',gilt,put(x0,y0),put(x1,y1),r*(x1<x0||y1<y0?.012:.021),.012)
-   }
-  }
- }
- // A sunburst in the middle, then the hands over it.
- for(let i=0;i<16;i++){const a=i/16*tau,l=i%2?.33:.5;b.face('brass',i%2?0xc7863a:gilt,pt(a-.1,.1,.042),pt(a,l,.036),pt(a,.06,.06));b.face('brass',i%2?0x9a642b:0xd99f46,pt(a,.06,.06),pt(a,l,.036),pt(a+.1,.1,.042))}
- for(const [a,l,w]of[[hour/12*tau,.52,.05],[(hour%1)*tau,.84,.036]]){
-  const q=(u,v,z)=>[r*(sin(a)*u+cos(a)*v),r*(cos(a)*u-sin(a)*v),z]
-  for(const f of sides)for(const [u0,u1,w0,w1]of[[-.16,.0,w*1.1,w*.5],[0,l*.62,w*.5,w*.34],[l*.62,l*.72,w*.34,w*1.35],[l*.72,l,w*1.35,0]]){
-   const z=.095+(w<.04?.03:0),p=[q(u0,0,z+.012),q(u0,f*w0,z),q(u1,f*w1,z),q(u1,0,z+.012)]
-   b.face('brass',f>0?gilt:0xd49a45,...(f>0?[p[0],p[1],p[2],p[3]]:[p[3],p[2],p[1],p[0]]))
-  }
- }
- lathe2(b,r*.055,.13)
-}
-// A boss facing the street.
-function lathe2(b,r,z){
- band(b,'brass',14,(i,e)=>{const a=-i/14*tau,k=e?r:r*.4;return [[k*sin(a),k*cos(a),z+(e?0:.03)],norm([sin(a)*.6,cos(a)*.6,1]),i,e,gilt]})
- band(b,'brass',14,(i,e)=>{const a=-i/14*tau,k=e?r*.4:0;return [[k*sin(a),k*cos(a),z+.03],[0,0,1],i,e,gilt]})
 }
 
 const post=[[-.09,-.105],[.09,-.105],[.105,-.09],[.105,.09],[.09,.105],[-.09,.105],[-.105,.09],[-.105,-.09]]

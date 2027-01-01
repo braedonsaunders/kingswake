@@ -2,11 +2,10 @@ import {sides,tau,soot,lime,gilt} from './portsMason.js'
 import {band,moulding,lathe,scale,norm} from './timbers.js'
 
 // What the smith and the joiner put on a house: hinges, handles, brackets,
-// shutters, pipes and awnings. Iron is cut from the brass batch, dark enough
+// shutters and awnings. Iron is cut from the brass batch, dark enough
 // to read as blacked iron with a worn edge.
 const {PI,sin,cos,max,round,hypot}=Math
 export const wrought=0x38383b,worn=0x62656a
-const lead=0x7f8b94
 
 // Studs face the street, so they are laid as small pyramids of six sides.
 function stud(b,x,y,z,r=.017,c=worn){
@@ -115,18 +114,6 @@ export function leaves(b,x,z,w,h,colour,seed=0,step=true){
   handle(b,hinge+f*lw*.86,1.12,z+.092,pair?.09:.072)
  }
  if(step)doorstep(b,x,z,w)
-}
-// Lead rainwater goods: a square head with a moulded lip, collars and a shoe.
-export function downpipe(b,h,floors,step,to){
- b.tube('brass',lead,[[0,.2,0],[0,h*.5,0],[0,h-.62,0]],.047,8)
- b.tube('brass',lead,[[0,.24,0],[0,.13,.01],[0,.07,.07],[0,.05,.15]],.049,8)
- lathe(b,'brass',lead,0,h-.7,0,[[.05,0],[.056,.06],[.12,.24],[.12,.36],[.142,.375],[.142,.41],[.12,.41]],4)
- for(let i=0;i<floors;i++){
-  const y=.62+i*step
-  lathe(b,'brass',lead,0,y,0,[[.048,0],[.06,.008],[.06,.052],[.048,.06]],8)
-  for(const f of sides)b.box('brass',wrought,f*.075,y+.012,-.035,.05,.036,.02)
- }
- b.tube('brass',lead,[[0,h-.4,0],[to*.4,h-.3,0],[to,h-.2,0]],.05,7)
 }
 // Striped canvas over a shop front, sagging on its bars, the edge cut in
 // tongues. Seen from the street and from beneath.

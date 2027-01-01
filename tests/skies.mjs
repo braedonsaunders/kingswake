@@ -5,7 +5,7 @@ import {voyage,wait} from './harness.mjs'
 import {novemberAt} from '../shared/november.js'
 import {fogAt} from '../shared/fog.js'
 const which=(process.argv[2]||'burning,november,fog').split(',')
-const at=(x,z,yaw,clock,more={})=>({p,w})=>{p.first={s:9};p.travel=null;p.atYard=false;w.time=clock;Object.assign(p.ship,{active:true,anchor:false,sail:2,canvas:.5,x,z,yaw,speed:4,grace:1e9,ambush:1e9,total:0});p.keeps=['lute'];more.set?.(w,p)}
+const at=(x,z,yaw,clock,more={})=>({p,w})=>{p.shipless=false;p.travel=null;p.atYard=false;w.time=clock;Object.assign(p.ship,{active:true,anchor:false,sail:2,canvas:.5,x,z,yaw,speed:4,grace:1e9,ambush:1e9,total:0});p.keeps=['lute'];more.set?.(w,p)}
 async function play(name,setup,run){
  const v=await voyage('sky-'+name,setup)
  try{await v.page.waitForFunction(()=>JSON.parse(render_game_to_text()).nav,null,{timeout:60000});await wait(1500);await run(v);assert.deepEqual(v.errors,[]);console.log('ok',name)}

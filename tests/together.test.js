@@ -3,7 +3,7 @@ import {test} from 'node:test'
 import assert from 'node:assert/strict'
 import {newcomer} from '../shared/holds.js'
 import {holdAction} from '../server/holds.js'
-import {World} from '../server/world.js'
+import {World} from './sailors.js'
 import {journeys,placement} from '../shared/wayfarers.js'
 import {tickTraffic,hitRoad,wayAction} from '../server/wayfarers.js'
 import {harm,neighbours,streetPeople} from '../server/citizens.js'
@@ -18,7 +18,7 @@ import {walkDog,dogAt} from '../shared/dogWalk.js'
 import {grazeAt} from '../shared/paddock.js'
 import {villager} from '../shared/villager.js'
 
-const pair=()=>{const heard=[],world=new World(undefined,m=>heard.push(m)),a=world.add('aa','Anne'),b=world.add('bb','Bo');for(const p of [a,b])p.first={s:9};return {world,a,b,heard}}
+const pair=()=>{const heard=[],world=new World(undefined,m=>heard.push(m)),a=world.add('aa','Anne'),b=world.add('bb','Bo');for(const p of [a,b])p.shipless=false;return {world,a,b,heard}}
 test('two people meet the same traveller in the same place, and one finishes what the other began',()=>{
  const {world,a,b}=pair(),j=journeys.find(j=>j.kind==='horse')
  world.w.time=605;const v=placement(j,605);a.travel={...v,x:v.x+3};b.travel={...v,x:v.x-3}

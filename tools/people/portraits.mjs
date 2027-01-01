@@ -3,6 +3,16 @@
 //  URL=<a server running --dev> node tools/people/portraits.mjs [town-role …]
 import {chromium} from 'playwright'
 import {writeFileSync,mkdirSync} from 'node:fs'
+import {World} from '../../server/world.js'
+import {district} from '../../shared/streets.js'
+import {household} from '../../src/wardrobe.js'
+const atlas=new World().atlas,residents=Object.fromEntries(atlas.ports.flatMap(port=>{
+ const d=district(atlas,port)
+ return d.npc.map((npc,i)=>{
+  const at=npc.day||npc
+  return [port.id+'-'+npc.role,household(d,d.local(at.x,at.z),i+109)]
+ })
+}))
 const url=process.env.URL||'http://127.0.0.1:4181',only=process.argv.slice(2),out=process.env.OUT||'public/folk/portraits',W=660,H=840
 const browser=await chromium.launch({channel:'chrome'})
 try{
@@ -10,10 +20,10 @@ try{
  page.on('pageerror',e=>console.log(e.message.slice(0,500)));page.on('console',m=>['error','warning'].includes(m.type())&&!/WebSocket|403/.test(m.text())&&console.log(m.text().slice(0,900)))
  await page.exposeFunction('keep',(name,data)=>writeFileSync(out+'/'+name+'.webp',Buffer.from(data.split(',')[1],'base64')))
  await page.route('**/blank',r=>r.fulfill({contentType:'text/html',body:'<body style="margin:0;background:#000"></body>'}));await page.goto(url+'/blank')
- console.log(await page.evaluate(async({only})=>{
+ console.log(await page.evaluate(async({only,residents})=>{
   await import('/src/light.js')
-  const {T,preview}=await import('/tools/preview.js'),{dressFigures,person,dressed}=await import('/src/figures.js'),{makePerson}=await import('/src/people.js'),{visage}=await import('/src/visages.js'),{folk}=await import('/src/portsCitizens.js'),{realmNPC}=await import('/shared/realm.js'),{loadProps,whenReady}=await import('/src/props.js'),{makeStage}=await import('/src/mirrorStage.js')
-  const r=await preview();r.setSize(innerWidth,innerHeight);document.body.append(r.domElement);r.toneMapping=T.ACESFilmicToneMapping;r.shadowMap.enabled=true;r.shadowMap.type=T.PCFShadowMap;dressFigures(r);await loadProps(r);await new Promise(f=>whenReady(f))
+  const {outfitted}=await import('/src/cloth.js'),{T,preview}=await import('/tools/preview.js'),{dressFigures,person,dressed}=await import('/src/figures.js'),{makePerson}=await import('/src/people.js'),{visage}=await import('/src/visages.js'),{folk}=await import('/src/portsCitizens.js'),{realmNPC}=await import('/shared/realm.js'),{loadProps,whenReady}=await import('/src/props.js'),{makeStage}=await import('/src/mirrorStage.js')
+  const r=await preview();r.setSize(innerWidth,innerHeight);document.body.append(r.domElement);r.toneMapping=T.ACESFilmicToneMapping;r.toneMappingExposure=.54;r.shadowMap.enabled=true;r.shadowMap.type=T.PCFShadowMap;dressFigures(r);await loadProps(r);await new Promise(f=>whenReady(f))
   // The evening of each town: what is overhead, what is over the water, the light, and the water.
   const skies={dawn:['#385457','#c47f56','#ffeab4','#6d6a5e'],marsh:['#2e5660','#92a898','#fff6c7','#4d7472'],dusk:['#362939','#a8503a','#ffd597','#5f3f42'],stars:['#121731','#32466b','#c9d3e6','#29334c'],mist:['#465f76','#a3b1b6','#fff9e5','#56757a'],smoke:['#362731','#88483f','#f69a5f','#4a3739'],pine:['#333c35','#93895d','#ffea9e','#3d5a55'],violet:['#2d2444','#8a5a70','#ffdc98','#413858']}
   const over={west:'dawn',oak:'pine',veil:'marsh',thorn:'dusk',cairn:'mist',elm:'smoke',lamp:'stars',saint:'mist',salt:'pine',kiln:'smoke',rook:'dusk',white:'mist',crown:'violet',bell:'stars',pine:'pine',tarn:'marsh',drift:'dawn',ash:'smoke'}
@@ -35,13 +45,18 @@ try{
   for(const [port,l] of Object.entries(folk))for(const [i,as] of l.split(' ').slice(0,3).entries()){
    const id=port+'-'+roles[i];if(only.length&&!only.includes(id))continue
    const name=realmNPC(port,roles[i]).name,a=makePerson('settler',as);await new Promise(y=>{const q=person(as);q.ready?y():q.waiting.push(y)})
-   dressed(a.group,as,visage(name,as),name);await new Promise(y=>setTimeout(y,250))
+   dressed(a.group,as,visage(name,as,residents[id]),name)
+   const body=a.group.children[0]
+   for(let j=0;!outfitted(body.material,true)||!body.material.userData.cut.ready;j++){
+    if(j>400)throw Error('Waiting for '+id)
+    await new Promise(y=>setTimeout(y,30))
+   }
    for(let k=0;k<9;k++)a.update(k*.1,0,0,false,{id:0},k*.1)
    // Turned a little towards the words beside them, and as tall in the picture whoever it is.
    cloth.map=paint(port);cloth.needsUpdate=true;a.group.rotation.y=-.34;stage.stand.add(a.group);a.group.updateMatrixWorld(true);const head=a.group.getObjectByName('head').getWorldPosition(new T.Vector3())
-   stage.aim({y:head.y-.02,h:.76},0,{side:0});for(let k=0;k<3;k++){stage.draw(r);await new Promise(requestAnimationFrame)}
-   await window.keep(id,r.domElement.toDataURL('image/webp',.84));stage.stand.remove(a.group);done.push(id+' '+name)
+   stage.aim({y:head.y+.025,h:.80},0,{side:0});for(let k=0;k<3;k++){await new Promise(requestAnimationFrame);stage.draw(r)}
+   await window.keep(id,r.domElement.toDataURL('image/webp',.84));stage.stand.remove(a.group);cloth.map.dispose();done.push(id+' '+name)
   }
   return done.join('\n')
- },{only}))
+ },{only,residents}))
 }finally{await browser.close()}

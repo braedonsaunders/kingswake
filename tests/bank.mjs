@@ -2,7 +2,7 @@
 process.env.VITE_DIAG='1'
 const {voyage,wait}=await import('./harness.mjs')
 const [X,Z,A,BACK]=(process.env.AT||'-22391.6,4042.6,.8,14').split(',').map(Number),{sin,cos,abs}=Math
-const v=await voyage('bank',o=>{o.w.time=700;o.p.first={s:9};o.ashore(X-sin(A)*BACK,Z+cos(A)*BACK,undefined,A)},{width:1280,height:720}),{page}=v
+const v=await voyage('bank',o=>{o.w.time=700;o.p.shipless=false;o.ashore(X-sin(A)*BACK,Z+cos(A)*BACK,undefined,A)},{width:1280,height:720}),{page}=v
 try{
  await wait(2500);await page.mouse.click(640,360);await wait(400)
  await page.evaluate(()=>{window.log=[];const f=()=>{const g=window.kw,q=g.walker,c=window.kwCam();if(q)window.log.push([performance.now(),c.y??c.position?.y,q.y,q.swim?1:0,q.wade||0,window.kw.chart?.height?.(q.x,q.z)??null,q.x,q.z,g.swimmer?.submerged?1:0]);requestAnimationFrame(f)};f()})

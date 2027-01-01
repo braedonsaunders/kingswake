@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import {World} from '../server/world.js'
+import {World} from './sailors.js'
 import {tickMarches} from '../server/marches.js'
 import {buildsOf} from '../shared/holds.js'
 import {holdOf} from '../server/holds.js'
@@ -14,7 +14,7 @@ const floor={x,y:y+1,z,r:2,lo:y,hi:y+2.6}
 function gallery(){
  const world=new World(),p=world.add('a','Miner')
  world.earth.push(floor);world.atlas.apply(floor)
- p.ship.active=false;p.district='';p.first={s:9}
+ p.ship.active=false;p.district='';p.shipless=false
  p.travel={x,y,z,yaw:1.2,pitch:.2,steps:0}
  return {world,p}
 }
@@ -22,7 +22,7 @@ const restart=world=>new World(JSON.parse(JSON.stringify(world.save())))
 
 test('a second player joins at depth and both return to their own spots after a restart',()=>{
  const {world,p}=gallery(),q=world.add('b','Builder')
- q.first={s:9}
+ q.shipless=false
  world.action(q,{type:'rejoin',id:p.id})
  assert.equal(q.travel.y,y)
  assert.ok(Math.hypot(q.travel.x-x,q.travel.z-z)>.8)

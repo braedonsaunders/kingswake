@@ -1,7 +1,7 @@
 // A jump that looks like it should make it does, and there is something to stand on.
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {World} from '../server/world.js'
+import {World} from './sailors.js'
 import {walkTo} from '../server/footsteps.js'
 import {footsteps} from '../src/footsteps.js'
 import {stride} from '../shared/lakeside.js'
@@ -13,7 +13,7 @@ import {reserveAt} from '../shared/reserves.js'
 
 const X=-18321,Z=2187
 function lake(){
- const w=new World(),p=w.add('a','A'),v=w.w.province;p.first={s:9};p.ship.active=false;p.district='';w.w.time=700
+ const w=new World(),p=w.add('a','A'),v=w.w.province;p.shipless=false;p.ship.active=false;p.district='';w.w.time=700
  return {w,p,v}
 }
 // Runs at a spot from this far off, jumps, and lets go of the stick over it.

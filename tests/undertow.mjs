@@ -108,7 +108,7 @@ const init=()=>{
 }
 let D,slip,west,berth
 const v=await voyage('undertow',({world,p,w})=>{
- world.action(p,{type:'expedition',op:'land',port:'west'});p.first={s:1};w.time=700
+ world.action(p,{type:'expedition',op:'land',port:'west'});p.shipless=false;w.time=700
  west=world.atlas.ports[0];berth=pierside(world.atlas,west,p.ship);D=berth.D;slip=slipOf(world.atlas,'west')
 },{init,width:1440,height:860,options:{god:true}})
 const {page,key,snap}=v,cdp=await page.context().newCDPSession(page)

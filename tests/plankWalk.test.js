@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {World} from '../server/world.js'
+import {World} from './sailors.js'
 import {walkTo} from '../server/footsteps.js'
 import {hulls,offset,vessel} from '../shared/navy.js'
 import {dockStep,gangway} from '../shared/gangway.js'
@@ -30,7 +30,7 @@ test('Walk every hull’s plank both ways with W and a part-held stick at every 
  const world=new World(),p=world.add('a','A'),v=world.w.province
  const b={id:640,kind:'harbour',x:0,z:0,y:1.15,r:0,jetty:28,way:1,done:true}
  v.builds.push(b);v.holds=[{x:0,z:0,id:1,name:'Bay'}]
- p.first={s:9};p.atYard=false
+ p.shipless=false;p.atYard=false
  const home=harbour(v,ownId(b)),stick=forward(t),miss=[]
  for(const hull of Object.getOwnPropertyNames(hulls)){
   const towns=world.atlas.ports.filter(o=>pierside(world.atlas,o,{hull,fit:{}}))

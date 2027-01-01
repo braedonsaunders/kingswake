@@ -7,7 +7,7 @@ const at={x:-15192,z:1912}
 const v=await voyage('ride-along',({world,p,w})=>{
  const q=world.add('iris','Iris'),y=world.atlas.height(at.x,at.z);w.time=700
  const o=vehicle(++w.serial,'buggy',p.id,{...at,y,yaw:Number(process.env.YAW||0)});w.province.vehicles={[o.id]:o}
- for(const [who,x] of [[p,1.9],[q,-1.9]]){if(who.first)who.first.s=9;who.travel={x:at.x+x,z:at.z,y,yaw:x>0?-Math.PI/2:Math.PI/2,pitch:-.1,steps:0};who.district='';who.tool='hands'}
+ for(const [who,x] of [[p,1.9],[q,-1.9]]){who.shipless=false;who.travel={x:at.x+x,z:at.z,y,yaw:x>0?-Math.PI/2:Math.PI/2,pitch:-.1,steps:0};who.district='';who.tool='hands'}
  w.clans=[{id:++w.serial,name:'Two',lead:p.id,with:[p.id,q.id],asked:[]}]
 },{quality:'high'})
 const {page:a}=v,ctx=await a.context().browser().newContext({viewport:{width:1280,height:760}}),b=await ctx.newPage();b.on('pageerror',e=>/WebSocket closed/.test(e.message)||v.errors.push(e.stack))

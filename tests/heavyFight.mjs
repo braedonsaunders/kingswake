@@ -1,6 +1,6 @@
 // Isolated road encounters. The same approach and guard timing at each
 // equipment level. Twenty starts vary initiative, opening distance and aim.
-import {World} from '../server/world.js'
+import {World} from './sailors.js'
 import {tickCombat} from '../server/combat.js'
 import {tickMarches} from '../server/marches.js'
 import {nightWatch,heavy,armCaptain} from '../shared/heavy.js'

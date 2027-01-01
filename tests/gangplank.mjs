@@ -8,7 +8,7 @@ import {toWorld,plank} from '../shared/galleyDeck.js'
 import {headOf} from '../shared/ferries.js'
 const A=loadAtlas(),T=16,s=galleyAt(A,shipOf.get('augusta'),T),h=headOf(A,s.port)
 async function walk(name,gold,play){
- const v=await voyage('gangplank-'+name,({world,p,ashore,w})=>{w.time=T;p.first={s:3};p.gold=gold;p.tool='hands';const q=toWorld(s,13,plank.z);ashore(q.x,q.z,h.top,s.yaw-Math.PI/2);p.district=s.port},{width:1280,height:720})
+ const v=await voyage('gangplank-'+name,({world,p,ashore,w})=>{w.time=T;p.shipless=false;p.gold=gold;p.tool='hands';const q=toWorld(s,13,plank.z);ashore(q.x,q.z,h.top,s.yaw-Math.PI/2);p.district=s.port},{width:1280,height:720})
  const read=()=>v.page.evaluate(()=>{const g=window.kw,q=g.walker;return {deck:q.deck&&{x:q.deck.x,z:q.deck.z},swim:!!q.swim,y:q.y,gold:g.p.gold,yaw:q.yaw}})
  try{await play({...v,read});assert.deepEqual(v.errors,[])}finally{await v.close()}
 }

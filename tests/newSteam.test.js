@@ -1,6 +1,6 @@
 import {test} from 'node:test'
 import assert from 'node:assert/strict'
-import {World} from '../server/world.js'
+import {World} from './sailors.js'
 import {hulls,specs,sailing,drive,travelCredit} from '../shared/navy.js'
 import {hullPlan,machinery,waysOut} from '../shared/hullDeck.js'
 import {cabinOf,paceCabin} from '../shared/cabins.js'
@@ -11,7 +11,7 @@ const ships=['launch','tug','liner']
 test('The yard honours steam research, charges once and keeps the previous ship, hold and cabin',()=>{
  for(const hull of ships){
   const world=new World(),p=world.add('a','Nora'),s=p.ship,h=hulls[hull]
-  p.travel=null;p.atYard=true;p.first={s:9};p.gold=1600
+  p.travel=null;p.atYard=true;p.shipless=false;p.gold=1600
   s.furniture=[{id:88,kind:'lamp',x:.6,z:1,r:0,rev:2}];s.goods.wood=2
   const design={name:h.name,hull,fit:s.fit}
   const buy=()=>world.action(p,{type:'navy',op:'refit',design,rev:s.rev})
@@ -48,7 +48,7 @@ test('The engine can be reached on foot, the boiler cannot be walked through, an
 })
 test('Extending a saved Bear Landing leaves the old slips and all hulls exactly where they were',()=>{
  const g=new World(),p=g.add('wayfarer','Wayfarer'),w=g.w
- w.serial=30;p.first={s:9}
+ w.serial=30;p.shipless=false
  w.province.holds=[{id:3,owner:p.id,x:-19638.5,z:-774.5,grade:1,name:'Bear Landing'}]
  w.province.builds=[{id:30,kind:'deck',x:-19627,z:-760.5,y:1.33,r:0,done:true,owner:p.id}]
  testDock(g,p)

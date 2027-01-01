@@ -10,8 +10,8 @@ function delay(){
  }
 }
 const v=await voyage('vehicle-peers',({p,w,ashore,world})=>{
- w.time=700;ashore(-22445,-536);p.first={s:9};p.god=true
- const q=world.add('fern','Fern');q.travel={...p.travel,x:p.travel.x+3};q.first={s:9};q.god=true
+ w.time=700;ashore(-22445,-536);p.shipless=false;p.god=true
+ const q=world.add('fern','Fern');q.travel={...p.travel,x:p.travel.x+3};q.shipless=false;q.god=true
 },{width,height,quality:'low',init:delay,preload:'./tests/vehicleFixture.mjs'})
 try{
  const a=v.page,b=await a.context().browser().newPage({viewport:{width,height}})

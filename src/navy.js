@@ -172,7 +172,7 @@ export function makeNavy(scene,g,chart,{send,note,ashore,wave,pause}){
   if(active){
    wantedAngle=.2;wantedTilt=.24;wantedZoom=1
   }else{
-   draft=design(s);departure=s.port;tab=g.p.first?.s===1&&!g.p.first.welcomed?'aboard':'hull';frameYard(0)
+   draft=design(s);departure=s.port;tab=s.total?'hull':'aboard';frameYard(0)
   }
   angle=wantedAngle;tilt=wantedTilt;zoom=wantedZoom
   show(active?'helm':'yard')
@@ -1212,7 +1212,7 @@ export function makeNavy(scene,g,chart,{send,note,ashore,wave,pause}){
    (pad.on?(b==='Wheel'?'Hold ':'')+cap(b):'<kbd>'+key+'</kbd>')+' '+label).join(' &nbsp; · &nbsp; ')
   set('crew',crewLine(s))
   ui.dataset.hints=g.options.controlHints
-  const bound=g.p.waypoint||g.first?.sea(s)||g.lakePin||!s.route.length&&g.jobs?.pin?.()
+  const bound=g.p.waypoint||g.lakePin||!s.route.length&&g.jobs?.pin?.()
   const bend=bound&&(s.sail||s.pilot||Math.abs(s.speed)>1)&&bendHint(s,focus.course)
   hudUI(set,s,depthAt(chart,s),g.w.time,flow,port,text,alert,focus.bank,tip,!!(close||aim||['left','right','deck'].some(k=>s.ready[k]>g.w.time)),bend?{...bound,tip:bend}:bound,g.p.hp,!!deck.pos,deck.job,freight,focus.berth)
   if(deck.pos){

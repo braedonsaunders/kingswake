@@ -1,3 +1,4 @@
+import {boatless} from '../shared/start.js'
 import {hollow} from '../shared/caves/ground.js'
 import {diveAir} from '../shared/armour.js'
 // Stroke, fatigue and buoyancy. Depth is the
@@ -106,7 +107,7 @@ export function swimPrompt(g){
  if(s.submerged)return '<kbd>Space</kbd> Surface &nbsp; · &nbsp; <kbd>X</kbd> Dive'
  const ship=g.p.ship
  if(ship?.eta>g.w.time)return 'Ship arriving in '+Math.ceil(ship.eta-g.w.time)+' s'
- const far=ship&&g.walker&&!g.first?.locked&&!g.p.mate&&(!ship.active||ship.anchor)&&Math.hypot(g.walker.x-ship.x,g.walker.z-ship.z)>250
+ const far=ship&&g.walker&&!boatless(g.p)&&!g.p.mate&&(!ship.active||ship.anchor)&&Math.hypot(g.walker.x-ship.x,g.walker.z-ship.z)>250
  return '<kbd>X</kbd> Dive &nbsp; · &nbsp; <kbd>Shift</kbd> Swim faster'+(far?' &nbsp; · &nbsp; <kbd>N</kbd> Recall ship':'')
 }
 export function waterHUD(g){

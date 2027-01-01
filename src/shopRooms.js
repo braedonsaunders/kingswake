@@ -22,7 +22,8 @@ export function shopFront(b,p,l,k){
   b.box('oak',oak,f*(s.door/2+.06),0,Z,.18,2.65,.39)
   b.box('stone',l.rock,f*(s.door/2+.06),0,Z,.28,.29,.46)
  }
- b.lamp(1.73,2.48,Z+.41,1.1,{glow:1.3})
+ if(l.candle)l.candle(b,1.73,2.48,Z+.41,1.3)
+ else b.lamp(1.73,2.48,Z+.41,1.1,{glow:1.3})
  b.beam('brass',brass,[1.73,2.54,Z],[1.73,2.54,Z+.42],.06)
 }
 const doorBase=new T.Matrix4(),doorSwing=new T.Matrix4()

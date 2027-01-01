@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {World} from '../server/world.js'
+import {World} from './sailors.js'
 import {district} from '../shared/streets.js'
 import {rounds,way} from '../shared/rounds.js'
 import {walkable} from '../shared/lakeside.js'
@@ -176,22 +176,22 @@ test('every garment fits somebody, and the mirror keeps their original belonging
  p.travel=point(d,lot,0,store.counters[0].z+1.4)
  give(p,{gold:90})
  const total=p.gold+b.gold,old=JSON.stringify(p)
- assert.ok(tryOn(p,store.list[0]).look.wear.includes('jacket'))
+ assert.ok(tryOn(p,store.list[0]).look.wear.includes('cloak'))
  assert.equal(JSON.stringify(p),old)
  buy(store.list[0].k)
  assert.equal(wearing(p).warm,24)
  buy('furCoat')
  assert.equal(p.worn.body,'furCoat')
  assert.equal(wearing(p).warm,45)
- buy('wear.gansey')
- assert.ok(p.look.wear.includes('gansey'))
+ buy('wear.tunic')
+ assert.ok(p.look.wear.includes('tunic'))
  const balance=p.gold
  buy('wear.shirt')
  assert.equal(p.gold,balance)
  assert.ok(p.look.wear.includes('shirt')&&p.gear.furCoat)
  assert.equal(total,p.gold+b.gold)
  const saved=new World(JSON.parse(JSON.stringify(world.save())))
- assert.ok(saved.people.cloth.closet['wear.gansey'])
+ assert.ok(saved.people.cloth.closet['wear.tunic'])
 })
 test('a loaded gun trained on a keeper raises the watch and shuts the shop for a day',()=>{
  for(const kind of ['general','gun']){

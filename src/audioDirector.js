@@ -704,7 +704,6 @@ export class Director{
     s.prefetchNearby?.({speakers,lines})
    }
    for(const n of town.npc){
-    if(g.first?.meets(n))continue
     const d=away(n,p)
     if(d<22){
      const who=towns[town.port.id]?.[n.role]?.name

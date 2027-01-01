@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {World} from '../server/world.js'
+import {World} from './sailors.js'
 import {peopleNear,streetPeople,harm,noticeWeapon} from '../server/citizens.js'
 import {roadTargets,start} from '../server/wayfarers.js'
 import {clear} from '../server/justice.js'

@@ -3,7 +3,7 @@ import {townSpot} from './townSpot.mjs'
 import assert from 'node:assert/strict'
 const v=await voyage('placeNames',({ashore,p,w})=>{
  const {x,y,z}=townSpot('west',0,16)
- ashore(x,z,y);p.first={s:8};w.time=650
+ ashore(x,z,y);p.shipless=false;w.time=650
 },{framed:true,width:1440,height:900})
 try{
  await v.key('KeyM')

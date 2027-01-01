@@ -1,5 +1,5 @@
 import {mineNext,measureMine,lakeDepth,cartWork} from '../src/mineGuide.js'
-import {World} from '../server/world.js'
+import {World} from './sailors.js'
 import {strokes} from '../shared/rules.js'
 import {loadAtlas} from '../server/atlas.js'
 import test from 'node:test'

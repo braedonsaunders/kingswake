@@ -29,7 +29,7 @@ import {burden,pileDistance,chestSize,nearby,suppliesAt} from '../shared/goods.j
 import {buildingNeeds} from '../shared/checklists.js'
 import {owns} from '../shared/kit.js'
 import {pocketLine} from './pocket.js'
-import {shore as empty} from '../shared/firstLight.js'
+import {boatless,shipless,noShip} from '../shared/start.js'
 import {behind as hidden,walled,screened} from '../shared/sightline.js'
 import {pad,cap,buttonNames,stickName} from './pad.js'
 import {quickFood} from '../shared/consume.js'
@@ -200,7 +200,7 @@ export async function crossing(g,view,api){
   move(op,op==='haul'?{x:q.x,z:q.z,yaw:q.yaw}:{rev:g.p.ship.rev})
  }
  const board=()=>{
-  if(g.first.locked)return note(g.first.reason)
+  if(boatless(g.p))return note(noShip)
   if(g.p.ship.active)return api.board()
   if(g.canBoard())transfer('board')
  }
@@ -222,7 +222,7 @@ export async function crossing(g,view,api){
   }
   return null
  }
- const boardingOffer=text=>g.first.locked?{still:true,text:g.first.reason,go:()=>{}}:{text,go:board}
+ const boardingOffer=text=>boatless(g.p)?{still:true,text:noShip,go:()=>{}}:{text,go:board}
  async function open(yard=true,row=true){
   if(navPending||g.tender.active)return
   if(row&&yard&&g.walker&&g.tender.start(g.walker,()=>open(true,false)))return
@@ -330,7 +330,7 @@ export async function crossing(g,view,api){
  }
  // A stall on the square, with whoever keeps it behind the counter.
  function stand(town,q){
-  if(!town||!stallsOpen(g.w.time)||g.first.step===0)return null
+  if(!town||!stallsOpen(g.w.time))return null
   const from=town.npc.length+town.paths.length
   for(const [i,v] of vendorsOf(town).entries()){
    if(v.shop||v.angler||v.host||v.guest||absent(g.w,townKey(town.port.id,from+i)))continue
@@ -410,7 +410,7 @@ export async function crossing(g,view,api){
   const take=g.fleet.offer(q);if(take)return take
   if(q.row){
    const aboard=hulls.beside(q)
-   if(aboard&&!g.first.locked)return boardingOffer('Climb aboard '+aboard.name)
+   if(aboard&&!boatless(g.p))return boardingOffer('Climb aboard '+aboard.name)
    const wonder=g.sites.at()
    if(wonder)return {text:siteLabel(wonder),go:()=>handle(wonder)}
    const meet=g.meetings?.offer(q)
@@ -490,7 +490,7 @@ export async function crossing(g,view,api){
      for(const b of g.w.province.builds)if(b.kind==='store'&&b.done&&pileDistance(q,b)<5)
       add(1.5,b,{ahead:true,text:'Open store',go:open})
     }else if(c.at==='held')add(2.3,g.p.goodsQuay.market,{text:'Collect waiting goods',go:open})
-    else if(c.at==='hold'&&g.first.step!==0){
+    else if(c.at==='hold'&&!shipless(g.p)){
      const at=g.p.goodsQuay?.pier||berth()
      if(at&&distance(q,at)<3.6)add(1.05,at,{ahead:true,text:'Open ship’s hold',go:open})
     }
@@ -537,7 +537,7 @@ export async function crossing(g,view,api){
   // they are looking at.
   if(dry&&g.moored()&&!(person?.aim>.95)){
    const dock=g.dock()
-   add(g.first.step===1&&!best?.who?1.9:1.2,dock.foot||dock.distant,{ahead:true,...boardingOffer((dock.foot?'Go aboard ':'Row out to ')+g.p.ship.name)})
+   add(!g.p.ship.total&&!best?.who?1.9:1.2,dock.foot||dock.distant,{ahead:true,...boardingOffer((dock.foot?'Go aboard ':'Row out to ')+g.p.ship.name)})
   }
   const galley=g.galley.pier()
   if(galley)add(dry?1.5:3,dry?toWorld(galley.at,plank.x,plank.z):null,{ahead:true,text:g.galley.verb(galley),go:()=>g.galley.board(galley)})
@@ -823,8 +823,7 @@ export async function crossing(g,view,api){
   const danger=roadThreat(w,q)
   const site=marches.find(c=>distance(c,q)<19&&!v.encounters?.[c.id]?.looted)
   // Somebody you have asked after comes before anywhere you meant to go.
-  const seek=!danger&&g.town.seeking(),chosen=g.first.step>0&&(g.hunt||g.shorePin||g.picked||g.quests.pinned()||g.jobs?.pinned?.()||g.lakePin&&g.lakePin.name!==empty.name)
-  if(chosen&&g.lakePin?.name===empty.name)g.lakePin=null
+  const seek=!danger&&g.town.seeking(),chosen=g.hunt||g.shorePin||g.picked||g.quests.pinned()||g.jobs?.pinned?.()||g.lakePin
   const bSite=q.row?null:underMallet(v.builds,q)
   let malletCard=null
   if(bSite&&!danger){
@@ -832,7 +831,7 @@ export async function crossing(g,view,api){
    const act=needs.shortKey?needs.action:p.tool!=='hammer'&&owns(p,'hammer')?{op:'mallet',label:'Take mallet'}:needs.action
    malletCard={title:(bSite.block?'Foundation':plans[bSite.kind].name)+' · '+bSite.count+'/'+bSite.total,text:'<ol class="steps">'+needs.rows.map(r=>`<li class="${r.done?'done':r.short?'now':''}">${r.name} · ${r.paid}/${r.need}${r.short?`<small>Short ${r.short} ${r.word}</small>`:''}</li>`).join('')+'</ol>',target:bSite,action:act}
   }
-  const begin=(q.aboard||q.gang)&&g.first.guide()||g.boarders.guide()||g.galley.guide()||g.raids.guide()||!danger&&g.farms.guide()||!danger&&!seek&&!chosen&&g.first.guide(),pin=!begin&&!seek&&(site||v.builds.find(b=>b.id===g.shorePin)||(g.hunt&&hunt)||g.lakePin)
+  const begin=g.boarders.guide()||g.galley.guide()||g.raids.guide()||!danger&&g.farms.guide(),pin=!begin&&!seek&&(site||v.builds.find(b=>b.id===g.shorePin)||(g.hunt&&hunt)||g.lakePin)
   const clue=!pin&&!danger&&(g.jobs?.guide?.()||g.quests.guide()),home=seek||!pin&&!danger&&!g.quests.pinned?.()&&!g.jobs?.pinned?.()&&g.town.guide(),story=malletCard||begin||home||clue,person=!!seek||!!clue?.person
   const pinNeeds=pin&&pin.kind&&!pin.done?buildingNeeds(pin,suppliesAt(w,p,pin)):null
   const nextAct=story?.action||pinNeeds?.action||(pin&&pin.x!=null?{op:'map',x:pin.x,z:pin.z,name:pin.name||(pin.kind?plans[pin.kind]?.name:'Marked spot'),buildId:pin.kind?pin.id:undefined,label:'Show on map'}:null)
@@ -924,7 +923,7 @@ export async function crossing(g,view,api){
   g.speaker=now?.who?.speaker
   // At a friend's ladder, stop pointing the swimmer back at the pier.
   const climbing=q.swim&&now?.climb&&!grip
-  document.getElementById('quest').hidden=!!(climbing&&story?.swim)||!grip&&now?.text===g.first.reason
+  document.getElementById('quest').hidden=!!(climbing&&story?.swim)||!grip&&now?.text===noShip
   if(now?.errand)prompt=node?'<kbd>E</kbd> '+(node.type==='tree'?'Have '+now.errand.name+' take this one down':'Have '+now.errand.name+' break this up'):'Look at a tree or a rock for '+now.errand.name
   else if(now&&!(now.soft&&prompt))prompt=(now.still?'':g.touch&&!pad.on?'<kbd>Tap</kbd> ':'<kbd>E</kbd> ')+now.text
 
@@ -1005,7 +1004,7 @@ export async function crossing(g,view,api){
    if(mark?.vague){
     if(near<14&&!mark.here){mark.here=(g.p.echoes?.length||0)+1;note('Somewhere about here  ·  Look for it within a hundred metres')}
     else if(mark.here&&(near>260||(g.p.echoes?.length||0)>=mark.here))g.lakePin=null
-   }else if(near<14){if(mark.name!==empty.name)note('Here it is  ·  '+mark.name);g.lakePin=null}
+   }else if(near<14){note('Here it is  ·  '+mark.name);g.lakePin=null}
    g.safe('crowd',crowd.listen);env.onFoot(dt,g.walker);g.safe('names',()=>g.town.drift(env.camera,floating));g.safe('hail',g.hail.watch)
   }else if(navy&&g.mode==='nav'){
    const helm=g.helm=g.safe('navy',()=>navy.update(dt,env.camera))
@@ -1015,9 +1014,9 @@ export async function crossing(g,view,api){
  let preloadedIdle=false
  const preloadIdle=()=>{
   if(preloadedIdle)return;preloadedIdle=true
-  // The first boat is locked until its sale. No need to assemble a
+  // The first boat is not theirs until they buy her. No need to assemble a
   // second, detailed hull or measure the chart during those first steps.
-  if(g.p?.ship&&!g.p.ship.active&&g.walker&&!g.first.locked)prepareNavy().then(n=>n.preload(),()=>{})
+  if(g.p?.ship&&!g.p.ship.active&&g.walker&&!boatless(g.p))prepareNavy().then(n=>n.preload(),()=>{})
  }
  return {chart,render,preloadIdle,open,haul,battle:env.battle,walk,pose,interact,hud,position,realm,move,
   unpause:guide=>navy?.unpause(guide),disconnect:()=>{openSeq++;realmReq++;g.tender.cancel();navy?.close()},state:()=>navy?.state(),refresh:()=>book?.refreshRealm(g)}

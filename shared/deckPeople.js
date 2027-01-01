@@ -36,7 +36,7 @@ export function vesselPerson(base,over={}){
 }
 
 const theirKinds=['raider','cutthroat','raider','brute','cutthroat','raider','raider','cutthroat','raider']
-const shirts=['gansey workpants boots','stripes trousers boots','shirt workpants boots','shirt workpants','overalls boots','gansey trousers boots','cable trousers boots','shirt workpants boots','smock workpants boots']
+const shirts=['tunic trousers boots','shirt trousers boots','hide breeches riding','shirt breeches furboots','smock trousers boots','gambeson breeches boots']
 const colours=[0x244056,0xd8ceb6,0xb59e80,0x829bac,0x45535d,0x854736,0x5a624d,0xbeac91,0x444449]
 const uniforms={frigate:0x1b3550,crown:0x543251,liner:0x264640,schooner:0x28646b,brig:0x233c59,packet:0x3b485e}
 const hairTones=[0x2b1e13,0x754936,0x312213,0x241811,0x544839,0x3e2818,0xaba392,0x885631,0x645c54]
@@ -44,8 +44,8 @@ const bottomTones=[0x574732,0x373940,0x645344,0x3d4852]
 const wetTones=[0xa06f2c,0x916d36,0x4a5350,0xab7736]
 
 function shipDeckLook(i,hull,foe,wet,cabin){
- const wear=wet?['shirt','jacket','workpants','boots']:shirts[i%shirts.length].split(' ')
- const hatName=wet?'souwester':['peaked','tuque','peaked',null,'felt','peaked','tuque',null,'peaked'][i%9]
+ const wear=wet?['tunic','hood','trousers','boots']:shirts[i%shirts.length].split(' ')
+ const hatName=wet?'straw':['felt','coif','felt',null,'straw','felt','coif',null,'felt'][i%9]
  const look={
   wear,hair:hairTones[i%hairTones.length],
   top:foe?0x503a34:colours[i%colours.length],
@@ -53,7 +53,7 @@ function shipDeckLook(i,hull,foe,wet,cabin){
   second:wet?wetTones[i%4]:0x343c42
  }
  if(cabin){
-  look.wear=hull==='schooner'?['stripes','trousers','boots']:hull==='liner'||hull==='packet'?['waistcoat','shoes']:['shirt','frock','trousers','shoes']
+  look.wear=hull==='schooner'?['shirt','trousers','boots']:hull==='liner'||hull==='packet'?['robe','boots']:['tunic','hood','trousers','boots']
   look.top=hull==='schooner'?0xead6b5:0xf8edd7
   look.second=uniforms[hull]||0x343c42
   look.bottom=0x313339
@@ -210,7 +210,7 @@ export function shipDeckPeople(w,s,players=[],fleet=[],opts={}){
     id:'helm',key,as:'raider',role:'helmsman',seed:abs(s.id)*19+5,foe:true,friend:false,ship:s,seat:-1,
     deck:{id:deckId,hull:s.hull,x:hx,y:hy,z:hz},
     deckHull:{kind:'ship',id:s.id,yaw:s.yaw},
-    look:{top:0x4b342d,bottom:0x2b2928,second:0x343c42},hat:{name:'peaked',tint:0x2a2624},
+    look:{top:0x4b342d,bottom:0x2b2928,second:0x343c42},hat:{name:'felt',tint:0x2a2624},
     at:{x:world.x,y:hy,z:world.z,a:-s.yaw,clip:duck?'crouch':'wheel',run:t,lx:hx,ly:hy,lz:hz,lyaw:0}
    }))
   }
@@ -251,7 +251,7 @@ export function shipDeckPeople(w,s,players=[],fleet=[],opts={}){
    const q=gunDetail(post,t,s,o,deckPlayers)
    const world=toWorld(s,q.x,q.z)
    const look={style:post.as==='docker'?0:1,top:[0xa09579,0x973c2d,0xc3b797,0x324352,0x87634a][j%5],bottom:j%2?0x433e35:0x243044}
-   const hat=j%4===0?null:{name:j%3?'tuque':'peaked',tint:j%2?0x733428:0x292e33}
+   const hat=j%4===0?null:{name:j%3?'felt':'coif',tint:j%2?0x733428:0x292e33}
    const talk=!foe?{ship:s.id,index:6+j,seed:j,x:q.x,y:q.y,z:q.z,activity:q.job}:undefined
    out.push(vesselPerson({
     id:post.seat,key,as:post.as,role:post.role,seed:abs(s.id)*31+j+7,

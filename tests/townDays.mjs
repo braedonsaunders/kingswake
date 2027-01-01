@@ -59,7 +59,7 @@ const v=await voyage('townDays',({w,p,world,ashore})=>{
   }
  }
  assert.ok(shots.length)
- p.first={s:5};w.time=shots[0].t;w.yearStart=yearStartFor(w.time,7,5)
+ p.shipless=false;w.time=shots[0].t;w.yearStart=yearStartFor(w.time,7,5)
  ashore(d.spawn.x,d.spawn.z,d.spawn.y,d.yaw)
 },{framed:true,width:1280,height:720,quality:'high',options:{resolution:'full'}})
 try{

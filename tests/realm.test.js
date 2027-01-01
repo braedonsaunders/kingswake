@@ -1,7 +1,7 @@
 import {newPockets} from '../server/goods.js'
 import {test} from 'node:test'
 import assert from 'node:assert/strict'
-import {World} from '../server/world.js'
+import {World} from './sailors.js'
 import {initRealm,tickRealm,realmAction} from '../server/realm.js'
 import {ports} from '../shared/harbors.js'
 import {
@@ -35,7 +35,7 @@ test('The world starts a realm of its own, honors real landfall and restores a p
  delete p.realm
  delete world.w.realm
  const g=new World(structuredClone(world.save())),player=g.add('one','Dove')
- player.first={s:3};g.action(player,{type:'expedition',op:'yard'})
+ player.shipless=false;g.action(player,{type:'expedition',op:'yard'})
  const act=(op,data={})=>g.action(player,{type:'realm',at:player.district,rev:g.w.realm.rev,op,...data})
  act('favor',{at:'west'})
  assert.equal(g.w.realm.rev,0)

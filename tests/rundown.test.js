@@ -1,7 +1,7 @@
 import {few} from './few.mjs'
 import {test} from 'node:test'
 import assert from 'node:assert/strict'
-import {World} from '../server/world.js'
+import {World} from './sailors.js'
 import {vehicle} from '../shared/transport.js'
 import {journeys,placement,travelling} from '../shared/wayfarers.js'
 import {sites} from '../shared/sites.js'
@@ -10,7 +10,7 @@ import {toWorld} from '../shared/sites.js'
 import {reach} from '../shared/fling.js'
 const {hypot,sin,cos,atan2,abs}=Math
 function behind(kind,at,yaw,v,gap=9){
- const w=new World(),p=w.add('rowan','Rowan');p.first={s:3}
+ const w=new World(),p=w.add('rowan','Rowan');p.shipless=false
  const x=at.x-sin(yaw)*gap,z=at.z+cos(yaw)*gap,o=vehicle(++w.w.serial,kind,p.id,{x,z,yaw,y:w.atlas.height(x,z)})
  w.w.province.vehicles[o.id]=o
  p.travel={x,z,y:o.y,yaw,pitch:0,steps:0}
@@ -51,7 +51,7 @@ test('a slow car only knocks somebody aside, and a horse is lighter than a car',
  }
 })
 test('a traveller on the road is thrown clear of the car that is still on top of them',()=>{
- const w=new World(),p=w.add('rowan','Rowan');p.first={s:3};w.w.time=750
+ const w=new World(),p=w.add('rowan','Rowan');p.shipless=false;w.w.time=750
  const j=journeys.find(j=>{const v=placement(j,750);return j.kind==='walk'&&travelling(j,750,v)&&v.end>150&&!v.bridge}),v=placement(j,750),a=placement(j,750-14/j.speed)
  const o=vehicle(++w.w.serial,'car',p.id,{x:a.x,z:a.z,yaw:a.yaw,y:a.y});w.w.province.vehicles[o.id]=o
  p.travel={x:a.x,z:a.z,y:a.y,yaw:a.yaw,pitch:0,steps:0};w.action(p,{type:'transport',op:'take',id:o.id})
@@ -67,7 +67,7 @@ test('a traveller on the road is thrown clear of the car that is still on top of
 })
 test('a villager run down lies where they were thrown, and the village knows who did it',{skip:few(1)},()=>{
  const s=sites.find(s=>s.id==='granite-bench');assert(s)
- const w=new World(),p=w.add('rowan','Rowan');p.first={s:3}
+ const w=new World(),p=w.add('rowan','Rowan');p.shipless=false
  w.w.time=12*100-620+2400
  const who=[...villagePoses(s,w.w)].filter(([,q])=>!q.hidden&&!q.indoors)
  assert(who.length>3)

@@ -1,11 +1,11 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {World} from '../server/world.js'
+import {World} from './sailors.js'
 import {galleyAt,ships} from '../shared/galleys.js'
 import {toWorld} from '../shared/galleyDeck.js'
 
 function meet(speed,out=30){
- const said=[],w=new World(null,m=>{if(m.text)said.push(m.text)}),p=w.add('a','Ada');p.gold=50;p.first={s:9}
+ const said=[],w=new World(null,m=>{if(m.text)said.push(m.text)}),p=w.add('a','Ada');p.gold=50;p.shipless=false
  let at,id;for(let t=0;t<4000&&!at;t+=5)for(const s of ships){const q=galleyAt(w.atlas,s,w.w.time+t,null);if(!q.port&&Math.abs(q.speed)>5){w.w.time+=t;at=q;id=s.id;break}}
  assert.ok(at,'a galley under way')
  const q=toWorld(at,-out,0);p.travel=null;p.district='';Object.assign(p.ship,{...q,yaw:at.yaw+.4,active:true,anchor:false,speed,sail:3,hp:100,port:''})

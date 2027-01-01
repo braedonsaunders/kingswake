@@ -10,7 +10,7 @@ const v=await voyage('trout',({w,p,world,ashore})=>{
  assert.equal(pond.name,'Trout Lake')
  level=waterLevel(a,x,z)
  centre=[(pond.box[0]+pond.box[2])/2,(pond.box[1]+pond.box[3])/2]
- w.time=955;p.first={s:9}
+ w.time=955;p.shipless=false
  ashore(x,z,level-.59,1.2);p.district=''
  Object.assign(p.travel,{swim:true,pool:level,depth:0})
 },{width:1600,height:900,quality:'high'})

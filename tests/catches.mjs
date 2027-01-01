@@ -8,7 +8,7 @@ import {district} from '../shared/streets.js'
 import {species} from '../shared/angling.js'
 const atlas=realmLand(loadAtlas()),town=district(atlas,atlas.ports.find(p=>p.id===(process.env.PORT||'rook'))),show=(process.env.SHOW||'card').split(','),only=(process.env.ONLY||Object.keys(species).join()).split(',')
 const typical=s=>{const cm=+(s.min+.52*(s.max-s.min)).toFixed(1);return {cm,g:Math.round(s.body*cm**3/100)}}
-const v=await voyage('catches',o=>{const q=town.spawn;o.w.time=+(process.env.HOUR||620);o.p.first={s:9};o.ashore(q.x,q.z,q.y,town.yaw+Math.PI);o.p.angling={xp:90,landed:41,released:12,best:{},catch:null};for(const k of only)o.p.angling.best[k]={...typical(species[k]),trophy:false}},{width:1440,height:860}),{page}=v
+const v=await voyage('catches',o=>{const q=town.spawn;o.w.time=+(process.env.HOUR||620);o.p.shipless=false;o.ashore(q.x,q.z,q.y,town.yaw+Math.PI);o.p.angling={xp:90,landed:41,released:12,best:{},catch:null};for(const k of only)o.p.angling.best[k]={...typical(species[k]),trophy:false}},{width:1440,height:860}),{page}=v
 try{
  await wait(5200);await page.keyboard.press('k');await page.waitForSelector('#angling[data-phase=ready]',{timeout:9000})
  // What the server would have said, had it been this fish.

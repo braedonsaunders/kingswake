@@ -3,7 +3,7 @@ import {voyage,wait} from './harness.mjs'
 import {helm} from './helm.js'
 import assert from 'node:assert/strict'
 const hull=process.env.HULL||'swift',v=await voyage('pilotage',({world,p})=>{
- p.first={s:3};world.w.time=+(process.env.AT||60);p.ship.hull=hull;p.ship.port=process.env.PORT||'west';world.action;const s=p.ship
+ p.shipless=false;world.w.time=+(process.env.AT||60);p.ship.hull=hull;p.ship.port=process.env.PORT||'west';world.action;const s=p.ship
  return import('../server/navy.js').then(({pullUp,portOf})=>{pullUp(world,s,portOf(world,s.port));helm(p);p.district=''})
 },{width:1200,height:720})
 const {page}=v,ship=()=>page.evaluate(()=>JSON.parse(window.render_game_to_text()).player.ship),state=()=>page.evaluate(()=>JSON.parse(window.render_game_to_text()))

@@ -5,8 +5,9 @@ import {sides,soot,oak,honey,iron,brass,lime,gilt,granite} from './portsMason.js
 import {banner} from './portsStreet.js'
 const {PI,sin,cos,ceil}=Math
 
-function lantern(b,x,y,z,r,c){
+function lantern(b,l,x,y,z,r,c){
  b.box('plain',iron,x,y-.39,z,.043,.42,.043)
+ if(l.candle)return l.candle(b,x,y-.36,z,r*7)
  b.lamp(x,y-.36,z,r*6,{glow:r*7,tint:c})
 }
 function rope(m,l,r,h,dip,type,tilt=0){
@@ -15,7 +16,9 @@ function rope(m,l,r,h,dip,type,tilt=0){
  m.cord(Array.from({length:n+1},(_,i)=>pt(i)),.021,0xb9a68c)
  for(let i=0;i<n;i++){
   const a=pt(i),c=pt(i+1),col=[l.dye,l.trim,lime][i%3]
-  if(type==='signal'){
+  if(type==='pennant'){
+   if(i%2===0)m.face('flag',col,a,pt(i+.5,-.61-.28*sin(i*3)),c,null,1,[0,0,.5,1,1,0])
+  }else if(type==='signal'){
    const k=i%4===1?.44:.91
    m.face('flag',col,a,pt(i,-k),pt(i+1,-k),c,1,[0,0,.73,0,.73,1,0,1])
    if(i%4===1)m.face('flag',col,pt(i,-k),pt(i+.5,-1.16),pt(i+1,-k),null,1,[.73,0,1,.5,.73,1])
@@ -25,7 +28,7 @@ function rope(m,l,r,h,dip,type,tilt=0){
    m.round('brass',i%3===1?brass:0x7ea4af,...v,.145,.65,.078,6)
    m.round('brass',gilt,v[0],v[1]-.16,v[2],.22,.21,.14,6)
   }else if(i%2===0){
-   lantern(m,...pt(i+.5),i%4?.24:.33,type==='wick'&&i%4?0x4ec899:0xffac4a)
+   lantern(m,l,...pt(i+.5),i%4?.24:.33,type==='wick'&&i%4?0x4ec899:0xffac4a)
   }
  }
 }
@@ -58,7 +61,7 @@ function walk(m,l,r,h,roof){
   }
  }
  if(roof)m.box('brass',brass,0,h+4.73,0,w,.18,.29)
- for(const f of sides)lantern(m,f*r*.56,h-.22,0,.38,0xff953c)
+ for(const f of sides)lantern(m,l,f*r*.56,h-.22,0,.38,0xff953c)
 }
 function shade(m,l,r,h,depth,sag,skew){
  const n=18
@@ -69,7 +72,7 @@ function shade(m,l,r,h,depth,sag,skew){
   m.face('canvas',col,a,c,u,v,.74)
   m.face('canvas',col,v,u,c,a,.71)
   m.beam('oak',soot,a,c,.073)
-  if(i%3===1)lantern(m,...a,.234,0xe9993b)
+  if(i%3===1)lantern(m,l,...a,.234,0xe9993b)
  }
 }
 // A passage reads differently from the opposite end. Keep the far half
@@ -84,7 +87,7 @@ export function lanes(b,p,l,stage){
   case 'rook':walk(b,l,r,7.1,true);break
   case 'ash':walk(b,l,r,5.47,false);break
   case 'west':
-   rope(b,l,r,6.71,1.09,'signal',2.3)
+   rope(b,l,r,6.71,1.09,'pennant',2.3)
    rope(b.at(0,0,-10.1),l,r,6.41,1.42,'light',-1.49)
    break
   case 'lamp':
@@ -135,6 +138,6 @@ export function berth(b,p,l,stage){
   b.beam('oak',oak,[0,3,0],[f*1.56,4.46,0],.11)
   b.box('oak',honey,f*.74,4.29,0,1.91,.104,.096)
   b.box('oak',oak,0,3,0,.13,1.37,.14)
-  lantern(b,f*1.32,4.27,0,.41,id==='lamp'?0x47c389:0xffbe50)
+  lantern(b,l,f*1.32,4.27,0,.41,id==='lamp'?0x47c389:0xffbe50)
  }
 }

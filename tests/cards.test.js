@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {World} from '../server/world.js'
+import {World} from './sailors.js'
 import {loadAtlas} from '../server/atlas.js'
 import {cards,starter,legalDeck,newMatch,play,enough,moves,totals,standing,seen,think,count,strengths} from '../shared/cards.js'
 import {rivals,seatOf} from '../shared/rivals.js'

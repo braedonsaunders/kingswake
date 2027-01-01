@@ -1,4 +1,4 @@
-import {Fn,If,vec2,vec3,float,smoothstep as step,mix,max,min,exp,atan} from 'three/tsl'
+import {Fn,If,vec2,vec3,float,smoothstep as step,mix,max,exp} from 'three/tsl'
 
 // Keep the noise functions out of line. One patch of fur can ask for forty samples.
 const field=(name,type,fn)=>Fn(([p])=>fn(p)).setLayout({name,type:'float',inputs:[{name:'p',type}]})
@@ -57,9 +57,6 @@ const fall=height('folkFall','vec3',(k,p,h)=>{
   const arm=step(.17,.25,x),w=mottle(p.mul(7)).mul(1.7)
   const fold=q=>mottle(q).add(mottle(q.mul(2.3).add(9)).mul(.3))
   h.assign(mix(fold(vec3(n.x.mul(6).add(w),y.mul(4.6),n.y.mul(6))),fold(vec3(x.sub(y).mul(6).add(w),x.add(y).mul(17),p.z.mul(17))),arm).mul(.0036))
- }).ElseIf(k.equal(2),()=>{
-  const f=atan(p.x,p.z.negate()).mul(4.4).add(.5).fract().sub(.5).abs()
-  h.assign(dip(f.div(.024)).mul(-.0013).sub(dip(f.sub(.17).div(.02)).mul(.0008)))
  }).ElseIf(k.equal(3).or(k.equal(4)),()=>{
   const w=mottle(vec3(n.mul(3),y.mul(2))).mul(1.6),low=step(.12,-.45,y),a=n.mul(k.equal(3).select(13,7))
   h.assign(mottle(vec3(a.x.add(w),y.mul(1.3),a.y)).mul(k.equal(3).select(.012,.006),low.mul(.65).add(.35)).add(mottle(vec3(a.x.mul(2.4),y.mul(2.1),a.y.mul(2.4))).mul(.0025)))
@@ -85,18 +82,8 @@ export function detail({rgb,rise,tilt},p,uv,of,hem){
    rise.addAssign(fold.mul(.0019,close))
    rgb.mulAssign(fold.mul(.086,close).add(1))
   })
-  const deep=k.equal(1).select(h.mul(.55/.0047).add(.45),k.equal(3).select(h.div(.0145),k.equal(4).select(h.div(.0085),k.equal(5).select(h.div(.0072),h.div(.0021).add(1)))))
+  const deep=k.equal(1).select(h.mul(.55/.0047).add(.45),k.equal(3).select(h.div(.0145),k.equal(4).select(h.div(.0085),h.div(.0072))))
   rgb.mulAssign(mix(1,deep.saturate().mul(.52).add(.7),seen))
- })
- // Crossed cords between two rows of eyelets.
- If(k.equal(2).and(p.z.lessThan(0)).and(far.lessThan(.02)),()=>{
-  const q=p.xy.div(vec2(.017,.034)),u=q.x.abs(),px=far.div(.017),gap=step(float(.62).sub(px),px.add(.62),u).oneMinus()
-  const y=q.y.fract().sub(.5),zig=y.abs().mul(4).sub(1).mul(.95),cord=min(q.x.sub(zig).abs(),q.x.add(zig).abs())
-  const on=step(px.mul(-.4).add(.13),px.mul(.4).add(.2),cord).oneMinus().mul(u.lessThanEqual(1.02).select(1,0))
-  const hole=step(.13,px.add(.2),vec2(u.sub(.95),y.mul(2).sub(y.sign())).length()).oneMinus().mul(on.oneMinus())
-  rgb.assign(mix(rgb,vec3(.5,.44,.33).mul(.55),gap.mul(.9)).mul(hole.mul(.65).oneMinus()))
-  rgb.assign(mix(rgb,vec3(.46,.37,.23).mul(step(.05,.17,cord).mul(.4).oneMinus()),on))
-  rise.addAssign(on.mul(.0022).sub(gap.mul(.0016)))
  })
  const d=hem.mul(.04),wide=d.fwidth().max(1e-6),seen=step(.0016,.005,wide).oneMinus()
  If(seen.greaterThan(.01).and(w.lessThan(7)).and(d.lessThan(.03)),()=>{
@@ -109,7 +96,7 @@ export function detail({rgb,rise,tilt},p,uv,of,hem){
  })
  const pick=(pairs,other)=>pairs.reduce((v,[i,a])=>w.equal(i).select(a,v),float(other))
  const thick=pick([[1,.0011],[2,.0016],[3,.0019],[4,.0024],[5,.0058],[7,.0105],[8,.05],[9,.0075]],.0035)
- const out=p.dFdx().cross(p.dFdy()).abs(),q=w.greaterThan(6).select(vec2(out.x.greaterThan(out.z).select(p.z,p.x),p.y),uv.mul(of.z)).div(thick)
+ const out=p.dFdx().cross(p.dFdy()).abs(),q=w.greaterThan(6).and(of.x.greaterThanEqual(0)).select(vec2(out.x.greaterThan(out.z).select(p.z,p.x),p.y),uv.mul(of.z)).div(thick)
  const near=step(.22,.62,max(q.dFdx().length(),q.dFdy().length())).oneMinus()
  If(near.greaterThan(.01).and(w.greaterThan(0)),()=>{
   const h=thread(w,q),g=vec2(thread(w,q.add(vec2(.18,0))),thread(w,q.add(vec2(0,.18)))).sub(h)

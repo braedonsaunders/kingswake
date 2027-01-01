@@ -3,11 +3,11 @@ import {kinds,garments,styleOf,facesFor} from './kinds.js'
 // What everybody has in the chest at the foot of the bed, and the vats it was
 // dyed in. A person has a shirt or a gown, something on their legs, perhaps
 // something over it, and a head of hair; each of them takes a dye of its own.
-const wool={linen:0xd6cab0,cream:0xc4b18c,oat:0xa8916c,stone:0x8b8880,slate:0x55595e,coal:0x37383c,walnut:0x57412e,tan:0x86673f,rust:0x8c4627,madder:0x8b2f28,wine:0x5b2331,ochre:0x906f48,moss:0x5f6a37,pine:0x33472f,teal:0x2e5858,indigo:0x2b3e61,sky:0x6c8aa0,plum:0x573f5d,rose:0xa3666a,straw:0xc2a35a}
+const wool={linen:0xd6cab0,cream:0xc4b18c,oat:0xa8916c,stone:0x8b8880,slate:0x55595e,coal:0x37383c,walnut:0x57412e,tan:0x86673f,rust:0x8c4627,madder:0x8b2f28,wine:0x5b2331,ochre:0x906f48,moss:0x5f6a37,pine:0x33472f,teal:0x2e5858,indigo:0x2b3e61,sky:0x6c8aa0,plum:0x573f5d,rose:0xa3666a,straw:0xd5a340}
 // Plant dyes on homespun: never quite as loud as the name of the colour.
-const mute=h=>{const c=[h>>16,h>>8&255,h&255],g=c[0]*.3+c[1]*.59+c[2]*.11;return c.reduce((n,v)=>n*256+Math.round((g+(v-g)*.66)*.84),0)}
+const mute=h=>{const c=[h>>16,h>>8&255,h&255],g=c[0]*.3+c[1]*.59+c[2]*.11;return c.reduce((n,v)=>n*256+Math.round((g+(v-g)*.79)*.91),0)}
 const of=s=>s.split(' ').map(n=>mute(wool[n]))
-const tops=of('linen cream oat slate rust moss oat walnut indigo stone linen pine straw coal slate'),shirts=of('linen cream oat linen stone linen sky'),legs=of('walnut coal indigo pine tan slate plum wine moss walnut teal oat'),extra=of('madder ochre indigo pine walnut tan teal wine sky moss coal rust plum'),aprons=of('linen cream oat linen stone sky tan'),coats=of('wine indigo pine walnut coal teal plum rust moss slate madder ochre')
+const tops=of('linen cream oat madder rust moss oat walnut indigo stone linen pine straw madder indigo'),shirts=of('linen cream oat linen stone linen sky'),legs=of('walnut coal indigo pine tan slate plum wine moss walnut teal oat'),extra=of('madder ochre indigo pine walnut tan teal wine sky moss coal rust plum'),aprons=of('linen cream oat linen stone sky tan'),coats=of('wine indigo pine walnut coal teal plum rust moss slate madder ochre')
 const hair=[0x15110e,0x251a12,0x3a281a,0x4c3320,0x552f19,0x64361c,0x7c5830,0xb18c56,0x5d5955,0x8f8c87,0xb9b5ad]
 export const parts=['top','bottom','second','hair']
 // What there is to choose from, for somebody who would rather choose.
@@ -18,32 +18,39 @@ export function household(d,p,seed){
  return dweller(d.port,mixed(d.port)?p:d.port,(Math.imul(seed^d.seed,2654435761)>>>0)/4294967296)
 }
 const local={
- elf:{wear:['tunic breeches riding leaves','shirt jack breeches riding leaves','robe boots leaves'],top:[0x526443,0x425c52,0x787554,0x887555],second:[0x69472e,0x514531,0x3e5744]},
- dwarf:{wear:['shirt apron workpants boots girdle','tunic workpants boots girdle','shirt mail apron workpants boots girdle'],top:[0x48596a,0x5d4035,0x85623b,0x69564a],second:[0x583728,0x704627,0x49362a]},
- orc:{wear:['smock breeches furboots pelt','tunic breeches furboots pelt','shirt jack workpants boots pelt'],top:[0x73362c,0x463932,0x392e2c,0x7b674e],second:[0x4b392f,0x614d40,0x403633]}
+ elf:{wear:['tunic breeches riding leaves','tunic breeches riding','robe boots'],top:[0x435943,0x395652,0x687449,0x535d36,0x486645,0x475d57,0x968860],second:[0x69472e,0x514531,0x3e5744,0x35434f,0x766744]},
+ dwarf:{wear:['shirt apron breeches furboots girdle','tunic breeches riding girdle','mail apron trousers boots girdle'],top:[0x48596a,0x5d4035,0x85623b,0x69564a,0x67674a,0x9d8059,0x683730],second:[0x583728,0x704627,0x49362a,0x615945,0x73412d]},
+ orc:{wear:['smock breeches furboots pelt','tunic breeches furboots','hide trousers boots'],top:[0x73362c,0x463932,0x392e2c,0x7b674e,0x515c46,0x5a4938,0x866438],second:[0x4b392f,0x614d40,0x403633,0x756556,0x484638]}
 }
+const robed=new Set(['elder','abbess','priest','crone','clerk','lord','merchant','goodwife'])
+const quilted=new Set(['smith','cook','guard','raider','deckhand','docker','clerk','maid','captain','brute'])
+const homespun=[0x44372e,0x3e4040,0x584536,0x343b32,0x534241]
 // Dress a street after its doors have been assigned. No extra draws from
 // the street plan's random stream, or the server sends them to other doors.
 export function localDress(kind,look,people){
  const set=local[people]
  if(!set)return look
- const pick=l=>l[Math.floor((look.shape[0]+1)*.5*l.length)],pool=facesFor(kind,people)
- const elder=kinds[kind].ages[0]===3,style=kind==='smith'?0:elder&&people==='elf'?2:(look.style+Math.round(look.shape[1]*9)+9)%set.wear.length
- return {...look,people,face:pick(pool),wear:set.wear[style].split(' '),top:pick(set.top),bottom:0x44372e,second:set.second[look.style%set.second.length]}
+ const draw=i=>(look.shape[i]+.85)/1.71,pick=(l,i)=>l[Math.floor(draw(i)*l.length)],pool=facesFor(kind,people)
+ const shop=kind==='smith'||kind==='cook',guard=kind==='guard'||kind==='raider',elder=kinds[kind].ages[0]===3
+ // Most trades share two cuts. The dyes still vary within each crowd
+ // draw, and working hands and those on guard keep both arms free.
+ let style
+ if(people==='dwarf')style=shop?0:guard?2:Math.floor(draw(1)*3)
+ else if(!shop&&!elder&&!guard&&draw(1)<.22)style=0
+ else style=(people==='elf'?robed:quilted).has(kind)?2:1
+ return {...look,people,face:pool[Math.floor((look.shape[0]+1)*.5*pool.length)],wear:set.wear[style].split(' '),top:pick(set.top,3),bottom:pick(homespun,4),second:pick(set.second,5)}
 }
 export function outfit(kind,rnd,people='human'){
  if(!kinds[kind])kind='sailor'
- const k=kinds[kind],pick=list=>list[Math.floor(rnd()*list.length)],draw=Math.floor(rnd()*k.styles.length)
- // Pick working clothes for the street. Explicit outfits and colours
- // from the wardrobe still take precedence.
- const style=k.styles[draw]==='suit shoes'?k.styles.findIndex(s=>s.startsWith('shirt frock')):kind==='sailor'&&draw===0?3:draw,list=styleOf(kind,{style}),over=has(list,'coat','over')
- const top=pick(k.dyes?.top||(has(list,'suit')||list.includes('robe')?coats:over?shirts:tops)),bottom=pick(k.dyes?.bottom||(has(list,'gown')||list.includes('skirt')?coats:legs)),second=pick(k.dyes?.second||(list.includes('apron')?aprons:has(list,'coat')?coats:extra)),n=rnd(),pool=facesFor(kind)
+ const k=kinds[kind],pick=list=>list[Math.floor(rnd()*list.length)],style=Math.floor(rnd()*k.styles.length)
+ const list=styleOf(kind,{style}),over=has(list,'over')
+ const top=pick(k.dyes?.top||(list.includes('robe')?coats:over?shirts:tops)),bottom=pick(k.dyes?.bottom||(has(list,'gown')||list.includes('skirt')?coats:legs)),second=pick(k.dyes?.second||(list.includes('apron')?aprons:has(list,'wrap')?coats:extra)),n=rnd(),pool=facesFor(kind)
  // A face as well, out of the same draw, and the small things that make it somebody's.
  let s=Math.floor(n*2147483646)+1;const next=()=>{s=s*48271%2147483647;return s/2147483647},face=pool[Math.floor(next()*pool.length)]
  return localDress(kind,{style,top,bottom,second,face,shape:Array.from({length:8},()=>Math.round((next()*2-1)*85)/100)},people)
 }
 // What one colour is the colour of: whatever shows most.
-export function shows(kind,look){const l=look?.wear||styleOf(kind,look);return has(l,'coat')?'second':has(l,'gown')&&!l.includes('robe')||l.includes('skirt')?'bottom':'top'}
+export function shows(kind,look){const l=look?.wear||styleOf(kind,look);return has(l,'gown')&&!l.includes('robe')||l.includes('skirt')?'bottom':'top'}
 export const asLook=(kind,look)=>typeof look==='number'?{[shows(kind)]:look}:look||{}
 const plain=new Map()
 // Whoever nobody has said anything about.

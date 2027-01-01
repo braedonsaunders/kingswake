@@ -4,7 +4,7 @@ import {fakePad,thumbs} from './gamepad.mjs'
 import {poseOf} from '../server/galleys.js'
 import {toWorld,Y2} from '../shared/galleyDeck.js'
 const v=await voyage('paddle',({world,p,w})=>{
- const id='augusta';w.time=560;p.first={s:3};p.tool='hands';p.district=''
+ const id='augusta';w.time=560;p.shipless=false;p.tool='hands';p.district=''
  const s=poseOf(world,id),x=0,z=9.55,y=Y2
  p.travel={...toWorld(s,x,z),y,deck:{id,x,z,y,yaw:0},yaw:s.yaw+0,pitch:-.21,steps:0};p.line={paid:id}
 },{width:1280,height:720,init:fakePad})

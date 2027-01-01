@@ -165,7 +165,7 @@ async function record(folder,{quality='high',size='1440x860',only,town,as}){
   // Rooms and towns only look for newcomers when the clock advances.
   // Keep each view's recorded time even for an out-of-order selection.
   list.sort((a,b)=>a.start-b.start)
-  p.first={s:9}
+  p.shipless=false
   w.time=580
   ashore(-25000,-2500)
  },{width,height,quality,init,async before(page){

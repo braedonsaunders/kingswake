@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {World} from '../server/world.js'
+import {World} from './sailors.js'
 import {holdAt,landAt,landOf,mayBuild,storesOf,suppliesAt,reach,lands} from '../shared/stores.js'
 import {outpostError} from '../shared/lakeside.js'
 import {nearbyGrove,aimGrove} from '../shared/grove.js'
@@ -9,8 +9,8 @@ import {reserveAt} from '../shared/reserves.js'
 // The industry town's spot: dry, open and roomy, with country all round it.
 const X=-18321,Z=2187
 function town(){
- const w=new World(),p=w.add('a','A'),v=w.w.province,said=[];p.first={s:3};w.w.time=700;w.msg=m=>said.push(m)
- const stand=(x,z,q=p)=>{q.ship.active=false;q.ship.port=null;q.travel={x,z,y:w.atlas.height(x,z),yaw:0,pitch:0,steps:0};q.district='';q.first={s:3}}
+ const w=new World(),p=w.add('a','A'),v=w.w.province,said=[];p.shipless=false;w.w.time=700;w.msg=m=>said.push(m)
+ const stand=(x,z,q=p)=>{q.ship.active=false;q.ship.port=null;q.travel={x,z,y:w.atlas.height(x,z),yaw:0,pitch:0,steps:0};q.district='';q.shipless=false}
  const act=(a,q=p)=>w.action(q,{type:'expedition',...a})
  stand(X+3,Z);p.goods.wood=600;p.goods.stone=300;p.goods.ore=50;stand(X,Z+8)
  act({op:'plan',kind:'camp',x:X,z:Z,r:0});assert.equal(v.holds?.length,1,said.join('; '))
@@ -73,7 +73,7 @@ test('trees cut on a town\'s own land stay down, and out in the wild they stand 
  assert.ok(again.w.province.felled[near]&&again.w.province.felled[far],'and so it is after a month and a restart')
 })
 test('a town may be founded on the smallest island, on a floor laid over it',()=>{
- const w=new World(),p=w.add('a','A'),v=w.w.province,said=[],X=-33360,Z=2370;p.first={s:3};w.w.time=700;w.msg=m=>said.push(m)
+ const w=new World(),p=w.add('a','A'),v=w.w.province,said=[],X=-33360,Z=2370;p.shipless=false;w.w.time=700;w.msg=m=>said.push(m)
  p.ship.active=false;p.ship.port=null;p.district='';p.goods.wood=900;p.goods.stone=300
  const act=a=>w.action(p,{type:'expedition',...a})
  for(let i=-2;i<=2;i++)for(let j=-2;j<=2;j++)v.builds.push({id:++w.w.serial,kind:'deck',x:X+i*3,z:Z+j*3,y:4.13,r:0,owner:p.id,done:true,trestle:true,rise:0,paid:{},cost:{wood:4},count:1,total:1})

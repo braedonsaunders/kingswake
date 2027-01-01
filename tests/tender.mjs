@@ -2,7 +2,7 @@ import {voyage,wait} from './harness.mjs'
 import {thumbs,fakePad} from './gamepad.mjs'
 import assert from 'node:assert/strict'
 const v=await voyage('tender',({p,w})=>{
- w.time=650;p.first={s:9};p.travel=null;p.atYard=false
+ w.time=650;p.shipless=false;p.travel=null;p.atYard=false
  Object.assign(p.ship,{active:true,anchor:true,x:4400,z:-6500,yaw:0,speed:0,sail:0,canvas:0,grace:1e9,ambush:1e9})
 },{width:1280,height:720,init:fakePad})
 const {page,snap}=v,pad=thumbs(page,snap)

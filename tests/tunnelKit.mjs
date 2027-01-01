@@ -9,7 +9,7 @@ let v,me
 const limit=setTimeout(()=>process.emit('SIGALRM'),105000)
 try{
  v=await voyage('tunnel-kit',({world,p,w,ashore})=>{me=p
-  w.time=700;p.first={s:9};p.ship.active=false
+  w.time=700;p.shipless=false;p.ship.active=false
   let x=X,z=Z,y=Y
   for(let i=0;i<=88;i++){line.push([x,y,z]);const e={x,y:y+1,z,r:1.55,lo:y,hi:y+2.6};world.earth.push(e);world.atlas.apply(e);x+=.5*Math.sin(way(i/2));z-=.5*Math.cos(way(i/2));y-=i%4===3?.12:0}
   ashore(line[4][0],line[4][2],line[4][1]);p.travel.yaw=way(2);p.district=''

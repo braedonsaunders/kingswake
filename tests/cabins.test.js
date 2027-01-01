@@ -3,7 +3,7 @@ import {tickBoarders} from '../server/boarders.js'
 import {toShip} from '../shared/galleyDeck.js'
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {World} from '../server/world.js'
+import {World} from './sailors.js'
 import {tickNavy} from '../server/navy.js'
 import {tickCards} from '../server/cards.js'
 import {strideDeck} from '../shared/deckJump.js'
@@ -18,7 +18,7 @@ import {nearby} from '../shared/goods.js'
 
 function sailing(hull='frigate'){
  const g=new World(),p=g.add('a','Katherine'),s=p.ship
- p.travel=null;p.first={s:9};p.atYard=false;g.w.time=660
+ p.travel=null;p.shipless=false;p.atYard=false;g.w.time=660
  Object.assign(s,vessel(p.id,{id:'west',x:-17000,z:1500,yaw:.35},hull),{active:true,anchor:false,sail:3,canvas:1,speed:12,ambush:1e8,grace:1e8})
  const use=op=>g.action(p,{type:'cabin',op})
  use('walk')

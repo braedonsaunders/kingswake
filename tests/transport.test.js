@@ -1,6 +1,6 @@
 import {test} from 'node:test'
 import assert from 'node:assert/strict'
-import {World} from '../server/world.js'
+import {World} from './sailors.js'
 import {roadLines,track,roadAt,roadFloor} from '../shared/roads.js'
 import {vehicle,machines} from '../shared/transport.js'
 import {country,driveStep,park} from '../shared/driving.js'
@@ -12,7 +12,7 @@ import {distance} from '../shared/rules.js'
 const take=(w,p,id)=>w.action(p,{type:'transport',op:'take',id})
 function start(){
  const w=new World(),p=w.add('rowan','Rowan')
- p.first={s:3}
+ p.shipless=false
  return {w,p}
 }
 const stand=(w,p,q)=>p.travel={x:q.x,z:q.z,y:w.atlas.height(q.x,q.z),yaw:q.yaw,pitch:0,steps:0}

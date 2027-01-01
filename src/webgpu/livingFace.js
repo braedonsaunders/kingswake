@@ -227,7 +227,7 @@ export function face(s,u,{part,p,uv,vat,hair,dx,dy},fine){
  if(fine&&u.eye)If(s.close.greaterThan(.001),()=>{
   const cut=u.hairCut
   s.flow.assign(p.x)
-  If(w.greaterThan(2.5).and(w.lessThan(3.5)).and(p.y.greaterThan(cut.x.add(.022))).and(p.z.lessThan(cut.y.add(.079))),()=>{
+  If(cut.z.greaterThanEqual(0).and(w.greaterThan(2.5)).and(w.lessThan(3.5)).and(p.y.greaterThan(cut.x.add(.022))).and(p.z.lessThan(cut.y.add(.079))),()=>{
    const scalp=cut.z.greaterThan(.5).select(u.hairMane.a,u.mane.a)
    const cover=hairline(p,cut).mul(scalp,s.close,step(.022,.034,p.y.sub(cut.x)),step(.079,.054,p.z.sub(cut.y)))
    // The first short hairs are colour on the skin. Giving them the

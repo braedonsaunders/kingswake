@@ -1,7 +1,7 @@
 import {fewAfloat} from './few.mjs'
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {World} from '../server/world.js'
+import {World} from './sailors.js'
 import {settleSites} from '../shared/settle/index.js'
 import {toWorld as toLake} from '../shared/sites.js'
 

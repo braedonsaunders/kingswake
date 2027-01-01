@@ -1,6 +1,6 @@
 import {test} from 'node:test'
 import assert from 'node:assert/strict'
-import {World} from '../server/world.js'
+import {World} from './sailors.js'
 import {coves} from '../shared/anchorages.js'
 import {offset,range,supply} from '../shared/navy.js'
 import {reserveAt} from '../shared/reserves.js'
@@ -11,7 +11,7 @@ import {day} from '../shared/traffic.js'
 
 function visit(c,time=700){
  const g=new World(),p=g.add('sail','Sail'),s=p.ship,f=g.w.fleet
- g.w.time=time;p.first={s:9};p.travel=null;p.atYard=false
+ g.w.time=time;p.shipless=false;p.travel=null;p.atYard=false
  Object.assign(s,offset(c,0,-140),{active:true,anchor:true,grace:1e8,ambush:1e8})
  g.helms.get(p.id).calm=0
  const run=n=>{for(let i=0;i<n;i++){g.w.time+=.1;tickNavy(g)}}

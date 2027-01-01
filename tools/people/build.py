@@ -265,6 +265,36 @@ def finer(C,con,cw,coff,at,uv,T,V,NB,bodyv,longest,most):
    else:out+=[[t[0],t[1],k[1]],[t[0],k[1],k[2]],[k[2],k[1],t[2]]]
   T=np.array(out)
  return C,con,cw,coff,at,uv,T
+def finish(name,g,a,span,V):
+ # Work on the whole cut, after simplification, so every distance
+ # keeps the same fold lines. The seams share their body anchors.
+ if 'hem' not in g and name not in ('shirt','riding'):return
+ off=a['off'].reshape(-1,3)*span['off']/32767
+ on=a['on'].reshape(-1,3);weights=a['w'].reshape(-1,3)*span['w']/32767
+ P=(V[on]*weights[:,:,None]).sum(1)+off;x,y,z=P.T
+ if 'hem' in g:
+  # Cloth, belt and buckle, in descending order of area.
+  w=a['weld'];t=w[a['t0'].reshape(-1,3)]
+  comp=connected_components(coo_matrix((np.ones(t.size),(t.ravel(),np.roll(t,-1,1).ravel())),(len(w),len(w))))[1][w]
+  cloth,belt,buckle=np.argsort(-np.bincount(comp))[:3]
+  a['slot'][comp==belt]=5;a['slot'][comp==buckle]=6
+  hem=ramp(y,.135,-.083)*(comp==cloth)
+  f=hem*(.064+.047*np.sin(12*np.arctan2(x,z+.03)+y*4))
+  off[:,0]+=x*f;off[:,2]+=(z+.03)*f
+  off[:,1]-=hem*(g['hem']+.006*np.cos(27*x-5*z))
+ elif name=='shirt':
+  # A loose linen sleeve gathered at the wrist and a longer tail.
+  cuff=ramp(abs(x),.32,.46)*ramp(abs(x),.51,.456)
+  off[:,2]+=(z+.058)*cuff*.16
+  tail=ramp(y,.24,.117)*ramp(abs(x),.25,.19)
+  off[:,1]-=.036*tail
+  off[:,0]+=x*tail*.15;off[:,2]+=(z+.02)*tail*.22
+ else:
+  # Soften the heel and put slack across the ankle.
+  off[:,1]+=.017*ramp(y,-.77,-.85)
+  off[:,2]+=.004*np.sin(y*143+z*17)*ramp(y,-.49,-.63)*ramp(y,-.74,-.69)
+ a['off'],span['off']=i16(off)
+
 def garment(job):
  name,layer,ws,out,packer,work=job;g=CLOSET[name];ws,out,work=map(Path,(ws,out,work));B=shop.get('B') or shop.setdefault('B',Body(ws));find=shop.get('F') or shop.setdefault('F',{p.name:p for k in('clothes','hair') for p in (ws/'mh/pk').glob(f'*/{k}/*')});c=Cloth(find[g['src']]);s=g.get('fit','m');V=B.base[s];dm=B.H.shape(**W.BASE[s]);C=metres(c.fit(dm));at,uv,T,_=c.obj.corners();N0=len(C);uv=np.c_[uv[:,0],1-uv[:,1]]
  comp=connected_components(coo_matrix((np.ones(3*len(T)),(at[T].ravel(),at[np.roll(T,-1,1)].ravel())),(N0,N0)))[1];size=np.bincount(comp[at[T[:,0]]],minlength=comp.max()+1);rank=np.argsort(-size);order=np.empty(len(size),int);order[rank]=np.arange(len(size));cr=order[comp]
@@ -351,7 +381,7 @@ def garment(job):
   lining|=under
  Tf=T[~lining]
  for l,(q,far) in enumerate(((None,0),(.42,.003),(.10,.012))):arr['t%d'%l]=(T if q is None else thin(C[at],cN[at],uv,Tf,max(90,int(len(T)*q)),far,work,f'{name}{l}',open_=(lambda P:np.ones(len(P),bool)) if l==1 else None,shade=ao)).astype(np.uint16)
- sc=[[*map(int,c.scale[a][:2]),c.scale[a][2]*.1] if a in c.scale else None for a in 'xyz'];dens=float(np.sqrt(area3/max(area2,1e-9)));bundle(out/(name+'.bin'),dict(id=name,layer=layer,span=span,scale=sc,density=dens,lift=g.get('lift',0)),arr)
+ sc=[[*map(int,c.scale[a][:2]),c.scale[a][2]*.1] if a in c.scale else None for a in 'xyz'];dens=float(np.sqrt(area3/max(area2,1e-9)));finish(name,g,arr,span,V);bundle(out/(name+'.bin'),dict(id=name,layer=layer,span=span,scale=sc,density=dens,lift=g.get('lift',0)),arr)
  # KW_SHAPES=1: the pictures are as they were, only the cut has changed.
  if layer is not None and not (os.environ.get('KW_SHAPES') and (out/f'{name}.n.ktx2').exists()):
   I=1024;p=c.picture();im=np.asarray((Image.open(p).convert('RGBA') if p else Image.new('RGBA',(8,8),(128,128,128,255))).resize((I,I),Image.LANCZOS)).astype(float)/255;rgb=linear(im[...,:3]);mode=g.get('pic','grey');cover=np.zeros((I,I),bool);U=(uv%1)*I
@@ -369,14 +399,14 @@ def garment(job):
  return name,dict(slot=g['slot'],also=list(g.get('also',{})),kind=g['kind'],weave=g.get('weave','linen'),layer=layer,density=round(dens,3),label=g.get('label',name),sex=g.get('sex','mw'),lift=g.get('lift',0),own=g.get('own'),**(dict(arms=1) if g.get('arms') else {}))
 def read(path):
  raw=zlib.decompress(Path(path).read_bytes(),-15);n=int.from_bytes(raw[:4],'little');meta=json.loads(raw[4:4+n]);return meta,{k:np.frombuffer(raw,np.dtype('<'+t) if t[1]!='1' else np.dtype(t),c,4+n+at) for k,(t,at,c) in meta['arrays'].items()}
-# Three short overgarments. Like the bought clothes, every point hangs from
+# Overgarments. Like the bought clothes, every point hangs from
 # three neighbours on the body, with the same anchors for every build.
 def outerwear(out,book):
  m,b=read(out/'body.bin')
  body=b['m'].reshape(-1,3)*m['span']['m']/32767.
  trunk=(b['weight'].reshape(-1,4)*(b['joint'].reshape(-1,4)<2)).sum(1)
  ids=np.unique(b['at']);ids=ids[trunk[ids]>100];tree=cKDTree(body[ids])
- for name,weave in [('leaves','wool'),('girdle','leather'),('pelt','fur')]:
+ for name,weave in [('cloak','wool'),('hood','coarse'),('leaves','wool'),('girdle','leather'),('pelt','fur')]:
   P=[];uv=[];slot=[];ao=[];levels=[[],[],[]]
   def strip(width,rows,place,vat,detail=2,down=False):
    first=len(P)
@@ -400,29 +430,64 @@ def outerwear(out,book):
     strip(2,[-1,1],lambda u,v:(h*.055+(u-.5)*.012,.228+v*.035,-.225,.68),6,1)
   else:
    fur=name=='pelt'
-   # A second, shorter fall lies over the first one. The points on the
-   # serrated edge hang lower between the folds.
-   for layer in range(2):
+   # The collar turns in at the neck. Past the shoulder the folds
+   # hang almost straight down, longest between the shoulder blades.
+   width=80 if fur else 48
+   plain=name in ('cloak','hood')
+   if plain:
+    # The hood pushed back between the shoulders. Its rolled lip is
+    # gathered high at the neck and hangs in a hollow point behind.
+    def cowl(u,t):
+     a=u*np.pi*2;c=np.cos(a);b=max(-c,0);r=.011*np.sin(3*a+t*8)+.012*np.sin(t*7)
+     return (.107+.073*t+r)*np.sin(a),.699-.143*t-.021*c-.132*b*b*t+.008*np.sin(a*7),-.026-(.117+.112*t+r)*c,.65+.22*np.cos(t*8)
+    strip(40,[0,.06,.12,.26,.45,.71,.92,1],cowl,3,down=True)
+   for layer in range(1 if plain else 2):
     def fold(u,t):
-     a=.18+u*(2*np.pi-.36);front=np.cos(a);side=np.sin(a)
-     back=max(0,-front);fall=(.29 if fur else .246)+back*(.04 if fur else .42)
-     cut=.016*np.cos(u*np.pi*(40 if fur else 24))+.012*np.sin(26*a)
-     y=.675-t*(fall*(1-.42*layer)+cut*t**4)+.022*layer+.037*np.sin(t*np.pi)*side**2
-     wave=np.sin(13*a+.42*t)+.6*np.cos(7*a-2*t)
-     size=ramp(t,0,.54);room=layer*.017+t*.013*wave
-     x=side*(.081+.16*size+room+.021*t)
-     z=-.016-front*(.096+.077*size+room+.012*t)-.024*max(front,0)+.016*t*back
-     return x,y,z,.55+.13*wave+.14*layer-.12*(t<.15)+(.17*np.sin(33*a+4*t) if fur else 0)
-    strip(80 if fur else 48,[0,.13,.27,.45,.62,.79,.94,1],fold,3 if fur or not layer else 1,down=True)
-    if not fur:
+     a=.19+u*(2*np.pi-.38);front=np.cos(a);side=np.sin(a);back=max(0,-front)
+     spread=ramp(t,-.06,.48)
+     wave=.63*np.sin(12*a+.52*t)+.37*np.cos(19*a-1.3*t)
+     tips=np.cos(u*np.pi*(40 if fur else 24)+layer*np.pi)
+     cut=(.014 if fur else .026)*tips+.011*np.sin(7*a)+.006*np.sin(33*a)
+     if plain:cut=.008*np.sin(9*a)
+     shoulder=.677-.071*spread-.025*max(0,front)+.044*np.sin(t*np.pi*2)*side**2+.008*wave*spread
+     drop=(.17 if fur else .14)+(.068 if fur else .407)*back**2+.035*front**2
+     if plain:drop=.16+.072*back+(.65*ramp(back,.04,.76) if name=='cloak' else 0)
+     y=shoulder+.012*layer-max(0,t-.39)/.61*(drop*(1-.51*layer)+cut*t**4)
+     room=.009*layer+(.004+.019*t)*wave
+     x=side*(.061+.232*spread+room+.026*t+.082*t*back)
+     z=-.024-front*(.077+(.132 if front>0 else .099)*spread+room+.008*t)-.016*max(front,0)
+     return x,y,z,.66+.18*wave+.07*layer-.21*(t<.12)+(.12*np.sin(33*a+4*t) if fur else 0)
+    first=len(P)
+    strip(width,[0,.10,.21,.32,.43,.61,.78,.93,1],fold,3 if fur or not layer else 1,down=True)
+    # Measure along the fall and across each panel, in metres. Mirror
+    # the panels so the short arc at the neck cannot shear a whole back.
+    cloth=np.array(P[first:]).reshape(-1,width+1,3)
+    length=np.linalg.norm(np.diff(cloth,axis=0),axis=2).cumsum(0)
+    arc=np.linalg.norm(np.diff(cloth,axis=1),axis=2)
+    for j,row in enumerate(arc):
+     u=0
+     for i in range(width+1):
+      uv[first+j*(width+1)+i]=[u,0 if not j else length[j-1,i]*(1.67 if fur else 1)]
+      if i<width:u+=row[i]*(1 if i//4%2==0 else -1)
+    if fur:
+     # The guard hairs break into little clumps at the cut edge. Lean
+     # each tip over the lower layer and let its neighbours overlap it.
+     for i in range(width):
+      def tuft(u,v):
+       s=(i+.5+.54*(2*u-1)*(1-.96*v)+.34*v*np.sin(14*i))/width
+       x,y,z,k=fold(s,.78+.215*v)
+       h=.068*v
+       return x*(1+h),y-(.019+.014*np.sin(37*i+layer))*v*v,z*(1+h),k+.15*v
+      strip(1,[0,.55,1],tuft,3,0,True)
+      for j in range(6):uv[-6+j]=[(j%2)*.026,(j//2)*.047]
+    else:
      def trim(u,t):
       x,y,z,k=fold(u,t)
-      return x*1.012,y,z*1.016,k*.47
-     strip(48,[.944,.97],trim,6,1,down=True)
-   # The crossed straps close at the breastbone.
+      return x*1.012,y,z*1.016,k*.53
+     strip(width,[.938,.96],trim,6,1,down=True)
    for side in [-1,1]:
     def strap(u,v):
-     x=(u-.5)*.204;return x,.521+side*x*.63+.013*v,-.219+x*x*1.6+side*.004,.89+.16*v
+     x=(u-.5)*.16;return x,.495+side*x*.64+.012*v,-.244+x*x*1.33+side*.004,.81+.14*v
     strip(12,[-1,0,1],strap,2,1)
   P=np.asarray(P);d,i=tree.query(P,3);on=ids[i];w=1/(d+.008);w/=w.sum(1,keepdims=True)
   delta=P-(body[on]*w[:,:,None]).sum(1)
@@ -430,7 +495,7 @@ def outerwear(out,book):
   arr['off'],span['off']=i16(delta);arr['w'],span['w']=i16(w)
   for l,t in enumerate(levels):arr['t%d'%l]=np.array(t,np.uint16)
   bundle(out/'wear'/(name+'.bin'),dict(id=name,layer=None,span=span,scale=[None]*3,density=1,lift=0),arr)
-  book['wear'][name]=dict(slot='under',also=[],kind='wrap',weave=weave,layer=None,density=1,label=name,sex='mw',lift=0,arms=1)
+  book['wear'][name]=dict(slot='second',also=[],kind='wrap',weave=weave,layer=None,density=1.45 if weave=='fur' else 1,label={'cloak':'Hooded cloak','hood':'Shoulder hood'}.get(name,name),sex='mw',lift=0,arms=int(name not in ('cloak','hood')))
 
 def portrait(job):
  src,people,index,out,packer,work=job
@@ -446,28 +511,52 @@ def portrait(job):
  cheek=(abs(x)>.023)&(abs(x)<.042)&(y<-.013)&(y>-.04)&(z<.014)
  skin=np.median(pic[:,:S,:3][cheek],axis=0)
  hair=np.asarray(([37,32,28] if people=='orc' else [[70,42,27],[137,72,37],[80,57,42],[99,63,37],[57,41,33],[161,154,141]][index%6]),float)
- tone=RB.paintPeople(pic,loc,people,skin,hair if s=='m' else None,index)
+ lipY=(m['marks']['mouth'][1]-mid[1])*1000
+ tone=RB.paintPeople(pic,loc,people,skin,hair if s=='m' else None,index,lipY)
  pic[:,S:S+S//2]=Image.fromarray(pic[:,S:]).resize((S//2,S),Image.LANCZOS);uv[k==1,0]=.5+(uv[k==1,0]-.5)*.5
- RB.swatches(pic,tone,hair)
- def form(v):return RB.sculpture(v,people,mid,child)
- P=form(p)
+ RB.swatches(pic,tone,hair,people=='orc')
+ def form(v):return RB.sculpture(v,people,mid,child,scale,lipY)
+ rest=form(p);P=rest.copy()
  # Normals follow the change of slope, lids and lips the change of expression.
  grad=np.stack([(form(p+v)-P)/.0001 for v in np.eye(3)*.0001],1)
+ # A point pressed flat against the skull takes the skull normal below.
+ grad[abs(np.linalg.det(grad))<1e-6]=np.eye(3)
  N=np.linalg.solve(grad,n[...,None])[...,0];N/=np.maximum(np.linalg.norm(N,axis=1,keepdims=True),1e-6)
  # A bun pulled back into the skull can fold over on itself. On the
  # poll use the normal of the rounded skull under the hair.
  if people!='elf':
   x,y,z=((p-mid)*1000).T
   scalp=ramp(z,105,147)
-  if people=='orc':scalp=np.maximum(scalp,ramp(z,0,54)*ramp(y,-53,10))
+  if people=='orc':
+   scalp=np.maximum.reduce([scalp,RB.poll(x,y,z),ramp(abs(x),34,51)*ramp(z,-16,8),ramp(z,24,57)*ramp(-y,25,46)])
   scalp*=(1-a['lean']/255)*(k==0)
   outward=(P-mid-[0,.009,.054 if people=='orc' else .072])/[.69,1,1]
   outward/=np.maximum(np.linalg.norm(outward,axis=1,keepdims=True),1e-6)
+  if people=='orc':
+   # Below the ear the surface turns into the neck.
+   outward[:,1]*=ramp(y,-77,-26)
+   outward/=np.maximum(np.linalg.norm(outward,axis=1,keepdims=True),1e-6)
   N+=(outward-N)*scalp[:,None]
   N/=np.maximum(np.linalg.norm(N,axis=1,keepdims=True),1e-6)
+ if people=='orc' and not child:
+  P+=(p-P)*(a['lean']/255)[:,None]
+  # Relax old partings and the folded seams left by the retracted bob.
+  # Join the twins on UV seams first so that they cannot come apart.
+  _,ix=np.unique(p,axis=0,return_inverse=True);ix=ix.reshape(-1)
+  edge=ix[face];rows=edge.ravel();cols=np.roll(edge,1,axis=1).ravel()
+  A=coo_matrix((np.ones(len(rows)),(rows,cols)),shape=(ix.max()+1,)*2).tocsr()
+  A=A+A.T
+  weight=np.maximum(A.sum(axis=1).A,1)
+  _,first=np.unique(ix,return_index=True)
+  f=(scalp*ramp(y,-72,-39))[:,None]
+  for j in range(6):
+   P+=((A@P[first]/weight)[ix]-P)*f*.42
+   N+=((A@N[first]/weight)[ix]-N)*f*.45
+  N/=np.maximum(np.linalg.norm(N,axis=1,keepdims=True),1e-6)
+ # A blink must never undo the relaxation of the scalp.
  for key in ('open','blink'):
   delta=a[key].reshape(-1,3)*(.05/127)
-  a[key]=np.clip(np.round((form(p+delta)-P)*(127/.05)),-127,127).astype(np.int8)
+  a[key]=np.clip(np.round((form(p+delta)-rest)*(127/.05)),-127,127).astype(np.int8)
  marks=m['marks'];mouth=form(np.array([marks['mouth']]))[0];marks['mouth']=mouth.round(5).tolist()
  marks['eyes']=[[*form(np.array([q[:3]]))[0].round(5).tolist(),q[3]] for q in marks['eyes']]
  if people=='orc':
@@ -475,11 +564,12 @@ def portrait(job):
  marks['crown']=float(P[k==0,1].max().round(5))
  marks['wide']=round(marks['wide']*dict(elf=.97,orc=1.06,dwarf=1.09)[people],4)
  if people!='dwarf' or not child:
+  if people=='dwarf':marks['plaits']=len(p)
   extra,tri=RB.details(people,s,index,P,a,mid,mouth,scale)
   for l in range(3):
    key='t%d'%l;T=a[key].reshape(-1,3)
    if people=='orc':
-    locks=(k==1)&((abs(p[:,1]-mid[1])>.012)|(p[:,2]-mid[2]>.02))
+    locks=(k==1)&((abs(p[:,1]-mid[1])>.012)|(p[:,2]-mid[2]>.02)|(abs(p[:,0]-mid[0])>.052))
     T=T[~locks[T].any(1)]
    a[key]=np.vstack([T,np.array(tri[l])+len(p)]).astype(np.uint16)
   P=np.vstack([P,extra['p']]);N=np.vstack([N,extra['n']]);uv=np.vstack([uv,extra['uv']])
@@ -489,7 +579,13 @@ def portrait(job):
  a['n']=(127*N).round().astype(np.int8);a['p'],m['span']['p']=i16(P);a['uv']=u16(uv);m['id']=name
  bundle(out/(name+'.bin'),dict(id=name,sex=s,marks=marks,span=m['span']),a)
  png=work/(name+'.c.png');Image.fromarray(pic).save(png);ktx.encode(png,out/(name+'.c.ktx2'),'color',work,packer)
- (out/(name+'.n.ktx2')).write_bytes((out/(base+'.n.ktx2')).read_bytes())
+ if people=='orc':
+  # Take the relief of the old parting out of the shaved scalp too.
+  normal=np.array(Image.open(work/(base+'.n.png')))
+  mask=RB.poll(*(loc[::2,::2].transpose(2,0,1)*1000))
+  normal[:,:S//2]=128+(normal[:,:S//2].astype(float)-128)*(1-mask[...,None])
+  png=work/(name+'.n.png');Image.fromarray(normal).save(png);ktx.encode(png,out/(name+'.n.ktx2'),'attrib',work,packer)
+ else:(out/(name+'.n.ktx2')).write_bytes((out/(base+'.n.ktx2')).read_bytes())
  print(name,[a['t%d'%l].size//3 for l in range(3)],flush=True)
  return dict(src,id=name,people=people,marks=marks,skin=(src['skin']*linear(tone/255)/np.maximum(.005,linear(skin/255))).round(4).tolist(),hair='black' if people=='orc' else src['hair'])
 def crowd(ws,out,book,packer,work):
@@ -498,9 +594,17 @@ def crowd(ws,out,book,packer,work):
  for i,h in enumerate(book['heads']):
   m,a=read(out/'heads'/(h['id']+'.bin'));t=[]
   # Everybody in a crowd gets the same number of corners, and fewer than somebody who is by themselves.
-  k_=a['kind'];T0=a['t0'].reshape(-1,3).astype(int);kk=k_[T0].max(1);P_=a['p'].reshape(-1,3)*m['span']['p']/32767.;hairy=(kk==1).any()
+  k_=a['kind'];T0=a['t0'].reshape(-1,3).astype(int)
+  # As on the middle head, leave the little lip sockets inside the
+  # mouth rather than blending flesh and enamel in one triangle.
+  orc=h.get('people')=='orc'
+  if orc:
+   gum=(k_==0)&(a['uv'][::2]>.91*65535)
+   T0=T0[~gum[T0].any(1)]
+  kk=k_[T0].max(1);P_=a['p'].reshape(-1,3)*m['span']['p']/32767.;hairy=(kk==1).any()
   for l,(most,eye,lock) in enumerate(((1300,70,300),(420,24,110))):
    # Hair in loose strands will not go below a certain number, and then the skin makes room for it.
+   if orc and not l:lock=204
    less=0
    for _ in range(6):
     q=np.vstack([thin(P_,a['n'].reshape(-1,3)/127.,a['uv'].reshape(-1,2)/65535.*[2,1],T0[c],w,.05,work,f'crowd{l}{j}',*((.05,.004) if j!=2 else (.02,.003))) for j,(c,w) in enumerate((((kk==0)|(kk>=100),most-eye-less-(lock if hairy else 0)),(kk==2,eye),(kk==1,lock))) if c.any()])
@@ -509,7 +613,8 @@ def crowd(ws,out,book,packer,work):
    assert len(q)<=most,(h['id'],len(q))
    t.append(q)
   use,inv=np.unique(np.concatenate([t[0],t[1]]),return_inverse=True);inv=inv.reshape(-1,3);k=len(t[0]);t=[inv[:k],inv[k:]];g=lambda n,w:a[n].reshape(-1,w)[use]
-  on=g('on',3).astype(int);w=g('w',3)/32767.;c=(chest[on]*w).sum(1);d=(head_[on]*w).sum(1);cat['p'].append((g('p',3)*m['span']['p']/32767.));cat['n'].append(g('n',3));cat['uv'].append(g('uv',2));cat['kind'].append(np.where(g('kind',1)[:,0]>99,0,g('kind',1)[:,0]));cat['chest'].append(np.where(g('kind',1)[:,0]>0,0,c/np.maximum(c+d,1e-6)*g('lean',1)[:,0]/255.))
+  on=g('on',3).astype(int);w=g('w',3)/32767.;c=(chest[on]*w).sum(1);d=(head_[on]*w).sum(1);cat['p'].append((g('p',3)*m['span']['p']/32767.));cat['n'].append(g('n',3));cat['uv'].append(g('uv',2));cat['kind'].append(np.where(g('kind',1)[:,0]>99,0,g('kind',1)[:,0]));drape=use>=m['marks'].get('plaits',len(P_))
+  cat['chest'].append(np.where(drape,1,np.where(g('kind',1)[:,0]>0,0,c/np.maximum(c+d,1e-6)))*g('lean',1)[:,0]/255.)
   row=[nv,len(use)]
   for l in range(2):cat['t%d'%(l+1)].append(t[l]);row+=[ni[l],t[l].size];ni[l]+=t[l].size
   nv+=len(use);far.append(row);im=Image.open(work/(h['id']+'.c.png')).convert('RGBA');A=np.asarray(im).astype(float)/255;locks=A[:,A.shape[1]//2:]

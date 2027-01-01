@@ -20,16 +20,16 @@ export function stencil(g,f){
  g.stroke(new Path2D(marks[f.mark]))
 }
 // Working clothes only. In particular, a duellist would otherwise go to
-// the tailor as a lord, complete with a clean shirt and cravat.
+// the tailor as a lord, complete with a velvet robe.
 const chiefs={
- grubb:['m17','topper','stripes jacket breeches riding'],
- pines:['w17','fur','blouse wintercoat breeches riding'],
+ grubb:['m17','nasal','hide breeches riding'],
+ pines:['w17','fur','gambeson hood breeches riding'],
  chain:['m10','kettle','smock trousers boots'],
- cinder:['m16','tuque','shirt apron workpants boots'],
- gull:['m14','tricorne','stripes jacket breeches riding']
+ cinder:['m16','felt','shirt apron trousers boots'],
+ gull:['m14','fur','hide breeches riding']
 }
-const cuts=['smock breeches furboots','gansey workpants boots','stripes jacket trousers boots','tunic breeches riding']
-const caps={grubb:'peaked',pines:'tuque',chain:'bonnet',cinder:'felt',gull:'souwester'}
+const cuts=['smock breeches furboots','tunic trousers boots','hide trousers boots','tunic breeches riding']
+const caps={grubb:'felt',pines:'felt',chain:'coif',cinder:'felt',gull:'straw'}
 export function livery(e,kind){
  const f=factions[e.faction]
  if(!f)return

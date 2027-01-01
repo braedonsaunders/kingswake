@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {World} from '../server/world.js'
+import {World} from './sailors.js'
 import {burden} from '../shared/goods.js'
 
 for(const [k,n] of [['maple',1],['gum',2]])test('a pack with space for only the timber leaves the entire '+k+' stack for the next pickup',()=>{

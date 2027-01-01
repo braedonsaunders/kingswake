@@ -2,7 +2,7 @@
 // go and find a flatter place.
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {World} from '../server/world.js'
+import {World} from './sailors.js'
 import {plans,size} from '../shared/rules.js'
 import {nearbyGrove} from '../shared/grove.js'
 import {townAt} from '../shared/lakeside.js'
@@ -11,7 +11,7 @@ import {siteAt} from '../shared/sites.js'
 
 const X=-18321,Z=2187
 function lake(){
- const w=new World(),p=w.add('a','A'),v=w.w.province,said=[];p.first={s:9};p.ship.active=false;p.district='';w.w.time=700
+ const w=new World(),p=w.add('a','A'),v=w.w.province,said=[];p.shipless=false;p.ship.active=false;p.district='';w.w.time=700
  p.goods.wood=400;p.goods.stone=400;p.burden=0
  const msg=w.msg.bind(w);w.msg=(t,...r)=>{said.push(t);return msg(t,...r)}
  const plan=(o,at=[0,6])=>{p.travel={x:o.x+at[0],z:o.z+at[1],y:o.py??w.atlas.height(o.x+at[0],o.z+at[1]),yaw:0,pitch:0,steps:0};said.length=0;const n=v.builds.length;w.w.time+=1;w.action(p,{type:'expedition',op:'plan',r:0,...o});return v.builds.length>n?v.builds.at(-1):said.join()||'nothing'}

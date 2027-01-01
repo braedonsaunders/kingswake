@@ -474,7 +474,7 @@ function saloon(m,c,list){
  divan.box('canvas',cloth,-.41,.51,0,.12,.369,1.92)
  for(const e of [-1,1])divan.box('canvas',cream,0,.55,e*.81,.734,.097,.24)
  furnish(m.at(box.x,y,box.z),'chest')
- m.put('hat_topper',box.x,y+.619,box.z,1,.88)
+ m.put('hat_felt',box.x,y+.619,box.z,1,.88)
  // A little parquet dance floor inside a brass border with two steps up.
  if(!list.length){
   const stage=m.at(0,floor,end-1.24)
@@ -600,7 +600,7 @@ function racer(m,c,list){
  cot.put('bedroll',0,.61,.64,.04,.71)
  cot.put('coil',.056,0,-.21,0,.73)
  furnish(m.at(box.x,floor,box.z),'chest')
- m.put('hat_tuque',box.x,floor+.62,box.z,.62,.88)
+ m.put('hat_felt',box.x,floor+.62,box.z,.62,.88)
  const t=chartTable(c,list)
  if(t){
   const board=m.at(t.x,floor,t.z)
@@ -990,7 +990,7 @@ function keepsakes(m,c,list){
   m.put('gull',box.x,floor+.618,box.z,2.84,.794)
  }
  if(trophy==='catch')display(['fishbasket',.49],['coil',.31],['tankard',.82])
- if(trophy==='dispatch')display(['scrolls',.68],['ledger',.55],['hat_peaked',.83])
+ if(trophy==='dispatch')display(['scrolls',.68],['ledger',.55],['hat_felt',.83])
  if(trophy==='market'){
   display(['pumpkin',1.22],['apples',.53],['onions',.76])
   // A kitchen garden in the light of the after windows.
@@ -1034,7 +1034,7 @@ function keepsakes(m,c,list){
   m.put('cabbage',box.x-.31,floor+.606,box.z,.29,.69)
  }
  if(trophy==='lumber'){
-  display(['tomes',.94],['hatchet',.86],['hat_tuque',.94])
+  display(['tomes',.94],['hatchet',.86],['hat_felt',.94])
   // A log driver is making a model of his first raft.
   const t=chartTable(c,list)
   if(t){
@@ -1084,7 +1084,7 @@ function keepsakes(m,c,list){
   tray.put('lemon',.337,0,-.095,.31,.88)
  }
  if(trophy==='logging'){
-  display([],['hat_souwester',.71],['bottle',.86])
+  display([],['hat_straw',.71],['bottle',.86])
   const rack=m.at(-.14,floor+.546,end-.11,Math.PI)
   rack.box('oak',walnut,0,0,0,1.03,.416,.06)
   for(const e of [-1,1]){
@@ -1208,7 +1208,7 @@ function curios(m,c,s,palette,contents){
   small.round('plain',0x593c7a,0,.167,-.143,.028,.044,.028,12)
   turn(small,(o,u)=>{o.position.y+=.191;o.position.z+=.143;o.rotation.x=u*1.27})
  }else if(hull==='frigate'){
-  small.put('hat_tricorne',0,0,0,Math.PI+.12,1.07)
+  small.put('hat_felt',0,0,0,Math.PI+.12,1.07)
   turn(small,(o,u)=>{o.position.y+=.144*u;o.rotation.z=-u*.51})
  }else if(hull==='launch'){
   small.round('plain',0x29696c,0,0,0,.085,.133,.088,15)
@@ -1572,7 +1572,7 @@ function watchKit(o,second,cloth){
   scarf.beam('canvas',second?0xcb912d:0x933b32,[0,0,0],[.057*e,v,.02],.076,.052)
   scarf.box('canvas',cream,.057*e,v+.016,.022,.074,.021,.055)
  }
- o.put(second?'mug':'hat_tuque',0,-.361,-.055,.62,.78)
+ o.put(second?'mug':'hat_felt',0,-.361,-.055,.62,.78)
 }
 
 function stoveTools(stove,width,firing){
@@ -2096,7 +2096,7 @@ export function companionway(root,b,s,palette,deck){
       locker.box('oak',maple,j*.239,1.112,.043,.183,.99,.045)
       locker.box('brass',gilt,j*.239,1.57,.083,.119,.026,.046)
      }
-     locker.put(e>0?'hat_tricorne':'hat_kettle',0,1.63,.154,.38,.91,null,1.12)
+     locker.put(e>0?'hat_felt':'hat_kettle',0,1.63,.154,.38,.91,null,1.12)
     }
    }
    if(a.mess&&v===a.screens[0]){

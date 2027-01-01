@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {World} from '../server/world.js'
+import {World} from './sailors.js'
 import {delivery,passage} from '../shared/flotilla.js'
 import {mooring} from '../shared/harbours.js'
 import {barriers,touching} from '../shared/fending.js'
@@ -51,7 +51,7 @@ test('the crew pilot recalls past piers and moored hulls at both ends',()=>{
 test('a ship sent for lies off when another captain has the berth',()=>{
  const notices=[],w=new World(undefined,m=>{if(m.type==='notice')notices.push(m.text)}),owner=w.add('owner','Rowan'),other=w.add('other','Jack'),[west,oak]=w.atlas.ports
  const s=owner.ship
- owner.first={s:3};other.first={s:3}
+ owner.shipless=false;other.shipless=false
  const berth=mooring(oak,s,w.atlas),start=mooring(west,s,w.atlas)
  Object.assign(s,{port:west.id,x:start.x,z:start.z,yaw:start.yaw})
  Object.assign(other.ship,{active:false,port:oak.id,x:berth.x,z:berth.z,yaw:berth.yaw})
@@ -68,7 +68,7 @@ test('ship recall that is not possible says why for chase, search, and custody',
  assert.ok(recallBlock,'expected recallBlock export')
  const notices=[],w=new World(undefined,m=>{if(m.type==='notice')notices.push(m.text)})
  const p=w.add('captain','Rowan'),[west,oak]=w.atlas.ports,s=p.ship
- p.first={s:3};w.w.fleet.enemies=[]
+ p.shipless=false;w.w.fleet.enemies=[]
  const start=mooring(west,s,w.atlas)
  Object.assign(s,{port:west.id,x:start.x,z:start.z,yaw:start.yaw})
  p.travel={x:oak.landX,z:oak.landZ,y:1,yaw:0,steps:0}

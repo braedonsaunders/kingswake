@@ -1,7 +1,7 @@
 // The pause menu on foot, in the air and at sea.
 import {voyage,wait} from './harness.mjs'
 import assert from 'node:assert/strict'
-const v=await voyage('pause-menu',({p,ashore,world})=>{p.first={s:9};ashore(-21000,383);world.w.time=1000;p.god=true;p.preview=7},{width:1512,height:860,dpr:1})
+const v=await voyage('pause-menu',({p,ashore,world})=>{p.shipless=false;ashore(-21000,383);world.w.time=1000;p.god=true;p.preview=7},{width:1512,height:860,dpr:1})
 const {page}=v
 try{
  await page.waitForFunction(()=>window.kw?.mode==='play',null,{timeout:60000});await wait(1200)

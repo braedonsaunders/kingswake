@@ -1,5 +1,5 @@
 // Only loaded by the two-browser voyage. Let two days pass without waiting 80 minutes.
-import {World} from '../server/world.js'
+import {World} from './sailors.js'
 import {DAY} from '../shared/holds.js'
 const add=World.prototype.add
 let lake

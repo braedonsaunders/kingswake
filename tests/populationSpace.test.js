@@ -70,3 +70,17 @@ test('late reports, an alarm, talking and return use the distance the feet can c
   assert.deepEqual([q.x,q.z],[x,z])
  }
 })
+
+test('a late walker stays on the paving until the steps down to a seat',async()=>{
+ const {peopleStep}=await import('../src/peopleStep.js')
+ const ground=(x,z)=>6-Math.max(0,x-4)*.4
+ const q={x:0,y:6,z:0,clip:'walk',person:{ground}}
+ peopleStep(q,0)
+ for(let i=1;i<=200;i++){
+  q.x=8;q.y=4.5;q.clip='sit'
+  peopleStep(q,i*.01)
+  if(q.x<7.94)assert.equal(q.y,ground(q.x,0))
+ }
+ assert.equal(q.x,8)
+ assert.equal(q.y,4.5)
+})

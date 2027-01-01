@@ -29,7 +29,7 @@ import {sailPrize,register,commissionError,commission,prizeHull,vacant,westSlip,
 import {steerTraffic,pilotCourse} from './rightOfWay.js'
 import {swept} from '../shared/ram.js'
 import {abandon,seaShot,tickWrecks,trafficNear,damageBoat} from './marine.js'
-import {unsold,osricLine} from '../shared/firstLight.js'
+import {boatless,noShip} from '../shared/start.js'
 import {release,takeStation,soundAhead,stations,pace,deckhand} from './stations.js'
 import {shipLocal,safeAboard} from '../shared/cabins.js'
 import {dutyOf} from '../shared/stations.js'
@@ -114,12 +114,6 @@ export function joinNavy(world,p){
  s.breath??=1;s.burst=false;s.wheel=s.asked=0
  // Nobody is shot at while the page is still opening.
  world.helms.set(s.id,{helm:0,until:0,calm:world.w.time+20})
- // Earlier builds could launch the unsold boat from the water. Put that
- // crew back on the pier with their inventory and unfinished errand intact.
- if(unsold(p)&&(s.active||s.port!=='west'||!p.travel&&p.atYard)){
-  pullUp(world,s,home)
-  if(!p.travel||p.travel.aboard||p.travel.gang){p.travel=null;p.atYard=false}
- }
  untangle(world,p)
  if(!s.active&&!s.eta&&!s.waiting){const at=portOf(world,s.port);if(at){westSlip(world,s,at);Object.assign(s,lie(world,at,s))}}
 }
@@ -340,7 +334,7 @@ function rescue(world,s,lost){
 function yard(world,p,a){
  const s=p.ship
  const fail=text=>msg(world,s,text)
- if(unsold(world.active.get(s.id)||p))return fail(osricLine)
+ if(boatless(world.active.get(s.id)||p))return fail(noShip)
  if(a.rev!==s.rev||s.eta)return
  if(s.waiting&&a.op!=='depart')return fail('Bring your ship to a pier first.')
  const port=portOf(world,a.port)
@@ -396,7 +390,7 @@ function yard(world,p,a){
     pilotage:{kind:'off',at:world.w.time,x:s.x,z:s.z,yaw:s.yaw,still:true,runs:[[2,1.8,0,0]]}})
    s.rev++;allAboard(world,s,port);return msg(world,s,'Anchor raised · '+s.name,'canvas')
   }
-  const peers=combatants(world).filter(q=>q!==s),first=p.first?.s===1
+  const peers=combatants(world).filter(q=>q!==s),first=!s.total
   Object.assign(s,lie(world,port,s))
   // One's own first ship, still waiting off the end of the pier, is warped out of the way.
   const mine=new Set((p.ships||[]).filter(o=>o.waiting).map(o=>o.id)),others=moored(world,s,true).filter(o=>!mine.has(o.id))

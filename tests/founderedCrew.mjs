@@ -10,7 +10,7 @@ import {district} from '../shared/streets.js'
 const shotDir=process.env.SHOT_DIR||''
 const v=await voyage('foundered-crew',({world,p,w})=>{
  const q=world.add('iris','Iris');w.time=700
- p.first={s:9};q.first={s:9};p.gold=60;q.gold=60
+ p.shipless=false;q.shipless=false;p.gold=60;q.gold=60
  const port=world.atlas.ports.find(o=>o.id==='west'),sp=district(world.atlas.source,port).spawn
  // Raiders spare a new crew, and a working battery drives them off at the pier.
  Object.assign(p.ship,{active:false,port:'west',victories:2})

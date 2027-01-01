@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {World} from '../server/world.js'
+import {World} from './sailors.js'
 import {nearbyGrove} from '../shared/grove.js'
 import {outpostError} from '../shared/lakeside.js'
 import {crafts,plans} from '../shared/rules.js'
@@ -159,7 +159,7 @@ test('forge recipes, commissioning, meals and perks enforce prerequisites and pa
  assert.equal(b.goods.wood,paid.wood+12)
  assert.equal(a.goods.stone,own.stone+10)
  assert.equal(a.goods.ore,own.ore+4)
- a.first={s:3};act(game,a,'expedition',{op:'yard'})
+ a.shipless=false;act(game,a,'expedition',{op:'yard'})
  craft(game,a,'axe')
  assert.ok(!a.gear.axe,'not from the deck of a ship')
 })

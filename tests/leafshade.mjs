@@ -9,7 +9,7 @@ import {herdById,roam} from '../shared/wildlife.js'
 const atlas=loadAtlas()
 let at=process.env.AT?.split(',').map(Number)
 if(!at){const o=roam(atlas,herdById(atlas,'-31.-9.0'),0,700),n=nearbyGrove(atlas.source||atlas,o.x,o.z,30).filter(n=>n.type!=='rock'&&(!process.env.KIND||n.kind==process.env.KIND)).sort((a,b)=>b.s-a.s)[+process.env.N||0];at=[n.x+3.5,n.z+5,n.x,n.z,(n.h||n.height||13*n.s)];console.log('beside',JSON.stringify(n).slice(0,200),n.s.toFixed(2),Math.round(at[0]),Math.round(at[1]))}
-const v=await voyage('leafshade',({p,w})=>{w.time=+process.env.CLOCK||700;p.god=true;p.first={s:3};p.travel={x:at[0],z:at[1],y:atlas.height(at[0],at[1]),yaw:+process.env.YAW||.6,pitch:-.55,steps:0};p.district=''},{quality:process.env.QUALITY||'balanced'})
+const v=await voyage('leafshade',({p,w})=>{w.time=+process.env.CLOCK||700;p.god=true;p.shipless=false;p.travel={x:at[0],z:at[1],y:atlas.height(at[0],at[1]),yaw:+process.env.YAW||.6,pitch:-.55,steps:0};p.district=''},{quality:process.env.QUALITY||'balanced'})
 const {page}=v
 try{
  await wait(3000)

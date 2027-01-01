@@ -7,7 +7,7 @@ import {vessel,range,nearest,specs,offset,wrap,bearing,clamp,boardable,loft,supp
 import {prize,reward} from './goods.js'
 import {trafficNear,damageBoat} from './marine.js'
 import {orders} from './warden.js'
-import {waiting} from '../shared/firstLight.js'
+import {shipless} from '../shared/start.js'
 import {canHunt} from './anchorages.js'
 
 const pace=new WeakMap()
@@ -82,7 +82,7 @@ export function tickPatrols(world,players){
     if(!p.travel&&q.hp<=q.rating*.2)continue
     world.msg(huntById.get(e.hunt).name+' sighted. Course marked on the chart.','toll',p.id)
    }
-   if(waiting(p)||p.huntNotice>time||p.lastNotice>time+day-90||!atlas.ports.some(o=>range(q,o)<180))continue
+   if(shipless(p)||p.huntNotice>time||p.lastNotice>time+day-90||!atlas.ports.some(o=>range(q,o)<180))continue
    const r=nearest(q,captains.filter(o=>!book[o.id]&&!w.factions?.[o.faction]?.gone))
    if(!r)continue
    book[r.id]=true;p.huntNotice=time+day

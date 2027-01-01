@@ -2,7 +2,7 @@ import {test} from 'node:test'
 import assert from 'node:assert/strict'
 import {gesture,eyes,footPace,posture} from '../shared/posture.js'
 import {roomToRise} from '../shared/lakeside.js'
-import {World} from '../server/world.js'
+import {World} from './sailors.js'
 test('a short tap only dodges while standing and either hold can be released without a dodge',()=>{
  assert.equal(gesture(0,.12,true),undefined)
  assert.equal(gesture(0,.12,false),'dodge')

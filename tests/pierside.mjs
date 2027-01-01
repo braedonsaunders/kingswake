@@ -10,7 +10,7 @@ process.env.VITE_DIAG='1'
 const part=process.env.PART||'',{atan2,hypot}=Math
 let at,slip,D
 const v=await voyage('pierside',({world,p,w})=>{
- world.action(p,{type:'expedition',op:'land',port:'west'});p.first={s:1};w.time=700
+ world.action(p,{type:'expedition',op:'land',port:'west'});p.shipless=false;w.time=700
  at=pierside(world.atlas,world.atlas.ports[0],p.ship);D=at.D;slip=slipOf(world.atlas,'west')
 },{options:{god:true}})
 const {page}=v,text=()=>page.evaluate(()=>({quest:document.getElementById('quest').textContent,prompt:document.getElementById('prompt').textContent}))

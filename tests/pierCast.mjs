@@ -4,7 +4,7 @@ import {berthOf} from '../shared/galleys.js'
 import {castRoom} from '../shared/fishingTraffic.js'
 let ship,q
 const v=await voyage('pierCast',({world,w,p,ashore})=>{
- w.time=509;p.first={s:9}
+ w.time=509;p.shipless=false
  ship=berthOf(world.atlas,'west')
  const h=ship.head
  q=h.D.world(0,h.front-.7)

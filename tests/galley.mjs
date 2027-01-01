@@ -24,7 +24,7 @@ const pier=T=>({world,p,ashore,w})=>{w.time=T;p.gold=40;const s=galleyAt(A,S,T),
 // Approach from astern. The helm offers the galley only in sight,
 // and a hail and a crossing need different distances from her rail.
 const afloat=(T,x=-13,z=34)=>({p,w})=>{
- w.time=T;p.first={s:9};p.gold=40;p.travel=null;p.atYard=false
+ w.time=T;p.shipless=false;p.gold=40;p.travel=null;p.atYard=false
  const s=galleyAt(A,S,T)
  Object.assign(p.ship,toWorld(s,x,z),{active:true,yaw:s.yaw,speed:s.speed,sail:2,canvas:.6,anchor:false})
 }

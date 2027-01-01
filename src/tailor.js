@@ -155,6 +155,16 @@ export class Tailor{
    }
    far[v]=sqrt(best)
   }
+  // A gathered cuff can have more than four rows in a centimetre.
+  // Carry the remaining distance along short edges until it runs out.
+  const todo=[...near]
+  while(todo.length){
+   const a=todo.pop(),i=a*3
+   for(const b of next[a])if(far[b]>far[a]){
+    const j=b*3,d=far[a]+hypot(P[i]-P[j],P[i+1]-P[j+1],P[i+2]-P[j+2])
+    if(d+.0001<far[b]){far[b]=d;todo.push(b)}
+   }
+  }
   return g.rim=Uint8Array.from({length:m},(_,i)=>round(far[w[i]]/.04*255))
  }
  // The whole person. wear: garments from the innermost out; head: from heads/; bare: how much is left out for a crowd.
@@ -169,14 +179,12 @@ export class Tailor{
    for(let i=0;i<m;i++)for(let k=0;k<3;k++){let v=q.off[i*3+k]*ko*sc[k];for(let j=0;j<3;j++){const o=q.on[i*3+j]*3+k,f=q.w[i*3+j]*kw;v+=(V[o]+(lift?N[o]*lift:0))*f}P[i*3+k]=v}
    return {g,P,m,rank}
   })
-  // What is laced in under a bodice goes where the bodice goes.
-  const laced=cut.findIndex(c=>c.g.meta?.kind==='over'&&!c.g.meta.wide)
-  if(sex==='w')cut.forEach((c,i)=>{if(i>=laced&&['top','gown','suit','over','coat'].includes(c.g.meta?.kind))this.span(c,V)})
+  if(sex==='w')cut.forEach((c,i)=>{if(['top','gown','over'].includes(c.g.meta?.kind))this.span(c,V)})
   // Nobody's shirt comes through their coat: whatever is worn below keeps to the
   // room that there is under what is worn above it, and so does the skin.
   const under=Array.from({length:cut.length+1},()=>null);let least=null,skinLeast=null
   for(let c=cut.length-1;c>=0;c--){
-   const {g,rank}=cut[c],r=g.a.room,up=g.lift+rank*.0012-(c===laced?.0065:g.meta?.wide&&g.meta.kind!=='over'?.0062:.0024),n0=r.length
+   const {g,rank}=cut[c],r=g.a.room,up=g.lift+rank*.0012-(g.meta?.wide&&g.meta.kind!=='over'?.0062:.0024),n0=r.length
    skinLeast=skinLeast?skinLeast.slice():new Float32Array(n0).fill(9)
    for(let v=0;v<n0;v++)if(r[v]<127)skinLeast[v]=min(skinLeast[v],r[v]*.0005+up)
    if(g.meta?.tall){under[c]=least?least.slice():null;continue}
@@ -195,7 +203,7 @@ export class Tailor{
   // Breeches go down inside a high boot, all the way round, and a leather cuff hugs the leg without a gap.
   const tuckedIn=new Set()
   cut.forEach((o,k)=>{if(!o.g.meta?.tall)return
-   const legs=[];for(let c=0;c<k;c++)if(['legs','suit'].includes(cut[c].g.meta?.kind)){legs.push(cut[c]);tuckedIn.add(c)}
+   const legs=[];for(let c=0;c<k;c++)if(cut[c].g.meta?.kind==='legs'){legs.push(cut[c]);tuckedIn.add(c)}
    const A=24,H=12,step=.02,snug=o.g.meta?.weave==='leather',wall=o.g.meta?.weave==='fur'?.008:.0064
    const fill=F=>{for(let q=0;q<A;q++)if(F[q]<=0){let l=1,r=1;while(l<A&&F[(q-l+A)%A]<=0)l++;while(r<A&&F[(q+r)%A]<=0)r++;const vl=F[(q-l+A)%A],vr=F[(q+r)%A];F[q]=vl>0&&vr>0?(vl*r+vr*l)/(l+r):max(vl,vr)}}
    for(const side of [-1,1]){
@@ -379,13 +387,14 @@ export class Tailor{
    const eY=(head.marks.eyes[0][1]+head.marks.eyes[1][1])/2,eZ=(head.marks.eyes[0][2]+head.marks.eyes[1][2])/2,midZ=head.marks.mid[2]
    isLashF=i=>q.kind[i]===1&&abs(q.p[i*3+1]*kp-eY)<.011&&abs(q.p[i*3+2]*kp-eZ)<.015&&abs(abs(q.p[i*3]*kp)-.031)<.02
    for(let i=0;i<m;i++){
-    const e=headAt+i,l=q.lean[i]/255;let nx=q.n[i*3]/127,ny=q.n[i*3+1]/127,nz=q.n[i*3+2]/127,mx=0,my=0,mz=0
+    const e=headAt+i,l=q.lean[i]/255,drape=i>=head.marks.plaits;let nx=q.n[i*3]/127,ny=q.n[i*3+1]/127,nz=q.n[i*3+2]/127,mx=0,my=0,mz=0
     for(let k=0;k<3;k++){let v=q.p[i*3+k]*kp;for(let j=0;j<3;j++){const o=q.on[i*3+j]*3+k;v+=(F[o]-B[o])*q.w[i*3+j]/32767}pos[e*3+k]=v}
-    if(l){for(let j=0;j<3;j++){const o=q.on[i*3+j]*3,w=q.w[i*3+j]/32767;mx+=N[o]*w;my+=N[o+1]*w;mz+=N[o+2]*w}nx+=(mx-nx)*l;ny+=(my-ny)*l;nz+=(mz-nz)*l}
+    if(l&&!drape){for(let j=0;j<3;j++){const o=q.on[i*3+j]*3,w=q.w[i*3+j]/32767;mx+=N[o]*w;my+=N[o+1]*w;mz+=N[o+2]*w}nx+=(mx-nx)*l;ny+=(my-ny)*l;nz+=(mz-nz)*l}
     const r=hypot(nx,ny,nz)||1;face(e,nx/r,ny/r,nz/r);uv[e*2]=q.uv[i*2]/65535;uv[e*2+1]=q.uv[i*2+1]/65535
-    // Skin moves with the skin of the body; hair and eyes go with the skull.
+    // Lean blends the neck into the body. On plaits it is just the
+    // pull of the chest on the ends of the hanging hair.
     sum.fill(0);for(let j=0;j<3;j++){const v=q.on[i*3+j]*4,f=q.w[i*3+j];for(let k=0;k<4;k++)sum[a.joint[v+k]]+=a.weight[v+k]*f}
-    const deep=q.kind[i]>99,c=q.kind[i]&&!deep?0:sum[1]/((sum[1]+sum[2])||1)*max(l,.0);ji[e*4]=2;ji[e*4+1]=1;jw[e*4+1]=round(c*255);jw[e*4]=255-jw[e*4+1]
+    const deep=q.kind[i]>99,c=drape?l:q.kind[i]&&!deep?0:sum[1]/((sum[1]+sum[2])||1)*max(l,.0);ji[e*4]=2;ji[e*4+1]=1;jw[e*4+1]=round(c*255);jw[e*4]=255-jw[e*4+1]
     part[e*4]=255;part[e*4+1]=q.kind[i]===1?4:0;part[e*4+2]=deep?round((q.kind[i]-100)*2.4):255;part[e*4+3]=q.kind[i]===2?1:q.kind[i]===1?2:3
     for(let k=0;k<3;k++){blink[e*4+k]=q.blink[i*3+k];open[e*4+k]=q.open[i*3+k]}
    }

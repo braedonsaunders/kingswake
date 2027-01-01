@@ -2,7 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import {realmLand} from '../shared/lakeside.js'
 import {advanceWater,breach,floodCut,mineTool,poolAt} from '../shared/mineWater.js'
-import {World} from '../server/world.js'
+import {World} from './sailors.js'
 import {workOutposts} from '../server/expedition.js'
 import {strokes} from '../shared/rules.js'
 

@@ -7,7 +7,7 @@ import {fighters} from '../shared/combat.js'
 process.env.VITE_DIAG='1'
 const camp=byRoad.get('road-ash')
 const v=await voyage('archer',({world,p,w,ashore})=>{
- w.time=660;p.first={s:3};p.tool='sword'
+ w.time=660;p.shipless=false;p.tool='sword'
  const x=camp.x-6,z=camp.z+9,Z=z-7.8
  ashore(x,z);p.district=''
  for(const n of nearbyGrove(world.atlas.source,camp.x,camp.z,32))w.province.felled[n.id]=-1

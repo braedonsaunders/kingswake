@@ -14,8 +14,7 @@ import {buildingReturn} from '../shared/reclaimBuild.js'
 import {benefit} from '../shared/meals.js'
 import {melee,isThrown} from '../shared/weapons.js'
 import {isGun} from '../shared/arms.js'
-import {welcomeAboard} from './firstLight.js'
-import {unsold,osricLine} from '../shared/firstLight.js'
+import {boatless,shipless,noShip,startSpot,canoeSpot} from '../shared/start.js'
 import {gangway,canBoard,boardPoint,pierPoint,atWheel} from '../shared/gangway.js'
 import {offset,specs,range,beach} from '../shared/navy.js'
 import {walkTo} from './footsteps.js'
@@ -52,6 +51,7 @@ import {roadThreat} from '../shared/marches.js'
 import {deckMove} from './galleys.js'
 import {boardersMove} from './boarders.js'
 import {leaveSkiff,rideSkiff} from './skiffs.js'
+import {ownId} from '../shared/skiffs.js'
 import {harbour,planks} from '../shared/harbours.js'
 import {clearSpot} from '../shared/unstuck.js'
 
@@ -73,15 +73,25 @@ function pierSpace(world,p,town,at){
  }
  return at
 }
+// Somebody new, or somebody without a boat who is sent home, stands on the
+// landing at Shanty Bay. Their canoe is there too, unless they took her along.
+export function begin(world,p){
+ const land=world.w.province,all=land.skiffs??={},id=ownId(p),mine=all[id]
+ p.travel=startSpot(world.atlas,[...world.active.values()].filter(o=>o!==p&&o.travel&&distance(o.travel,startSpot(world.atlas))<9).length)
+ p.atYard=false;p.district='';p.gear.skiff=true
+ if(!mine||distance(mine,p.travel)>60){
+  delete all[id]
+  const b=canoeSpot(world.atlas,land,Object.values(all))
+  if(b)all[id]={...b,v:0,l:0,r:0,at:world.w.time,of:p.id}
+ }
+ return true
+}
 // There is one map, and it is the lake. Somebody who is neither at sea, in a
 // yard nor on their feet is put ashore where their ship lies.
 export function ashore(world,p,joining=false){
  if(joining&&inDig(world.atlas,p.travel))returnMiner(world,p)
- if(joining&&p.travel&&!p.travel.swim&&p.first?.s===0&&p.district==='west'){
-  const town=townAt(world.atlas,p.travel.x,p.travel.z)
-  if(town&&Math.abs(p.travel.y-town.spawn.y)<.15&&distance(p.travel,town.spawn)<3)p.travel=pierSpace(world,p,town,p.travel)
- }
  if(p.travel||p.atYard||p.ship?.active||p.flight)return false
+ if(shipless(p))return begin(world,p)
  if(!fleet.portOf(world,p.ship.port))fleet.pullUp(world,p.ship,fleet.portOf(world,'west'))
  expedition(world,p,{op:'land'});return !!p.travel
 }
@@ -90,8 +100,8 @@ export function expedition(world,p,a){
  const chart=world.atlas,s=p.ship
  const notify=text=>world.msg(text,'',p.id)
  const send=(haul=false,rowing=false)=>world.emit({type:'expedition',haul,...(rowing?{rowing}:{}),only:p.id,travel:p.travel,district:p.district,atYard:p.atYard})
- const locked=unsold(p)||p.mate&&unsold(world.active.get(p.mate))
- if(locked&&['yard','board','cast'].includes(a.op))return notify(osricLine)
+ const locked=boatless(p)||p.mate&&boatless(world.active.get(p.mate))
+ if(locked&&['yard','board','cast'].includes(a.op))return notify(noShip)
  if(a.op==='board'||a.op==='returnPier'){
   if(!s||s.active||s.eta||s.hp<=0||p.hp<=0||p.flight||a.rev!==s.rev)return
   const yard=p.atYard&&!p.travel
@@ -108,7 +118,6 @@ export function expedition(world,p,a){
    if(!yard&&!canBoard(g,p.travel,s))return notify('Move closer to the ship.')
    leaveSkiff(p)
    p.travel=boardPoint(g)
-   welcomeAboard(world,p)
   }
   delete p.yardFrom;p.atYard=false;p.walkAt=world.w.time;p.walkCredit=2;p.guard=p.aim=false
   p.district=townAt(chart,p.travel.x,p.travel.z)?.port.id||''
@@ -164,7 +173,6 @@ export function expedition(world,p,a){
     point=pierSpace(world,p,town,town.spawn)
    }
   }
-  if(!p.first&&!s.active&&s.port==='west'&&!(s.total>40))p.first={s:0}
   p.travel={pitch:0,...point,steps:0}
   p.atYard=false
   p.district=townAt(chart,point.x,point.z)?.port.id||''

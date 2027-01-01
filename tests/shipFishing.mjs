@@ -8,7 +8,7 @@ import {yearStartFor} from '../shared/season.js'
 let bed,mate
 const v=await voyage('shipFishing',({p,w,world})=>{
  w.time=620;w.yearStart=yearStartFor(w.time,7,5)
- p.first={s:5};p.travel=null;p.atYard=false;p.district=''
+ p.shipless=false;p.travel=null;p.atYard=false;p.district=''
  Object.assign(p.ship,{active:true,anchor:true,x:-21800,z:900,yaw:.4,speed:0,sail:0,canvas:0,grace:1e9,ambush:1e9})
  w.fleet.enemies=[]
  bed=world.atlas

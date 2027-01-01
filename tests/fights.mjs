@@ -6,7 +6,7 @@ import {voyage,wait,known,pulse} from './harness.mjs'
 import {fakePad,thumbs} from './gamepad.mjs'
 import {tape,record,sheet,judge} from './fightTape.mjs'
 import {fightLine} from './fightLine.mjs'
-import {World} from '../server/world.js'
+import {World} from './sailors.js'
 import {byRoad} from '../shared/marches.js'
 import {nearbyGrove} from '../shared/grove.js'
 process.env.VITE_DIAG='1'
@@ -31,7 +31,7 @@ const foes={
 const place=foes.watch&&town(),camp=byRoad.get(scene==='sniper'?'road-west':'road-ash'),face=scene==='sniper'?Math.PI/2:0
 let origin
 const setup=({world,p,w,ashore})=>{
- w.time=700;p.first={s:9};p.skills.fighting=3
+ w.time=700;p.shipless=false;p.skills.fighting=3
  p.gear.pistol=p.gear.rifle=true;p.belt=['sword','pistol','rifle',null,'axe','lantern']
  Object.assign(p.goods,{ammo:60});p.loaded={pistol:6,rifle:1}
  p.tool='sword'
@@ -48,7 +48,7 @@ const setup=({world,p,w,ashore})=>{
  if(process.env.TWO){
   // A few steps behind and to one side, looking at where the fight will be.
   const q=world.add('iris','Iris'),x=origin.x+4,z=origin.z+3
-  q.first={s:9};q.travel={x,z,y:world.atlas.height(x,z),yaw:atan2(-4,7),pitch:-.08,steps:0};q.district=p.district
+  q.shipless=false;q.travel={x,z,y:world.atlas.height(x,z),yaw:atan2(-4,7),pitch:-.08,steps:0};q.district=p.district
  }
 }
 // Puts them on the ground in front of the player, ready but not yet swinging.

@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import {harm,neighbours} from '../server/citizens.js'
 import {cast} from '../shared/population.js'
 import {workerKey} from '../shared/citizens.js'
-import {World} from '../server/world.js'
+import {World} from './sailors.js'
 import {suits,uniformOf} from '../shared/armourRack.js'
 import {fighterKit,slots} from '../shared/kitOut.js'
 import {useRound,returnKit,recoverCrew,protectionAt,visitingWatch} from '../server/kitOut.js'
@@ -11,7 +11,7 @@ import {orders,shipLife} from '../shared/shipLife.js'
 
 function home(){
  const events=[],world=new World(null,m=>events.push(m)),p=world.add('a','Rowan'),{w}=world,v=w.province,x=-18350,z=2231
- p.first={s:3};p.goods.wood=2
+ p.shipless=false;p.goods.wood=2
  p.travel={x,z:z+6,y:world.atlas.height(x,z+6),yaw:0,pitch:0,steps:0}
  world.action(p,{type:'expedition',op:'plan',kind:'camp',x,z,r:0})
  const h=v.holds[0],d=v.hearths[h.id],q={id:1,n:'Mary',k:'settler',a:'gaze',x,z:z+5,at:w.time}
@@ -32,7 +32,7 @@ function home(){
 }
 test('Only a neighbour with a key may change a kit. Two open books cannot take it twice',()=>{
  const {world,p,q,h,send,give}=home(),b=world.add('b','Iris')
- b.first={s:3};b.travel={...p.travel}
+ b.shipless=false;b.travel={...p.travel}
  assert.ok(send('open',{},b).error)
  h.with=[b.name]
  p.gear.helm=2;p.worn.head='helm'
