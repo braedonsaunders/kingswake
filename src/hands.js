@@ -246,6 +246,9 @@ function drill(p) {
 }
 
 function bow(p, mats) {
+  // Keep the original wound leather, cast shelf and its inset brass lip.
+  winding(p,-.659,12,.18,.108)
+  block(p,'metal',bronze,0,.551,-.187,.25,.093,.231,.042)
   const arrow = new Part(mats);
   line(arrow,'wood',ash,[[-5.45,0,0],[.021,0,0]],.036,1,10);
   const m = new THREE.Matrix4().makeRotationZ(PI/2);

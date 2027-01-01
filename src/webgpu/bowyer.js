@@ -11,7 +11,7 @@ function timber(t){
  const a=tiers[t].wood
  return finish(a.colour,.03,a.roughness)
 }
-function stave(b,t,prod){
+function stave(b,t,prod,own=false){
  const {face,rim,hollow,sweep,width}=finishOf(t),wood=timber(t)
  const heavy=t===10||t===13,curved=[6,7,9,12,15].includes(t)
  const depth=heavy?2.25:1.58
@@ -22,7 +22,7 @@ function stave(b,t,prod){
    const bend=(prod?18:10.22)*k*k+sin(PI*k)*(curved?-7:heavy?3:-2.4)+sweep*sin(2*PI*k)*.43
    return prod?[y,0,-60+bend+x,r]:[bend+x,y,0,r]
   }
-  const size=u=>depth*(1-.58*u)*width**.46
+  const size=u=>Math.min(u<.16?1.61:3,depth*(1-.58*u)*width**.46)
   b.wire(prod?face:wood,arc(18,u=>pt(u,0,size(u))),1,heavy?6:10)
   for(const k of sides)b.wire(k===1?rim:leather,arc(14,v=>{
    const u=.14+.86*v
@@ -46,9 +46,13 @@ function stave(b,t,prod){
     b.wire(i===2?rim:face,[pt(v,0,1.4),pt(v+len*.18,-d*.88,1),pt(v+len*.26,-d*1.31,.1)],1,5)
    }
   }
+  if(!prod)for(let j=0;j<5;j++){
+   const u=.221+j*.0083
+   b.line(j%2?leather:hollow,pt(u),pt(u+.0075),size(u)*1.35,12)
+  }
   if(!prod)b.wire(rim,[pt(.93,0,1.19),pt(1,0,.98),[10.22-dip(t),s*51.45,0,.05]])
  }
- if(!prod){
+ if(!prod&&!own){
   b.wire(leather,[[0,-7,0],[0,7,0]],1.88,12)
   b.wire(leather,arc(120,u=>[1.9*sin(24*PI*u),13*u-6.5,1.9*cos(24*PI*u)]),.26,4)
   b.line(face,[0,5.7,-1],[0,5.7,-3],.63)
@@ -82,7 +86,25 @@ function board(b,t,round){
  for(const r of [1,.895]){
   b.wire(r===1?early?leather:rim:round?leather:hollow,arc(n,u=>at(u*2*PI,r,r===1?.67:-.22)),r===1?1.68:.59)
  }
- for(const s of sides)b.wire(leather,[[s*7,-10,-9],[s*7,-5,0],[s*7,5,0],[s*7,10,-9]],1.35)
+ // Tacks through the turned hide. Fold each arm strap back under a
+ // riveted plate. Both ends follow the rise of the board behind them.
+ for(const s of sides){
+  const foot=sign=>at(s*(sign>0?.61:PI-.61),.56,2)
+  const a=foot(-1),d=foot(1)
+  b.wire(leather,[a,[s*7,-5,0],[s*7,5,0],d],1.35)
+  for(const [x,y,z] of [a,d]){
+   b.ball(hollow,x,y,z,2.32,2.45,.74,8)
+   for(const side of sides)b.ball(rim,x+1.52*side,y,z+.65,.42,.42,.37,5)
+  }
+ }
+ b.wire(thread,arc(n,u=>at(u*2*PI,.88,2.09)),.24,4)
+ if(round){
+  // Second ring of nail heads from the old oak targe.
+  for(let j=0;j<12;j++)b.ball(rim,...at((j+.5)*PI/6,.6,-.48),.8,.8,.7,6)
+ }else if([3,4,5,8,11].includes(t)){
+  // Twin waves of the lake heater, bent over the camber.
+  for(const r of [.58,.71])b.wire(bronze,arc(14,u=>at(PI+(u-.5)*1.22,r+.035*sin(PI*2*u),-.64)),.47,5)
+ }
  for(let i=0;i<studs;i++){
   const a=2*PI*i/studs
   b.ball(rim,...at(a,.945,-.7),.78,.78,.7,6)
@@ -105,7 +127,7 @@ function board(b,t,round){
 function make(k,t,own){
  const b=smith(null),bow=k==='bow'
  b.bind('',0,0,0,.1,.1,.1)
- if(bow)stave(b,t,false)
+ if(bow)stave(b,t,false,own)
  else board(b,t,k==='targe')
  const g=b.done()
  if(!bow)return g
@@ -114,7 +136,7 @@ function make(k,t,own){
  // Three embeds morph texture width in the vertex shader. Keep one
  // layout for every stave. The unindexed tail draws no triangles.
  for(const [k,a] of Object.entries(g.attributes)){
-  const data=new Float32Array(2048*a.itemSize)
+  const data=new Float32Array(2304*a.itemSize)
   data.set(a.array)
   g.setAttribute(k,new T.BufferAttribute(data,a.itemSize))
  }
