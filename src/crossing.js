@@ -921,9 +921,10 @@ export async function crossing(g,view,api){
   const kit=p.tool==='shovel'&&g.earthTools.kit
   write('bar',beltSlots(p,false,kit)+(owns(p,'shovel')?kitSlot(kit):''))
   write('goods',pocketLine(w,p)+(home_||g.players.length>1?`<span title="${home_?'Townspeople':'On the lake'}">${icon('people')}${home_?g.hearths[home_.id].folk.length:g.players.length}</span>`:''))
-  const wrong=matter(p);if(wrong.length!==ailing)document.body.style.setProperty('--ills',ailing=wrong.length)
-  const power=will(p)
-  const reserve=power.awake||p.blood||p.waking!=null?`<div class="stat will">Will<div class="track"><i style="background:linear-gradient(90deg,#3f80a0,#a0ece7);width:${100*power.now/power.max}%"></i></div>${Math.ceil(power.now)}</div>`:''
+  const wrong=matter(p),power=will(p),willing=power.awake||p.blood||p.waking!=null
+  // The sound captions and the crew's names sit above however many lines there are here.
+  const extra=wrong.length+(willing?1:0);if(extra!==ailing)document.body.style.setProperty('--ills',ailing=extra)
+  const reserve=willing?`<div class="stat will">Will<div class="track"><i style="background:linear-gradient(90deg,#3f80a0,#a0ece7);width:${100*power.now/power.max}%"></i></div>${Math.ceil(power.now)}</div>`:''
   write('vitals',wrong.map(o=>`<div class="ill ${o.key}">${icon(o.key)}<b>${o.name}</b>${o.left==null?'':`<i>${minutes(Math.ceil(o.left))}</i>`}<span>${o.help}</span></div>`).join('')+`<div class="stat">${icon('hp')}<div class="track"><i style="width:${p.hp}%"></i></div>${Math.floor(p.hp)}</div><div class="stat fare ${p.fed>w.time?'fed':p.food<25?'low':''}">${icon('food')}<div class="track"><i style="width:${p.food}%"></i></div>${p.fed>w.time?'Well fed':p.food<25?'Hungry'+(quickFood(p)?' '+(pad.on?cap(buttonNames[pad.map.food]):'<kbd>Q</kbd>'):''):Math.ceil(p.food)}</div>`+reserve)
   const where=document.getElementById('coords'),fix=coords.lat.toFixed(4)+'° N &nbsp; '+(-coords.lon).toFixed(4)+'° W';if(where.kw!==fix)where.innerHTML=where.kw=fix
   const aloft=g.balloons.ends()

@@ -143,7 +143,10 @@ export function hitAnimal(game,e,p,n,knife=false){
  if(!e.hp){
   calm(e);e.fell=now
   if(e.testing)return
-  if(!e.meeting)w.taken[e.id]=now+(e.den&&dens[e.den].gift?12:e.returnAfter??DAY)
+  if(!e.meeting){
+   const delay=e.index&&dens[e.den]?.pack?600:dens[e.den]?.gift?12:e.returnAfter??DAY
+   w.taken[e.id]=now+delay
+  }
   if(e.den&&!e.index)bloodKill(game,e,p)
   const bundle={...butcher(e.kind,knife),...huntParts(e),...denParts(e)}
   if(Object.keys(bundle).length){
@@ -316,7 +319,7 @@ function finish(game,e,hit){
  e.wind=e.launch=e.running=e.speed=0
  e.swung=now;e.next=now+m.rest*(e.burn?.53:1)
  if(!hit){
-  e.open=now+m.rest*.86
+  e.open=now+(e.kind==='redthroat'?2:m.rest*.86)
   miss(game,e)
  }
 }
@@ -362,7 +365,8 @@ function strike(game,e,p,{defend,visible,stance}){
   if(e.move==='upwell'&&p.row&&game.w.skiffs?.[p.row])game.w.skiffs[p.row].heaveAt=now
   finish(game,e,true)
   if(e.move==='tines'&&gap<2.46){e.open=now+1.5;return}
-  defend(game,p,e,m.damage,m.heavy?'crush':e.move)
+  const answer=defend(game,p,e,m.damage,m.heavy?'crush':e.move)
+  if(e.kind==='redthroat'&&answer)e.open=now+(answer==='block'?1.35:2)
   const s=stance(game,p)
   s.previous=e.id;s.pause=now+.64
  }else if(!m.speed||now>=e.wind+(e.move==='gore'?.87:.22))finish(game,e,false)

@@ -2,7 +2,8 @@
 // Start on the last approach with the hunt in the journal where there is one.
 // From here only movement and action packets, delivered one lake tick late.
 // By default play all 88 combinations. N=1 GEAR=local PLAY=read runs
-// the arrival kit solo. PLAY=still stops at the first warning and
+// the arrival kit solo. GEAR=starter uses an unarmoured new hunter for Red-Throat.
+// PLAY=still stops at the first warning and
 // waits for damage without guarding. Use BEFORE=1 for the same inputs on an old build.
 import assert from 'node:assert/strict'
 import {armour} from '../shared/armour.js'
@@ -17,8 +18,8 @@ import {pileDistance} from '../shared/goods.js'
 import {distance} from '../shared/rules.js'
 
 const {atan2,cos,sin,min,max}=Math
-export function play(kind,n=2,top=false,careful=true){
- const tier=kind==='borrower'&&!top?1:top?BEST:({galebreaker:7,ironjaw:9,cinderback:10,hollowking:15,frostking:15}[kind]||regionTier(dens[kind].x,dens[kind].z))-1
+export function play(kind,n=2,top=false,careful=true,starter=false){
+ const tier=starter||kind==='borrower'&&!top?1:top?BEST:({galebreaker:7,ironjaw:9,cinderback:10,hollowking:15,frostking:15}[kind]||regionTier(dens[kind].x,dens[kind].z))-1
  const still=import.meta.main&&process.env.PLAY==='still'
  const log=[],world=new World(null,m=>log.push(m)),{w}=world,v=w.province,h=dens[kind],id='den:'+kind+'/0'
  w.time=({borrower:1280,cinderback:1220,redthroat:1300,drowned:2211,hollowking:6950,frostking:510})[kind]||660
@@ -52,6 +53,7 @@ export function play(kind,n=2,top=false,careful=true){
    p.awakened=true;p.will=100;p.spell='light';p.focus='hand';p.gear.bow=tier
    return p
   }
+  if(starter)return p
   p.skills.fighting=4
   Object.assign(p.gear,{bow:tier,maul:tier,steel:tier,spear:tier})
   for(const [name,a] of Object.entries(armour))if(a.make===(h.ice?'warden':top?'parade':'mail')){
@@ -182,7 +184,7 @@ export function play(kind,n=2,top=false,careful=true){
  const body=v.bodies?.find(b=>b.actor===id),bag=v.loot?.find(b=>b.id===body?.id)
  const won=e?.hp===0
  const hits=crew.map(p=>log.filter(m=>m.beast&&m.enemy===id&&m.id===p.id&&m.n>0).length)
- if(import.meta.main)console.log(kind,n,top?'top':'local',tier,still?'still':careful?'read':'rush',still&&low.some(hp=>hp<100)?'hurt':won?'win':i>=+(process.env.TICKS||3600)?'stop':'lost',i/10,Math.round(last?.hp??-1),low.map(Math.round).join('/'),hits.join('/'),[...moves].join(','),[...stages].join(','))
+ if(import.meta.main)console.log(kind,n,starter?'starter':top?'top':'local',tier,still?'still':careful?'read':'rush',still&&low.some(hp=>hp<100)?'hurt':won?'win':i>=+(process.env.TICKS||3600)?'stop':'lost',i/10,Math.round(last?.hp??-1),low.map(Math.round).join('/'),hits.join('/'),[...moves].join(','),[...stages].join(','))
  const result={world,w,crew,log,e:last,seconds:i/10,moves,stages,cracks,low,hits,won,body,bag}
  if(import.meta.main&&process.env.BEFORE)return result
  if(still){
@@ -191,7 +193,7 @@ export function play(kind,n=2,top=false,careful=true){
  }
  if(!careful){
   assert.ok(!won&&low.every(hp=>hp===0),kind+' should punish a rush')
-  for(const p of crew)for(const key of kind==='borrower'?['bow']:['steel','spear','maul','bow'])assert.equal(p.gear[key],tier)
+  for(const p of crew)for(const key of kind==='borrower'?['bow']:['steel','spear','maul','bow'])assert.equal(p.gear[key],starter&&kind!=='borrower'?undefined:tier)
   return result
  }
  assert.ok(low.every(hp=>hp>0),kind+' lost a hunter')
@@ -200,7 +202,10 @@ export function play(kind,n=2,top=false,careful=true){
  assert.ok(moves.size,h.name)
  if(h.phases)assert.equal(stages.size,3)
  const small=['redthroat','irontusk','pineweaver'].includes(kind)
- if(n===1&&!top){
+ if(kind==='redthroat'){
+  const [minTime,maxTime]=starter&&n===1?[100,140]:[60,120]
+  assert.ok(i>=minTime*10&&i<=maxTime*10,kind+' took '+i/10+' s')
+ }else if(n===1&&!top){
   const [minTime,maxTime]=kind==='borrower'?[60,240]:small?[60,90]:h.phases?[180,300]:[120,180]
   assert.ok(i>=minTime*10&&i<=maxTime*10,kind+' took '+i/10+' s')
  }
@@ -264,7 +269,7 @@ if(import.meta.main){
  const names=process.argv.length>2?process.argv.slice(2):Object.keys(dens).filter(k=>dens[k].gift)
  for(const kind of names)for(const n of N?[+N]:[1,2]){
   for(const top of GEAR?[GEAR==='top']:[false,true])for(const careful of PLAY?[PLAY==='read']:[true,false]){
-   try{play(kind,n,top,careful)}
+   try{play(kind,n,top,careful,kind==='redthroat'&&GEAR==='starter')}
    catch(err){console.error(kind,n,err);process.exitCode=1}
   }
  }

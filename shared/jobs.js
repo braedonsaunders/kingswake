@@ -272,7 +272,8 @@ export function readJob(id,book){
  }
  if(!record)return {id,job,done:null,record:null,step:null,offer:true,index:0,total:flat.list.length,end:'',reward,after,changes,logs:[]}
  const index=min(max(0,record.s||0),flat.list.length)
- const step=flat.list[index]||null
+ const first=flat.list[index]
+ const step=(record.iced===index&&first?.ice)||first||null
  const logs=buildLogs(flat.list,index,branches)
  return {id,job,done:null,record,step,index,total:flat.list.length,end,reward,after,changes,logs}
 }
@@ -444,6 +445,8 @@ export function stepTarget(entry,time=0,w=null,playerId=0){
   return at?{...at,r:step.r||120,name:step.animal||'Quarry',kind:'hunt'}:null
  }
  if(step.do==='clear'){
+  const enemy=step.ship&&w?.fleet?.enemies?.find(e=>e.contract?.id===job.id&&e.hp>0&&(e.contract.owner===playerId||sameCompany(w,{id:playerId},{id:e.contract.owner})))
+  if(enemy)return {x:enemy.x,z:enemy.z,name:enemy.name,r:20,kind:'clear'}
   const at=stepWorldPos(job,step)
   return at?{...at,r:step.r||36,name:step.who||'Armed camp',kind:'clear'}:null
  }
@@ -511,6 +514,7 @@ export function stepTask(entry,p,w){
   }
   case 'clear':{
    const n=step.n||1,got=record?.n||0
+   if(step.ship)return step.label
    return 'Drive off '+(step.who||'armed men')+' ('+got+'/'+n+')'
   }
   case 'escort':{

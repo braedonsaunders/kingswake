@@ -184,9 +184,13 @@ export function createJobs(g,api){
   if(step.do==='choose'){
    const choices=(step.options||[]).map((o,i)=>({say:o.say,choice:i,step:true,why:choiceBlock(entry,o),cost:o.cost}))
    const action=!worked&&g.handiwork&&activity(entry)
-   if(action)choices.push({say:action[1],work:true,step:true,why:choices.every(o=>o.why)?choices[0].why:''})
+   if(action){
+    const why=choices.every(o=>o.why)?choices[0].why:''
+    if(step.before)choices.length=0
+    choices.push({say:action[1],work:true,step:true,why})
+   }
    if(more)choices.push({say:'Something else',more:1})
-   mark.talk.nodes.first={text:step.text||'What will you do?',leave:'Decide later',choices}
+   mark.talk.nodes.first={text:action&&step.before||step.text||'What will you do?',leave:'Decide later',choices}
    mark.pick=c=>{
     if(c.more){more();return true}
     if(c.work){
