@@ -1,3 +1,4 @@
+import {crew} from './peoples/index.js'
 import {hallOf} from '../shared/quayRooms.js'
 import * as T from 'three'
 import {Mason,sides,soot,oak,honey,gilt,lime} from './portsMason.js'
@@ -69,7 +70,9 @@ export function lettering(site){
  }
  const hall=d.lots.find(p=>p.hall)
  if(hall)draw(hall.x,hall.y+2.667,hall.z+hall.d/2+.266,2.42,.255,1190,1271)
+ const who=crew(d)
  for(const [i,l] of d.shops.entries()){
+  if(who(l)[1].tradeMarks)continue
   const z=l.d/2+1.192,y=2.945,t=i===3?2056:1488+144*i,w=Math.min(l.w-.55,4.36)/2,m=signs.at(l.x,l.y,l.z,l.a)
   ctx.fillStyle=({gun:'#173c39',general:'#622520',cloth:'#20344b',hardware:'#412618'})[l.shop.kind]
   ctx.fillRect(0,t,768,136)
@@ -92,7 +95,7 @@ export function lettering(site){
  ctx.fillText('GUNS  ·  PROVISIONS  ·  DRUGS',384,1959,706)
  ctx.font='bold 34px Georgia, serif'
  ctx.fillText(d.shops.length>3?'ON THE QUAY     /     CLOTHES & HARDWARE IN THE SQUARE':(quay?'ON THE QUAY':'UP THE STREET')+'     /     CLOTHIERS IN THE SQUARE',384,2010,715)
- draw(gate.x,gate.y+gate.h-(gate.style==='timber'?1.55:gate.style==='castle'?3:1.58),gate.z+2.07,4.25,.68,1920,2048)
+ if(!l.tradeMarks)draw(gate.x,gate.y+gate.h-(gate.style==='timber'?1.55:gate.style==='castle'?3:1.58),gate.z+2.07,4.25,.68,1920,2048)
  const board=new T.Mesh(signs.batches.boards.geometry(),material)
  board.name=d.port.name+' • '+towns[d.port.id].bench
  board.receiveShadow=true

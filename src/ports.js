@@ -50,7 +50,7 @@ function draw(b,p,who,k,d){
   case 'gate':own.gate(m,p,l,k);break
   case 'wall':own.wall(m,p,l,k);break
   case 'tower':own.tower(m,p.rad,p.h,p.cap,l,k);break
-  case 'monument':own.monument(m,p,l,k);frontage(m,p,l,k);break
+  case 'monument':own.monument(m,p,l,k);if(!l.ownFrontage)frontage(m,p,l,k);break
   case 'well':if(k===1){if(d.port.id==='saint')prop(m,p,l,k);centrepiece(m,p,d.port.id)}break
   case 'front':front(m,p,l,k,d);break
   case 'elder':elder(m,k);break
