@@ -66,6 +66,7 @@ for(const o of bridges){
   lifts.set(r[5].find(b=>r.S[b[0]]===o.at),o)
  }
  o.boxes=obstacles(o)
+ if(o.channel)for(const b of o.boxes)b.liftId=o.id
  const R=o.long/2+12
  for(let i=cell(o.x-R);i<=cell(o.x+R);i++)for(let j=cell(o.z-R);j<=cell(o.z+R);j++)put(marine,key(i,j),o)
 }
@@ -75,7 +76,8 @@ for(const o of bridges){
 export function fairways(start,path,beam,clear){
  const route=[]
  let from=start
- for(const to of path){
+ for(let i=0;i<path.length;i++){
+  let to=path[i]
   const cuts=[]
   for(const o of crossings){
    const a=relative(o,from),b=relative(o,to)
@@ -90,7 +92,17 @@ export function fairways(start,path,beam,clear){
    const {x,z,a:yaw}=o.channel
    const mark=d=>({x:x+cos(yaw)*d,z:z-sin(yaw)*d})
    const approach=mark(max(-45,min(45,a.across*.66)))
-   const exit=mark(max(-45,min(45,b.across*.66)))
+   // The nearest grid mark can lie alongside a pier. Do not turn
+   // towards that mark before the stern has left the opening. Carry
+   // the course straight across to the next clear leg instead.
+   let exit=mark(max(-45,min(45,b.across*.66)))
+   if(cuts.length===1&&abs(b.across)<35&&i+1<path.length){
+    const next=path[i+1],out=relative(o,next).across
+    const beyond=mark(max(-45,min(45,out*.66)))
+    if(out*b.across>0&&abs(out)>35&&clear(approach,beyond)&&clear(beyond,next)){
+     exit=beyond;to=next;i++
+    }
+   }
    if(!clear(route.at(-1)||from,approach)||!clear(approach,exit)||!clear(exit,to))return []
    route.push(approach,exit)
   }
@@ -106,7 +118,7 @@ export function bridgeBarriers(x,z,reach,w,visit,planning=false){
   if(!list)continue
   for(const o of list)if(!seen.has(o)){
    seen.add(o)
-   const lift=o.channel?planning?1:opening(w,o).lift:0
+   const lift=o.channel?(planning===true||planning&&planning.some(c=>c.id===o.id)?1:opening(w,o).lift):0
    for(const b of o.boxes){
     if(!b.leaf||!lift)visit(b)
     else{

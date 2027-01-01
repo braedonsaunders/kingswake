@@ -9,7 +9,7 @@ function read(name){
  return process.getBuiltinModule('zlib').gunzipSync(process.getBuiltinModule('fs').readFileSync(file))
 }
 async function download(){
- const response=await fetch('/lake/roads/network.bin?v='+roadVersion)
+ const response=await fetch('/v/'+roadVersion+'/lake/roads/network.bin')
  if(!response.ok)throw Error('The road chart failed to arrive')
  return new Uint8Array(await new Response(response.body.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer())
 }
