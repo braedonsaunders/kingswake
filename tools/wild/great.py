@@ -21,6 +21,9 @@ def fit(p,n,e):
   turn(p,cx,cz);turn(n,0,0)
   # A bite missing from the outer edge of the near ear.
   x+=.031*fade(x,-.085,-.159)*fade(abs(y-.957),.022,0)*fade(z,.51,.57)
+ if 'grade' in e:
+  a,b=e['grade']
+  y+=a*x+b*z;y-=y.min()
  # Meet the ground with all four feet, even on an uneven scan.
  split=(e["hip"][1]+e["shoulder"][1])*.5
  for side in (1,-1):
@@ -98,3 +101,39 @@ def lichen(sheets):
       b=first+k;d=first+(k+1)%3
       K.extend([[b-3,b,d],[d,d-3,b-3]])
  return np.array(P),np.array(N),np.array(T),np.array(K)
+
+def shell(p):
+ x,y,z=p.T
+ # Saddle and armour move with the shell. Leave the arms free below the lip.
+ roof=fade(y,.35,.52)*fade(z,.727,.602)*fade(z,-.736,-.562)
+ yield 'hips',np.maximum(roof,fade(abs(z-.05),.33,.16))
+ yield 'head',fade(z,.819,.938)
+
+def snapper(p,n,c):
+ x,y,z=p.T
+ moss=fade(c[:,1]-c[:,0],-9,8)
+ c=mix(c,c*[.71,.68,.75],moss)
+ # Raised scales on the bare neck and legs. Work in three dimensions so no
+ # line shows where two charts meet.
+ skin=np.maximum(fade(z,.666,.74)*fade(z,1.19,1.08),fade(y,.396,.26)*fade(abs(x),.17,.29)*fade(z,-.59,-.42))
+ from scipy.spatial import cKDTree
+ rng=np.random.default_rng(19)
+ cells=rng.uniform(p.min(0),p.max(0),(56000,3))
+ d=cKDTree(cells).query(p,k=2)[0]
+ c*=1+(.086-.31*fade(d[:,1]-d[:,0],.004,.0006))[:,None]*skin[:,None]
+ # Oxide in the grooves between the bronze plates and lighter worn edges.
+ plates=fade(abs(x),.376,.433)*fade(y,.585,.435)*fade(y,.327,.404)*fade(abs(z),.497,.334)*(1-moss)
+ seam=abs(((z+.04*y+.068)%.137)-.068)
+ c=mix(c,c*[.53,.57,.62],plates*fade(seam,.009,.002))
+ c=mix(c,c*[1.6,1.4,1.1],plates*fade(abs(seam-.011),.005,.001))
+ c*=1+np.sin(z*403+x*291-y*481)[:,None]*.062
+ eye=np.hypot((y-.568)*1.17,z-1.166)
+ c=mix(c,np.array([26,16,9]),fade(eye,.05,.036))
+ c=mix(c,np.array([219,133,48]),fade(eye,.03,.019))
+ # Wet leeches on both sides of the extended neck.
+ for u,v in ((.74,.408),(.805,.466),(.763,.457)):
+  dz=z-u
+  d=np.hypot(dz,(y-v-.019*np.sin(65*dz))*3.8)
+  c=mix(c,np.array([18,21,17]),fade(d,.048,.036))
+  c=mix(c,np.array([93,96,85]),fade(d,.026,.014)*.73)
+ return c

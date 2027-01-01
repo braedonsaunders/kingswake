@@ -4,7 +4,7 @@ import {writeFileSync} from 'node:fs'
 import {voyage} from '../../tests/harness.mjs'
 import {yearStartFor} from '../../shared/season.js'
 const kinds=process.argv.slice(2)
-if(!kinds.length)kinds.push('redthroat','irontusk')
+if(!kinds.length)kinds.push('redthroat','irontusk','vesksnapper')
 const views=['side','front','run']
 if(process.env.POSES)views.push('walk','threat','strike','hit','fall')
 const x=-22005,z=-890,time=580
@@ -50,21 +50,21 @@ async function pictures(){
     c.fov=30
     return true
    }
-   const move=kind==='irontusk'?'charge':'leap'
+   const move=kind==='irontusk'?'charge':kind==='vesksnapper'?'bite':'leap'
    const want={front:{look:-.18},threat:{alert:1},strike:{move,run:.8,swing:1},hit:{flinch:1,part:'head'},fall:{fall:1}}[view]
    let ready=0
    for(let i=0;i<550;i++){
     const frame=Math.min(i,60)
     g.clock=20+frame/60
-    if(i<=60){
+    if(i<=60||!animal.mesh.visible){
      hand.update(g.clock)
-     animal.update(g.clock,1/60,speed,want,4)
+     animal.update(g.clock,i<=60?1/60:0,speed,want,4)
     }
     window.advanceTime(0)
     const stream=window.__kwStream?.()
     ready=!beast(kind).ready||stream?.queued||stream?.inFlight||window.__kwUploads?.().queued?0:ready+1
     if(i>60&&ready>24){
-     animal.update(g.clock,0,speed,want,4)
+     await r.backend.device.queue.onSubmittedWorkDone()
      for(let j=0;j<24;j++)window.advanceTime(0)
      await r.backend.device.queue.onSubmittedWorkDone()
      return
@@ -74,6 +74,7 @@ async function pictures(){
    throw Error('Unfinished view of '+kind)
   }
  },{x,y,z,time})
+ await page.evaluate(kind=>window.pose(kind,'side'),kinds[0])
  for(const kind of kinds)for(const view of views){
   await page.evaluate(args=>window.pose(...args),[kind,view])
   await page.screenshot({path:v.out+'/'+kind+'-'+view+'.png'})
