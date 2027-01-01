@@ -1,14 +1,40 @@
+import {tickHolds} from './holds.js'
+import {tickPatrols} from './patrols.js'
+import {join,credit} from './orders.js'
+import {tendHouse} from './redwake.js'
+import {begin,recordChange} from './jobs.js'
+import {freeSkiff,buySloop,fleetLog,build,layEscort} from './flotilla.js'
+import {giveFlag} from './colours.js'
+import {beside} from './rejoin.js'
 import {World} from './world.js'
 import {checkIce} from './ice.js'
 import {watchLake} from './iceLock.js'
+import {shipRoom} from '../shared/shipRooms.js'
+import {snap,placementError} from '../shared/workshop.js'
+import {cabinOf} from '../shared/cabins.js'
+import {lowerDeck} from '../shared/hullDeck.js'
+import {clanOf} from '../shared/clans.js'
+import {muster,roles,recruit} from '../shared/officers.js'
+import {battleOffer} from '../shared/clanWars.js'
+import {outpostError} from '../shared/lakeside.js'
+import {fitMine} from '../shared/mineWorks.js'
+import {forms} from '../shared/spells.js'
+import {cargoKeys} from '../shared/goods.js'
+import {captains,patrolAt} from '../shared/patrols.js'
+import {offset,bearing,range,specs,supply,hulls} from '../shared/navy.js'
+import {floatable} from '../shared/flotilla.js'
+import {orders} from '../shared/orders.js'
+import {syncMovingSiteRide} from '../shared/movingSites.js'
+import {district} from '../shared/streets.js'
+import {siteById,toWorld,siteFloor,markAt} from '../shared/sites.js'
 import {yearStartFor} from '../shared/season.js'
 import {iceHeight} from '../shared/ice.js'
 import {freezeWatch} from '../shared/iceLock.js'
 import {ahead} from '../shared/transport.js'
 import {ownId,launch} from '../shared/skiffs.js'
-import {storyStart,jobById,emptyJobs,allJobs,readJob,stepTarget} from '../shared/jobs.js'
+import {flattenSteps,storyStart,jobById,emptyJobs,allJobs,readJob,stepTarget} from '../shared/jobs.js'
 import {dens,bell} from '../shared/greatBeasts.js'
-import {regionTier} from '../shared/ladder.js'
+import {regionTier,BEST} from '../shared/ladder.js'
 import {armour} from '../shared/armour.js'
 
 export const starts=new Map()
@@ -16,7 +42,7 @@ function card(group,id,title,line,minutes,options={}){
  starts.set(id,{id,group,title,line,minutes,picture:id,...options})
 }
 const beginning='The beginning',winter='Winter on the lake'
-card(beginning,'july','Shanty Bay in July','Make a character and look for the missing villagers.',15,{opening:true})
+card(beginning,'july','Shanty Bay in July','Chapter one. Make a character and look for the missing villagers.',15,{opening:true})
 card(beginning,'january','Shanty Bay in January','Start with a canoe in the snow.',15,{opening:true,month:1})
 card(winter,'ice','Deep winter','Fish through the hut floor or sail a Runner Skiff.',10,{month:1,time:680,place:camp})
 card(winter,'freeze','Freeze-up','Watch the November ice come in from Still Water.',5,{month:11,day:12,place:pier})
@@ -65,23 +91,106 @@ function equip(p,tier,make='mail'){
 function track(p,id,s=0){
  p.jobs.open[id]={s,b:[],n:0};p.jobs.track=id;p.jobs.rev++
 }
+function finish(world,p,j){
+ const flat=flattenSteps(j.steps,[0,0,0,0]),b=flat.history.map(o=>o.choice)
+ p.jobs.done[j.id]=b.length?{b,e:flat.end}:1
+ recordChange(world,j.id,flat.changes||j.changes,j._place,p.name,flat.end)
+ for(const beast of j.id==='haddo.light'?['borrower']:flat.list.map(s=>s.beast).filter(Boolean)){
+  const key=dens[beast].gift
+  p.gifts??={}
+  p.gifts[key]={at:world.w.time};p.blood=key
+ }
+}
 function story(world,p,until){
  p.jobs={...emptyJobs(),westWaters:1}
  for(let j=storyStart();j;j=jobById(j.next)){
   if(j.id===until){track(p,j.id);break}
-  p.jobs.done[j.id]=1
-  for(const step of j.steps)if(step.beast){
-   const key=dens[step.beast].gift
-   ;(p.gifts??={})[key]={at:world.w.time};p.blood=key
-  }
+  finish(world,p,j)
  }
- if(p.jobs.done['shanty.cut'])Object.assign(p,{awakened:true,will:100,spell:'light',focus:'hand'})
- if(p.jobs.done['still.boat']){
-  delete p.shipless;delete p.gear.skiff;delete world.w.province.skiffs[ownId(p)]
+ const {done}=p.jobs
+ if(done['shanty.cut'])Object.assign(p,{awakened:true,will:100,spell:'light',focus:'hand'})
+ if(done['corkwater.line']){
+  const s=siteById.get('corkwater')
+  freeSkiff(world,p,i=>toWorld(s,4.5+6*(i%6),42+12*Math.floor(i/6)))
+ }
+ if(done['still.boat']){
+  buySloop(world,p)
+  done['still.colours']=1;giveFlag(world,p,'elf')
+  delete p.gear.skiff;delete world.w.province.skiffs[ownId(p)]
   p.ship.total=1
  }
- if(p.jobs.done['oak.stone'])p.jobs.warren=true
+ if(done['oak.stone'])p.jobs.warren=true
+ if(done['elm.chain'])fleetLog(world,p)
 }
+function target(world,p){
+ return stepTarget(readJob(p.jobs.track,p.jobs),world.w.time,world.w,p.id)
+}
+function nearby(world,p,i,at=target(world,p)){
+ const {x,z}=at,{w,atlas}=world
+ const y=at.y??Math.max(atlas.height(x,z),siteFloor(x,z,12,.62,w.time,w.province.sites?.state))
+ p.travel=beside(world,{x,y,z,yaw:i*Math.PI*2/3})
+ p.district='';p.atYard=false
+}
+function chapter(world,p,i,point){
+ equip(p,point.tier)
+ if(point.id==='slavers'){
+  Object.assign(p.jobs.open['drift.things'],{s:3,b:[1]})
+  const {x,z}=target(world,p)
+  stand(world,p,x+i*2,z+13)
+ }else if(point.id==='blockade'){
+  p.travel=null
+  Object.assign(p.ship,{active:true,x:-32472-26*i,z:2356,yaw:Math.PI/2,speed:0,sail:0,anchor:true})
+  world.action(p,{type:'navy',op:'ensign',flag:'elf'})
+ }else nearby(world,p,i)
+}
+function lesson(world,p,i,{order,index,tier}){
+ const {w}=world,ids=orders[order].quests,id=ids[index]
+ equip(p,tier)
+ join(world,p,order)
+ for(const done of ids.slice(0,index)){
+  finish(world,p,jobById(done))
+  credit(world,p,order)
+ }
+ if(order==='redwake')tendHouse(world)
+ begin(world,p,id)
+ if(!p.jobs.open[id])throw Error('Cannot open '+id)
+ p.jobs.track=id
+ const at=target(world,p),step=readJob(id,p.jobs).step
+ p.tool='hands'
+ if(id==='bell.coats')stand(world,p,at.x+i*2,at.z+12)
+ else if(id==='bell.lamps'){
+  const d=district(world.atlas,world.atlas.ports.find(o=>o.id==='lamp'))
+  nearby(world,p,i,{...at,y:d.level(0,-65)})
+ }else if(id==='tide.stair'||id==='red.well'){
+  const q=id==='tide.stair'?bell:at
+  stand(world,p,q.x+i*1.1,q.z+.4,-.59)
+  Object.assign(p.travel,{swim:true,depth:0})
+ }else if(step.use){
+  const site=siteById.get(step.at),mark=site.marks.find(m=>step.use===site.id+'.'+m.id)
+  nearby(world,p,i,markAt(site,mark,w.time,w))
+ }else nearby(world,p,i)
+ if(order==='redwake')syncMovingSiteRide(p.travel,w.time,w.province.sites.state)
+ if(id==='tide.press')p.spell='ember'
+ if(id==='tide.stair')p.spell='sound'
+}
+for(const [order,o] of Object.entries(orders)){
+ for(const [act,index] of [0,7,order==='redwake'?13:14].entries()){
+  // An Order grows an act at a time. Only offer chapters on this server.
+  if(!o.quests[index])continue
+  const job=jobById(o.quests[index])
+  const time=({'red.sole':1600,'bell.lamps':1600,'tide.stair':2211})[job.id]||680
+  card('Orders',order+(act+1),o.name+' · '+['I','II','III'][act],job.title,15,{
+   order,index,time,chapter:['bell.blood','lamp.glass','white.stair'][act],tier:[3,6,11][act],place:lesson
+  })
+ }
+}
+for(const [id,title,line,job,tier,time] of [
+ ['slavers','The slavers at Lungehold','Fight your way to Tam Orchard.','drift.things',1,880],
+ ['auction','Osric’s auction','Take a good look at Daybreak before you bid.','still.boat',1,990],
+ ['blockade','The elven blockade','Sail east under the elven flag.','oak.stone',2,680],
+ ['glass','Chapter two','Ask Els Catlow about the glass.','lamp.glass',6,680],
+ ['stair','Chapter three','Speak to Uruul at the White Stair.','white.stair',11,680]
+])card('Story',id,title,line,15,{time,chapter:job,tier,place:chapter})
 function hunt(world,p,i,{id}){
  const {w}=world,h=dens[id],row=h.water&&!h.bell
  const job=allJobs().find(j=>j.steps.some(s=>s.beast===id))
@@ -90,9 +199,12 @@ function hunt(world,p,i,{id}){
   track(p,job.id,job.steps.findIndex(s=>s.beast===id))
   at=stepTarget(readJob(job.id,p.jobs),w.time,w,p.id)
  }
- if(h.ice)at=w.province.barrow
+ if(h.ice){
+  at=w.province.barrow
+  p.waypoint={x:at.x,z:at.z,name:h.name}
+ }
  if(h.bell)at=bell
- const x=at.x+i*1.7+(id==='quarrywarden'?4:0),z=at.z+(h.bell?2:h.fog?1:row?21:14)
+ const x=at.x+i*1.7+(id==='quarrywarden'?4:0),z=at.z+(h.bell?2:h.fog?1:row?21:h.ice?17:14)
  stand(world,p,x,z,h.ice?iceHeight:undefined)
  if(row){
   const key=ownId(p)
@@ -107,12 +219,203 @@ function hunt(world,p,i,{id}){
 }
 for(const [id,time,line,chapter] of [
  ['borrower',1440,'Cast Light on the long shadow at Haddo.','haddo.light'],
+ ['reddrummer',1060,'Follow the drumming into the trees.','oak.stone'],
+ ['lasthatch',1432,'Look up above the shingle mill.','oak.stone'],
+ ['longcarry',27,'Take the trail before sunrise.','bell.blood'],
+ ['galebreaker',660,'Pull hard for open water.','elm.chain'],
+ ['cinderback',1220,'Hunt the beast at dusk.','salt.casks'],
+ ['pineweaver',660,'Take a bow into Pine Hollow.','lamp.glass'],
+ ['hollowking',6950,'Wait for the king in the fog.','crown.keys'],
+ ['sedgemaw',660,'Look for a wake in the reeds.','elm.chain'],
+ ['drowned',2211,'Dive to the bell in the night fog.','white.stair'],
+ ['ironjaw',660,'Watch the water beside your boat.','white.stair'],
+ ['quarrywarden',660,'Go armed into the quarry.','bell.blood'],
+ ['irontusk',660,'Meet the tusks with a spear.','thorn.oars'],
  ['redthroat',1300,'Meet the pack in the grove at nightfall.','oak.stone'],
  ['frostking',510,'Face the king at the frozen ferry.','crown.keys']
-])card('Great beasts',id,dens[id].name,line,5,{month:dens[id].ice?1:7,time,chapter,place:hunt})
+])card(id==='borrower'?'Story':'Great beasts',id,dens[id].name,line,5,{month:dens[id].ice?1:7,time,chapter,place:hunt})
 
+function helm(world,p,hull){
+ p.travel=null;p.atYard=false
+ for(const ship of p.ships)layEscort(ship)
+ const s=p.ship
+ if(!s.owned.includes(hull))s.owned.push(hull)
+ Object.assign(s,{hull,active:true,anchor:true,victories:8,sail:0,canvas:0,speed:0,grace:world.w.time+25,ambush:world.w.time+180})
+ delete s.mag
+ supply(s)
+ return s
+}
+function offBow(world,s,point,i){
+ const h=specs(s)
+ for(let n=0;n<36;n++){
+  const q=offset({...point,yaw:(point.yaw||0)+n*Math.PI/18},i%2?-38:38,204+Math.floor(i/2)*38)
+  q.yaw=bearing(q,point)
+  if(!floatable(world.atlas,q,h)||[...world.active.values()].some(o=>o.ship!==s&&o.ship.active&&range(o.ship,q)<45))continue
+  Object.assign(s,q);return
+ }
+ throw Error('No clear water')
+}
+function duel(world,p,i,{captain:r,hull}){
+ const {w}=world,s=helm(world,p,hull),tier=hulls[hull].tier
+ equip(p,Math.min(15,tier*2-2),tier<=3?'quilt':tier<=5?'hide':'mail')
+ p.gear.sword=p.gear.steel
+ const point=r.stops?{...r,yaw:0}:patrolAt(r,w.time)
+ // The patrol comes into view on the approach. Let the real watch form
+ // its escorts outside sight, then close to hailing distance.
+ if(!i){
+  Object.assign(s,offset(point,0,1900))
+  tickPatrols(world,[s])
+ }
+ const enemy=w.fleet.enemies.find(e=>e.hunt===r.id&&!e.post)
+ offBow(world,s,enemy||point,i)
+ p.hunts??={}
+ p.hunts[r.id]=true
+ if(enemy)world.action(p,{type:'waypoint',op:'set',x:enemy.x,z:enemy.z,name:r.name,track:'hunt',id:r.id})
+}
+const intercept={
+ night:['swift',1497],raid:['swift',122],gold:['brig',600],toll:['schooner',680],queen:['brig',1140],warden:['frigate',580],
+ needle:['scow',330],tongs:['brig',86],gate:['brig',680],press:['brig',680],match:['scow',900],ox:['liner',690],
+ bellows:['frigate',740],assize:['crown',1790],snip:['scow',680]
+}
+for(const captain of captains){
+ const {id,name}=captain,[hull,time]=intercept[id]||['brig',680]
+ card('Boss ships','ship-'+id,id==='toll'?'The blockade at Lothalen':name,
+  hulls[hull].name+' · '+(id==='toll'?'Get past Martha Gate.':captain.story),5,
+  {hull,time,captain,chapter:hulls[hull].tier<5?'lamp.glass':'crown.keys',place:duel})
+}
+function quarrel(world,p,i,{id}){
+ equip(p,6)
+ const s=helm(world,p,'brig'),f=world.w.fleet
+ Object.assign(s,{x:19400+i*50,z:-6160})
+ if(!i)tickPatrols(world,[s])
+ const side=id==='together'?0:i%2
+ const lead=f.enemies.find(e=>e.battle?.side===side&&!e.post)
+ if(!lead)return
+ Object.assign(s,{x:lead.x+(i%2?-23:23),z:lead.z+49})
+ s.yaw=bearing(s,lead)
+ const invite=battleOffer(f,p)
+ if(invite)world.action(p,{type:'navy',op:'war',id:invite.id})
+}
+card('Clan quarrels','together','Two receipts','Stand together by the Chain ships.',10,{time:3050,chapter:'lamp.glass',place:quarrel})
+card('Clan quarrels','apart','Opposite sides','Take different sides in the same fight.',10,{time:3050,chapter:'lamp.glass',place:quarrel})
+
+function furnish(world,s){
+ Object.assign(s,{cabinOpen:true,deckFurniture:[],quarterFurniture:[],lowerFurniture:[],furniture:[]})
+ const cabin=cabinOf(s.hull).floor,hold=lowerDeck(s.hull).y
+ for(const [kind,x,z,y,r=0] of [
+  ['chart',-1.25,11,cabin],['lamp',-1.95,11.95,cabin],['seat',-1.1,12,cabin,2],['pine',1.76,12,cabin],
+  ['pot',-1.2,.5,hold],['bench',1.4,.2,hold,1],['cot',-1.3,3,hold],['lamp',-1.1,1.5,hold]
+ ]){
+  const room=shipRoom(s,{x,z,y}),item={kind,x:snap(x),z:snap(z),r}
+  if(room&&!placementError(room,item))room.furniture.push({...item,id:++world.w.serial,rev:0})
+ }
+}
+function company(world,p,i,{hull,id}){
+ const s=helm(world,p,hull)
+ equip(p,12,'storm')
+ s.total=9000
+ Object.assign(s,{x:-13940,z:746+95*i,yaw:Math.PI/2})
+ const crew=muster(s)
+ for(const role of roles)crew[role]=recruit(s,role,i)
+ if(id==='airship')furnish(world,s)
+ if(id!=='fleet')return
+ for(const [n,kind] of ['swift','heron','mackinaw','schooner'].entries()){
+  const name=['Penny','Foam','Bell Cord','Skylark'][n]
+  const ship=p.ships.find(o=>o.name===name)||build(p,{hull:kind,name},world.atlas.ports[0])
+  muster(ship).captain??=recruit(ship,'captain',n,[s,...p.ships])
+  Object.assign(ship,{active:true,waiting:false,x:s.x-45*(n+1),z:s.z,yaw:s.yaw,grace:s.grace,ambush:s.ambush,escort:p.id,signal:'Follow'})
+  if(!p.ships.includes(ship))p.ships.push(ship)
+ }
+}
+for(const [id,hull,title,line] of [
+ ['fleet','brig','Five captains','Give orders to four escorts from your brig.'],
+ ['airship','packet','An airship for a home','Take the Runed Airship up and walk her decks.'],
+ ['crown','crown','Man-o’-War','Take the wheel with every watch filled.']
+])card('Fleet',id,title,line,10,{hull,place:company,chapter:'crown.keys',time:680})
+
+const X=-18390,Z=2271
+function mine(world,p,x,z){
+ const {atlas,w}=world,v=w.province,top=atlas.height(x,z),y=top-20
+ const cut=e=>{world.earth.push(e);atlas.apply(e)}
+ for(let h=y;h<=top+1;h+=2)cut({x,y:h+1,z,r:Math.SQRT2,box:1,lo:h,hi:h+2.5})
+ const q={x,y,z,yaw:Math.PI,pitch:0,steps:0}
+ const fit=kind=>fitMine(atlas,v,q,kind,p.id,()=>true)
+ fit('ladder');fit('hoist')
+ for(let i=1;i<=20;i++)cut({x,y:y+1,z:z-i,r:1.6,lo:y,hi:y+2.6})
+ q.z-=2;q.yaw=0
+ fit('track')
+}
+function town(world,p,i,{id}){
+ const {w,atlas}=world,v=w.province,raid=id==='raid'
+ equip(p,raid?5:BEST)
+ p.gear.shovel=p.gear.pick=p.gear.axe=BEST
+ p.skills.building=p.skills.mining=5
+ p.gold=500
+ if(!i){
+  stand(world,p,X,Z+6)
+  p.goods.wood=12
+  const plan=(kind,x,z,r=0)=>{
+   const n=v.builds.length
+   world.action(p,{type:'expedition',op:'plan',kind,x,z,r})
+   return v.builds.length>n
+  }
+  plan('camp',X,Z)
+  const hold=v.holds[0],d=v.hearths[hold.id]
+  hold.grade=5
+  Object.assign(d.stock,{wood:400,stone:300,ore:80,food:60,gold:120})
+  if(!raid){
+   for(const key of cargoKeys)d.stock[key]=500
+   mine(world,p,X+12,Z+2)
+  }else{
+   for(const kind of ['store','cabin','cabin','woodyard','garden','cabin','lamp','kitchen']){
+    let placed=false
+    for(let r=7;r<60&&!placed;r+=2)for(let n=0;n<20&&!placed;n++){
+     const a=n*Math.PI/10+r,dx=Math.sin(a),dz=Math.cos(a),x=Math.round(X+r*dx),z=Math.round(Z+r*dz)
+     const k=Math.abs(dx)>Math.abs(dz)?dx>0?3:1:dz>0?2:0
+     if(v.builds.some(o=>Math.hypot(o.x-x,o.z-z)<6.8)||outpostError(v,atlas,{kind,x,z,r:k}))continue
+     stand(world,p,x+9,z)
+     placed=plan(kind,x,z,k)
+    }
+   }
+   for(const b of v.builds){b.done=true;b.count=b.total;b.paid={...b.cost}}
+   hold.grade=2
+   const now=w.time
+   for(let n=0;n<5000&&d.folk.length<6;n++){
+    w.time+=.1;d.next=0
+    if(d.boat){d.boat.in=Math.min(d.boat.in,w.time);d.boat.stay=0}
+    tickHolds(world)
+   }
+   w.time=now
+   for(const q of d.folk){q.at=now;delete q.p}
+   Object.assign(d,{raidAt:now+18,raid:{n:0,won:0},boat:null})
+  }
+ }
+ stand(world,p,X+(raid?3:11)+i*1.6,Z+5)
+ if(i){
+  const lead=Object.values(world.people).find(o=>o.id===v.holds[0].owner)
+  if(lead){
+   world.action(lead,{type:'clan',op:'invite',id:p.id})
+   world.action(p,{type:'clan',op:'join',clan:clanOf(w,lead)?.id})
+  }
+ }
+}
+card('Fleet','raid','A town under siege','Rally the townsfolk against Grubb’s raiders.',10,{time:420,chapter:'lamp.glass',place:town})
+card('Builder','builder','A town and a mine','Build by the fire or take the lift down to the cart.',15,{chapter:'crown.keys',place:town})
+function master(world,p,i){
+ equip(p,BEST,'parade')
+ for(const k of ['sword','axe','pick','shovel','cloak','staff','wand'])p.gear[k]=BEST
+ p.worn.cloak='cloak'
+ p.skills.magic=5
+ for(const a of Object.values(forms))p.jobs.done[a.job]=1
+ for(const h of Object.values(dens))if(h.gift)p.gifts[h.gift]={at:world.w.time}
+ p.gold=5000
+ nearby(world,p,i)
+}
+card('Top of the ladder','master','Tier 15','Try every power and every spell.',10,{chapter:'crown.keys',place:master})
 export function placePlayer(world,p,i,point){
  if(point.opening)return
+ // Enough time for the first page and the other player's arrival.
+ p.safe=world.w.time+20
  story(world,p,point.chapter||'oak.stone')
  p.gold=80;Object.assign(p.goods,{food:8,bannock:3,salve:2})
  point.place(world,p,i,point)

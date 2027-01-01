@@ -9,6 +9,10 @@ import {readSave} from '../server/readSave.js'
 import {World} from '../server/world.js'
 import {calendar} from '../shared/season.js'
 import {readJob,stepTarget} from '../shared/jobs.js'
+import {range} from '../shared/navy.js'
+import {manages} from '../shared/stores.js'
+import {dens} from '../shared/greatBeasts.js'
+import {spellBook,learned} from '../shared/spells.js'
 import {castLane} from '../shared/angling.js'
 
 const people=['Rowan','Iris'].map(name=>({key:name.toLowerCase(),name}))
@@ -18,6 +22,7 @@ function folder(t){
  return dir
 }
 for(const point of starts.values())test('two players · '+point.id,t=>{
+ assert.ok(existsSync('public/games/'+point.picture+'.webp'))
  const file=join(folder(t),'lake.json'),from=buildStart(point,people)
  writeFileSync(file,JSON.stringify(from.save()))
  const world=new World(readSave(file)),{w}=world
@@ -33,6 +38,31 @@ for(const point of starts.values())test('two players · '+point.id,t=>{
   const at=stepTarget(entry,w.time,w,p.id)
   assert.ok(at&&Number.isFinite(at.x+at.z),p.jobs.track)
   if(point.opening)assert.ok(p.shipless)
+  if(point.order){
+   assert.equal(p.jobs.orders[point.order].standing,point.index)
+   assert.ok(range(q,at)<45)
+  }
+  if(point.place&&point.tier)assert.ok(range(q,at)<16||point.id==='blockade'&&p.ship.ensign==='elf')
+  if(point.id==='auction')assert.ok(p.auction&&p.ship.hull==='skiff')
+  if(dens[point.id])assert.ok(range(q,point.id==='frostking'?w.province.barrow:at)<45)
+  if(point.captain){
+   const enemy=w.fleet.enemies.find(e=>e.hunt===point.captain.id&&!e.post)
+   assert.ok(p.ship.active&&enemy&&range(q,enemy)<310)
+   assert.equal(p.ship.hull,point.hull)
+  }
+  if(point.id==='fleet')assert.equal(p.ships.filter(s=>s.escort===p.id&&s.officers.captain).length,4)
+  if(point.id==='airship')assert.ok(p.ship.lowerFurniture.some(f=>f.kind==='cot')&&p.ship.furniture.some(f=>f.kind==='chart'))
+  if(point.id==='master'){
+   assert.ok(Object.keys(spellBook).every(k=>learned(p,k)))
+   assert.ok(Object.values(dens).every(h=>!h.gift||p.gifts[h.gift]))
+  }
+  if(point.id==='raid'||point.id==='builder'){
+   const v=w.province,h=v.holds[0]
+   assert.ok(manages(h,p))
+   if(point.id==='builder')assert.ok(v.shafts[0].hoist&&v.mineRails[0].length>10&&h.grade===5)
+   else assert.ok(v.hearths[h.id].folk.length>=5)
+  }
+  if(['together','apart'].includes(point.id))assert.equal(w.fleet.battle.hands[p.id].side,point.id==='apart'?crew.indexOf(p):0)
   if(point.id==='ice'){
    assert.equal(p.worn.body,'furCoat')
    assert.ok(castLane(world.atlas,q,1).ice)
