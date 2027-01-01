@@ -1,5 +1,6 @@
 import {orders,orderJobs} from '../../shared/orders.js'
 import {resolvePerson} from '../../shared/jobs.js'
+import {warren} from '../../shared/sluice.js'
 import {wizard,visits,reading} from '../../shared/rook.js'
 import {allJobs as chapters} from '../../shared/settle/index.js'
 import {markedLink} from '../../shared/corkLine.js'
@@ -903,6 +904,8 @@ export function script(){
  people(cast,add,tell,spoken)
  // The journal and the recorder use the very same pages. Keep old
  // recordings by text and give each new reading its own stable address.
+ cast['Elven pilot']??=[null,null,'elven woman, pilot, speaking across water']
+ for(const [k,text] of Object.entries(warren.voice))add('passage.warren.'+k,text,'Elven pilot')
  cast[wizard]??=[null,null,'old traveller, warm and a little vain']
  for(const v of visits)add('passage.rook.'+v.place,reading(v),v.last?{quote:wizard}:wizard)
  const readings={
@@ -987,7 +990,9 @@ export function script(){
  // conversation which follows it. Orders may also call at an older town.
  for(const order of Object.values(orders))for(const [key,lines] of Object.entries(order.greetings||{})){
   const name=resolvePerson(key)?.name
-  lines.forEach((line,i)=>add('near.rank.'+key+'.'+(i+1),line,name,name))
+  lines.forEach((line,i)=>{
+   if(!seen.has(lineKey(line,name)))add('near.rank.'+key+'.'+(i+1),line,name,name)
+  })
  }
  for(const site of sites)if(site.id==='second-bell')for(const o of site.settle.people){
   for(const [key,lines] of Object.entries(o.lines))for(const [i,text] of lines.entries()){
@@ -995,6 +1000,7 @@ export function script(){
   }
  }
  for(const job of orderJobs){
+  if(lessons.includes(job))continue
   let serial=0
   const say=(text,ref)=>{
    if(!text||seen.has(lineKey(text)))return

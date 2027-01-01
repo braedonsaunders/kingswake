@@ -2,7 +2,7 @@ import {powderLearned} from '../shared/shipTrades.js'
 import {signals,flagDyes} from '../shared/officers.js'
 import {holdFor} from './pad.js'
 import {ours} from '../shared/clans.js'
-import {stoppedByChain} from '../shared/sluice.js'
+import {stoppedByChain,checkedAtWarren} from '../shared/sluice.js'
 import {skipper} from '../shared/seaTalk.js'
 import {alongsidePost} from '../shared/rovers.js'
 import {followHull} from './followHull.js'
@@ -918,7 +918,7 @@ export function makeNavy(scene,g,chart,{send,note,ashore,wave,pause}){
     const yaw=sim.yaw
     to=drive(sim,h,flow,turning.helm,dt/parts)
     if(q.lift||q.ballast){Object.assign(sim,to);continue}
-    if(stoppedByChain(g.w.province,sim,to,h)){to.x=sim.x;to.z=sim.z;sim.speed=sim.sway=0;break}
+    if(stoppedByChain(g.w.province,sim,to,h)||checkedAtWarren(g.p,sim,to,h)){to.x=sim.x;to.z=sim.z;sim.speed=sim.sway=0;break}
     ice=!(q.cutUntil>g.w.time)&&throughIce(chart,h,{x:sim.x,z:sim.z,yaw},{x:to.x,z:to.z,yaw:sim.yaw})
     if(ice){Object.assign(to,{x:ice.x,z:ice.z});grinding(ice,sim.speed);sim.yaw=ice.yaw;sim.speed=slowed(sim.speed,ice.top,dt/parts);sim.sway*=.8;if(ice.stop){sim.turn*=.7;break}}
     if(i<parts-1)Object.assign(sim,{x:to.x,z:to.z})

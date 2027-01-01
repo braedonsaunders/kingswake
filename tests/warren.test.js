@@ -1,3 +1,5 @@
+import {district} from '../shared/streets.js'
+import {attend} from '../shared/attend.js'
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {World} from '../server/world.js'
@@ -104,4 +106,97 @@ test('a companion’s landing and loose goods cannot fill a second sailor’s bo
  l.action(q,{type:'job',op:'step',id:line,rev:q.jobs.rev})
  doStep(l,p,line)
  assert.ok(q.jobs.open[line]&&q.shipless&&p.jobs.open['haddo.light'])
+})
+
+import {iceClock,bearingIce} from '../shared/ice.js'
+import {plot,hulls} from '../shared/navy.js'
+import {warren,checkedAtWarren} from '../shared/sluice.js'
+import {tickNavy} from '../server/navy.js'
+
+test('the full line, including a shallow canoe detour, checks the flying cloth going east only',()=>{
+ const p={jobs:{flags:['elf']}},h=hulls.swift
+ for(let z=warren.north;z<=warren.south;z+=5){
+  const from={x:warren.x-90,z,yaw:1.3,paint:'elf'},to={...from,x:warren.x+12}
+  assert.ok(checkedAtWarren(p,from,to,h))
+  assert.ok(!checkedAtWarren(p,to,from,h))
+  from.ensign='elf'
+  assert.ok(checkedAtWarren(p,from,to,hulls.skiff))
+  assert.ok(checkedAtWarren({jobs:{}},from,to,h))
+  assert.ok(!checkedAtWarren(p,from,to,h))
+  assert.ok(!checkedAtWarren({jobs:{warren:true}},from,to,hulls.dugout))
+ }
+})
+
+for(const month of [7,1])for(const n of [1,2])test((month===7?'July':'January')+' from the first fire to the far side · '+n+' aboard',()=>{
+ const notices=[],l=new World(null,m=>notices.push(m)),{w,atlas}=l
+ w.time=720;w.yearStart=yearStartFor(w.time,month,9)
+ iceClock(atlas,w,plot)
+ const party=Array.from({length:n},(_,i)=>l.add('new'+i,i?'Reed':'Rowan')),p=party[0]
+ for(const q of party)q.kin=party.filter(o=>o!==q).map(o=>o.id)
+ l.anglerRandom=seeded(791)
+ // Move between the actual targets, leaving the long travel legs to
+ // winterPassage. Use combat credit, with no victory needed at Haddo.
+ function play(id){
+  for(let k=0;k<32;k++){
+   const a=party.find(o=>o.jobs.open[id])
+   if(!a)break
+   for(const port of atlas.ports)if(['west','drift','oak'].includes(port.id))attend(district(atlas,port),w.time,'',w.province.justice)
+   const e=readJob(id,a.jobs),t=stepTarget(e,w.time,w,a.id)
+   for(const o of party)if(o.jobs.open[id]){
+    if(e.step.afloat){
+     assert.ok(!bearingIce(atlas,t.x,t.z))
+     o.travel=null;Object.assign(o.ship,{x:t.x,z:t.z,active:true})
+    }else{shore(l,o,t);o.ship.active=false}
+   }
+   if(e.step.do==='clear'){onJobClearKill(l,a,{...t,jobSpawn:{owner:a.id,jobId:id}});continue}
+   if(e.step.do==='slay'){
+    a.gifts={...a.gifts,[dens[e.step.beast].gift]:{at:w.time}}
+    tickJobs(l);continue
+   }
+   if(e.step.do==='mend')a.goods.wood=4
+   if(id===line&&e.index===5&&a.jobs.open[id].supper!==3){
+    for(const o of party){fish(l,o);pick(l,o)}
+    continue
+   }
+   const act=()=>l.action(a,{type:'job',op:'step',id,choice:id==='drift.things'?1:0,rev:a.jobs.rev})
+   if(id==='haddo.light'&&e.index===1&&w.time<1600){
+    act();assert.equal(a.jobs.open[id].s,1)
+    w.time=1720;iceClock(atlas,w,plot)
+   }
+   act()
+   assert.ok(a.jobs.done[id]||a.jobs.open[id]?.s>e.index,id+' '+e.index+' '+notices.at(-1)?.text)
+  }
+  for(const o of party)assert.ok(o.jobs.done[id],id+' for '+o.name)
+ }
+ for(const id of ['shanty.morning','shanty.cut',line,'haddo.light','still.witness','drift.things','still.boat']){
+  play(id)
+  if(id===line)for(const o of party)assert.equal(o.ship.hull,'skiff')
+ }
+ for(const o of party){
+  assert.equal(o.ship.hull,'swift')
+  assert.equal(o.jobs.track,'still.colours')
+  assert.ok(!o.jobs.warren&&!hasFlag(o,'elf'))
+ }
+ play('still.colours')
+ for(const o of party){
+  assert.deepEqual(o.jobs.flags,['elf'])
+  o.travel=null
+  if(o!==p){o.mate=p.id;o.own=o.ship;o.ship=p.ship}
+ }
+ const s=p.ship,start={active:true,x:-32455,z:2356,yaw:Math.PI/2,speed:10,sail:2,canvas:.8,anchor:false,turn:0,sway:0}
+ const pass=()=>{for(let i=0;i<65;i++){w.time+=.1;tickNavy(l)}}
+ Object.assign(s,start)
+ const hp=s.hp
+ pass()
+ assert.ok(s.x<warren.x-6&&s.hp===hp)
+ assert.ok(notices.some(o=>o.text?.includes('Elven pilot')))
+ assert.ok(w.fleet.warren.some((v,i)=>v.x!==warren.stations[i][0]))
+ Object.assign(s,start)
+ l.action(p,{type:'navy',op:'ensign',flag:'elf'})
+ assert.equal(s.ensign,'elf')
+ pass()
+ assert.ok(s.x>warren.x,'blocked with fir at '+s.x+','+s.z)
+ for(const o of party)if(o!==p){o.ship=o.own;delete o.own;delete o.mate}
+ play('oak.stone')
+ for(const o of party)assert.ok(o.jobs.warren&&o.jobs.open['bell.blood'])
 })

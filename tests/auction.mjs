@@ -1,5 +1,5 @@
 // The server can finish a job even if the dialogue never displays the bids.
-// Start at the end of Nell’s errand and buy the first boat through the page.
+// Start at the end of Tam’s rescue and buy the first boat through the page.
 process.env.VITE_DIAG='1'
 import assert from 'node:assert/strict'
 import {voyage} from './harness.mjs'
@@ -22,7 +22,7 @@ try{
  await page.getByRole('button',{name:/Go on/}).click({timeout:5000})
  await page.getByRole('button',{name:/Continue/}).click({timeout:5000})
  await v.until(s=>s.mode==='play')
- await page.waitForFunction(()=>document.querySelector('#quest').textContent.includes('Go aboard Daybreak'),null,{timeout:5000})
+ await page.waitForFunction(()=>document.querySelector('#quest').textContent.includes('Nell'),null,{timeout:5000})
  assert.equal((await v.state()).jobs.track,'still.colours')
  await page.keyboard.down('ArrowLeft')
  try{await v.until(s=>s.prompt?.includes('Go aboard Daybreak'),4500)}finally{await page.keyboard.up('ArrowLeft')}

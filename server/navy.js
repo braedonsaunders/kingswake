@@ -1,3 +1,4 @@
+import {watchBay} from './bayWatch.js'
 import {hoist,passes,betray} from './colours.js'
 import {onJobShipKill} from './jobs.js'
 import {tickBridges} from './wayfarers.js'
@@ -10,7 +11,7 @@ import {articles} from '../shared/anchorages.js'
 import {piratePass} from './encounters.js'
 import {refuge,harbourPeace} from '../shared/encounters.js'
 import {recoverCrew} from './kitOut.js'
-import {stoppedByChain} from '../shared/sluice.js'
+import {stoppedByChain,checkedAtWarren} from '../shared/sluice.js'
 import {nearPost,gateEnds} from '../shared/rovers.js'
 import {callAt,carryPost} from './seaPosts.js'
 import {strikeBattery,train} from './harbourBattery.js'
@@ -1880,6 +1881,13 @@ function step(w,s,h,helm,pilot){
     break
    }
   }
+  if(!ai&&checkedAtWarren(w.active.get(s.id),s,q,h)){
+   // Lay the sails down and back water on the sweeps. Keep the helm
+   // free so even a deep ship can come round in the narrow channel.
+   s.passage=s.pilot=false;s.sail=s.oars=s.canvas=0;s.warp=1;s.turn=0
+   s.speed=-2*Math.sin(s.yaw);s.sway=-2*Math.cos(s.yaw)
+   break
+  }
   if(stoppedByChain(w.w.province,s,q,h)){hold(s);s.speed=s.sway=0;break}
   // Along a pier or a moored ship she leans, turns off and slides on. The
   // sails stay up and nobody lets go of an anchor.
@@ -2042,7 +2050,7 @@ export function contact(w,s,v,civil=false,from=s,was=v){
    const end={x:to.x+c.nz*slide,z:to.z-c.nx*slide}
    if(!grounded(w,end,m,q.yaw)&&!stoppedByChain(w.w.province,q,end,m))Object.assign(to,end)
   }
-  if(w.atlas.height(to.x,to.z)<-draught(m)&&!hitsPier(w.atlas,q,to,m,q.yaw,q.yaw,w.w.province?.builds)&&!bearingIce(w.atlas,to.x,to.z))Object.assign(q,to)
+  if(!(q.id>0&&w.active.get(q.id)?.ship===q&&checkedAtWarren(w.active.get(q.id),q,to,m))&&w.atlas.height(to.x,to.z)<-draught(m)&&!hitsPier(w.atlas,q,to,m,q.yaw,q.yaw,w.w.province?.builds)&&!bearingIce(w.atlas,to.x,to.z))Object.assign(q,to)
   q.speed+=r.dv*scale
   q.sway+=r.drift*scale
   q.turn=clamp(q.turn+r.turn,-.64,.64)
@@ -2147,6 +2155,7 @@ export function tickNavy(world){
   world.msg('Your ships have new hulls. Names, colours and cargo are safe.','',p.id)
   delete p.newKeels
  }
+ watchBay(world,dt)
  tickWrecks(world)
  for(const p of world.active.values())if(p.travel?.floatPost)carryPost(world,p)
  const f=world.w.fleet,now=world.w.time
