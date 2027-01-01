@@ -184,6 +184,7 @@ export function prepareRounds(d){
  return job.next().done
 }
 export function rounds(d){
+ d=d.surveyPlan||d
  const ready=known.get(d)
  if(ready)return ready
  const job=surveys.get(d)||survey(d,field)

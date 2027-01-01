@@ -126,7 +126,6 @@ def build(script):
         source, target = paths(clip)[0], OUT / (clip['file'] + '.mp3')
         if not source.exists(): return None
         stamp = target.with_suffix('.mp3')
-        keep.add(target)
         if not stamp.exists() or stamp.stat().st_mtime < source.stat().st_mtime or '--master' in sys.argv:
             cast = script['cast'][clip['who']]
             return master(source, target, shout, cast[3] if len(cast) > 3 else 1)
@@ -136,10 +135,12 @@ def build(script):
         for line, times in [(l, [crew.submit(one, c) for c in l['clips']]) for l in script['lines']]:
             times = [t.result() for t in times]
             if None in times: print('missing', line['id']); continue
+            keep.update(OUT / (c['file'] + '.mp3') for c in line['clips'])
             many = len(line['clips']) > 1
             index['lines'][line['key']] = [[c['file'], t, c['who']] + ([c['text']] if many else []) for c, t in zip(line['clips'], times)]
         for cry, t in [(c, crew.submit(one, c, True)) for c in script['barks']]:
             if t.result() is None: print('missing', cry['file']); continue
+            keep.add(OUT / (cry['file'] + '.mp3'))
             index['barks'].setdefault(cry['who'], {}).setdefault(cry['event'], []).append([cry['file'], t.result(), cry['text']])
     for old in OUT.rglob('*.mp3'):
         if old not in keep: old.unlink()

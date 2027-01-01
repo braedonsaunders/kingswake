@@ -22,9 +22,13 @@ import {guard} from '../shared/guard.js'
 import {readSave} from './readSave.js'
 import {makeLibrary} from './library.js'
 
+import {gameBook} from './games.js'
+import {starts,buildStart} from './starts.js'
+import {gameScope} from './gameScope.js'
+
 const root=process.env.KINGSWAKE_BUILD?resolve(process.env.KINGSWAKE_BUILD):fileURLToPath(new URL('../dist',import.meta.url))
-const practice=process.env.KINGSWAKE_PRACTICE==='1'?(await import('./practice.js')).practiceLake({send,prepare:makeRoom,install:next=>room=next,ending:()=>ending}):null
-const dir=resolve(process.env.KINGSWAKE_DATA||'data',practice?'practice':'.')
+const dir=resolve(process.env.KINGSWAKE_DATA||'data')
+const rooms=new Map(),games=gameBook(dir,rooms)
 mkdirSync(dir,{recursive:true,mode:0o700})
 const port=Number(process.env.PORT||4179),host=process.env.HOST||'127.0.0.1'
 // Open to anybody with the address, behind a proxy that says who is calling.
@@ -37,13 +41,19 @@ const httpServer=http.createServer((req,res)=>{
  if(req.url==='/metrics'){
   if(!local(req)){res.writeHead(404);return res.end()}
   res.writeHead(200,{'Content-Type':'application/json','Cache-Control':'no-store'})
-  return res.end(JSON.stringify(meter.read(room?.clients.size||0)))
+  const games=Object.fromEntries(Array.from(rooms,([id,r])=>[id,r.meter.read(r.clients.size)]))
+  return res.end(JSON.stringify({...meter.read(rooms.get('main')?.clients.size||0),games}))
  }
  // A new release waits until nobody is out on the water.
  if(req.url==='/health'){res.setHeader('Cache-Control','no-store');res.setHeader('X-Kingswake',release);res.setHeader('X-Kingswake-Playing',playing());return res.end('Kingswake')}
  res.setHeader('Referrer-Policy','no-referrer');res.setHeader('X-Content-Type-Options','nosniff')
  if(open){res.setHeader('X-Frame-Options','SAMEORIGIN');res.setHeader('Permissions-Policy','camera=(), microphone=(), geolocation=()')}
- if(practice&&req.url==='/me')res.setHeader('X-Kingswake-Practice','1')
+ if(req.url==='/games'){
+  if(ending||origin&&req.method==='POST'&&req.headers.origin!==origin){res.writeHead(403);return res.end()}
+  let who
+  try{who=accounts.knows(req)}catch{res.writeHead(503);return res.end()}
+  return games.request(req,res,who).catch(()=>{res.writeHead(503);res.end()})
+ }
  if(accounts.stops(req,res))return
  if(open){if(req.method!=='GET'&&req.method!=='HEAD'){res.writeHead(405);return res.end()}}
  if(vite)return vite.middlewares(req,res)
@@ -62,9 +72,10 @@ function caller(req){
 // Anybody may look at the front page. Only somebody we know gets on the lake,
 // and somebody new is asked for a word first, when there is one.
 const accounts=makeAccounts({file:resolve(dir,'accounts.json'),word:process.env.KINGSWAKE_PASSWORD,open,caller,
- here:key=>room?[...room.clients].filter(c=>c.key!==key).map(c=>c.p.name):[],
+ game:key=>{const {id,name}=games.last(key);return {id,name}},
+ here:key=>[...rooms.get(games.last(key).id)?.clients||[]].filter(c=>c.key!==key).map(c=>c.p.name),
  position(key){
-  const people=room?.world.people
+  const people=rooms.get(games.last(key).id)?.world.people
   if(!people||!Object.hasOwn(people,key))return
   const p=people[key]
   return p.travel||p.ship
@@ -77,8 +88,6 @@ httpServer.on('upgrade',(req,sock,head)=>{
  const ip=open?caller(req):'';if(ip&&[...ws.clients].filter(c=>c.ip===ip).length>=16)return sock.destroy()
  ws.handleUpgrade(req,sock,head,c=>{c.ip=ip;c.who=who;c.agent=String(req.headers['user-agent']||'').match(/(Edg|OPR|Firefox|Chrome|Version)\/\d+/)?.[0]||'';ws.emit('connection',c)})
 })
-// There is one lake. It is out there whether anybody is on it or not.
-let room=null
 // A browser that is building a town or waking its graphics card hears nothing
 // for a while, and does not answer either. It is not gone. Only somebody who
 // says nothing for a minute is, or for three while the world is still loading.
@@ -97,7 +106,7 @@ function send(c,m,state=false){
  if(state&&c.bufferedAmount>131072){c.skipped=(c.skipped||0)+1;return false}
  // A missed cut or position correction would desynchronize the client.
  if(c.bufferedAmount>=8388608){cut(c,'too far behind');return false}
- if(state)m=room.tale.since(c.rev,c.view)
+ if(state)m=c.room.tale.since(c.rev,c.view)
  c.send(typeof m==='string'?m:JSON.stringify(m));return true
 }
 function groundAhead(c){
@@ -105,7 +114,7 @@ function groundAhead(c){
  if(page)send(c,{type:'earthPage',...page})
 }
 // Ten times a second: what is new since each of them last heard.
-function tell(){
+function tell(room){
  const {tale,world,clients}=room
  tale.look(world.snap())
  for(const c of clients){
@@ -113,13 +122,22 @@ function tell(){
   if(send(c,null,true))c.rev=tale.rev
  }
 }
-function load(){
- const file=resolve(dir,'lake.json'),before=resolve(dir,'0'.repeat(24)+'.json')
- // What it was called for its first afternoon.
- if(!existsSync(file)&&existsSync(before))renameSync(before,file)
- return room=makeRoom(file,readSave(file))
+function load(game=games.resolve('main')){
+ const {id}=game
+ if(rooms.has(id))return rooms.get(id)
+ const file=games.file(game)
+ if(id==='main'){
+  const before=resolve(dir,'0'.repeat(24)+'.json')
+  if(!existsSync(file)&&existsSync(before))renameSync(before,file)
+ }else if(rooms.size-Number(rooms.has('main'))>=4)throw Error('Four other games are open. Try again in two minutes.')
+ const run=gameScope()
+ const saved=readSave(file,id==='main')
+ if(!saved&&existsSync(file))throw Error('This game could not be opened. Its save is unchanged.')
+ const room=run(()=>makeRoom(file,saved,game,run))
+ rooms.set(id,room)
+ return room
 }
-function makeRoom(file,saved){
+function makeRoom(file,saved,game,run){
  const clients=new Set()
  const broadcast=m=>{
   const str=JSON.stringify(m)
@@ -136,14 +154,17 @@ function makeRoom(file,saved){
   }
  }
  if(saved)saved.people=byName(saved.people)
- const world=new World(saved,broadcast);world.standing=true
+ const world=saved||game.id==='main'?new World(saved,broadcast):buildStart(starts.get(game.point),[],broadcast)
+ world.standing=true
+ const timing=game.id==='main'?meter:pace(process.env.KINGSWAKE_PROFILE==='1')
  prepare(world);world.paths=paths(world);world.scout=scouting(world)
- world.safe=meter.guard(guard((name,e)=>console.error('Part of the lake failed',name,e?.stack||e)))
- const room={world,clients,broadcast,file,watch:earthArchive(world.earth),joining:new Map(),tale:tidings(roadThreat)}
+ world.safe=timing.guard(guard((name,e)=>console.error('Part of the lake failed',game.id,name,e?.stack||e)))
+ if(timing!==meter)timing.start()
+ const room={game,run,meter:timing,ticks:0,idle:Date.now(),world,clients,broadcast,file,watch:earthArchive(world.earth),joining:new Map(),tale:tidings(roadThreat)}
  room.save=writer(room,()=>ending?Infinity:due-performance.now())
  return room
 }
-if(dev&&process.send)process.on('message',m=>{if(m?.enemy&&room)room.world.w.fleet.enemies.push(m.enemy)})
+if(dev&&process.send)process.on('message',m=>{if(m?.enemy)rooms.get('main')?.world.w.fleet.enemies.push(m.enemy)})
 ws.on('connection',c=>{
  meter.sent(c)
  let bucket=0,stamp=Date.now()
@@ -161,7 +182,7 @@ ws.on('connection',c=>{
   if(a.type==='graphics'){
    const t=k=>String(a[k]??'').replace(/[^\x20-\x7e]/g,' ').slice(0,k==='why'?700:120)
    const event=/^[a-z]{3,8}$/.test(a.event)?a.event:'lost'
-   if(c.p&&(c.lostTold=(c.lostTold||0)+1)<26){console.log(`${new Date().toISOString()} graphics ${event} person ${c.p.id}: ${['chip','quality','tries','settled','screen','secs','why'].map(k=>k+' '+t(k)).join(', ')}`)}
+   if(c.room&&(c.lostTold=(c.lostTold||0)+1)<26){console.log(`${new Date().toISOString()} game ${c.room.game.id} graphics ${event} person ${c.p.id}: ${['chip','quality','tries','settled','screen','secs','why'].map(k=>k+' '+t(k)).join(', ')}`)}
    return
   }
   // A packet already in flight when the player died belongs to the old fight.
@@ -178,47 +199,55 @@ ws.on('connection',c=>{
     // A page that has been open since before the last release cannot read this lake.
     if(release!=='local'&&!(a.v>=5))throw Error('There is a new version of Kingswake. Reload the page to get it.')
     c.joining=true
-    if(practice?.switching)await practice.switching
-    const {world,joining}=room||load(),{key}=c.who
-    while(joining.has(key))await joining.get(key)
-    if(c.readyState!==1||ending)return
-    const {name,fresh}=enlist(world.people,c.who)
-    // The same person again: a second tab, another computer, or a line that
-    // dropped before we noticed. The newest one is where they are now.
-    for(const x of [...room.clients])if(x.key===key){send(x,{type:'moved'});x.why='opened again';leave(x,true);x.close(1000)}
-    if(room.clients.size+joining.size>=6)throw Error('The server is full. Six people are playing already.')
-    const previous=world.people[key]&&{...world.people[key]},place=world.returning.get(previous?.id)
-    const player=world.add(key,name)
-    // Reserve the berth but keep the player out of fights and snapshots
-    // until the save is durable. A second tab waits for this one.
-    const visit=practice?.arrive(world,player,fresh)
-    world.active.delete(player.id)
-    world.scout([player])
-    const saved=room.save();joining.set(key,saved)
-    const ok=await saved
-    joining.delete(key)
-    if(!ok){
-     world.remove(player,!!place)
-     if(place)world.returning.set(player.id,place)
-     if(previous)world.people[key]=previous
-     else{delete world.people[key];if(world.w.serial===player.id)world.w.serial--}
-     throw Error('Unable to save the game. Try again shortly.')
-    }
-    if(c.readyState!==1||ending){world.remove(player,true);return}
-    world.active.set(player.id,player);c.joining=false
-    const news=homecoming(world,player);farewell(world,player)
-    c.key=key;c.room=room;c.p=player
-    if(open)console.log(`${new Date().toISOString()} came person ${player.id}, ${room.clients.size+1} aboard, ${c.agent||'unknown'}`)
-    room.tale.look(world.snap());c.rev=room.tale.rev;c.view=room.tale.view(player.id,()=>player.soar.eye)
-    const all=room.tale.welcome(c.view)
-    c.ground=room.watch()
-    room.clients.add(c)
-    send(c,{type:'welcome',practice:visit,doorTime:Date.now(),id:c.p.id,release,fresh,rev:c.rev,...c.ground.welcome(c.p),lore:lore(c.p),hearths:hearths(room.world),...all,news,fleetNotice:player.fleetNotice,said:room.world.said.slice(-30).map(({id,name,text})=>({id,name,text}))})
-    const aboard=player.travel?.aboard||!player.travel&&player.ship?.active
-    room.broadcast({type:'notice',text:name+(aboard?' returned aboard '+player.ship.name:' came ashore')})
+    const {key}=c.who,room=load(games.resolve(a.game,key))
+    return await room.run(async()=>{
+     const {world,joining}=room
+     while(joining.has(key))await joining.get(key)
+     if(c.readyState!==1||ending)return
+     const {name,fresh}=enlist(world.people,c.who)
+     // The same person again: a second tab, another computer, or a line that
+     // dropped before we noticed. The newest one is where they are now.
+     for(const x of [...room.clients])if(x.key===key){send(x,{type:'moved'});x.why='opened again';leave(x,true);x.close(1000)}
+     if(room.clients.size+joining.size>=6)throw Error('The server is full. Six people are playing already.')
+     const previous=world.people[key]&&{...world.people[key]},place=world.returning.get(previous?.id)
+     const player=world.add(key,name)
+     // Reserve the berth but keep the player out of fights and snapshots
+     // until the save is durable. A second tab waits for this one.
+     let opening,ok
+     try{
+      opening=games.arrive(room,player,key,fresh)
+      world.active.delete(player.id)
+      world.scout([player])
+      const saved=room.save();joining.set(key,saved)
+      ok=await saved
+     }finally{
+      joining.delete(key)
+      if(!ok){
+       world.remove(player,!!place)
+       if(place)world.returning.set(player.id,place)
+       if(previous)world.people[key]=previous
+       else{delete world.people[key];if(world.w.serial===player.id)world.w.serial--}
+      }
+     }
+     if(!ok)throw Error('Unable to save the game. Try again shortly.')
+     if(c.readyState!==1||ending){world.remove(player,true);return}
+     world.active.set(player.id,player);c.joining=false
+     const news=homecoming(world,player);farewell(world,player)
+     c.key=key;c.room=room;c.p=player
+     games.visited(room,c)
+     if(open)console.log(`${new Date().toISOString()} game ${room.game.id} came person ${player.id}, ${room.clients.size+1} aboard, ${c.agent||'unknown'}`)
+     room.tale.look(world.snap());c.rev=room.tale.rev;c.view=room.tale.view(player.id,()=>player.soar.eye)
+     const all=room.tale.welcome(c.view)
+     c.ground=room.watch()
+     room.clients.add(c)
+     send(c,{type:'welcome',game:games.welcome(room,key),doorTime:Date.now(),id:c.p.id,release,fresh:opening,rev:c.rev,...c.ground.welcome(c.p),lore:lore(c.p),hearths:hearths(room.world),...all,news,fleetNotice:player.fleetNotice,said:room.world.said.slice(-30).map(({id,name,text})=>({id,name,text}))})
+     const aboard=player.travel?.aboard||!player.travel&&player.ship?.active
+     room.broadcast({type:'notice',text:name+(aboard?' returned aboard '+player.ship.name:' came ashore')})
+    })
    }else if(!elsewhere(c,a)){
-    if(practice&&a.type==='practice')return practice.action(c,a)
-    c.room.world.action(c.p,a)
+    const room=c.room
+    if(!room.game.testing&&['testing','soar','season','wardrobe'].includes(a.type))return
+    room.run(()=>room.world.action(c.p,a))
    }
   }catch(err){
    c.joining=false
@@ -229,29 +258,33 @@ ws.on('connection',c=>{
  })
  c.on('close',(code,reason)=>{
   const s=t=>((Date.now()-t)/1000).toFixed(1)+' s',at=c.p?` person ${c.p.id}`:' before joining'
-  if(open)console.log(`${new Date().toISOString()} gone${at}: ${c.why||String(reason)||'closed'} (${code}), after ${s(c.born)}, last heard ${s(c.heard)} ago${c.loading?', while loading':''}${c.skipped?`, ${c.skipped} skipped`:''}, ${c.agent||'unknown'}`)
+  if(open)console.log(`${new Date().toISOString()} game ${c.room?.game.id||'none'} gone${at}: ${c.why||String(reason)||'closed'} (${code}), after ${s(c.born)}, last heard ${s(c.heard)} ago${c.loading?', while loading':''}${c.skipped?`, ${c.skipped} skipped`:''}, ${c.agent||'unknown'}`)
   meter.sent(c);leave(c)
  })
 })
 function leave(c,back=false){
- if(!c.room)return
+ const room=c.room
+ if(!room)return
  c.room=null
- room.world.safe('leave',()=>room.world.remove(c.p,true));room.world.active.delete(c.p.id);room.clients.delete(c)
+ room.run(()=>room.world.safe('leave',()=>room.world.remove(c.p,true)));room.world.active.delete(c.p.id);room.clients.delete(c)
+ room.idle=Date.now()
+ games.visited(room,c)
  if(back)return
  room.broadcast({type:'notice',text:c.p.name+' departed'})
- room.save()
+ room.run(room.save)
 }
 // The lake keeps real time. When the computer is busy a timer comes late, and
 // a tick that is left out moves every ship back from where its captain has it.
 let ticks=0,due
 // Time asleep is extra simulation between reports. Yield after every step
 // so waking, joining or a slow step can end the rush immediately.
-function night(world,rest,left,beat){
- if(ending||beat!==ticks||!rest||world.rest!==rest||due-performance.now()<8||hurry(world)===1)return
+function night(room,rest,left,beat){
+ const {world}=room
+ if(ending||!room.clients.size||beat!==ticks||!rest||world.rest!==rest||due-performance.now()<8||hurry(world)===1)return
  const start=performance.now()
  world.safe('tick',()=>world.tick())
- meter.extra(start)
- if(left>1)setImmediate(night,world,rest,left-1,beat)
+ room.meter.extra(start)
+ if(left>1)setImmediate(night,room,rest,left-1,beat)
 }
 function clock(){
  if(ending)return
@@ -263,41 +296,64 @@ function clock(){
  // After a short one everything goes on to where it would have been by now, so
  // no ship lies behind where her captain has her. Whatever came at anybody in
  // the meantime, they could not see it, so it does them no harm.
- if(turns>8&&room)for(const p of room.world.active.values())p.safe=Math.max(p.safe||0,room.world.w.time+turns*.1+1)
  ticks++
- if(room?.clients.size){
-  const {world}=room,steps=hurry(world)
-  world.safe('tick',()=>world.tick())
-  if(steps>1)setImmediate(night,world,world.rest,steps-1,ticks)
-  if(ticks%10===0)for(const p of room.world.active.values())room.world.safe('ashore',()=>ashore(room.world,p))
-  // Behind the loading screen nobody can see what comes at them.
-  if(ticks%10===0)for(const c of room.clients)if(c.p&&c.loading&&Date.now()-c.born<150000)c.p.safe=Math.max(c.p.safe||0,room.world.w.time+2.5)
-  // After a stall, let the socket breathe between steps. Publish once
-  // the ships have caught up, as usual.
-  if(turns===1)room.world.safe('tell',tell)
-  room.world.scout()
- }else if(room)room.world.safe('tick',()=>room.world.tick())
- // Written down as it goes along, less often when there is a great deal of it
- // and less often still while nobody is looking.
- if(room&&ticks%(!room.clients.size?600:room.size>1e6?100:20)===0)room.save()
+ for(const room of rooms.values()){
+  if(room.game.id!=='main'&&!room.clients.size){
+   if(!room.joining.size&&!room.closing&&Date.now()-room.idle>=120000)closeIdle(room)
+   continue
+  }
+  const start=room.meter===meter?now:performance.now()
+  room.run(()=>room.world.safe('turn',()=>turn(room,turns)))
+  room.meter.record(start,expected)
+ }
  if(ticks%150===0)for(const c of ws.clients){
   if(quiet(c))cut(c,'no answer')
   else c.ping()
  }
- for(const c of ws.clients)meter.sent(c)
- if(room)meter.record(now,expected)
+ for(const c of ws.clients)(c.room?.meter||meter).sent(c)
  setTimeout(clock,Math.max(0,Math.ceil(due-performance.now())))
+}
+async function closeIdle(room){
+ room.closing=true
+ const idle=room.idle,ok=await room.run(room.save)
+ room.closing=false
+ if(!ok){room.idle=Date.now();return}
+ if(room.clients.size||room.joining.size||idle!==room.idle)return
+ rooms.delete(room.game.id)
+ room.meter.stop()
+}
+function turn(room,turns){
+ if(turns>8)for(const p of room.world.active.values())p.safe=Math.max(p.safe||0,room.world.w.time+turns*.1+1)
+ room.ticks++
+ if(room.clients.size){
+  const {world}=room,steps=hurry(world)
+  world.safe('tick',()=>world.tick())
+  if(steps>1)setImmediate(night,room,world.rest,steps-1,ticks)
+  if(room.ticks%10===0)for(const p of room.world.active.values())room.world.safe('ashore',()=>ashore(room.world,p))
+  // Behind the loading screen nobody can see what comes at them.
+  if(room.ticks%10===0)for(const c of room.clients)if(c.p&&c.loading&&Date.now()-c.born<150000)c.p.safe=Math.max(c.p.safe||0,room.world.w.time+2.5)
+  // After a stall, let the socket breathe between steps. Publish once
+  // the ships have caught up, as usual.
+  if(turns===1)room.world.safe('tell',()=>tell(room))
+  room.world.scout()
+ }else room.world.safe('tick',()=>room.world.tick())
+ // Written down as it goes along, less often when there is a great deal of it
+ // and less often still while nobody is looking.
+ if(room.ticks%(!room.clients.size?600:room.size>1e6?100:20)===0)room.save()
 }
 // Everything is written down first, and again at the very end. Whoever is out
 // there is told, and has a moment to stop what they are doing.
 let mending=false,ending=false
 for(const sig of ['SIGINT','SIGTERM'])process.on(sig,()=>{
  if(ending)return
- const put=()=>{if(!room)return true;for(const p of room.world.active.values())farewell(room.world,p);return room.save()}
+ const put=async()=> (await Promise.all(Array.from(rooms.values(),room=>room.run(()=>{
+  for(const p of room.world.active.values())farewell(room.world,p)
+  return room.save()
+ })))).every(Boolean)
  const end=async()=>{ending=true;process.exit(await put()?0:1)}
  if(mending||!open||!playing())return end()
  mending=true;put()
- room.broadcast({type:'mending',in:10})
+ for(const room of rooms.values())room.broadcast({type:'mending',in:10})
  setTimeout(end,1e4)
 })
 if(!dev)await library.ready()
