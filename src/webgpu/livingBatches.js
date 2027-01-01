@@ -349,7 +349,17 @@ export function livingBatches(scene,renderer,book){
  }
  // The loading screen compiles the lake once. Give it both cuts of
  // clothing with neutral maps, before any tailor or portrait is ready.
- const warm=[],hat=book.warmHat(root)
+ const warm=[],hat=book.warmHat(root),hand=[]
+ // Close figures carry ordinary meshes off the hand bone. These do
+ // not share the packed vertex layout of the posed crowd below.
+ for(const name of ['log','handbasket']){
+  const sample=book.piece?.(name)?.children[0]
+  if(!sample)continue
+  sample.geometry=sample.geometry.clone()
+  sample.geometry.setDrawRange(0,0)
+  sample.frustumCulled=false;sample.visible=false
+  root.add(sample);hand.push(sample)
+ }
  for(const side of [FrontSide,DoubleSide]){
   const material=book.fabric({})
   material.side=material.shadowSide=side
@@ -400,6 +410,7 @@ export function livingBatches(scene,renderer,book){
    b.mesh.geometry.setDrawRange(start,end-start)
   }
   hat.visible=!!r.late?.all
+  for(const m of hand)m.visible=hat.visible
   if(hat.visible)warmPass()
   root.visible=true
  }
@@ -411,6 +422,7 @@ export function livingBatches(scene,renderer,book){
   scene.onBeforeRender=before;scene.onAfterRender=after
   root.removeFromParent()
   restore()
+  for(const m of hand)m.geometry.dispose()
   for(const b of batches.values())release(b)
   for(const material of figures.values())material.dispose()
   for(const material of coats.values())material.dispose()

@@ -17,7 +17,7 @@ test('a late tool has no indices until the first pose, even without a town updat
  const renderer={backend:{device,get:()=>({texture:{}}),delete(){}},late:{pending:0,all:true}}
  const mat=()=>new T.MeshStandardMaterial()
  const book={
-  bones:{},single:()=>({children:[{material:mat()}]}),warmHat:()=>new T.Group(),
+  bones:{},piece:name=>({children:[new T.Mesh(new T.BufferGeometry(),new T.MeshStandardMaterial({name}))]}),single:()=>({children:[{material:mat()}]}),warmHat:()=>new T.Group(),
   headSheet:()=>({sheet:new T.Texture(),manes:[new T.Vector3()]}),fabric:mat,
   crowdCloth:()=>{const m=mat();m.userData.posedCloth=()=>({});return m},
   coats:()=>[],basketCloth:mat(),iron:mat(),
@@ -27,6 +27,9 @@ test('a late tool has no indices until the first pose, even without a town updat
  try{
   scene.onBeforeRender(renderer,scene,camera)
   const samples=scene.getObjectByName('Posed figures').children.filter(o=>o.visible&&o.crowdType==='goods')
+  const loose=scene.getObjectByName('Posed figures').children.filter(o=>o.visible&&['log','handbasket'].includes(o.material?.name))
+  assert.equal(loose.length,2)
+  for(const o of loose)assert.equal(o.geometry.drawRange.count,0)
   assert.equal(samples.length,4)
   assert.equal(samples.filter(o=>o.material.name==='Timber').length,1)
   for(const o of samples)assert.equal(o.geometry.drawRange.count,0)
