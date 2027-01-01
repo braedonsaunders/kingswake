@@ -1400,6 +1400,11 @@ window.addEventListener('keydown',e=>{
  if(e.code==='F3'&&view){e.preventDefault();if(!e.repeat)meter.toggle();return}
  if(g.mode==='nav'&&e.code==='KeyY'&&!e.repeat&&g.cards.yes())e.stopImmediatePropagation()
  if(g.mode==='nav'&&['F4','Backquote'].includes(e.code)&&!e.repeat){e.preventDefault();e.stopImmediatePropagation();return grounded()||void soar.start()}
+ if(g.mode==='nav'&&ocean?.state()?.page==='helm'&&!e.repeat){
+  if(e.code==='Comma')keys.add(e.code)
+  if(e.code==='Semicolon'&&g.p.blood)note(g.oldBlood.cycle())
+ }
+ if(['play','nav'].includes(g.mode)&&e.code==='Quote'&&!e.repeat&&g.w?.province.tracks?.['den:ironjaw/0'])send('blood',{harpoon:true})
  if(g.mode==='nav'||g.mode==='workshop')return
  if(g.counter.active&&g.counter.key(e))return
  if(e.target.matches('input,select')&&e.code!=='Escape')return

@@ -110,7 +110,7 @@ function move(world,p,a){
  const {x,z,yaw}=a
  if(![x,z,yaw,a.look,a.pitch].every(Number.isFinite))return
  const dx=x-s.x,dz=z-s.z,d=Math.hypot(dx,dz)
- const credit=allowance(world,p,top*rowingPace(s,Math.atan2(dx,-dz)),true)
+ const credit=allowance(world,p,(s.lostOars>now?5:top)*rowingPace(s,Math.atan2(dx,-dz)),true)
  if(d>credit.limit+.15)return correct(world,p,'row speed',s)
  if(stoppedByChain(world.w.province,s,a,hull))return correct(world,p,'chain',s)
  credit.spend(d)
@@ -210,5 +210,5 @@ export function weatherSkiff(world,s,first,due=true){
   const side=Math.abs(Math.sin(s.yaw-s.downwind))
   if(s.sea>.76)s.bilge=Math.min(100,(s.bilge||0)+Math.round((s.sea-.76)*(6+side*6)))
  }
- if(s.bilge&&s.sea<.43)s.bilge=Math.max(0,s.bilge-1)
+ if(s.bilge&&s.sea<.43&&!(s.heaveAt>time-18))s.bilge=Math.max(0,s.bilge-1)
 }

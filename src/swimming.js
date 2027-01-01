@@ -1,3 +1,4 @@
+import {awake} from '../shared/greatBeasts.js'
 import {boatless} from '../shared/start.js'
 import {hollow} from '../shared/caves/ground.js'
 import {diveAir} from '../shared/armour.js'
@@ -32,7 +33,7 @@ export function swimSpeed(g,q,input,dt){
   }
  }
  const kick=Math.cos(Math.PI*2*(s.phase-.13)*(s.sprint?2:1))
- return (s.sprint?3.94:2.48)*(1+.18*kick)*(input.fwd<0?.72:1)*(g.p.perks?.sailor?1.45:1)
+ return (s.sprint?3.94:2.48)*(1+.18*kick)*(input.fwd<0?.72:1)*(g.p.perks?.sailor?1.45:1)*(awake(g.p,'bloodcurrent',g.w?.time)?1.46:1)
 }
 export function swimDepth(g,q,input,dt,floor){
  const s=g.swimmer

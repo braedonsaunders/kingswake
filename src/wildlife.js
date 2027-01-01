@@ -169,10 +169,24 @@ export function makeWildlife(scene,chart,g,quality,palette){
   const {body,h,k}=a,G=body.group,move=attacks[e.move]
   const alert=e.listen>clock,aim=!!(alert||e.target||e.flee>clock||e.flush),lag=1-Math.exp(-dt*(e.running?32:16))
   const at=g.w.province.tracks?.[G.shotId]===e?actorStep(a,e,g.w,G.shotId):e
-  const {x,z}=at,d=hypot(x-q.x,z-q.z),wet=floats(h.kind)||h.kind==='vesksnapper',aloft=e.phase==='fly'||e.phase==='land'
-  const level=e.flush||e.passage||h.trunk||h.perch?e.y:wet?0:perchHeight(chart,h,x,z)
+  const {x,z}=at,d=hypot(x-q.x,z-q.z),deep=dens[e.den]?.deep,wet=deep||floats(h.kind)||h.kind==='vesksnapper',aloft=e.phase==='fly'||e.phase==='land'
+  const level=deep?e.y:e.flush||e.passage||h.trunk||h.perch?e.y:wet?0:perchHeight(chart,h,x,z)
   const wave=wet&&!aloft?g.seaWave?.(x,z,clock)||0:0
   const y=level+wave+(h.kind==='vesksnapper'?-.44:h.kind==='beaver'?-.208:h.kind==='otter'?-.398:0)
+  if(deep&&d<90){
+   const dx=sin(e.yaw),dz=-cos(e.yaw)
+   if(e.wind&&clock>(a.crest||0)){
+    const u=min(5,hypot(e.x-e.mark.x,e.z-e.mark.z))
+    g.ripple?.(x+u*dx,z+u*dz,3.6,{wet:1.6})
+    g.trails?.pass(e.id,x,z,e.yaw,8,9,2.4)
+    a.crest=clock+.09
+   }
+   if(e.swung&&a.broke!==e.swung&&clock-e.swung<.45){
+    a.broke=e.swung
+    for(let i=-4;i<=4;i+=2)splash(x+i*dx,z+i*dz,2.3)
+    if(d<12)g.shake?.(.25)
+   }
+  }
   if(e.phase!==a.phase&&wet){
    const landed=a.phase==='land'
    a.phase=e.phase

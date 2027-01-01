@@ -1,5 +1,6 @@
 // The old blood remembers the kill even if the hunter has yet to hear the story.
 export const gifts={
+ bloodcurrent:{name:'Blood-Current',cost:4,line:'Hold comma to swim, paddle and ram harder.'},
  packscent:{name:'Pack-Scent',cost:2.3,line:'Hold comma to follow fresh scent. Tap it to scatter beasts and rally friends.'},
  beastward:{name:'Beast-Ward',cost:1.6,line:'Hold comma to feel wild animals and pass among them in peace.'}
 }
@@ -12,6 +13,10 @@ const hound={kind:'barrowhound',name:'Barrow-hound',voice:'dog-bark',dark:true,r
  moves:['leap','tear','rake','savage'],
  quarry:{hp:104,body:[.32,.63,1.09],head:[.7,1.08,.25],warn:18,run:8.2,pelt:1}}
 export const dens={
+ ironjaw:{name:'Old Iron-Jaw',gift:'bloodcurrent',x:15460,z:-1435,r:172,water:true,deep:true,voice:'slap',
+  hint:'A wake against the wind. Lead her south onto the shoal. Throw when she rolls.',
+  moves:['upstrike','rakeOars'],
+  quarry:{hp:940,body:[.78,4.92,1.06],head:[4.4,.14,.75],warn:80,run:11}},
  warbear:{...bear,x:-28314,z:3300},
  pound:{...bear,x:-33454,z:-3064},
  barrowhound:{...hound,x:-25436,z:-769,rare:true},
@@ -40,6 +45,8 @@ export function timber(v,x,z,r){
  return stakes.find(o=>!v.felled?.[o.id]&&Math.abs(o.x-x)<2+r&&Math.abs(o.z-z)<.19+r)
 }
 export const greatBlows={
+ upstrike:{wind:2.65,reach:3.4,damage:21,rest:4.6,label:'Below the keel! Pull clear or brace.',sound:'slap'},
+ rakeOars:{wind:2.9,reach:4.6,damage:13,rest:4,label:'Along the oars! Turn away.',sound:'slap'},
  surge:{pose:'rush',wind:1.34,lock:.63,reach:2.18,damage:22,rest:1.87,label:'Surge',sound:'slap',speed:5.6},
  lash:{pose:'sweep',wind:1.24,lock:.63,reach:2.65,damage:18,rest:1.54,label:'Sweep',sound:'slap',arc:-.52},
  buck:{pose:'stamp',wind:1.37,lock:.71,reach:2.45,damage:22,rest:1.64,label:'Heave',sound:'slap',arc:-1},

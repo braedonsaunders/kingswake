@@ -65,7 +65,7 @@ export function oldBlood(g,send,chart){
  function update(keys){
   const p=g.p,t=g.w.time
   if(!p.blood)return
-  if(g.mode!=='play'||!keys.has('Comma'))up()
+  if(!['play','nav'].includes(g.mode)||!keys.has('Comma'))up()
   else if(start==null){start=g.clock;again=start+.18}
   else if(g.clock>=again){send('blood',{hold:true});again=g.clock+.42;held=true}
   const at=p.gifts?.[p.blood]?.at
@@ -111,7 +111,7 @@ export function oldBlood(g,send,chart){
   const foot=y*.96-min(64,max(38,x*.085))-45
   if(leader&&dens[leader.den]?.gift){
    const a=leader,h=a.hp/a.maxHp
-   const line=a.caught>t?'Antlers caught':a.call+1.9>t?'Calling the pack':a.open>t?'Exposed':h>.95?'Unhurt':h>.66?'Blood drawn':h>.31?'Wounded':'Failing'
+   const line=a.caught>t?a.den==='ironjaw'?'Stranded':'Antlers caught':a.call+1.9>t?'Calling the pack':a.open>t?'Exposed':h>.95?'Unhurt':h>.66?'Blood drawn':h>.31?'Wounded':'Failing'
    text(a.name+'   ·   '+line,x,foot,'#edd9b6',18)
   }
   if(!p.blood)return

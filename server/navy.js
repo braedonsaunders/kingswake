@@ -23,6 +23,8 @@ import {fitsPier,floatable} from '../shared/flotilla.js'
 import {lowerBattery,lineHit,screen} from './warden.js'
 import {exposed,reinforce,callOut,challenged,smallFry,provoke,spared,resting,lookOver,giveUp,breakOff,turnAway,landed} from './rovers.js'
 import {tickPatrols,patrolOrders,pirateShot,huntPrize,rivals} from './patrols.js'
+import {shoalShot} from './deep.js'
+import {awake as bloodAwake} from '../shared/greatBeasts.js'
 import {guardBoom,ramBoom,fortHit,batteries} from './islandFort.js'
 import {tickCoves,watchOrders,ring,taken} from './anchorages.js'
 import {sailPrize,register,commissionError,commission,prizeHull,vacant,westSlip,slipFor,untangle,moored} from './flotilla.js'
@@ -1011,6 +1013,9 @@ function rigDamage(s,now){
 // Only Red Reeve and the Turncoat fly this rig. Patrols and guards
 // can share their company number but have different orders.
 const chainRaider=e=>e?.id<0&&!e.hunt&&!e.haven&&e.pie===undefined&&(e.company===1||e.company===4)
+export function keelHit(world,s,e,n){
+ if(s.hp>2)hit(world,s,null,Math.min(n,Math.floor(s.hp-1)),'ram',e.x,e.z,{alt:.18})
+}
 function hit(w,v,attacker,damage,kind,x=v.x,z=v.z,ball){
  if(v.id<0&&boarded(w,v))return
  if(v.hunt==='assize'&&attacker?.id>0&&!smallFry(attacker)&&!challenged(attacker))return
@@ -1116,6 +1121,7 @@ function ballistics(w,ships){
    const age=b.age-(1-(i+1)/count)*move/b.v
    const t=age/(b.life-.06)
    b.alt=b.y*(1-t)+4*b.arc*t*(1-t)
+   if(b.id>0&&!b.battery&&shoalShot(w,b)){fx(w,b,'splash',{kindOf:b.kind});return false}
    if(b.prey&&pirateShot(w,b)){fx(w,b,'hit',{id:0,damage:b.dmg,kindOf:b.kind,by:b.id});return false}
    if(!b.battery&&b.id>0&&(fortHit(w,b)||strikeBattery(w,b))){fx(w,b,'impact',{material:'pier',hard:14});return false}
    if(b.id>0&&seaShot(w,b)){fx(w,b,'hit',{id:0,damage:b.dmg,kindOf:b.kind,by:b.id});return false}
@@ -1768,8 +1774,9 @@ export function contact(w,s,v,civil=false,from=s,was=v){
   if(charmed(w,q))return
   // A committed run can stove in a side, but a sound ship always
   // gets a chance to break away before the next pass.
+  const surge=a?.id>0&&bloodAwake(w.active.get(a.id),'bloodcurrent',now)
   const charge=a?.raidFit==='ram'&&a.rush>now
-  hit(w,q,a,charge?Math.min((q.rating||specs(q).hp)*.85,r.damage*4.5):r.damage,'ram',c.x,c.z)
+  hit(w,q,a,charge?Math.min((q.rating||specs(q).hp)*.85,r.damage*4.5):r.damage*(surge?1.65:1),'ram',c.x,c.z)
   q.ramAt=now
  }
  struck(s,civil?null:v,c.a)
@@ -1863,6 +1870,7 @@ export function tickNavy(world){
   // A second player can join a paused voyage. Secure the unattended
   // ship on the first live tick without stopping the other crew's clock.
   if(c.paused&&!s.anchor&&!s.pilotage)hold(s)
+  if(s.lostOars>now)s.oars=0
   if(c.until<now){c.helm=0;s.oars=0;c.burst=false}
   if(s.board&&!f.enemies.some(e=>e.id===s.board.enemy&&e.hp>0))s.board=null
   if(s.board?.how==='marines'&&!s.board.foot&&!s.board.clear&&s.board.until<now)clash(world,s,-1)

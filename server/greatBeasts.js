@@ -1,3 +1,4 @@
+import {deepWatch,keepDeep,harpoon} from './deep.js'
 import {fogAt} from '../shared/fog.js'
 import {bearingIce} from '../shared/ice.js'
 import {isNight} from '../shared/talk.js'
@@ -18,7 +19,7 @@ function wake(game,den,i){
  const a=dens[den],kind=i?'wolf':a.kind||den,s=animalSpec(kind),group='den:'+den,id=group+'/'+i
  const x=a.x+(i?sin(i*2)*6:0),z=a.z+(i?cos(i*2)*6:0)
  const e={id,index:i,den,group,kind,name:i?'Timber wolf':a.name,beast:true,scale:1,
-  hp:s.hp,maxHp:s.hp,x,z,y:a.water?-.44:game.t.height(x,z),yaw:Math.PI,beat:0,speed:0,next:0,calmness:1,stage:0}
+  hp:s.hp,maxHp:s.hp,x,z,y:a.deep?-1.75:a.water?-.44:game.t.height(x,z),yaw:Math.PI,beat:0,speed:0,next:0,calmness:1,stage:0}
  if(a.gift&&game.w.denWounds?.[id])Object.assign(e,game.w.denWounds[id])
  if(a.handler&&!game.w.enemies.some(o=>o.handler===den)&&!(game.w.taken[group]>game.w.time)){
   putFighter(game.world,'bandit',{x:x-2,z,y:game.t.height(x-2,z)},group,1,{handler:den,name:'Bear handler'})
@@ -35,14 +36,14 @@ export function surveyDens(game,players){
   const local=players.filter(q=>q.hp>0&&!q.down&&(!q.row&&!q.swim||a.water)&&!q.aboard&&!q.deck&&distance(q,a)<a.r+80)
   // A handler may outlive his bear. Leave him on the road until the party goes.
   if(a.handler&&!local.length&&w.enemies.some(o=>o.handler===kind))w.enemies=w.enemies.filter(o=>o.handler!==kind)
-  if(!e&&(!local.length||w.taken[id]>now))continue
+  if(!e&&(!local.length&&!a.deep||w.taken[id]>now))continue
   const dark=!a.dark||now%2400>1200&&now%2400<2280
   const season=a.water?!bearingIce(game.t,a.x,a.z):a.fog?isNight(now)&&fogAt(now,a.x,a.z).inside>.42:a.rare?isNight(now)&&Math.floor(now/2400)%3===0:dark
-  const wanted=season&&local.some(q=>!a.gift||!remembered(game.world.active.get(q.id),kind))
+  const wanted=a.deep?deepWatch(game,a,kind,e):season&&local.some(q=>!a.gift||!remembered(game.world.active.get(q.id),kind))
   if(!e){
    if(!wanted)continue
    for(let i=0;i<=(a.pack||0);i++)if(!(w.taken['den:'+kind+'/'+i]>now))wake(game,kind,i)
-  }else if(e.hp<=0?now>e.fell+2:!wanted&&(!e.target||!dark)){
+  }else if(e.hp<=0?now>e.fell+2:!wanted&&(a.deep||!e.target||!dark)){
    for(const o of Object.values(hunt.animals))if(o.den===kind){
     delete hunt.animals[o.id];delete w.tracks[o.id];hunt.herds.delete(o.id)
    }
@@ -62,6 +63,10 @@ export function bloodKill(game,e,p){
   const o=world.active.get(id)
   if(!o||remembered(o,e.den))continue
   ;(o.gifts??={})[key]={at:w.time}
+  if(key==='bloodcurrent'){
+   o.gear.scalebuckler=1
+   world.msg('Scale buckler and barbed heads. Your harpoon bites deeper.','success',id)
+  }
   o.blood=key;o.untilBlood=0;o.breath=100
   world.msg(gifts[key].name+' wakes in your blood. '+gifts[key].line,'',id)
  }
@@ -75,7 +80,8 @@ export function bloodKill(game,e,p){
 
 export function bloodAction(world,p,a){
  const now=world.w.time,q=p.travel
- if(!q||p.down||p.hp<=0||world.still.has(p.id))return
+ if(a.harpoon)return harpoon(world,p)
+ if(!q&&!p.ship?.active||p.down||p.hp<=0||world.still.has(p.id))return
  if(a.choose){
   if(typeof a.choose!=='string'||!Object.hasOwn(gifts,a.choose)||!p.gifts?.[a.choose])return
   p.blood=a.choose;p.untilBlood=0
@@ -83,6 +89,7 @@ export function bloodAction(world,p,a){
  }
  if(!p.gifts?.[p.blood])return
  if(a.howl){
+  if(!q)return
   if(p.blood!=='packscent'||p.howl>now||p.breath<30)return
   p.howl=now+65;p.breath-=30
   world.emit({type:'shoreHit',sound:'wolf',at:{x:q.x,y:q.y+1.35,z:q.z}})
@@ -100,7 +107,7 @@ export function tickBlood(world){
  const now=world.w.time
  for(const p of world.active.values()){
   if(!p.blood)continue
-  if(!p.travel||p.down||p.hp<=0)p.untilBlood=0
+  if(!p.travel&&!p.ship?.active||p.down||p.hp<=0)p.untilBlood=0
   if(awake(p,p.blood,now)){
    p.breath=max(0,p.breath-gifts[p.blood].cost*.1)
    if(!p.breath)p.untilBlood=0
@@ -129,6 +136,7 @@ function focus(e,players,home){
 
 export function hideDamage(e,p,n,now){
  if(!dens[e.den].gift)return n
+ if(dens[e.den].deep)return round(n*(e.caught>now?1.55:1))
  if(e.kind==='irontusk'){
   const front=cos(heading(e,p)-e.yaw)>.52
   return round(n*(e.caught>now?front?1.15:1.9:front?.46:e.open>now?1.2:.84))
@@ -164,6 +172,7 @@ export function keepGround(game,e,players,refs,pack,{stride,strike,calm}){
  const now=game.w.time,home=dens[e.den],chief=leader(game,e),s=animalSpec(e.kind)
  e.speed=0
  if(e.stun>now)return
+ if(home.deep)return keepDeep(game,e,home,refs,calm)
  if(home.water){
   const boat=game.w.skiffs?.[e.tow]
   if(boat&&e.pull>now&&distance(e,boat)<6){
