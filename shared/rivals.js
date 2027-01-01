@@ -94,7 +94,12 @@ const list=[
   deck:'sturgeon muskie2 steamer barge sloop2 toll2 goose2 pilot2 scout2 bear friend rope swell2 calm lightning wind lost',
   hello:'“They say,” says the woman behind the bar, very quietly, “that nobody has ever beaten Hake.” Hake says nothing. Hake is the size of a wardrobe. Two enormous hands put down one very small deck of cards, and square off the edges, and turn it so that it is facing you.',
   again:'Hake moves the other chair out for you with one foot. From Hake, this is a speech.',
-  start:['Hake nods.'],win:['Hake nods.'],lose:['Hake looks at the cards. Hake looks at you. Then Hake gets up, and up, and up, and puts out a hand like a shovel. “It was this long,” says Hake, softly, and holds them apart to show you. “<i>This</i> long. Nobody ever believed me.”'],good:['Hake nods.'],bad:['Hake breathes out through the nose.'],spy:['Hake looks at it. It looks at Hake.']}
+  start:['Hake nods.'],win:['Hake nods.'],lose:['Hake looks at the cards. Hake looks at you. Then Hake gets up, and up, and up, and puts out a hand like a shovel. “It was this long,” says Hake, softly, and holds them apart to show you. “<i>This</i> long. Nobody ever believed me.”'],good:['Hake nods.'],bad:['Hake breathes out through the nose.'],spy:['Hake looks at it. It looks at Hake.']},
+ {id:'powder',name:'Kit Plumb',as:'clerk',nerve:.67,stake:12,wins:['cribs'],also:['rope','pilot','wind'],
+  deck:'dock2 cribs2 rope2 friend barge sloop2 pilot2 scout2 cook canoe2 ferry calm wind fog turtle2',
+  hello:'Kit Plumb puts a little brass weight on each corner of the cloth. “We used to play up at the bell. You’d be three boats up and the wind would turn.”',
+  again:'“Sit on that end, will you? I’m short a weight.”',
+  start:['“All snug?”'],win:['“A good tight game.”'],lose:['Kit runs a finger under the edge of the cloth. “I used to blame the wind.”'],good:['“Belay that one.”'],bad:['“She’s slipping.”'],spy:['“I’ll just take the slack out of that.”']}
 ]
 for(const r of list){r.deck=deal(r.deck);for(const id of [...r.deck,...r.wins,...r.also])if(!cards[id])throw Error(r.name+' has no such card: '+id)}
 export const rivals=list,rivalAt=id=>list.find(r=>r.id===id)

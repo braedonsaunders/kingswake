@@ -20,7 +20,7 @@ const push=.13 // how hard she gathers way and takes it off, m/s²
 // late: how long after the round begins at its first town, against the others.
 export const rounds=[
  {id:'arm',name:'The West Arm round',stops:['west','bell','cairn','oak','veil','thorn','drift'],ships:['augusta','philomena','araminta'],late:0},
- {id:'north',name:'The North Shore round',stops:['thorn','lamp','elm'],ships:['theodora','octavia','millicent'],late:252},
+ {id:'north',name:'The North Shore round',stops:['thorn','lamp','elm','powder'],ships:['theodora','octavia','millicent','winifred'],late:562},
  {id:'long',name:'The Long Lake round',stops:['elm','kiln','ash','salt','saint','lamp'],ships:['wilhelmina','hortensia','leopoldine','euphemia','georgiana'],late:1060},
  {id:'middle',name:'The Middle Lake round',stops:['ash','rook','white','tarn','kiln'],ships:['cordelia','drusilla','ottilie','thomasina'],late:890},
  {id:'east',name:'The East Bay round',stops:['white','tarn','pine','crown'],ships:['henrietta','seraphina','clementine','perpetua'],late:1080}
@@ -33,7 +33,9 @@ for(const r of rounds){
  r.people=r.stops.map(id=>asked.get(id)||founders(ports.find(p=>p.id===id))).find(id=>settled.includes(id))||'human'
  r.sash=colours[r.people]
 }
-export const ships=rounds.flatMap((r,j)=>r.ships.map((id,i)=>({id,n:j*10+i,name:id[0].toUpperCase()+id.slice(1),round:r,i})))
+// The yard lends a fourth ship to the North Shore round. Keep the original
+// roster intact so no captain or purser changes ships on a saved crossing.
+export const ships=rounds.flatMap((r,j)=>r.ships.map((id,i)=>({id,n:j*10+i,name:id[0].toUpperCase()+id.slice(1),round:r,i}))).sort((a,b)=>(a.id==='winifred')-(b.id==='winifred'))
 export const shipOf=new Map(ships.map(s=>[s.id,s]))
 
 // --- The way she takes -------------------------------------------------------
