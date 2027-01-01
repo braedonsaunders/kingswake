@@ -66,6 +66,6 @@ export function gazette(id,p,w,{friend='',tales={}}={}){
  const list=stories.map(([key,big,pic,head,sub,body])=>({key,n:big(p,w,o),pic,head,sub,body})).filter(s=>s.n>0).sort((a,b)=>b.n-a.n)
  const lead=list.filter(s=>s.n>40),turn=(day+(mine[id]?.n||0)+id.length)%max(1,min(4,lead.length)),first=lead[turn]||list.find(s=>s.key==='quiet'),rest=list.filter(s=>s!==first&&s.key!=='quiet'||s!==first&&list.length<4)
  const show=s=>({key:s.key,pic:s.pic,head:s.head(p,w,o),sub:s.sub(p,w,o),body:s.body(p,o)})
- const k=day+(mine[id]?.n||0)
+ const k=day+(mine[id]?.n||0)+({saint:8,rook:27}[id]||0)
  return {...paper,day,first:show(first),second:show(rest[k%min(3,rest.length)]),weather:weather[k%weather.length],adverts:[adverts[k%adverts.length],adverts[(k+3)%adverts.length]],letter:letters[k%letters.length],wrong:wrong[(k>>1)%wrong.length]}
 }
