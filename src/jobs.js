@@ -2,7 +2,10 @@ import {pillows} from '../shared/fortyOars.js'
 import {crossingMark} from './oarWork.js'
 import {dens,remembered} from '../shared/greatBeasts.js'
 import {slipOf} from '../shared/skiffs.js'
-import {sling,spareNote} from '../shared/longSlip.js'
+import {rankOf} from '../shared/orders.js'
+import {hullRunes} from '../shared/shipTrades.js'
+import {balance} from '../shared/slipPatterns.js'
+import {atPost,onStocks,haulPost,sling,spareNote} from '../shared/longSlip.js'
 import {denSeason} from '../shared/encounters.js'
 import {markedLink} from '../shared/corkLine.js'
 import {shoalMarks} from './shoal.js'
@@ -369,6 +372,13 @@ export function createJobs(g,api){
    if(at&&(d>1&&turn>1.35)||s>=score)return
    score=s;best={at,...item}
   }
+  if(atPost(q)&&rankOf(p,'wakewrights')>=3&&!p.shipless&&!p.mate){
+   const s=p.ship,keys=Object.keys(hullRunes),key=keys[(keys.indexOf(s.rune)+1)%keys.length]
+   if(!onStocks(s))consider(.3,haulPost,{focus:true,text:'Haul your ship onto the east blocks',go:()=>api.send('fleet',{op:'send',uid:s.uid,blocks:true})})
+   else if(rankOf(p,'wakewrights')>=4)consider(.3,haulPost,{focus:true,
+    text:(s.rune==='even'?balance(s)+' · ':'')+'Cut '+hullRunes[key][0]+' into your keel',
+    go:()=>api.send('fleet',{op:'rune',uid:s.uid,rev:s.rev,key})})
+  }
   if(help&&w.time<help.until&&Math.abs(q.y+1.2)<.45&&hypot(sling.x-q.x,sling.z-q.z)<=sling.r){
    const {id,by,name}=help
    return {at:sling,focus:true,text:'Set the yellow sling · '+name+' holds the winch',go:()=>{help=null;sendOp(id,'lend',{by})}}
@@ -543,12 +553,13 @@ export function makeJobMarks(scene,chart,g,palette){
    const e=readJob(id,b,true);if(!e?.step)continue
    const tgt=stepTarget(e,w.time,w,g.p?.id||0)
    if(e.job.order==='redwake'&&e.step.do==='choose'&&tgt)tricks.draw(e,tgt)
+   if(e.job.order==='wakewrights'&&tgt&&(e.step.trace||e.step.split||e.step.rig||e.step.do==='clear'&&e.job.steps[e.index+1]?.ice?.rig||e.id==='sunday.knocks'&&e.index<4))tricks.draw(e,tgt)
    if(e.step.trick&&tgt){tricks.draw(e,tgt);continue}
    if(tgt?.personKey)targets.add(tgt.personKey)
    if(!tgt||tgt.anywhere||e.step.rite==='window'||hypot(tgt.x-q.x,tgt.z-q.z)>120)continue
    if(e.step.site||tgt.kind==='find'||tgt.kind==='mend'||tgt.kind==='choose'&&!tgt.personKey||tgt.kind==='reach'||tgt.kind==='reachRetry'||tgt.kind==='carryPlace'||tgt.kind==='bringPlace'){
     const high=tgt.kind==='reach'||tgt.kind==='reachRetry'||tgt.kind==='carryPlace'||tgt.kind==='bringPlace'
-    const y=(tgt.y??chart.height(tgt.x,tgt.z))+(high?1.8:.9)
+    const y=(e.step.floor??(e.step.trace?0:e.step.gaff?1.29:tgt.y??chart.height(tgt.x,tgt.z)))+(high?1.8:.9)
     want.set('s:'+id,{kind:high?'step':'spot',x:tgt.x,y,z:tgt.z})
    }
   }

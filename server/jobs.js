@@ -1,6 +1,7 @@
 import {slipOf} from '../shared/skiffs.js'
-import {atRig,inviteHand,signalHand,sling,winch,yardReach,yardWork} from './longSlip.js'
-import {hullStage,spareNote} from '../shared/longSlip.js'
+import {hasPrint} from '../shared/slipPatterns.js'
+import {traceAt,atRig,inviteHand,signalHand,sling,winch,yardReach,yardWork} from './longSlip.js'
+import {slip,testBoat,hullStage,spareNote} from '../shared/longSlip.js'
 import {frozenFields} from '../shared/season.js'
 import {movingSiteById} from '../shared/movingSites.js'
 import {workTrick,rigTrick,dropLine,answerHail} from './shoal.js'
@@ -554,6 +555,7 @@ function advance(world,p,id,book,rec,step,led=null){
  clearHunt(world,p.id,id)
  clearEnemies(world,p.id,id)
  clearEscort(world,p.id,id)
+ if(job.order==='wakewrights'&&(step?.rig||step?.trace&&step.station!=='trail'))rec.drawing=step.rig||step.trace
  rec.s=(rec.s||0)+1
  const flat=flattenSteps(job.steps,rec.b||[])
  if(rec.s>=flat.list.length){
@@ -940,6 +942,7 @@ export function jobAction(world,p,a){
   const spot=locateJob(entry,p,w.time,w)
   if(!spot.here)return fail('Go to '+(spot.name||'the right place')+'.')
   if(spot.personKey&&absent(w,spot.personKey))return fail(escorted(w,spot.personKey)?'They are out with somebody. Come back later.':'They are recovering. Come back tomorrow.')
+  if(step.floor!=null&&job.order==='wakewrights'&&!yardReach(world,p,{floor:step.floor,foot:true}))return fail('Step inside the proof frame first.')
   const opt=opts[a.choice],why=optionBlock(w,p,entry,opt)
   if(why)return fail(why)
   if(opt.end==='dead'&&id==='red.decline'&&!(w.time-rec.confirmAt>=1.5))return fail('Take a breath. Decide again when you are sure.')
@@ -1097,6 +1100,11 @@ export function tickJobs(world){
    const entry=readJob(id,book)
    const step=entry?.step
    if(!step)continue
+   if(id==='sunday.proof'&&rec.s>=3&&rec.s<=5&&p.travel&&hypot(p.travel.x-slip.x-testBoat.x,p.travel.z-slip.z-testBoat.z)<12){
+    const state=w.province.sites.state
+    if(!(state['long-slip.proof']>w.time+3))state['long-slip.proof']=w.time+10
+   }
+   if(step.trace&&hasPrint(p,step.trace)){advance(world,p,id,book,rec,step);continue}
    if(step.hand&&id==='sunday.line')inviteHand(world,p,id)
    // The water steps have no spawned enemy. Follow the current footing
    // if the lake thaws or freezes before the player reaches the mark.
@@ -1111,7 +1119,13 @@ export function tickJobs(world){
     }
    }else if(step.ice&&seenBy(world,p,()=>{
     // Combat stays pinned. A thaw must not turn a landing party into a fresh ship.
-    if(entry.job.order==='wakewrights'&&frozenFields(viewOf(world,p)?.w||w))return true
+    if(entry.job.order==='wakewrights'){
+     if(frozenFields(viewOf(world,p)?.w||w))return true
+     if(step.trace){
+      const f=w.fleet,r=f.hunts?.[step.trace]
+      return !!(r?.lost?.[0]&&!f.wrecks.some(o=>o.pattern===step.trace&&o.until>w.time)||step.trace==='match'&&w.factions?.cinder?.gone)
+     }
+    }
     if(step.ship)return iceState(world.atlas)?.level>.3
     const q=stepWorldPos(entry.job,step)
     return bearingIce(world.atlas,q.x,q.z)
@@ -1198,6 +1212,10 @@ export function tickJobs(world){
      const span=daylightSpan(seasonAt(viewOf(world,p)?.w||w).cold)
      const pastSunset=sinceDawn(w.time,span)-span
      if(step.light==='dusk'?pastSunset < -120||pastSunset>70:pastSunset<0)continue
+    }
+    if(step.trace){
+     if(traceAt(world,p,entry))advance(world,p,id,book,rec,step)
+     continue
     }
     if(entry.job.order==='wakewrights'&&!yardReach(world,p,step))continue
     if(step.depth&&!(q.swim&&q.depth>=step.depth))continue

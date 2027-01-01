@@ -43,13 +43,14 @@ import {lowerBattery,lineHit,screen} from './warden.js'
 import {invited,exposed,reinforce,callOut,challenged,smallFry,provoke,spared,resting,lookOver,giveUp,breakOff,turnAway,landed} from './rovers.js'
 import {tickPatrols,patrolOrders,pirateShot,huntPrize,rivals} from './patrols.js'
 import {ringFloor} from '../shared/greatBeasts.js'
-import {powderLearned,rebuild} from '../shared/shipTrades.js'
+import {rankOf} from '../shared/orders.js'
+import {visitingBenches,powderLearned,rebuild} from '../shared/shipTrades.js'
 import {returnFittings} from './shipRooms.js'
 import {shoalShot} from './deep.js'
 import {awake as bloodAwake} from '../shared/greatBeasts.js'
 import {guardBoom,ramBoom,fortHit,batteries} from './islandFort.js'
 import {tickCoves,watchOrders,ring,taken} from './anchorages.js'
-import {sailPrize,register,commissionError,commission,prizeHull,vacant,westSlip,slipFor,untangle,moored,shipsOf,outside} from './flotilla.js'
+import {cutRune,sailPrize,register,commissionError,commission,prizeHull,vacant,westSlip,slipFor,untangle,moored,shipsOf,outside} from './flotilla.js'
 import {steerTraffic,pilotCourse} from './rightOfWay.js'
 import {swept} from '../shared/ram.js'
 import {abandon,seaShot,tickWrecks,trafficNear,damageBoat} from './marine.js'
@@ -404,7 +405,8 @@ function berth(world,s,port,crew=[]){
  const locker=talent(s,'quartermaster',5),reserve=talent(s,'quartermaster',10)
  if(locker!=null)stow(s,locker?{grape:2}:{chain:2})
  if(reserve===0)stow(s,{hot:2})
- if(reserve===1)s.kits=Math.max(s.kits,specs(s).kits+1)
+ const spareKit=visitingBenches[port.id]&&rankOf(owner,'wakewrights')>=3
+ if(reserve===1||spareKit)s.kits=Math.max(s.kits,specs(s).kits+Number(reserve===1)+Number(!!spareKit))
  if(reward||restock)learn(s,'quartermaster',4)
  if(receipt){
   if(restock)world.msg(restock.text,restock.cost?'coin':'cargo',owner.id)
@@ -443,6 +445,7 @@ function yard(world,p,a){
  if(a.rev!==s.rev||s.eta)return
  if(s.waiting&&a.op!=='depart')return fail('Bring your ship to a pier first.')
  const port=portOf(world,a.port)
+ if(a.op==='rune')return cutRune(world,p,a)
  if(a.op==='refit'){
   const d=estimate(s,a.design)
   if(!d)return
@@ -1101,7 +1104,7 @@ export function defeat(w,e,killer,prize=false,sailed=false,lost=0){
  if(e.hunt)huntPrize(w,e,killer,divide,crew)
  if(e.haven)taken(w,e,killer)
  if(e.fat)spill(w,e,killer,prize)
- if(!prize)f.wrecks.push({x:e.x,z:e.z,id:e.id,sunk:w.w.time,until:w.w.time+210,pay,shot:special[Math.abs(e.id)%special.length]})
+ if(!prize)f.wrecks.push({...e.hunt&&!e.post&&{pattern:e.hunt},x:e.x,z:e.z,id:e.id,sunk:w.w.time,until:w.w.time+210,pay,shot:special[Math.abs(e.id)%special.length]})
  if(killer?.id>0){
   if(e.contract)onJobShipKill(w,e,captain(w,killer),prize)
   killer.victories++;killer.prizes+=Number(prize)
