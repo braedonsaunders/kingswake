@@ -115,9 +115,16 @@ export function fountain(clock){
   cut:()=>{
    const eye=cameraPosition.sub(positionWorld).normalize()
    const rim=bump({normal:normalWorldGeometry}).dot(eye).abs().oneMinus().pow3()
-   const view=p.xz.sub(eye.xz.mul(.37).div(eye.y.max(.19))).abs()
+   // A single drip from the west rafter. The front moves outwards,
+   // thinning as it crosses the reflected eaves.
+   const age=t.div(6).fract().mul(6)
+   const from=p.xz.sub(vec2(-1.16,.38)),r=from.length()
+   const front=r.sub(age.mul(1.54))
+   const ripple=front.mul(24).sin().mul(smoothstep(.06,-.12,front),smoothstep(-.92,-.26,front),smoothstep(3,.12,age))
+   const skew=vec2(x,z).mul(.019).add(from.mul(ripple.mul(.34).div(r.max(.12))))
+   const view=p.xz.add(skew).sub(eye.xz.mul(.37).div(eye.y.max(.19))).abs()
    const sky=smoothstep(1.13,.98,view.x.max(view.y))
-   return still.select(sky.mul(.61).add(.027),mix(foam.mul(.62).add(.2),.9,pond).max(rim.mul(.85)))
+   return still.select(sky.mul(.61).add(.027,ripple.abs().mul(.28)),mix(foam.mul(.62).add(.2),.9,pond).max(rim.mul(.85)))
   }
  }
 }

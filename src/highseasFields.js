@@ -211,15 +211,17 @@ function banks(chart,quality){
   if(!reset&&!cursor&&delta<9)return
   if(!cursor||reset){cx=x;cz=z}
   const end=reset?n:Math.min(cursor+n/8,n)
+  const afloat=chart.fast(cx,cz)<=0
   for(let i=reset?0:cursor;i<end;i++){
    const a=(i+.5)*tau/n,dx=cos(a),dz=sin(a)
    // Row by row: the bank across the water, and whatever looks over it.
-   const best=[0,0],range=[5000,5000];let sill=5000,wet=false,row=0
+   const best=[0,0],range=[5000,5000];let sill=5000,lee=5000,wet=afloat,row=0
    for(let r=8;r<4800;r=r*1.112+5){
     const y=chart.fast(cx+r*dx,cz+r*dz)
     if(y<=0){wet=true;if(best[0])row=1;continue}
-    if(sill===5000)sill=r
+    if(lee===5000)lee=r
     if(!wet)continue
+    if(sill===5000)sill=r
     const slope=(y+Math.min(y*3,10))/r
     if(slope>best[row]){best[row]=slope;range[row]=r}
     if(best[row]*r>140)break
@@ -228,7 +230,8 @@ function banks(chart,quality){
     const k=4*(i+j*n)
     bytes[k]=255*Math.sqrt(best[j])
     bytes[k+1]=255*Math.sqrt(range[j]/5000)
-    bytes[k+3]=255
+    // The wind stops at any land, the beach underfoot included.
+    bytes[k+3]=255*Math.sqrt(lee/5000)
    }
    bytes[4*i+2]=255*Math.sqrt(sill/5000)
   }
@@ -258,7 +261,7 @@ function banks(chart,quality){
   let open=0
   for(let i=-6;i<=6;i++){
    const index=floor(n*(upwind+i*.016+1))%n
-   const distance=pixels[4*index+2]/255 // sqrt(metres / 5000)
+   const distance=pixels[4*index+3]/255 // sqrt(metres / 5000)
    open+=(7-Math.abs(i))*smoothstep(distance,.036,.77)
   }
   return open/49

@@ -556,7 +556,7 @@ export function tickHunt(game,players,refs){
  const walkers=players.filter(p=>living(p)&&!(p.safe>w.time))
  for(const p of walkers){
   const prev=hunt.feet.get(p.id),pace=prev?max((prev.pace||0)*.7,min(9,distance(prev,p)*10)):0
-  hunt.feet.set(p.id,{x:p.x,z:p.z,pace})
+  hunt.feet.set(p.id,{x:p.x,z:p.z,pace:game.world.active.get(p.id)?.hushed?.inside?0:pace})
  }
  // The route, rest and bearing of an undisturbed animal are already
  // known on every client. Send only exceptions until it rejoins the route.

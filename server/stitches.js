@@ -22,9 +22,11 @@ export function stitchAction(world,p,a){
   case 'remove':
    delete p.stitches[k]
    if(k==='cloak'&&p.wisp)delete p.wisp.tucked
+   if(p.braced?.key===k)delete p.braced
    if(p.cold?.key===k)delete p.cold
    break
-  case 'sleeve':case 'cold':(p.stitches??={})[k]=act.id;break
+  case 'brace':p.braced={key:k,until:t+8};break
+  case 'watch':case 'sleeve':case 'cold':(p.stitches??={})[k]=act.id;break
   case 'hide':p.wisp.tucked=t+30;break
   case 'show':delete p.wisp.tucked;break
   case 'cool':p.cold={key:k,until:t+10};break
