@@ -47,6 +47,10 @@ export function createJobs(g,api){
   const e=trackedEntry()
   if(!e)return null
   const line=guideLine(e,player(),g.w,g.population?.live,town)
+  if(line.target&&e.job.order==='redwake'&&line.target.name!=='Door'){
+   // Keep the cue above the deck or water instead of the lake bed.
+   line.target.y=line.spot.target?.y??Math.max(0,chart.height(line.target.x,line.target.z))
+  }
   if(e.step?.rite==='window'&&line.spot.range<16)line.target=null
   const k=e.step?.do==='bring'&&e.step.good
   if(k&&g.walker&&herbs[k]&&!g.walker.aboard&&!g.walker.row){

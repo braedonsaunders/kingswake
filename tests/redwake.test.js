@@ -2,6 +2,8 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import {World} from './sailors.js'
 import {tickJobs} from '../server/jobs.js'
+import {matches} from '../src/chartIndex.js'
+import {tickWaypoints} from '../server/waypoint.js'
 import {tendHouse} from '../server/redwake.js'
 import {attend} from '../shared/attend.js'
 import {district} from '../shared/streets.js'
@@ -113,6 +115,11 @@ test('One lake berth for early and late hands, on the chart, aboard and after re
  for(const i of [0,1,2]){
   const here=housePose(w.time,state),foot=movingToWorld(0,5,here)
   assert.ok(range(here,moorings[i])<9)
+  const found=matches({p:a,w,players:[]},world.atlas.ports,here,'drifting house').find(o=>o.key==='s.'+house)
+  assert.ok(found&&range(found,here)<.01)
+  if(!i)world.action(a,{type:'waypoint',op:'set',...found,track:'site',id:house})
+  tickWaypoints(world)
+  assert.ok(a.waypoint&&range(a.waypoint,here)<.01)
   assert.ok(castsNear(world.atlas,here,80,w).find(c=>c.id===house))
   const people=castPeople(world,here,80,true)
   const clerk=people.find(o=>o.key===house+'.hem')

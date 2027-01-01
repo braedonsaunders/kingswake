@@ -1043,7 +1043,7 @@ export async function crossing(g,view,api){
   settlementBearings(q,yaw,(a,rank)=>{
    const size=6+rank*2
    html+='<b style="top:16px;left:'+(50+a*180/Math.PI*.79)+'%"><svg width="'+size+'" height="'+size+'" viewBox="-16 -16 32 32"><path fill="currentColor" fill-rule="evenodd" d="'+skyline(rank)+'"/></svg></b>'
-  })
+  },w)
   if(target){
    const d=wrap(Math.atan2(target.x-q.x,q.z-target.z)-yaw)*180/Math.PI
    html+='<b '+(person?'class="person" ':'')+'style="left:'+Math.max(5,Math.min(95,50+d*.79))+'%">'+(person?'●':'◆')+'</b>'

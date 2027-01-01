@@ -368,6 +368,13 @@ export function siteLawn(x,z,list=sitesNear(x,z),verge=0){
 export function* trodden(x,z,r){
  for(const s of sites)if(s.dirt&&!s.gone&&hypot(s.x-x,s.z-z)<r*1.42+s.reach)for(const [x0,z0,x1,z1,w] of s.dirt){const a=toWorld(s,x0,z0),b=toWorld(s,x1,z1);yield [a.x,a.z,b.x-a.x,b.z-a.z,w]}
 }
+// A chart entry can change berths without moving the original survey.
+// A saved pin follows the same hull as a tracked conversation.
+export function chartSite(s,w){
+ if(!s.settle?.stations||!w)return s
+ const {x,z}=s.crawler(w.time,w)
+ return {...s,x,z,track:'site'}
+}
 export const markAt=(s,m,time,w)=>{
  s.seat?.()
  const p=m.at&&time!==undefined?m.at(time,w):m
