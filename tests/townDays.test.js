@@ -191,3 +191,23 @@ test('High-Anchor empties gradually, with late suppers, changing watch and a mor
   }
  }
 })
+
+test('capital trades have their own work, reachable on foot with the load they carry',()=>{
+ const trades={elm:'customs',saint:'fish row',salt:'colours',lamp:'sheers',pine:'song',kiln:'muster',drift:'bounty'}
+ for(const d of towns){
+  const id=d.port.id,scene=trades[id]
+  if(!scene)continue
+  const list=crowd(d),staff=list.filter(q=>q.scene===scene),hands=list.filter(q=>q.delivery)
+  assert.ok(staff.filter(q=>whereabouts(q,720)).length>=2,id+' '+scene)
+  assert.ok(hands.length>=1,id+' deliveries')
+  for(const q of [...staff,...hands]){
+   const end=q.delivery?q.on+q.span:q.on+1
+   for(let t=q.on-q.home.length/1.15;t<end;t+=.4){
+    const p=whereabouts(q,t)
+    if(!p)continue
+    const at=d.world(p.x,p.z)
+    assert.ok(!d.blocked(at.x,at.z)&&d.level(p.x,p.z)>.6,id+' '+q.as+' at '+p.x+','+p.z)
+   }
+  }
+ }
+})

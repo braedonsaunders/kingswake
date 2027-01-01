@@ -3,6 +3,17 @@
 const {hypot,atan2,round,sin,cos}=Math
 const capitals=new Set(['crown','elm','saint','salt','lamp','pine','kiln','drift'])
 export const eveningTown=d=>capitals.has(d.port.id)
+// Local collection and handover points. The same carriers work the
+// whole route, from unloading the boat to lifting the load off again.
+export const freight={
+ elm:[['docker','barrow',-27,4,-8,4],['deckhand','crate',1,20,4,-25],['sailor','sack',27,4,-4,-44]],
+ saint:[['deckhand','pail',1,17,3,-14],['sailor','pail',-1,8,-4,-19],['docker','sack',-19,5,3,-31]],
+ salt:[['merchant','crate',-22,4,-7,-33],['docker','barrow',28,5,7,5]],
+ lamp:[['smith','log',-17,4,-3,-25],['docker','log',21,5,8,4],['sailor','crate',1,16,5,-39]],
+ pine:[['sailor','sack',-1,18,4,-34],['deckhand','pail',12,4,3,-15]],
+ kiln:[['smith','log',-1,17,-5,-12],['docker','sack',-11,4,3,-34],['sailor','crate',10,5,-5,-22]],
+ drift:[['docker','log',-24,4,-6,4],['smith','log',27,4,5,4],['deckhand','crate',1,18,-4,-32]]
+}
 const children=new Set(['lad','lass','cub'])
 const supper=new Set(['stew','lute','dice'])
 const porch=new Set(['chat','hear','sit','lute','sweep'])
@@ -65,6 +76,46 @@ export function* evening(d,{list,dress,path,doors,free,home}){
   }
   yield* post('relief','clerk','read','books',-31,-89,-32,-92,1360,1515)
   yield* post('relief','guard','hear',null,-29,-89,-31,-89,1367,1509)
+ }
+ // Trades seen on the way in from the water. Keep the central walk
+ // free, even where there is a line at the scales or the fish racks.
+ if(d.port.id==='elm'){
+  for(const f of [-1,1]){
+   yield* post('customs','guard','gaze',null,f*3,1,0,6,36,1500)
+   yield* post('customs','clerk','tally','books',f*3,-3,f*2,-4,65,1420)
+   yield* post('customs',f>0?'sailor':'merchant','chat',null,f*2,-4,f*3,-3,95,1415)
+   yield* post('customs','guard','gaze','lantern',f*3,2,0,8,1470,2445)
+  }
+ }else if(d.port.id==='saint'){
+  for(const p of d.lots.filter(p=>p.type==='fishbench')){
+   const f=Math.sign(p.x),z=p.z
+   yield* post('fish row',f>0?'sailor':'goodwife','wave',null,3*f,z,0,z+1,32-z*6,1390-z*5)
+   yield* post('fish row',f>0?'maid':'cook','browse','handbasket',2*f,z+1,4*f,z,118-z*7,1310-z*7)
+  }
+ }else if(d.port.id==='salt'){
+  for(const f of [-1,1])for(const z of [-6,-18]){
+   yield* post('colours','guard','gaze',null,f*3.8,z,0,z+2,61-z,1408-z)
+   yield* post('colours','guard','gaze','lantern',f*4,z+.95,0,z+2,1390-z,2461-z)
+  }
+ }else if(d.port.id==='lamp'){
+  for(const f of [-1,1]){
+   yield* post('sheers','sailor','ahoy',null,4*f,3,5*f,9,18,1460)
+   yield* post('sheers','clerk','tally','books',6*f,3,4*f,3,66,1425)
+  }
+ }else if(d.port.id==='pine'){
+  yield* post('song','rover','lute','lute',1,-15,3,-13,455,1590)
+  for(const [i,as] of ['maid','lad','elder','clerk'].entries())
+   yield* post('song',as,['dance','clap','hear','cheer'][i],null,3,-16+i*1.15,1,-15,470+12*i,i===1?1120:1530+i*14)
+ }else if(d.port.id==='kiln'){
+  for(const f of [-1,1]){
+   yield* post('muster','guard','gaze',null,f*3,-7,0,0,43,1450)
+   yield* post('muster','guard','gaze','lantern',f*3,-6,0,0,1440,2445)
+   yield* post('muster','guard','hear',null,f*3,-17,0,-15,70,1330)
+  }
+ }else if(d.port.id==='drift'){
+  yield* post('bounty','clerk','read','books',-4,-15,-3,-12,60,1460)
+  for(const [i,as] of ['rover','smith','sailor','guard'].entries())
+   yield* post('bounty',as,i===2?'chat':'hear',null,-3-i%2,-14+i,-4,-15,220+45*i,1410-i*20)
  }
  // Carry light along the unlit stretches between the square and the
  // two inns. Take a whole number of trips and end at the starting door.

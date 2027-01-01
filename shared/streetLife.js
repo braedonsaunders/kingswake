@@ -11,7 +11,7 @@ import {racers} from '../shared/youngsters.js'
 import {neighbours} from './streetYards.js'
 import {ends as pierOf,wayDown} from '../shared/ferries.js'
 import {roundOf,raise,elapsed,pace as lampPace} from './lamplighter.js'
-import {evening} from './streetEvening.js'
+import {evening,freight,eveningTown} from './streetEvening.js'
 import {deliveries,shifts} from './anchorStreets.js'
 const {PI,sin,cos,hypot,floor,min,max,abs,atan2,round}=Math
 const cell=.75,DAY=2400
@@ -263,7 +263,7 @@ export function* streetPlan(d,{outfit=blank,size=k=>propSize[k]||[.6,.5,.6],high
  const lights=roundOf(d);if(lights.legs.length)list.push({...lights,as:'sailor',look:dress('sailor'),size:1})
  const slip=d.front?.list.find(p=>p.kind==='slipway')
  if(slip)list.push({kind:'wright',as:'docker',look:dress('docker'),size:1,x:slip.f*(slip.q+slip.u-2.32),z:7,a:-slip.f*PI/2})
- if(d.port.id==='crown'){
+ if(eveningTown(d)){
   // Keep the existing dockers and their street keys. Assign the long
   // deliveries first, hiring extra hands only at the end of the roll.
   const hands=list.filter(q=>q.job==='porter'&&!q.lane)
@@ -271,7 +271,7 @@ export function* streetPlan(d,{outfit=blank,size=k=>propSize[k]||[.6,.5,.6],high
    const p=free.near(x,z,3)
    return p&&{x:p.i*cell,z:p.j*cell,a:z>0?PI:Math.sign(-x)*PI/2,act:'gaze'}
   }
-  for(const [i,[as,load,x,z,u,v]] of deliveries.entries()){
+  for(const [i,[as,load,x,z,u,v]] of (freight[d.port.id]||deliveries).entries()){
    const A=stop(x,z),B=stop(u,v)
    if(!A||!B)continue
    const r=way(free,A,B);yield
@@ -297,6 +297,8 @@ export function* streetPlan(d,{outfit=blank,size=k=>propSize[k]||[.6,.5,.6],high
    const on=10+((i*37)%89),close=1400-entry.length/1.15
    Object.assign(q,{delivery:true,legs,home:entry,span,shift:-on,speed,on,off:on+floor((close-on)/span)*span,side:0,load})
   }
+ }
+ if(d.port.id==='crown'){
   // Short shifts near doors. The slipway cottage is off the paving,
   // so its clerk uses the same front step as the other yard hands.
   for(const [as,clip,thing,x,z,a,on,off,work] of shifts){

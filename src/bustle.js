@@ -1,4 +1,5 @@
 import {peoples} from '../shared/peoples.js'
+import {eveningTown} from '../shared/streetEvening.js'
 import {doorOf} from './streetDoors.js'
 import {stationHand} from './stationHand.js'
 import {answering} from './greetings.js'
@@ -118,7 +119,7 @@ export function makeBustle(site,throng,share=1){
  const lots=()=>{
   const pieces=[]
   for(const [n,x,y,z,a,s,p] of plan.goods){
-   if(d.port.id==='crown'&&n==='hen')flock.push({kind:n,x,z,a,size:s,r:.36,index:flock.length,seed:flock.length*.618%1})
+   if(n==='hen'&&eveningTown(d))flock.push({kind:n,x,z,a,size:s,r:.36,index:flock.length,seed:flock.length*.618%1})
    else pieces.push(piece(n,x,y,z,a,s,null,p))
   }
   // The same hen models from the stalls and gardens, in one moving batch.
