@@ -3,7 +3,6 @@ import {helm} from './errands.js'
 import {single} from './props.js'
 import {team} from './galleyTeam.js'
 import {ensign,truck} from './galleyRig.js'
-import {yard} from './shipwright.js'
 import {founder} from '../shared/marine.js'
 import * as T from 'three'
 import {rounds,ships} from '../shared/galleys.js'
@@ -87,7 +86,7 @@ export function makeGalleys(scene,chart,g,throng,quality,renderer){
   e.drum=make(near?kit.drum:kit.drumFar,tread.y);e.drum.position.x=tread.x
   if(near){
    e.pinion=make(kit.pinion,tread.y-1.27);e.pinion.position.x=tread.x+tread.w+.12
-   e.add(e.pair=team(kit.team,yard().plain,!low))
+   e.add(e.pair=team(!low))
   }
   return e
  }
@@ -112,11 +111,12 @@ export function makeGalleys(scene,chart,g,throng,quality,renderer){
  }
  function drop(l,k){
   const o=l[k];if(!o)return
+  o.wheels?.pair?.dispose()
   o.traverse(q=>{
    // BatchedMesh.dispose also frees the shared library on every other ship.
    if(q.isGoods)q.release()
    else if(q.isBatchedMesh)q.dispose()
-   if(q===o.wheels?.pair||q.name==='Fire'||q.name==='Cloth')q.geometry.dispose()
+   if(q.name==='Fire'||q.name==='Cloth')q.geometry.dispose()
   })
   o.removeFromParent();l[k]=null
  }
@@ -188,7 +188,7 @@ export function makeGalleys(scene,chart,g,throng,quality,renderer){
      g.ripple?.(p.x,p.z,min(1.7,.36+.13*abs(at.speed)),{spin:f,wet:.83})
     }
     l.stroke=stroke
-    e.pair?.walk(l.turn,time,at.speed)
+    e.pair?.walk(time,dt,at.speed,l.d)
     const hurt=state(l.s)
     e.wheel.rotation.z=hurt?.wheel>time?.045*(hurt.side||1):0
    }

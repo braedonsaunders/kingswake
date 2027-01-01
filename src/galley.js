@@ -4,7 +4,7 @@ import * as T from 'three'
 import {Mason} from './portsMason.js'
 import {yard} from './shipwright.js'
 import {dress,fittings} from './galleyRig.js'
-import {trestle,goats,drum,pinion,oxen} from './galleyTeam.js'
+import {trestle,goats,drum,pinion} from './galleyTeam.js'
 import {band,norm,lathe,moulding} from './timbers.js'
 import {fielded} from './portsTrades.js'
 import {rug,picture} from './prints.js'
@@ -429,7 +429,7 @@ export function* buildGalley(){
   return rigs.get(key)
  }
  const box_=strongbox(),way=gangplank()
- return kit={near:pack(near),far:pack(far),rooms:pack(rooms),wheel:pack(paddle()),wheelFar:pack(paddle(false)),rig,drum:pack(drum(true)),drumFar:pack(drum(false)),team:oxen(),pinion:pack(pinion()),plank:pack(way.b),rails:pack(way.r),blinds:pack(blinds()),box:pack(box_.b),lid:pack(box_.d),loot:pack(box_.loot),letters:lettering()}
+ return kit={near:pack(near),far:pack(far),rooms:pack(rooms),wheel:pack(paddle()),wheelFar:pack(paddle(false)),rig,drum:pack(drum(true)),drumFar:pack(drum(false)),pinion:pack(pinion()),plank:pack(way.b),rails:pack(way.r),blinds:pack(blinds()),box:pack(box_.b),lid:pack(box_.d),loot:pack(box_.loot),letters:lettering()}
 }
 const quiet=new Set(['flag','lit','fire','pane'])
 // One of the pieces above as something to put in a scene.

@@ -137,15 +137,18 @@ async function load(kind,p,colour,normal){
     ktx.loadAsync('/wild/'+kind+'.c.ktx2'),ktx.loadAsync('/wild/'+kind+'.n.ktx2')])
   }
  })
- queueUpload(()=>{adopt(colour,c);adopt(normal,n)})
  unpack(raw,book[kind],p.levels)
  if(kind==='cow')for(const g of p.levels)milker(g)
  if(detail&&manners[kind]?.locks)p.levels[0]=guardHairs(kind,p.levels[0])
  keepModel(p)
  const {low,high}=book[kind],size=new T.Vector3(...high).sub(new T.Vector3(...low)).length()
  for(const g of p.levels)g.boundingSphere=new T.Sphere(new T.Vector3((low[0]+high[0])/2,(low[1]+high[1])/2,(low[2]+high[2])/2),size*.62)
- p.ready=true
- for(const f of p.waiting.splice(0))f()
+ // A close animal must not spend its first frames in the grey placeholder.
+ queueUpload(()=>{
+  adopt(colour,c);adopt(normal,n)
+  p.ready=true
+  for(const f of p.waiting.splice(0))f()
+ })
 }
 // A copy that still knows how its normal map is packed; three forgets.
 export const another=p=>{const m=p.material.clone();m.defines={...p.material.defines};m.kw=p.material.kw;return m}
@@ -210,6 +213,7 @@ function guardHairs(kind,g){
  return geo
 }
 const pupils={
+ ox:[.136,1.359,-1.184,.025,.108],
  warbear:[.165,1.093,-1.164,.018,-.021],vesksnapper:[.086,.674,-1.382,.02,-.088],
  irontusk:[.236,2.095,-1.136,.035,-.294],redthroat:[.125,1.207,-.99,.014,.019],
  horse:[.11,2.025,-.963,.023],hare:[.062,.284,-.151,.011]
@@ -279,12 +283,19 @@ export function makeBeast(kind,{scale=1,seed=0,index=0,palette,prey,pace,coat,cl
   l.sole=new T.Vector3(0,-y,0);l.rest=new T.Vector3(x,0,z)
   l.shin=l.l.position.clone();l.toe=l.e.position.clone()
  }
- function plant(l,weight){
+ function plant(l,weight,tread){
   const {u,l:k,e}=l
+  // A hoof on the drum follows an arc. Turn the toe with the planks.
+  const angle=tread?(l.rest.z+l.travel+tread.offset)/tread.radius:0
+  if(tread)e.rotation.x+=(-angle-u.rotation.x-k.rotation.x-e.rotation.x)*weight
   point.copy(l.sole)
   for(let b=e;b!==mesh;b=b.parent)point.applyQuaternion(b.quaternion).add(b.position)
   delta.copy(l.rest).sub(point)
   delta.z+=l.travel
+  if(tread){
+   delta.z=tread.radius*sin(angle)-point.z-tread.offset
+   delta.y+=tread.radius*(1-cos(angle))-tread.rise
+  }
   delta.multiplyScalar(weight).clampLength(0,reach*.24)
   delta.applyQuaternion(inv.copy(bones.hips.quaternion).invert())
   if(l.f==='f')delta.applyQuaternion(inv.copy(bones.chest.quaternion).invert())
@@ -410,8 +421,8 @@ export function makeBeast(kind,{scale=1,seed=0,index=0,palette,prey,pace,coat,cl
     bones.head.rotation.x-=sl*.24
     bones.head.rotation.y+=sl*.28*side
    }
-   if(!walker&&mood.sit<.01&&d<24&&(gait>.02||speed>.02)&&run<1&&mood.rear<.1&&!want.swim){
-    for(let i=0;i<legs.length;i++){const q=legs[i];if(q.contact>0)plant(q,q.contact*(1-run)*(1-mood.rear*10))}
+   if(!walker&&mood.sit<.01&&d<24&&(gait>.02||speed>.02||want.tread)&&run<1&&mood.rear<.1&&!want.swim){
+    for(let i=0;i<legs.length;i++){const q=legs[i];if(q.contact>0)plant(q,q.contact*(1-run)*(1-mood.rear*10),want.tread)}
    }
    if(want.move||want.flinch||want.fall||mood.alert>.01){
     const {move,wind=0,run=0,swing=0,flinch=0,fall=0,side=1}=want
