@@ -45,7 +45,7 @@ test('the crew pilot recalls past piers and moored hulls at both ends',()=>{
   const failed=[]
   for(const hull of ['swift','trader','crown'])for(const a of ports)for(const b of ports)if(a!==b)try{crossing(a,b,hull)}catch(e){failed.push(e.message);console.error(e.message)}
   assert.deepEqual(failed,[])
- }else for(const [a,b,hull] of [['west','oak','swift'],['ash','west','swift'],['salt','lamp','swift'],['thorn','cairn','trader'],['saint','bell','crown']])crossing(ports.find(p=>p.id===a),ports.find(p=>p.id===b),hull)
+ }else for(const [a,b,hull] of [['west','oak','swift'],['ash','west','swift'],['salt','lamp','swift'],['thorn','cairn','trader'],['lamp','saint','trader'],['saint','bell','crown']])crossing(ports.find(p=>p.id===a),ports.find(p=>p.id===b),hull)
 })
 
 test('a ship sent for lies off when another captain has the berth',()=>{
