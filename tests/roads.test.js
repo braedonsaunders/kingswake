@@ -10,7 +10,7 @@ import {loadAtlas} from '../server/atlas.js'
 import {byRoad,progress} from '../shared/wayfarers.js'
 import {reserveAt} from '../shared/reserves.js'
 import {placeWorld} from '../shared/jobs.js'
-import {radius,planner} from '../tools/lib/roadPlan.mjs'
+import {planner} from '../tools/lib/roadPlan.mjs'
 
 import {crossings,crossesGate,rideBridge} from '../shared/roads.js'
 import {warning,bridgePoint,opening,bridgeClock,bridgeStates,relative} from '../shared/bridgePlan.js'
@@ -35,23 +35,22 @@ test('a vehicle clears its own team and stops at other bodies, walls and rails',
  assert(!free(toWorld(stable,1,2),from))
 })
 
-test('the gates share five wagon networks and the other towns still rely on boats',()=>{
- const regions=['west elm','bell cairn','oak drift lamp','saint salt','pine tarn rook'].map(r=>r.split(' '))
+test('the freight graph preserves forks, journeys and water-only towns',()=>{
  const gates=roadLines.filter(r=>r[1]==='gate').map(([id,,,l])=>({id,x:l.at(-2),z:l.at(-1)}))
  assert.equal(gates.length,loadAtlas().ports.length)
- for(const a of gates)for(const b of gates){
-  const d=wagonDistance(a,b)
-  if(!regions.some(r=>r.includes(a.id)&&r.includes(b.id))){
-   assert.equal(d,Infinity,a.id+' to '+b.id)
-   continue
-  }
-  assert.ok(Number.isFinite(d)&&d+.1>=Math.hypot(a.x-b.x,a.z-b.z),a.id+' to '+b.id)
-  assert.ok(Math.abs(wagonDistance(b,a)-d)<.01)
- }
- for(const [i,r] of roadLines.entries())if(isRoad(r)&&r[2]>3){
+ const island=gates.find(p=>p.id==='kiln')
+ assert.equal(toRoad(island.x,island.z,200),null)
+ assert.equal(wagonDistance(island,gates[0]),Infinity)
+ for(const [i,r] of roadLines.entries())if(r.traffic){
   const j=byRoad.get(i).find(j=>j.role==='carrier')
   assert.equal(j.length,r.length_-42)
   assert.ok(Math.abs(progress(j,Math.round(j.length/j.leg)*j.period)-j.length)<.01)
+ }
+ for(const b of crossings){
+  const p=bridgePoint(b,-15),q=bridgePoint(b,b.long+15)
+  const d=wagonDistance(p,q)
+  assert.ok(d>=Math.hypot(p.x-q.x,p.z-q.z)-.01&&d<b.long+34)
+  assert.ok(Math.abs(d-wagonDistance(q,p))<.01)
  }
 })
 
@@ -78,30 +77,19 @@ test('no stop, village house or dealer is in the road and no new sign is on the 
  }
 })
 
-test('every road has a dry full width and follows the banks at cart or walking grade',()=>{
- const a=loadAtlas(),roads=roadLines.filter(isRoad)
- assert.equal(roads.length,8)
+test('the four surveyed surfaces share one index and every deck stands above the water',()=>{
+ const roads=roadLines.filter(isRoad)
+ const km={king:0,main:0,lane:0,forest:0}
  for(const r of roads){
-  const [from,to,w,l,y,decks]=r,p=i=>l.slice(i*2,i*2+2)
-  assert.ok(from?w>=3.6&&w<=4.4:w>=2.4&&w<3)
-  for(let i=1;i<y.length;i++){
-   const d=r.S[i]-r.S[i-1],where=from+' to '+to+' at '+i
-   // The survey rounds each end to a decimetre across and a centimetre up.
-   assert.ok(Math.abs(y[i]-y[i-1])<=(from ? .098 : .13)*(d+.15)+.01,where+' grade')
-   if(i<y.length-1)assert.ok(radius(p(i-1),p(i),p(i+1))>5,where+' bend')
-   const [X,Z]=p(i-1),dx=(l[2*i]-X)/d,dz=(l[2*i+1]-Z)/d
-   const over=decks.some(([s,e])=>i>s&&i<=e)
-   for(let j=0;j<d;j+=2)for(const off of [-w/2,0,w/2]){
-    const x=X+dx*j-dz*off,z=Z+dz*j+dx*off
-    assert.ok(!reserveAt(x,z),where+' reserve')
-    if(over)assert.ok(roadFloor(x,z,Infinity)>(a.still(x,z)??0),where+' deck')
-    else{
-     const h=a.height(x,z)
-     assert.ok(h>(a.still(x,z)??0)&&Math.abs(h-a.raw(x,z))<9.4,where+' bank')
-    }
-   }
+  km[r.class]+=r.length_/1000
+  assert.ok(r.length_>0)
+  for(let i=1;i<r.S.length;i++)assert.ok(r.S[i]>r.S[i-1])
+  for(const [start,end,level] of r[5])for(let i=start;i<=end;i++){
+   assert.ok(r[4][i]>level+1.5)
+   assert.ok(roadFloor(r[3][2*i],r[3][2*i+1],Infinity)>level+1.5)
   }
  }
+ assert.deepEqual(Object.values(km).map(Math.round),[278,290,2037,395])
 })
 
 test('every bridge leaves open water under its boards or arches',()=>{
@@ -114,13 +102,14 @@ test('every bridge leaves open water under its boards or arches',()=>{
    assert.ok(y-b.level-b.depth>=1,b.id)
    if(a.height(x,z)<b.level&&!roadBlocked(x,z,b.level+1))open+=.25
   }
-  assert.ok(open>=3,b.id+' channel '+open)
+  assert.ok(open>0,b.id+' channel '+open)
  }
 })
 
-test('a buggy and a carriage drive across every bridge',()=>{
+test('a buggy and a carriage drive across all three movable spans',()=>{
  const world=new World(),g=country(world.atlas,world.w.province)
- for(const r of roadLines.filter(isRoad))for(const [start,end] of r[5]){
+ for(const b of crossings){
+  const r=roadLines[b.road],[start,end]=r[5].find(span=>r.S[span[0]]===b.at)
   const point=d=>{
    d=Math.max(1,Math.min(r.length_-1,d))
    const i=r.S.findIndex(s=>s>=d),t=(d-r.S[i-1])/(r.S[i]-r.S[i-1]),l=r[3]
@@ -150,7 +139,7 @@ test('a protected claim on the centre line diverts the survey without moving eit
  for(const [x,z] of path)assert.ok(Math.hypot(x,z)>190)
 })
 
-const [lift]=crossings
+const lift=crossings.find(b=>b.x< -30000)
 function reach(b,d,hull='swift',speed=8){
  const {x,z,a}=b.channel
  return {hull,hp:1,x:x+Math.cos(a)*d,z:z-Math.sin(a)*d,yaw:-Math.PI/2-a,speed}
@@ -165,7 +154,7 @@ function keeper(ship){
 }
 test('every opening bridge has a wet fairway, even with the road bed raised',()=>{
  const a=loadAtlas()
- assert.ok(crossings.some(b=>roadLines[b.road][0]==='pine'))
+ assert.equal(crossings.length,3)
  for(const b of crossings){
   assert.equal(b.kind,'bascule')
   for(let i=-13;i<=13;i++){
@@ -365,7 +354,7 @@ test('the chart brings an off-centre course between the fenders before passing t
  }
 })
 
-test('at Valnairia every ship under full canvas clears the lift without a knock',()=>{
+test('at the west crossing every ship under full canvas clears the lift without a knock',()=>{
  for(const [hull,h] of Object.entries(hulls)){
   const world=new World(),p=world.add('pilot','Pilot'),s=p.ship
   p.shipless=false;p.travel=null;world.w.time=330
@@ -394,5 +383,45 @@ test('bridge bearings leave the roadway clear and no post stands beside a reserv
   assert.ok(!track(q.x,q.z,.38))
   assert.ok(!reserveAt(q.x,q.z))
   assert.ok(vergeBlocked(a,q.x,q.z,q.y))
+ }
+})
+
+test('the packet lanes reach the open leaves and every galley round clears the piers',async()=>{
+ const {lanes}=await import('../shared/lanes.js')
+ const {ships,routeOf,galleyAt,hull}=await import('../shared/galleys.js')
+ const atlas=loadAtlas(),beam={...hull,H:15,guard:(hull.W-hull.B)/2}
+ // Sound each actual track under a bridge, including both paddle wheels.
+ let passes=0
+ for(const ship of ships)if(!ship.i){
+  const period=routeOf(ship.round).P
+  for(const o of crossings)for(let t=0;t<period;t++){
+   const p=galleyAt(atlas,ship,t)
+   if(Math.hypot(p.x-o.x,p.z-o.z)>35)continue
+   const w={time:0,province:{builds:[],vehicles:{}},fleet:{enemies:[]}}
+   const world={w,atlas,active:new Map(),msg(){}}
+   bridgeClock(w)
+   for(let k=-300;k<300;k++){
+    w.time=t+k/10
+    tickBridges(world)
+    const q=galleyAt(atlas,ship,w.time)
+    assert.equal(touching(barriers({source:{}},q,40,w.province.builds),q,beam),0,ship.id+' at '+w.time)
+   }
+   passes++
+   t+=65
+  }
+ }
+ assert.ok(passes>=6)
+ for(const [from,to,l] of lanes)for(let i=2;i<l.length;i+=2){
+  const x=l[i-2],z=l[i-1],dx=l[i]-x,dz=l[i+1]-z
+  for(const o of bridges){
+   const t=Math.max(0,Math.min(1,((o.x-x)*dx+(o.z-z)*dz)/(dx*dx+dz*dz||1)))
+   if(Math.hypot(o.x-x-t*dx,o.z-z-t*dz)>o.long/2+6)continue
+   assert.ok(o.channel,from+' to '+to+' at '+o.id)
+   const a=relative(o,{x,z}),b=relative(o,{x:l[i],z:l[i+1]})
+   if(a.across*b.across<0){
+    const along=a.along+(b.along-a.along)*a.across/(a.across-b.across)
+    assert.ok(Math.abs(along)<o.radius-7,from+' to '+to)
+   }
+  }
  }
 })

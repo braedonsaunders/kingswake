@@ -8,7 +8,6 @@ import {refuge,inReeds} from '../shared/encounters.js'
 import {meetingAt,meetingPrompt} from '../shared/waterMeetings.js'
 import {puntAt} from '../shared/crossings.js'
 import {journeys,livery} from '../shared/wayfarers.js'
-import {roadLines} from '../shared/roads.js'
 import {coves} from '../shared/anchorages.js'
 import {tickCoves} from '../server/anchorages.js'
 
@@ -141,7 +140,7 @@ test('the next watch waits for an empty cove and changes hands',()=>{
 test('the short hauls turn at the smiths and forest towns',()=>{
  for(const [job,ports,beast] of [['ore',['cairn','lamp'],'moose'],['mews',['oak','bell','pine'],'buck']]){
   const routes=journeys.filter(j=>j.role===job)
-  assert.deepEqual(new Set(routes.map(j=>roadLines[j.road][j.base?1:0])),new Set(ports))
+  assert.deepEqual(new Set(routes.map(j=>j.port)),new Set(ports))
   for(const j of routes)assert.equal(livery(j).mount,beast)
  }
 })
