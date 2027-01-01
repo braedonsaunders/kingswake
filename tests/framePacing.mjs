@@ -45,13 +45,13 @@ const sample=async count=>{
 }
 const list=(key,def)=>(process.env[key]||def).split(',')
 for(const mode of list('MODES','window,headless'))for(const place of list('AREAS','lake,day,night,forest')){
- const width=1440,height=900
+ const width=1440,height=900,{x,z}=townSpot('west',0,185)
  const v=await voyage('pacing',({w,p,world,ashore})=>{
   p.shipless=false
   w.time=place==='night'?1580:580
   w.yearStart=yearStartFor(w.time,7,5)
   w.fleet.enemies=[]
-  if(place==='lake'){ashore(-21760,400,-.59,Math.PI);p.travel.swim=true;delete p.district}
+  if(place==='lake'){ashore(x,z,-.59,Math.PI);p.travel.swim=true;delete p.district}
   else if(place==='forest'){ashore(-23040,-2150,world.atlas.height(-23040,-2150),0);delete p.district}
   else{
    const q=townSpot('west',0,-29,-.32)
@@ -63,7 +63,7 @@ for(const mode of list('MODES','window,headless'))for(const place of list('AREAS
   for(const size of list('SIZES','1440,3840')){
    const W=+size,H=W===3840?2160:900
    if(W!==v.page.viewportSize().width)await v.page.setViewportSize({width:W,height:H})
-   if(place==='lake')await v.frame.evaluate(()=>{kw.night.pose=c=>{c.position.set(-21760,1.72,400);c.lookAt(-21760,.72,420);return false}})
+   if(place==='lake')await v.frame.evaluate(({x,z})=>{kw.night.pose=c=>{c.position.set(x,1.72,z);c.lookAt(x,.72,z+20);return false}},{x,z})
    await wait(W===width?5500:3500)
    const row=await v.frame.evaluate(sample,Number(process.env.FRAMES||600))
    console.log(JSON.stringify({mode,place,width:W,...row}))
