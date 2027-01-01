@@ -1,3 +1,5 @@
+import {bellLine,falseLight,netEnds,targetOf} from '../shared/seaPrizes.js'
+import {cage,bellFloat} from './prizeRig.js'
 import {spars} from '../shared/hullDeck.js'
 import {speed} from './webgpu/placesEffects.js'
 import * as T from 'three'
@@ -259,6 +261,7 @@ function battleEffects(scene,g,marks){
  const threads=44,gust=new T.InstancedMesh(new T.PlaneGeometry(1,1,6,1).translate(0,0,0),speed(),threads)
  gust.frustumCulled=false;gust.count=0;gust.renderOrder=930;gust.instanceMatrix.setUsage(T.DynamicDrawUsage);group.add(gust)
  const lanes=Array.from({length:threads},(_,i)=>({x:rnd()*46,y:.6+random()**1.5*17,z:random()*90,l:3+random()*7,v:.7+random()*.6}))
+ let lure,bell
  let rushed=0
  function rush(dt,s,camera){
   const v=max(0,s.speed||0),want=clamp((v-13)/17,0,1)
@@ -473,9 +476,9 @@ function battleEffects(scene,g,marks){
   else lag=min(.1,lag+dt)
   const wind=windAt(g.w.time),wx=sin(wind.yaw),wz=-cos(wind.yaw)
   let ropes=0
-  function throwLine(a,b,shift,amount){
+  function throwLine(a,b,shift,amount,end){
    const u=offset(a,0,shift),v=offset(b,0,-shift*.4)
-   const length=range(u,v),from=specs(a).H+.95,to=specs(b).H+.85
+   const length=range(u,v),from=specs(a).H+.95,to=end??specs(b).H+.85
    const height=t=>from+(to-from)*t-sin(t*Math.PI)*amount
    for(let i=0;i<14&&ropes<132;i++){
     const t=(i+.5)/14,delta=height(t+1/28)-height(t-1/28)
@@ -483,6 +486,32 @@ function battleEffects(scene,g,marks){
     matrix.quaternion.setFromUnitVectors(unit,pivot.set((v.x-u.x)/14,delta,(v.z-u.z)/14).normalize())
     matrix.scale.set(1,hypot(length/14,delta)+.02,1);matrix.updateMatrix()
     cable.setMatrixAt(ropes++,matrix.matrix)
+   }
+  }
+  if(lure)lure.visible=bell.visible=false
+  for(const e of ships)if(e.ruse&&!e.post){
+   const now=g.w.time
+   if(e.hunt==='night'){
+    const a=bellLine(e),b=falseLight(e,now)
+    if(!lure){
+     const m=new Mason()
+     cage(m);m.put('keg',0,-.46,0,0,1.16)
+     const buoy=new Mason()
+     bellFloat(buoy)
+     lure=m.finish(palette);bell=buoy.finish(palette);group.add(lure,bell)
+    }
+    lure.visible=true;lure.position.set(b.x,.48+.13*sin(time*2),b.z)
+    lure.rotation.z=.12*cos(time*3)
+    g.lamps?.move(b.x,1,b.z,4,1)
+    bell.visible=true;bell.position.set(a.x,.12+.085*sin(time*2.6),a.z)
+    bell.rotation.z=.17*cos(time*3)
+    throwLine(e,{...e,...a},0,.42,.31)
+   }else if(e.hunt==='tongs'&&!(e.ruse.cut>now)){
+    const [a,b]=netEnds(f,e)
+    if(a!==b){
+     const slack=targetOf(f,e,now).open?4:.42
+     for(const z of [-1.7,0,1.7])throwLine(a,b,z,slack+z*.17)
+    }
    }
   }
   for(const own of ships)if(own.board){
@@ -630,6 +659,7 @@ function battleEffects(scene,g,marks){
  }
  return {update,group,marks,get busy(){return dust.length||chips.length||scraps.length||rushed>.01},dispose(){
   battles.delete(scene)
+  if(lure){dispose(lure);dispose(bell)}
   flying.dispose();cloth.material.dispose()
   for(const mesh of [chipsMesh,cloth,cable]){mesh.geometry.dispose();mesh.dispose()}
   air.dispose();group.removeFromParent()

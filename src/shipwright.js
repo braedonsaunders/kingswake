@@ -1,3 +1,4 @@
+import {prizeRig} from './prizeRig.js'
 import {envelope,relicRadius} from './balloon.js'
 import {crewKey,watches} from '../shared/shipLife.js'
 import {tiers} from '../shared/ladder.js'
@@ -2150,6 +2151,7 @@ function* construction(root,own,sheets,s,detail,lamps){
  panes.emissive.setHex(0xffa04e)
  own.push(cabin,panes)
  const b=new Mason(),fine=new Mason(),lights=[]
+ const turnkey=(s.relics||s.hunt)?prizeRig(b,k,s,lights,root,palette):null
  yield
  if(k.oared){
   const boat=pullingBoat(root,b,s,k,palette)
@@ -2246,6 +2248,7 @@ function* construction(root,own,sheets,s,detail,lamps){
   update(s,t,dt,wave,aim=null,helm=false,day=1,worldTime=t,list=null){
    root.visible=true
    const {yaw,x,z}=s,far=away(x,root.position.y+3,z)
+   turnkey?.(s,worldTime)
    fitDeck(s,far);room.update(s,dt,far,t);lower?.update(s,far)
    plate.name(s.name)
    lift?.(s,t,dt)

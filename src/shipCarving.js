@@ -57,6 +57,14 @@ function shield(m,id,r,body,edge){
 
 // Hang shields on the outside, leaving the plank, guns and paddle boxes
 // free. The fighting castles are built out on knees above the existing decks.
+export function galleryRise(hull,t){
+ if(hull!=='longbarge'&&hull!=='crown')return 0
+ return (t<0?1.95:3.55)*(.61+.39*(abs(t)-.68)/.318)
+}
+export function fightingRail(s,k,end){
+ if(k.kind!=='war'||['scow','frigate','barge','gunscow'].includes(s.hull))return 0
+ return (s.hull==='crown'?1.57:1.12)*(end<0?.87:1)
+}
 export function rails(b,s,k){
  const {half,width,sheer,wall,gang}=k,id=s.fit.paint,[,paint,trim]=liveries[id]
  const war=k.kind==='war',long=s.hull==='schooner'||s.hull==='heron'||s.hull==='frigate'
@@ -83,10 +91,10 @@ export function rails(b,s,k){
     }
    }
   }
-  if(!war||['scow','frigate','barge','gunscow'].includes(s.hull))continue
+  if(!fightingRail(s,k,1))continue
   for(const end of sides){
    const n=end<0?5:6,start=end<0?.714:.683
-   const h=(s.hull==='frigate'?.63:s.hull==='crown'?1.57:1.12)*(end<0?.87:1)
+   const h=fightingRail(s,k,end)
    const p=(i,y,u=.32)=>sideAt(e,end*(start+(.985-start)*i/n),y,u)
    for(let i=0;i<=n;i++){
     const a=p(i,-.08),c=p(i,h+.035)
@@ -221,7 +229,7 @@ export function profile(b,s,k){
     let last
     for(let i=0;i<=12;i++){
      const t=side*(.68+i*.0265),base=rib(e,t,wall(t)-.28,.16)
-     const top=[base[0]+e*.52,base[1]+(side<0?1.95:3.55)*(.61+.39*i/12),base[2]]
+     const top=[base[0]+e*.52,base[1]+galleryRise(id,t),base[2]]
      if(last){
       const q=[last.base,base,top,last.top]
       b.face('hull',paint,...q);b.face('oak',tar,...q.reverse())

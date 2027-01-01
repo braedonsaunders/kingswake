@@ -9,17 +9,20 @@ const v=await voyage('profiles',({p,w})=>{
 },{preload:'./tests/fightFixture.mjs'})
 try{
  await v.until(s=>s.mode==='nav')
- const png=await v.page.evaluate(async()=>{
+ const png=await v.page.evaluate(async hunts=>{
   const {model}=await import('/src/shipwright.js'),{vessel,hulls}=await import('/shared/navy.js')
   const c=document.createElement('canvas'),ctx=c.getContext('2d')
-  const W=576,H=384;c.width=W*4;c.height=H*4+100
+  const W=576,H=384;c.width=W*4;c.height=H*(hunts?1:4)+100
   ctx.fillStyle='#faf8f0';ctx.fillRect(0,0,c.width,c.height)
-  ctx.fillStyle='#1e353c';ctx.font='bold 39px Georgia';ctx.fillText('Kingswake    /    Ships of the lake',38,62)
-  ctx.font='23px Georgia';ctx.fillText('Broadside    ·    500 m    ·    One scale    ·    60° trim',1680,60)
+  ctx.fillStyle='#1e353c';ctx.font='bold 39px Georgia';ctx.fillText(hunts?'Kingswake    /    The first two hunts':'Kingswake    /    Ships of the lake',38,62)
+  ctx.font='23px Georgia';ctx.fillText('Broadside    ·    '+(hunts?600:500)+' m    ·    One scale    ·    60° trim',1680,60)
   let n=0
-  for(const [id,h] of Object.entries(hulls)){
+  const row=hunts?[['heron'],['heron','night','Wick’s Lantern'],['gunscow'],['gunscow','tongs','The Tongs']]:Object.keys(hulls).map(k=>[k])
+  for(const [id,hunt,name] of row){
+   const h=hulls[id]
    if(h.tier<3)continue
    const s=Object.assign(vessel(1,{x:0,z:0},id),{active:true,anchor:false,canvas:1,trim:60,speed:7,yaw:0,sail:3,powder:true})
+   if(hunt)Object.assign(s,{hunt,post:0,raidFit:hunt==='tongs'?'pack':undefined})
    const m=model(s,false)
    m.update(s,8,1,null)
    m.root.position.set(0,0,0);m.root.rotation.set(0,0,0);m.root.updateMatrixWorld(true)
@@ -40,7 +43,7 @@ try{
     const points=new Float32Array(p.count*2)
     for(let j=0;j<p.count;j++){
      const u=p.getX(j),v=p.getY(j),w=p.getZ(j)
-     const scale=3520/(500+a[0]*u+a[4]*v+a[8]*w+a[12])
+     const scale=(hunts?6100:3520)/((hunts?600:500)+a[0]*u+a[4]*v+a[8]*w+a[12])
      points[j*2]=(a[2]*u+a[6]*v+a[10]*w+a[14])*scale
      points[j*2+1]=-(a[1]*u+a[5]*v+a[9]*w+a[13])*scale
     }
@@ -62,11 +65,11 @@ try{
    })
    ctx.restore();m.dispose()
    ctx.fillStyle='#89928e';ctx.fillRect(x-W*.44,y,W*.88,1)
-   ctx.textAlign='center';ctx.fillStyle='#173039';ctx.font='bold 25px Georgia';ctx.fillText(h.name,x,y+32)
+   ctx.textAlign='center';ctx.fillStyle='#173039';ctx.font='bold 25px Georgia';ctx.fillText(name||h.name,x,y+32)
    ctx.font='17px Georgia';ctx.fillText('TIER '+h.tier+'    /    '+h.L+' m',x,y+55)
   }
   return c.toDataURL().split(',')[1]
- })
+ },!!process.env.HUNTS)
  writeFileSync(v.out+'/broadside.png',Buffer.from(png,'base64'))
  if(v.errors.length)throw Error(v.errors[0])
 }finally{await v.close()}
