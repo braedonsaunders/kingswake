@@ -4,7 +4,7 @@ import {armedAtOars} from '../shared/waterMeetings.js'
 import {caveNear} from '../shared/caves/index.js'
 import {flood} from './foundering.js'
 import * as T from 'three'
-import {makeSkiff} from './boats.js'
+import {makeSkiff,skiffHull} from './boats.js'
 import {floorWater,bilgeMaterial} from './webgpu/lakeBilge.js'
 import {bilge} from './webgpu/lakeBucket.js'
 import {hull,seats,scoop,pull,launch,near,ownId,reachable,shallows,slipOf,landing} from '../shared/skiffs.js'
@@ -18,6 +18,9 @@ import {pad,cap} from './pad.js'
 const {sin,cos,abs,min,max,exp,hypot,atan2}=Math
 const far=420,wrap=a=>atan2(sin(a),cos(a)),up=new T.Vector3(0,1,0)
 export function makeSkiffs(scene,chart,g,{wave,send,sky}){
+ // The first public skiff comes into view at 420 m. Cut its shared
+ // planks during a sailing start, leaving its gear and oars for then.
+ if(g.p?.ship?.active&&!g.p.travel)skiffHull()
  const drawn=new Map(),land=()=>g.w.province,tilt=new T.Quaternion(),turn=new T.Quaternion(),level=new T.Quaternion(),spot=new T.Vector3(),line=new T.Vector3(),collar=new T.Vector3(),lean=.15
  const waterShapes=new WeakMap()
  let waterMaterial

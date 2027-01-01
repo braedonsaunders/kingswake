@@ -1,7 +1,7 @@
 import './parley.css'
 import {eyes as eyeHeight} from '../shared/posture.js'
 import * as T from 'three'
-import {seatAt,approach} from './parleySeat.js'
+import {seatAt,approach,acrossFace} from './parleySeat.js'
 import {aside} from './throng.js'
 import {direct,act,rest} from './stageDirections.js'
 // Talking to somebody. The eye goes to them, the world behind them softens, and
@@ -28,6 +28,14 @@ export function makeParley(g){
    try{if(ray.intersectObject(o,false).length)open=false}catch{}
   })
   return open
+ }
+ // The working ropes hang in the hall's own group, separate from the
+ // town and its people. Use their actual positions as the bells move.
+ function clearShot(a,r,up){
+  if(!seen(a,r))return false
+  const bells=g.great?.on?.bells
+  if(bells)for(const {rope} of bells)if(acrossFace(H,a,r,rope.getWorldPosition(from)))return false
+  return clear(H.x+sin(a)*r,H.y+up,H.z+cos(a)*r)
  }
  // Aboard a galley the walls are hers. The whole face has to be clear of them.
  const seen=(a,far)=>{const d=g.walker?.deck;if(!d||d.hull||!g.galley?.sight)return true;const X=sin(a),Z=cos(a),p={x:H.x+X*(far+.2),z:H.z+Z*(far+.2)};return [0,.3,-.3].every(w=>g.galley.sight({x:H.x+Z*w,z:H.z-X*w},p))}
@@ -120,8 +128,7 @@ export function makeParley(g){
    // Work from where the player stands, unless that is behind somebody who will not turn round.
    if(!seat){
     const up=-.02
-    const {a,far}=seatAt(H,E,who.still?facing():null,side,g.solid,(a,r)=>
-     seen(a,r)&&clear(H.x+sin(a)*r,H.y+up,H.z+cos(a)*r))
+    const {a,far}=seatAt(H,E,who.still?facing():null,side,g.solid,(a,r)=>clearShot(a,r,up))
     // Keep the face the same size even when a wall forces us closer.
     const fov=min(58,Math.atan(tan(PI/12)*1.56/far)*360/PI)
     seat={a,far,up,fov,x:H.x,y:H.y,z:H.z}

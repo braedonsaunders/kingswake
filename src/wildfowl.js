@@ -78,6 +78,11 @@ export function warmBirds(root,approach=false){
  g.setAttribute('position',new T.Float32BufferAttribute([0,0,0],3))
  g.setAttribute('normal',new T.Int8BufferAttribute([0,127,0,0],4,true))
  g.setAttribute('uv',new T.Uint16BufferAttribute([0,0],2,true))
+ // Three keys the graph on *all* attributes in the packed skin,
+ // including the joints that a bird's procedural pose doesn't use.
+ g.setAttribute('sheen',new T.Float32BufferAttribute([0],1))
+ g.setAttribute('skinIndex',new T.Uint8BufferAttribute([0,0,0,0],4))
+ g.setAttribute('skinWeight',new T.Uint8BufferAttribute([255,0,0,0],4,true))
  g.setIndex([0])
  const up=standing(forms.heron,g).o,air=flying(forms.heron,g).o
  up.castShadow=true

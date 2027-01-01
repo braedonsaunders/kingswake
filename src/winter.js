@@ -11,6 +11,7 @@ import {iceHut} from './iceHut.js'
 import {galeAt,onSheet,inBank,fair,fairOpen,roadStops,deepWinter,winterWild} from '../shared/winter.js'
 import {Mason} from './portsMason.js'
 import {windAt} from '../shared/navy.js'
+import {form} from '../shared/hullDeck.js'
 import {iceMargin,iceHeight} from '../shared/ice.js'
 
 const {sin,cos,max,min,hypot,PI}=Math
@@ -299,22 +300,60 @@ function iceBreach(scene,palette){
   a.tube('plain',0x243d50,[[0,0,0],[.03,.006,.44],[-.17,.01,.83],[.17,0,1.3],[.21,0,1.3+r]],u=>.038*(1-u)+.004,5)
   a.tube('plain',0xdcebf2,[[-.22,.02,.56],[.06,.09,.62],[.22,.02,.59]],.082,5)
  }
- const cracks=b.finish(palette)
- const actor=makePerson('raider','raider',false,'sword')
+ const cracks=b.finish(palette),rim=new Mason()
+ const edge=i=>{
+  const a=i*2*PI/17,r=.59+.085*sin(i%17*13)
+  return [r*sin(a),.011,r*cos(a)]
+ }
+ for(let i=0;i<17;i++){
+  const a=edge(i),j=edge(i+1),lip=[a[0]*1.16,.08+.065*cos(i*2),a[2]*1.16]
+  rim.face('plain',0x102738,[0,.011,0],a,j)
+  rim.face('plain',0x638199,a,lip,j)
+  rim.face('plain',0xe1f3fe,j,lip,[lip[0]*1.26,0,lip[2]*1.26])
+ }
+ const tackle=new Mason()
+ // Twin lines run from iron hooks over the rail to the ice. Stretch
+ // the ropes alone so the hooks keep their size on a tall ship.
+ for(const z of [-.24,.24]){
+  tackle.tube('plain',0x38281c,[[0,0,z],[0,1,z]],.031,6)
+ }
+ const lines=tackle.finish(palette),steel=new Mason()
+ for(const z of [-.24,.24]){
+  steel.tube('plain',0x34383a,[[0,-.23,z],[0,.08,z],[-.06,.18,z],[-.28,.18,z],[-.36,.1,z],[-.36,-.11,z]],.043,7)
+ }
+ const hooks=steel.finish(palette)
+ const hole=rim.finish(palette),palm=new T.Vector3(),axis=new T.Vector3(0,1,0)
+ const actor=makePerson('raider','raider',false,'hands')
  wear(actor,'underice',outfit('raider',()=>.69,'gral'))
- root.add(cracks,actor.group);scene.add(root)
+ root.add(cracks,hole,lines,hooks,actor.group);scene.add(root)
  return {root,show(c,s,t,dt){
-  const age=t-c.at,up=min(1,max(0,(age-4)/3.9))
+  const age=t-c.at,up=min(1,max(0,(age-4)/4))
   root.visible=true
   root.position.set(c.x,iceHeight+.015,c.z)
   root.rotation.y=-s.yaw
-  cracks.scale.setScalar(min(1,.06+age*.33))
+  lines.visible=hooks.visible=age>4.9
+  cracks.scale.setScalar(min(1,max(.01,.06+age*.33)))
+  hole.scale.setScalar(min(1,max(.001,age-3)))
   const g=actor.group
   g.visible=age>4
   if(!g.visible)return
-  g.rotation.y=-c.side*PI/2
-  g.position.set(-c.side*up**2*1.44,-1.84+up*1.81+up**4*2.15,0)
-  actor.update(t,.18,up,false,{tool:'sword',id:5},t)
-  for(const side of [-1,1])actor.hold(side,new T.Vector3(.26*side,1.84+.17*sin(t*7+side),.39),new T.Vector3(0,1,0),.98)
+  // Hands break the surface first. Cross the rail only after clearing
+  // its height, which varies from a canoe's gunwale to the upper deck.
+  const hull=form(s.hull),rail=hull.sheer(0)+hull.wall(0)-(s.winterCamp.sink||0)
+  const reach=T.MathUtils.smoothstep(up,.22,.41),height=reach*rail
+  lines.scale.y=height
+  hooks.scale.x=c.side
+  lines.position.x=hooks.position.x=-c.side*(1.03+.74*reach)
+  hooks.position.y=height
+  const rise=T.MathUtils.smoothstep(up,.03,.49),step=T.MathUtils.smoothstep(up,.37,.63)
+  const lift=T.MathUtils.smoothstep(up,.58,.98),over=T.MathUtils.smoothstep(up,.92,1)
+  g.rotation.y=c.side*PI/2
+  g.position.set(-c.side*(1.39*step+over),-1.88*(1-rise)+rail*lift,0)
+  actor.update(t,.18+step*.45,0,false,{tool:'hands',id:5},t)
+  if(actor.weapon)actor.weapon.visible=false
+  for(const side of [-1,1]){
+   const y=1.88+side*.15*sin(t*8)-.28*step-.58*lift
+   actor.hold(side,palm.set(.24*side,y,-.38),axis,.98)
+  }
  }}
 }

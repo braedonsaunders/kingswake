@@ -5,7 +5,7 @@ import {worked} from './webgpu/lightPlain.js'
 import {snowOn} from './seasonView.js'
 import {seated} from './seatBook.js'
 import * as T from 'three'
-import {skin} from './surfaces.js'
+import {canvasUnit,skin} from './surfaces.js'
 import {glazing} from './glazing.js'
 import {prints} from './prints.js'
 import {piece,stock,has} from './props.js'
@@ -27,8 +27,8 @@ const scans={
  marble:['ashlar',{unit:4.7,tone:[.9,.885,.85],own:.12,bump:.8}],
  oak:['timber',{unit:[1.5,1.3],tone:[.6,.5,.38],own:.25,bump:1.1}],
  slate:['slate',{unit:3.7,tone:[.52,.5,.5],bump:1.2}],
- canvas:['hessian',{unit:.9,tone:[.72,.69,.6],own:0,bump:.7}],
- flag:['hessian',{unit:.9,tone:[.74,.68,.55],own:0,bump:.5}],
+ canvas:['hessian',{unit:canvasUnit,tone:[.72,.69,.6],own:0,bump:.7}],
+ flag:['hessian',{unit:canvasUnit,tone:[.74,.68,.55],own:0,bump:.5}],
  pave:['cobble',{unit:4.3,tone:[.5,.47,.42],bump:1.3}],
  lime:['plaster',{unit:4,tone:[.86,.84,.8],own:.1,bump:1.1}],
  brick:['brick',{unit:[2.6,2.6],tone:[.78,.68,.6],own:.2,bump:1.3}],

@@ -90,6 +90,15 @@ function journey(p,one,time,i,X,Z){
  }
  return one.trips
 }
+// Find the day's routes one resident at a time on a fast approach.
+// Only attend() places anybody, at the clock of the actual visit.
+export function* prepareAttendance(d,clock,law){
+ const p=plan(d),{landX,landZ}=d.port
+ for(const [i,one] of p.entries()){
+  journey(p,one,streetTime(law,townKey(d.port.id,i),clock),i,landX,landZ)
+  yield
+ }
+}
 // Resolve named residents on the same delayed clock as street walkers.
 export function attend(d,clock,stay='',law=null){
  if(d.attended===clock&&d.attendedLaw===law)return d
