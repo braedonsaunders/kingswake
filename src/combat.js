@@ -1,3 +1,4 @@
+import {bowLike} from '../shared/weapons.js'
 import {will} from '../shared/will.js'
 import {hitPerson} from './humanImpact.js'
 import {activeBell,drawBell} from './bell.js'
@@ -533,7 +534,7 @@ function combatHUD(game,scene) {
     const bell=activeBell(game)
     const inHand=!p.down&&!game.swim&&!game.walker?.ride&&!game.walker?.rung&&(!game.walker?.row||game.skiffs?.armed())&&!game.balloons?.riding&&!game.scope?.on
     const blood=p.blood&&(p.untilBlood>t||will(p).now<will(p).max||t-p.gifts[p.blood].at<3.2)
-    const shown=game.mode==='play'&&(blood||bell||tally.length||p.stamina<100||near.length||inHand&&(isGun(p.tool)||isThrown(p.tool)||p.tool==='bow')||hit<.73||incoming)
+    const shown=game.mode==='play'&&(blood||bell||tally.length||p.stamina<100||near.length||inHand&&(isGun(p.tool)||isThrown(p.tool)||bowLike(p.tool))||hit<.73||incoming)
     canvas.hidden=!shown
     // The sights are the mark then, and the dot would only lie on top of them.
     const sighted=game.mode==='play'&&inHand&&!!game.aim&&isGun(p.tool)&&(guns[p.tool].scope||!game.gun?.load);if(sighted!==dotless){dotless=sighted;document.getElementById('reticle')?.style.setProperty('visibility',sighted?'hidden':'')}
@@ -652,7 +653,7 @@ function combatHUD(game,scene) {
       // Leave clear air around the floating hit result.
       for(const box of boxes)if(Math.abs(box.x-cx)<98&&Math.abs(box.y-cy+79)<37)box.conflict=true
     }
-    if(!p.down&&(p.stamina<100||near.length&&(melee(p.tool)||p.tool==='bow'))){
+    if(!p.down&&(p.stamina<100||near.length&&(melee(p.tool)||bowLike(p.tool)))){
       const y=Math.round(cy*1.53),width=122
       const stamina=p.stamina??100
       ctx.fillStyle='#080b0bb0';ctx.fillRect(cx-width/2-2,y-2,width+4,8)
@@ -682,7 +683,7 @@ function combatHUD(game,scene) {
     if(inHand&&!game.quick?.active&&isThrown(p.tool)){
       text(thrown[p.tool].name+'  × '+p.goods[p.tool],cx,cy+94,ivory)
     }
-    if(inHand&&p.tool==='bow'){
+    if(inHand&&bowLike(p.tool)){
       const k=p.arrowKind||'plain'
       if(!p.down&&!game.quick?.active&&(!charge||k!=='plain'))text(arrowName(k)+' arrows  '+(k==='plain'?'∞':p.goods[k]),cx,cy+98,ivory)
       const settled=charge>=1
@@ -706,7 +707,7 @@ function combatHUD(game,scene) {
         // At the butts there is a pin for every fifteen paces, and nobody to
         // say which one to use.
         if(game.sight){
-          const speed=p.keeps?.includes('gilt')?48:arrowSpeed
+          const speed=p.tool==='crossbow'?64:p.keeps?.includes('gilt')?48:arrowSpeed
           for(const d of [30,45,60,75]){
             const at=trajectory(camera.position,bowVelocity(p.yaw,p.pitch,speed),d/speed/Math.cos(p.pitch))
             const down=-coord.copy(at).project(camera).y*cy,main=d===30||d===60
@@ -718,7 +719,7 @@ function combatHUD(game,scene) {
         }
         // The small pin follows arrow drop at the measured range, so
         // both sticks and a mouse can place a shot on a small animal.
-        const speed=p.keeps?.includes('gilt')?48:arrowSpeed
+        const speed=p.tool==='crossbow'?64:p.keeps?.includes('gilt')?48:arrowSpeed
         const pin=trajectory(camera.position,bowVelocity(p.yaw,p.pitch,speed),max(1,far)/speed)
         const offset=clamp(-coord.copy(pin).project(camera).y*cy,-cy*.12,cy*.2)
         ctx.fillStyle='#140d0c';ctx.fillRect(cx-3,cy+offset-1,6,4)
@@ -939,7 +940,7 @@ export function makeCombat(scene,game) {
     gun?.update(dt)
     if(game.swing&&(!prev||prev>game.swing))held=0
     prev=game.swing
-    const aiming=aim&&(p.tool==='bow'||armed)&&game.mode==='play'
+    const aiming=aim&&(bowLike(p.tool)||armed)&&game.mode==='play'
     held=aiming?min(1,held+dt/(isGun(p.tool)?.32:focusTime)):0
     game.drawWeight=damp(game.drawWeight||0,smoothstep(held,0,.87),17,dt)
     zoom=damp(zoom,aiming?1:0,armed?kicks[p.tool].aim:12,dt)

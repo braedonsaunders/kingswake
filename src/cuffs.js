@@ -1,8 +1,10 @@
+import {finishGear} from './tierSurface.js'
+import {tierOf,tiers} from '../shared/ladder.js'
 // View-model dimensions are decimetres, +Y from the heel to the elbow.
 import * as T from 'three'
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js'
 import {ownCuff} from './webgpu/armour.js'
-import {armour,wornOf,gradeOf} from '../shared/armour.js'
+import {armour,wornOf,armourTier} from '../shared/armour.js'
 import {armourDye,gloveDye} from './props.js'
 import {cutSleeve} from './ownSleeves.js'
 
@@ -56,14 +58,22 @@ function make(k){
 }
 export function dressArm(sleeve,plates,p){
  const body=armour[wornOf(p,'body')],key=wornOf(p,'hands'),glove=armour[key],hands=glove?.make
- gloveDye(glove?.show.shell?glove.show.glove:null)
- armourDye(body?.show.dye)
+ const t=tierOf(p,key),b=tierOf(p,wornOf(p,'body'))
+ gloveDye(glove?.show.shell?glove.show.glove:glove?tiers[t][hands==='mail'?'metal':'cloth'].colour:null)
+ armourDye(body&&!body.show.shell?tiers[b][body.make==='mail'?'metal':'cloth'].colour:body?.show.dye)
  if(sleeve.userData.quilt)cutSleeve(sleeve,sleeve.userData.quilt,p)
  plates.visible=hands==='mail'
- const cuff=plates.visible?null:glove?.show.shell?hands+'/'+gradeOf(p,key):hands,rings=body?.make==='mail'
+ if(plates.visible)finishGear(plates,'metal',t)
+ const cuff=plates.visible?null:glove?.show.shell?hands+'/'+armourTier(p,key):hands,rings=body?.make==='mail'
  for(const [name,key] of [['cuff',cuff],['rings',rings?'mail':null]]){
-  if(sleeve[name]?.name==='cuff-'+key)continue
+  if(sleeve[name]?.name==='cuff-'+key){
+   if(!key.includes('/'))finishGear(sleeve[name],name==='rings'?'metal':'cloth',name==='rings'?b:t)
+   continue
+  }
   if(sleeve[name]){sleeve.remove(sleeve[name]);sleeve[name]=null}
-  if(key)sleeve.add(sleeve[name]=make(key))
+  if(key){
+   sleeve.add(sleeve[name]=make(key))
+   if(!key.includes('/'))finishGear(sleeve[name],name==='rings'?'metal':'cloth',name==='rings'?b:t)
+  }
  }
 }

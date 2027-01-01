@@ -36,7 +36,7 @@ test('a crew can beat Iron-Jaw with one tick of delay on every cast, and a later
  }
  for(const p of people){
   assert.ok(p.gifts.bloodcurrent)
-  assert.equal(p.gear.scalebuckler,3)
+  assert.equal(p.gear.scalebuckler,9)
   world.action(p,{type:'blood',hold:true})
   assert.ok(awake(p,'bloodcurrent',w.time))
  }

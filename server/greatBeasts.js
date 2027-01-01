@@ -98,7 +98,7 @@ export function bloodKill(game,e,p){
    world.msg('Two heartwood bow staves and two sets of living ribs.','success',id)
   }
   if(key==='veilsight'){
-   issueGear(o,'spear',max(3,o.gear.spear||0));o.kingSpear=true
+   issueGear(o,'spear',15);o.kingSpear=true
    world.msg('His old spear. With the antler charm, gifts cost a quarter less Will.','success',id)
   }
   if(den===cut){
@@ -107,7 +107,7 @@ export function bloodKill(game,e,p){
   }
   ;(o.gifts??={})[key]={...previous,at:w.time,...key==='veilsight'?{antler:true}:{}}
   if(key==='emberroar'){
-   o.gear.furCoat=max(+o.gear.furCoat||0,3);o.gear.maul=max(+o.gear.maul||0,3)
+   o.gear.furCoat=max(+o.gear.furCoat||0,10);o.gear.maul=max(+o.gear.maul||0,10)
    world.msg('A siege maul and a winter hide.','success',id)
   }
   if(key==='mistmire'){
@@ -115,12 +115,12 @@ export function bloodKill(game,e,p){
    world.msg('Reed-bark plating is ready at the shipyard.','build',id)
   }
   if(key==='deepcurrent'){
-   o.gear.plates=3
+   o.gear.plates=Math.max(14,o.gear.plates||0)
    reward(world,o,{nsteel:4,bar:8})
    world.msg('He bows. Ancient ironwork lies on the step.','bell-ship',id)
   }
   if(key==='bloodcurrent'){
-   o.gear.scalebuckler=3
+   o.gear.scalebuckler=Math.max(9,o.gear.scalebuckler||0)
    world.msg('Scale buckler and barbed heads. Your harpoon bites deeper.','success',id)
   }
   if(key==='winterblood'){

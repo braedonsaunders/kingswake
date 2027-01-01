@@ -5,7 +5,7 @@ import {earthArt} from './earthArt.js'
 import {pad,cap,buttonNames} from './pad.js'
 import {owns,title} from '../shared/kit.js'
 import {tools} from '../shared/rules.js'
-import {arms,arrows,arrowName,ammo,isThrown,trap,weaponGrade} from '../shared/weapons.js'
+import {arms,arrows,arrowName,ammo,isThrown,trap,weaponTier} from '../shared/weapons.js'
 import {isGun} from '../shared/arms.js'
 import './quickArms.css'
 
@@ -16,9 +16,9 @@ export function makeQuickArms(g,{send,select,pose,note}){
  const allowed=()=>g.mode==='play'&&g.p.waking==null&&g.walker&&(!g.walker.ride||g.p.awakened&&g.w.province.vehicles?.[g.walker.ride]?.kind==='horse')&&!g.walker.rung&&!g.opening?.active&&!g.swim&&!g.angling?.active&&(!g.skiffs?.mine()||g.p.awakened)&&!g.balloons?.riding
  const available=()=>arrows.filter(k=>k==='plain'||g.p.goods[k]>0)
  function arrow(k){
-  if(!owns(g.p,'bow'))return
+  if(!owns(g.p,'bow')&&!owns(g.p,'crossbow'))return
   if(!allowed())return
-  select('bow');pose();send('combat',{move:'arrowKind',k})
+  select(g.p.tool==='crossbow'||!owns(g.p,'bow')?'crossbow':'bow');pose();send('combat',{move:'arrowKind',k})
   note(arrowName(k)+' arrows'+(k==='plain'?'':' · '+g.p.goods[k]))
  }
  function cycle(){
@@ -36,7 +36,7 @@ export function makeQuickArms(g,{send,select,pose,note}){
   const kit=own.includes('shovel')?['miner']:[]
   pages=[...group('Belt',[...new Set(p.belt.filter(k=>own.includes(k))),...kit]),
    ...group('Weapons',gear.filter(k=>arms[k]||isGun(k)||k==='sword'||k==='bow')),
-   ...group('Old blood',Object.keys(gifts).filter(k=>p.gifts?.[k])),...group('Throws and traps',shots),...group('Arrows',owns(p,'bow')?available():[]),
+   ...group('Old blood',Object.keys(gifts).filter(k=>p.gifts?.[k])),...group('Throws and traps',shots),...group('Arrows',owns(p,'bow')||owns(p,'crossbow')?available():[]),
    ...group('Tools',[...gear.filter(k=>['axe','pick','shovel','hammer','drill','lantern'].includes(k)),...kit])]
   if(p.awakened){
    if(g.walker.ride||g.skiffs?.mine())pages=[]
@@ -54,9 +54,9 @@ export function makeQuickArms(g,{send,select,pose,note}){
    if(focus)return {k,name:spells[k].name,focus,count:casting(g.p,k,focus).cost+' Will'}
    if(name==='Old blood')return {k,name:gifts[k].name,picture:k==='packscent'?'pelt':'moosehide',gift:true}
    if(k==='miner')return {k,name:'Miner’s kit'}
-   const a=name==='Arrows',grade=weaponGrade(g.p,k==='sword'&&g.p.gear.steel?'steel':k)
+   const a=name==='Arrows',tier=weaponTier(g.p,k==='sword'&&g.p.gear.steel?'steel':k)
    return {k,a,name:a?arrowName(k)+' arrows':title(g.p,k),picture:k==='sword'&&g.p.gear.steel?'steel':k,
-    count:k==='plain'?'∞':isThrown(k)||ammo[k]?g.p.goods[k]:grade>1?['','','Fine','Masterwork'][grade]:''}
+    count:k==='plain'?'∞':isThrown(k)||ammo[k]?g.p.goods[k]:tier>1?'T'+tier:''}
   })
   el.innerHTML='<div class="qa-ring">'+items.map(({k,picture,count,focus},i)=>{
    const t=i*2*Math.PI/items.length

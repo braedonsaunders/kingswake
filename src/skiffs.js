@@ -1,3 +1,4 @@
+import {bowLike} from '../shared/weapons.js'
 import {awake} from '../shared/greatBeasts.js'
 import {armedAtOars} from '../shared/waterMeetings.js'
 import {caveNear} from '../shared/caves/index.js'
@@ -22,7 +23,7 @@ export function makeSkiffs(scene,chart,g,{wave,send,sky}){
  let waterMaterial
  let boat=null,asked=0,told=-1,sent='',swell=0,shy=0,dryAt=0
  const all=()=>land().skiffs||{},rowing=()=>g.walker?.row?g.walker:null
- const free=k=>(!k||k==='sword'||k==='bow')&&!!armedAtOars(g.w,g.p)
+ const free=k=>(!k||k==='sword'||bowLike(k))&&!!armedAtOars(g.w,g.p)
  const armed=()=>!!rowing()&&!g.walker.seat&&g.p.tool!=='hands'&&free(g.p.tool)
  const crewOf=id=>(g.players||[]).filter(p=>p.id!==g.p.id&&p.travel?.row===id)
  // --- Afloat ------------------------------------------------------------------

@@ -62,7 +62,7 @@ try{
  assert.match(await page.innerText('.mg'),/Foundry/)
  await snap('guide');await fits('.mg')
  await page.click('[data-iv="guide/nsteel"]');await wait(300)
- assert.match(await page.innerText('.mg'),/Masterwork/)
+ assert.match(await page.innerText('.mg'),/tier 8/i)
  await snap('steel')
  await press('Down');await press('B');await wait(200)
  assert.match(await page.innerText('.mg h3'),/Nickel ore/)
