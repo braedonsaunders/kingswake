@@ -84,3 +84,39 @@ test('the real Big Cut is the way out, and nobody digs there',()=>{
  for(let x=-35600;x<-35410;x+=6)for(let z=4830;z<4925;z+=6)assert.equal(chart.height(x,z),chart.raw(x,z))
  assert.ok(!dug.some(d=>Math.hypot(d.x+35465,d.z-4899)<400))
 })
+test('a shared fire opens the Cut for both, one camp survives a departure, and each bids separately',()=>{
+ const s=fresh(),a=s.world.add('a','Rowan'),b=s.world.add('b','Iris'),c=s.world.add('c','Grey')
+ a.kin=[b.id,c.id];b.kin=[a.id];c.kin=[a.id]
+ for(const p of [a,b])p.jobs.open['shanty.morning'].s=2
+ const target=id=>stepTarget(readJob(id,a.jobs),s.w.time,s.w,a.id)
+ for(const p of [a,b,c])s.stand(p,target('shanty.morning'))
+ s.play(a,'shanty.morning')
+ assert.equal(b.jobs.track,'shanty.cut')
+ assert.ok(b.jobs.open['shanty.cut'])
+ assert.equal(c.jobs.open['shanty.morning'].s,0)
+ for(const p of [a,b])s.stand(p,target('shanty.cut'))
+ tickJobs(s.world)
+ const camp=()=>s.w.province.enemies.filter(e=>e.jobSpawn?.jobId==='shanty.cut')
+ assert.equal(camp().length,3)
+ s.world.remove(a);tickJobs(s.world)
+ assert.equal(camp().length,3)
+ for(const p of [a,b]){
+  p.jobs.open={'still.boat':{s:0,b:[],n:0}}
+  p.jobs.done={'shanty.morning':1,'shanty.cut':1,'still.witness':1}
+ }
+ s.world.add('a','Rowan')
+ for(const p of [a,b])s.stand(p,target('still.boat'))
+ s.play(a,'still.boat')
+ assert.ok(b.shipless&&b.jobs.open['still.boat'])
+ s.play(b,'still.boat')
+ for(const p of [a,b])assert.ok(!p.shipless&&p.jobs.open['oak.stone'])
+})
+test('an old shared completion reconnects to the next chapter without another payout',()=>{
+ const s=fresh(),p=s.world.add('a','Rowan')
+ s.world.remove(p)
+ p.jobs.open={};p.jobs.track='';p.jobs.done={'shanty.morning':1,'shanty.cut':1,'still.witness':1,'still.boat':1}
+ const wood=p.goods.wood
+ s.world.add('a','Rowan')
+ assert.ok(!p.shipless&&p.jobs.open['oak.stone'])
+ assert.equal(p.goods.wood,wood)
+})

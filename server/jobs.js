@@ -75,7 +75,13 @@ export function initJobs(world){
 }
 export function joinJobs(world,p){
  storeOf(world.w)
- const book=p.jobs??=emptyJobs(),story=storyStart()
+ const book=p.jobs??=emptyJobs()
+ let story=storyStart()
+ // Older shared finishes paid the prize but missed the handoff.
+ while(story&&book.done[story.id]){
+  if(story.boat)delete p.shipless
+  story=story.next&&jobById(story.next)
+ }
  // The story finds everybody, but never pushes aside what they are busy with.
  if(story&&ready(story,book)){const busy=book.track;begin(world,p,story.id,!!busy);if(busy)book.track=busy}
  for(const [id,rec] of Object.entries(p.jobs.open)){
@@ -241,7 +247,14 @@ function ensureClearSpawns(world,p,id,entry,rec){
  if(d>110)return
  const group='job:'+p.id+':'+id
  v.enemies??=[]
- const live=v.enemies.filter(e=>e.jobSpawn?.owner===p.id&&e.jobSpawn.jobId===id&&e.hp>0)
+ // Count a nearby companion’s camp once. On departure their guards go
+ // home and the next tick supplies only the ones still owed.
+ const live=v.enemies.filter(e=>{
+  if(e.jobSpawn?.jobId!==id||e.hp<=0)return false
+  if(e.jobSpawn.owner===p.id)return true
+  const o=world.active.get(e.jobSpawn.owner),other=o?.jobs?.open[id]
+  return other&&other.s===rec.s&&path(other)===path(rec)&&o.travel&&distance(o.travel,p.travel)<=85&&sameCompany(world.w,p,o)
+ })
  if(live.length>=need)return
  const roster=clearRoster(step.grade||1)
  for(let k=live.length;k<need;k++){
@@ -277,7 +290,7 @@ function payBundle(world,p,{standing,...bundle}){
  for(const k of Object.keys(bundle))if(Object.hasOwn(supplies,k))newItem(p,k)
 }
 
-function shareResult(world,leader,id,bundle,flat,job){
+function shareResult(world,leader,id,bundle,flat,job,companions){
  const q=leader.travel||leader.ship
  if(!q)return
  const text=bundleText(bundle)
@@ -285,6 +298,8 @@ function shareResult(world,leader,id,bundle,flat,job){
   if(ally===leader||!sameCompany(world.w,leader,ally))continue
   const aq=ally.travel||ally.ship
   if(!aq||distance(q,aq)>85)continue
+  // In the story a bid or a choice belongs to the person making it.
+  if(job.main&&!companions.includes(ally))continue
   const ab=ally.jobs??=emptyJobs()
   if(ab.done[id]){
    world.msg('Helped '+leader.name+' finish '+job.title+'.','',ally.id)
@@ -304,10 +319,11 @@ function shareResult(world,leader,id,bundle,flat,job){
   ab.rev++
   world.msg(job.title+' (shared with '+leader.name+')'+(text?' · Received '+text:''),'success',ally.id)
   world.emit({type:'job',op:'done',only:ally.id,id,title:job.title,reward:bundle,after:flat.after||job.after||'',end:flat.end||'',sharedWith:leader.name})
+  followOn(world,ally,job)
  }
 }
 
-function completeJob(world,p,id,book,rec,flat,job){
+function completeJob(world,p,id,book,rec,flat,job,companions){
  const prize=readJob(id,book)?.reward||{}
  const bundle={}
  for(const [k,v] of Object.entries(prize)){
@@ -331,9 +347,12 @@ function completeJob(world,p,id,book,rec,flat,job){
  const text=bundleText(bundle)
  world.msg(job.title+(text?' · Received '+text:''),'success',p.id)
  world.emit({type:'job',op:'done',only:p.id,id,title:job.title,reward:bundle,after,end:flat.end||'',changes:changes||null})
- shareResult(world,p,id,bundle,flat,job)
+ shareResult(world,p,id,bundle,flat,job,companions)
+ followOn(world,p,job)
+}
+function followOn(world,p,job){
  if(job.boat)delete p.shipless
- if(job.next)begin(world,p,job.next)
+ if(job.next)begin(world,p,job.next,!!p.jobs.track)
 }
 // Take it on, here and now.
 function begin(world,p,id,quiet=false){
@@ -370,7 +389,7 @@ function advance(world,p,id,book,rec,step,led=null){
  rec.s=(rec.s||0)+1
  const flat=flattenSteps(job.steps,rec.b||[])
  if(rec.s>=flat.list.length){
-  completeJob(world,p,id,book,rec,flat,job)
+  completeJob(world,p,id,book,rec,flat,job,with_)
   return
  }
  const next=flat.list[rec.s]
