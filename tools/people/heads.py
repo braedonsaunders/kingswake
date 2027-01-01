@@ -251,3 +251,195 @@ if __name__=='__main__':
    k=[c[0] for c in CAST].index(name);sheet.paste(cell,(k%n*W,k//n*H));book.append(dict(id=name,**info,far=far));print(name,[len(k) for _,k in levels],'skin',info['skin'],'wide',info['wide'],flush=True)
  (out/'all.bin').write_bytes(b''.join(blob));work=out/'work';sheet.save(work/'all.c.png');ktx.encode(work/'all.c.png',out/'all.c.ktx2','color',work,packer)
  (out/'headBook.js').write_text('// Written by tools/people/heads.py\nexport default '+json.dumps(book,separators=(',',':'))+'\n')
+
+# The last pass of build.py works on the welded heads so the ring, the anchors
+# of each slider and the original eyelids survive even a change of skull.
+portraits={
+ 'elf':'m08 m12 m19 m13 m21 m09 w03 w08 w04 w10 w16 w20 c01 c02',
+ 'dwarf':'m23 m17 m10 m24 m18 m29 w08 w02 w01 w03 w16 w22 c04 c03',
+ 'orc':'m04 m16 m02 m22 m03 m05 w01 w02 w07 w13 w14 w22 c05 c06'
+}
+def sculpture(p,people,mid,child):
+ x,y,z=((p-mid)*1000).T;a=abs(x);side=np.sign(x)
+ bell=lambda at,h:np.exp(-(at/h)**2)
+ front=ramp(z,60,9);jaw=ramp(-y,25,86)
+ cheek=bell(a-45,20)*bell(y+19,15)*front
+ nose=bell(x,17)*bell(y+32,23)*front
+ brow=bell(y-16,10)*bell(a-28,27)*front
+ if people=='elf':
+  eye=bell(a-31,20)*bell(y,12)*front
+  dx=-x*(.008+.105*jaw)+side*((a-31)*.16*eye+cheek*2)
+  dy=11-y*.062+eye*(.22*(a-31)+.22*y)+cheek*3
+  dz=2*jaw-3*cheek-2*brow
+ elif people=='dwarf':
+  dx=x*(.055+.1*jaw+.35*nose)
+  dy=y*.34+19-2*brow-2*nose
+  dz=-8*nose-6*brow-3*cheek-5*jaw
+ else:
+  dx=x*(.04+.21*jaw+.52*nose)
+  dy=5*nose-3*brow-3*jaw
+  dz=10*nose-9*brow-4*cheek-12*jaw-12
+ # Draw the old ears in under the new rim. Pull loose ponytails
+ # and buns in to the line of the skull under a braid or shaved poll.
+ if people!='dwarf':
+  ear=ramp(a,61,83)*bell(y+6,29)*bell(z-89,34)
+  dx-=side*ear*10
+ if people!='elf':
+  c=np.stack([x+dx,y+dy-9,z+dz-(54 if people=='orc' else 72)],1)
+  r=np.maximum(1,np.linalg.norm(c/[81,99 if people=='orc' else 142,103],axis=1))
+  cut=.78*ramp(z,116,151)*ramp(r,1,1.16)
+  dx-=c[:,0]*(1-1/r)*cut;dz-=c[:,2]*(1-1/r)*cut;dy-=c[:,1]*(1-1/r)*cut
+ # Meet the original sleeve below the jaw. The eye and the lid move together.
+ change=ramp(y,-(62 if child else 88),-44)
+ if people=='orc' and not child:
+  # Shaved sides. Take in even the big rolls over the ears. Leave the
+  # bridge of the nose and the neck well out of this cut.
+  radius=np.sqrt((x/70)**2+((y-9)/105)**2+((z-68)/97)**2)
+  tuck=ramp(z,4,46)*ramp(y,-70,-20)
+  factor=.81*tuck*(1/np.maximum(radius,1)-1)
+  dx+=factor*x;dy+=factor*(y-9);dz+=factor*(z-68)
+ if people!='elf' and not child:
+  tail=.89*ramp(z,146,165)*ramp(y,-38,-80)
+  dz-=tail*(z+dz-93);dy-=tail*(y+dy+46)
+  change=np.maximum(change,tail)
+ return p+np.stack([dx,dy,dz],1)*change[:,None]*(.00069 if child else .001)
+
+def paintPeople(pic,places,people,skin,shade,index):
+ # Work in the coordinates of the sitter, across the islands of the photograph.
+ S=pic.shape[0];face=pic[:,:S];rgb=face[:,:,:3].astype(float)
+ x,y,z=places.transpose(2,0,1)*1000;a=abs(x)
+ bell=lambda v,w:np.exp(-(v/w)**2)
+ front=ramp(z,44,10)
+ lids=bell(a-30,21)*bell(y-3,10)*front
+ cheeks=bell(a-42,22)*bell(y+25,16)*front
+ if people=='orc':
+  # Keep the value and the pores of the photograph. Thinner skin has
+  # some blood in it even here, most of all at the lips and the ear.
+  v=rgb@[.299,.587,.114];l=v/np.mean(skin)
+  pigment=np.array([[126,132,104],[114,125,111],[136,138,111],[109,122,117],[143,141,110],[118,127,102]])[index%6]
+  eye=bell(a-30,13)*bell(y,5)*front
+  lip=bell(x,26)*bell(y+64,10)*front
+  flush=lip+.32*cheeks+.52*bell(a-78,10)*bell(y,26)
+  rgb=(pigment+flush[...,None]*[13,-14,-6])*np.clip(l,.07,1.85)[...,None]
+  rgb+=eye[...,None]*[16,4,-1]
+  side=ramp(a,38,60)*ramp(z,-9,29)*ramp(y,-60,6)
+  cut=np.maximum(side,ramp(z,83,134)*ramp(y,-115,-70))
+  scalp=ramp(y,34,60)*ramp(a,62,47)*ramp(z,-36,-9)
+  hair=np.maximum(cut,scalp)
+  rgb=rgb*(1-hair[...,None])+hair[...,None]*((.50-.38*scalp+.08*(l-.7)+.027*np.sin(x*2+.3*z))[...,None]*pigment)
+  rgb+=np.random.default_rng(4).normal(0,6,(*x.shape,1))*hair[...,None]
+  # A pale raised seam with one dark bank, interrupted at the eye.
+  g=(x*(-1 if index%2 else 1)-37-y*(.25+.06*index)+np.sin(y*.43)*.26)
+  seam=bell(y+10,29)*front*ramp(abs(y),4,9)
+  rgb+=((bell(g,.95)*32-bell(g-1.4,1.1)*24)*seam)[...,None]
+  face[:,:,3]=255
+ elif people=='elf':
+  rgb=.78*rgb+.22*nd.gaussian_filter(rgb,(2,2,0))
+  rgb=rgb*[.99,1.01,1.045]+cheeks[...,None]*[5,-3,-3]
+ else:
+  rgb=rgb*[1.02,.97,.94]+cheeks[...,None]*[6,-6,-4]
+  if shade is not None:
+   # Blend the whiskers into the beard at the jaw and under the nose.
+   stache=bell(y+52+.018*x*x,7)*ramp(a,35,20)*front
+   jaw=ramp(a,17,34)*ramp(-y+.9*(a-50),27,52)*ramp(z,84,52)*ramp(a,80,70)
+   k=np.maximum(stache,jaw)*.85
+   rgb=rgb*(1-k[...,None])+np.asarray(shade)*(k*(.84+.21*np.sin(x*1.9+y*.68)))[...,None]
+ face[:,:,:3]=np.clip(rgb*(1-lids[...,None]*.19),0,255)
+ return pigment if people=='orc' else np.asarray(skin)
+
+# Five narrow swatches tucked beside the loose locks. Grain runs along
+# a strand, round a ferrule and from root to tip on worn ivory.
+def swatches(pic,skin,hair):
+ n=pic.shape[0];rng=np.random.default_rng(57)
+ v,u=np.mgrid[0:n,0:n//2].astype(float)
+ u/=n//2;v/=n
+ x=(u+.014*np.sin(11*v+5*u)+.026*np.sin(v*4))*n
+ strand=.18*np.sin(x*1.63)+.17*np.sin(x*.33)+.15*np.sin(x*.69)+rng.normal(0,.065,x.shape)
+ for i,c in enumerate([hair,hair*.74,[167,115,59],[207,192,154],skin]):
+  a=i*n//5;b=(i+1)*n//5;t=v[a:b]*5-i
+  k=1+strand[a:b]*(1 if i<2 else .19)
+  if i==2:k+=.46*np.cos(t*21)-.4*(np.cos(t*21)<-.7)+.12*np.sin(u[a:b]*75)
+  if i==3:k*=.59+.49*ramp(t,0,.7)
+  if i<2:k*=.85+.32*np.sin(t*np.pi)
+  if i==4:k*=.66+.35*ramp(t,.14,.25)+rng.normal(0,.048,k.shape)
+  pic[a:b,n+n//2:,:3]=np.clip(k[...,None]*c,0,255)
+ pic[:,n+n//2:,3]=255
+
+def details(people,sex,index,p,a,mid,mouth,scale):
+ # Sweep rings along a centre line. Each row gives centre, radius and
+ # depth. Keep the same seam on every ring so that a strand never turns
+ # across the grain. Distances here are millimetres from the eyes.
+ P=[];N=[];U=[];parent=[];opened=[];kind=[];tris=[[],[],[]]
+ def sweep(rows,colour,anchor,sides=8,twist=0,move=None,axis=(1,0,0)):
+  base=len(P);count=len(rows);A=np.array(rows);tangent=np.gradient(A[:,:3],axis=0)
+  unit=lambda v:v/max(np.linalg.norm(v),1e-6)
+  for j,(x,y,z,w,h) in enumerate(rows):
+   t=j/(count-1);d=unit(tangent[j]);f=unit(np.cross(d,axis));r=np.cross(f,d)
+   for i in range(sides+1):
+    u=i/sides;ang=u*2*np.pi;v=np.cos(ang)*r;b=np.sin(ang)*f
+    k=1+.13*np.sin(3*ang+j*2.2)*twist
+    P.append(mid+([x,y,z]+k*(v*w+b*h))*.001*scale)
+    N.append(unit(v*h+b*w));parent.append(anchor)
+    if colour>=4:U.append([.778+.008*u,(.851 if colour==4 else .818)+.01*t])
+    else:U.append([.757+(.236 if colour<2 else .015)*u,(colour+.04+.92*t)/5])
+    opened.append([0,0,0] if move is None else move);kind.append(1 if colour<2 else 0)
+  for l in range(3):
+   row=list(range(0,count-1,1 if not l else 5 if l==2 and count>10 else l+1))+[count-1]
+   for j,k in zip(row,row[1:]):
+    for i in range(0,sides,2 if l else 1):
+     b=base+j*(sides+1)+i;e=base+k*(sides+1)+i;step=2 if l else 1
+     tris[l].extend([[b,b+step,e],[e,b+step,e+step]])
+ xyz=(p-mid)*1000/scale;skin=a['kind']==0
+ def at(v):return np.argmin(np.linalg.norm(xyz-v,axis=1)+999*(~skin))
+ m=(mouth-mid)*1000/scale
+ if people!='dwarf':
+  for side in (-1,1):
+   elf=people=='elf';b=10 if elf else 0;f=0 if elf else -12
+   root=at([side*78,b,85+f])
+   # A folded concha, with the helix swept up and well behind it.
+   pts=[[59,-27,73,11,12],[70,-18,81,19,14],[79,-8,88,20,12],[87,5,98,17,9],[96,18,112,11,6],[105,30,128,6,3],[109,38,133,.3,.3]]
+   line=[[side*(x if elf else 66+(x-66)*.77),b+(y if elf else y*.75),z+f if elf else 66+(z-72)*.64,w,h] for x,y,z,w,h in pts]
+   sweep(line,4,root,axis=(0,1,0))
+   sweep([[x,y+w*.22,z-h*.86,w*.59,h*.32] for x,y,z,w,h in line],5,root,axis=(0,1,0))
+   sweep([[x,y+w*.75,z-h*.76,w*.21,h*.48] for x,y,z,w,h in line],4,root,6,axis=(0,1,0))
+ if sex!='c' and people=='orc':
+  for s in (-1,1):
+   v=at([s*21,m[1]-6,m[2]-5])
+   lip=skin&(abs(xyz[:,1]-m[1]+5)<8)&(abs(xyz[:,0]-s*20)<7)
+   z=xyz[lip,2].min() if lip.any() else xyz[v,2]
+   d=23+index%3*3 if sex=='m' else 19+index%3*2
+   sweep([[s*(21+u),m[1]+h*d,z+off,r,r*.8] for u,h,off,r in [(0,-.52,13,5),(0,-.23,4,6),(1,-.08,0,5.1),(2,.19,-4,4),(2,.53,-5,2),(1,.76,-4,.3)]],3,v,10,move=a['open'].reshape(-1,3)[v])
+  knot=at([0,90,101]);z=77+index%3*7
+  # Gather hair from the temples and the ridge of the skull into the tie.
+  for i in range(-2,3):
+   h=abs(i)
+   sweep([[17*i,49,2+8*h,11,12],[17*i,83-h*5,6+6*h,13,15],[15*i,106-h*6,37,15,17],[10*i,111-h*4,70,15,13],[5*i,109,z+12,10,6]],1,knot,6,.6)
+  sweep([[0,37,z,38,43],[0,86,z,43,44],[0,103,z,18,20],[0,113,z,17,19],[0,124,z+6,31,30],[1,142,z+8,28,25],[2,151,z+6,9,11],[0,152,z+5,.2,.2]],0,knot,14,1)
+  sweep([[0,y,z,r,r] for y,r in [(99,19),(103,22),(109,21),(114,18)]],2,knot,12)
+ if sex!='c' and people=='dwarf':
+  def plait(rows,anchor):
+   # Three locks crossing alternately over and under one another.
+   for i in range(3):
+    path=[]
+    for j,(x,y,z,r) in enumerate(rows):
+     angle=j*1.08+2*np.pi*i/3
+     path.append([x+.56*r*np.sin(angle),y,z+.4*r*np.sin(angle*2),r*.53,r*.58])
+    sweep(path,i%2,anchor,6,.35)
+   x,y,z,r=rows[-1]
+   sweep([[x,y-q,z,r*k,r*k] for q,k in [(0,1.1),(2,1.19),(9,1.18),(12,.99)]],2,anchor)
+   sweep([[x,y-q,z,r*k,r*k] for q,k in [(10,.78),(21,1.13),(29,.82),(40,.06)]],0,anchor,8,1)
+  if sex=='m':
+   v=at([0,m[1]-23,m[2]-5]);z=xyz[v,2];y=m[1]
+   for s in (-1,1):
+    sweep([[s*x,y+h,z+d,r,r*.6] for x,h,d,r in [(0,9,0,8),(12,8,-3,11),(25,4,-2,13),(35,-5,0,13),(43,-22,-4,10),(43,-44,-9,2)]],0,v,8,1,axis=(0,0,1))
+    sweep([[s*x,y+h,z+d,r,r*.82] for x,h,d,r in [(61,37,74,16),(65,10,52,20),(56,-12,28,24),(45,-41,12,24),(34,-70,0,18),(27,-116,-18,5)]],1,v,10,1)
+    plait([[s*(54-j*2),y-25-9*j,z+3-2*j,13-j*.52] for j in range(14)],v)
+   length=14+index%3*2
+   sweep([[0,y-h,z+d,r,r*.49] for h,d,r in [(9,7,18),(22,0,36),(49,0,53),(69,-2,51),(98,-9,36),(126,-18,16)]],0,v,12,1)
+   plait([[0,y-49-j*9,z-19-j*.95,30-j*1.5] for j in range(length)],v)
+  else:
+   for s in (-1,1):
+    v=at([s*55,0,132])
+    plait([[s*(46+33*ramp(j,0,6)+14*ramp(j,7,15)),15-j*14,124-148*ramp(j,2,14)-j*.93,24-j*.46] for j in range(22)],v)
+ idx=np.asarray(parent)
+ return dict(p=np.asarray(P),n=np.asarray(N),uv=np.asarray(U),kind=np.asarray(kind,np.uint8),on=a['on'].reshape(-1,3)[idx],w=a['w'].reshape(-1,3)[idx],open=np.asarray(opened,np.int8)),tris

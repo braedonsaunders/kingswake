@@ -11,7 +11,10 @@ export function clad(l,p){
  if(!head&&!body&&!hands&&!legs&&!feet)return l
  const o={...l,wear:[...l.wear]},of=slot=>o.wear.find(n=>slotOf(n)===slot),off=n=>{o.wear=o.wear.filter(k=>k!==n)}
  if(body){
-  const whole=of('whole'),shirt=wardrobe[body.wear].slot==='top';off(of('over'))
+  const whole=of('whole'),shirt=wardrobe[body.wear].slot==='top'
+  // An apron over mail may have a belt as well. Take the outer layers
+  // off together so none comes through the breastplate.
+  o.wear=o.wear.filter(n=>slotOf(n)!=='over'&&wardrobe[n]?.kind!=='wrap')
   // Nobody can get a leather jerkin on over a gown, or a coat of rings over a tailcoat.
   if(whole&&(shirt||wardrobe[whole].kind==='suit'||whole==='frockdress')){off(whole);o.wear.push(l.sex==='w'?'skirt':'trousers');if(!shirt)o.wear.push(l.sex==='w'?'blouse':'shirt')}
   if(shirt){off(of('top'));o.top=body.dye}else o.second=body.dye

@@ -11,7 +11,7 @@ import {outfitted} from './cloth.js'
 import {submitted} from './webgpu/livingBatches.js'
 import {outdoors,present} from './figures.js'
 import {streetRandom as seeded} from '../shared/streets.js'
-import {outfit as clothes} from './wardrobe.js'
+import {outfit as clothes,household} from './wardrobe.js'
 import {makePerson} from './people.js'
 import {errandPose} from '../shared/streetPose.js'
 import {rounds,flightAt,stopped} from '../shared/rounds.js'
@@ -114,7 +114,12 @@ function outfit(site,group,i,look,npc,palette,stall,successor){
  const dye=npc?.role==='market'&&site.d.port.id==='crown'?0x203a68:
   look.kind==='guard'?site.l.dye:npc&&i<1?null:[null,site.l.dye,site.l.trim,0xd59241,0x5a788c,0xa4422a,0x77873e][(i*3+Math.abs(site.d.seed))%7]
  // Whoever has a name keeps the clothes they are known by.
- const hat=outdoors(group,look.as,npc?visage(look.name,look.as):stall?.rival||stall?.host||stall?.keeper?likeness(look.name,look.as,look.dye):look.kind==='guard'?dye:clothes(look.as,seeded((Math.abs(site.d.seed)*31+i*977+13+successor)>>>0)),npc||stall?.keeper||stall?.host||stall?.rival?look.name:'')
+ const d=site.d,[x,z]=d.paths[i-d.npc.length]?.points[0]||[0,0],at=npc?.day||npc
+ const people=household(d,at?d.local(at.x,at.z):stall||{x,z},i+109)
+ const named=stall?.rival||stall?.host||stall?.keeper
+ const wear=npc?visage(look.name,look.as,people):named?likeness(look.name,look.as,look.dye,null,people):
+  look.kind==='guard'&&people==='human'?dye:clothes(look.as,seeded((Math.abs(d.seed)*31+i*977+13+successor)>>>0),people)
+ const hat=outdoors(group,look.as,wear,npc||named?look.name:'')
  let mug
  if(stall?.rival)holdCards(group)
  else if(stall?.guest){mug=fist(['tankard','mug'].find(has),{left:true});if(mug)group.getObjectByName('hand1').add(mug)}
@@ -415,6 +420,8 @@ export function actor(site,i,palette,successor=0){
   angle=group.rotation.y
   const hurt=blow&&felt(t)
   update(t+i*.33,walk,0,guard&&fear>.43,data,t,terrain)
+  const seated=(guest||stall?.rival||p?.act==='sit')&&!escape
+  body.position.y=seated?.43*(1-body.scale.y):0
   last=t;lastNow=now
   if(hurt===2)return true
   if(notice&&!escape&&!hurt){group.rotation.y=notice.a+d.yaw;reactFigure({bones},notice);return true}

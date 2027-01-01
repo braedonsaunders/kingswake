@@ -5,7 +5,7 @@ import {writeFileSync} from 'node:fs'
 const url=process.env.URL||'http://127.0.0.1:4181',want=process.argv.slice(2),browser=await chromium.launch({channel:'chrome'})
 // Clothes come in two: how they look with every dye black, and what each dye adds.
 // The mirror puts them together in the colours one has chosen. See wearCards.js.
-const sheets={faces:[10,6,144],wear:[8,4,176],dyes:[8,5,176],hats:[5,2,144]}
+const sheets={faces:[11,10,144],wear:[8,4,176],dyes:[8,5,176],hats:[5,2,144]}
 async function sheet(what){
  const [nx,ny,S]=sheets[what],page=await browser.newPage({viewport:{width:nx*S,height:ny*S},deviceScaleFactor:2});page.setDefaultTimeout(110000)
  page.on('pageerror',e=>console.log(e.message.slice(0,600)));page.on('console',m=>['error','warning'].includes(m.type())&&!/WebSocket|403/.test(m.text())&&console.log(m.text().slice(0,900)))
@@ -17,17 +17,23 @@ async function sheet(what){
   const wait=async f=>{for(let n=0;n<400&&!f();n++)await new Promise(y=>setTimeout(y,25))},sun=new T.Vector3(2.3,3.3,-4.2).normalize(),c=new T.PerspectiveCamera(16,1,.05,20)
   const shoot=(i,o,at,far)=>{const x=i%nx*S,y=innerHeight-(Math.floor(i/nx)+1)*S;s.add(o);c.position.set(at.x,at.y+far*.03,at.z-far);c.lookAt(at);r.setScissorTest(true);r.setViewport(x,y,S,S);r.setScissor(x,y,S,S);cast.follow(at,sun);L.lightData[50]=.012/2.8;L.lightData[4*4+3]=-1;r.shadowMap.needsUpdate=true;r.clear();r.render(s,c);s.remove(o)}
   const figure=async(spec,dyes,only)=>{
-   const cut=shop.tailored(spec);C.fetchCloth([spec.sex==='m'?'m':'w',...spec.wear]);await wait(()=>cut.ready);if(spec.head){const f=C.faceMaps(spec.head);await wait(()=>f.ready)}
+   const cut=shop.tailored(spec);C.fetchCloth([spec.sex==='m'?'m':'w',...spec.wear]);await wait(()=>cut.ready);if(spec.head){const f=C.faceMaps(spec.head);f.seat(true);await wait(()=>f.street)}
    let geo=cut.levels[0];if(only!=null){geo=geo.clone();const p=geo.attributes.part,ix=cut.levels[0].index.array,keep=[];for(let i=0;i<ix.length;i+=3)if(p.getX(ix[i])===only)keep.push(ix[i],ix[i+1],ix[i+2]);geo.setIndex(keep)}
    const m=C.fabric({face:spec.head,dyes});m.side=T.DoubleSide;const mesh=new T.SkinnedMesh(geo,m);mesh.castShadow=mesh.receiveShadow=true;mesh.frustumCulled=false
    const rig=shop.rigOf(spec.sex),bones={};for(const [n,[up,x,y,z]] of Object.entries(rig)){const b=bones[n]=new T.Bone();b.name=n;const [,a,d,e]=up?rig[up]:[0,0,0,0];b.position.set((x-a)*.01,(y-d)*.01,(z-e)*.01);(bones[up]||mesh).add(b)}
    mesh.bind(new T.Skeleton(Object.values(bones),cut.inverses),new T.Matrix4());for(const q of [-1,1]){bones['arm'+q].rotation.z=q*.16;bones['elbow'+q].rotation.x=.12}
    const g=new T.Group();g.add(mesh);g.userData={cut,geo};return g
   }
+  // A WebGPU canvas keeps its contents only until presentation. Save
+  // each face before waiting for the next photograph.
+  const faces=document.createElement('canvas'),ctx=faces.getContext('2d')
+  faces.width=nx*S;faces.height=ny*S;ctx.imageSmoothingQuality='high'
   if(what==='faces')for(const [i,h] of K.heads.entries()){
    const g=await figure({sex:h.sex,shape:h.age===3?{age:.8}:{},wear:h.sex==='c'?['smock','trousers','boots'].map(n=>n):h.sex==='w'?['blouse','trousers','boots']:['shirt','trousers','boots'],head:h.id},{top:0x8f8672,bottom:0x333333});g.rotation.y=.3;await new Promise(y=>setTimeout(y,60))
-   const y=h.sex==='c'?1.655:1.665;shoot(i,g,new T.Vector3(0,y,0),h.sex==='c'?1.38:1.34)
+   const y=h.sex==='c'?1.655:1.665;shoot(0,g,new T.Vector3(0,y,0),h.people?1.57:h.sex==='c'?1.38:1.34)
+   ctx.drawImage(r.domElement,0,(ny-1)*S*2,S*2,S*2,i%nx*S,Math.floor(i/nx)*S,S,S)
   }
+  if(what==='faces')return faces.toDataURL('image/webp',.86)
   const pivoted=async(n,dye)=>{
    const w=K.garments[n],sex=w.sex==='w'?'w':'m'
    const g=await figure({sex,shape:{},wear:K.dress([n]),head:null},dye,shop.garmentNo(n));await wait(()=>w.layer==null||C.cloths[0].image?.depth);await new Promise(y=>setTimeout(y,160))

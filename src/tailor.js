@@ -261,7 +261,9 @@ export class Tailor{
    {const D=new Float32Array(A*H);for(let h=0;h<H;h++)for(let q=0;q<A;q++){let v=0;for(let e=-3;e<4;e++)for(let y=-1;y<2;y++)v=max(v,R[min(H-1,max(0,h+y))*A+(q+e+A)%A]);D[h*A+q]=v}
     for(let h=0;h<H;h++)for(let q=0;q<A;q++){let v=0,w=0;for(let e=-3;e<4;e++)for(let y=-1;y<2;y++){const r=D[min(H-1,max(0,h+y))*A+(q+e+A)%A];if(r){v+=r;w++}}R[h*A+q]=w?v/w:0}}
    for(let o=c+1;o<cut.length;o++){
-    if(!skirt&&!apron(cut[o]))continue
+    // A belt cinches an apron at the waist. It does not stand off
+    // from the widest part of the folds below it.
+    if(cut[o].g.meta?.kind==='wrap'||!skirt&&!apron(cut[o]))continue
     const {P:Q,m,g:{a:{by:near}}}=cut[o],gap=cut[o].g.meta.kind==='over'?.012:.01
     // How far each part has to go; then everything that lies there goes that far, both halves of a flap alike.
     const need=new Float32Array(A*H),push=(i,then)=>{

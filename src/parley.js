@@ -1,4 +1,5 @@
 import './parley.css'
+import {eyes as eyeHeight} from '../shared/posture.js'
 import * as T from 'three'
 import {seatAt,approach} from './parleySeat.js'
 import {aside} from './throng.js'
@@ -39,13 +40,14 @@ export function makeParley(g){
    if(group!==who?.group||!k||!head?.parent)return
    head.parent.worldToLocal(dir.copy(eyes)).sub(head.position)
    const a=atan2(-dir.x,-dir.z)
+   head.rotation.x+=(max(-.4,min(.4,atan2(dir.y-.14,Math.hypot(dir.x,dir.z))))-head.rotation.x)*ease(k)*.73
    head.rotation.y+=(max(-.95,min(.95,a))-head.rotation.y)*ease(k)*.84
   },
   // Somebody has been spoken to. Nothing happens for a voice without a face.
   face(o){
    if(!o?.group||!o.group.getObjectByName('head'))return false
    if(who?.group===o.group){going=false;return true}
-   who={group:o.group,head:o.group.getObjectByName('head'),speak:o.speak,still:o.still,wild:!!o.key,q:o.q};going=false;line='';reading='';seat=null;eyes.set(g.walker.x,g.walker.y+1.67,g.walker.z)
+   who={group:o.group,head:o.group.getObjectByName('head'),speak:o.speak,still:o.still,wild:!!o.key,q:o.q};going=false;line='';reading='';seat=null;eyes.set(g.walker.x,g.walker.y+eyeHeight(g.walker,g.p?.look),g.walker.z)
    side=o.side||(Math.random()<.5?-1:1)
    return true
   },

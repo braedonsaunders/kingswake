@@ -61,7 +61,7 @@ function face({far,level},id){
   const o=j*10
   for(let k=0;k<3;k++)data[o+k]=a.p[i*3+k]*span.p/32767
   bits[o+3]=pack(a.n[i*3],a.n[i*3+1],a.n[i*3+2],0)
-  bits[o+4]=pair((a.uv[i*2]/65535+id%8)/8,(a.uv[i*2+1]/65535+Math.floor(id/8))/8)
+  bits[o+4]=pair((a.uv[i*2]/65535+id%far.cells)/far.cells,(a.uv[i*2+1]/65535+Math.floor(id/far.cells))/far.cells)
   bits[o+5]=pack(255,0,255,a.kind[i]>1?1:a.kind[i]?2:3)
   const chest=a.chest[i]>1?a.chest[i]:0
   bits[o+6]=pack(255-chest,chest,0,0);bits[o+7]=1

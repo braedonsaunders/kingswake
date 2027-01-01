@@ -1,5 +1,5 @@
 import {If,attribute,positionView,cameraViewMatrix,positionGeometry,normalWorldGeometry,negateOnBackSide,faceDirection,cameraPosition,uniform,uniformTexture,uniformArray,varying,texture,textureLoad,ivec2,vec2,vec3,vec4,float,int,max,mix,smoothstep as step} from 'three/tsl'
-import {garments} from '../kinds.js'
+import {garments,cells} from '../kinds.js'
 import {exposure} from '../seasonView.js'
 import {sunDir,day,wetness,radiance} from './lightField.js'
 import {mottle,detail} from './livingWeave.js'
@@ -257,7 +257,7 @@ export function complexion(own,headData=null,row=null,maps=null,sheet=null){
   // The portrait and the crowd have the same UVs. Start with the
   // actual tile seen across the street, then bring out the detail.
   u.sheet=sheet
-  u.tile=vec2(row(15).y.mod(8),row(15).y.div(8).floor())
+  u.tile=vec2(row(15).y.mod(cells),row(15).y.div(cells).floor())
   // A friend never becomes a crowd instance. Keep their own portrait
   // and dyes out on the lake, even if no town has loaded the sheet.
   u.detail=step(10,7,positionView.length()).max(row(15).z)

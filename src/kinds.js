@@ -32,28 +32,33 @@ export const kinds={
  lass:{sex:'c',shape:{weight:-.05},ages:[0],heads:['c01','c04','c05'],styles:['peasant skirt clogs','dress clogs']}
 }
 export const figured=kind=>Object.hasOwn(kinds,kind)
-export const heads=book.heads,garments=book.wear
+export const cells=book.cells,heads=book.heads,garments=book.wear
 const number=new Map(heads.map((h,i)=>[h.id,i]))
 export const headNo=id=>number.get(id)??-1
 const pools=new Map()
 // Who may be cast as this. One of them has soot on his face, and it does not come off.
 const grimy=new Set(['smith','docker','cutthroat'])
-export function facesFor(kind){
- let p=pools.get(kind);if(p)return p
- const k=kinds[kind];pools.set(kind,p=k.heads||heads.filter(h=>h.sex===k.sex&&k.ages.includes(h.age)&&(h.id!=='m06'||grimy.has(kind))).map(h=>h.id));return p
+export function facesFor(kind,people='human'){
+ const key=people+'/'+kind
+ if(pools.has(key))return pools.get(key)
+ const k=kinds[kind],all=heads.filter(h=>h.sex===k.sex&&(h.people||'human')===people)
+ const aged=all.filter(h=>k.ages.includes(h.age)&&(h.id!=='m06'||grimy.has(kind)))
+ const pool=people==='human'&&k.heads||((aged.length?aged:all).map(h=>h.id))
+ pools.set(key,pool)
+ return pool
 }
-export const choices=sex=>heads.filter(h=>h.sex===sex).map(h=>h.id)
+export const choices=(sex,people='human')=>heads.filter(h=>h.sex===sex&&(h.people||'human')===people).map(h=>h.id)
 const first={rover:'m23',captain:'w14',clerk:'m07',docker:'m12',maid:'w04',deckhand:'w08',goodwife:'w10',sailor:'m10'}
 // A face, by its own name; or, for whoever is only said to be fair or dark, one that is.
 export function faceOf(kind,look){
- const k=kinds[kind],id=look?.face,known=id&&number.has(id)&&heads[number.get(id)].sex===(look?.sex||k.sex)
- if(look?.skin==null)return known?id:first[kind]||facesFor(kind)[0]
- const want=[0,1,2,3,4,4][look.skin],off=f=>Math.abs(heads[number.get(f)].tone-want),all=facesFor(kind),best=Math.min(...all.map(off)),fit=all.filter(f=>off(f)===best);return known&&off(id)===best?id:fit[(number.get(id)||0)%fit.length]
+ const k=kinds[kind],id=look?.face,people=look?.people||'human',known=id&&number.has(id)&&(heads[number.get(id)].people||'human')===people&&heads[number.get(id)].sex===(look?.sex||k.sex)
+ if(look?.skin==null)return known?id:people==='human'&&first[kind]||facesFor(kind,people)[0]
+ const want=[0,1,2,3,4,4][look.skin],off=f=>Math.abs(heads[number.get(f)].tone-want),all=facesFor(kind,people),best=Math.min(...all.map(off)),fit=all.filter(f=>off(f)===best);return known&&off(id)===best?id:fit[(number.get(id)||0)%fit.length]
 }
 // From the skin outwards.
 // Trousers go into tall boots and over low ones.
 export const tall=new Set(['riding','furboots'])
-const rank={feet:1,legs:2,top:3,gown:3,suit:3,over:5,coat:6}
+const rank={feet:1,legs:2,top:3,gown:3,suit:3,over:5,coat:6,wrap:7}
 export const order=n=>n==='skirt'?4:n==='bodice'?3.5:tall.has(n)?2.2:garments[n].slot==='top'&&['blouse','peasant'].includes(n)?2.5:rank[garments[n].kind]
 // These stand off by themselves, and whatever goes over them has to go round.
 export const wide=new Set(['skirt','gown','dress','frockdress','robe','apron'])
@@ -64,11 +69,21 @@ export const styleOf=(kind,look)=>{const s=kinds[kind].styles;return s[(look?.st
 // Eight small numbers that tell two sisters apart.
 const small=['jaw','chin','cheeks','bones','nose','noseLength','brow','hump']
 export const drawn=shape=>shape?Object.fromEntries(shape.map((v,i)=>[small[i],Math.round(v*55)/100])):null
+// The same sliders for every cut. Keep some of the build even at
+// the far end of a slider or a slight smith looks just like a heavy one.
+const builds={elf:{weight:-.22,shoulders:-.25,neck:-.25},dwarf:{weight:.33,muscle:.36,shoulders:.31,neck:.4},orc:{muscle:.53,shoulders:.43,neck:.62}}
+function buildOf(body,people){
+ const base=builds[people]
+ if(!base)return body
+ const out={...body}
+ for(const [k,v] of Object.entries(base))out[k]=v+(body[k]||0)*(1-Math.abs(v))
+ return out
+}
 // Everything the tailor has to know, out of a kind and whatever else is said of somebody.
 export function measure(kind,look){
  const k=kinds[kind],sex=look?.sex||k.sex,body=look?.body||{...k.shape,...drawn(look?.shape),...(look?.girth?{weight:Math.max(-1,Math.min(1,(k.shape.weight||0)+look.girth))}:{})},head=faceOf(kind,look)
  const hairStyle=look?.hairStyle&&look.hairStyle!==head?look.hairStyle:null,beard=sex==='m'&&look?.beard?look.beard:null
- return {sex,shape:body,wear:dress(look?.wear||styleOf(kind,look)),head,hairStyle,beard}
+ return {sex,shape:buildOf(body,look?.people),wear:dress(look?.wear||styleOf(kind,look)),head,hairStyle,beard}
 }
 // One of a crowd: a body without a head, cut the same for everybody of a kind.
-export const together=(kind,style)=>({sex:kinds[kind].sex,shape:kinds[kind].shape,wear:dress(styleOf(kind,{style})),head:null,crowd:true})
+export const together=(kind,style,people)=>({sex:kinds[kind].sex,shape:buildOf(kinds[kind].shape,people),wear:dress(styleOf(kind,{style})),head:null,crowd:true})

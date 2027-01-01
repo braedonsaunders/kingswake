@@ -1,3 +1,4 @@
+import {isPeople,peoples} from './peoples.js'
 import book from './folkBook.js'
 // Who a player is to look at: a body of their own making, a face, and whatever
 // they have put on out of the wardrobe of the lake.
@@ -25,18 +26,25 @@ export const slotOf=n=>({feet:'feet',legs:'legs',top:'top',gown:'whole',suit:'wh
 export const dyeCells=()=>Object.entries(wardrobe).flatMap(([n,w])=>[w.slot,...w.also||[]].filter((k,i,l)=>['top','bottom','second','fixed'].includes(k)&&l.indexOf(k)===i).map(k=>[n,k]))
 // One pair of boots, one pair of breeches, one shirt, and one thing over it; a
 // suit or a gown is all of the middle at once. Nobody goes out with less.
-export function decent(list,sex){
+export const outerwear={elf:'leaves',dwarf:'girdle',orc:'pelt'}
+export function decent(list,sex,people){
  const on={},mine=n=>Object.hasOwn(wardrobe,n)&&!wardrobe[n].arms&&wardrobe[n].sex.includes(sex==='w'?'w':'m')
  for(const n of Array.isArray(list)?list.slice(0,8):[])if(typeof n==='string'&&mine(n))on[slotOf(n)]??=n
  // A gown with bare shoulders goes over a blouse; everything else that is whole wants nothing under it.
  if(on.whole){delete on.legs;if(on.whole==='gown')on.top=['blouse','peasant'].includes(on.top)?on.top:'peasant';else delete on.top;if(kindOf(on.whole)==='suit'||on.whole==='frockdress')delete on.over}
  else{on.top??=sex==='w'?'blouse':'shirt';on.legs??=sex==='w'?'skirt':'trousers'}
  on.feet??=sex==='w'?'clogs':'boots'
- return ['top','legs','whole','over','feet'].map(k=>on[k]).filter(Boolean)
+ const wear=['top','legs','whole','over','feet'].map(k=>on[k]).filter(Boolean)
+ const outer=outerwear[people]
+ if(outer&&Array.isArray(list)&&list.slice(0,8).includes(outer))wear.push(outer)
+ return wear
 }
 export function tidyLook(a){
  if(!a||!face.has(a.face)||!['m','w'].includes(a.sex)||face.get(a.face).sex!==a.sex)return null
- const o={sex:a.sex,face:a.face,body:{},wear:decent(a.wear,a.sex)}
+ const people=a.people===undefined?'human':a.people
+ if(typeof people!=='string'||!isPeople(people)||peoples[people].wild||(face.get(a.face).people||'human')!==people)return null
+ const o={sex:a.sex,face:a.face,body:{},wear:decent(a.wear,a.sex,people)}
+ if(a.people!==undefined)o.people=people
  for(const k of build){const v=Number(a.body?.[k]);if(Number.isFinite(v)&&v&&!(k==='bust'&&a.sex==='m'))o.body[k]=Math.round(Math.max(k==='age'?0:-1,Math.min(1,v))*100)/100}
  for(const k of vats){const v=hue(a[k]);if(v!==null)o[k]=v}
  const t=Number(a.tan);if(Number.isFinite(t)&&t)o.tan=Math.round(Math.max(-1,Math.min(1,t))*100)/100

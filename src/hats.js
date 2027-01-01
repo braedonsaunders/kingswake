@@ -43,10 +43,10 @@ const pegs={
 }
 // Some heads have more hair than any hat would hold.
 const big=(face,look)=>!look?.hairStyle&&!heads[headNo(face)]?.hat
-export const hatOf=(who,kind,look)=>{const q=who in pegs?pegs[who]:kinds[kind]?.hat&&[kinds[kind].hat];return q&&!big(faceOf(kind,look),look)?{name:q[0],tint:q[1]??null,lean:q[2]||0}:null}
+export const hatOf=(who,kind,look)=>{const q=(!look?.people||look.people==='human')&&who in pegs?pegs[who]:kinds[kind]?.hat&&[kinds[kind].hat];return q&&!big(faceOf(kind,look),look)?{name:q[0],tint:q[1]??null,lean:q[2]||0}:null}
 // Where a hat goes on this head, and what room is in it, in the tailor's own measure.
 export function block(marks,name){
- const [up,tip,snug,room]=worn[name]||worn.felt,[a,b]=marks.eyes,long=marks.back-marks.front,s=Math.min(1,Math.max(.76,(marks.wide+.006)/(2*RX),(Math.min(long,marks.wide*1.27)-.004)/(2*RZ)))*snug
+ const [up,tip,snug,room]=worn[name]||worn.felt,[a,b]=marks.eyes,long=marks.back-marks.front,s=Math.min(Math.max(1,marks.wide/(2*RX+.006)),Math.max(.76,(marks.wide+.006)/(2*RX),(Math.min(long,marks.wide*1.27)-.004)/(2*RZ)))*snug
  return {x:(a[0]+b[0])/2,y:(a[1]+b[1])/2+RIM+up,z:(marks.front+marks.back)/2,tip,s,room:room*s*(hatCut('hat_'+name)?.[1]??1)*.93,rx:RX*s,rz:RZ*s}
 }
 // A brim that slopes has to be cleared as well: metres down for a metre out, and
@@ -111,6 +111,7 @@ export const fits=(kind,look)=>!big(faceOf(kind,look),look)
 export const hatWeather=rain=>weathering.snow>.12||weathering.cold>.65?2:rain>.32?1:0
 export function hatFor(kind,look,weather=0){
  const k=kinds[kind];if(!look||big(faceOf(kind,look),look))return null
+ if(look.people&&look.people!=='human'&&!k.hat&&!weather)return null
  if(k.hat&&!weather)return {name:k.hat,tint:k.hat==='felt'?0x4a4634:null,lean:0}
  const d=dealt[kind];if(!d)return null
  let h=2166136261;for(const v of [look.top,look.bottom,look.second,look.style,look.shape?.[0],look.shape?.[1]])h=Math.imul(h^(Math.round((v??7)*100)|0),16777619);h^=h>>>13;h=Math.imul(h,0x5bd1e995)>>>0;h^=h>>>15
@@ -124,7 +125,7 @@ export function hatFor(kind,look,weather=0){
 // which rim their hair goes under, and none at all is nought. Every head of one
 // sex has its eyes in the same place, so one measure does for all of them.
 const usual={}
-export const usualMarks=sex=>usual[sex]??=(l=>({...l[0].marks,wide:l.reduce((n,h)=>n+h.marks.wide,0)/l.length,front:l.reduce((n,h)=>n+h.marks.front,0)/l.length,back:l.reduce((n,h)=>n+h.marks.back,0)/l.length}))(heads.filter(h=>h.sex===sex))
+export const usualMarks=sex=>usual[sex]??=(l=>({...l[0].marks,wide:l.reduce((n,h)=>n+h.marks.wide,0)/l.length,front:l.reduce((n,h)=>n+h.marks.front,0)/l.length,back:l.reduce((n,h)=>n+h.marks.back,0)/l.length}))(heads.filter(h=>!h.people&&h.sex===sex))
 export function capAll(){
  const list=['m','w','c'].flatMap(s=>rack.map(name=>press(usualMarks(s),name)))
  return {at:list.map(u=>u?u.at:new T.Vector4(0,9,0,0)),room:list.map(u=>u?u.room:new T.Vector4(1,1,1,0)),low:list.map(u=>u?u.low:.01)}
