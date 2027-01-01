@@ -1,3 +1,4 @@
+import {pullUp,portOf} from './navy.js'
 import {tickHolds} from './holds.js'
 import {tickPatrols} from './patrols.js'
 import {recordOffence} from './reputation.js'
@@ -136,7 +137,12 @@ function nearby(world,p,i,at=target(world,p)){
 }
 function chapter(world,p,i,point){
  equip(p,point.tier)
- if(point.id==='slavers'){
+ if(point.port){
+  pullUp(world,p.ship,portOf(world,point.port))
+  nearby(world,p,i)
+  p.district=point.port
+  p.tool='hands'
+ }else if(point.id==='slavers'){
   Object.assign(p.jobs.open['drift.things'],{s:3,b:[1]})
   const {x,z}=target(world,p)
   stand(world,p,x+i*2,z+13)
@@ -187,13 +193,15 @@ for(const [order,o] of Object.entries(orders)){
   })
  }
 }
-for(const [id,title,line,job,tier,time] of [
+for(const [id,title,line,job,tier,time,port] of [
  ['slavers','The slavers at Lungehold','Fight your way to Tam Orchard.','drift.things',1,880],
  ['auction','Osric’s auction','Take a good look at Daybreak before you bid.','still.boat',1,990],
  ['blockade','The elven blockade','Sail east under the elven flag.','oak.stone',2,680],
- ['glass','Chapter two','Ask Els Catlow about the glass.','lamp.glass',6,680],
- ['stair','Chapter three','Speak to Uruul at the White Stair.','white.stair',11,680]
-])card('Story',id,title,line,15,{time,chapter:job,tier,place:chapter})
+ ['chapter3','III · What the drum left out','Meet Lord Thorn at Tusk Water. Count the hired oars.','thorn.oars',4,680,'thorn'],
+ ['glass','IV · A good lie','Ask Els Catlow about the glass at Stone Keel.','lamp.glass',6,680,'lamp'],
+ ['chapter5','V · Who let go first','Take Old Kitto’s bet at Ashen Spit.','ash.nail',8,680,'ash'],
+ ['stair','The Twelfth Step','Speak to Uruul at the White Stair.','white.stair',11,680]
+])card('Story',id,title,line,15,{time,chapter:job,tier,port,place:chapter})
 function hunt(world,p,i,{id}){
  const {w}=world,h=dens[id],row=h.water&&!h.bell
  const job=allJobs().find(j=>j.steps.some(s=>s.beast===id))
@@ -455,7 +463,9 @@ export function placePlayer(world,p,i,point){
  if(point.opening)return
  // Enough time for the first page and the other player's arrival.
  p.safe=world.w.time+20
- story(world,p,point.chapter||'oak.stone')
+ const fifth=point.chapter==='ash.nail'
+ story(world,p,fifth?'white.stair':point.chapter||'oak.stone')
+ if(fifth)begin(world,p,'ash.nail')
  p.gold=80;Object.assign(p.goods,{food:8,bannock:3,salve:2})
  point.place(world,p,i,point)
 }

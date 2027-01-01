@@ -1,3 +1,7 @@
+import {easternWork} from './letGoWork.js'
+import {stepTarget} from '../shared/jobs.js'
+import {postDecks} from '../shared/seaDecks.js'
+import {floatingPoint,floatingPose} from '../shared/floatingDeck.js'
 import {warmPatterns,warmVerbs,supper} from './warmWork.js'
 import {Vector3} from 'three'
 // Small work done on the town bench. Everything below is in metres.
@@ -214,41 +218,64 @@ function litter({part,spot,cold}){
    bed.rotation.z=rope.rotation.z=.084*k(1)
   }}
 }
-const patterns={...warmPatterns,hem,joint,tub,flue,coat,map:ctx=>coat(ctx,true),litter}
+const patterns={...easternWork,...warmPatterns,hem,joint,tub,flue,coat,map:ctx=>coat(ctx,true),litter}
 const verbs={...warmVerbs,joint:'Take the knife.',tub:'Lift the tub.',flue:'Wind up the pipe.',coat:'Draw in the line.',map:'Open the coat.',litter:'Rig the poles.'}
-export const oarVerb=key=>verbs[key]
+export const oarVerb=key=>verbs[key]||'Take a closer look.'
+export function workPose(entry,w){
+ const s=entry.step,t=stepTarget(entry,w.time,w)
+ const yaw=s.yaw,r=s.reach??.98,x=t.x+r*sin(yaw),z=t.z-r*cos(yaw)
+ const deck=s.post&&!t.ice&&postDecks.get(s.post)
+ if(!deck)return {x,y:t.y??s.floor,z,yaw:-yaw}
+ const {pitch,roll}=floatingPose(deck,w.time)
+ return {...floatingPoint(deck,x-deck.x,z-deck.z,w.time),yaw:-yaw,pitch,roll}
+}
+export function placeWork(root,pose){
+ const {x,y,z,yaw,pitch=0,roll=0}=pose
+ root.position.set(x,y,z)
+ root.rotation.set(pitch,yaw,roll,'YXZ')
+}
+
 export const benchWork={thing:true,make(root,say,g,entry){
- const pieces=[],taps=[],cold=calendar(g.w).season==='Winter'
+ const height=entry.step.yaw==null?.73:0
+ const pieces=[],taps=[],cold=entry.step.bank?!!stepTarget(entry,g.w.time,g.w)?.ice:calendar(g.w).season==='Winter'
  const part=(draw,x=0,y=0,z=0)=>{
   const b=new Mason()
   draw(b)
   const palette=g.sites.palette
-  const o=b.finish({...palette,canvas:palette.plain});o.position.set(x,.73+y,z);root.add(o)
+  const o=b.finish({...palette,canvas:palette.plain});o.position.set(x,height+y,z);root.add(o)
   return o
  }
- const spot=(x,y,z,action)=>pieces.push({p:[x,.73+y,z],b:{i:pieces.length},action})
- const a=patterns[entry.step.work]({part,spot,cold,plump})
+ const spot=(x,y,z,action)=>pieces.push({p:[x,height+y,z],b:{i:pieces.length},action})
+ const a=patterns[entry.step.work]({part,spot,cold,plump,branch:entry.record?.b?.[0]})
+ let other=false
+ const side=a.either&&{b:{i:'other'},p:a.either.point,action:a.either.label}
  let until=0
  return {
   begin:()=>say.card(a.hint[0]),
-  list:()=>pieces.slice(taps.length),verb:(on,hit)=>hit.action,
+  list:()=>side&&taps.length===a.either.at?[...pieces.slice(taps.length),side]:pieces.slice(taps.length),verb:(on,hit)=>hit.action,
   tap:()=>until?'Wait':null,
   use(on,t,hit){
    const i=taps.length
    if(until||!hit)return
-   if(hit!==pieces[i]){say.card(a.hint[i]);return}
+   if(hit===side)other=true
+   else if(hit!==pieces[i]){say.card(a.hint[i]);return}
    if(i&&t-taps[i-1]<(a.wait||.33)){if(a.wait)say.card('Wait for his answer.');return}
    say.grip?.(hit.p)
    taps.push(t)
    say.sound(a.sound||'knock',{v:.5,rate:1.14-.16*i})
    if(a.echo&&i===(a.wait?0:1))for(const s of [.88,1.68])say.later(s,()=>say.sound('knock',{v:.72,rate:1.6}))
-   if(i===1&&entry.id==='salt.dawn')say.later(.34,()=>say.answer?.())
-   if(i+1===pieces.length)until=t+(a.echo&&!a.wait?2.65:1.65)
+   if(i===1&&(entry.id==='salt.dawn'||entry.step.work==='jess'))say.later(.23,()=>say.answer?.())
+   if(i+1===pieces.length)until=t+(a.duration??(a.echo&&!a.wait?2.65:1.65))
    say.card(until?a.result:a.hint[i+1])
   },
   update(dt,t){
-   const k=i=>taps[i]==null?0:clamp((t-taps[i]-.18)/.48)
-   a.move(taps.length,k)
+   const k=(i,d=.48)=>taps[i]==null?0:clamp((t-taps[i]-.18)/d)
+   a.move(taps.length,k,other)
+   if(other&&a.smoke&&k(0)>.3&&k(0,2.6)<1&&t-(a.last||0)>.075){
+    const p=root.localToWorld(new Vector3(...side.p))
+    g.coldMist?.(p.x,p.y+.12,p.z,.55,1.4,-.43)
+    a.last=t
+   }
    if(a.wait&&taps.length===1&&t-taps[0]>=a.wait)say.card('Two knocks. Now lift.')
    if(until&&t>=until)say.read()
   },state:()=>({n:taps.length})

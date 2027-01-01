@@ -1,4 +1,5 @@
 import {sundayAt,deckY} from './longSlip.js'
+import {bearingIce,iceHeight} from './ice.js'
 import {calendar} from './season.js'
 import {patternTarget} from './slipPatterns.js'
 import {movingToWorld,movingWaveAt} from './movingSites.js'
@@ -146,8 +147,14 @@ export function personSpot(p,person,time=0,estimate=false,w=null){
  return {...at,act:pick?.[2]||'',hidden:false,placeId:p.id,placeName:p.name,personId:person.id,name:person.name,key:p.id+'.'+person.id,person,place:p}
 }
 // Somebody with a post in a harbour town: 'west.market', 'oak.court', 'elm.local'.
-let chart=null
-export const setTowns=c=>{chart=c.source||c}
+let chart=null,localLake=null
+// Games share the surveyed shore, but each has its own sheet of ice.
+const lakes=new WeakMap()
+export const setTowns=(c,w)=>{chart=c.source||c;if(w)lakes.set(w,c);else localLake=c}
+function iceBank(step,w){
+ const atlas=lakes.get(w)||localLake||chart
+ return step.bank&&atlas&&bearingIce(atlas,...step.bank)
+}
 function townPerson(pid,role){
  const port=shores[pid],who=castMember(pid,role)
  if(!who)return null
@@ -456,6 +463,10 @@ export function stepTarget(entry,time=0,w=null,playerId=0){
   const pose=sundayAt(time,w)
   return {...movingToWorld(step.x,step.z,pose),y:deckY+pose.y,area:'Sunday · High gallery',name:step.label,r:step.r,kind:step.do}
  }
+ if(iceBank(step,w)){
+  const [x,z]=step.bank
+  return {x,z,y:iceHeight,r:step.r,area:'On the ice',kind:step.do,name:step.winter||step.label,ice:true}
+ }
  if(step.trace)return patternTarget(step,time,w)
  if(step.do==='settle')return null
  if(step.site&&['find','mend','choose'].includes(step.do)){
@@ -562,7 +573,7 @@ export function stepTask(entry,p,w){
  if(work)return work.name
  const {step,record,job}=entry
  if(!step)return 'Talk to '+(resolvePerson(job.giver,job._place,w?.time)?.name||'the giver')
- if(step.winter&&w&&calendar(w).season==='Winter')return step.winter
+ if(step.winter&&(step.bank?iceBank(step,w):w&&calendar(w).season==='Winter'))return step.winter
  if(step.hand)return 'West winch pinned · A friend can set the east sling, or go round and set it yourself'
  if(job.id==='tide.stair'&&step.do==='slay'){
   if(w?.province?.tracks?.['den:drowned/0']?.hp>0)return 'Dive at flood · throw the harpoon at ebb'

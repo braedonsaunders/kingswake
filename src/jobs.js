@@ -1,5 +1,5 @@
 import {pillows} from '../shared/fortyOars.js'
-import {crossingMark} from './oarWork.js'
+import {crossingMark,workPose,benchWork,placeWork} from './oarWork.js'
 import {dens,remembered} from '../shared/greatBeasts.js'
 import {slipOf} from '../shared/skiffs.js'
 import {rankOf} from '../shared/orders.js'
@@ -294,6 +294,8 @@ export function createJobs(g,api){
   const sources=missing.map(k=>k==='wood'?'Use your axe to fell a tree, split the trunk and pick up the timber.'
    :wares[k]?.from?wares[k].name+' · '+wares[k].from:'').filter(Boolean)
   let text=missing.length?sources.join('  ·  '):step.text
+  const won=step.won
+  if(won&&(won.beast?remembered(p,won.beast):p.seaFlags?.[won.flag]!=null))text=won.text
   if(entry.record?.service&&step.floor<0)text=spareNote+'\n\n'+text
   if(id==='haddo.light'&&step.do==='find'&&!denSeason(api.chart(),dens.borrower,w.time,w)){
    text='The wick is dry. Wait for dusk to put a light to it.'
@@ -409,7 +411,7 @@ export function createJobs(g,api){
    }
    if(!t||t.anywhere||t.hidden||t.dive)continue
    const d=hypot(t.x-q.x,t.z-q.z)
-   if(d>max(t.r||4.5,3.5))continue
+   if(d>(e.step.yaw!=null||e.step.post?t.r:max(t.r||4.5,3.5)))continue
    if(e.step.trick==='duel'&&d<=t.r)return {at:t,urgent:true,focus:true,text:'Surrender to Patch',go:()=>sendOp(id,'surrender')}
    if(e.step.rite)continue
    if(e.step.site||t.kind==='choose'&&!t.who||t.kind==='find'||t.kind==='mend'){
@@ -512,7 +514,12 @@ export function makeJobMarks(scene,chart,g,palette){
  }
 
  const woodwork=new Map()
- function build(kind,fixed){
+ function build(kind,fixed,entry){
+  if(entry&&!woodwork.has(kind)){
+   const root=new T.Group()
+   benchWork.make(root,{},g,entry).update(0,0)
+   woodwork.set(kind,root)
+  }
   const grp=fixed?(woodwork.get(kind)||crossingMark(kind,palette)):new T.Group()
   if(fixed)woodwork.set(kind,grp)
   else if(kind==='offer'){
@@ -557,6 +564,13 @@ export function makeJobMarks(scene,chart,g,palette){
    if(e.step.trick&&tgt){tricks.draw(e,tgt);continue}
    if(tgt?.personKey)targets.add(tgt.personKey)
    if(!tgt||tgt.anywhere||e.step.rite==='window'||hypot(tgt.x-q.x,tgt.z-q.z)>120)continue
+   if(e.step.work&&e.step.yaw!=null){
+    if(hands.job!==id&&hypot(tgt.x-q.x,tgt.z-q.z)<55){
+     const kind=e.step.work+'-'+(e.record.b?.[0]||0)+'-'+!!tgt.ice
+     want.set('work:'+id,{kind,entry:e,fixed:true,...workPose(e,w)})
+    }
+    continue
+   }
    if(e.step.site||tgt.kind==='find'||tgt.kind==='mend'||tgt.kind==='choose'&&!tgt.personKey||tgt.kind==='reach'||tgt.kind==='reachRetry'||tgt.kind==='carryPlace'||tgt.kind==='bringPlace'){
     const high=tgt.kind==='reach'||tgt.kind==='reachRetry'||tgt.kind==='carryPlace'||tgt.kind==='bringPlace'
     const y=(e.step.floor??(e.step.trace?0:e.step.gaff?1.29:tgt.y??chart.height(tgt.x,tgt.z)))+(high?1.8:.9)
@@ -643,8 +657,9 @@ export function makeJobMarks(scene,chart,g,palette){
   }
   for(const [k,info] of want){
    let m=items.get(k)
-   if(!m){m=build(info.kind,info.fixed);items.set(k,m)}
+   if(!m){m=build(info.kind,info.fixed,info.entry);items.set(k,m)}
    m.visible=true
+   if(info.entry){placeWork(m,info);continue}
    const staticMesh=info.fixed||info.kind==='parcel'||info.kind==='pack'
    const bob=staticMesh?0:sin(t*2.8)*.08
    m.position.set(info.x,info.y+bob,info.z)

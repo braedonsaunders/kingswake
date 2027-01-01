@@ -403,6 +403,8 @@ export async function crossing(g,view,api){
    return {text:'Step away'+(action?' <span class="hint">Forward or jump to '+action+'</span>':''),go:()=>send('doing')}
   }
   if(q.floatPost){
+   const job=!danger&&g.jobs?.offer()
+   if(job)return job
    const offer=atPost(q,p.ship,g.w.fleet,g.w.time)
    return offer&&{text:offer.text,go:()=>{pose();move('visit',{key:offer.key})}}
   }

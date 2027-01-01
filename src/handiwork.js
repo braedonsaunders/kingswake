@@ -1,4 +1,4 @@
-import {benchWork,oarVerb} from './oarWork.js'
+import {benchWork,oarVerb,placeWork,workPose} from './oarWork.js'
 import * as T from 'three'
 import {single} from './props.js'
 import {Mason} from './portsMason.js'
@@ -378,7 +378,7 @@ export function makeHandiwork(scene,g){
    note:t=>g.note?.(t),shake:n=>g.shake?.(n),swing(){if(!g.swing)g.swing=.001},
    answer(){
     w.reply=g.clock
-    w.look=q.pitch
+    w.look=q.pitch;w.heading=q.yaw
    },
    grip(p){
     w.touch={at:g.clock,point:root.localToWorld(new T.Vector3(...p))}
@@ -397,20 +397,35 @@ export function makeHandiwork(scene,g){
    },
    read:()=>end(),choose:end
   }
-  if(acts[key].thing)bench(g,root,key)
+  if(entry.step?.yaw!=null){
+   placeWork(root,workPose(entry,g.w))
+   w.anchor=entry
+  }else if(acts[key].thing)bench(g,root,key)
   const act=w.act=acts[key].make(root,say,g,entry)
   act.begin?.()
   if(!acts[key].thing)act.use?.(false,g.clock,null)
   q.pitch=key==='crossing'?-.7:key==='lamp/lens'||key==='bell/sights'?-.4:key==='cairn/guess'?-.46:-.65
+  if(w.anchor){
+   act.update(0,g.clock)
+   const [px,py,pz]=act.list()[0].p
+   const target=root.localToWorld(new T.Vector3(px,py,pz))
+   q.pitch=atan2(target.y-q.y-1.67,hypot(target.x-q.x,target.z-q.z))
+   q.yaw=atan2(target.x-q.x,q.z-target.z)
+  }
   scene.add(root)
  }
  function update(dt){
   if(!work)return
   const {start,act,queue,id,record}=work,t=g.clock,q=g.walker
   if(!q||q.swim||g.mode!=='play'||hypot(q.x-start.x,q.z-start.z)>.62||g.p.jobs?.open[id]?.s!==record)return stop()
+  if(work.anchor?.step.post)placeWork(work.root,workPose(work.anchor,g.w))
   while(queue.length&&queue[0].at<=t)queue.shift().f()
   act.update(dt,t,true,g.holding?.())
-  if(work?.reply!=null&&t-work.reply<.72)q.pitch=work.look+(.044-work.look)*ease((t-work.reply)/.72)
+  if(work?.reply!=null&&t-work.reply<.72){
+   const k=ease((t-work.reply)/.72),bird=work.anchor?.step.work==='jess'
+   q.pitch=work.look+((bird?.19:.044)-work.look)*k
+   if(bird)q.yaw=work.heading+(work.anchor.step.yaw-work.heading)*k
+  }
  }
  function offer(){
   if(!work)return null
@@ -440,7 +455,7 @@ export function makeHandiwork(scene,g){
    if(work?.reply==null)return 0
    const s=g.clock-work.reply
    return s>.85&&s<1.24||s>1.65&&s<2.03?work.record+1:0
-  },get busy(){return !!work},
+  },get busy(){return !!work},get job(){return work?.id},
   state:()=>work&&{key:work.key,...work.act.state()},
   spots:()=>work?.act.list?.().map(o=>({...work.root.localToWorld(new T.Vector3(...o.p)),name:o.b?.w??o.b?.i??'hand'}))}
 }
