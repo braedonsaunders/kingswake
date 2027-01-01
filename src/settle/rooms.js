@@ -936,21 +936,30 @@ function furnishChapel(kit,m,b,sp,ctx,il){
    m.face('canvas',gilt,[min(u,v),y0+.003,z0],[max(u,v),y0+.003,z0],[max(u,v),y1+.003,z1],[min(u,v),y1+.003,z1],.96)
   }
  }
- strip(zDoor,zStep,fy+.012,fy+.012)
- strip(zStep,zStep-.01,fy+.012,fy+daisH+.012)
- strip(zStep-.01,daisZ-.35,fy+daisH+.012,fy+daisH+.012)
+ if(m.style.id==='human'){
+  strip(zDoor,zStep,fy+.012,fy+.012)
+  strip(zStep,zStep-.01,fy+.012,fy+daisH+.012)
+  strip(zStep-.01,daisZ-.35,fy+daisH+.012,fy+daisH+.012)
+
+ }else {
+  const n=max(2,round((zDoor-zStep)/1.18)),span=(zDoor-zStep)/n
+  for(let i=0;i<n;i++)floorWork(m.at(0,fy,zStep+(i+.5)*span),runW,span*.93)
+  floorWork(m.at(0,fy+daisH,daisZ+.57),runW,.84)
+ }
 
  // 2. Panelled altar table with white linen cloth, antependium frontal, cross, candlesticks & bible
  const ay=fy+daisH,az=-Z+.56,aw=min(2.15,w*.32),ad=.76
  contactShadow(m,0,az,aw,ad,ay,.08,.18)
- m.box('oak',walnut,0,ay,az,aw,.94,ad,.84)
- // Fielded oak panels + embroidered coloured frontal & crisp linen mensa cloth
- const altFront=m.at(0,ay,az+ad/2+.006)
- for(let i=-1;i<=1;i++)fielded(altFront,0x775234,i*aw*.31-aw*.13,i*aw*.31+aw*.13,.14,.84,0,.04)
- m.box('canvas',dye,0,ay+.18,az+ad/2+.022,aw*.56,.74,.018,.94)
- m.box('canvas',gilt,0,ay+.48,az+ad/2+.034,.055,.32,.01,.98)
- m.box('canvas',gilt,0,ay+.62,az+ad/2+.034,.22,.05,.01,.98)
- m.box('oak',honey,0,ay+.94,az,aw+.12,.06,ad+.1,.92)
+ if(m.style.id==='human'){
+  m.box('oak',walnut,0,ay,az,aw,.94,ad,.84)
+  // Fielded oak panels + embroidered coloured frontal & crisp linen mensa cloth
+  const altFront=m.at(0,ay,az+ad/2+.006)
+  for(let i=-1;i<=1;i++)fielded(altFront,0x775234,i*aw*.31-aw*.13,i*aw*.31+aw*.13,.14,.84,0,.04)
+  m.box('canvas',dye,0,ay+.18,az+ad/2+.022,aw*.56,.74,.018,.94)
+  m.box('canvas',gilt,0,ay+.48,az+ad/2+.034,.055,.32,.01,.98)
+  m.box('canvas',gilt,0,ay+.62,az+ad/2+.034,.22,.05,.01,.98)
+  m.box('oak',honey,0,ay+.94,az,aw+.12,.06,ad+.1,.92)
+ }else localCounter(m.at(0,ay,az),aw,1)
  // White linen altar cloth hanging over the front & ends
  m.box('canvas',cream,0,ay+1.0,az,aw+.14,.02,ad+.12,.98)
  m.box('canvas',cream,0,ay+.84,az+ad/2+.055,aw+.14,.17,.015,.96)
@@ -1011,6 +1020,18 @@ function furnishChapel(kit,m,b,sp,ctx,il){
   const rr=min(.88,ridge*.28)
   roseWindow(backW,0,h+ridge*.42,rr,gp.cols,{heart:gp.heart,n:10,tone:il.trimCol,frame:'oak'})
  }
+ if(m.style.id!=='human'){
+  const posts=backW.at(0,ay,.176)
+  stockFrame(posts,sw+.84,h-ay-.1)
+  for(const f of sides){
+   const wing=posts.at(f*(sw/2+.42),1.94,.16)
+   crest(wing,.68,.89)
+   if(m.style.id==='krell'||m.style.id==='elf'){
+    for(let i=0;i<4;i++)plume(wing,f*(i+.5)*.24,.94,0,m.style.id==='elf'?.76-i*.09:-1.52+i*.19,.137,i%2?cream:m.style.cloth,f*.255)
+    wing.box('oak',m.style.wood,f*.53,.94,0,1.16,.07,.09)
+   }
+  }
+ }
  // Side lancet stained-glass heads + gentle coloured floor light from side windows
  const mapHoles=arr=>(arr||[]).map(o=>({...o,x:-o.at}))
  for(const [wf,hs,sl] of [[m.at(-w/2+wallIn,0,0,PI/2),mapHoles(holes?.left),.12],[m.at(w/2-wallIn,0,0,-PI/2),mapHoles(holes?.right),-.12]]){
@@ -1051,16 +1072,18 @@ function furnishChapel(kit,m,b,sp,ctx,il){
   for(const f of sides){
    const px=f*(X*.52)
    contactShadow(m,px,pz,pw,.44,fy,.05,.18)
-   // Seat plank + moulded front roll + panelled backrest + top rail
-   m.box('oak',0x7a5636,px,fy+.42,pz,pw,.055,.38,.88)
-   m.box('oak',0x6c4b2e,px,fy+.44,pz+.17,pw,.46,.045,.82)
-   m.box('oak',honey,px,fy+.89,pz+.17,pw+.06,.045,.075,.92)
-   // Shaped pew ends (base foot + upright + curved arm rest)
-   for(const g of sides){
-    const ex=px+g*(pw/2-.045)
-    m.box('oak',walnut,ex,fy,pz,.08,.94,.42,.8)
-    m.box('oak',honey,ex,fy+.94,pz+.04,.095,.05,.46,.9)
-   }
+   if(m.style.id==='human'){
+    // Seat plank + moulded front roll + panelled backrest + top rail
+    m.box('oak',0x7a5636,px,fy+.42,pz,pw,.055,.38,.88)
+    m.box('oak',0x6c4b2e,px,fy+.44,pz+.17,pw,.46,.045,.82)
+    m.box('oak',honey,px,fy+.89,pz+.17,pw+.06,.045,.075,.92)
+    // Shaped pew ends (base foot + upright + curved arm rest)
+    for(const g of sides){
+     const ex=px+g*(pw/2-.045)
+     m.box('oak',walnut,ex,fy,pz,.08,.94,.42,.8)
+     m.box('oak',honey,ex,fy+.94,pz+.04,.095,.05,.46,.9)
+    }
+   }else seatFrame(m.at(px,fy,pz,PI),pw)
    // Book rack on the back of each pew holding hymnals
    m.box('oak',0x63442a,px,fy+.62,pz+.235,pw-.18,.04,.09,.82)
    m.box('oak',honey,px,fy+.66,pz+.275,pw-.18,.045,.02,.88)
@@ -1253,6 +1276,40 @@ function furnishStore(kit,m,b,sp,ctx,il){
  backW.box('oak',walnut,0,topH,dd/2+.03,dw+.14,.1,dd+.09,.88)
  backW.box('oak',honey,0,topH+.08,dd/2+.05,dw+.2,.055,dd+.12,.92)
  for(const sy of shelfYs)backW.box('oak',honey,0,sy,dd/2,dw-.04,.045,dd-.02,.88)
+
+ if(m.style.id!=='human'){
+  stockFrame(backW.at(0,fy,dd),dw,topH+.07)
+  // The front of the rack is seen above the stock, even from the door.
+  const g=m.at(0,fy,cz+.18)
+  for(const f of sides){
+   const post=g.at(f*(cw/2-.085),0,0)
+   if(m.style.id==='elf'){
+    post.tube('oak',m.style.wood,[[0,1,0],[f*.096,1.69,0],[0,2.12,0],[-f*.51,h-.51,0]],.056,7)
+    for(let i=0;i<3;i++)plume(post,-f*i*.17,2.08+i*.12,.06,.45,.116,m.style.cloth,-f*.29)
+   }else if(m.style.id==='dwarf'){
+    post.box('rock',sp.stone,0,1,0,.155,h-1.42,.216)
+    for(let j=0;j<4;j++)post.box('plain',iron,0,1.12+j*.34,0,.18,.066,.234)
+    post.beam('plain',iron,[0,h-.92,0],[-f*.55,h-.45,0],.114)
+   }else if(m.style.id==='gral'){
+    meshNet(post.at(-f*.26,1.63,0),.53,h-2.12)
+    post.cord([[0,h-.5,0],[0,1.45,0]],.027)
+    crest(post.at(0,1.31,.018),.34,.35)
+   }else if(m.style.id==='vesk'){
+    for(let i=0;i<5;i++)driedSprig(post.at(-f*.154*i,h-.5,.12,i))
+    for(let i=0;i<3;i++)post.beam('oak',m.style.rim,[0,1.04,i*.04],[f*.12,h-.48,i*.04],.036)
+   }else if(m.style.id==='krell'){
+    for(let i=0;i<4;i++){
+     const t=post.at(-f*i*.206,h-.53,.1)
+     t.cord([[0,0,0],[0,-.074*i,0]],.012)
+     plume(t,0,-.074*i,0,-.66+i*.13,.08,i%2?cream:m.style.cloth,-f*.12)
+    }
+   }else{
+    post.tube('oak',m.style.wood,[[0,1.02,0],[0,h-.51,0]],.079,7)
+    crest(post.at(-f*.23,1.54,0),.67,.8)
+   }
+  }
+  g.box('oak',m.style.rim,0,h-.53,0,cw+.14,.093,.127)
+ }
 
  // Populate every single bay on every shelf!
  for(let i=0;i<nb;i++){
@@ -2071,6 +2128,40 @@ function furnishSchool(kit,m,b,sp,ctx,il){
 
 // --- Smithy / Forge Builder ---
 
+function forgeHood(m){
+ const {id,stone,wood,cloth}=m.style
+ if(id==='dwarf'){
+  for(let i=0;i<4;i++){
+   m.box('rock',stone,0,1.65+i*.17,0,1.63-i*.235,.166,1.08-i*.119)
+   m.box('plain',iron,0,1.65+i*.17,0,1.69-i*.235,.048,1.12-i*.119)
+  }
+  for(const f of sides)m.box('plain',iron,f*.716,.94,.19,.13,.74,.51)
+  crest(m.at(0,1.68,.57),.64,.55)
+ }else if(id==='vesk'){
+  lathe(m,'lime',0xc3683a,0,1.64,0,[[.72,0],[.74,.14],[.61,.46],[.4,.7]],12)
+  for(let i=0;i<4;i++)oval(m,0,1.72+i*.094,0,.77-.031*i,.77-.031*i,.024,i%2?cream:cloth,'lime')
+  for(const f of sides)m.facets('lime',0xa44826,f*.6,.95,.12,.144,.76,.113,8)
+ }else if(id==='orc'){
+  for(const f of sides){
+   m.beam('plain',iron,[f*.75,1.63,.02],[0,2.42,.02],.09,.94)
+   m.tube('plain',iron,[[f*.66,1.69,.49],[0,2.37,.49],[-f*.67,1.67,.49]],.046,6)
+  }
+  m.face('plain',iron,[-.71,1.65,.46],[.71,1.65,.46],[0,2.39,.46])
+  crest(m.at(0,1.66,.51),1.03,.71)
+ }else{
+  const sea=id==='gral'
+  m.facets(sea?'rock':'plain',sea?0x436964:iron,0,1.64,0,.793,.68,.364,sea?10:8)
+  for(const f of sides){
+   if(id==='krell'){
+    m.cord([[f*.64,1.68,.22],[f*.68,2.82,.2]],.026)
+    for(let i=0;i<3;i++)plume(m,f*(.66-.11*i),1.67,.42,.8-i*.13,.071,i===1?cream:wood,f*.36)
+   }else if(sea)crest(m.at(f*.34,1.68,.61),.65,.54)
+   else m.tube('brass',brass,[[f*.72,.94,.39],[f*.58,1.76,.48],[f*.31,2.29,.32],[f*.58,2.54,.37]],.047,6)
+  }
+  if(id==='elf')crest(m.at(0,1.64,.73),.74,.63)
+ }
+}
+
 function furnishSmithy(kit,m,b,sp,ctx,il){
  const {w,d,h}=sp,X=w/2-.42,Z=d/2-.42,fy=.08,wallIn=.18
  const {seed,ridge,frontGable,gambrel,hearth}=ctx
@@ -2086,13 +2177,15 @@ function furnishSmithy(kit,m,b,sp,ctx,il){
  // Recessed firepot rim + glowing heaped smithy coals + animated forge fire
  m.box('plain',0x1d1b19,hx,fy+.94,hz+.26,.74,.05,.6,.72)
  m.round('fire',0xff6a14,hx,fy+.96,hz+.28,.27,.09,.23,10)
- m.fire(hx,fy+1.04,hz+.28,.88,.56,{depth:.5})
+ m.fire(hx,fy+1.04,hz+.28,m.style.id==='orc'?1.33:.88,.56,{depth:.5})
  m.effect('wick',hx,fy+.98,hz+.3,.54,.24)
  m.effect('halo',hx,fy+1.25,hz+.34,2.9)
  // Sloped wrought-iron forge hood supported on iron straps, rising cleanly into brick/stone flue (clear of left window)
  for(const fx of sides)m.beam('plain',0x242220,[hx+.04+fx*.62,fy+.94,hz+.78],[hx+.04+fx*.42,fy+1.98,hz+.36],.045,.045)
- m.box('plain',0x252321,hx+.04,fy+1.66,hz+.2,1.36,.36,1.04,.76)
- m.box('plain',0x1f1d1b,hx+.04,fy+2.02,hz+.08,1.08,.32,.8,.74)
+ if(m.style.id==='human'){
+  m.box('plain',0x252321,hx+.04,fy+1.66,hz+.2,1.36,.36,1.04,.76)
+  m.box('plain',0x1f1d1b,hx+.04,fy+2.02,hz+.08,1.08,.32,.8,.74)
+ }else forgeHood(m.at(hx,fy,hz+.2))
  m.box(fMat,fCol2,hx,fy+2.3,hz-.04,.9,max(.55,ry-(fy+2.3)+.16),.66,.78)
  // Wood-and-leather pleated blacksmith bellows mounted beside the forge (clear of warm stand at -X+2.25,-Z+1.05)
  {
@@ -2141,6 +2234,12 @@ function furnishSmithy(kit,m,b,sp,ctx,il){
   for(let i=0;i<4;i++)backW.round('plain',0x282625,rx-.54+i*.36,fy+2.05,.07,.055,.02,.055,8)
  }
 
+ if(m.style.id!=='human'){
+  const rack=m.at(min(w/2-wallIn-.95,1.88),fy,-d/2+.35)
+  stockFrame(rack,1.77,2.38)
+  for(const f of sides)crest(rack.at(f*.56,.47,0),.46,.58)
+ }
+
  // 4. Pedal grindstone (right mid, clear of workbench, stand & stool!), coal bin & back-right barrel
  contactShadow(m,X-.72,Z*.22,1.0,.62,fy,.05)
  m.put('grindstone',X-.72,fy,Z*.22,-1.15,.96)
@@ -2166,7 +2265,7 @@ function furnishSmithy(kit,m,b,sp,ctx,il){
   pendant(m,lx,dropY,lz,.84,3.6)
  }
  const lp=m.point(-.2,h-.55,-Z*.18)
- kit.lights?.push({x:lp[0],y:lp[1],z:lp[2],colour:0xff9c48,power:8.0,on:g=>.68+.82*(1-(g.day??1))})
+ kit.lights?.push({x:lp[0],y:lp[1],z:lp[2],colour:roomLight(m,0xff9c48),power:8.0,on:g=>.68+.82*(1-(g.day??1))})
 }
 
 // --- Bunkhouse Builder ---

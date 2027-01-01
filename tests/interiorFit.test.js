@@ -44,7 +44,8 @@ test('doorways, work stations and keeper routes stay clear in the baked village 
   for(const q of seats){
    // Check the seated torso, leaving room for a backrest and elbows.
    clear(q.x,q.z,.15,.1)
-   const fits=q.own||place.race&&place.race!=='human'?m.goods.seats?.some(([x,,z,a,w])=>{
+   const builtIn=q.own||(place.race&&place.race!=='human')
+   const fits=builtIn?m.goods.seats?.some(([x,,z,a,w])=>{
     const u=q.x-x,v=q.z-z
     return Math.abs(Math.cos(a)*u-Math.sin(a)*v)<=w/2+.06&&Math.abs(Math.sin(a)*u+Math.cos(a)*v)<.15
    }):m.goods.some(g=>g.name==='stool'&&Math.hypot(g.matrix.elements[12]-q.x,g.matrix.elements[14]-q.z)<.03)
@@ -55,15 +56,29 @@ test('doorways, work stations and keeper routes stay clear in the baked village 
 
 test('all seven joiners furnish the same rooms, with their own fittings and flame',()=>{
  for(const type of ['house','store','inn','chapel','smithy']){
-  const drawings=new Set()
+  const chairs=new Set()
+  const b={id:type,type,x:0,z:0,seed:11,open:true}
+  const seats=placesIn(b,buildingSpec(b)).seats,seat=seats.find(q=>!q.own)||seats[0]
   for(const race of ['human','elf','dwarf','orc','gral','krell','vesk']){
-   const m=draw({id:'test',race},{id:type,type,x:0,z:0,seed:11,open:true})
+   const m=draw({id:'test',race},b)
    assert.ok(m.fx.wick?.length&&m.batches.shade.used,type)
    assert.ok(m.batches.oak.used>3000,type)
-   if(type!=='smithy'&&type!=='chapel'&&race==='human')assert.ok(m.batches.print.used,type)
-   drawings.add(m.batches.oak.used+' '+m.batches.oak.vertices.slice(0,11))
+   if(type!=='smithy'&&type!=='chapel')assert.ok(m.batches.print.used,type)
+   // Count the actual geometry within a handspan of a seat. A change of
+   // dye, timber, wall or lantern cannot count as a different chair.
+   const points=new Set()
+   for(const {vertices:v,count} of Object.values(m.batches)){
+    for(let j=0;j<count*11;j+=11){
+     const x=v[j]-seat.x,y=v[j+1],z=v[j+2]-seat.z
+     if(y>.17&&y<.9&&(seat.own?Math.abs(x)<.9&&Math.abs(z)<.28:Math.hypot(x,z)<.32))points.add([x,y,z].map(a=>Math.round(a*1000)).join(','))
+    }
+   }
+   if(race!=='human'){
+    assert.ok(points.size>3,type+' '+race)
+    chairs.add([...points].sort().join(' '))
+   }
   }
-  assert.equal(drawings.size,7,type)
+  assert.equal(chairs.size,6,type)
  }
 })
 
