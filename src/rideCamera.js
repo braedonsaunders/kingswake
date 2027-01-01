@@ -7,7 +7,7 @@ import {seats,machines,wrap} from '../shared/transport.js'
 // and not only where she points, and opens up with speed. V or the right stick
 // changes to the driver's own seat and back.
 const {sin,cos,abs,min,max,exp,atan2,hypot}=Math
-const far={horse:4.9,wagon:6.2,buggy:7,carriage:7.6},eyeAt={horse:[2.42,.1,0],wagon:[1.93,-.12,-.24],buggy:[2.1,-.16,.21],carriage:[2.74,.84,.3]}
+const far={runner:7.4,horse:4.9,wagon:6.2,buggy:7,carriage:7.6},eyeAt={runner:[1.32,-.135,-.08],horse:[2.42,.1,0],wagon:[1.93,-.12,-.24],buggy:[2.1,-.16,.21],carriage:[2.74,.84,.3]}
 // How far along the way from the rider to the eye the first signboard stands.
 const from=new Vector3(),to=new Vector3()
 export function pastBoards(boards,ax,ay,az,x,y,z,pad=.45){
@@ -52,7 +52,7 @@ export function rideCamera(g){
     for(let t=dt;t>0;t-=.016)step(min(.016,t))
     const rise=max(-.5,min(.5,-(s.vy||0)*.06));vhigh+=((rise-high)*30-vhigh*9)*dt;high+=vhigh*dt
     const R=far[s.kind]+back,y0=machines[s.kind].seat+.62,yawLook=yaw+look,n=sin(yawLook),c=cos(yawLook)
-    const up=1.35,X=a.x-n*R*cos(tilt),Z=a.z+c*R*cos(tilt);let Y=a.y+y0+up+high-sin(tilt)*R
+    const up=s.kind==='runner'?2.05:1.35,X=a.x-n*R*cos(tilt),Z=a.z+c*R*cos(tilt);let Y=a.y+y0+up+high-sin(tilt)*R
     let need=0;for(let i=1;i<=6;i++)need=max(need,(a.y+y0+(chart.height(a.x-n*R*i/6,a.z+c*R*i/6)+.45-a.y-y0)*6/i)-Y)
     clear+=(max(0,need)-clear)*(need>clear?1-exp(-dt*14):1-exp(-dt*2.5));Y+=clear
     // Keep the chase camera in the yard when pulling away from a doorway.

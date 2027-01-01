@@ -1,4 +1,9 @@
 import {hasBasket,holdBasket} from './oarWork.js'
+import {snowTracks} from './snowTracks.js'
+import {burning} from './flames.js'
+import {warmSkiff} from './runnerSkiff.js'
+import {shop} from './carriages.js'
+import {warmHut} from './iceHut.js'
 import {makeManitou} from './manitou.js'
 import {mistHookFogAt,mistHookCycle,MIST_X,MIST_Z} from '../shared/mistHook.js'
 import {moving,movingEye} from './wonders/motion.js'
@@ -271,6 +276,12 @@ export async function province(renderer,chart,g,api,ready){
  await nextTask()
  dressBeasts(renderer,quality);bringRides(renderer);prepareTeams()
  warmHarness(scene);warmStandard(scene)
+ warmSkiff(scene,shop);warmHut(scene)
+ // A winter start in the open can be a long way from the first lamp.
+ const tracksSample=snowTracks(scene,false,1).mesh
+ tracksSample.name='Runner marks sample'
+ warmLayout(scene,tracksSample)
+ warmLayout(scene,burning([['wick',0,0,0,.05,.1]]))
  if(g.p?.district&&g.p.travel)warmMarket(scene)
  // The race and galley lights use a single card. Distant beacons
  // use an instanced layout, even when there is only one in view.
@@ -279,7 +290,7 @@ export async function province(renderer,chart,g,api,ready){
  // and staged port buildings they arrive as ordinary meshes.
  const afloat=g.p?.ship?.active&&!g.p.travel
  const furniture=new Mason()
- for(const key of ['oak','brick','print','flag','hemp','deck','hull','gilt'])furniture.box(key,0xffffff,0,0,0,1,1,1)
+ for(const key of ['plain','oak','brick','print','flag','hemp','deck','hull','gilt'])furniture.box(key,0xffffff,0,0,0,1,1,1)
  if(afloat)furniture.box('slate',0xffffff,0,0,0,1,1,1)
  const palette=yard()
  // The small ducks use the plain vertex colours without receiving

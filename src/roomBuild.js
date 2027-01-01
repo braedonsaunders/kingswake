@@ -1,3 +1,4 @@
+import {hutAt} from '../shared/iceRig.js'
 // Furniture is put down where one is looking, on foot, like anything else that is
 // built. Ashore it stands on the floors within reach, and aboard on the cabin sole.
 import * as T from 'three'
@@ -30,6 +31,8 @@ export function roomBuilder(g,{send,pose}){
    const base=shipRoom(g.p.ship,q)
    return base?.span?[base]:[]
   }
+  const hut=hutAt(g.w.province,q)
+  if(hut)return [hut]
   return g.w.province.builds.flatMap(b=>abs(b.x-q.x)<9&&abs(b.z-q.z)<9?storeysOf(b):[]).filter(b=>within(b,q)).sort((a,b)=>hypot(a.x-q.x,a.z-q.z)-hypot(b.x-q.x,b.z-q.z))
  }
  const crew=()=>[me(),...(g.players||[]).filter(p=>p.id!==g.p.id&&(!aboard()||p.ship?.id===g.p.ship.id)).map(p=>aboard()?localPlayer(p):p.travel).filter(Boolean)]
@@ -94,7 +97,7 @@ export function roomBuilder(g,{send,pose}){
     return o
    }
   }else{
-   const mx=max(0,limit(b)-u),mz=max(0,limit(b)-v)
+   const mx=max(0,limit(b)-u),mz=max(0,(b.kind==='iceHut'?1.71:limit(b))-v)
    o.x=snapInside(x,b.x-mx,b.x+mx);o.z=snapInside(z,b.z-mz,b.z+mz)
   }
   if(b.weather){o.x=snap(x);o.z=snap(z);b.y=b.surface(o.z)}
@@ -106,7 +109,7 @@ export function roomBuilder(g,{send,pose}){
   const q=me(),o=at();if(!q||!o||o.from==='move')return null
   let found=null,near=9
   for(const b of floors())for(const f of b.furniture||[]){
-   if(f.id<0||!seesPiece(q,f,b.surface?.(f.z)??b.y,b.bays))continue
+   if(f.fixed||f.id<0||!seesPiece(q,f,b.surface?.(f.z)??b.y,b.bays))continue
    const d=hypot(f.x-q.x,f.z-q.z)-(furniture[f.kind].h?0:-1.2);if(d<near){near=d;found={b,f}}
   }
   return found&&{id:found.f.id,rev:found.f.rev,slot:'room',done:true,first:true,piece:found.f,base:found.b.id,name:furniture[found.f.kind].name,refund:{}}

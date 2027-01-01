@@ -3,6 +3,7 @@ import {ours} from './clans.js'
 // middle the lid is. What is in there is kept in province.trunks under the
 // vehicle's own number, so that driving about does not send it all again.
 export const trunks={
+ runner:{name:'Stern bag',weight:45,at:1.53},
  horse:{name:'Saddlebags',weight:250,at:.5},
  buggy:{name:'Buggy trunk',weight:700,at:1.2},
  carriage:{name:'Carriage trunk',weight:1800,at:1.9},
