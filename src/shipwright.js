@@ -32,7 +32,7 @@ import {mix,add,cross,norm,hash,band,moulding,lathe,slab,ringed,rail,wale,bead,s
 export * from './timbers.js'
 import {sweepSeats,sweepBay,machinery,quarterStores,form,stowage,lowerDeck,bowsprit,spars,shrouds,windlass,partners} from '../shared/hullDeck.js'
 import {sinkingTime,pi,clamp,damp,liveries,gunAt,sailing,apparentWind,windAt,wrap} from '../shared/navy.js'
-import {profile,carving,rails,lanternCap,stitch} from './shipCarving.js'
+import {profile,carving,silverTears,rails,lanternCap,stitch} from './shipCarving.js'
 import {steamworks,openHold} from './workboats.js'
 
 // The ships of the lake. Everything is measured from one set of lines: strakes
@@ -412,6 +412,7 @@ function bow(b,s,k){
   b.beam('oak',dark,[0,y-.55*scale,-half+.15],[0,y,-half-.61*scale],.188*scale,.273*scale)
   b.round('brass',brass,0,y-.063*scale,-half-.59*scale,.281*scale,.112*scale,.329*scale,14)
   b.put('eagle',0,y+.048*scale,-half-.59*scale,pi,scale)
+  if(s.tideKnot)silverTears(b,.58*scale,y-.065*scale,-half-.59*scale)
  }else carving(b,s,k,rise)
  rails(b,s,k)
  profile(b,s,k)

@@ -2039,6 +2039,10 @@ function upkeep(w,s,ships){
  s.brace=Math.max(0,s.brace-dt)
  if(s.shroud)s.shroud=Math.max(0,s.shroud-dt)
  if(s.fouled)s.fouled=Math.max(0,s.fouled-dt)
+ if(s.fire>0&&s.tideKnot&&!(s.nextTears>w.w.time)){
+  s.fire=s.embers=0;s.nextTears=w.w.time+90
+  msg(w,s,'Silver Tears · The figurehead quenched the fire.','splash')
+ }
  if(s.fire>0){
   // Hot iron keeps burning until the carpenters get to it or we break off.
   if(s.embers&&(s.order==='pump'||s.board||!w.w.fleet.enemies.some(e=>e.id===s.embers&&e.hp>0&&!boardable(e)&&range(s,e)<245)))s.embers=0

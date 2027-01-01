@@ -8,12 +8,25 @@ const pirate=s=>s.raidFit||s.id<0&&s.company!=null&&!s.merchant&&s.hunt!=='gold'
 
 // Carry the stem up through the animal's breast. The jaw has to stand
 // clear of the bow weapon even when the ship is wearing another yard's prow.
+export function silverTears(m,f,h,z){
+ for(const e of sides){
+  const x=e*.468*f
+  m.round('brass',0xe9f8ff,x,h,z,.074*f,.158*f,.151*f,12)
+  m.round('plain',0x37ede9,x*1.1,h,z,.056*f,.116*f,.112*f,12)
+  for(let i=0;i<2;i++){
+   const d=(i?.41:.63)*f,u=z+(i?.15:0)*f
+   m.tube('brass',0xd5f2ff,[[x,h-.063*f,z],[x*1.13,h-.26*f,u],[x*1.08,h-d,u]],.034*f,7)
+   m.round('plain',0x37ede9,x*1.08,h-d,u,.093*f,.16*f,.091*f,8)
+  }
+ }
+}
 export function carving(b,s,k,rise){
  const id=s.fit.prow==='yard'?s.fit.paint:s.fit.prow
  const orc=id==='orc',elf=id==='elf',boar=id==='dwarf'
  const wood=timber[id]||timber.human,[,paint,trim]=liveries[id]
  const f=Math.sqrt(k.L/20)*(k.steam?.86:1),h=s.hull==='scow'?4.31:elf?2.42:boar?1.06:1.64
  const m=b.at(0,rise,-k.half)
+ if(s.tideKnot)silverTears(m,f,h*f,-1.12*f)
  const tube=(c,r,p,end=.045)=>m.tube('oak',c,p.map(q=>q.map(v=>v*f)),t=>f*r*(1-(1-end)*t*t),8)
  tube(wood,.39,[[0,-1.72,.18],[0,-.61,-.43],[0,.01,-.81],[0,h*.57,-.88],[0,h,-.68],[0,h+.02,-1.05]],.79)
  tube(boar?iron:wood,.41,[[0,h,-.59],[0,h+.02,-1.1],[0,h-.05,-1.53],[0,h-.19,-1.68]],boar?.95:.38)
