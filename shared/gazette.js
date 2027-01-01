@@ -1,4 +1,6 @@
 // What the papers make of you. Everything in here happened, more or less.
+import {inDays,ledgerBook,SEASONAL_BOOKS} from './wonders.js'
+import {dayOfYear,yearDays} from './season.js'
 const {floor,max,min}=Math,DAY=2400
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]))
 const count=n=>['no','one','two','three','four','five','six','seven','eight','nine','ten','eleven','twelve'][n]||String(n)
@@ -58,6 +60,25 @@ const adverts=['<b>Lost:</b> one oar. <b>Found:</b> how to go in a circle. Ask f
 ]
 const letters=['Sir: Your paper said that the bridge was “perfectly safe”. I am writing to you from under it.','Sir: It was <i>not</i> a pike. I should know. I was holding it.','Sir: My neighbour’s bell rings at five every morning. I have now bought a bell.','Sir: I read that the lake is four hundred million years old. Then why is it still so cold?','Sir: You print a puzzle every week, and never the answer. My husband has not been out of the shed since March.','Sir: The court at Drowned Reach adjourned early on Tuesday after a bailiff ate the exhibit. I shall appeal with better bread.','Sir: The weather observer north of High-Anchor posted yesterday’s rain to the exact minute, and would not say a word about Thursday. I have never trusted a man more.','Sir: If you row past the dairy island at six sharp, keep your oars in. Daisy has right of way.','Sir: I waited an hour in the ferry shed, and the agent still punched my ticket. Best service on the lake.']
 const wrong=['Yesterday we said that Mr. Amery had been “hanged”. He had been <i>changed.</i> We are sorry, and so is he.','The recipe on Monday should have said “a pinch”. It did not say “a pint”. We hope that everybody is feeling better.','Last week’s obituary was early. He came in about it.','The picture we called “The Mayor” was the prize marrow. The mayor has been very decent.']
+function gooseResult(book){
+ const target=book.target,list=book.entries.length?book.entries:book.prevEntries
+ if(!list.length){
+  const fb=SEASONAL_BOOKS.goose.fallback,off=Math.abs(fb.count-target)
+  return '<b>Goose Watch Result:</b> The true flight off Goose Island was '+target+' geese. '+fb.name+' chalked '+fb.count+' ('+(off?'off by '+off:'spot on')+') while Tobias and Petrus Lindholm are still arguing over the second skein.'
+ }
+ const ranked=list.map((e,i)=>({...e,i,gap:Math.abs(e.count-target)})).sort((a,b)=>a.gap-b.gap||a.i-b.i)
+ const note=(e,idx)=>{
+  const base=e.gap===0?'spot on':'off by '+e.gap
+  return idx>0&&ranked[idx-1].gap===e.gap?base+', chalked later':base
+ }
+ const win=ranked[0]
+ if(ranked.length===1){
+  return '<b>Goose Watch Result:</b> The true flight off Goose Island was '+target+' geese. <b>'+esc(win.name)+'</b> took the wharf tally at '+win.count+' ('+note(win,0)+'; Tobias Lindholm lost count at forty-seven).'
+ }
+ const rest=ranked.slice(1,7).map((e,i)=>esc(e.name)+' ('+note(e,i+1)+')')
+ const tail=rest.length>1?rest.slice(0,-1).join(', ')+' and '+rest.at(-1):rest[0]
+ return '<b>Goose Watch Result:</b> The true flight off Goose Island was '+target+' geese. <b>'+esc(win.name)+'</b> took the wharf tally at '+win.count+' ('+note(win,0)+'), ahead of '+tail+'.'
+}
 export function gazette(id,p,w,{friend='',tales={}}={}){
  const paper=papers[id]||papers.cairn,day=floor((w.time||0)/DAY)+1,me=esc(p.name||'a stranger'),mine=p.halls||{}
  const done=Object.keys(p.jobs?.done||{}).filter(k=>tales[k]&&k!=='town-beacon'),yards=Object.values(w.province?.halls||{}).filter(h=>h?.boats)
@@ -67,5 +88,49 @@ export function gazette(id,p,w,{friend='',tales={}}={}){
  const lead=list.filter(s=>s.n>40),turn=(day+(mine[id]?.n||0)+id.length)%max(1,min(4,lead.length)),first=lead[turn]||list.find(s=>s.key==='quiet'),rest=list.filter(s=>s!==first&&s.key!=='quiet'||s!==first&&list.length<4)
  const show=s=>({key:s.key,pic:s.pic,head:s.head(p,w,o),sub:s.sub(p,w,o),body:s.body(p,o)})
  const k=day+(mine[id]?.n||0)+({saint:8,rook:27}[id]||0)
- return {...paper,day,first:show(first),second:show(rest[k%min(3,rest.length)]),weather:weather[k%weather.length],adverts:[adverts[k%adverts.length],adverts[(k+3)%adverts.length]],letter:letters[k%letters.length],wrong:wrong[(k>>1)%wrong.length]}
+ const yrDay=floor(dayOfYear(w)),wrapD=n=>((n%yearDays)+yearDays)%yearDays
+ const notes=[adverts[k%adverts.length],adverts[(k+3)%adverts.length]]
+ const seasonal=[]
+ // Announce each yearly happening two days before, note while active, and print one winner line afterwards.
+ const events=[
+  ['ice',SEASONAL_BOOKS.ice.days,
+   '<b>Notice:</b> Portage Landing opens the Trout Lake ice canal in two days. Baptiste Hamelin is sharpening the crosscut saws and Oskar Salo is walking over from Deep Copper Camp.',
+   '<b>Notice:</b> The winter ice-harvest is cutting clear blue blocks off Portage Landing. Step onto the jetty, watch the canal, and heave the iron tongs.',
+   book=>{const win=book.winner;return win?'<b>Ice-Harvest Result:</b> Portage Landing hauled '+(win.totalLb/2000).toFixed(2)+' tons into the sawdust loft, topped by <b>'+esc(win.name)+'</b> with a '+win.bestLb+' lb heart-ice cake.':'<b>Ice-Harvest Result:</b> '+SEASONAL_BOOKS.ice.fallback.name+' swung a '+SEASONAL_BOOKS.ice.fallback.bestLb+' lb block onto the skid before the frost bit through his mitts.'}],
+  ['boil',SEASONAL_BOOKS.boil.days,
+   '<b>Notice:</b> Charron’s Sugar-Boil opens in two days at the Sugar-Bush Camp. Bring a dry spoon and a straight face.',
+   '<b>Notice:</b> Charron’s Sugar-Boil is firing at the Sugar-Bush Camp. The boil-book is open to all comers.',
+   book=>{const win=book.winner;return win?'<b>Sugar-Boil Result:</b> <b>'+esc(win.name)+'</b> took the Charron boil-book with “'+esc(win.text)+'”. Nobody checked the barrels.':'<b>Sugar-Boil Result:</b> '+SEASONAL_BOOKS.boil.fallback.name+' took his own boil-book with thirty-eight gallons, sworn on a wet shingle.'}],
+  ['smelt',SEASONAL_BOOKS.smelt.days,
+   '<b>Notice:</b> The spring smelt run reaches Pike Rapids Mill in two days. Lanterns are going up on the river jetty and Marta Lind is greasing the frypan.',
+   '<b>Notice:</b> Silver smelt are running under the lanterns at Pike Rapids Mill. Bring a quick hand for the willow dip-net.',
+   book=>{const win=book.winner;return win?'<b>Smelt Dip Result:</b> <b>'+esc(win.name)+'</b> topped the Pike Rapids board with '+win.count+' smelt in a single dip. Nobody left the mill bank hungry.':'<b>Smelt Dip Result:</b> '+SEASONAL_BOOKS.smelt.fallback.name+' topped the Pike Rapids board with '+SEASONAL_BOOKS.smelt.fallback.count+' smelt in one heave, and swore three more jumped back out.'}],
+  ['social',SEASONAL_BOOKS.social.days,
+   '<b>Notice:</b> St. Roch’s Clearing strings the bunting in two days for the June Parish Box Social. Marta McBride is baking tourtiere and Barnabe Ouellet is grinning suspiciously near the hayloft.',
+   '<b>Notice:</b> The Parish Box Social is under way at St. Roch’s Clearing. Watch the brass spring-balance sag under the ribbon hampers, heft before you bid, and beware Barnabe’s hay decoys.',
+   book=>{const win=book.winner;return win?'<b>Box Social Result:</b> St. Roch’s Clearing raised roof timber from '+win.totalWon+' supper '+(win.totalWon===1?'hamper':'hampers')+' ('+win.totalLb.toFixed(1)+' lb in all), topped by <b>'+esc(win.name)+'</b> with a '+win.bestLb.toFixed(1)+' lb ribbon basket.':'<b>Box Social Result:</b> '+SEASONAL_BOOKS.social.fallback.name+' carried off the heaviest ribbon hamper at St. Roch’s ('+SEASONAL_BOOKS.social.fallback.bestLb.toFixed(1)+' lb) while Barnabe’s hay decoy sold for two coppers.'}],
+  ['berry',SEASONAL_BOOKS.berry.days,
+   '<b>Notice:</b> The lowbush blueberries are turning indigo on Fire-Rangers’ Granite Knob in two days. Bring a wooden pail and your climbing boots.',
+   '<b>Notice:</b> The Blueberry Fire-Tower Picnic is on at Fire-Rangers’ Granite Knob. Scout the four sunlit ledges and hang your pail on the brass steelyard.',
+   book=>{const win=book.winner;return win?'<b>Summit Picnic Result:</b> Pickers tipped '+win.totalQt.toFixed(1)+' quarts into the Granite Knob jam kettle, led by <b>'+esc(win.name)+'</b> with a '+win.bestQt.toFixed(1)+' qt pail.':'<b>Summit Picnic Result:</b> '+SEASONAL_BOOKS.berry.fallback.name+' weighed a '+SEASONAL_BOOKS.berry.fallback.bestQt.toFixed(1)+' qt pail on the rangers’ brass steelyard while Aldo Marchetti played reels.'}],
+  ['cider',SEASONAL_BOOKS.cider.days,
+   '<b>Notice:</b> The McLennans are rigging their oak cider press in two days south of Harrow Cove. Caleb Braddock is already hauling Fameuse baskets up the track.',
+   '<b>Notice:</b> The big cider press is turning at McLennan’s Clearing. Step up to the oak bar, take a fresh mug, and watch for wasps.',
+   book=>{const win=book.winner;return win?'<b>Cider Pressing Result:</b> McLennan’s Clearing pressed '+win.totalJugs+' '+(win.totalJugs===1?'jug':'jugs')+' of sweet autumn cider, with <b>'+esc(win.name)+'</b> pulling the heaviest share ('+win.jugs+').':'<b>Cider Pressing Result:</b> '+SEASONAL_BOOKS.cider.fallback.name+' pressed '+SEASONAL_BOOKS.cider.fallback.jugs+' jugs at McLennan’s Clearing while the wasps took first taste.'}],
+  ['goose',SEASONAL_BOOKS.goose.days,
+   '<b>Notice:</b> The autumn Goose Watch begins in two days off Goose Island Landing. Tobias Lindholm is sharpening his pencil; somebody had better keep the real count.',
+   '<b>Notice:</b> The Goose Watch is on at Goose Island Landing. Skeins are crossing the point and the wharf tally board is open.',
+   gooseResult],
+  ['lantern',SEASONAL_BOOKS.lantern.days,
+   '<b>Notice:</b> Harrow Cove is freezing bucket-shells for the First-Ice Lantern Promenade in two days. Simeon Galt is already testing the black ice along the cove rim.',
+   '<b>Notice:</b> The First-Ice Lantern Promenade is lit along Harrow Cove. Keep to the spruce boughs, pause when the black ice booms, and light all five stations in one clear round.',
+   book=>{const win=book.winner;return win?'<b>Lantern Promenade Result:</b> Walkers completed '+win.totalRounds+' glowing '+(win.totalRounds===1?'circuit':'circuits')+' across Harrow Cove, led by <b>'+esc(win.name)+'</b> at '+win.bestScore+'/15 resonance ('+win.rounds+(win.rounds===1?' round':' rounds')+').':'<b>Lantern Promenade Result:</b> '+SEASONAL_BOOKS.lantern.fallback.name+' led the First-Ice Promenade at Harrow Cove ('+SEASONAL_BOOKS.lantern.fallback.bestScore+'/15 resonance) before the December drifts closed the cove.'}]
+ ]
+ for(const [kind,[a,b],before,during,after] of events){
+  if(inDays([wrapD(a-2),wrapD(a-1)],w))seasonal.push(before)
+  else if(inDays([a,b],w))seasonal.push(during)
+  else if(inDays([wrapD(b+1),wrapD(b+6)],w))seasonal.push(after(ledgerBook(kind,w)))
+ }
+ const shownAdverts=seasonal.length?[...seasonal,notes[0]].slice(0,2):notes
+ return {...paper,day,yrDay,first:show(first),second:show(rest[k%min(3,rest.length)]),weather:weather[k%weather.length],adverts:shownAdverts,letter:letters[k%letters.length],wrong:wrong[(k>>1)%wrong.length]}
 }

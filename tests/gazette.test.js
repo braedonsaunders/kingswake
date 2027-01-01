@@ -18,3 +18,16 @@ test('the three papers rotate the crew, beacon and town news',()=>{
   assert.deepEqual(news,new Set(['friend','tale','beacon']))
  }
 })
+
+test('all eight seasonal events announce, open and report results at their restored sites',async()=>{
+ const {SEASONAL_BOOKS}=await import('../shared/wonders.js')
+ const {places}=await import('../shared/settle/index.js')
+ const issue=n=>gazette('rook',{}, {time:n*2400,yearStart:0})
+ for(const {site,days:[a,b]} of Object.values(SEASONAL_BOOKS)){
+  assert.ok(places.some(p=>p.id===site),site)
+  const before=issue(a-2).adverts.join(' ')
+  assert.match(before,/in two days/i,site)
+  assert.match(issue(a).adverts.join(' '),/Notice/,site)
+  assert.match(issue(b+1).adverts.join(' '),/Result/i,site)
+ }
+})
