@@ -542,8 +542,8 @@ const make={
   if(s===1){
    const g=m.at(0,0,0,PI);g.box('stone',lime,0,0,4.25,2,2.8,.5);g.box('oak',soot,0,.02,4.48,1.4,2.3,.1);for(const e of sides)g.lamp(e*1.5,2.5,4.75,1.1,{glow:4.4})
    // The great chain. One end is made fast here, the rest lies on the bottom.
-   const A=[U(u-4.4),Y+2.2,uz],B=[U(u-15),-.9,uz+1.5],c=hang(A,B,1.5,30)
-   for(let i=0;i<c.length-1;i++){const [a,e]=[c[i],c[i+1]],mid=a.map((v,k)=>(v+e[k])/2),dx=e[0]-a[0],dy=e[1]-a[1],q=hypot(dx,dy)||1;b.tube('plain',0x4b4643,Array.from({length:11},(_,k)=>{const t=k/10*tau,x=.31*cos(t),v=.13*sin(t);return i%2?[mid[0]+dx/q*x,mid[1]+dy/q*x,mid[2]+v]:[mid[0]+dx/q*x-dy/q*v,mid[1]+dy/q*x+dx/q*v,mid[2]]}),.05,6)}
+   const A=[U(u-4.4),Y+2.2,uz],B=[U(u-15),-.9,uz+1.5]
+   chain(b,A,B,1.5,30)
    b.box('stone',lime,U(u-4.2),Y+1.7,uz,.7,1.1,1.3);b.put('windlass',U(u-1.2),Y,uz-6.2,0,1.25)
    for(const z of [9,18,27])prop(b.at(U(u+2.1)-p.f*.1,Y,z),{type:'lamp',standard:true,x:p.f,shade:z%2,seed:3},l,1)
   }
@@ -734,4 +734,9 @@ export function front(b,p,l,stage,d){
  }
  const U=u=>U0(p,u)
  make[p.kind]?.(b.at(-p.x,-p.y,-p.z),p,l,stage,d,U,(u,z)=>d.height(U(u),z))
+}
+
+export function chain(b,A,B,dip,n){
+ const c=hang(A,B,dip,n)
+   for(let i=0;i<c.length-1;i++){const [a,e]=[c[i],c[i+1]],mid=a.map((v,k)=>(v+e[k])/2),dx=e[0]-a[0],dy=e[1]-a[1],q=hypot(dx,dy)||1;b.tube('plain',0x4b4643,Array.from({length:11},(_,k)=>{const t=k/10*tau,x=.31*cos(t),v=.13*sin(t);return i%2?[mid[0]+dx/q*x,mid[1]+dy/q*x,mid[2]+v]:[mid[0]+dx/q*x-dy/q*v,mid[1]+dy/q*x+dx/q*v,mid[2]]}),.05,6)}
 }

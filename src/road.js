@@ -1,3 +1,6 @@
+import {campBlade} from '../shared/weapons.js'
+import {regionTier,tierOf} from '../shared/ladder.js'
+import {prepareHand} from './armsHands.js'
 import {sendRaven} from './workingBeasts.js'
 import {wingPose,silhouette} from './wingPose.js'
 import {single} from './props.js'
@@ -111,12 +114,12 @@ export function roadFighter(e){
   return a
  }
  const as=e.sailor&&e.as?e.as:e.chief&&e.faction==='pines'?'captain':heavy[e.danger]?.as
- const a=makePerson(e.kind,as,false,e.danger||e.leader?signature(e.kind,e.danger):undefined)
+ const a=makePerson(e.kind,as,false,e.danger||e.leader?signature(e.kind,e.danger):e.weapon,e.tier)
  if(e.handler)return wear(a,e.id,outfit(a.group.children[0].material.userData.kind,()=>.43,'orc'))
  if(!e.danger&&!e.special&&!e.worn&&e.index===3&&Object.hasOwn(spoils,e.group)){
   const kind=a.group.children[0].material.userData.kind
   wear(a,e.id,livery(e,kind))
-  dressArmour(a,uniformOf(spoils[e.group],2))
+  dressArmour(a,uniformOf(spoils[e.group],e.tier||2))
   return a
  }
  if(e.people)wear(a,e.id,{...outfit(a.group.children[0].material.userData.kind,seeded(e.keel!=null?740+e.index:e.id),e.people),pinions:e.people==='krell'})
@@ -175,8 +178,19 @@ export function road(scene,chart,g){
  lens.fighters=()=>g.watchmen?.length?live.concat(g.watchmen):live
  lens.uncast=id=>{const a=actors.get(id);actors.delete(id);return a}
  g.actorOf=id=>actors.get(id)
- let combat
+ // Cut owned patterns and the arms of the next camp in the same
+ // background queue as the guns, before a fighter comes into view.
+ let combat,scout=0
  function update(dt,camera){
+  if((scout-=dt)<=0){
+   scout=1
+   for(const k in g.p.gear)if(g.p.gear[k])prepareHand(k,tierOf(g.p,k))
+   const at=g.walker||camera.position
+   for(const c of marches)if(distance(c,at)<360){
+    const t=regionTier(c.x,c.z)
+    for(const [i,k] of c.members.entries())prepareHand(k==='mauler'?'maul':campBlade(k,t,i),t)
+   }
+  }
   for(const e of g.w.province.enemies||[]){
    const stone=e.shadow?.stone
    if(!stone||e.shadow.phase!=='warn')continue

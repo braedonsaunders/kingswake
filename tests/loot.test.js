@@ -59,7 +59,7 @@ test('a full pack still accepts money, preserving the weapon and condition until
  assert.equal(a.gold,coins);assert.equal(bag.weapon.condition,condition);assert.ok(bag.goods.bow&&!bag.goods.gold)
  a.goods.wood=0;take(a,bag.id)
  assert.equal(a.condition.bow,condition)
- assert(edgeFactor(a,'bow')<1)
+ assert(edgeFactor(a,'bow')<edgeFactor({...a,condition:{}},'bow'))
  assert(!bag.goods.bow&&!bag.goods.gold)
  assert.equal(w.province.loot.length,0)
 })
@@ -85,8 +85,9 @@ test('a crowded lake keeps the loot of retired distant bodies, with a soft cap o
 test('a recovered captain’s maul can be equipped from the body',()=>{
  const {g,a,q,take}=lake()
  const bag=leaveLoot(g,{...q,id:1001,kind:'mauler',group:'den-still',leader:true,name:'Nell Pike'})
+ const expected=bag.weapon.tier
  take(a,bag.id)
- assert.equal(a.gear.maul,2)
+ assert.equal(a.gear.maul,expected)
  assert.ok(holdTool(a,'maul'))
  assert.equal(a.tool,'maul')
 })
@@ -97,7 +98,7 @@ test('looting a new or better gun emits a separate gunFind callout with comparis
  // Fill every belt slot so auto-slot is full
  a.belt=['axe','pick','shovel','sword','hammer','bow','dressing','lantern']
  a.gear.bow=1;a.goods.dressing=1
- const bag={id:999,x:q.x,z:q.z,y:q.y,goods:{gold:5,pistol:1,ammo:2},weapon:{key:'pistol',grade:1,condition:71},until:g.w.time+600}
+ const bag={id:999,x:q.x,z:q.z,y:q.y,goods:{gold:5,pistol:1,ammo:2},weapon:{key:'pistol',tier:1,condition:71},until:g.w.time+600}
  g.w.province.loot=[bag]
  g.action(a,{type:'goods',op:'all',from:'loot',to:'pack',id:999})
  const find1=heard.find(m=>m.type==='gunFind'&&m.only===a.id)
@@ -110,7 +111,7 @@ test('looting a new or better gun emits a separate gunFind callout with comparis
  assert.equal(a.belt[find1.slot],'pistol')
  // Looting a higher-condition copy beats the old one and reports the condition jump
  heard.length=0
- g.w.province.loot=[{id:1000,x:q.x,z:q.z,y:q.y,goods:{pistol:1},weapon:{key:'pistol',grade:1,condition:86},until:g.w.time+600}]
+ g.w.province.loot=[{id:1000,x:q.x,z:q.z,y:q.y,goods:{pistol:1},weapon:{key:'pistol',tier:1,condition:86},until:g.w.time+600}]
  g.action(a,{type:'goods',op:'all',from:'loot',to:'pack',id:1000})
  const find2=heard.find(m=>m.type==='gunFind'&&m.only===a.id)
  assert.ok(find2,'expected gunFind on upgrade')
@@ -122,5 +123,5 @@ test('looting a new or better gun emits a separate gunFind callout with comparis
  const find3=heard.find(m=>m.type==='gunFind'&&m.only===a.id)
  assert.ok(find3,'expected gunFind on camp chest gun')
  assert.equal(find3.key,'musket')
- assert.match(find3.beats,/Cap revolver/i)
+ assert.match(find3.beats,/Pistol/i)
 })

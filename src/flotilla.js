@@ -3,12 +3,18 @@ import {boatless,noShip} from '../shared/start.js'
 import {specs,range} from '../shared/navy.js'
 import {gangway,canBoard} from '../shared/gangway.js'
 import {harbour,harbours} from '../shared/harbours.js'
+import {roles,berths,skills,story,nextRank,wage,recruit,signals} from '../shared/officers.js'
+import {officerKind} from '../shared/cast.js'
+import {peoples} from '../shared/peoples.js'
+import {visage} from './visages.js'
+import {portrait} from './portrait.js'
+import {pad} from './pad.js'
 import './flotilla.css'
 
 export function fleetMenu(g,{modal,resume,note,send,escaped,btn,embark}){
  const all=()=>[g.p.ship,...ours(g.w.province,g.p)]
- const dock=s=>gangway(g.shore,g.w.province,s)
- const accessible=s=>!s.active&&canBoard(dock(s),g.walker,s)
+ const dock=s=>gangway(g.shore,g.w.province,s.active&&s.escort&&s.anchor?{...s,active:false,waiting:true}:s)
+ const accessible=s=>!s.limp&&(!s.active||s.escort&&s.anchor)&&canBoard(dock(s),g.walker,s)
  const request=(op,s)=>send('fleet',{op,uid:s.uid})
  function offer(q){
   if(g.p.mate||boatless(g.p))return
@@ -23,31 +29,54 @@ export function fleetMenu(g,{modal,resume,note,send,escaped,btn,embark}){
   const s=g.p.ship,q=g.walker
   return q&&!q.swim&&!q.row&&!q.deck&&!s.active&&!s.eta&&!s.waiting&&range(q,s)<280
  }
- function open(){
+ const face=o=>'<i class="fleet-face" style="'+portrait(visage(o.name,officerKind(o),o.people).face)+'"></i>'
+ function open(uid,role='captain',i=0){
   if(boatless(g.p))return note(noShip)
-  if(!g.walker||g.p.mate||g.walker.deck||g.soar.on||g.walker.aboard||g.walker.gang)return note('Go ashore or into the water to send for a ship.')
-  const v=g.w.province,ships=all(),here=g.walker
+  if(g.p.mate)return note('Return to your own ship first.')
+  const v=g.w.province,ships=all(),here=g.walker||g.p.ship
+  const chosen=ships.find(s=>s.uid===uid)||ships[0],sea=g.p.ship.active&&!g.walker
+  const act=(label,op,extra='',on=false)=>btn(label,'fleet-'+op+'-'+chosen.uid+extra,(on?'action':'secondary')+' small')
   const list=ships.map(s=>{
    const h=specs(s),port=g.shore.ports.find(o=>o.id===s.port)||harbour(v,s.port),d=range(here,s)
    const distance=d<1000?Math.round(d)+' m':(d/1000).toFixed(1)+' km'
-   const damage=v.damageAtSea?.['m'+s.id]
-   const sunk=s.hp<=0||damage?.sunk!=null
-   const location=s.eta?'Arriving in '+Math.ceil(Math.max(0,s.eta-g.w.time))+' s':s.rented?'Rented berth · '+port?.name:s.waiting?'Ladder down':s.active?'At sea':port?.name
-   const name=escaped(s.name),act=(label,k)=>btn(label,'fleet-'+k+'-'+s.uid,'secondary small')
-   const why=!sunk&&!s.eta&&!accessible(s)?recallBlock(g.w,g.p,s,g.w.time,{at:here}):''
-   const actions=sunk?(s.hp<=0?'Raised at '+escaped(port?.name)+' for up to 8 crowns.':'Free salvage here within two minutes.'):s.eta?'':accessible(s)?act('Take out '+name,'take'):act('Send for '+name,'send')
-   return '<article><div><strong>'+name+'</strong><small>'+h.type+' · '+berthSize(h)+' · Hull '+Math.round(s.hp/h.hp*100)+'%</small><small>'+escaped(location)+' · '+distance+'</small>'+(why?'<small class="warn">'+escaped(why)+'</small>':'')+'</div><div>'+actions+act('Mark on map','mark')+'</div></article>'
+   const state=s.limp&&s.eta?'Limping home':s.limp?'Needs mending':s.eta?'On the way':s.active?s.tactic||s.signal||'At sea':s.waiting&&!s.rented?'At anchor':port?.name||'In port'
+   const o=s.officers?.captain
+   return btn((o?face(o):'<i class="fleet-face vacant">⚓</i>')+'<span><b>'+escaped(s.name)+'</b>  ·  '+Math.ceil(100*s.hp/h.hp)+'%<small>'+escaped(state)+' · '+(s===ships[0]?'Your ship':distance)+'</small><small>'+(o?escaped(o.name)+' · '+o.level:'No captain')+'</small></span>','fleet-log-'+s.uid,'secondary '+(s===chosen?'chosen':''))
   }).join('')
+  const s=chosen,h=specs(s),sunk=s.hp<=0||v.damageAtSea?.['m'+s.id]?.sunk!=null
+  const why=g.walker&&!sunk&&!s.eta&&!accessible(s)?recallBlock(g.w,g.p,s,g.w.time,{at:here}):''
+  const change=s.limp&&s.eta?'':s.limp?act('Mend · 5 crowns','mend'):sunk?(s.hp<=0?'Raise at the yard':'Salvage in two minutes'):s.eta?'':g.walker&&accessible(s)?act('Take out','take'):g.walker?act('Send for','send'):''
+  const join=s!==ships[0]&&!s.limp&&!sunk&&s.officers?.captain?(s.escort?act('Leave fleet','leave'):act('Join fleet','join','',true)):''
+  const actions=change+join+act('Mark on map','mark')
+  const posts=roles.map(k=>{
+   const o=s.officers?.[k]
+   return act(berths[k]+'<small>'+(o?escaped(o.name)+' · '+o.level:'Open')+'</small>','post','-'+k,k===role)
+  }).join('')
+  const held=s.officers?.[role],o=held||recruit(s,role,i,ships)
+  const title=escaped(o.name)+' · '+peoples[o.people].name
+  const training=held?[5,10].map((n,j)=>{
+   const pick=o['at'+n],ways=skills[role][j]
+   if(pick!=null)return '<small>'+n+' · '+ways[pick]+'</small>'
+   if(o.level<n)return ''
+   return ways.map((t,a)=>act(n+' · '+t,'skill','-'+role+'-'+a+'-'+n)).join('')
+  }).join(''):act('Next hand','post','-'+role+'-'+((i+1)%7))+act('Hire · '+wage(role)+' crowns','hire','-'+role+'-'+i,true)
+  const details='<div class="fleet-card">'+face(o)+'<div><strong>'+title+'</strong><small>'+(held?berths[role]+' · Level '+o.level+(o.level<10?' · '+Math.floor(o.xp)+' / '+nextRank(o.level):''):'Hire at a harbour')+'</small><p>'+story(o).map(escaped).join('<br>')+'</p></div></div>'
+  const orders=sea&&s.escort?signals.map((k,j)=>act(k,'signal','-'+j,k===s.signal)).join(''):''
   const piers=harbours(v).filter(o=>controlsPier(v,g.p,o.own)&&range(o,here)<215)
-  const berth=piers.length?piers.map(o=>{const ship=[...ships,...v.berths||[],...g.players.map(p=>p.ship)].find(s=>s.destination===o.id||(!s.active&&!s.waiting&&!s.eta&&s.port===o.id));return berthSize({L:o.own.span||40})+' berth · '+(ship?escaped(ship.name):'Available')}).join('<br>'):'Build a ship pier in your town for each ship. Harbour rent is included with the hull.'
-  modal('Your ships','<div class="shiplist">'+list+'</div><p class="desc">'+berth+'</p>'+(yard()?btn('Open shipyard','fleet-yard','action'):'')+btn('Close','resume'),'Fleet',true)
+  const berth=piers.map(o=>{const ship=[...ships,...v.berths||[],...g.players.map(p=>p.ship)].find(s=>s.destination===o.id||(!s.active&&!s.waiting&&!s.eta&&s.port===o.id));return berthSize({L:o.own.span||40})+' berth · '+(ship?escaped(ship.name):'Available')}).join(' · ')
+  const tip=sea?'Hold '+(pad.on?'RS and lean':'\\ and move the mouse or press 1–6')+' · Release to signal all, or look at one ship.':berth
+  modal('Fleet','<div class="fleet-book"><div class="shiplist">'+list+'</div><section><strong>'+escaped(s.name)+' · '+h.name+'</strong><small>'+h.type+(s.takenFrom?' · Prize from '+escaped(s.takenFrom):'')+'</small><div class="fleet-actions">'+actions+'</div>'+(why?'<small>'+escaped(why)+'</small>':'')+'<div class="fleet-actions">'+orders+'</div><div class="fleet-posts">'+posts+'</div>'+details+'<div class="fleet-actions">'+training+'</div></section></div><p class="desc">'+tip+'</p>'+(yard()?btn('Open shipyard','fleet-yard','action'):'')+btn('Close','resume'),'Ship’s book',true)
  }
  function choose(k){
   if(k==='fleet-yard')return embark()
-  const [,op,id]=k.split('-'),s=all().find(o=>o.uid===+id)
+  if(k==='fleet-open')return open()
+  const [,op,id,role,i,level]=k.split('-'),s=all().find(o=>o.uid===+id)
+  if(op==='log'||op==='post')return open(+id,role,+i||0)
   resume()
   if(!s)return
   if(op==='mark')return send('waypoint',{op:'set',x:s.x,z:s.z,name:s.name})
+  if(op==='signal')return send('fleet',{op,uid:s.uid,signal:signals[+role]})
+  if(op==='hire'||op==='skill')return send('fleet',{op,uid:s.uid,role,i:+i,level:+level})
   request(op,s)
  }
  return {open,choose,offer,yard}

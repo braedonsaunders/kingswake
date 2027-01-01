@@ -1,3 +1,4 @@
+import {bowLike} from '../shared/weapons.js'
 import {band,speaker} from '../shared/regard.js'
 import {standingPage} from './standing.js'
 import {smoothHeight} from './earthBrush.js'
@@ -317,7 +318,7 @@ g.shops=makeShops(g,{send,note})
 g.doorstep=makeDoors(g,{send,note,show:showNotices})
 function warrantArm(k){
  if(!k)return ''
- const label=k==='steel'?'Steel blade':title({gear:{}},k)
+ const label=k==='steel'?'Refitted cutlass':title({gear:{}},k)
  return `<span class="row"><img width="52" height="52" alt="" src="/art/gear/${k}.webp"><span>${label}${k==='maul'?' · Step aside, then strike while the head is down.':''}</span></span>`
 }
 function showNotices(name,{trade,galley,jobs}){
@@ -607,7 +608,8 @@ function pause(){
  const go=[['Map','site-map','maps','M'],['Journal','ledger','cards','J']]
  if(fly)go.push(['Find a place','book','locate','Tab'],['Set down here','soar-land','places','Enter'],['Back to where I was','soar-stop','compass','F4'])
  else{
-  if(!sea)go.push(['Your ships','ship','ship','N'],['Workshop','workshop','tools','O'])
+  if(!g.p.mate&&!boatless(g.p))go.push(['Fleet','fleet-open','ship'])
+  if(!sea)go.push(['Workshop','workshop','tools','O'])
   if(settings.flying||g.p.god)go.push(['Take the raven’s view','soar','feather','F4'])
  }
  const flips=[settings.flying||g.p.god?['God mode','god',g.p.god]:0,fly?['Place names','soar-names',soar.choices().names]:0,month?[month+' preview','soar-date',true]:0].filter(Boolean)
@@ -961,7 +963,7 @@ function attack(fill=false,special=false,load=false){
  if(k==='grain')return
  // A gun keeps its own time, so that a shot never waits for the clock of a sword.
  if(isGun(k)&&(load||!(special&&bayonet(g.p))))return special?g.gun.reload():g.gun.trigger()
- if(k==='bow'&&special)return g.quick.cycle()
+ if(bowLike(k)&&special)return g.quick.cycle()
  const reply=k==='sword'&&!power&&g.replyUntil>g.clock
  if(k==='sword'&&(g.p.stamina??100)<(power?costs.heavy:g.p.guard&&!reply?(g.p.skills.fighting>=2?costs.bash:costs.shove):costs.light))return
  nextHit=g.clock+(isGun(k)?.6:k==='bow'?.8:weaponDelay(k,power))
@@ -988,7 +990,7 @@ function attack(fill=false,special=false,load=false){
  }
  g.swing=.001
  // Digging or building beside somebody is not hitting them.
- if(g.p.tool!=='bow'){if(!['shovel','hammer','pick','drill','axe','lantern'].includes(g.p.tool))g.crowd?.swing();g.callers?.swing()}
+ if(!bowLike(g.p.tool)){if(!['shovel','hammer','pick','drill','axe','lantern'].includes(g.p.tool))g.crowd?.swing();g.callers?.swing()}
  const level=g.p.tool==='shovel'&&(strokes[g.stroke].level||climbing())?g.gradeAt():undefined
  if(g.p.tool==='shovel'&&g.earthTools.id==='fill')fill=true
  ocean.move('attack',{fill,stroke:g.stroke,width:g.width,level,track:['track','prop'].includes(strokes[g.stroke]?.fit)&&k==='shovel'?g.trackAim:undefined,at:g.sight?g.butts.now:undefined})
@@ -1206,7 +1208,7 @@ document.addEventListener('mousedown',e=>{if(!touch)pressed(e)})
 document.addEventListener('mouseup',e=>{if(!touch)released(e)})
 function turn(dx,dy){
  if(g.opening.active)return
- const q=g.walker,ease=g.scope.turn()*(g.sight&&g.aim&&g.p.tool==='bow'?.42:1)*(1-.72*g.gun.scoped)
+ const q=g.walker,ease=g.scope.turn()*(g.sight&&g.aim&&bowLike(g.p.tool)?.42:1)*(1-.72*g.gun.scoped)
  dx*=ease;dy*=ease
  if(Math.abs(dx)>.007){g.leanSide=Math.sign(dx);g.leanAt=g.clock}
  if(q.ride)return g.transport.turn(dx,dy*(settings.invert?-1:1))
@@ -1577,7 +1579,7 @@ function tick(dt){
   const raised=!(g.p.stagger>g.w.time)&&!g.swim&&!g.walker?.rung&&!!(guard||c.guard)&&melee(g.p.tool)
   if(raised&&!g.p.guard)raiseGuard()
   else if(!raised&&g.p.guard){g.p.guard=false;pose()}
-  g.aim=!(g.p.stagger>g.w.time)&&!g.swim&&!g.walker?.rung&&!!(guard||c.guard)&&(g.p.tool==='bow'||isGun(g.p.tool)||isThrown(g.p.tool))
+  g.aim=!(g.p.stagger>g.w.time)&&!g.swim&&!g.walker?.rung&&!!(guard||c.guard)&&(bowLike(g.p.tool)||isGun(g.p.tool)||isThrown(g.p.tool))
   const q=g.walker
   if(g.swim||q?.swim||q?.rung||q?.row||g.p.flight){
    g.dodgeKey=false
@@ -1825,6 +1827,7 @@ async function start(){
    await embark(g.p.travel?'restore':'yard')
    // Nobody steps off a boat with an axe in the air.
    if(newcomer){if(g.p.travel&&g.p.tool!=='hands')stow();landed=g.p.travel&&g.opening?g.opening.prepare():()=>sound.play('arrival')}
+   if(m.fleetNotice){const before=landed;landed=()=>{before?.();note(m.fleetNotice)}}
    if(m.news){const before=landed;landed=()=>{before?.();if(!['play','nav'].includes(g.mode))return;g.navPaused=g.mode==='nav';letter('While you were away',whileAway(m.news),'Lake Nipissing')}}
    if(!curtain){landed?.();landed=null}
    g.settled=true

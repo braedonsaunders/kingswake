@@ -1,3 +1,4 @@
+import {bundle,regionTier} from '../shared/ladder.js'
 import {prizePiece} from './armourRack.js'
 import {strikePassenger,dishonour} from './getaway.js'
 import {initFactions,muster,factionEvent} from './factions.js'
@@ -83,13 +84,13 @@ export function initMarches(world){
   spoils(c,who,haul){
    const p=world.active.get(who.id),marks=haul?.marks??6+c.rank*3,goods=haul?.goods||c.reward
    if(c.faction)factionEvent(world,p,c.faction,'payroll',c.id)
-   reward(world,p,{...goods,gold:(goods.gold||0)+marks})
+   reward(world,p,{...bundle(regionTier(c.x,c.z)),...goods,gold:(goods.gold||0)+marks})
    if(haul?.weapon){
-    const k=haul.weapon,grade=Math.max(2,+p.gear[k]||0),gunInfo=isGun(k)?gunUpgradeInfo(p,k,grade,100):null
-    p.gear[k]=grade;(p.condition??={})[k]=100;newItem(p,k)
+    const k=haul.weapon,tier=Math.max(regionTier(c.x,c.z),+p.gear[k]||0),gunInfo=isGun(k)?gunUpgradeInfo(p,k,tier,100):null
+    p.gear[k]=tier;(p.condition??={})[k]=100;newItem(p,k)
     if(gunInfo){const bi=p.belt?.indexOf(k)??-1;if(bi>=0){gunInfo.onBelt=true;gunInfo.slot=bi}world.emit({type:'gunFind',only:p.id,...gunInfo})}
    }
-   if(c.id?.startsWith('den-')&&haul)prizePiece(world,p,'ranger')
+   if(c.id?.startsWith('den-')&&haul)prizePiece(world,p,'ranger','Recovered',regionTier(c.x,c.z))
    const trophy=haul?.trophy||c.trophy
    if(trophy&&furniture[trophy]){
     p.stores??={};p.stores[trophy]=(p.stores[trophy]||0)+1

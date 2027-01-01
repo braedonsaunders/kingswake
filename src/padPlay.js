@@ -1,3 +1,4 @@
+import {bowLike} from '../shared/weapons.js'
 import {footHints,hints as controls} from './controlHints.js'
 import {ownsRail} from '../shared/railFishing.js'
 import {melee,isThrown} from '../shared/weapons.js'
@@ -81,7 +82,7 @@ export function makePad(g,h){
   if(pad.hit('run'))running=!running
   if(L.d<.2)running=false
   Object.assign(out,{fwd:-L.y,right:L.x,run:running,jump:pad.down('jump'),guard:!glass&&(isGun(tool)?pad.down('guard'):(armed||spade)&&pad.down('guard')),dive:swim&&(pad.down('dodge')||pad.down('attack'))})
-  out.attack=!swim&&(tool==='bow'||isGun(tool)||isThrown(tool)?pad.hit('attack'):pad.down('attack'))
+  out.attack=!swim&&(bowLike(tool)||isGun(tool)||isThrown(tool)?pad.hit('attack'):pad.down('attack'))
   if(pad.hit('book')){g.scope.set(false);return h.press('KeyI')}
   if(g.walker?.ride){
    out.attack=out.guard=false
@@ -111,7 +112,7 @@ export function makePad(g,h){
    pad.take('map');pad.take('quests')
   }
   if(!measured&&pad.hit('scope')){
-   if(!glass&&!swim&&(melee(tool)||tool==='bow'||bayonet(p)))h.press('KeyX')
+   if(!glass&&!swim&&(melee(tool)||bowLike(tool)||bayonet(p)))h.press('KeyX')
    else g.scope.set(!g.scope.on)
   }
   if(!swim&&pad.hit('dodge'))glass?g.scope.set(false):h.press('KeyV')
@@ -302,6 +303,7 @@ export function makePad(g,h){
    return
   }
   if(wheel.open){
+   if(wheel.fleet)return
    const q=wheel.drive('wheel')
    if(q)q.code==='fleet'?g.fleet.open():strike(q.code)
    return

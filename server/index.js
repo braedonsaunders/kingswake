@@ -208,7 +208,7 @@ ws.on('connection',c=>{
     const all=room.tale.welcome(c.view)
     c.ground=room.watch()
     room.clients.add(c)
-    send(c,{type:'welcome',doorTime:Date.now(),id:c.p.id,release,fresh,rev:c.rev,...c.ground.welcome(c.p),lore:lore(c.p),hearths:hearths(room.world),...all,news,said:room.world.said.slice(-30).map(({id,name,text})=>({id,name,text}))})
+    send(c,{type:'welcome',doorTime:Date.now(),id:c.p.id,release,fresh,rev:c.rev,...c.ground.welcome(c.p),lore:lore(c.p),hearths:hearths(room.world),...all,news,fleetNotice:player.fleetNotice,said:room.world.said.slice(-30).map(({id,name,text})=>({id,name,text}))})
     const aboard=player.travel?.aboard||!player.travel&&player.ship?.active
     room.broadcast({type:'notice',text:name+(aboard?' returned aboard '+player.ship.name:' came ashore')})
    }else if(!elsewhere(c,a)){

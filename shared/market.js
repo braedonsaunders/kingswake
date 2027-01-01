@@ -3,7 +3,8 @@ import {refined,localTrade} from './refining.js'
 import {ingredients} from './meals.js'
 import {expendables} from './weapons.js'
 import {herbs} from './medicine.js'
-import {finds} from './materials.js'
+import {markets} from './ladder.js'
+import {finds,stock} from './materials.js'
 import {deepFinds} from './resources.js'
 // What the eighteen harbours make, what they want, and what they pay. Prices are
 // crowns for a hundred, which is one crate. A load moves the price a little and it
@@ -26,10 +27,10 @@ export const wares={
  ammo:{name:'Ammo',base:95,from:'Gunsmith’s bench'},
  gunparts:{name:'Gun parts',base:280,from:'Gunsmith’s bench'},
  ...Object.fromEntries(Object.entries(expendables).map(([k,{name,base,station}])=>[k,{name,base,from:({table:'Crafting table',kiln:'Bellows furnace',bench:'Weapons bench',gunsmith:'Gunsmith’s bench'})[station]}])),
- ...ingredients,...herbs,...finds,...refined,...deepFinds
+ ...ingredients,...herbs,...finds,...refined,...deepFinds,...stock
 }
 // Older market books store a row of prices without the names.
-const additions=['heartwood','resin','bark','ribs']
+const additions=['heartwood','resin','bark','ribs',...Object.keys(stock)]
 export const wareKeys=[...Object.keys(wares).filter(k=>!additions.includes(k)),...additions]
 // Made here, cheap. Wanted here, dear. Anything else they will take off your
 // hands for less, and never have to sell.
@@ -64,6 +65,14 @@ const specialist={}
 for(const [i,k] of Object.keys({...expendables,...ingredients,...herbs,...finds}).entries()){
  const ports=Object.keys(trades)
  specialist[k]=[0,5,9,12,15].map(n=>ports[(i*7+n)%ports.length])
+}
+for(const [k,m] of Object.entries(stock)){
+ const ports=Object.keys(trades),t=m.pattern
+ const origins=ports.filter(id=>markets[id]?.includes(t))
+ const partner=['','drift','drift','cairn','west','oak','thorn','saint','rook','ash','kiln','saint','crown','crown','crown','pine'][t]
+ if(origins.length===1)origins.push(partner)
+ const buyers=ports.filter(id=>!origins.includes(id))
+ specialist[k]=[...origins.slice(0,2),...Array.from({length:3},(_,i)=>buyers[(t+i*5)%buyers.length])]
 }
 for(const [k,[supply,demand]] of Object.entries(localTrade))specialist[k]=[...supply,...demand]
 // Mine samples go after all older quotes, which are positional in saves.

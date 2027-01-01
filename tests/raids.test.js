@@ -242,7 +242,7 @@ test('a wet crew keep their wounds, lose the sacks and face both barrels and the
  p.tool='scatter';p.gear.scatter=true;p.loaded={scatter:2}
  Object.assign(q,{x:e.x,y:0,z:e.z+1.45,yaw:0,pitch:-.77})
  world.action(p,{type:'combat',move:'attack'});t.run(.2)
- assert.ok(e.hp<90,'shotgun missed the swimmer')
+ assert.ok(e.hp<90,'blunderbuss missed the swimmer')
  const other=wet[0]
  t.run(1);p.tool='sword'
  Object.assign(q,{x:other.x,y:0,z:other.z+1.3,yaw:0,pitch:-.72})

@@ -1,7 +1,9 @@
+import {tierOf} from '../shared/ladder.js'
+import {finishGear} from './tierSurface.js'
 import {posedBody} from './bodySpace.js'
 import {followActor} from './webgpu/livingBatches.js'
 import {posture} from '../shared/posture.js'
-import {arms as fieldArms,isThrown,trap} from '../shared/weapons.js'
+import {twoHands as needsBoth,arms as fieldArms,isThrown,trap} from '../shared/weapons.js'
 import {weaponHand} from './armsHands.js'
 import {weaponRoll} from './propGrips.js'
 import {isGun,bayonet} from '../shared/arms.js'
@@ -1084,9 +1086,10 @@ function archeryRig(group,left,right,side=1) {
   root.add(bow,shaft,...strings);
   left.add(root);root.position.y=-.07;
   const hand=V(),dir=V(),along=V(0,0,1),q=new THREE.Quaternion(),angles=new THREE.Euler();
-  return (visible,t,angle,reload)=>{
+  return (visible,t,angle,reload,tier=1)=>{
     root.visible=!!visible;
     if(!visible)return;
+    finishGear(bow,'bow',tier)
     bow.morphTargetInfluences[0]=t;
     left.getWorldQuaternion(q);
     root.quaternion.copy(q).invert().multiply(group.quaternion)
@@ -1207,7 +1210,7 @@ export function seatKnees(bones,height){
  }
 }
 
-export function makePerson(kind, as, aboard, carries) {
+export function makePerson(kind, as, aboard, carries,carriedTier=1) {
   const maul=kind==='mauler'||carries==='maul';
   if(maul)carries='maul';
   const dress=fighters[kind]?.dress;
@@ -1263,26 +1266,33 @@ export function makePerson(kind, as, aboard, carries) {
   let lastServer=-1,timeAtSnapshot=0;
   // What a player has on that does not bend: plates on the shins, the forearms and the backs of the hands.
   const plates={};
-  function bolt(at,on,list){
+  function bolt(at,on,list,tier){
     if(on&&!plates[at])plates[at]=list.flatMap(([name,bone,turn=0])=>sides.map(s=>{const m=fitting(name);m.rotation.y=-s*turn;bones[bone+s].add(m);return m;}));
-    if(plates[at])for(const m of plates[at])m.visible=on;
+    if(plates[at])for(const m of plates[at]){
+      m.visible=on
+      if(on)finishGear(m,at.startsWith('cuff')?'cloth':'metal',tier)
+    }
   }
   function fittings(actor){
-    bolt('feet',wornOf(actor,'feet')==='greaves',[['greave','calf'],['sabaton','foot']]);
-    bolt('hands',wornOf(actor,'hands')==='plates',[['vambrace','elbow'],['knuckles','hand',PI/2]]);
-    for(const k in cuffs)bolt('cuff '+k,wornOf(actor,'hands')===cuffs[k][4],[[k,'elbow']]);
+    bolt('feet',wornOf(actor,'feet')==='greaves',[['greave','calf'],['sabaton','foot']],tierOf(actor,'greaves'));
+    bolt('hands',wornOf(actor,'hands')==='plates',[['vambrace','elbow'],['knuckles','hand',PI/2]],tierOf(actor,'plates'));
+    for(const k in cuffs)bolt('cuff '+k,wornOf(actor,'hands')===cuffs[k][4],[[k,'elbow']],tierOf(actor,cuffs[k][4]));
   }
   function harnessed(actor,armed){
     fittings(actor);
     const name=wornOf(actor,'shield');
     if(buckler.name!==name){left.remove(buckler);buckler=fitting(name);buckler.position.y=-.07;left.add(buckler);if(slung)chest.remove(slung);slung=null;}
-    buckler.visible=armed&&shieldOut(actor)||!!actor.shown&&!['bow','spear','maul','drill','shovel'].includes(actor.tool)&&!isGun(actor.tool);
+    buckler.visible=armed&&shieldOut(actor)||!!actor.shown&&!needsBoth(actor.tool)&&!['drill','shovel'].includes(actor.tool)&&!isGun(actor.tool);
     // A shield worth making is carried on the back in between.
     if(name!=='buckler'&&!slung){slung=fitting(name);slung.position.set(-.02,.2,.13);slung.rotation.set(.1,PI,.16);chest.add(slung);}
+    if(name!=='buckler'){
+     finishGear(buckler,name,tierOf(actor,name))
+     if(slung)finishGear(slung,name,tierOf(actor,name))
+    }
     if(slung)slung.visible=!armed&&!actor.shown;
   }
   let weapon=null;
-  if(figure&&armed[kind]){const m=weapon=carries==='boardingaxe'||carries==='maul'?weaponHand(carries):fitting(pole?'halberd':carries==='steel'||carries==='sword'?carries:armed[kind]);bones[swordHand].add(m);m.position.y=-.07;if(maul){m.name='maul';m.scale.setScalar(1.18);}}
+  if(figure&&armed[kind]){const m=weapon=fieldArms[carries]?weaponHand(carries,carriedTier):fitting(pole?'halberd':carries==='steel'||carries==='sword'?carries:armed[kind]);if(!fieldArms[carries])finishGear(m,'metal',carriedTier);bones[swordHand].add(m);m.position.y=-.07;if(maul){m.name='maul';m.scale.setScalar(1.18);}}
   if(weapon&&weaponRoll[carries])weapon.rotation.z=weaponRoll[carries]
   if(figure&&shield)shield.add(fitting(o.vanguard?'shield of the watch':'shield'));
   // On an ordinary day the sword is in its scabbard and the shield is on the back.
@@ -1479,7 +1489,7 @@ export function makePerson(kind, as, aboard, carries) {
         }else contact=null
       }
     }
-    if(string){if(over<0)group.updateMatrixWorld(true);bow(...string);}
+    if(string){if(over<0)group.updateMatrixWorld(true);bow(string[0],string[1],string[2],string[3],tierOf(a[4],'bow'));}
   }
   let duck=0,crawl=0,run=0
   function pose(time=0, walk=0, attack=0, guard=false, actor={}, now=time, terrain, path) {
@@ -1524,13 +1534,14 @@ export function makePerson(kind, as, aboard, carries) {
     }
     if(longarm){
       longarm.group.visible=!!gun;
+      if(gun)finishGear(longarm.group,gun,tierOf(actor,gun));
       longarm.blade.visible=!!bayonet(actor);
     }
     const hasBow=!sleeping&&!quietAct&&(o.archer&&!close||o.player&&tool==='bow');
     // What is carried, not what the hands are busy with: going swimming is not a change of weapon.
     now_.arms=(close?'knife ':'')+(gun||'')+(o.player?actor.tool:'');now_.work=o.player&&(tool==='drill'||tool==='shovel')
     const sword=o.player&&['steel','sword'].includes(tool);
-    const long=o.player&&(tool==='spear'||tool==='maul'),field=o.player&&(Object.hasOwn(fieldArms,tool)||isThrown(tool));
+    const long=o.player&&needsBoth(tool)&&tool!=='bow',field=o.player&&(Object.hasOwn(fieldArms,tool)||isThrown(tool));
     const twoHands=long||o.player&&(tool==='drill'||tool==='shovel');
     posed=actor.move;
     if(knife)knife.visible=!sleeping&&!quietAct&&!gun&&!!(o.bandit||close);
@@ -1544,9 +1555,11 @@ export function makePerson(kind, as, aboard, carries) {
         grasp(s*over,grip[s]);
       }
       if(unarmed&&held){right.remove(held);held=null;}
-      if(held?.name!==tool&&!hasBow&&!gun&&!unarmed){
+      if((held?.name!==tool||held?.userData.tier!==tierOf(actor,tool))&&!hasBow&&!gun&&!unarmed){
         if(held)right.remove(held);
-        held=field?weaponHand(tool):fitting(tool);held.name=tool;
+        const tier=tierOf(actor,tool)
+        held=field?weaponHand(tool,tier):fitting(tool);held.name=tool;held.userData.tier=tier
+        if(sword)finishGear(held,tool,tier)
         if(tool==='shovel')held.scale.z*=1.65;
         if(trap(tool))held.scale.setScalar(.34);
         right.add(held);held.position.y=-.07;

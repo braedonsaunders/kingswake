@@ -5,7 +5,7 @@ import {writeFileSync} from 'node:fs'
 const url=process.env.URL||'http://127.0.0.1:4181',want=process.argv.slice(2),browser=await chromium.launch({channel:'chrome'})
 // Clothes come in two: how they look with every dye black, and what each dye adds.
 // The mirror puts them together in the colours one has chosen. See wearCards.js.
-const sheets={faces:[11,10,144],wear:[8,4,176],dyes:[8,5,176],hats:[5,2,144]}
+const sheets={wildFaces:[7,3,144],faces:[11,10,144],wear:[8,4,176],dyes:[8,5,176],hats:[5,2,144]}
 async function sheet(what){
  const [nx,ny,S]=sheets[what],page=await browser.newPage({viewport:{width:nx*S,height:ny*S},deviceScaleFactor:2});page.setDefaultTimeout(110000)
  page.on('pageerror',e=>console.log(e.message.slice(0,600)));page.on('console',m=>['error','warning'].includes(m.type())&&!/WebSocket|403/.test(m.text())&&console.log(m.text().slice(0,900)))
@@ -30,10 +30,11 @@ async function sheet(what){
   // each cell before waiting for the next photograph.
   const sheet=document.createElement('canvas'),ctx=sheet.getContext('2d',{willReadFrequently:what==='dyes'})
   sheet.width=nx*S;sheet.height=ny*S;ctx.imageSmoothingQuality='high'
-  if(what==='faces')for(const [i,h] of K.heads.entries()){
-   if(h.marks.wild)continue
+  let wild=0
+  if(what==='faces'||what==='wildFaces')for(const [i,h] of K.heads.entries()){
+   if(!!h.marks.wild!==(what==='wildFaces'))continue
    const g=await figure({sex:h.sex,shape:h.age===3?{age:.8}:{},wear:['shirt','trousers','boots'],head:h.id},{top:0x8f8672,bottom:0x333333});g.rotation.y=.3;await new Promise(y=>setTimeout(y,60))
-   const y=h.sex==='c'?1.655:1.665;shoot(i,g,new T.Vector3(0,y,0),h.people?1.57:h.sex==='c'?1.38:1.34)
+   const y=h.sex==='c'?1.655:1.665;shoot(h.marks.wild?wild++:i,g,new T.Vector3(0,y,0),h.marks.wild?2.12:h.people?1.57:h.sex==='c'?1.38:1.34)
   }
   const pivoted=async(n,dye)=>{
    const w=K.garments[n],sex=w.sex==='w'?'w':'m'
