@@ -140,9 +140,11 @@ export function keepDeep(game,e,home,refs,calm){
 export function harpoon(world,p){
  const {marches:game,w}=world,now=w.time,q=vessel(world,p)||visitor(world,p)
  if(!q||world.cool.get(p.id)>now)return
- const e=game.hunt.animals[q===p.travel?'den:drowned/0':'den:ironjaw/0']
+ const maw=game.hunt.animals['den:sedgemaw/0']
+ const close=maw?.hp>0&&distance(q,maw)<29
+ const e=close?maw:game.hunt.animals[q===p.travel?'den:drowned/0':'den:ironjaw/0']
  if(e?.den==='drowned'&&!inPlace(e,q))return
- if(!e?.hp||!(e.open>now)||!openLake(world,q)||distance(q,e)>29)return
+ if(!e?.hp||!(e.open>now)||!close&&!openLake(world,q)||distance(q,e)>29)return
  const fields=game.w.fields??=[]
  if(fields.length>=260)return
  const from={x:q.x,z:q.z,y:q===p.ship?2.8:(q.y||0)+1.12},span=max(.23,distance(q,e)/34)
@@ -152,9 +154,9 @@ export function harpoon(world,p){
  game.emit({type:'field',kind:'throw',id:p.id,k:'spear',at:from})
 }
 export function lineHit(game,e,f){
- const p=game.world.active.get(f.by),q=e?.den==='drowned'?visitor(game.world,p):vessel(game.world,p)
+ const p=game.world.active.get(f.by),q=e?.den==='sedgemaw'&&p?.travel?p.travel:e?.den==='drowned'?visitor(game.world,p):vessel(game.world,p)
  if(!e?.hp||!q||distance(e,f)>4.7||distance(q,e)>40)return
- game.hit(e,{...q,id:p.id,tool:'spear'},p.gifts?.bloodcurrent?89:61,'pierce',f)
+ game.hit(e,{...q,id:p.id,tool:'spear'},e.den==='sedgemaw'?112:p.gifts?.bloodcurrent?89:61,'pierce',f)
 }
 export function shoalShot(world,b){
  const game=world.marches,e=game?.hunt?.animals['den:ironjaw/0']

@@ -365,6 +365,11 @@ export function stepTarget(entry,time=0,w=null,playerId=0){
   return g?{x:g.x,z:g.z,r:5.5,name:g.name,area:g.placeName,who:g.person,personKey:g.key,hidden:!!g.hidden,kind:'giver'}:null
  }
  if(step.do==='settle')return null
+ if(step.site&&(step.do==='find'||step.do==='choose')){
+  const port=shores[step.site.split('.')[0]]
+  const at=chart?townSite(step,district(chart,port)):{x:port.landX,z:port.landZ,area:port.name,name:step.label,r:0}
+  return at&&{...at,kind:step.do}
+ }
  if(step.do==='find'||step.do==='mend'){
   const at=stepWorldPos(job,step)
   return at?{...at,r:step.r||4.5,name:step.label||(step.do==='mend'?'Mend':'Inspect'),kind:step.do}:null
@@ -388,10 +393,6 @@ export function stepTarget(entry,time=0,w=null,playerId=0){
   return dp?{x:dp.x,z:dp.z,r:step.r||max(14,(dp.r||40)*.45),name:dp.name,area:dp.name,kind:'carryPlace'}:null
  }
  if(step.do==='choose'){
-  if(step.site){
-   const port=shores[step.site.split('.')[0]]
-   return chart?townSite(step,district(chart,port)):{x:port.landX,z:port.landZ,area:port.name,name:step.label,kind:'choose',r:0}
-  }
   if(step.who){
    const g=resolvePerson(step.who,job._place,time)
    return g?{x:g.x,z:g.z,r:5.5,name:g.name,area:g.placeName,who:g.person,personKey:g.key,hidden:!!g.hidden,kind:'choose'}:null
