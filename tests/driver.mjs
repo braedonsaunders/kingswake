@@ -6,6 +6,7 @@ export function driver(world,p){
  const me={v,s:park(ground,v),said:[],back:null,
   go(c={},n=1,dt=.1){
    for(let i=0;i<n;i++){
+    ground.sky.time=world.w.time
     driveStep(ground,me.s,c,dt)
     me.tell();world.tick()
    }
