@@ -59,7 +59,7 @@ function make(k){
 export function dressArm(sleeve,plates,p){
  const body=armour[wornOf(p,'body')],key=wornOf(p,'hands'),glove=armour[key],hands=glove?.make
  const t=tierOf(p,key),b=tierOf(p,wornOf(p,'body'))
- gloveDye(glove?.show.shell?glove.show.glove:glove?tiers[t][hands==='mail'?'metal':'cloth'].colour:null)
+ gloveDye(glove?.show.shell?glove.show.glove:glove?hands==='mail'?tiers[t].metal.colour:0x38251e:null)
  armourDye(body&&!body.show.shell?tiers[b][body.make==='mail'?'metal':'cloth'].colour:body?.show.dye)
  if(sleeve.userData.quilt)cutSleeve(sleeve,sleeve.userData.quilt,p)
  plates.visible=hands==='mail'
