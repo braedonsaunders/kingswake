@@ -283,16 +283,67 @@ function tender(b,l,k,i){
  b.lamp(.37,4.26,1.6,1.32)
 }
 
+// Season the smaller cuts on open bearers. The pale ends face the water.
 function timber(b,l,k,i){
- if(k)return
- for(const f of sides){
-  b.box('oak',soot,0,-.34,1.61*f,2.64,.61,.38)
-  for(const s of sides)b.facets('oak',oak,s*1.09,-.14,1.61*f,.128,2.76,.09,7)
+ const tiers=[2,4,3][i],high=tiers*1.74
+ if(!k)for(const f of sides){
+  const z=1.63*f
+  for(const g of sides)b.facets('oak',oak,g*1.13,-.61,z,.175,high+1.37,.124,7)
+  for(let j=0;j<tiers;j++)b.box('oak',soot,0,j*1.74-(j?0:.61),z,2.66,j?.19:.8,.38)
+  for(const g of sides)b.beam('oak',honey,[g*1.1,high-1.51,z],[0,high+.51,z],.22)
  }
- for(let j=0;j<3;j++)for(let n=j;n<3;n++){
-  const x=(n-1-j*.5)*.67,y=.59+j*.614,z=2.51+.21*sin(i+n*7+j)
-  b.tube('bark',0x6b4734,[[x,y,-2.37],[x,y,z]],.338,9)
-  b.beam('oak',0xd8a769,[x,y,z-.04],[x,y,z+.02],.48,.48)
+ for(let j=0;j<tiers;j++)for(let n=0;n<5;n++){
+  const x=(n<3?n-1:n-3.5)*.67,y=.53+j*1.74+(n<3?0:.6),z=2.44+.22*sin(i+n*7+j*4)
+  if(!k){
+   b.tube('bark',n%2?0x836044:0x674936,[[x,y,-2.37],[x,y,z]],.338,9)
+   for(const f of sides)for(let a=0;a<9;a++){
+    const end=t=>[x+f*.315*cos(t*tau/9),y+.315*sin(t*tau/9),f>0?z:-2.37]
+    b.face('oak',j%2?0xe1ab6b:0xd8a769,[x,y,f>0?z:-2.37],end(a),end(a+1))
+   }
+  }else{
+   b.tube('oak',oak,[[x-.02,y+.05,z+.01],[x+.07,y+.12,z+.01],[x+.11,y+.29,z+.01]],.012,4)
+  }
+ }
+ if(k)for(const f of sides){
+  for(let j=0;j<tiers;j++)b.beam('oak',honey,[f*1.24,j*1.74,-1.72],[f*1.24,(j+1)*1.74,1.72],.14)
+  b.lamp(f*1.08,high+.24,1.94,1.53)
+ }
+}
+
+// The last two racks carry the long sheer poles for lifting whole mast trees.
+// Sling both ends of a single pine, well above the uphill end of the street.
+function mastTree(b,p,k){
+ const stations=p.stands.slice(1).map(([x,z],i)=>[x,p.levels[i+1]-b.y+(i?22:14),z])
+ const along=t=>stations[0].map((v,j)=>v+t*(stations[1][j]-v))
+ for(let i=0;i<2;i++){
+  const [x,y,z]=stations[i],foot=p.levels[i+1]-b.y,h=y+4.4
+  for(const f of sides){
+   const a=[x+f*1.12,foot-.25,z+f*1.63],c=[x-f*.56,h+2,z-f*.5]
+   if(!k){
+    b.tube('oak',honey,[a,c],t=>.31-.14*t,8)
+    b.tube('oak',0x996837,[[x,h,z],[x+f*.42,y,z+f*.58],[x,y-.63,z]],.083,6)
+   }else b.cord([[x,h,z],[x-f*1.18,foot+1,z+f*1.61]],.042,0x926646,5)
+  }
+  if(!k){
+   b.beam('oak',soot,[x-.84,h,z],[x+.84,h,z],.51,.88)
+   b.facets('lit',0x9fdb84,x,h+.26,z,.49,1.16,.26,6)
+   b.facets('oak',oak,x,h+1.42,z,.62,.84,.04,6)
+  }else{
+   b.effect('glow',x,h+.86,z,5)
+   b.facets('oak',soot,x,h-.97,z,.34,.87,.32,8)
+   for(let j=0;j<4;j++)b.tube('hemp',honey,[along(i-.044+j*.022),along(i-.033+j*.022)],.642-i*.15,10)
+  }
+ }
+ if(!k){
+  const log=[along(-.44),along(.35),along(1.48)]
+  b.tube('oak',0xe3af6a,log,t=>.68-.28*t,12)
+  for(const f of sides){
+   const t=f<0?-.44:1.48
+   b.tube('oak',soot,[along(t),along(t-.004*f),along(t-.042*f)],u=>u===0?.001:f<0?.697:.425,12)
+  }
+ }else for(let j=0;j<5;j++){
+  const t=-.38+j*.42
+  b.tube('bark',0x96613f,[along(t),along(t+.12)],.623-.145*t,10)
  }
 }
 
@@ -449,6 +500,7 @@ function yard(b,l,k,i){
 const shape={west:tender,oak:timber,rook:scales,thorn:tusk,bell:chime,cairn:hammer,ash:coal,drift:yard}
 export function trade(b,p,l,k){
  if(k===2)return
+ if(p.id==='oak')mastTree(b,p,k)
  p.stands.forEach(([x,z,,,a],i)=>{
   const m=b.at(x,p.levels[i]-b.y,z,a)
   shape[p.id](m,l,k,i)
