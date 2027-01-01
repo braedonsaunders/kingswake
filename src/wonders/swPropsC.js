@@ -524,7 +524,7 @@ export function creameryMilkStand(m,far,kit){
  disposables.push(boardGeo)
  const board=new T.Mesh(
   boardGeo,
-  sharedSignboardMaterial('st-charles-creamery-sign','ST-CHARLES','CREAMERY · HWY 535',1117)
+  sharedSignboardMaterial('st-charles-creamery-sign','WHITEWHEEL','CREAMERY',1117)
  )
  board.position.set(0,2.64,0)
  board.castShadow=board.receiveShadow=true
