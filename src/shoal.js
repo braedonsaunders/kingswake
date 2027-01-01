@@ -1,3 +1,4 @@
+import {slipScene} from './slipScenes.js'
 import {procession} from './redwake.js'
 import {runFor} from '../shared/running.js'
 import {sceneFor,waitingGig} from './shoalScenes.js'
@@ -227,10 +228,11 @@ export function shoalMarks(scene,chart,g,palette){
  }
  function show({e,target}){
   const k=e.step.trick,r=e.record,q=g.walker||g.p.ship,w=g.w,t=w.time
-  const id=[e.id,e.index,e.step.frozen,k,r.cut,r.impound,r.lostGlass,r.stripped,r.forfeit,target.ring,['stern','rope','lace'].includes(k)&&lee(w).s.hull].join()
+  const id=[e.id,e.index,e.step.gaff,target.wreck,e.step.frozen,k,r.cut,r.impound,r.lostGlass,r.stripped,r.forfeit,target.ring,['stern','rope','lace'].includes(k)&&lee(w).s.hull].join()
   if(id!==key){
    clear();key=id
-   if(e.job.order==='redwake')frame=procession({root,g,e,chart,draw:fn=>build(root,palette,fn),pin,buoy})
+   if(e.job.order==='wakewrights')frame=slipScene({g,e,target,chart,draw:fn=>build(root,palette,fn),pin,buoy})
+   else if(e.job.order==='redwake')frame=procession({root,g,e,chart,draw:fn=>build(root,palette,fn),pin,buoy})
    else if(['nets','corks','tags'].includes(k))frame=bird(root,palette,g)
    else if(!r.cut&&['stern','rope','lace'].includes(k))frame=watch(root,palette,g)
    else if(k==='wake'||k==='shutter')frame=nightRun(root,g,k,r,target)

@@ -2,6 +2,7 @@ import * as T from 'three'
 import {Mason,holdPalette} from './holdWorks.js'
 import {yard} from './shipwright.js'
 import {lay} from './cordage.js'
+import {onStocks} from '../shared/longSlip.js'
 import {gangway} from '../shared/gangway.js'
 import {form} from '../shared/hullDeck.js'
 import {moorings} from '../shared/streets.js'
@@ -86,7 +87,7 @@ export function makeAlongside(scene,chart,g){
   }
   const root=b.finish(holdPalette());scene.add(root);return {root,ladder:true}
  }
- const key=(id,s)=>id+':'+s.port+':'+s.hull+(s.second?':second':'')+(s.waiting?':ladder':'')
+ const key=(id,s)=>id+':'+s.port+':'+s.hull+(s.second?':second':'')+(onStocks(s)?':blocks':s.waiting?':ladder':'')
  return {
   begin(){for(const o of shown.values())o.seen=false},
   // model: her root, already where the water has put it this frame.

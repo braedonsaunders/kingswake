@@ -22,7 +22,7 @@ const crew=[
   }},
  {id:'loam',name:'Loam',sex:'m',age:34,people:'gral',craft:'Yard diver',home:'mess',temper:'kind',
   looks:'three lead rings on each ankle',
-  day:[[6,[5,-3],'coils rope'],[11,[-5,18.15,1.1],'hammers in the dogs'],[15,[4,-4],'ties a line'],[21,'mess','rests']],
+  day:[[6,[5,-3],'coils rope'],[9,[6.55,11,1.1],'hammers in the dogs'],[17,[4,-4],'ties a line'],[21,'mess','rests']],
   lines:{
    hello:['How deep? Where you came in. How deep was it?'],again:['Up for a bit. You?'],
    evening:['Warm in the shallows. The mud keeps the sun.'],rain:['Good. I can stay up longer.'],
@@ -53,7 +53,7 @@ const crew=[
   }},
  {id:'may',name:'May Wicklow',sex:'f',age:53,people:'human',craft:'Salvager',home:'mess',temper:'brisk',
   looks:'a brass rule worn smooth at the first inch',
-  day:[[6,'mess','serves breakfast'],[10,[8.5,20,1.1],'reads the tally'],[14,[6,-10],'writes receipts'],[18,'mess','serves supper']],
+  day:[[6,'mess','serves breakfast'],[10,[4.14,7.35,1.1],'reads the tally'],[16,[6,-10],'writes receipts'],[18,'mess','serves supper']],
   lines:{
    hello:['Have you paid in? Give me the boat’s name. I can find you by that.'],again:['I’ve kept your place.'],
    evening:['We use both sides of the paper now.'],rain:['A wet receipt still spends. Unfold it with a knife.'],
@@ -65,7 +65,7 @@ const crew=[
 // From the turn by the smithy to the benches, over the same boards
 // the player uses. The third ordinate is the tread height.
 const shore=[[-1.85,-12,4.26],[-1.85,-6.5,3.1],[-1.85,-5.25,3.1],[1.05,-5.25,3.1],[1.05,-4,3.1],[1.05,4,1.1],[1.05,5.4,1.1]]
-const end=[...shore,[5.5,5.4,1.1],[5.5,18,1.1]]
+const end=[...shore,[5.5,5.4,1.1]]
 export default [{
  id:'long-slip',name:'The Long Slip',kind:'Wakewrights’ yard',size:'cluster',fixed:true,on:'shore',
  x:slip.x,z:slip.z,y:0,yaw:0,r:118,view:1100,detail:360,
@@ -80,8 +80,8 @@ export default [{
   {x:-10,z:33,w:27,d:3,y0:6.59,y1:9.72,pane:.95}],
  gangways:[
   [...shore,[2.68,5.4,1.1],[2.68,8,1.1],[2.68,11.06,2.13],[2.68,11.75,2.13],[1.1,11.75,2.13]],
-  [...end,[1,19.52,1.1],[-1.1,19.52,1.1],[-3,18.15,1.1],[-5,18.15,1.1]],
-  [...end,[8.5,20,1.1]],
+  [...end,[5.5,11,1.1],[6.55,11,1.1]],
+  [...end,[4.14,7.35,1.1]],
   [[0,-16,4.7],[0,-17.5,4.7],[0,-24.5,7.65],[0,-35.7,7.65],[-13,-35.7,7.65]],
   [[-5,-12,3.3],[-5.6,-10.35,3.16]],
   [[6,-8,2.55],[7,-6.4,2.56]]
