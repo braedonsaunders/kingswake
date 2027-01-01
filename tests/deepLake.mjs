@@ -40,7 +40,7 @@ try{
    const ring=kind==='rings',below=kind==='bell'
    if(ring||below)kind='drowned'
    const den=tow?{x:20700,z:-3400}:dens[kind],{x,z}=den,id='den:'+kind+'/0'
-   const e=land.tracks[id]={id,den:kind,kind,group:'den:'+kind,name:den.name,x,y:.4,z,yaw:-.39,speed:4,scale:1,target:1,hp:400,maxHp:900,beast:true,move:'upstrike',open:365,swung:359.86}
+   const e=land.tracks[id]={id,den:kind,kind,group:'den:'+kind,name:den.name,x,y:.05,z,yaw:-.39,speed:4,scale:1,target:1,hp:400,maxHp:900,beast:true,move:'upstrike',open:365,swung:359.86}
    if(bill)Object.assign(e,{yaw:0,y:-1.65,speed:1,open:0})
    if(!strike)e.swung=0
    if(kind==='drowned'){
@@ -60,7 +60,7 @@ try{
     g.clock+=.025
     camera.position.set(x+7,1.38,z-6);camera.lookAt(x,.36,z-2);if(ring){camera.position.set(x-9,7.1,z+31);camera.lookAt(x,1.5,z+6)}
     else if(below){camera.position.set(x+.94,-1.36,z+14);camera.lookAt(x,-1.3,z+11)}
-    else if(kind==='drowned'){camera.position.set(x+11.1,flood?3.78:2.63,z+8.46);camera.lookAt(x+1,flood?4.65:2.58,z+3)}
+    else if(flood){camera.position.set(x+11.1,3.78,z+8.46);camera.lookAt(x+1,4.65,z+3)}
     else if(charge){camera.position.set(x+1.1,1.07,z-26);camera.lookAt(x,.67,z-14)}
     else if(kind==='keel'){camera.position.set(x+11,2.7,z-18);camera.lookAt(x,.68,z-9)}
     else if(kind==='sturgeon'){camera.position.set(x+6,.71,z-30);camera.lookAt(x+2.7,-.11,z-28)}
@@ -75,6 +75,7 @@ try{
      camera.zoom=bill?1.19:2.16
     }
     if(shoal){camera.position.set(x+5,5.8,z-3);camera.lookAt(x,-.41,z-.94)}
+    if(kind==='drowned'&&!below&&!ring&&!flood){camera.position.set(x-7.4,2.71,z+8.52);camera.lookAt(x,2.86,z+3)}
     if(far){camera.position.set(x-32,3.92,z+24);camera.lookAt(x,2.8,z)}
     if(stone){camera.position.set(x+8,1.16,z+14);camera.lookAt(x+4,.89,z+10)}
     camera.updateProjectionMatrix()

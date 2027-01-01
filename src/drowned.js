@@ -35,14 +35,15 @@ function oldHooks(m){
 function crown(m){
  for(const s of [-1,1]){
   m.tube('fire',0x59ffff,[[s*1.838,2.07,-2.78],[s*1.936,2.07,-2.78]],.203,16)
-  m.round('brass',0x0c241e,s*1.921,1.915,-2.808,.087,.3,.087,10)
+  m.tube('brass',0x0c241e,[[s*1.939,1.91,-2.8],[s*1.943,2.065,-2.8],[s*1.939,2.222,-2.8]],t=>.012+.054*sin(t*PI),10)
   for(const [x,y,z] of [[1.43,2.749,-2.94],[1.86,2.708,-2.23],[2.38,3.83,.35],[1.49,.914,-2.78],[2.994,2.376,.28],[3.18,1.332,.824]]){
    const rock=m.at(s*x,y-.059,z)
    for(let i=0;i<13;i++){
-    const r=.067+.072*cos(7.4*i)**2,t=i*2.4,u=.087*Math.sqrt(i)
+    const r=.041+.089*cos(7.4*i)**2,t=i*2.4,u=.079*Math.sqrt(i)
     const a=rock.at(u*sin(t),-.045-.062*sin(5*i),u*cos(t))
-    a.facets('plain',i%2?pale:0x8b8559,0,-.14,0,r,r*1.72+.14,r*.58,6,false)
-    a.facets('plain',0x3d4537,0,r*1.72,0,r*.36,.003,r*.36,6)
+    const lip=r*(.94+.31*sin(7*i)),dx=.31*r*cos(t),dz=.31*r*sin(t)
+    a.tube('plain',i%2?pale:0x8b8559,[[0,-.096,0],[0,0,0],[dx,lip,dz]],t=>r*(1.12-.78*t*t),7)
+    a.facets('plain',0x3d4537,dx,lip-.011,dz,r*.32,.012,r*.31,6)
    }
    if(x>1.7||y<1)wrack(rock,s*.093,0,-.109,1.06+x*.26,s*x)
   }
