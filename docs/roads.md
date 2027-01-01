@@ -155,3 +155,7 @@ Five pairs ran in the exclusive queue, alternating `7e0e49eca` and `0a50d4e97` w
 | Median | 31.0 → 26.9 | 18.4 → 18.4 | 12 → 10 |
 
 Mean startup was 6.90 → 6.92 s. Median live JS heap was 181.7 → 181.5 MB and backing storage was 741.9 MB in both versions. The first 600 frames across the five runs had 49 → 42 intervals above 25 ms. The following 600 had one in each version.
+
+A separate trace in the exclusive queue timed the game callback and individual jobs without CPU sampling. On the patch, all five foliage uploads used distinct frames. In 12 of the 13 early intervals over 25 ms, the callback itself took 9.3–10.8 ms. The longest interval was 41.9 ms, with 32.1 ms before callback entry and 9.7 ms inside it. The other long interval included 17.1 ms in composition. The coast and way mark updates each peaked at 0.1 ms. The cause of the gaps before callback entry remains open.
+
+Across the first and second 120-frame windows, that single trace saw 10 then 0 intervals over 25 ms on `7e0e49eca`, 13 then 1 with the patch, and 4 then 11 on `07cbae5b4`. The gaps also occur with the old road network. Their timing varies across launches. The [browser harness](../tests/harness.mjs) drives animation callbacks from a 16 ms timer in these runs, so these are callback intervals rather than measurements of display refresh.
