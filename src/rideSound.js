@@ -29,7 +29,7 @@ export function rideSound(g){
   const hit={water:'plunge',ice:'iceboom',rock:'rockfall',wall:'stone',vehicle:metal?'metal':'ride-crash',tree:'creak',fence:'snap'}[material]
   if(hit&&k>.12)play(hit,.78,.04)
   if(metal&&k>.4&&material!=='water'&&material!=='vehicle')play('metal',.75,.08)
-  if(!metal&&k>.35)play('horse',.6,.15)
+  if(kind!=='runner'&&!metal&&k>.35)play('horse',.6,.15)
  }
  return {impact,update(dt,s,m,volume=1){
   const wanted=new Set(),use=(k,v,...a)=>{wanted.add(k);set(k,v*volume,...a)}
@@ -41,11 +41,18 @@ export function rideSound(g){
     const load=min(1,abs(s.pull??s.throttle??0))
     use('ride-steam',.18+.54*load+.1*min(1,v/20),.72+v*.042+.18*load,2200+4800*load)
    }
-   if(s.kind!=='horse'&&!s.air&&v>.1){
+   if(s.kind==='runner'){
+    const draw=abs(s.pull??s.throttle??0)
+    use('ride-snow',min(.63,v*.083),1.03+v*.047,2900+v*245)
+    if(draw>.1&&!m.filled)g.sound.emit('sail',{v:.45,at})
+    if(!draw&&m.filled)g.sound.emit('luff',{v:.52,at})
+    m.filled=draw>.1
+    if(v>3&&(m.creak??0)<g.clock){g.sound.emit('rope',{v:.36,at});m.creak=g.clock+1.9+1.1*Math.sin(g.clock)}
+   }else if(s.kind!=='horse'&&!s.air&&v>.1){
     const path=surface(-1),k=wheelBeds[path]||'ride-wagon'
     use(k,min(wagon?.55:.62,v*(wagon?.035:.085)),wagon?.8+v*.018:.72+v*.045,path==='dirt'?1600:path==='snow'?3500:5200)
    }
-   if(s.kind!=='wagon'&&v>.3&&!s.air){
+   if(s.kind!=='runner'&&s.kind!=='wagon'&&v>.3&&!s.air){
     // Four feet: a walk is even, a trot goes in pairs, a gallop comes in threes.
     foot-=dt*v;if(foot<=0){const run=v>7.4,trot=v>2.7;beat=(beat+1)%(run?4:2);foot+=run?(beat===3?2.1:.62):trot?1.25:.62
      if(!(run&&beat===3)){

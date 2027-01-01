@@ -1,3 +1,6 @@
+import {boltOfCloth} from './runnerSkiff.js'
+import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js'
+import {warmLayout} from './webgpu/warmLayout.js'
 import * as T from 'three'
 import {shop} from './carriages.js'
 
@@ -44,6 +47,11 @@ export function iceHut(){
  pipe(iron,[[.5,.41,-.84],[.71,.6,-.84],[.92,.41,-.84]],.009)
  rod(ash,[-.78,.05,-.58],[-.55,.05,-1.12],.021)
  ring(iron,-.51,.04,-1.22,.122,.018,2)
+ hole(root,ring)
+ finish()
+ return root
+}
+function hole(root,ring){
  // Blue-black water, thin inner wall, and a rough collar of ice chips.
  const water=new T.Mesh(new T.CircleGeometry(.438,48),new T.MeshBasicMaterial({color:0x0e282d}))
  water.rotation.x=-Math.PI/2;water.position.set(0,.011,-1.45);root.add(water)
@@ -71,6 +79,116 @@ export function iceHut(){
  rim.computeVertexNormals()
  const lip=new T.Mesh(rim,new T.MeshLambertMaterial({vertexColors:true}))
  lip.receiveShadow=true;root.add(lip)
- finish()
+}
+
+// The same hole stays open between two people, just clear of the end of
+// the bunk. The canvas comes off the hoops and wraps the load for towing.
+const {sin,cos,PI,abs,exp}=Math
+let raised,packed
+const lightCloth=new T.MeshBasicMaterial({side:T.DoubleSide,vertexColors:true})
+const sailcloth=new T.MeshStandardMaterial({side:T.DoubleSide,vertexColors:true,roughness:.91})
+const snow=0xc9d9e2,pine=0x995b32,tar=0x412921,iron=0x24252a,rope=0xceac7c,brass=0xe5b45d
+function tent(){
+ const root=new T.Group(),b=shop(root),{box,pipe,ring,rod}=b
+ const panels=[],lit=[]
+ // Light falls off towards the hem. Doubled cloth along hems and panel
+ // joints and shadows behind the ribs break the silhouette at night.
+ function panel(at,roof=false){
+  const g=boltOfCloth(36,26,at,(u,v,[x,y,z])=>{
+   const band=!roof&&(y<.31||abs(y-1.52)<.1||y>1.89)
+   return roof?snow:band?0x872e25:0xd5aa73
+  })
+  const glow=g.clone(),{color,position:p}=glow.attributes
+  for(let i=0;i<p.count;i++){
+   const x=p.getX(i),y=p.getY(i),z=p.getZ(i)
+   const hot=exp(-.48*((x+.99)**2+(z+1.32)**2+2.5*(y-1.24)**2))
+   const stove=exp(-.54*((x-.76)**2+(z+1.3)**2+3*(y-.65)**2))
+   const back=exp(-.76*((y-1.06)**2+(z-.73)**2*.55))
+   const k=(.11+1.62*hot+.87*stove+.43*back)*(.93+.07*sin(x*19+z*23))*(.35+.65*Math.min(1,y*2))
+   const hem=y<.31||abs(y-1.52)<.1||y>1.89
+   const seam=abs(sin((z+1.8)*PI/.9))<.14&&abs(x)>1.25||abs(sin((x+1.4)*PI/.7))<.1&&abs(z)>1.72
+   const col=roof?new T.Color(0x5d7690).multiplyScalar(.36+.14*cos(x*7)):new T.Color(hem?0xb23d18:0xffa34c).multiplyScalar(k*(seam?.5:1))
+   color.setXYZ(i,col.r,col.g,col.b)
+  }
+  panels.push(g);lit.push(glow)
+ }
+ const ridge=x=>2.53-.42*abs(x)
+ const wave=(u,v)=>sin(v*PI)*(.024*sin(u*8*PI)+.008*sin(u*62+v*2))
+ for(const s of [-1,1]){
+  panel((u,v)=>[s*(1.395+wave(u,v)),.09+1.91*v,(u-.5)*3.6])
+  panel((u,v)=>[1.54*s*u,ridge(1.54*u)+.08-.055*sin(PI*u)+.014*cos(v*PI*8),(v-.5)*3.94],true)
+  for(const z of [-1.8,-.9,0,.9,1.8]){
+   const x=s*1.405
+   rod(pine,[x,.09,z],[x,1.998,z],.037)
+   rod(tar,[x,2,z],[0,2.57,z],.042)
+   for(let i=0;i<3;i++)ring(rope,x,1.88+i*.025,z,.049,.011,2)
+   if(abs(z)<1.7)continue
+   rod(iron,[x,.31,z],[x*1.06,.03,z*1.065],.04)
+   ring(brass,x*1.06,.058,z*1.065,.076,.015,2)
+   rod(iron,[x*1.06,.035,z*1.065],[x*1.06,.19,z*1.065],.023)
+   pipe(rope,[[x,1.86,z],[x*1.012,1.06,z*1.02],[x*1.06,.17,z*1.065]],.013)
+  }
+  // Split entrance with both leaves tied back.
+  panel((u,v)=>[s*(.55+.85*u-.15*sin(PI*v)*(1-u)),.09+v*1.88,1.8+wave(u,v)])
+  pipe(0x923423,[[s*.55,.1,1.8],[s*.4,1,1.8],[s*.55,1.97,1.8]],.043)
+  pipe(rope,[[s*.38,.99,1.85],[s*.59,1.03,1.91],[s*.72,.88,1.86]],.015)
+  for(const z of [-1.825,1.825]){
+   panel((u,v)=>[s*1.4*u,1.97+v*(.61-.58*u),z])
+   rod(pine,[0,2.58,z],[1.49*s,1.973,z],.042)
+  }
+  rod(tar,[s*1.4,2,-1.94],[s*1.4,2,1.94],.045)
+  rod(pine,[s*1.37,.102,-1.85],[s*1.37,.102,1.85],.073)
+ }
+ panel((u,v)=>[(u-.5)*2.8,.09+v*1.88,-1.8+wave(u,v)])
+ rod(pine,[0,2.56,-2],[0,2.56,2],.054)
+ rod(tar,[-1.4,1.986,1.812],[1.4,1.986,1.812],.047)
+ // Insulated flue guard round the range pipe.
+ for(const [lo,hi,r,c] of [[1.07,2.85,.087,iron],[2.17,2.38,.155,tar],[2.8,2.87,.13,iron],[2.87,2.94,.072,brass]])rod(c,[.93,lo,-1.52],[.93,hi,-1.52],r)
+ rod(iron,[.93,2.94,-1.52],[.93,3.05,-1.52],.183,.03,12)
+ for(let i=-7;i<=7;i++){
+  const x=i*.18
+  for(const [lo,hi] of abs(x-.12)<.63?[[-1.75,-1.13],[.07,1.75]]:[[-1.75,1.75]])
+   box(i%2?pine:0x85441e,x,.016,(lo+hi)/2,.176,.034,hi-lo)
+ }
+ const collar=new T.Group(),lip=shop(collar)
+ hole(collar,lip.ring);lip.finish()
+ collar.position.set(.12,.004,.92);collar.scale.set(.78,1,1);root.add(collar)
+ // A short dipper and the spare cross pin hang from the last hoop.
+ rod(pine,[1.31,1.61,1.13],[1.29,.99,1.29],.022)
+ ring(iron,1.29,.91,1.31,.1,.012,1)
+ b.finish()
+ for(const [list,mat,name] of [[panels,sailcloth,'day'],[lit,lightCloth,'night']]){
+  const m=new T.Mesh(mergeGeometries(list),mat);m.name=name;m.castShadow=m.receiveShadow=true;root.add(m)
+ }
  return root
+}
+function folded(){
+ const root=new T.Group(),{pipe,rod,box,shaped,ring,finish}=shop(root)
+ for(const s of [-1,1]){
+  const x=s*1.06
+  pipe(pine,[[x,.34,-1.8],[x,.14,-1.63],[x,.083,-1.2],[x,.083,1.57],[x,.18,1.8]],.075)
+  pipe(iron,[[x,.27,-1.8],[x,.07,-1.63],[x,.027,-1.2],[x,.027,1.57],[x,.11,1.8]],.026)
+  rod(pine,[x,.25,-1.57],[0,.27,-3.15],.049)
+  for(const z of [-1.4,-.55,.6,1.4])box(tar,x,.188,z,.18,.17,.12)
+ }
+ ring(iron,0,.27,-3.15,.055,.016,2)
+ for(let i=-6;i<=6;i++)box(i%2?pine:tar,i*.211,.247,0,.202,.069,3.5)
+ shaped(0x87432b,0,.49,0,2.58,.45,3.35,.21)
+ shaped(0xb77447,-.25,.746,-.15,1.98,.3,2.94,.14)
+ for(let i=0;i<5;i++)rod(i%2?pine:tar,[.84+i*.09,.758,-1.8],[.84+i*.09,.758,1.8],.046)
+ for(const z of [-1.23,-.52,.52,1.23])pipe(rope,[[-1.29,.24,z],[-1.3,.64,z],[-1.12,.91,z],[.62,.92,z],[1.24,.82,z],[1.32,.26,z]],.018)
+ finish();return root
+}
+export function towHut(open){
+ if(open)return (raised??=tent()).clone()
+ return (packed??=folded()).clone()
+}
+export function warmHut(scene){
+ const materials=new Set()
+ for(const type of [true,false])towHut(type).traverse(o=>{
+  if(!o.isMesh||materials.has(o.material))return
+  materials.add(o.material)
+  const sample=new T.Mesh(o.geometry.clone(),o.material)
+  sample.castShadow=sample.receiveShadow=true;warmLayout(scene,sample)
+ })
 }

@@ -1,3 +1,6 @@
+import {warmSkiff} from './runnerSkiff.js'
+import {shop} from './carriages.js'
+import {warmHut} from './iceHut.js'
 import {makeManitou} from './manitou.js'
 import {mistHookFogAt,mistHookCycle,MIST_X,MIST_Z} from '../shared/mistHook.js'
 import {moving,movingEye} from './wonders/motion.js'
@@ -269,6 +272,7 @@ export async function province(renderer,chart,g,api,ready){
  await nextTask()
  dressBeasts(renderer,quality);bringRides(renderer);prepareTeams()
  warmHarness(scene);warmStandard(scene)
+ warmSkiff(scene,shop);warmHut(scene)
  if(g.p?.district&&g.p.travel)warmMarket(scene)
  // The race and galley lights use a single card. Distant beacons
  // use an instanced layout, even when there is only one in view.

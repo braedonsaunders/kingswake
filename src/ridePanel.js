@@ -1,3 +1,5 @@
+import {runnerWarning,towing} from '../shared/iceRig.js'
+import {windAt} from '../shared/navy.js'
 import './ridePanel.css'
 import {hints} from './controlHints.js'
 import {cap,pad,buttonNames} from './pad.js'
@@ -34,16 +36,18 @@ export function ridePanel(g){
   panel.hidden=!v||g.clean||g.mode!=='play'
   if(panel.hidden)return
   const wagon=v.kind==='wagon',horse=v.kind==='horse',speed=abs(v.v),km=round(speed*3.6)
-  const state=v.leaving?(horse?'Stopping to dismount':'Stopping to get off'):v.v<-.05?'Reverse':v.onIce?(machines[v.kind].team?'Sleigh':'On ice'):wagon?(track(v.x,v.z)?'Road':'Off road'):speed<.1?'Still':speed<3?'Walk':speed<6?'Trot':'Gallop'
-  put(readout,'<div class="ride-main"><div><small>'+machines[v.kind].name+'</small><span>'+heading(v.yaw)+' · '+state+'</span></div><strong>'+km+' <small>km/h</small></strong></div>')
+  const runner=v.kind==='runner',wind=runner&&windAt(g.w.time)
+  const state=runner?(v.haulingUntil>g.w.time?'Hauling out · '+Math.ceil(v.haulingUntil-g.w.time)+' s':(towing(v)?'Towing · ':'')+'Wind to '+heading(wind.yaw)):v.leaving?(horse?'Stopping to dismount':'Stopping to get off'):v.v<-.05?'Reverse':v.onIce?(machines[v.kind].team?'Sleigh':'On ice'):wagon?(track(v.x,v.z)?'Road':'Off road'):speed<.1?'Still':speed<3?'Walk':speed<6?'Trot':'Gallop'
+  put(readout,'<div class="ride-main"><div><small>'+machines[v.kind].name+'</small><span>'+heading(v.yaw)+' · '+state+'</span></div><strong>'+(runner?round(speed/.44704):km)+' <small>'+(runner?'mph':'km/h')+'</small></strong></div>')
   const still=speed<.45
   const drive=['W',wagon?'Open steam':'Ride','RT']
-  const rows=v.passenger?[...v.free?[['R',wagon?'Take the tiller':'Take the reins',name('wheel')]]:[],['E','Get off',name('interact')]]:
+  const rows=v.passenger?[...v.free?[['R',wagon||runner?'Take the tiller':'Take the reins',name('wheel')]]:[],['E','Get off',name('interact')]]:
+   runner?[['W','Sheet in','RT'],['S','Drag brake','LT'],['E','Get off',name('interact')]]:
    still?[drive,['E',horse?'Dismount':'Get off',name('interact')],['I',trunks[v.kind].name,name('book')]]:
    horse?[['Alt',pad.on?'Walk (half)':'Walk','RT'],['E','Stop & dismount',name('interact')]]:[['S','Brake / reverse','LT'],['E','Stop & get off',name('interact')]]
   put(help,hints(g,'ride/'+v.kind+'/'+pad.on+'/'+(v.passenger?'along'+(v.free?'/free':''):still?'park':'move'),rows).map(([k,t,b])=>key(k,b,t)).join(''))
   help.hidden=!help.content
-  const line=warning(chart,v)||(v.leaving?(horse?'Stopping to dismount':'Stopping to get off'):'')
+  const line=(runner?runnerWarning(chart,v):warning(chart,v))||(v.leaving?(horse?'Stopping to dismount':'Stopping to get off'):'')
   put(advice,line)
  }
  return {draw,hide(){panel.hidden=true}}
