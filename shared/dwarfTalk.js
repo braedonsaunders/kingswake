@@ -33,11 +33,11 @@ streets:`
 6 How many to a bed at your place?|Three if we lie quiet.|Four with the dog.|Dog's out. I've brought my own blanket.|Dog's the one with the bed.
 7 Who taught you to lay a fire that way?|The woman who taught you.|She'd have had my ears for crossing the sticks.|She said if I ever wanted company I should do it where you could see.
 8 Will you come to the dance?|You've asked me already.|I'm checking my figures. You said yes.
-9 Two pennies for the nail. Eight for the hole?|It's through a wall a yard thick.|For ten I'd have walked round.|That's how I got the first half of the hole lined up.
+9 Two shavings for the nail. Eight for the hole?|It's through a wall a yard thick.|For ten I'd have walked round.|That's how I got the first half of the hole lined up.
 0 Your brother's quit the foundry.|Twenty years too late.|You should hear him at the fiddle.|I have. I spent twenty years next to the foundry so I could.
 1 How much for a stone with just her name?|No dates?|I know how long I had her.|Come in. Do you know how she wrote it?
 2 This hoop wants shrinking.|That barrel wants filling.|Both at once and see who screams first.|Water, though.|Oh, certainly. I'm willing to risk the barrel.
-3 There's a six penny gap under that door.|Get the plane.|Get a strip of felt.|Get the sixpence. I dropped it in there yesterday.
+3 There's a six-shaving gap under that door.|Get the plane.|Get a strip of felt.|Get the six shavings. I dropped them in there yesterday.
 4 The child can do sums already.|Go on then, ask her how many toes I've got.|That's how I found out. She came home crying over the missing two.
 5 How many in the lower shift?|Nine.|Eight and the foreman.|I make nine.|He's got to come down here first.
 6 That's my chalk mark on the beam.|That's my beam.|And it's my roof. What's the trouble?|We're trying to decide whose fault it is you're dry.

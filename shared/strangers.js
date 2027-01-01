@@ -122,6 +122,7 @@ export const readings=Object.create(null),streetStories=Object.create(null)
 // The server never needs to load a shore's script to advance a watch.
 const loading=Object.create(null),books={
  orc:()=>import('./orcTalk.js'),
+ elf:()=>import('./elfTalk.js'),
  dwarf:()=>import('./dwarfTalk.js'),
 }
 export const speaks=k=>Object.hasOwn(books,k)
