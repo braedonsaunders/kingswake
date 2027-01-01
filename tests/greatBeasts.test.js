@@ -106,8 +106,8 @@ test('only earned gifts work, a held gift expires on lost input and a howl spend
  p.fed=w.time+60;tick(10);assert.ok(p.breath>left)
 })
 
-test('each tell leaves time to turn and parry after a delayed packet',()=>{
- const {world,game,team:[p],tick,e,w,log,den}=hunters('redthroat',1)
+for(const kind of ['redthroat','irontusk'])test(kind+' leaves time to turn and parry after a delayed packet for every blow',()=>{
+ const {world,game,team:[p],tick,e,w,log,den}=hunters(kind,1)
  for(const o of Object.values(game.hunt.animals))if(o.den&&o.index)o.flee=w.time+100
  for(const [i,move] of den.moves.entries()){
   const d=i?2:5
