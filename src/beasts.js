@@ -11,6 +11,7 @@ import {asset,checkStale} from './asset.js'
 import {enqueue,PRI} from './streamQueue.js'
 import {carry} from './optics.js'
 import {little} from './quayDucks.js'
+import {cragPose} from './crag.js'
 import {siegeIron} from './cinder.js'
 import {roost} from './sedge.js'
 import {fitWarSeat} from './workingBeasts.js'
@@ -102,7 +103,7 @@ export function coatOf(kind){
  material.normalScale.set(1,-1)
  material.defines={...material.defines,KW_PACKED:1,...(manners[kind]?{KW_COAT:1}:{})}
  if(kind==='horse')material.color.setRGB(.37,.5,.55)
- if(manners[kind]&&!['beaver','otter','turtle','vesksnapper','marshdrake','sedgemaw','cinderback','warbear'].includes(kind)){
+ if(manners[kind]&&!['beaver','otter','turtle','vesksnapper','marshdrake','sedgemaw','cinderback','galebreaker','warbear'].includes(kind)){
   material.kw=fur(kind)
   // Keep the very dark undercoat warm even on the shadow side.
   if(kind==='bear')material.kw={...material.kw,key:'bear',output:({colour})=>blendCoat(colour,colour.dot(vec3(.299,.587,.114)).mul(vec3(1.22,.86,.62)),.84)}
@@ -190,6 +191,7 @@ export const manners={
  cow:{walk:.92,run:4,swing:.34,roll:.033,heavy:.9},ox:{walk:.84,run:4,swing:.37,roll:.051,heavy:1},
  pig:{walk:.68,run:3.6,swing:.46,roll:.069,heavy:.67},goat:{walk:.94,run:5,swing:.49,roll:.025,heavy:.34},
  horse:{walk:1.4,run:8,swing:.43,roll:.028,heavy:.87,tail:[[.26,.3],[-.06,.08],[-.12,-.14]],gaits:1},
+ galebreaker:{walk:2,run:15,heavy:1},
  cinderback:{walk:1.45,run:10.5,swing:.35,roll:.052,heavy:1,warn:.35},
  warbear:{walk:1.18,run:7.6,swing:.38,roll:.05,heavy:1,gaits:.82,warn:.25},
  sedgemaw:{walk:1.4,run:6,swing:.32,roll:.04,heavy:1,crawl:1,warn:.38},
@@ -289,6 +291,7 @@ export function makeBeast(kind,{scale=1,seed=0,index=0,palette,prey,pace,coat,cr
  const armour=kind==='cinderback'&&siegeIron(bones)
  const island=kind==='sedgemaw'&&roost(bones)
  if(island)mesh.boundingSphere.radius=7
+ if(kind==='galebreaker')return {group,mesh,bones,kind,way,dispose(){mesh.skeleton.dispose()},update:cragPose(mesh,bones,p)}
  if(bones.fin1){
   const huge=kind!=='sturgeon'
   mesh.boundingSphere.radius=huge?9:3
