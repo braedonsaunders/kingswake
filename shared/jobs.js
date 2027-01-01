@@ -277,7 +277,7 @@ export function jobEffort(job){
   let cur={x:g.x,z:g.z},secs=30,danger=0,dist=0,mat=0
   for(const st of flat.list){
    let to=null
-   if(st.do==='find'||st.do==='mend'||st.do==='hunt'||st.do==='clear'||st.do==='reach'){
+   if(st.do==='slay'||st.do==='find'||st.do==='mend'||st.do==='hunt'||st.do==='clear'||st.do==='reach'){
     const at=stepWorldPos(job,st)
     if(at)to=at;else{dist+=1500;secs+=travelSecs(1500,false)}
    }else if(st.do==='ask'){
@@ -304,6 +304,7 @@ export function jobEffort(job){
    }
    if(st.do==='carry')secs+=35
    if(st.do==='reach')secs+=min(st.within||120,240)*.2
+   if(st.do==='slay'){danger+=6;secs+=180}
    if(st.do==='hunt'){
     const n=st.n||1,big=/bear|moose/i.test(st.animal||'')?3.5:/wolf/i.test(st.animal||'')?2.0:1.0
     danger+=n*big;secs+=60+n*45
@@ -389,6 +390,7 @@ export function stepTarget(entry,time=0,w=null,playerId=0){
   const home=byPlace.get(job._place)
   return {anywhere:true,name:'Decide',area:home?.name||'',kind:'choose'}
  }
+ if(step.do==='slay')return {...stepWorldPos(job,step),r:step.r,name:step.label,kind:'slay'}
  if(step.do==='hunt'){
   const at=stepWorldPos(job,step)
   return at?{...at,r:step.r||120,name:step.animal||'Quarry',kind:'hunt'}:null
@@ -454,6 +456,7 @@ export function stepTask(entry,p,w){
    const g=resolvePerson(step.to,job._place,w?.time)||byPlace.get(step.to)
    return 'Carry '+(step.parcel||'the parcel')+' to '+(g?.name||step.to)
   }
+  case 'slay':return step.label
   case 'hunt':{
    const n=step.n||1,got=record?.n||0
    return (step.label||'Hunt '+n+' '+(step.animal||'quarry'))+(n>1?' ('+got+'/'+n+')':'')

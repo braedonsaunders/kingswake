@@ -1461,6 +1461,7 @@ export function makePerson(kind, as, aboard, carries) {
   }
   let duck=0,crawl=0,run=0
   function pose(time=0, walk=0, attack=0, guard=false, actor={}, now=time, terrain, path) {
+    if(figure)mesh.userData.blood=actor.blood?actor.untilBlood>now||actor.gifts?.[actor.blood]?.at>now-3?1:.38:0
     const dt=min(.12,max(0,time-lastTime));
     lastTime=time;
     // Steel bites, and for an instant neither of them can move.

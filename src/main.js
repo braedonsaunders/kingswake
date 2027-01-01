@@ -19,6 +19,7 @@ import {edgeOf,gap,impactTime,swingTime} from '../shared/reach.js'
 import {demolition} from './buildRemove.js'
 import {cook} from './cook.js'
 import {footsteps} from './footsteps.js'
+import {oldBlood} from './greatBeasts.js'
 import {makeQuickArms} from './quickArms.js'
 import {arms,melee,isThrown,weaponDelay} from '../shared/weapons.js'
 import {threats} from '../shared/hunt.js'
@@ -280,6 +281,7 @@ g.equipment=makeEquipment(g,{modal,send,note,began(){if(g.mode==='nav')g.navPaus
 g.footsteps=footsteps(g)
 g.pens=makePenBook(g,{send,modal,resume,began(){menuPage='pen'}})
 g.earthTools=earthTools(g,{lamp:()=>survey(true,'choose-lamp')})
+g.oldBlood=oldBlood(g,send,()=>ocean.chart)
 g.quick=makeQuickArms(g,{send,select,note,pose})
 g.cook=cook(g,send,{modal,dialog:()=>$('dialog'),resume,page:p=>{menuPage=p}})
 g.inventory=later(()=>import('./inventory.js').then(m=>m.makeInventory(g,{modal,send,select,resume,note,stock,began(){menuPage='pack'}})),
@@ -1391,7 +1393,7 @@ window.addEventListener('keydown',e=>{
  if(!e.repeat){keys.add(e.code);if(e.code==='Space')g.tapped=g.clock;press(e.code)}
  if(g.mode==='play'||g.mode==='fly'||g.mode==='survey'||ledger.on&&e.code==='Tab'||g.mode==='dialog'&&menuPage==='pack'&&(/^Arrow/.test(e.code)||e.code==='Enter'))e.preventDefault()
 })
-window.addEventListener('keyup',e=>{if(g.counter.active)g.counter.release(e.code);if(g.quick.up(e))press('KeyR');keys.delete(e.code);if(e.code==='KeyE')g.cook.up();if(e.code==='KeyT')g.scope.key(false)})
+window.addEventListener('keyup',e=>{if(e.code==='Comma')g.oldBlood.up();if(g.counter.active)g.counter.release(e.code);if(g.quick.up(e))press('KeyR');keys.delete(e.code);if(e.code==='KeyE')g.cook.up();if(e.code==='KeyT')g.scope.key(false)})
 window.addEventListener('blur',()=>{g.counter.cancel();g.scope.set(false);keys.clear();guard=mouseDown=false})
 warmStone(settings.quality)
 // Prepare a detached scene at the saved map square. Only Start opens
@@ -1650,6 +1652,7 @@ function frame(ms){
  const dt=clamp((ms-last)/1000,.001,.1);last=ms
  const n=Math.ceil(dt*60)
  if(g.w&&g.settled)g.w.time=g.line.now(ms/1000)
+ if(g.p?.blood&&g.w)safe('blood',()=>g.oldBlood.update(keys))
  safe('pad',()=>pads.update(dt))
  safe('opening',()=>g.opening.update())
  if(g.talking&&g.walker&&g.mode==='dialog')g.population?.hold(g.talking,g.walker)
