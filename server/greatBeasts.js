@@ -588,6 +588,7 @@ export function keepGround(game,e,players,refs,pack,{stride,strike,calm,finish})
   delete e.flank
  }
  if(!p||refuge(game.world,p,home.water)||!home.water&&shelter(game.w,p)||distance(e,home)>home.r||distance(p,home)>home.r){
+  delete e.castAround
   calm(e);e.calmness=1;e.wait=0
   if(home===dens.borrower){releaseShadow(game,e);roost(game,e);return}
   if(home.hollow){delete e.mirrors;delete e.aim;e.stage=0}
@@ -642,6 +643,23 @@ export function keepGround(game,e,players,refs,pack,{stride,strike,calm,finish})
  e.target=p.id
  if(spider)e.stage=e.burn||e.hp<e.maxHp*.48?2:1
  if(home.wood)e.sit=false
+ // Break across the lantern once on first contact. Remember the direction
+ // the hunter was looking so a player who hears the collar can turn in time.
+ if(home===dens.barrowhound&&!e.meeting&&e.castAround!==false){
+  if(!e.castAround&&d<5.8&&distance(p,home)<home.r-7){
+   const side=sin(heading(p,e)-p.yaw)<0?1:-1
+   e.castAround={until:now+3.6,yaw:p.yaw,side}
+   game.emit({type:'shoreHit',sound:home.voice,at:{x:e.x,y:e.y,z:e.z}})
+  }
+  const arc=e.castAround
+  if(arc){
+   if(now<arc.until&&(d<4||cos(a-arc.yaw)<.91)&&distance(e,home)<home.r-1){
+    const turn=Math.PI/2+max(-.55,min(1.13,(6-d)*.4))
+    if(stride(game,e,a+arc.side*turn,s.run*.1))return
+   }
+   e.castAround=false
+  }
+ }
  if(e.warn>now){e.yaw=a;e.calmness=min(1,(e.warn-now)/1.45);return}
  e.warn=0;e.calmness=0
  if(e.den==='icewight'&&enemyCast(game,e,p,d,!fire(game,p)&&!fire(game,e))){e.yaw=a;return}
