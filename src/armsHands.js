@@ -1,3 +1,4 @@
+import {swordModel,finishOf} from './webgpu/blades.js'
 import {enqueue,PRI} from './streamQueue.js'
 import {skin} from './surfaces.js'
 import {tiers} from '../shared/ladder.js'
@@ -8,7 +9,7 @@ import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js'
 import {trap,ammo,twoHands,arms} from '../shared/weapons.js'
 const {sin,cos,PI}=Math
 const cache=new Map()
-const iron=0x414653,edge=0xe3eef1,brass=0xc49248,hide=0x48251d,twine=0xd9b774
+const iron=0x414653,brass=0xb08a51,twine=0xd9b774
 const v=(x,y,z)=>new T.Vector3(x,y,z)
 // Models point down local -Z. This point also anchors the spell light.
 export function tipOf(kind,tier=1){
@@ -16,8 +17,10 @@ export function tipOf(kind,tier=1){
  return v(0,0,-(staff?1.18:.405)-(tier-1)*(staff?.006:.002))
 }
 function model(k,tier){
+ if(['knife','sword','steel','shortsword','longsword','greatsword'].includes(k))return swordModel(k,tier)
  const surface=tiers[tier],ranked=Object.hasOwn(arms,k),focus=k==='wand'||k==='staff'
  const oak=ranked?surface.wood.colour:0x92532c,steel=ranked?surface.metal.colour:0xb0c3cc
+ const edge=ranked?finishOf(tier).rim.c.getHex():0xe3eef1,hide=tier===10?0x703329:0x382821
  const parts=[[],[]]
  const piece=(geo,c,x=0,y=0,z=0,rot)=>{
   const g=geo.index?geo.toNonIndexed():geo
@@ -68,22 +71,6 @@ function model(k,tier){
   }
   piece(new T.OctahedronGeometry(r*1.43).scale(1,1,1.54),steel,0,0,z+r*2.2)
   for(let j=0;j<1+Math.floor(tier/4);j++)shaft(base+.045+j*.014,base+.05+j*.014,r*.93,steel)
- }else if(['shortsword','longsword','greatsword'].includes(k)){
-  const great=k==='greatsword',long=k==='longsword',l=great?1.31:long?.97:.62,w=great?.054:long?.035:.043
-  const end=great?.31:.14,q=great?.215:long?.15:.118
-  shaft(end,-.12,.021,oak);wrap(-.091,.022,great?29:16)
-  globe(great?.051:.038,steel,0,0,end)
-  for(const s of [-1,1]){
-   const a=-.115
-   rod([0,0,a],[0,q*s,a-.036*s],.029,steel,.014)
-   globe(.021,brass,0,q*s,a-.036*s)
-   const points=[[a,0],[a,w*s],[a-.21,w*s*(great?.62:1)],[.74*-l,w*s*(long?.74:1)],[-l,0]]
-   blade(points,.013,steel)
-   blade([points[1],points[2],points[3],points[4],[points[3][0],points[3][1]*.8],[-.325,w*s*(great?.53:.86)],[a,.85*w*s]],.014,edge)
-   if(great)blade([[-.33,0],[-.42,s*.088],[-.4,0]],.023,steel)
-  }
-  shaft(-.11,-l*.8,.012,iron,.003)
-  for(let j=0;j<1+Math.floor(tier/4);j++)globe(.009,brass,.012,0,-.165-.029*j)
  }else if(k==='waraxe'){
   shaft(.19,-.99,.024,oak,.032);wrap(-.1,.027,18);wrap(-.47,.028,11)
   for(const s of [-1,1]){
@@ -120,7 +107,7 @@ function model(k,tier){
   if(k==='firearrow')globe(.032,0xff8724,0,0,a)
   // The heads are wrapped in a rag wet with it.
   if(k==='hemlockarrow'){globe(.021,0x6f9a4a,0,0,a+.012);globe(.017,0x8fb765,0,0,a-.012)}
- }else if(['boardingaxe','knife','maul','throwknife'].includes(k)){
+ }else if(['boardingaxe','maul','throwknife'].includes(k)){
   const axe=k==='boardingaxe',club=k==='maul',r=axe||club?.021:.016,z=club?-.71:axe?-.52:-.105
   shaft(.17,z-.065,r,oak);wrap(-.092,r*1.12,16)
   shaft(.118,.146,r*1.26,brass);shaft(z+.035,z+.053,r*1.4,brass)
@@ -139,7 +126,7 @@ function model(k,tier){
    }
   }else{
    box(.035,.123,.021,brass,0,0,z)
-   const tip=k==='knife'?-.427:-.31
+   const tip=-.31
    blade([[z,.022],[tip,.013],[tip+.065,-.018],[z,-.024]],.011,steel)
    blade([[z,-.019],[tip+.065,-.013],[tip,.013],[tip+.06,-.023],[z,-.03]],.012,edge)
    shaft(z-.014,z+.02,.026,iron)
@@ -179,7 +166,7 @@ function model(k,tier){
   if(!list.length)return
   const g=mergeGeometries(list)
   const roughness=ranked?(i?surface.metal:surface.wood).roughness:i?.38:.77
-  const m=new T.MeshStandardMaterial({vertexColors:true,metalness:i?.53:.025,roughness})
+  const m=new T.MeshStandardMaterial({vertexColors:true,metalness:i&&ranked?finishOf(tier).face.metal:i?.53:.025,roughness})
   if(ranked)skin(m,i?'iron':'timber',{unit:i?1.6:[2+tier*.14,.55],tone:i?[.87,.86,.89]:[.86,.8,.74],rough:roughness,own:.65})
   const mesh=new T.Mesh(g,m)
   mesh.castShadow=mesh.receiveShadow=true;group.add(mesh)
@@ -192,7 +179,7 @@ function pattern(key,tier){
  return cache.get(id)
 }
 export function prepareHand(key,tier){
- if(!Object.hasOwn(arms,key)||cache.has(key+'/'+tier))return
+ if(!Object.hasOwn(arms,key)&&key!=='sword'&&key!=='steel'||cache.has(key+'/'+tier))return
  enqueue({key:'arm/'+key+'/'+tier,priority:PRI.NEAR,afterCurtain:true,run:()=>pattern(key,tier)})
 }
 export function weaponHand(key,tier=1){
