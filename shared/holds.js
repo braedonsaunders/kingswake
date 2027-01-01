@@ -34,7 +34,7 @@ export const grades=[
 ]
 // What it takes to rise from each grade to the next. Every line is something
 // that can be walked up to and looked at.
-const has=(kind,n=1)=>({id:kind+n,kind,n,text:n>1?n+' '+(kind==='lamp'?'lamp posts':kind==='cabin'?'cabins':plans[kind].name.toLowerCase()+'s'):'A '+(plans[kind].name).toLowerCase(),done:t=>t.count(kind),of:n})
+const has=(kind,n=1)=>({id:kind+n,kind,n,text:n>1?n+' '+(kind==='lamp'?'candle posts':kind==='cabin'?'cabins':plans[kind].name.toLowerCase()+'s'):'A '+(plans[kind].name).toLowerCase(),done:t=>t.count(kind),of:n})
 const souls=n=>({id:'folk'+n,text:n+' people',done:t=>t.folk,of:n})
 const roofs={id:'roofs',text:'A bed for everybody',done:t=>min(t.beds,t.folk),of:t=>t.folk}
 const store=(k,n,word)=>({id:k+n,text:n+' '+word+' in store',done:t=>t.stock[k],of:n})
@@ -74,7 +74,7 @@ export const traits={
 // test: t is the state of the town, q the settler, home their cabin or null.
 const close=(t,q,home,kind,r)=>home&&t.builds.some(b=>b.done&&b.kind===kind&&b.id!==home.id&&distance(b,home)<r)
 export const wants={
- lamp:{needs:'lamp',ask:'A light by my own door. I have fallen over the same root three nights running.',hint:'A lamp post within 9 m of the cabin where they sleep',thanks:'I could see my own door from the shore, in the dark. I stood there like a fool, looking at it.',test:(t,q,h)=>close(t,q,h,'lamp',9)},
+ lamp:{needs:'lamp',ask:'A light by my own door. I have fallen over the same root three nights running.',hint:'A candle post within 9 m of the cabin where they sleep',thanks:'I could see my own door from the shore, in the dark. I stood there like a fool, looking at it.',test:(t,q,h)=>close(t,q,h,'lamp',9)},
  view:{ask:'I would like to wake up and see water. That is all. I grew up behind a wall.',hint:'A bed in a cabin within 30 m of the lake',thanks:'It is the first thing I see. I was late for work, looking at it, and nobody said a word.',test:(t,q,h)=>h&&t.shore(h.x,h.z)<30},
  garden:{needs:'garden',ask:'It does not have to be big. Four rows of something green that nobody caught or shot.',hint:'A kitchen garden',thanks:'I put a bean in when nobody was looking. Do not tell them which one it is.',test:t=>t.count('garden')>0},
  well:{needs:'well',ask:'Water that has not had a boat in it.',hint:'A well',thanks:'Cold, clear and tastes of nothing whatever. I had three cups.',test:t=>t.count('well')>0},
