@@ -6,6 +6,7 @@ import {wallSections} from '../portsInnLooks.js'
 import {streetRandom} from '../../shared/streets.js'
 import {peoples} from '../../shared/peoples.js'
 import {hump,eye,root,willow,straw,peat,run,shell} from './veskReed.js'
+export {gate,wall,tower,monument} from './veskHold.js'
 
 const {PI,min,max,sin,cos,floor,abs}=Math
 
