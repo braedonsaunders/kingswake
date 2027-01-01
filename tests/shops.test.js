@@ -1,3 +1,4 @@
+import {trades} from '../shared/trades.js'
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {World} from './sailors.js'
@@ -22,6 +23,8 @@ test('from the landing to every shop counter, with room for a customer',()=>{
  for(const d of towns){
   const types=['cloth','general','gun']
   if(['oak','crown'].includes(d.port.id))types.push('hardware')
+  types.push(...(trades[d.port.id]||[]).map(t=>t[1]))
+  types.sort()
   assert.deepEqual(d.shops.map(l=>l.shop.kind).sort(),types)
   const r=rounds(d)
   for(const l of d.shops){
@@ -40,7 +43,7 @@ test('from the landing to every shop counter, with room for a customer',()=>{
    }
   }
  }
- assert.equal(keepers.size,74)
+ assert.equal(keepers.size,74+Object.values(trades).flat().length)
  for(const k of [...Object.keys({...guns,...gunGoods,...arms,...expendables}),'bow','steel','sword','axe','bayonet'])assert.equal(stock.has(k),!['repeater','rifle','scalebuckler','hawkfeather'].includes(k),k)
 })
 const d=towns[0],l=d.shops.find(l=>l.shop.kind==='gun'),s=l.shop,c=s.counters[0]
@@ -320,5 +323,31 @@ test('Lothalen sells an upgrade for a plain bow and supplies for the woods and t
   game.action(p,{type:'shop',op:'buy',k,id:s.id})
   if(k==='bow')assert.ok(p.gear.bow===7&&p.elfbow)
   else assert.equal(p.goods[k],1)
+ }
+})
+
+test('every new counter trades real cargo, a regional pack and its own services',()=>{
+ const game=new World(),p=game.add('new','Nell'),w=game.w
+ w.time=600
+ for(const t of towns)for(const l of t.shops){
+  const s=l.shop
+  if(!s.people)continue
+  const c=s.counters[0]
+  assert.ok(c.keeper.voice,s.id)
+  p.travel=point(t,l,c.x,c.z+1.25)
+  p.gold=5000
+  const act=(o,op='buy')=>game.action(p,{type:'shop',id:s.id,op,k:o.k,lots:1})
+  for(const o of s.list){
+   assert.ok(o.desc||o.goods,s.id+' '+o.k)
+   const was=p.gold,left=remaining(w,s,o),old={...p.goods}
+   act(o)
+   assert.equal(p.gold,was-cost(s,o),s.id+' '+o.k)
+   assert.equal(remaining(w,s,o),left-1)
+   if(o.chart)assert.equal(p.waypoint.x,o.chart.x)
+   else for(const [k,n] of Object.entries(o.goods||{[o.k]:o.qty||1})){
+    assert.equal(p.goods[k],(old[k]||0)+n,s.id+' '+k)
+    p.goods[k]=0
+   }
+  }
  }
 })

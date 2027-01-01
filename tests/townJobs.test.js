@@ -14,7 +14,7 @@ for(const pair of [false,true])test('every town path at its speakers and landmar
  if(pair){p.kin=[friend.id];friend.kin=[p.id]}
  w.time=600
  for(const port of world.atlas.ports)attend(district(world.atlas,port),w.time)
- w.salvage={a:1,b:1,c:1}
+ w.salvage={a:1,b:1,c:1,crown:1}
  for(const {id,requires} of townJobs)for(const path of allBranches(readJob(id).job)){
   const book=p.jobs=emptyJobs()
   for(const pre of requires||[])book.done[pre]=1
@@ -57,7 +57,7 @@ for(const pair of [false,true])test('every town path at its speakers and landmar
    if(opt.need==='stars')book.done['town-star']=1
    p.food=25;p.justice={record:1}
    p.skills.logging++;p.skills.mining++;p.angling.landed++;p.angling.released++
-   p.gold=100;Object.assign(p.goods,{food:4,wood:4,stone:5,ore:2})
+   p.gold=100;Object.assign(p.goods,{food:4,wood:4,bar:1,stone:5,ore:2})
    assert.equal(optionBlock(w,p,e,opt),'',id+' '+opt.say)
    const rev=book.rev
    act('step',choice)

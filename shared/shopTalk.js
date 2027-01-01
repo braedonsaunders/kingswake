@@ -1,3 +1,4 @@
+import {trades,tradeIntro} from './trades.js'
 // In order along the row: arms, provisions, medicines and clothes.
 const roll={
  deux:[['Alice Leduc',39,'w','dry'],['Gilles Bisson',51,'m','kind'],['Rose Carrier',37,'w','quiet'],['Guy Martel',36,'m','brisk'],['Luc Brisson',52,'m','dry']],
@@ -53,7 +54,21 @@ const rive=[
  'C’est tout ce que j’ai ! / That’s all I have!',
  'Lâchez ça ou je tire ! / Drop it or I shoot!'
 ]
+// Use the shopkeeper's existing age, dress and temper. One of the original
+// harbour keepers has already recorded the common replies for each temper.
+function performance(temper,sex){
+ for(const [town,people] of Object.entries(roll)){
+  if(['deux','vieux','glasshouse','bellows'].includes(town))continue
+  const actor=people.find(p=>p[2]===sex&&p[3]===temper)
+  if(actor)return actor[0]
+ }
+}
 export function clerk(id,i,n){
+ if(i>=5){
+  const [,kind,town,role]=trades[id][i-5],borrow=clerk(town,role,n)
+  const {name,temper,sex}=borrow
+  return {...borrow,voice:performance(temper,sex),lines:['I’m '+name+'. '+tradeIntro(kind),...voices[temper]]}
+ }
  const [name,age,sex,temper]=roll[id][i],as=age>=60?sex==='w'?'crone':'elder':sex==='w'?['deckhand','goodwife','maid','goodwife','goodwife'][i]:['smith','merchant','clerk','lord','smith'][i]
  const lines=id==='vieux'?['Bienvenue chez '+name+'. / Welcome to my shop.',...rive]:['I’m '+name+'. '+welcome[i][n%welcome[i].length],...voices[temper]]
  return {name,age,sex,temper,as,lines,dye:[0x2d5865,0x6e3031,0x4c5941,0x73523c,0x374063,0x83512c,0x483650][(n+i)%7]}

@@ -1,3 +1,4 @@
+import {waypointAction} from './waypoint.js'
 import {wagonSite} from './dealers.js'
 import {upgrade,forgePrice,greatCaptain,takesOrders} from '../shared/shops.js'
 import {rounds as loaded,isGun} from '../shared/arms.js'
@@ -82,6 +83,7 @@ export function shopAction(world,p,a){
  }
  if(!o)return
  const {k,qty=1}=o,book=books(w,s),till={coins:book,goods:{},limit:Infinity}
+ if((o.chart||o.goods)&&a.op!=='buy')return
  const price=cost(s,o),equipment=stowable(k)
  if(a.op==='repair'){
   if(!equipment||!hasGear(p,k)||!(p.condition?.[k]<100))return
@@ -124,6 +126,15 @@ export function shopAction(world,p,a){
  const stock=remaining(w,s,o)
  if(stock<=0)return world.msg('Sold out until tomorrow.','',p.id)
  if(equipment&&hasGear(p,k)&&!upgrade(p,o)&&!(k==='axe'&&!p.gear.axe))return world.msg('You have one already.','',p.id)
+ if(o.chart||o.goods){
+  if(o.chart&&w.salvage?.[o.chart.id])return world.msg('Already recovered.','',p.id)
+  if(p.gold<price)return reply(9)
+  till.goods={...o.goods}
+  if(!barter([pack(p)],{gold:price},till.goods,till))return world.msg('No room in your pack.','',p.id)
+  if(o.chart)waypointAction(world,p,{op:'set',x:o.chart.x,z:o.chart.z,name:o.name})
+  book.sold[k]=(book.sold[k]||0)+1
+  return reply(5,o.chart?'Marked on your map.':'Packed for the voyage.')
+ }
  const lots=!equipment&&!o.tackle?Math.max(1,Math.min(Math.floor(a.lots||1),stock)):1
  const total=price*lots,amount=qty*lots
  if(p.gold<total)return reply(9)

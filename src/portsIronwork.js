@@ -146,7 +146,18 @@ const poly=(b,m,c,pts,z=0,shade=1)=>{for(let i=1;i<pts.length-1;i++)b.face(m,c,[
 const disc=(b,m,c,x,y,r,z=0,n=16,q=1)=>poly(b,m,c,Array.from({length:n},(_,i)=>[x+r*cos(i/n*tau),y+r*q*sin(i/n*tau)]),z)
 // Trades are painted as things anyone can read.
 export function emblem(b,trade){
- if(trade==='gun'){
+ if(trade==='chandler')trade='boats'
+ if(trade==='charts')trade='lake'
+ if(trade==='baker'){
+  disc(b,'brass',gilt,0,0,.3,.008,16,.56)
+  for(const x of [-.15,0,.15])b.beam('oak',soot,[x-.04,-.05,.012],[x+.03,.1,.012],.027)
+ }else if(trade==='jeweller'){
+  poly(b,'brass',gilt,[[0,-.24],[.27,.06],[.14,.2],[-.14,.2],[-.27,.06]],.008)
+  poly(b,'plain',0x913448,[[0,-.16],[.12,.05],[0,.15],[-.12,.05]],.014)
+ }else if(trade==='healer'){
+  for(const f of sides)for(const y of [-.16,.01])poly(b,'brass',gilt,[[0,y],[f*.19,y+.05],[f*.23,y+.16],[f*.05,y+.11]],.009)
+  b.box('brass',gilt,0,-.25,.01,.03,.49,.014)
+ }else if(trade==='gun'){
   for(const f of sides){
    b.beam('brass',gilt,[-f*.31,-.18,.007],[f*.34,.2,.007],.038)
    b.beam('brass',gilt,[-f*.31,-.22,.007],[-f*.12,-.08,.007],.087)

@@ -1,7 +1,13 @@
+import {shopPoint} from './shops.js'
 import {byRoad} from './marches.js'
 
 export function townSite(step,d){
  const [port,kind]=step.site.split('.')
+ const shop=d.shops.find(l=>l.shop.kind===kind)
+ if(shop){
+  const q=shopPoint(shop,0,shop.d/2+.64)
+  return {...d.world(q.x,q.z),name:step.label,area:d.port.name,r:2.4}
+ }
  const inn=d.lots.find(l=>l.room)
  const at=kind==='road'?byRoad.get('road-'+port):kind==='pier'?d.spawn:inn&&d.world(inn.x,inn.z)
  if(!at)return null
@@ -21,6 +27,7 @@ export function choiceBlock(w,p,entry,option){
   if(!camp?.cleared&&!camp?.retired)return 'Clear the camp first.'
  }
  if(!need)return ''
+ if(need==='dues'&&!w.salvage?.crown)return 'Dive for the iron strongbox off High-Anchor'
  if(need==='stars'&&!p.jobs?.done?.['town-star'])return 'Follow the nine stars to Hammer Point'
  if(tools[need]&&p.tool!==need)return 'Equip your '+tools[need]
  if((need==='climb'||need==='hands')&&p.tool!=='hands')return 'Free both hands'

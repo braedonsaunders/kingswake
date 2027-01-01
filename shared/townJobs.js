@@ -340,3 +340,17 @@ export const townJobs=[
   ]}]},
  ...counterJobs
 ]
+
+// The original stories have fixed saved paths. Attach the evidence at the
+// job level so their steps, replies and old branch indices never move.
+const evidence={
+ bowls:'bowl',coals:'embers',toll:'bell',map:'scrolls',oak:'woodpile',veil:'fishbasket',thorn:'goose',
+ elm:'bolts',quarry:'block',lamp:'lantern',saint:'urnflowers',salt:'handbasket','silk-mitten':'glove',
+ kiln:'owl',rook:'eagle',white:'stone1',bell:'goblet',cinder:'bedroll','third-stone':'quiver',
+ sedge:'planter',pine:'ladder',tarn:'loon',gale:'helm',drift:'lute',ash:'hammer',hook:'hat_circlet',
+ ache:'bottle',snow:'pelt',charcoal:'case',soundings:'bell',star:'books',beacon:'shiplamp'
+}
+for(const job of townJobs){
+ const keep=evidence[job.id.replace(/^town-/,'')]
+ if(keep)job.changes={keep}
+}
