@@ -259,6 +259,9 @@ function castle(b,near){
    v.beam('oak',GOLD,[0,h+1.26,.11],[e*.55,h+.76,.11],.07)
   }
  }
+ // The line's gilt loon sits on the ridge of the master's house.
+ lathe(b,'gilt',GOLD,0,Y2+h+1.97,mid,[[.36,0],[.4,.06],[.2,.14],[.12,.3],[.17,.36],[.02,.42]],14)
+ if(near)b.put('loon',0,Y2+h+2.25,mid,PI,1.35,0xffc864)
  // The bell in front of it.
  for(const f of sides)b.beam('oak',WOOD,[f*.34,Y2,z0-.42],[f*.3,Y2+1.0,z0-.42],.08);b.beam('oak',WOOD,[-.36,Y2+1,z0-.42],[.36,Y2+1,z0-.42],.09);if(near)b.put('bell',0,Y2+.52,z0-.42,0,1.15)
  if(!near)return
