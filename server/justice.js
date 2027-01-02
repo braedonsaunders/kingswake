@@ -106,7 +106,7 @@ function greet(w,p,key){
   return
  }
  const t=peopleNear(w,p.travel,4.2).find(t=>t.key===key)
- if(!t||!(d?t.walk||t.index<d.npc.length+d.paths.length:t.walk&&!key.startsWith('worker.'))||distance(t,p.travel)>4.2||abs(t.y-p.travel.y)>1.6)return
+ if(!t||!(d&&!d.precinct?t.walk||t.index<d.npc.length+d.paths.length:t.walk&&!key.startsWith('worker.'))||distance(t,p.travel)>4.2||abs(t.y-p.travel.y)>1.6)return
  if(d&&['docker','sailor','deckhand'].includes(t.as))patrolTip(w,p,t.name||'Quayside')
  const a=atan2(t.x-p.travel.x,t.z-p.travel.z)+(d?.yaw||0)
  if(prev?.until>now){prev.until=now+5;return}
