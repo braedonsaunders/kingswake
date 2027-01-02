@@ -1,3 +1,4 @@
+import {dogMood} from '../shared/keptAnimals.js'
 import {canCut,cutting,rackSize,ration,penMood} from '../shared/winterStock.js'
 import {frozenFields} from '../shared/season.js'
 import {crowns} from '../shared/purse.js'
@@ -128,7 +129,18 @@ export function makePenBook(g,{send,modal,resume,began}){
   const text=s.stalls?'Lead '+s.stalls.heads.length+' sheep ashore':'Load '+p.flock.heads.length+' sheep  ·  '+(help?'Dog':p.flock.feed>g.w.time?'Grain':'One grain')
   return {text,go:()=>send('livestock',{op,uid:s.uid,rev:s.rev})}
  }
- return {event,carry,near(q,add){
+ function dog(d,name,dig,act){
+  const fed=d.supper>g.w.time
+  const bed=d.byFire?'Curled up in the warmth.':d.warm>g.w.time?'Warm enough for the trail.':'Let the dog wait beside a fire or inside a stove hut to warm up.'
+  began()
+  modal(name,'<p>'+dogMood(g.w,d)+' · '+(fed?'Fed for the trail. ':'A meal brings back the spring in those paws. ')+bed+'</p>'+
+   '<button class="action" data-dog="pet">Pet '+name+'</button>'+
+   (fed?'':'<button class="secondary" data-dog="supper">Share a meal · 1 food</button>')+
+   '<button class="secondary" data-dog="whistle">'+(d.wait?'Come to heel':'Wait here')+'</button>'+
+   (dig?'<button class="secondary" data-dog="dig">Dig here</button>':''),'Winter care')
+  for(const el of document.querySelectorAll('[data-dog]'))el.onclick=()=>{resume();act(el.dataset.dog)}
+ }
+ return {event,carry,dog,near(q,add){
   const f=g.p.flock
   if(f&&!q.swim&&!q.row&&!q.ride){
    for(const h of f.heads)if(Math.hypot(h.x-q.x,h.z-q.z)<4.1&&Math.abs(q.y-h.y)<2){

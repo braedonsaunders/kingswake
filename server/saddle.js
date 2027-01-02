@@ -1,7 +1,10 @@
+import {collect} from './livestock.js'
+import {landOf} from '../shared/stores.js'
+import {frozenFields,lakeDay} from '../shared/season.js'
 import {cleanName} from './crew.js'
 import {pay} from './goods.js'
 import {ANIMAL_KINDS} from '../shared/animals.js'
-import {bond,earshot,saddleHorse,temper} from '../shared/saddle.js'
+import {bond,earshot,saddleHorse,temper,horseRack,warmStable,horsePace,horseMood} from '../shared/saddle.js'
 import {closeTo,driverOf,fitsOnLand,wrap,ahead} from '../shared/transport.js'
 import {iceMargin} from '../shared/ice.js'
 import {crossesGate} from '../shared/roads.js'
@@ -32,15 +35,27 @@ export function saddleAction(world,p,a){
   v.name=name;p.mount=v.id;v.care??=4
   return say(name+' knows your whistle.  ·  Minus or the wheel to call.','horse')
  }
- if(!v.care||p.mount!==v.id||v.nuzzle>t)return
+ const winter=frozenFields(w),known=v.care&&p.mount===v.id
+ if(!known&&!winter||v.nuzzle>t)return
  stop(v)
  const grain=a.op==='feedHorse',next=grain?'fedAt':'brushedAt'
- if(v[next]>t)return say(grain?v.name+' has had enough.':'The coat is smooth already.')
- if(grain&&!pay(p,{grain:1}))return say('Bring a handful of grain.')
+ if(v[next]>t)return say(grain?(v.name||'Your horse')+' has had enough.':'The coat is smooth already.')
+ if(grain&&a.rack!=null){
+  const b=winter&&horseRack(w,p,v)
+  if(!b||a.rack!==b.id||v.meal>t)return say('Check the rack at the gate.')
+  collect(w,landOf(w.province,b),b)
+  if(!(b.rack>=2))return say('Leave a full day of feed in the rack first.')
+  b.rack-=2
+ }else if(grain&&!pay(p,{grain:1}))return say('Bring a handful of grain.')
+ if(winter){
+  if(grain)v.meal=t+lakeDay
+  if(warmStable(w,p,v))v.warm=t+lakeDay
+ }
  v[next]=t+(grain?180:85)
- v.care=min(100,v.care+(grain?15:10))
+ if(known)v.care=min(100,v.care+(grain?15:10))
  v.nuzzle=t+3.2;v.grazing=grain
- say(v.name+'  ·  '+temper(v)+'  ·  Bond '+bond(v)+'/100',grain?'feed':'cloth')
+ const mood=winter?'  ·  '+horseMood(w,v):''
+ say((v.name||'Horse')+mood+(known?'  ·  '+temper(v)+'  ·  Bond '+bond(v)+'/100':''),grain?'feed':'cloth')
 }
 
 // Never call through a fence, a locked crossing, thin ice or a swimmer.
@@ -51,7 +66,7 @@ export function comeToHand(world,v){
  if(!q||q.ride||q.row||q.gang||q.aboard||q.swim||q.deck||p.down||p.soar||p.flight||p.mount!==v.id||v.coming<=t)return stop(v)
  const d=gap(q,v)
  if(d<2.3){stop(v);return world.msg(v.name+' comes to hand.','horse',p.id)}
- const speed=min(ANIMAL_KINDS.horse.run,2.65+bond(v)*.045,(d-1.72)*1.65)
+ const speed=min(ANIMAL_KINDS.horse.run,(2.65+bond(v)*.045)*horsePace(world.w,v),(d-1.72)*1.65)
  const turn=wrap(atan2(q.x-v.x,v.z-q.z)-v.yaw)
  const yaw=wrap(v.yaw+max(-.35,min(.35,turn)))
  for(const angle of [0,.24,-.24]){

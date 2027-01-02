@@ -2,7 +2,7 @@ import {partOf} from '../shared/holds.js'
 import {makeFlocks,movingAnimals} from './flocks.js'
 import {makeDog} from './dog.js'
 import {petView,stroke} from './petHand.js'
-import {litter,puppy,byFold,dogPlace,looseEarth} from '../shared/keptAnimals.js'
+import {dogMood,litter,puppy,byFold,dogPlace,looseEarth} from '../shared/keptAnimals.js'
 
 const {sin,cos,hypot,abs}=Math
 const distance=(a,b)=>hypot(a.x-b.x,a.z-b.z)
@@ -41,9 +41,10 @@ export function makeCompanions(g,send){
    if(hurt&&d.hurt>t+19&&b.hurt!==d.hurt){sound('dog-whine');b.hurt=d.hurt}
    if(dig&&!(b.scrape>t)){sound('dig');b.scrape=t+.49}
    const phase=t*1.7+c.seed
-   const doze=night&&owner&&d.wait&&!hurt&&!alert&&!dig&&!pet&&!(d.bark>t-12)
+   const doze=(night||d.byFire)&&owner&&d.wait&&!hurt&&!alert&&!dig&&!pet&&!(d.bark>t-12)
+   const mood=owner&&dogMood(g.w,d)
    const sit=owner?!!perch||d.wait&&!dig||pet:sin(phase*.35)>.15
-   b.update(t,dt,d.v||0,{sit:+(sit&&!alert),lie:+(hurt||!!doze),doze:+!!doze,joy:hurt||alert||doze?0:pet?1:owner ? .42 : .8,
+   b.update(t,dt,d.v||0,{sit:+(sit&&!alert),lie:+(hurt||!!doze),doze:+!!doze,joy:hurt||alert||doze?0:pet?1:owner?mood==='Content'?.8:mood?.09:.42:.8,
     up:+alert,alert:+alert,graze:dig?1:!owner&&!sit&&cos(phase)>.45 ? .7 : 0,dig,
     lean:+(pet||!owner&&sin(phase)>.55),bow:+(!owner&&!sit&&sin(phase)<-.8)},far)
   }
@@ -68,14 +69,20 @@ export function makeCompanions(g,send){
    if(facing<.71||facing-r*.11<=score)continue
    score=facing-r*.11
    const c=litter[d.coat],dig=d.wait&&!d.hurt&&!(d.next>t)&&looseEarth(g.shore,g.w.province,d)
-   const op=!b.owner?'choose':dig?'dig':'pet'
-   const line=!b.owner?'Take '+c.name+' home  ·  '+c.mark:dig?'Let '+c.name+' dig':(d.hurt?'Help ':'Pet ')+c.name
-   best={...d,id,b,pup:true,line,op}
+   const mood=b.owner&&!d.hurt&&dogMood(g.w,d)
+   const op=!b.owner?'choose':mood?'care':dig?'dig':'pet'
+   const line=!b.owner?'Take '+c.name+' home  ·  '+c.mark:mood?'Tend '+c.name+' · '+mood:dig?'Let '+c.name+' dig':(d.hurt?'Help ':'Pet ')+c.name
+   best={...d,id,b,pup:true,line,op,digHere:dig}
   }
   return best
  }
- function use({id,b,op,coat}){
-  if(op!=='dig'){
+ function use({id,b,op,coat,digHere}){
+  if(op==='care'){
+   const d=b.d
+   g.pens.dog(d,litter[coat].name,digHere,action=>use({id,b,op:action,coat}))
+   return true
+  }
+  if(op==='pet'||op==='choose'){
    g.stowTool?.()
    if(op==='pet')touch={id,b,at:g.clock}
    g.sound?.play('cloth',.4)

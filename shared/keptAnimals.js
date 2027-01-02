@@ -1,3 +1,4 @@
+import {frozenFields} from './season.js'
 import {ANIMAL_KINDS} from './animals.js'
 import {district} from './streets.js'
 import {gate} from './pens.js'
@@ -45,4 +46,11 @@ export function dogPlace(p,land){
   const h=form(p.ship.hull)
   return {ship:p.ship.id,x:(p.mate?-1:1)*h.beam*.47,y:h.sheer(-.32),z:-h.half*.32}
  }
+}
+
+// A cold spell never takes health, training or a favourite animal away.
+export function dogMood(w,d){
+ if(!frozenFields(w))return ''
+ if(!(d.supper>w.time))return 'Hungry'
+ return d.warm>w.time?'Content':'Cold paws'
 }

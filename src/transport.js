@@ -1,3 +1,4 @@
+import {horsePace} from '../shared/saddle.js'
 import {saddles} from './saddle.js'
 import {rigOf} from '../shared/iceFleet.js'
 import {windAt} from '../shared/navy.js'
@@ -136,6 +137,7 @@ export function transport(g,ui){
   world.sky.rain=g.weather?.rain||0;world.sky.snow=seasonAt(g.w).snow
   world.parked=list().concat(g.w.traffic||[]).filter(o=>o.id!==v.id&&o.kind!=='walk'&&hypot(o.x-s.x,o.z-s.z)<14).flatMap(o=>[-.8,.8].map(k=>({x:o.x+sin(o.yaw)*k,z:o.z-cos(o.yaw)*k,y:o.y,type:'vehicle',height:1.6,radius:.7,R:.72})))
   if(rigOf(v))for(const o of list())if(o.hut?.bolted)world.parked.push({...o.hut,type:'vehicle',radius:2.65,R:2.65})
+  if(v.kind==='horse')s.pace=horsePace(g.w,v)
   driveStep(world,s,c,dt)
   if(s.lift>.16&&!mine.lifting){
    g.sound.emit('rope',{v:.85,at:s});g.sound.emit('ride-skid',{v:.56,at:s})

@@ -1,8 +1,11 @@
+import {nearWarmFire} from '../shared/cookFire.js'
+import {hutAt} from '../shared/iceRig.js'
+import {frozenFields,lakeDay} from '../shared/season.js'
 import {ashore} from './ice.js'
 import {iceHeight,bearingIce} from '../shared/ice.js'
 import {gather} from './flocks.js'
-import {give} from './goods.js'
-import {keptAnimal,litter,puppy,dogPlace,looseEarth} from '../shared/keptAnimals.js'
+import {give,pay} from './goods.js'
+import {dogMood,keptAnimal,litter,puppy,dogPlace,looseEarth} from '../shared/keptAnimals.js'
 import {ANIMAL_KINDS} from '../shared/animals.js'
 import {passage} from './factions.js'
 import {stride,footing} from './keptAnimals.js'
@@ -37,6 +40,12 @@ export function companionAction(world,p,a){
   return say(name+(d.wait?' will wait here. Look close to dig.':' is coming to heel.'),'guard-whistle')
  }
  if(!within(d,q))return
+ if(a.op==='supper'&&frozenFields(w)&&!d.hurt){
+  if(d.supper>t)return say(name+' has eaten already.')
+  if(!pay(p,{food:1}))return say('Bring one food.')
+  d.supper=t+lakeDay;d.yaw=face(d,q);d.pet=t+3.3;d.v=0
+  return say(name+' licks the bowl clean. '+(d.warm>t?'Warm paws and a full belly.':'Let the dog wait near a fire.'),'dog-pant')
+ }
  if(a.op==='dig'&&d.wait&&!d.hurt&&!(d.next>t)){
   if(!looseEarth(atlas,v,d))return say('Find loose earth away from buildings and claims.')
   d.dig=t+2.6;d.next=t+120;d.pet=0
@@ -53,7 +62,7 @@ export function companionAction(world,p,a){
 
 // A short trail follows corners through doors. It is only a walking aid,
 // never saved or sent to the other players.
-const trails=new WeakMap()
+const trails=new WeakMap(),nextCheck=new WeakMap()
 function follow(world,d,q){
  let trail=trails.get(d)
  if(!trail){trail=[];trails.set(d,trail)}
@@ -79,7 +88,7 @@ function follow(world,d,q){
  while(trail.length&&gap(trail[0],d)<.7)trail.shift()
  if(far<1.52){trail.length=0;d.yaw=face(d,q);return}
  const to=trail[0]||q
- stride(world,d,face(d,to),max(1.2,(far-1)*2.55))
+ stride(world,d,face(d,to),max(1.2,(far-1)*2.55)*(dogMood(world.w,d)==='Hungry'?.86:1))
 }
 function threat(world,p,d){
  let near=39,target
@@ -111,6 +120,17 @@ export function tickCompanions(world){
    Object.assign(d,{x,y,z,wait:false})
    world.msg(name+' came ashore as the ice broke.','dog-bark',p.id)
   }
+  if(d.wait&&!d.hurt&&frozenFields(w)){
+   // Only a resting dog needs to look for warmth. A stove can move
+   // with an ice hut, and another player can put out the fire.
+   if(!(nextCheck.get(d)>t)){
+    nextCheck.set(d,t+2)
+    if(nearWarmFire(v,d)||hutAt(v,d)){
+     if(!d.byFire||!(d.warm>t+lakeDay*.45))d.warm=t+lakeDay/2
+     d.byFire=true
+    }else delete d.byFire
+   }
+  }else if(d.byFire){delete d.byFire;nextCheck.delete(d)}
   const perch=!d.wait&&dogPlace(p,v)
   if(perch){
    const at=perch.ship?p.ship:q
