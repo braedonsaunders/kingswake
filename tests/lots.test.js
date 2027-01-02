@@ -1,0 +1,115 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import {readFileSync} from 'node:fs'
+import {gunzipSync} from 'node:zlib'
+import {gameScope} from '../server/gameScope.js'
+import {sheetKey,sheetSide} from '../shared/lidar.js'
+import {lotSheets,loadedLots,addLotSheet,dropLotSheet,lotAt,lotById,lotsNear,lotCleared,lotExcluded,setLotExclusions,wardAt,lotRevision} from '../shared/lots.js'
+import {harbourCourts} from '../shared/harbourCourts.js'
+import {isPeople} from '../shared/peoples.js'
+import {reserveAt} from '../shared/reserves.js'
+import {track,spans} from '../shared/roads.js'
+import {siteAt} from '../shared/sites.js'
+import {district} from '../shared/streets.js'
+import {groveCell} from '../shared/grove.js'
+import {loadAtlas} from '../server/atlas.js'
+
+const key=sheetKey(-10,7),x=-10*sheetSide+.2,z=7*sheetSide+10
+function put(t){
+ const data=new TextEncoder().encode(JSON.stringify([[2,x,z,Math.PI/2,6,12,2,'house','human',231,1,x+94,z,86]]))
+ const before=lotRevision
+ addLotSheet(key,data)
+ assert.ok(lotRevision>before)
+ t.after(()=>dropLotSheet(key))
+ return lotAt(x,z)
+}
+test('a rotated lot and a long path cross the sheet edge without repeating a result',t=>{
+ const q=put(t)
+ assert.equal(lotById(q.id),q)
+ assert.equal(lotAt(x-6,z+2.9),q)
+ assert.equal(lotAt(x-6.1,z),null)
+ assert.equal(lotAt(x-6.1,z,.11),q)
+ assert.equal(lotAt(x-7,z+4,1.4),null)
+ assert.deepEqual(lotsNear(x-7,z+4,1.42),[q])
+ assert.ok(lotCleared(x-9,z))
+ assert.ok(lotCleared(x+82,z))
+ assert.ok(!lotCleared(x+82,z+3))
+ assert.ok([...loadedLots()].includes(q))
+ const rev=lotRevision
+ dropLotSheet(key)
+ assert.ok(lotRevision>rev)
+ assert.ok(![...loadedLots()].includes(q))
+})
+test('a claim takes the entire plan out of one game, including its path, without touching the other',t=>{
+ const q=put(t),a=gameScope(),b=gameScope()
+ a(()=>{
+  setLotExclusions([{x:x-65,z,r:60}])
+  assert.ok(lotExcluded(x-5,z))
+  assert.equal(lotAt(x,z),null)
+  assert.equal(lotById(q.id),null)
+  assert.deepEqual(lotsNear(x,z,2),[])
+  assert.ok(![...loadedLots()].includes(q))
+  assert.ok(!lotCleared(x+40,z))
+ })
+ b(()=>assert.equal(lotAt(x,z),q))
+ a(()=>{
+  assert.equal(lotAt(x,z),null)
+  setLotExclusions([])
+  assert.equal(lotAt(x,z),q)
+ })
+})
+test('all packed lots have stable addresses, a real street or harbour court and open doorways',()=>{
+ const addresses=new Set(),courts=new Set(harbourCourts.map(l=>l.x+' '+l.z))
+ const directory=JSON.parse(readFileSync('public/lake/lots/sheets.json'))
+ assert.deepEqual(directory.files,lotSheets.map(([i,j])=>i+'_'+j+'.bin'))
+ for(const [i,j] of lotSheets){
+  const rows=JSON.parse(gunzipSync(readFileSync('public/lake/lots/'+i+'_'+j+'.bin')))
+  const key=sheetKey(i,j)
+  for(const [n,x,z] of rows){
+   const id='L'+key+'.'+n,q=lotById(id)
+   assert.equal(Math.floor(x/sheetSide),i)
+   assert.equal(Math.floor(z/sheetSide),j)
+   assert.ok(!addresses.has(id)&&q&&q===lotAt(x,z),id)
+   addresses.add(id)
+   assert.ok(isPeople(q.people),id)
+   assert.ok(q.w>=5&&q.w<=11&&q.d>=7&&q.d<=16&&q.set>=2.5,id)
+   assert.ok(q.floors>=1&&q.floors<=(q.tier===3?4:3),id)
+   assert.ok(!reserveAt(x,z)&&!siteAt(x,z)&&!track(x,z),id)
+   const s=Math.sin(q.yaw),c=Math.cos(q.yaw),d=Math.hypot(q.road.x-x,q.road.z-z)
+   assert.ok(Math.hypot(x+d*s-q.road.x,z+d*c-q.road.z)<.025,id)
+   if(!courts.has(x+' '+z)){
+    // At a junction several streets share a centre point but differ in width.
+    assert.ok(spans(q.road.x,q.road.z,.03).some(({u,v,dx,dz,rr,r})=>{
+     const a=q.road.x-u,b=q.road.z-v,t=Math.min(1,Math.max(0,(dx*a+dz*b)/rr))
+     return Math.hypot(a-t*dx,b-t*dz)<.01&&Math.abs(d-q.d/2-q.set-r)<.02
+    }),id)
+   }
+   for(let v=q.d/2+.5;v<=d;v+=.8){
+    const a=x+s*v,b=z+c*v
+    assert.ok(!lotAt(a,b,.42),id+' door path')
+    assert.ok(lotCleared(a,b),id+' trees')
+   }
+   for(const u of [-q.w/2,q.w/2])for(const v of [-q.d/2,q.d/2]){
+    const a=x+c*u+s*v,b=z-s*u+c*v
+    assert.ok(!track(a,b,.45)&&!reserveAt(a,b),id+' corner')
+   }
+  }
+ }
+ assert.ok(addresses.size>40000)
+ assert.equal(lotsNear(0,0,60000).length,addresses.size)
+})
+test('the original cottage gardens stay open and the two boulders beside doors leave room for a walker',()=>{
+ const a=loadAtlas()
+ for(const p of a.ports){
+  const town=district(a,p)
+  for(const h of town.lots)if(h.use==='outskirts'){
+   const {x,z}=town.world(h.x,h.z)
+   assert.equal(lotAt(x,z,7),null,p.id+' '+h.seed)
+  }
+ }
+ for(const id of ['7gfwsa','7nu396']){
+  const k=parseInt(id,36)
+  assert.equal(groveCell(a,k%32768-16384,Math.floor(k/32768)-16384),null)
+ }
+ assert.equal(wardAt(33167,-8730).city,'crown')
+})
