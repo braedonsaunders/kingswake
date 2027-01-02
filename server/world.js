@@ -1,3 +1,5 @@
+import {startGrowth,growthAction} from './growth.js'
+import {newGrowth,learn,rank} from '../shared/growth.js'
 import {lotClaims} from '../shared/lotClaims.js'
 import {tickFlocks} from './flocks.js'
 import {tickCompanions,companionAction} from './companions.js'
@@ -77,7 +79,7 @@ import {caveAction,tickCaves} from './caves.js'
 import {tickBody} from './body.js'
 import {clanAction,kinfolk,roll} from './clans.js'
 import {shopAction,tickShops} from './shops.js'
-import {innAction} from './keepers.js'
+import {innAction,trainerAt} from './keepers.js'
 import {jumpHeight} from './footsteps.js'
 import {deckhand} from './stations.js'
 import {built} from './townLife.js'
@@ -94,16 +96,15 @@ import {workshopAction} from './workshop.js'
 import {joineryAction} from './joinery.js'
 import {initKit,newItem} from '../shared/kit.js'
 import {armour,isArmour} from '../shared/armour.js'
-import {distance,plans,crafts,talents} from '../shared/rules.js'
+import {distance,plans,crafts} from '../shared/rules.js'
 
 const fresh=()=>({
  w:{time:0,shanty:{phase:'before',at:0},serial:0,yearStart:yearStartFor(0),clans:[],workshop:{known:{},made:{}},
   province:{builds:[],logs:{},felled:{},damage:{},piles:[],vehicles:{}}},
  people:{},said:[],earth:[],deliveries:{},galleyTracks:{}
 })
-const skill=(p,k,v=1)=>{p.skills[k]+=v}
 const known=(table,key)=>typeof key==='string'&&Object.hasOwn(table,key)
-const initPlayer=(id,name)=>({id,name,shipless:true,isle:{gold:0,food:0,n:0},standing:standings(),awakened:false,firstWatch:3600,...newPockets(),hp:100,food:100,gear:{},perks:{},skills:{logging:0,mining:0,building:0,sailing:0,fighting:0},tool:'axe',guard:false})
+const initPlayer=(id,name)=>({id,name,shipless:true,isle:{gold:0,food:0,n:0},standing:standings(),awakened:false,firstWatch:3600,...newPockets(),hp:100,food:100,gear:{},growth:newGrowth(),tool:'axe',guard:false})
 
 const stepTime=.1
 export class World{
@@ -112,6 +113,7 @@ export class World{
   saved=starting?fresh():readCoins(saved)
   this.w=saved.w
   this.people=saved.people
+  for(const p of Object.values(this.people))startGrowth(p)
   // The last of what was said, for whoever comes later.
   this.said=saved.said
   this.emit=emit
@@ -178,7 +180,7 @@ export class World{
   const v=this.w.province
   const holds=v.holds?.map(h=>({...h,stock:v.hearths[h.id].stock,rack:v.hearths[h.id].rack,lay:v.hearths[h.id].lay}))
   const w={...this.w,roadBook:undefined,roadTime:undefined,roadSide:undefined,lifts:{...bridgeStates(this.w)},traffic:traffic(this),meetings:waterMeetings(this),roll:roll(this),province:{...v,holds,hearths:undefined,berths:berths(this),breakers:this.wintering?breakers(this):undefined}}
-  const players=[...this.active.values()].map(({ventureDraws,wonders,oddDays,farms,places,sights,keeps,heard,tales,maps,beasts,cards,deck,beat,odd,ways,skies,echoes,echoed,omen,hailed,ships,nextHull,auction,own,left,quay,goodsQuay,ateInFight,fightAt,_pairHp,soar,...p})=>({...p,soar:!!soar,air:soar?.air,goodsQuay,jump:jumpHeight(this,p.travel),deckhand:deckhand(this,this.active.get(p.id)),chest:this.openChests.get(p.id)}))
+  const players=[...this.active.values()].map(({ventureDraws,wonders,oddDays,farms,places,sights,keeps,heard,tales,maps,beasts,cards,deck,beat,odd,ways,skies,echoes,echoed,omen,hailed,ships,nextHull,auction,own,left,quay,goodsQuay,ateInFight,fightAt,_pairHp,soar,...p})=>({...p,growth:{...p.growth,trainer:trainerAt(this,p)},soar:!!soar,air:soar?.air,goodsQuay,jump:jumpHeight(this,p.travel),deckhand:deckhand(this,this.active.get(p.id)),chest:this.openChests.get(p.id)}))
   return {w,players}
  }
  msg(text,sound='',only=0){this.emit({type:'notice',text,sound,only})}
@@ -212,6 +214,7 @@ export class World{
   if(a.type==='fallen')return fallenAction(this,p,a)
   if(p.down&&p.travel&&a.type==='expedition'&&a.op==='move'){for(const k of ['yaw','pitch'])if(Number.isFinite(a[k]))p.travel[k]=a[k];return}
   if(helpless(p,a))return
+  if(a.type==='growth')return growthAction(this,p,a)
   if(pilotOf(this,p)&&!(a.type==='galley'&&['steer','release','horn'].includes(a.op)||a.type==='expedition'&&a.op==='move'))return
   if(a.type==='winter')return winterOrder(this,p,a)
   if(a.type==='cabin')return cabinAction(this,p,a)
@@ -289,22 +292,17 @@ export class World{
    if(!known(crafts,k)||p.gear[k]||k==='order'&&p.gear.steel)return
    const forge=w.province.builds.some(b=>b.done&&b.kind==='smithy'&&distance(b,p.travel)<30)
    if(['steel','coat','order','glass'].includes(k)&&!forge)return fail('Build a forge first')
-   if(k==='steel'&&p.skills.mining<3)return fail('Reach mining rank 3')
-   if(k==='drill'&&!forge&&p.skills.mining<3)return fail('Reach mining rank 3 or build a forge')
+   if(k==='steel'&&rank(p,'gathering')<10)return fail('Reach Gathering 10')
+   if(k==='drill'&&!forge&&rank(p,'gathering')<10)return fail('Reach Gathering 10 or build a forge')
    if(!have(materials(w,p),crafts[k].cost))return fail('Insufficient supplies')
    if(k==='meal'){
     if(!makeSupply(w,p,crafts[k].cost,{trailbread:1}))return fail('Make room in your pack first.')
-    newItem(p,'trailbread')
+    newItem(p,'trailbread');learn(this,p,'provisioning',8,k)
    }else{
     pay(materials(w,p),crafts[k].cost)
-    p.gear[k==='order'?'steel':k]=true;if(isArmour(k)){p.worn[armour[k].at]??=k};if(k!=='skiff')newItem(p,k);skill(p,'building')
+    p.gear[k==='order'?'steel':k]=true;if(isArmour(k)){p.worn[armour[k].at]??=k};if(k!=='skiff')newItem(p,k);learn(this,p,'crafting',18,k)
    }
    this.msg(crafts[k].name+'  ·  '+p.name,k==='steel'||k==='order'?'steel':k==='meal'?'food':'build')
-  }else if(a.type==='talent'){
-   if(!known(talents,a.key)||p.perks[a.key])return
-   const [name,,skill,rank]=talents[a.key]
-   if(p.skills[skill]<rank)return fail('More practice required')
-   p.perks[a.key]=true;this.msg('Learned  ·  '+name,'success',p.id)
   }
  }
  work(b,helper,settler,quiet){
@@ -325,8 +323,8 @@ export class World{
   if(b.count===b.total){
    b.done=true
    const owner=Object.values(this.people).find(p=>p.id===b.owner)
-   if(owner)skill(owner,'building',2)
-   if(helper&&helper!==owner)skill(helper,'building')
+   if(owner)learn(this,owner,'crafting',Math.min(90,b.total*2),b.kind)
+   if(helper&&helper!==owner)learn(this,helper,'crafting',Math.min(45,b.total),b.kind)
    shelterCrew(this,b)
    const home=town
    if(home)built(this,home,b,owner,helper,settler)

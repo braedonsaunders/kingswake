@@ -29,7 +29,7 @@ const cuff=l=>l.wear.includes('gown')?l.bottom:l.top
 export function makeMirror(g,{send,modal,resume,page,renderer}){
  let look=null,me=null,stage,worn=null,saved='',first=null,tab='body',slot='top',turn=0,spin=0,zoom=1,drag=null,away={},veil=null,since=0,order=null
  const $=q=>document.querySelector('#dialog.mirror '+q)
- const mine=()=>({id:g.p.id,look,gear:g.p.gear||{},skills:g.p.skills||{},tool:'hands'})
+ const mine=()=>({id:g.p.id,look,gear:g.p.gear||{},growth:g.p.growth,tool:'hands'})
  const hintText=()=>pad.on?(first?`You can change this later: ${cap('Menu')}, then How you look.`:''):`Drag to turn. Scroll to zoom.${first?' You can change this later: Esc, then How you look.':''}`
  const syncHint=()=>{const el=$('.mr .hint');if(!el)return;const h=hintText();el.innerHTML=h;el.hidden=!h}
  pad.onchange(syncHint)

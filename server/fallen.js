@@ -1,3 +1,4 @@
+import {learn} from '../shared/growth.js'
 import {resetCombat} from './combat.js'
 import {carry} from './marches.js'
 import {hold,reach,call,arm,spent} from '../shared/fallen.js'
@@ -63,7 +64,7 @@ export function tickFallen(world){
   d.by=by[0]?.id||0
   if(by.length){
    d.k=Math.round(min(1,d.k+.1/arm*by.length)*1000)/1000;d.until+=.1
-   if(d.k>=1){for(const o of by)delete o.lifting;up(world,p,by[0]);if(by[0].skills)by[0].skills.fighting++;continue}
+   if(d.k>=1){for(const o of by)delete o.lifting;up(world,p,by[0]);for(const o of by)learn(world,o,'restoration',arm,'revive:'+p.id);continue}
   }else if(d.k)d.k=max(0,Math.round((d.k-.01)*1000)/1000)
   // With nobody left standing there is nobody to wait for.
   if(!helper(world,p))d.until=min(d.until,now+3)
