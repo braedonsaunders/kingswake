@@ -137,6 +137,8 @@ export function huntPlan(kind,w,{careful=true,mistakes=0,stone=[0],cracks=new Se
   actions.unshift({type:'expedition',op:'move',tool,guard,aim:tool==='bow',x:q.x+step*sin(dir),z:q.z-step*cos(dir),yaw,pitch,depth})
   if(cast)actions.push({type:'blood',harpoon:true})
   if(wingHunt(kind)){
+   // Read the gaps underfoot before looking back up to strike.
+   if(kind==='lasthatch'&&careful&&e?.stage&&e.wind&&left>.35)actions[0].pitch=-.68
    actions[0].guard=false
    if(i-leaps[k]<8)actions[0].air=(i-leaps[k]+1)/10
    // Predict from the last acknowledged position and the packets in flight.

@@ -27,7 +27,8 @@ import {challengeAt} from './encounters.js'
 import {putFighter} from './jobs.js'
 import {reward,pay} from './goods.js'
 import {seasonAt} from '../shared/season.js'
-import {hurtStage,companyHealth,overCrag,stockade,timber,wall,cut,wildGround,dens,gifts,remembered,awake} from '../shared/greatBeasts.js'
+import {rigOf} from '../shared/iceFleet.js'
+import {knowsGift,hurtStage,companyHealth,overCrag,stockade,timber,wall,cut,wildGround,dens,gifts,remembered,awake} from '../shared/greatBeasts.js'
 import {attacks,animalSpec} from '../shared/hunt.js'
 import {distance} from '../shared/rules.js'
 import {nearWarmFire} from '../shared/cookFire.js'
@@ -154,6 +155,7 @@ function grantBlood(world,kind,ids){
    world.msg('Good iron and twelve blocks of granite.','success',id)
   }
   ;(o.gifts??={})[key]={...previous,at:w.time,...key==='veilsight'?{antler:true}:{}}
+  if(key==='hatchwing')delete o.keptWind
   if(key==='windcall'){
    reward(world,o,{hawkfeather:18})
    world.msg('Long fletching. Make more at a weapons bench.','success',id)
@@ -226,22 +228,28 @@ export function bloodAction(world,p,a){
   return work(world,p,a.net||a.mill,clearDen,(kind,ids)=>grantBlood(world,kind,ids))
  }
  if(a.choose){
-  if(typeof a.choose!=='string'||!Object.hasOwn(gifts,a.choose)||!p.gifts?.[a.choose])return
+  if(typeof a.choose!=='string'||!Object.hasOwn(gifts,a.choose)||!knowsGift(p,a.choose))return
   p.blood=a.choose;p.untilBlood=0
   return
  }
- if(!p.gifts?.[p.blood])return
+ if(!knowsGift(p,p.blood))return
  const gift=gifts[p.blood],rate=giftRate(p),cost=gift.cost*rate
  if(gift.tap){
   if(a.tap&&p.blood==='holdnote'&&p.note&&p.untilBlood>now)return releaseNote(world,p)
   if(!a.tap||will(p).now<cost)return
   if(gift.burst){
-   if(p.untilBlood>now||p.nextGift>now)return
-   const until=now+gift.burst
+   const turn=p.blood==='hatchwing',wind=turn||p.blood==='windcall'
+   const sail=wind&&(!q||q.aboard?p.ship:q.ride&&world.w.province.vehicles[q.ride])
+   // Two hands can work the same sail. A lone hand can switch gifts
+   // to add the other half without refreshing the first.
+   const other=sail&&(turn?sail.fairWind:sail.turnWind)
+   if(p.untilBlood>now||p.nextGift>now&&p.nextGift!==other)return
+   const until=now+(sail?gifts.windcall.burst:gift.burst)
    if(p.blood==='raftwood'&&!callRaft(world,p,until,clearDen))return world.msg('Face shallow, open water from a low bank away from homes and harbours.','',p.id)
    if(p.blood==='lifeline'&&!throwLine(world,p,until))return world.msg('Stand on firm ground and face a swimmer or a fallen friend within eighteen metres.','',p.id)
    if(p.blood==='holdnote'&&(!q||q.swim||q.deck||q.aboard))return
-   if(p.blood==='hatchwing'&&!spreadWings(world,p,until))return world.msg('Jump first. Open your wings in the air.','',p.id)
+   if(turn&&!sail&&!p.gifts?.hatchwing)return world.msg('Hunt the Last Hatch to glide. You can already turn a sail’s wind.','',p.id)
+   if(turn&&!sail&&!spreadWings(world,p,until))return world.msg('Jump first. Open your wings in the air.','',p.id)
    if(p.blood==='drykeel'){
     const v=world.w.province,s=q?.row&&v.skiffs?.[q.row]
     if(!s||q.seat||s.cave||s.tied||s.y||s.portage||!floats(world.atlas,v,s))return world.msg('Take the oars in open water first.','',p.id)
@@ -249,15 +257,18 @@ export function bloodAction(world,p,a){
    }
    if(p.blood==='borrowedstep'&&!double(world,p,until))return
    if(p.blood==='rootsnare'&&!snare(world,p,until))return world.msg('Look at soil or a foe standing on it.','',p.id)
-   if(p.blood==='windcall'){
-    // Signed-on hands share the ship object with the helm.
-    const ship=!q||q.aboard?p.ship:null
-    if(ship?.racing||p.flight)return
-    if(ship&&(hulls[ship.hull]?.oared||hulls[ship.hull]?.steam))return world.msg('Wind-Call needs a sail.','',p.id)
-    if(ship)ship.fairWind=until
-    else if(!q||q.deck||q.swim||q.row)return
+   if(wind&&(sail||!turn)){
+    if(sail?.racing||p.flight)return
+    if(sail){
+     const rig=rigOf(sail),h=hulls[sail.hull]
+     if(rig?rig.engine:!h||h.oared||h.steam)return world.msg(gift.name+' needs a sail.','',p.id)
+     const key=turn?'turnWind':'fairWind'
+     if(sail[key]>now)return
+     sail[key]=until
+    }else if(!q||q.deck||q.swim||q.row||q.ride)return
     else q.sideWind=until
-    world.emit({type:'shoreHit',sound:'wings',at:{x:(ship||q).x,y:(ship?0:q.y)+1.5,z:(ship||q).z}})
+    const at=sail||q
+    world.emit({type:'shoreHit',sound:'wings',at:{x:at.x,y:(at.y||0)+1.5,z:at.z}})
    }
    p.untilBlood=p.nextGift=until
   }else{
@@ -297,7 +308,12 @@ export function tickBlood(world){
  for(const p of world.active.values()){
   if(p.bloodCall?.until<=now)delete p.bloodCall
   if(p.note&&(!awake(p,'holdnote',now)||!p.travel||p.down||p.note.until<=now))delete p.note
-  if(p.blood==='hatchwing'&&p.untilBlood>now&&!p.travel?.fall)p.untilBlood=0
+  if(p.windNotice){
+   delete p.windNotice
+   world.msg('You kept both gifts. Wind-Call strengthens the wind. Hatch-Wing turns it behind your sail.','page',p.id)
+  }
+  if(p.blood==='hatchwing'&&p.untilBlood>now&&!p.travel?.fall&&
+   !(p.ship?.turnWind>now||world.w.province.vehicles[p.travel?.ride]?.turnWind>now))p.untilBlood=0
   if(p.gifts?.borrowedstep)followStep(world,p)
   if(!p.blood&&!p.awakened)continue
   if(p.roots&&p.roots.until<=now)delete p.roots

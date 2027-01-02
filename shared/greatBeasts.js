@@ -7,9 +7,9 @@ export const gifts={
  lifeline:{name:'Lifeline',cost:16,tap:true,burst:8,line:'On firm ground, face a swimmer or a fallen friend. Tap comma to throw a line.'},
  borrowedstep:{name:'Borrowed Step',cost:18,tap:true,burst:4,line:'Tap comma. Your shadow walks your last four seconds again, even in a canoe.'},
  holdnote:{name:'Hold the Note',cost:21,tap:true,burst:9,line:'Tap comma to catch an arrow or spell. Aim and tap again to send it on.'},
- hatchwing:{name:'Hatch-Wing',cost:18,tap:true,burst:7,line:'Tap comma in a jump or fall. Steer across the gap. The wings fold on landing.'},
+ hatchwing:{name:'Hatch-Wing',cost:18,tap:true,burst:7,line:'Tap comma to turn the wind behind your sail for twelve seconds. In a fall, spread wings to glide.'},
  drykeel:{name:'Dry Keel',cost:25,tap:true,burst:24,line:'At the oars tap comma. Carry the loaded boat over low ground for 24 seconds.'},
- windcall:{name:'Wind-Call',cost:30,tap:true,burst:12,line:'Tap comma for twelve seconds of fair wind aboard. Ashore it turns arrows aside within six metres.'},
+ windcall:{name:'Wind-Call',cost:30,tap:true,burst:12,line:'Tap comma for twelve seconds of stronger wind from the same quarter. Ashore it turns arrows aside.'},
  emberroar:{name:'Ember-Roar',cost:38,tap:true,line:'Tap comma to stagger foes, break ice and kindle wood and arrows.'},
  rootsnare:{name:'Root-Snare',cost:24,tap:true,burst:3,line:'Look down at soil and tap comma. Roots hold a five metre circle for three seconds.'},
  veilsight:{name:'Veil-Sight',cost:16,tap:true,burst:9,line:'Tap comma to see tracks, hidden folk and old stones within sixty metres.'},
@@ -119,8 +119,8 @@ export const dens={
   hint:'Jump the wave of leaves. Hit the red breast in the quiet.',
   moves:['thump','reply','roll','lastbeat'],
   quarry:{hp:3250,body:[1.12,1.9,2.58],head:[1.38,3.47,.43],warn:23,run:4,goods:{hawkfeather:12}}},
- lasthatch:{phases:['The shallows','The split shell','Three bright threads'],name:'The Last Hatch',gift:'hatchwing',x:42367,z:2754,r:39,elder:true,voice:'wings',
-  hint:'Walk across the wind. Step between the bright lines. Strike when she settles.',
+ lasthatch:{phases:['The shallows','The split shell','The turning wind'],name:'The Last Hatch',gift:'hatchwing',x:42367,z:2754,r:39,elder:true,voice:'wings',
+  hint:'She turns the wind where you look. Step between the threads when they settle.',
   moves:['bankrush','slough','filaments','afterwind'],
   quarry:{hp:3590,body:[.93,1.54,1.54],head:[1.55,1.84,.63],warn:34,run:5,goods:{resin:6}}},
  longcarry:{phases:['The red wool','Between waters','The last hook'],name:'The Long Carry',gift:'drykeel',dawn:true,x:-12722,z:10718,r:84,elder:true,voice:'creak',
@@ -196,6 +196,11 @@ export const dens={
   moves:['bound','tear','rake','savage'],voice:'wolf',
   quarry:{hp:690,body:[.38,.82,1.35],head:[.92,1.34,.34],warn:31,run:8.8,meat:3,pelt:3}}
 }
+// A saved sailor may know the turn without ever meeting the Last Hatch.
+// Only a true kill earns the glide, the trophy and credit in the mill book.
+export const knowsGift=(p,k)=>p.gifts?.[k]||k==='hatchwing'&&p.keptWind
+export const giftHint=(p,k)=>k==='hatchwing'&&!p.gifts?.hatchwing?
+ 'Tap comma to turn the wind behind your sail for twelve seconds. Hunt the Last Hatch to glide.':gifts[k].line
 export const remembered=(p,kind)=>p?.gifts?.[dens[kind]?.gift]
 export const awake=(p,key,now)=>p?.blood===key&&p.untilBlood>now
 // Each section falls separately. Leave a cart-width gap where the road ran.
@@ -244,7 +249,7 @@ export const greatBlows={
  bankrush:{wind:2.3,lock:2.3,reach:13,damage:27,rest:4.4,label:'Step out of the white wake',sound:'slap'},
  slough:{wind:2.2,lock:2.2,reach:13,damage:28,rest:4.1,label:'Empty skins · Step aside',sound:'creak'},
  filaments:{wind:2.65,lock:2.65,reach:13,damage:28,rest:4.3,label:'Between the tails',sound:'wings'},
- afterwind:{wind:2.36,lock:2.36,reach:13,damage:28,rest:4.3,label:'Turning wind · Step across',sound:'wings'},
+ afterwind:{wind:2.65,lock:2.65,reach:13,damage:28,rest:4.3,label:'Look down · Find a gap',sound:'wings'},
  bill:{wind:1.85,lock:1.35,reach:6.45,damage:53,rest:8.4,label:'Beak · Step sideways',sound:'huff'},
  gunwale:{wind:2.25,lock:1.75,reach:5.65,damage:34,rest:4.6,label:'Broadside · Back away or climb',sound:'creak'},
  painter:{wind:3.35,lock:3.35,reach:8,damage:25,rest:5,label:'Taut rope · Cut it or step clear',sound:'rope'},

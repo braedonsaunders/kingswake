@@ -1,7 +1,7 @@
 import * as T from 'three'
 import {seeded} from '../shared/rules.js'
 import {dens,remembered,wildGround} from '../shared/greatBeasts.js'
-import {hollowLogs,waveSpeed,hatchTime,swarming,hatchDay,shellTree,trailGap} from '../shared/wingHunts.js'
+import {hollowLogs,waveSpeed,hatchTime,swarming,hatchDay,shellTree,threadYaw,trailGap} from '../shared/wingHunts.js'
 import {Mason} from './portsMason.js'
 import {makeBeast,beast} from './beasts.js'
 import {single} from './props.js'
@@ -144,7 +144,7 @@ function threads(root,palette,chart){
   const a=e?.wind&&e.aim
   mesh.visible=!!a
   if(!a)return
-  const b=e.stage?a:e.origin,dx=sin(a.yaw),dz=-cos(a.yaw)
+  const b=e.stage?a:e.origin,yaw=threadYaw(a,t),dx=sin(yaw),dz=-cos(yaw)
   const count=e.stage?3:1
   mesh.geometry.setDrawRange(0,count*5*n*24)
   let k=0
@@ -161,7 +161,7 @@ function threads(root,palette,chart){
     const wave=sin(p*1.22)+.43*sin(3*p+t)
     const d=line*(e.stage?.395:.668)+.12*wave
     const h=heights[i]+.35+.113*sin(p+line)+.074*wave+.38*max(0,1-(e.launch-t)*2)
-    const r=(line?.008:.031)*(.8+.38*sin(p*2.4))*(1+.58*sin(p*.67+line))
+    const r=(line?.008:.031)*(a.still>t?1.5:1)*(.8+.38*sin(p*2.4))*(1+.58*sin(p*.67+line))
     const X=x+dx*u-d*dz,Z=z+dz*u+d*dx
     pos.setXYZ(k++,X+r*dz,h,Z-r*dx)
     pos.setXYZ(k++,X,h+r,Z)

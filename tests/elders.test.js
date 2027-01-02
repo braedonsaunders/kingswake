@@ -228,7 +228,8 @@ test('Wind-Call spends Will once, turns a hostile shaft at six metres, and reach
  const speed=sailing(s,w.time).top
  bloodAction(world,q,{tap:true})
  assert.equal(q.will,70)
- assert.equal(sailing(s,w.time).rel,0)
+ assert.equal(sailing(s,w.time).wind.yaw,windAt(w.time).yaw)
+ assert.equal(Math.abs(sailing(s,w.time).rel),Math.PI)
  assert.ok(sailing(s,w.time).top>speed)
  assert.equal(s.fairWind,w.time+12)
  assert.deepEqual(sailing(s,w.time+12).wind,windAt(w.time+12))
