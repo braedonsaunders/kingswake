@@ -36,3 +36,10 @@ test('a late front path clears its roadside post, including collision, in the co
   assert.equal(post(),q)
  }finally{scopeFrom(previous);dropLotSheet(id)}
 })
+
+test('farm rails and loose sheaves leave the approach and the threshold clear',async()=>{
+ const {farmBlocked}=await import('../shared/farms.js')
+ const chart=loadAtlas()
+ for(const [x,z] of [[-48781.078,-21259.507],[-47210.411,-21324.405],[-4487.001,-20971.632]])
+  assert.ok(!farmBlocked(chart,x,z,chart.height(x,z),{builds:[]}))
+})

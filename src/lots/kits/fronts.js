@@ -4,6 +4,7 @@ import {sides,soot,iron} from '../../portsMason.js'
 import {opening} from '../../peoples/humanTimber.js'
 import {lancet} from '../../peoples/elfWood.js'
 import {grille} from '../../peoples/dwarfStone.js'
+import {hullLines,tar,drift} from '../../peoples/gralWreck.js'
 import {eye} from '../../peoples/veskReed.js'
 import {shopSign,stud} from '../../portsIronwork.js'
 import {light} from '../../portsStreet.js'
@@ -147,5 +148,32 @@ export function projections(m,lot,p,far=false){
   const x=(seed%2?1:-1)*min(w*.5-X-.25,w*(form===0?.14:form===5?.085:0))
   const Z=[.98,1.51,1.15,0,1.32,1.05][form]
   bay(face.at(x,0,0),p,X,attic?form===5?1.66:1.83:2.32,Z,far)
+ }
+}
+
+// A Gral family roofs its house with an upturned boat. Sample the
+// harbour hull at five stations and keep the exposed hoops at the stern.
+export function gralHull(m,lot,p){
+ const {w,d}=lot,{l,seed,eave,front,pair}=p
+ m.face('plain',tar,[-w/2,eave,d/2],[w/2,eave,d/2],[w/2,eave,-d/2],[-w/2,eave,-d/2])
+ for(const k of pair?sides:[0]){
+  const h=pair?w*(.22+.04*k):front?w*.37:d*.48
+  const at=hullLines(pair?w*.49:front?w:d,front?d:w,h)
+  const a=m.at(w*k*.25,eave,0,front?0:(seed%7<3?-1:1)*PI/2)
+  const c=front&&k>=0?l.roof:l.tile
+  for(let j=-2;j<2;j++){
+   const u=j/2,v=u+.5
+   for(let i=-2;i<2;i++){
+    const t=i/2,s=t+.5
+    if(k<=0&&front&&i===1)continue
+    a.face('slate',j===-2||j===1?tar:c,at(t,u),at(s,u),at(s,v),at(t,v),.71)
+   }
+   for(const t of [-.5,0,.5])a.face('plain',drift,at(t-.022,u,.097),at(t+.022,u,.097),at(t+.022,v,.097),at(t-.022,v,.097))
+   a.face('plain',tar,at(u,-.045,.087),at(v,-.045,.087),at(v,.045,.087),at(u,.045,.087))
+  }
+  for(const f of sides){
+   const [x,y,z]=at(f,0)
+   a.face('plain',drift,[x-.16,0,z*.91],[x+.16,0,z*.91],[x+.1,y+.69,z+f*.43],[x-.1,y+.69,z+f*.43])
+  }
  }
 }

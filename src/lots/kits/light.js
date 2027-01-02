@@ -10,7 +10,7 @@ function brace(a,x,y,u,v,z,width=.19){
 }
 
 function rake(m,lot,p){
- if(p.roof==='hip')return
+ if(p.roof==='hip'||p.race==='gral')return
  const {front,pair,peak,eave,jet}=p
  const X=((front?lot.w:lot.d)+2*jet)/(pair?4:2)
  const Z=((front?lot.d:lot.w)+2*jet)*.5

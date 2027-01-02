@@ -8,6 +8,7 @@ import {wearFarm,overgrowFarm} from './trodden.js'
 import {makeFarmFolk} from './farmPeople.js'
 import {homeAt,lotHas,yardAt,taken,fetched} from '../shared/farms.js'
 import {jobs,pickings,mowPoint,reach as arms,homeById,family,farmVoice} from '../shared/farmFolk.js'
+import {lotRevision} from '../shared/lots.js'
 import {wide,deep} from '../shared/farmland.js'
 
 // Farm country. Rails, stooks and haycocks are drawn by the hundred around the
@@ -31,15 +32,17 @@ export function makeFarms(scene,chart,g,shared,quality,throng){
  const pack=(out,k,x,y,z,a,size,roll=0,pitch=0)=>m.compose(p.set(x,y,z),q.setFromEuler(e.set(pitch,a,roll,'YXZ')),s.setScalar(size)).toArray(out,k*16)
  function lot(i,j){
   const k=key(i,j);let l=lots.get(k)
-  if(l)return l
-  const has=lotHas(land,i,j),group=(list,f)=>{const o={n:list.length,x:new Float32Array(list.length),z:new Float32Array(list.length),m:new Float32Array(list.length*16)};list.forEach((t,n)=>f(t,n,o));return o}
+  if(l?.revision===lotRevision)return l
+  const has=lotHas(land,i,j)
+  if(l?.has===has){l.revision=lotRevision;return l}
+  const group=(list,f)=>{const o={n:list.length,x:new Float32Array(list.length),z:new Float32Array(list.length),m:new Float32Array(list.length*16)};list.forEach((t,n)=>f(t,n,o));return o}
   const rails=kind=>group(has.rails.filter(r=>(r[5]==='down')===(kind==='down')),(r,n,o)=>{o.x[n]=r[0];o.z[n]=r[1];pack(o.m,n,r[0],r[2]+(n%2)*.1,r[1],r[3]+(n*7%3===0?PI:0),1,(n*7%3===0?-1:1)*Math.atan(r[6]))})
   const heaps=kind=>{const list=has.things.flatMap((t,k)=>t[0]===kind?[[...t,k]]:[]);const o=group(list,(t,n,o)=>{o.x[n]=t[1];o.z[n]=t[2];pack(o.m,n,t[1],t[3]-.03,t[2],t[4],t[5])});o.k=list.map(t=>t[6]);return o}
-  l={i,j,snake:rails('snake'),down:rails('down'),stook:heaps('stook'),cock:heaps('cock'),odd:has.things.filter(t=>singles[t[0]]),any:has.rails.length+has.things.length>0}
+  l={i,j,has,revision:lotRevision,snake:rails('snake'),down:rails('down'),stook:heaps('stook'),cock:heaps('cock'),odd:has.things.filter(t=>singles[t[0]]),any:has.rails.length+has.things.length>0}
   lots.set(k,l);if(lots.size>260)lots.delete(lots.keys().next().value)
   return l
  }
- let last=[1e9,1e9,0],builds=-1,waiting=true
+ let last=[1e9,1e9,0],builds=-1,waiting=true,revision=-1
  function* fill(x,y,z,first,slice){
   const up=max(0,y-land.height(x,z)-12),grow=min(2,1+up/90),R=span.stook[2]*(up>30?1.25:1),I=floor(x/wide+.13*sin(z*.004)),J=floor(z/deep),w=g.w?.province,start=performance.now()
   waiting=false
@@ -110,6 +113,7 @@ export function makeFarms(scene,chart,g,shared,quality,throng){
   if(slice&&!surveyed){yield* survey;surveyed=true}
   if(!surveyed){do{if(survey.next().done){surveyed=true;break}}while(first||performance.now()-start<1.2)}
   let count=g.w?.province?.builds?.length||0;const all=g.w?.province?.farms;for(const k in all)count+=1000*all[k].gone.length+.5
+  if(revision!==lotRevision){revision=lotRevision;waiting=true}
   if(waiting||hypot(x-last[0],z-last[1])>9||abs(y-last[2])>14||count!==builds){last=[x,z,y];builds=count;yield* fill(x,y,z,first,slice)}
   if(!surveyed)return
   let close=null,best=150

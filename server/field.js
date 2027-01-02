@@ -1,3 +1,9 @@
+import {lotAt} from '../shared/lots.js'
+import {lotBase,lotPlan} from '../shared/lotPlan.js'
+import {lotFloor} from '../shared/lotRules.js'
+import {lotShop} from '../shared/lotShops.js'
+import {books} from './shops.js'
+import {reportCrime} from './reputation.js'
 import {spellBystander} from './magic.js'
 import {retrace} from './borrowedStep.js'
 import {powerAt} from '../shared/ladder.js'
@@ -37,6 +43,23 @@ export function onFire(game,at,id,conjured=false){
  if(!w.fields)w.fields=[]
  if(w.fields.length<300)w.fields.push({...point(at),id:++w.serial,by:id,conjured,k:'firepot',land:w.time,until:w.time+6})
 }
+// A projectile stops at the storey it struck. Never drop a fire through
+// the floor onto a player or a counter downstairs.
+export function landingHeight(game,q){
+ return max(game.t.height(q.x,q.z),lotFloor(game.t,q.x,q.z,q.y))
+}
+function propertyHit(game,p,f,blast){
+ const lot=lotAt(f.x,f.z,.25)
+ if(!lot||!p)return
+ const h=f.y-lotBase(game.t,lot)
+ if(h< -1||h>lot.floors*lotPlan(lot).h+.3)return
+ const s=lotShop(lot)
+ if(s){
+  const book=books(game.world.w,s),until=game.w.time+(blast?600:300)
+  if(!(book.until>=until))book.until=book.fireUntil=until
+ }
+ reportCrime(game.world,p,{...f,people:lot.people},'vandalism',blast?9:5)
+}
 function grounded(game,p,q){
  const y=game.t.height(q.x,q.z)
  if(y<.01||abs(y-p.y)>1.45||!roomForAnimal(game.w.builds,q.x,q.z))return false
@@ -52,7 +75,7 @@ export function placeField(game,p,k,{obstacle,opponents,intercept}){
  let at,from,v,target,flight=0
  if(kit){
   at=trapSite(p);at.y=game.t.height(at.x,at.z)
-  if(!grounded(game,p,at)||obstacle(game,{...point(p),y:p.y+1.3},{...at,y:at.y+.28})||
+  if(lotAt(at.x,at.z,.5)||!grounded(game,p,at)||obstacle(game,{...point(p),y:p.y+1.3},{...at,y:at.y+.28})||
    fields.some(f=>distance(at,f)<1.4)||shelter(w,at))return fail('Set the trap on clear ground away from houses.')
  }else{
   from={...point(p),y:p.y+1.48};v=throwVelocity(k,p.yaw,p.pitch)
@@ -79,7 +102,7 @@ export function placeField(game,p,k,{obstacle,opponents,intercept}){
    if(portable(k))return fail('Aim at land so you can retrieve your weapon.')
    return fail('Aim at dry land.')
   }
-  at.y=game.t.height(at.x,at.z)
+  at.y=landingHeight(game,at)
  }
  const tier=k==='spear'?+p.gear.spear:0
  if(tier){delete p.gear.spear;holdTool(hero,'hands')}
@@ -185,6 +208,7 @@ export function tickField(game){
   if(blast){emit('burst',f);f.spent=true}
   if(game.world&&!f.conjured&&(blast||first)){
    const p=game.world.active.get(f.by)
+   propertyHit(game,p,f,blast)
    const hit=boatTrace(game.world,p,f,f,blast?3:1.5)
    if(hit)damageBoat(game.world,p,{...hit,accident:true},blast?54:12,!blast)
   }

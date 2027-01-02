@@ -82,11 +82,16 @@ export const jobs={
 }
 export const reach={thing:2.7,hen:1.9,barn:4.4}
 // The nearest things worth carrying in, and where they lie.
-const near=new Map()
+const near=new WeakMap()
 export function pickings(land,h){
- let l=near.get(h.id);if(l)return l
- const out=[];for(let i=h.i-1;i<=h.i+1;i++)for(const [k,t] of lotHas(land,i,h.j).things.entries())if((t[0]==='stook'||t[0]==='cock')&&hypot(t[1]-h.x,t[2]-h.z)<92)out.push({k:i+':'+k,x:t[1],z:t[2],y:t[3],kind:t[0]})
- out.sort((a,b)=>hypot(a.x-h.x,a.z-h.z)-hypot(b.x-h.x,b.z-h.z));near.set(h.id,l=out.slice(0,14));return l
+ const sources=[-1,0,1].map(d=>lotHas(land,h.i+d,h.j))
+ const old=near.get(h)
+ if(old&&old.sources.every((q,i)=>q===sources[i]))return old.list
+ const out=[];for(let i=h.i-1;i<=h.i+1;i++)for(const [k,t] of sources[i-h.i+1].things.entries())if((t[0]==='stook'||t[0]==='cock')&&hypot(t[1]-h.x,t[2]-h.z)<92)out.push({k:i+':'+k,x:t[1],z:t[2],y:t[3],kind:t[0]})
+ out.sort((a,b)=>hypot(a.x-h.x,a.z-h.z)-hypot(b.x-h.x,b.z-h.z))
+ const list=out.slice(0,14)
+ near.set(h,{sources,list})
+ return list
 }
 export function jobOf(land,h,day,w){if(frozenFields(w))return 'hens';const can=pickings(land,h).length>=7;return can&&(h.seed+day)%5<3?'sheaves':'hens'}
 export const mowPoint=h=>{const b=h.parts.barn;return {x:b.x+h.s*3.6,z:b.z+h.c*3.6,y:b.y}}
