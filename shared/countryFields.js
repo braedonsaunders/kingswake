@@ -36,18 +36,27 @@ export function enclosure(rows){
 }
 
 export function* fields(land,lot,excluded){
+ // Leave a headland between neighbours. A pair of crofts on opposite
+ // sides of a sheet boundary must choose the same division of the land.
+ const neighbours=lotsNear(lot.x,lot.z,178).filter(l=>l.id!==lot.id&&!l.tier&&l.kind==='farm')
  let side=-1,used=0
  for(const point of crofts(lot)){
   side++
   // Rear strip first. Leave a lane between its rails and the side plots.
-  const start=side===1?-13.5:side===2?-6:-15,n=side?7:10
+  const start=side===1?-36:side===2?-6:-30,n=side?14:20
   const loc=(i,j)=>point(start+3*i,3*j+(side?0:4))
   const rows=[]
-  for(let j=0;j<9;j++){
+  for(let j=0;j<18;j++){
    const row=[]
    for(let i=0;i<n;i++){
     const {x,z}=loc(i+.5,j+.5)
-    let ok=openGround(land.country,x,z)
+    // Leave the forecourt for the well, the hay wagon and the hens.
+    const across=start+3*(i+.5)
+    let ok=!(side&&j<3&&(side===1?-across:across)>14)&&openGround(land.country,x,z)
+    if(ok&&neighbours.length){
+     const radius=hypot(x-lot.x,z-lot.z)+5
+     if(neighbours.some(l=>(x-l.x)**2+(z-l.z)**2<radius*radius))ok=false
+    }
     if(ok)for(const a of [-1,1])for(const b of [-1,1]){
      const p=loc(i+.5+a*.48,j+.5+b*.48)
      if(!openGround(land.country,p.x,p.z))ok=false
@@ -100,7 +109,7 @@ export function* milestones(land,x,z,r,excluded){
 // Index only the cells which are actually queried by rocks or sheaves.
 // Never move a mineable node to a different grove cell.
 const fieldBooks=new WeakMap()
-export function inCroft(chart,x,z,pad=0){
+export function inCroft(chart,x,z,pad=0,yard=false){
  const land=chart.source||chart
  if(!land.country?.woodsAt||!land.country?.survey)return false
  const scope=gameScope()||land
@@ -112,13 +121,17 @@ export function inCroft(chart,x,z,pad=0){
  const i=floor(x/64),j=floor(z/64),k=i+2048*j
  let farms=book.cells.get(k)
  if(!farms){
-  farms=lotsNear(i*64+32,j*64+32,94).filter(q=>q.kind==='farm'&&!q.tier)
+  farms=lotsNear(i*64+32,j*64+32,136).filter(q=>q.kind==='farm'&&!q.tier)
   if(book.cells.size>=2048)book.cells.delete(book.cells.keys().next().value)
   book.cells.set(k,farms)
  }
  for(const lot of farms){
   const dx=x-lot.x,dz=z-lot.z
-  if(dx*dx+dz*dz>49*49)continue
+  if(dx*dx+dz*dz>90*90)continue
+  // Near the house the cart turns from the well towards the barn.
+  // This clearance also covers the pitch of an open gate.
+  const c=Math.cos(lot.yaw),s=Math.sin(lot.yaw),u=abs(c*dx-s*dz),v=s*dx+c*dz-lot.d*.5
+  if(yard&&u<17+pad&&v> -4-pad&&v<min(26,lot.set)+pad&&openGround(land.country,x,z))return true
   let plans=book.plans.get(lot)
   if(!plans){
    plans=[]

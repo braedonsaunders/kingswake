@@ -216,7 +216,7 @@ export function lotHas(chart,i,j){
  const things=base.things.map(t=>{
   if(!t.length)return t
   const r=girth[t[0]]*t[5]+.36
-  return lotCleared(t[1],t[2],r)||inCroft(chart,t[1],t[2],r)?null:t
+  return lotCleared(t[1],t[2],r)||inCroft(chart,t[1],t[2],r,true)?null:t
  })
  const visible=old&&rails.length===old.visible.rails.length&&rails.every((r,n)=>old.visible.rails[n]===r)&&
   things.every((t,n)=>t?t===old.visible.things[n]:!old.visible.things[n].length)?

@@ -42,7 +42,7 @@ export const skirts={3:[2.5,2.3,.5],7:[1.6,3.1,.5],8:[4,2.2,.4],11:[.7,2,.55],15
 // How near to the middle of it anybody gets. A trunk stops you at the bark, with
 // room for a face. Young fir and cedar stop you half way in, where the boughs are.
 function clearRock(chart,n){
- return lotCleared(n.x,n.z,bulk(n))||inCroft(chart,n.x,n.z,bulk(n))?null:n
+ return lotCleared(n.x,n.z,bulk(n))||inCroft(chart,n.x,n.z,bulk(n)+2.2,true)?null:n
 }
 export function bulk(n){
  if(n.type==='rock')return n.radius+.11
