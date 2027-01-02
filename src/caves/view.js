@@ -1,3 +1,4 @@
+import {makeBeast} from '../beasts.js'
 import * as T from 'three/webgpu'
 import {caves} from '../../shared/caves/index.js'
 import {mouthBasis} from '../../shared/caves/stone.js'
@@ -292,25 +293,25 @@ function buildLadders(c){
  return group
 }
 
-// Small flock of dark silhouette bats fluttering out of the cave mouth at dusk & night.
+// Wings follow the turn across the cave mouth at dusk.
 function buildBats(c){
  if(!c.approach?.bats&&!(c.beasts||[]).some(b=>b.kind==='bats'))return null
  const m=(c.mouths||[]).find(o=>o.kind!=='sink')
  if(!m)return null
  const [dx,dz]=mouthBasis(m),rx=-dz,rz=dx
  const group=new T.Group(),bats=[]
- const mat=new T.MeshBasicMaterial({color:0x0f0e13,side:T.DoubleSide})
- const wingGeo=new T.BufferGeometry()
- wingGeo.setAttribute('position',new T.BufferAttribute(new Float32Array([0,0,0, .24,.04,.06, .16,0,-.09, 0,0,0, .16,0,-.09, 0,0,-.06]),3))
  for(let i=0;i<12;i++){
-  const b=new T.Group()
-  const lw=new T.Mesh(wingGeo,mat),rw=new T.Mesh(wingGeo,mat);rw.scale.x=-1
-  b.add(lw,rw);group.add(b)
-  bats.push({b,lw,rw,ph:hash(i,1,2)*PI*2,rad:3.2+hash(i,2,3)*4.5,spd:1.1+hash(i,3,4)*.8,h:1.4+hash(i,4,5)*2.4})
+  const actor=makeBeast('bat',{seed:i*2.4}),b=actor.group
+  group.add(b)
+  bats.push({b,actor,ph:hash(i,1,2)*PI*2,rad:3.2+hash(i,2,3)*4.5,spd:1.1+hash(i,3,4)*.8,h:1.4+hash(i,4,5)*2.4})
  }
  return {
   group,
-  update(time,day){
+  dispose(){
+   group.removeFromParent()
+   for(const {actor} of bats)actor.dispose()
+  },
+  update(time,day,eye){
    const vis=day<.52
    group.visible=vis
    if(!vis)return
@@ -319,9 +320,10 @@ function buildBats(c){
     const a=time*it.spd+it.ph
     const u=sin(a)*it.rad,s=cos(a*.65)*it.rad*.8
     it.b.position.set(ox+rx*u+dx*s,oy+it.h+sin(a*2.1)*.55,oz+rz*u+dz*s)
-    it.b.rotation.y=atan2(cos(a)*it.rad,-sin(a*.65)*it.rad*.8)
-    const flap=sin(time*15+it.ph*3)*.75
-    it.lw.rotation.z=flap;it.rw.rotation.z=-flap
+    const du=cos(a),ds=-sin(a*.65)*.52
+    it.b.rotation.y=atan2(-rx*du-dx*ds,-rz*du-dz*ds)
+    it.b.rotation.z=.39*sin(a)
+    it.actor.update(time,0,0,null,eye?hypot(eye.x-it.b.position.x,eye.z-it.b.position.z):18)
    }
   }
  }
@@ -661,6 +663,7 @@ export function underground(scene,chart,g){
  // A natural cavern may be visible through an open shaft from far above.
  let portal
  function change(c){
+  bats?.dispose()
   worker?.terminate();worker=null
   for(const group of [root,portal])if(group){
    group.removeFromParent()
@@ -761,7 +764,7 @@ export function underground(scene,chart,g){
   mineGlow?.update(st,now,time)
   skylights?.update(time,day,sky?.sunDir?.value)
   falls?.update(time,day)
-  bats?.update(time,day)
+  bats?.update(time,day,eyeLocal)
   mist?.update(time)
   for(const m of mats){
    m.uniforms.eye.value.copy(eyeLocal)

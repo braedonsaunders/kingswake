@@ -151,6 +151,30 @@ function creel(b,r,h,stage,smoking=false){
 // The turtle keepers bind the roof like the shells on the votive posts.
 // Its rim shelters a ring of windows above the old roof of rushes.
 function carapace(b,r,stage){
+ // The vent sits on the ridge of the shell. Three bent reeds carry
+ // split streamers high enough to see over the round roofs from a boat.
+ if(!stage){
+  b.facets('oak',root,0,r-.42,0,2.04,.98,1.38,12)
+  b.facets('fire',glow,0,r+.56,0,1.31,1.36,1.18,12)
+  b.facets('oak',peat,0,r+1.92,0,2.01,1.14,.63,12)
+  for(let i=0;i<9;i++){
+   const u=i*tau/9
+   b.beam('oak',straw,[1.44*sin(u),r+.56,1.44*cos(u)],[1.38*sin(u),r+2,1.38*cos(u)],.19)
+  }
+  for(const f of [-1,0,1]){
+   const y=r+(f?7.38:10.6),x=f*3.55
+   b.tube('oak',willow,[[f*.3,r+1.87,0],[f*1.1,r+3.7,0],[x,y,.36]],t=>.23-.13*t,8)
+   b.facets('oak',bone,x,y-.16,.36,.27,.81,.024,8)
+   const end=(i,k)=>[x+i*.57,y-k-.08*i+.29*sin(.71*i),.36+.38*sin(.62*i)]
+   for(let i=0;i<10;i++){
+    const w=j=>j<6?1.5:1.5-.34*(j-6)
+    const a=end(i,0),c=end(i+1,w(i+1)),p=end(i,w(i)),q=end(i+1,0)
+    const dye=i===2?ivory:f?0xa84c22:0x14736b
+    b.face('canvas',dye,a,p,c,q)
+    b.face('canvas',dye,a,q,c,p)
+   }
+  }
+ }
  if(stage===2)return
  const n=16,rows=[[1,0],[.91,.28],[.72,.57],[.44,.82],[.16,.98],[0,1]]
  const point=(i,j,lift=0)=>{
@@ -223,6 +247,28 @@ function smokehouse(b,r,stage){
  }
 }
 
+// The chapter sends a candle afloat. Small reed cups hang at the door,
+// each suspended from the same braided line beneath the turtle shell.
+function candleCups(m){
+ for(const f of sides){
+  for(let i=0;i<3;i++)m.tube('hemp',i===1?willow:straw,run(20,t=>[
+   f*(.18+2.28*t),4.14+1.14*(1-t)**2+.055*sin(t*33+i*tau/3),1.38+.055*cos(t*33+i*tau/3)
+  ]),.04,5)
+  for(let i=0;i<3;i++){
+   const t=.24+i*.277,x=f*(.18+2.28*t),y=4.14+1.14*(1-t)**2
+   const cup=m.at(x,y,1.4)
+   cup.tube('hemp',straw,[[0,0,0],[0,-.28,0]],.024,4)
+   cup.facets('oak',willow,0,-.52,0,.115,.23,.184,8)
+   cup.facets('hemp',bone,0,-.37,0,.174,.052,.184,8)
+   cup.facets('fire',0xffbc57,0,-.29,0,.098,.22,.018,6)
+  }
+  for(const y of [.11,.54,.84])m.facets('hemp',straw,3.59*f,y,.64,y<.7?.498:.34,.05,y<.7?.483:.31,12,false)
+  for(let j=0;j<7;j++){
+   const angle=j*.42-1.26,x=3.59*f+.486*sin(angle)
+   m.beam('oak',ivory,[x,.38,.64+.486*cos(angle)],[x,.58,.64+.45*cos(angle)],.045)
+  }
+ }
+}
 export function monument(b,p,l,stage){
  const q=greatHall(l.port.id,l.port.kind,p.landmark)
  const {w,d,X,Z,t,door,h}=q,m=b.at(q.x,0,0)
@@ -243,6 +289,7 @@ export function monument(b,p,l,stage){
  if(stage)for(let i=0;i<4;i++){
   const side=m.at(0,0,0,i*PI/2).at(0,0,(i%2?w:d)/2)
   if(!i&&stage===1){
+   if(l.port.id==='veil')candleCups(side)
    shell(side.at(0,5.21,1.46),.94)
    for(const f of sides){
     const pot=side.at(f*3.59,0,.64)

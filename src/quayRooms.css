@@ -13,7 +13,7 @@ body.clean-view #fingerpost,body.dialog #fingerpost,#dialog:not([hidden])~#finge
 .gz{font:16px/1.44 Lora,Georgia,serif;display:grid;grid-template-columns:1.75fr 1fr;gap:0 26px;color:#241d15}
 .gz header{grid-column:1/-1;display:grid;grid-template-columns:minmax(124px,1fr) auto minmax(124px,1fr);align-items:end;border-bottom:5px double #3a2f22;padding-bottom:8px;margin-bottom:16px}
 .gz header span{font-size:13px;font-style:italic;line-height:1.25}.gz header span:last-of-type{text-align:right;padding-right:14px}
-.gz h1{font:400 clamp(32px,3.6vw,46px)/1 "UnifrakturCook","Cinzel",Georgia,serif;margin:0 18px;color:#1c150e;letter-spacing:.01em;text-align:center}
+.gz h1{font:400 clamp(32px,3.6 * var(--font-vw),46px)/1 "UnifrakturCook","Cinzel",Georgia,serif;margin:0 18px;color:#1c150e;letter-spacing:.01em;text-align:center}
 .gz header em{grid-column:1/-1;text-align:center;font-size:14px;margin-top:6px}
 .gz h2,.gz h3,.gz h4{font-family:Cinzel,Georgia,serif;font-weight:600;color:#1c150e;margin:0;line-height:1.08;text-transform:none;letter-spacing:0}
 .gz h2{font-size:38px}.gz h3{font-size:22px}.gz h4{font-size:15px;border-top:1px solid #6b5a41;padding-top:7px;margin-top:2px}

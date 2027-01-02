@@ -1,4 +1,4 @@
-import {orderEntry} from './orderEntry.js'
+import {orderEntry,hallEntry} from './orderEntry.js'
 import {watchPlace} from '../shared/watchPlaces.js'
 import {millOffer} from './millwright.js'
 import {lineOffer} from './lastHaul.js'
@@ -653,7 +653,7 @@ export async function crossing(g,view,api){
   const bed=g.town.bunk()
   // Whoever is being looked in the face is spoken to first, however late it is.
   const met=[resident,kid].some(o=>{const dx=o?.x-q.x,dz=o?.z-q.z,d=Math.hypot(dx,dz);return d<2.3&&(dx*Math.sin(q.yaw)-dz*Math.cos(q.yaw))/d>.97})
-  if(bed)add(met?1.7:bed===waitForNight?5.5:partOf(g.w.time)==='night'?3.1:2.3,null,{text:bed,go:()=>g.town.turnIn()})
+  if(bed)add(met?1.7:bed===waitForNight?5.5:partOf(g.w.time)==='night'?3.1:2.3,null,{text:bed===waitForNight&&g.jobs.evening.waiting()?'Waiting for the others · Cancel':bed,go:()=>g.town.turnIn()})
   const foe=g.cards.near(town)
   if(foe)add(.4,town.world(town.cardSeat.x,town.cardSeat.z),{focus:true,text:g.p.beat?.length||g.p.cards?.length?'Three Waters with '+foe.name:'Sit down with '+foe.name,go:()=>g.cards.open(foe.id)})
   const fan=g.fans.near()
@@ -983,6 +983,7 @@ export async function crossing(g,view,api){
    const ready=p.tool===need,dx=node.x-q.x,dz=node.z-q.z,s=Math.sin(q.yaw),c=Math.cos(q.yaw)
    // With something else in hand it is only worth a word when you have walked right up to it.
    if(ready||v.damage[node.id]||dx*s-dz*c<node.radius+1.25&&Math.abs(dx*c+dz*s)<node.radius+.15)prompt=ready?called(node)+' &nbsp; · &nbsp; '+(tree?'Hold to chop':'Hold to mine'):'<span class="aside">'+called(node)+' &nbsp; · &nbsp; '+reach(p,need)+'</span>'
+   if(!tree&&ready)prompt+=' for stone · Spade for tunnels'
    if(v.damage[node.id])prompt+=' <span class="hint">'+v.damage[node.id]+' / '+hits+'</span>'
   }
   if(log)prompt=w.time-log.at<settleTime?'Stand clear':p.tool==='axe'?(log.hits?'Hold to split trunk':'Hold to remove branches'):'<span class="aside">Fallen trunk · '+reach(p,'axe')+'</span>'
@@ -1002,7 +1003,8 @@ export async function crossing(g,view,api){
    g.digBlocked=!d.ok&&!!d.hit&&d.reason!=='grade'
    if(!spade){
     const head=(p.tool==='pick'?'Iron pick':'Crank borer')+' · Grade '+miningGrade(skill)
-    prompt=d.prompt?head+' &nbsp; · &nbsp; '+(d.ok?d.prompt:'<span class="warn">'+d.prompt+'</span>'):head
+    const work=d.reason==='aim'?'Aim at bare ground within 5 m':p.tool==='pick'&&d.ok&&!d.rock?'Hold to chip the ground · Spade for tunnels':d.prompt
+    prompt=work?head+' &nbsp; · &nbsp; '+(d.ok?work:'<span class="warn">'+work+'</span>'):head
    }else if(!q.rung){
     minePrompt=true
     const action=pad.on?cap(buttonNames[pad.map.food]):'<kbd>R</kbd>'
@@ -1052,7 +1054,7 @@ export async function crossing(g,view,api){
   if(now?.id&&String(now.id).startsWith('own.')&&p.jobs?.track==='shanty.morning'&&p.jobs.open?.['shanty.morning']?.s===0&&clue?.target&&clue.spot.range>40&&
    (clue.target.x-q.x)*Math.sin(q.yaw)-(clue.target.z-q.z)*Math.cos(q.yaw)>clue.spot.range*.75)
    prompt=(pad.on?'Left stick forward':g.touch?'Walk':'<kbd>W</kbd> Walk')+' up the pier &nbsp; · &nbsp; '+prompt
-  if(!prompt&&!danger&&!boating&&!now)prompt=orderEntry(p,q)
+  if(!prompt&&!danger&&!boating&&!now)prompt=orderEntry(p,q)||hallEntry(q,g.great.on)
   if(!prompt&&!danger&&!boating&&!document.pointerLockElement&&!g.pace&&!pad.on&&!g.touch&&!now?.saddle)prompt='Click to look around &nbsp; · &nbsp; WASD move'
   const up=g.balloons.ends()
   if(up)prompt=g.clock-sleepy<4&&up.left>34?'<kbd>E</kbd> Again, to sleep until '+up.name:up.t<30&&up.t>9?'WASD lean out &nbsp; · &nbsp; <kbd>T</kbd> Spyglass':''
@@ -1095,7 +1097,7 @@ export async function crossing(g,view,api){
   }
   for(const lean of [g.drift?.pull(q),g.echoes?.pull(q)])
   if(lean){const d=wrap(Math.atan2(lean.x-q.x,q.z-lean.z)-yaw)*180/Math.PI+3*Math.sin(g.clock*.7);html+='<b class="lean" style="left:'+Math.max(5,Math.min(95,50+d*.79))+'%">✦</b>'}
-  write('lake-clock',dateOn(w)+(p.maps?.length?'  ·  '+degrees(yaw):''))
+  write('lake-clock',(g.jobs?.evening?.clock()||dateOn(w))+(p.maps?.length?'  ·  '+degrees(yaw):''))
   write('heading',html+crewBearings(g,q)+pointBearings(g,q)+footMark(g,env.camera,chart,targetPoint))
  }
  const drawLoot=g.drawLoot=lootModels(g,env.scene)

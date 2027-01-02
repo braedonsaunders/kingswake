@@ -103,7 +103,11 @@ export function earthTools(g,{lamp}){
    return (l?(by<.05?'Level':(l.rise>0?'Up ':'Down ')+by.toFixed(1)+' m')+' over '+l.far.toFixed(1)+' m &nbsp;·&nbsp; ':'')+size+more+(g.rise==null?'':' &nbsp; '+key('scope','X')+' To where I look')
   },
   detail(d){
+   if(d.reason==='cut')return d.prompt
+   if(d.reason==='aim')return d.prompt||'Aim at nearby ground'
    if(d.reason&&d.reason!=='grade'&&d.hit)return ({roof:'Low roof',foundation:'Foundation',cave:'Protected cave',town:'Town ground',crew:'Occupied',hull:'Ship nearby',patch:'Ground full',archive:'Ground full',bedrock:'Bedrock'})[d.reason]||'Protected ground'
+   if(this.id==='tunnel')return this.measure(d)+' &nbsp;·&nbsp; Hold '+key('attack','Click')+' and advance'
+   if(this.id==='dig')return this.measure(d)+' &nbsp;·&nbsp; Choose Tunnel for a passage'
    if(!this.kit)return this.measure(d)
    if(this.id==='steam')return 'Hand pump upgrade · '+quote(current)
    if(this.id==='blast')return '5 s fuse · Stand back 6 m'

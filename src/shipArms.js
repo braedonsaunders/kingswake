@@ -250,6 +250,7 @@ export function armament(root,b,s,k,material,palette){
   root.add(obj)
   parts.push({obj,bank:'deck',i,kick:0,base:obj.position.clone(),swivel:side})
  }
+ parts.pitch=legendary(s,'siege')
  parts.wind=throwingGear(root,parts,palette)
  parts.kick=(bank,i,yaw)=>{
   const g=parts.find(o=>o.bank===bank&&o.i===i),aim=yaw+root.rotation.y

@@ -3,10 +3,10 @@ import {dayOfYear} from './season.js'
 // Height and turns are shared by the hunter, the glass and the field book.
 const {sin,cos,atan2,max,min,hypot}=Math
 export const skyKinds={
- owl:{name:'Great horned owl',n:[1,1],shy:0,note:'Two tufts above a brass stare. Flies the edge of a clearing at night, very low when the hares come out.'},
- raven:{name:'Common raven',n:[1,1],shy:0,note:'A wedge of tail, a roll on one wing. It works the high road in the short days.'},
- peregrine:{name:'Peregrine falcon',n:[1,1],shy:0,note:'Dark cheeks, barred waistcoat. Above the cliff at noon she hangs for an instant and folds like a shut knife.'},
- canadaGoose:{name:'Canada goose',n:[7,7],shy:0,note:'Count the two arms of the wedge. When the lead bird turns south, put hay under cover. The shallows will freeze soon.'}
+ owl:{name:'Great horned owl',n:[1,1],shy:12,note:'Two tufts above a brass stare. Flies the edge of a clearing at night, very low when the hares come out.'},
+ raven:{name:'Common raven',n:[1,1],shy:16,note:'A wedge of tail, a roll on one wing. It works the high road in the short days.'},
+ peregrine:{name:'Peregrine falcon',n:[1,1],shy:14,note:'Dark cheeks, barred waistcoat. Above the cliff at noon she hangs for an instant and folds like a shut knife.'},
+ canadaGoose:{name:'Canada goose',n:[7,7],shy:10,note:'Count the two arms of the wedge. When the lead bird turns south, put hay under cover. The shallows will freeze soon.'}
 }
 export function skySites(out,i,j,roll){
  let owls,road,cliff

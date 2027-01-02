@@ -1,6 +1,8 @@
 import {galeGear} from './galeSpire.js'
 import {rookery} from './pinionRoost.js'
 import {bankShip} from './ironLedger.js'
+import {forgeBreaker} from './forgeBreaker.js'
+import {redTusk} from './redTusk.js'
 import {customsGear} from './customsGear.js'
 import {courtYard} from './courtYard.js'
 import {sedgeYard} from './sedgeYard.js'
@@ -256,28 +258,9 @@ export function prizeRig(b,k,s,lights,root,palette,fine,own){
   piece.position.set(x,y,z);piece.scale.setScalar(q);root.add(piece)
  }
  if(s.hunt==='gold'||s.hunt==='toll')return customsGear(b,fine,k,s,root,palette,lights)
- if(s.hunt==='ox'){
-  horns(b.at(0,sheer(-.94),-half*.94),7.8)
-  for(let i=0;i<4;i++){
-   const t=.32+i*.16,y=sheer(t)
-   for(const side of [-1,1]){
-    const x=side*(width(t)+.25),h=8-i*1.39,z=half*t
-    lathe(b,'brass',iron,x,y,z,[[.79,0],[.81,.57],[.48,.88],[.52,h],[.82,h+.34],[.73,h+.48],[.49,h+.38]],12)
-    lights.push(['smoke',x,y+h,z,.85,5])
-   }
-  }
- }
+ if(s.hunt==='ox')return forgeBreaker(b,fine||b,k,root,palette)
  if(s.hunt==='warden'&&!s.post)return salvageYard(b,fine,k,root,palette,lights)
- if(s.hunt==='match'){
-  for(let i=-1;i<=1;i++){
-   const z=half*i*.71,y=sheer(i*.71),x=width(i*.71)+.54,h=16-i*2.5
-   const p=b.at(x,y,z)
-   p.beam('oak',tar,[-1.1,0,0],[0,2,0],.57)
-   lathe(p,'plain',iron,0,0,0,[[1,0],[1.17,1.3],[.74,2.1],[.61,h-1.2],[1,h],[.71,h],[.53,h-1.8]],14)
-   for(const v of [1,2.38,h-1.22,h-.34])lathe(p,'brass',v<2?brass:red,0,v,0,[[v<2?1.16:v>h-1?.96:.77,0],[v<2?1.19:v>h-1?1:.78,.24]],14)
-   lights.push(['smoke',x,y+h,z,1.1,7],['halo',x,y+h,z,3.6],['flame',x,y+h-.56,z,1.45,1.83])
-  }
- }
+ if(s.hunt==='match')return redTusk(b,fine||b,k,root,palette)
  if(s.hunt==='bellows'&&!s.post&&!s.warrant)return rookery(b,fine,k,s,root,palette,lights,own)
  if(s.hunt==='needle'&&!s.post&&!s.warrant)return galeGear(b,fine,k,s,root,palette,lights,own)
  if(s.hunt==='queen')return crowGear(b,fine,k,root,palette,own)

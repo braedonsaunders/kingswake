@@ -297,6 +297,20 @@ export function* furnish(b,c,ground,line,cloth=0xc79a8b,ridgeTent,base,root){
    wood([u+11.5,y+top,v-1.45],[u+11.5,y+top+2.9,v-1.45],.095)
    wood([u+11.5,y+top+2.65,v-1.45],[u+11.5,y+top+2.65,v-.35],.065)
    a.lamp(11.5,top+2.35,-.6,1.35)
+   if(c.kind==='mouth'){
+    const f=factions[c.faction]
+    for(const side of [-1,1]){
+     const post=a.at(7.2,top,side*1.45,-Math.PI/2)
+     post.round('oak',oak,0,.3,0,.131,4.18,.096,8)
+     post.round('brass',f.trim,0,4.38,0,.15,.25,.03,7)
+     post.box('oak',oak,side*.67,4.11,0,1.72,.083,.089)
+     for(let j=0;j<6;j++){
+      const h=4.15-.37*j
+      post.box('canvas',j===1||j===4?f.trim:f.colour,side*.76,h-.38,.054,.97,.38,.05)
+     }
+     post.lamp(0,1.45,.23,1.23)
+    }
+   }
   }
   if(kind==='fieldgun'){
    for(const f of [-1,1]){

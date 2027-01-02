@@ -33,7 +33,7 @@ import {raftFloor,millBlocked} from './millwright.js'
 import {bridgeFloor} from './outlaws.js'
 import {coves} from './anchorages.js'
 import {campObstacle} from './combat.js'
-import {siteAt,siteFloor,siteOver,siteBlocked,siteDrawn,siteCleared,rideFloatingSite} from './sites.js'
+import {siteAt,siteFloor,siteOver,siteBlocked,siteDrawn,siteCleared,rideFloatingSite,bigCutBank,cutWarning} from './sites.js'
 import {syncMovingSiteRide} from './movingSites.js'
 import {holdError} from './holds.js'
 import {hung,wallError} from './torches.js'
@@ -397,6 +397,7 @@ export function outpostError(w,chart,b){
  if(b.trestle&&!supportsStilts(b.kind))return 'Select a smaller plan'
  const site=footing(b,chart,plans[b.kind])
  if(site.error)return site.error
+ if(site.cut&&bigCutBank(b.x,b.z,Math.hypot(sx,sz)/2+2))return cutWarning
  // The cut keeps to the plan, so nothing next door loses its footing. Only a room
  // right underneath another building, or under the lake bed, needs its roof.
  if(site.cut&&site.head){

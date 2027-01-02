@@ -20,6 +20,7 @@ import {roadTargets,hitRoad,fright} from './wayfarers.js'
 import {obstacle} from '../shared/cover.js'
 import {incoming} from '../shared/exchange.js'
 import {ropeWalk} from '../shared/lakeside.js'
+import {slopeLesson} from '../shared/digging.js'
 import {DAY} from '../shared/skies.js'
 import {nightWatch,armCaptain,damageAgainst} from '../shared/heavy.js'
 import {isNight as afterDark} from '../shared/talk.js'
@@ -343,7 +344,13 @@ function strike(game,cut){
     s.last=w.time
     game.cool.set(p.id,max(game.cool.get(p.id)||0,w.time+(power?.65:.44)))
   }
-  if(!targets.length&&game.world)emit(game,'surface',{id:p.id,at:point(p,1.48),yaw:p.yaw,pitch:min(-.17,p.pitch),reach:bash?1.6:edgeOf(weapon,p)})
+  if(!targets.length&&game.world){
+    if(!bash&&actor){
+      const hint=slopeLesson(game.world.atlas,actor)
+      if(hint)game.world.msg(hint,'',p.id)
+    }
+    emit(game,'surface',{id:p.id,at:point(p,1.48),yaw:p.yaw,pitch:min(-.17,p.pitch),reach:bash?1.6:edgeOf(weapon,p)})
+  }
   targets.sort((a,b)=>a.score-b.score)
   if(!bash&&game.world)coolCut(game,p,targets[0]?.e,edgeOf(weapon,p),visible)
   const heavy=step===3

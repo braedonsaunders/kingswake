@@ -41,15 +41,15 @@ function shadow(cast,relative,soft=false){
 
 // The reflection reads two azimuths at each of two depths. Sample the
 // bank in the calling shader and share the calculation of its silhouette.
-const shoreCover=Fn(([profile,rise,range,fleck,visibility])=>{
+const shoreCover=Fn(([profile,rise,range,visibility])=>{
  const dist=profile.g.mul(profile.g,5000).toVar()
  const height=profile.r.mul(profile.r,dist).toVar()
- const hit=height.mul(add(.94,mul(.23,fleck.sub(.5)))).sub(rise.mul(max(0,dist.sub(range)))).toVar()
- const blur=min(add(2.7,dist.mul(.042)),add(1.5,height.mul(.7))).toVar()
+ const hit=height.mul(.94).sub(rise.mul(max(0,dist.sub(range)))).toVar()
+ const blur=min(add(3.1,dist.mul(.069)),add(1.5,height.mul(.7))).toVar()
  const fog=dist.mul(visibility).toVar()
- return smoothstep(blur.negate(),blur,hit).mul(smoothstep(.2,2,height)).mul(exp(fog.negate().mul(fog))).mul(sub(1,smoothstep(dist,dist.add(25),range)))
+ return smoothstep(blur.negate(),blur,hit).mul(smoothstep(.2,2,height)).mul(exp(fog.negate().mul(fog))).mul(sub(1,smoothstep(dist.sub(8),dist.add(18),range)))
 }).setLayout({name:'lakeShoreCover',type:'float',inputs:[
- {name:'profile',type:'vec2'},...['rise','range','fleck','visibility'].map(name=>({name,type:'float'}))
+ {name:'profile',type:'vec2'},...['rise','range','visibility'].map(name=>({name,type:'float'}))
 ]})
 
 export function lakeMaterial(u,quality,cast){
@@ -486,13 +486,17 @@ export function lakeMaterial(u,quality,cast){
    // Halfway between an island and the mainland there is no third shore, so
    // it is the two pictures that are mixed and not the distances.
    const columns=int(banks.size().x)
-   const column=fract(az).mul(float(columns)).sub(.5).toVar(),between=smoothstep(0,1,fract(column)).toVar()
+   // At a headland neighbouring bearings can be open sky and a whole
+   // hillside. Spread the two existing taps over the rippled footprint
+   // instead of painting one nearly solid stripe per bearing. The same
+   // exposure which loses the screen trace also softens the chart.
+   const column=fract(az.add(fleck.sub(.5).mul(.031))).mul(float(columns)).sub(.5).toVar(),between=fract(column).toVar()
    const one=int(floor(column)).add(columns).mod(columns).toVar(),two=one.add(1).mod(columns).toVar()
    // Bank distances on the chart are horizontal, even in a steep dive.
    const across=range.mul(length(eye.xz)).toVar()
    const grade=d.y.div(length(d.xz).max(.1)).toVar()
    const first=profile(one,0),next=profile(two,0)
-   const at=p=>shoreCover(p.rg,grade,across,fleck,visibility)
+   const at=p=>shoreCover(p.rg,grade,across,visibility)
    const cover=(a,b,row)=>max(mix(at(a),at(b),between),mix(at(profile(one,row)),at(profile(two,row)),between))
    const wood=cover(first,next,1).toVar(),sill=mix(first.b,next.b,between).toVar()
    If(bankBound.z.lessThan(1),()=>{
@@ -508,7 +512,7 @@ export function lakeMaterial(u,quality,cast){
    // rock it misses the nearby face and can project a distant wood
    // right through it. Keep the actual reflection of the face below.
    const local=smoothstep(2,9,across).oneMinus().mul(smoothstep(.16,.47,d.y))
-   colour.assign(mix(colour,woods,treeline.mul(.95,shade.oneMinus(),local.oneMinus())))
+   colour.assign(mix(colour,woods,treeline.mul(sweep.mul(-.73).add(.87),shade.oneMinus(),local.oneMinus())))
    if(detailed){
     // A calm reach can show the opposite wood far beyond the near
     // ledges. Follow that narrow silhouette out to the far bank, so

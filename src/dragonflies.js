@@ -10,17 +10,44 @@ const dyes=[0x2f7fd0,0x3fae6a,0xc23a2c,0xd09a2a,0x3aa7b8]
 let bodies,sails
 function shapes(){
  if(bodies)return
- const p=[],n=[],c=[],k=[],ring=(rows,sides=7)=>{
+ const p=[],c=[],k=[]
+ function sweep(path,sides=6){
   const at=p.length/3
-  rows.forEach(([z,y,r,shade],j)=>{for(let i=0;i<=sides;i++){const a=i/sides*2*PI;p.push(r*sin(a),y+r*cos(a),z);n.push(sin(a),cos(a),0);c.push(shade,shade,shade);if(i&&j){const u=at+j*(sides+1)+i;k.push(u,u-1,u-sides-1,u-1,u-sides-2,u-sides-1)}}})
+  for(const [j,[x,y,z,r,shade,h=r]] of path.entries()){
+   const prev=path[Math.max(0,j-1)],next=path[Math.min(j+1,path.length-1)]
+   const dir=new T.Vector3(...next).sub(new T.Vector3(...prev)).normalize()
+   const u=new T.Vector3(0,1,0).cross(dir).normalize(),v=dir.clone().cross(u)
+   for(let i=0;i<sides;i++){
+    const a=i/sides*2*PI,b=r*cos(a),d=h*sin(a)
+    p.push((x+u.x*b+v.x*d)*.001,(y+u.y*b+v.y*d)*.001,(z+u.z*b+v.z*d)*.001)
+    const light=shade*(.8+.2*sin(a))
+    c.push(light,light,light)
+    if(j){
+     const m=at+(j-1)*sides+i,l=at+(j-1)*sides+(i+1)%sides
+     k.push(m,l,m+sides,l,l+sides,m+sides)
+    }
+   }
+  }
  }
- // Head to tail along z: the big eyes, the hump, the long banded tail.
- ring([[-.0245,0,.0002,.5],[-.0235,0,.0036,.5],[-.0205,0,.0046,.45],[-.0175,0,.0032,.5],[-.016,.001,.0026,.9],[-.012,.002,.0052,1],[-.004,.002,.0056,.95],[.003,.001,.0036,.8],[.008,0,.0024,1],[.016,0,.0023,.35],[.0165,0,.0023,1.15],[.025,0,.0022,.35],[.0255,0,.0022,1.15],[.034,0,.0021,.35],[.0345,0,.0021,1.15],[.043,0,.0024,.4],[.049,0,.0018,.3],[.051,0,.0002,.3]])
- bodies=new T.BufferGeometry();bodies.setAttribute('position',new T.Float32BufferAttribute(p,3));bodies.setAttribute('normal',new T.Float32BufferAttribute(n,3));bodies.setAttribute('color',new T.Float32BufferAttribute(c,3));bodies.setIndex(k)
+ // Compound eyes flank the mask. Six spined legs fold into a basket.
+ sweep([[0,0,-25,.2,.18],[0,0,-23,3.5,.42],[0,0,-20,4.7,.5],[0,0,-17,2.9,.29],
+  [0,1,-16,3.7,.9],[0,2,-12,5.4,1.1],[0,2,-10,5.5,.42],[0,2,-8,5.4,1.1],[0,2,-4,5.6,.76],[0,1,3,3.6,.32],
+  ...Array.from({length:9},(_,j)=>{
+   const z=4+j*5,r=2.1+.48*cos(j*.89)
+   return [[0,0,z,r,.27],[0,0,z+.62,r*1.06,1.23],[0,0,z+4.67,r,.98]]
+  }).flat(),[0,0,51,.18,.23]],9)
+ for(const f of [-1,1]){
+  sweep([[2*f,1,-24,.19,.22],[3*f,1,-22.7,2.4,.29],[3*f,1,-20,2.81,.36],[3*f,1,-18,2.45,.28],[2*f,1,-17,.39,.21]],9)
+  for(let j=-1;j<=1;j++){
+   const z=-11+j*4
+   sweep([[2*f,0,z,.68,.18],[5*f,-3,z+2,.54,.12],[6*f,-7,z-3,.42,.12],[4*f,-9,z-6,.12,.09]],4)
+  }
+ }
+ bodies=new T.BufferGeometry();bodies.setAttribute('position',new T.Float32BufferAttribute(p,3));bodies.setAttribute('color',new T.Float32BufferAttribute(c,3));bodies.setIndex(k);bodies.computeVertexNormals()
  const q=[],m=[],t=[],w=[]
  for(const [z,sweep,wide,long] of [[-.009,-.1,.0085,.041],[-.002,.13,.0115,.038]])for(const f of [-1,1]){
   const at=q.length/3
-  for(let j=0;j<=5;j++){const u=j/5,half=wide*(.32+.68*sin(PI*min(1,.22+u*.72)))*.5,x=f*(.003+long*u),mid=z+sweep*long*u;q.push(x,.004,mid-half*.7,x,.004,mid+half*1.3);m.push(0,1,0,0,1,0);t.push(u,0,u,1);if(j){const e=at+j*2;w.push(e-2,e-1,e,e-1,e+1,e)}}
+  for(let j=0;j<=12;j++){const u=j/12,half=wide*(.053+.95*sin(PI*(.065+u*.935))**.51)*.5,x=f*(.003+long*u),mid=z+sweep*long*u;q.push(x,.004,mid-half*.7,x,.004,mid+half*1.3);m.push(0,1,0,0,1,0);t.push(u,0,u,1);if(j){const e=at+j*2;w.push(e-2,e-1,e,e-1,e+1,e)}}
  }
  sails=new T.BufferGeometry();sails.setAttribute('position',new T.Float32BufferAttribute(q,3));sails.setAttribute('normal',new T.Float32BufferAttribute(m,3));sails.setAttribute('uv',new T.Float32BufferAttribute(t,2));sails.setIndex(w)
 }

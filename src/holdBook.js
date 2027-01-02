@@ -293,7 +293,7 @@ export function makeHoldBook(g,{modal,resume,note,send,mode,btn,stock,chart,dial
   const fire=firstFire(g.p)
   if(fire?.id===h.id){
    const tent=tentOf(fire)
-   return tillDark(g.w)&&distance(tent,q)<3.3&&((tent.x-q.x)*sin(q.yaw)-(tent.z-q.z)*cos(q.yaw))>distance(tent,q)*.65?waitForNight:''
+   return !fire.guest&&tillDark(g.w)&&distance(tent,q)<3.3&&((tent.x-q.x)*sin(q.yaw)-(tent.z-q.z)*cos(q.yaw))>distance(tent,q)*.65?waitForNight:''
   }
   if(partOf(g.w.time)==='work')return ''
   const buildings=buildsOf(g.w.province,h,chart())
@@ -303,7 +303,13 @@ export function makeHoldBook(g,{modal,resume,note,send,mode,btn,stock,chart,dial
   if(tent&&distance(tent,q)<3.3&&facing(tent,.72))return 'Lie down in the tent until dawn'
   return distance(h,q)<4.2&&facing(h,.62)?'Lie down by the fire until dawn':''
  }
- const turnIn=()=>{const h=near();if(h&&bunk()){send('hold',{hold:h.id,op:'rest'});g.sound?.play('page',.4)}}
+ function turnIn(){
+  const h=near(),bed=h&&bunk()
+  if(!bed)return
+  if(bed===waitForNight)g.jobs.evening.vote()
+  else send('hold',{hold:h.id,op:'rest'})
+  g.sound?.play('page',.4)
+ }
  // The page somebody wakes up to.
  function morning(){
   const m=dawned;dawned=null;const h=m&&hold(m.id),d=m&&data(m.id);if(!h||!d||g.mode!=='play')return

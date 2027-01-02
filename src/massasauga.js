@@ -6,18 +6,43 @@ const {sin,cos,atan2,min,max,PI}=Math
 const rows=92,around=16,tau=2*PI
 let skin,skull
 const scales=new T.MeshStandardMaterial({vertexColors:true,roughness:.56})
+// One repeatable scale field for every snake. The body can bend without
+// recalculating the scale pattern or its relief as the animal moves.
+function scalesOf(){
+ const w=256,h=512,p=new Uint8Array(4*w*h),n=new Uint8Array(p.length)
+ for(let j=0;j<h;j++)for(let i=0;i<w;i++){
+  const a=i/16,b=j/16
+  const x=(a+.5*(Math.floor(b)%2))%1-.5,y=b%1-.5
+  const rim=Math.min(1,Math.hypot(1.72*x,1.94*y)**5)
+  const v=244-49*rim+10*cos(12*x)*cos(5*y)+6*sin(i*21+j*8)
+  const k=4*(j*w+i)
+  p[k]=p[k+1]=p[k+2]=v;p[k+3]=255
+  n[k]=128+x*98;n[k+1]=128+y*104;n[k+2]=243;n[k+3]=255
+ }
+ function field(a){
+  const t=new T.DataTexture(a,w,h)
+  t.wrapS=t.wrapT=T.RepeatWrapping
+  t.magFilter=T.LinearFilter;t.minFilter=T.LinearMipmapLinearFilter
+  t.generateMipmaps=t.needsUpdate=true
+  return t
+ }
+ return new T.MeshStandardMaterial({map:field(p),normalMap:field(n),vertexColors:true,roughness:.52})
+}
+let ridges
 function pattern(){
- const g=new T.BufferGeometry(),col=[],indices=[]
- for(let i=0;i<=rows;i++)for(let j=0;j<around;j++){
+ const g=new T.BufferGeometry(),col=[],uv=[],indices=[]
+ for(let i=0;i<=rows;i++)for(let j=0;j<=around;j++){
+  uv.push(j/around,4*i/rows)
   const s=i/rows,c=cos(j*tau/around)
   // Dark saddles edged with cream, alternating flank spots and a ringed tail.
   const mark=cos(s*71+c*2.5+sin(s*31))+.92*c
   const tone=i>85?i%2?0xb89965:0x674931:c<-.48?0xd7b987:i>77?i%4<2?0x302721:0xb8986a:mark>.88?0x3f2a21:mark>.65?0xe3c491:mark<-.94?0x45352a:0x9b825f
   const rgb=new T.Color(tone).multiplyScalar((i+j)%2?.92:1.06)
   col.push(rgb.r,rgb.g,rgb.b)
-  const a=i*around+j,b=i*around+(j+1)%around
-  if(i)indices.push(a-around,a,b-around,b-around,a,b)
+  const w=around+1,a=i*w+j,b=a+1
+  if(i&&j<around)indices.push(a-w,a,b-w,b-w,a,b)
  }
+ g.setAttribute('uv',new T.Float32BufferAttribute(uv,2))
  g.setAttribute('color',new T.Float32BufferAttribute(col,3));g.setIndex(indices)
  return g
 }
@@ -43,9 +68,9 @@ function head(){
 }
 export function massasauga(scale,seed){
  const group=new T.Group(),bones=markers(group,.36,.04,.16,.032)
- const geo=(skin??=pattern()).clone(),p=new T.Float32BufferAttribute(new Float32Array(3*around*(rows+1)),3)
+ const geo=(skin??=pattern()).clone(),p=new T.Float32BufferAttribute(new Float32Array(3*(around+1)*(rows+1)),3)
  geo.setAttribute('position',p);geo.boundingSphere=new T.Sphere(new T.Vector3(),1.1)
- const mesh=new T.Mesh(geo,scales),face=new T.Mesh(skull??=head(),scales)
+ const mesh=new T.Mesh(geo,ridges??=scalesOf()),face=new T.Mesh(skull??=head(),scales)
  mesh.receiveShadow=mesh.castShadow=face.castShadow=true
  group.add(mesh);bones.head.add(face);group.name='rattlesnake';group.scale.setScalar(scale)
  const path=new Float32Array((rows+1)*3)
@@ -59,7 +84,7 @@ export function massasauga(scale,seed){
   let lift=0,next=0
   for(let i=0;i<=rows;i++){
    const u=i/rows,tip=max(0,1-u*3),back=max(0,5*u-4)
-   const turn=sin(u*11-phase)
+   const turn=sin(u*12-phase+.43*sin(5*u+phase))
    const x=.073*turn+.057*coil*sin(u*16)+.018*back*coil*sin(t*88)
    const z=(u-.5)*(.73-.24*coil)-tip*lash*.44
    if(i%8===0){
@@ -76,9 +101,9 @@ export function massasauga(scale,seed){
    if(i===0){
     bones.head.position.fromArray(path);bones.head.rotation.set(.14*coil,yaw,0,'YXZ')
    }
-   for(let j=0;j<around;j++){
+   for(let j=0;j<=around;j++){
     const angle=j*tau/around,dx=sin(angle)*r
-    p.setXYZ(i*around+j,path[k]+dx*cos(yaw),path[k+1]+cos(angle)*r*.81,path[k+2]-dx*sin(yaw))
+    p.setXYZ(i*(around+1)+j,path[k]+dx*cos(yaw),path[k+1]+max(-.017,cos(angle)*r*.81),path[k+2]-dx*sin(yaw))
    }
   }
   p.needsUpdate=true;geo.computeVertexNormals()
