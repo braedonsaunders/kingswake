@@ -314,6 +314,7 @@ export function createJobs(g,api){
   const mark={id:who?.id||'step',face,story:!!(job.main||job.personal),talk:{exact:!!voice,voice,name,title:job.title,tale:job.title,nodes:{}}}
 
   if(!who&&!step.work&&firstWitness(id)){
+   if(id==='corkwater.line'&&step.afloat&&spot.here)sendOp(id,'alongside')
    mark.focus=firstLook(entry,api.chart())
    if(mark.focus)mark.talk.name=mark.focus.name
   }
@@ -541,6 +542,9 @@ export function createJobs(g,api){
    if(e.step.trick==='duel'&&d<=t.r)return {at:t,urgent:true,focus:true,text:'Surrender to Patch',go:()=>sendOp(id,'surrender')}
    if(e.step.rite)continue
    if(e.step.site||t.kind==='choose'&&!t.who||t.kind==='find'||t.kind==='mend'){
+    // Either seat can reach down, even when the float slips astern.
+    if(q.row&&id==='corkwater.line'&&e.step.afloat&&d<=t.r)
+     return {at:t,focus:true,text:e.step.label,go:()=>showStep(e,null,null)}
     // Two hands often share the same winch. Let either work it without
     // opening a trade with the other person standing over the handle.
     let urgent=e.step.onSunday&&d<=t.r&&abs(q.y-t.y)<.45

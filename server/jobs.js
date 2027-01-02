@@ -706,6 +706,16 @@ export function resumeJobs(world,p,order){
 // One sailor can listen from the other side of the fire. Resolve every
 // line here, including Sella's questions. No client text goes on the air.
 const speaking=new WeakMap()
+// Opening the close view means a hand has reached the net. Keep that
+// contact through a short drift while the reader listens and chooses.
+const atNet=new WeakMap()
+function vessel(p){return p.travel?p.travel.row:p.ship?.active&&p.ship}
+function withinReach(p,entry,spot,time){
+ if(spot.here)return true
+ if(entry.id!=='corkwater.line'||!entry.step.afloat||spot.range>24)return false
+ const hold=atNet.get(p)
+ return hold&&hold.rev===p.jobs.rev&&hold.index===entry.index&&hold.boat===vessel(p)&&time<=hold.until
+}
 function witness(world,p,id,page){
  const {w}=world,entry=readJob(id,p.jobs)
  if(entry?.step?.do!=='ask'||!p.travel)return
@@ -854,6 +864,11 @@ export function jobAction(world,p,a){
  const entry=readJob(id,book,!(id==='white.stair'&&rec.s===2&&!a.cook))
  const step=entry?.step
  if(!step)return
+ if(op==='alongside'){
+  if(id==='corkwater.line'&&step.afloat&&vessel(p)&&locateJob(entry,p,w.time,w).here)
+   atNet.set(p,{rev:book.rev,index:entry.index,boat:vessel(p),until:w.time+45})
+  return
+ }
 
  if(op==='surrender'&&id==='red.decline'&&step.trick==='duel'){
   // Leave the bout immediately. A delayed cut cannot reopen it.
@@ -914,7 +929,7 @@ export function jobAction(world,p,a){
    return fail('Sit by the lamp to wait for dusk.')
   if(p.travel?p.travel.swim&&!step.wet:!step.afloat||!p.ship?.active)return fail(step.afloat?'Come alongside in a boat.':'Stand on land first.')
   const spot=locateJob(entry,p,w.time,w)
-  if(!spot.here)return fail('Move closer to '+(step.label||'the spot')+'.')
+  if(!withinReach(p,entry,spot,w.time))return fail('Move closer to '+(step.label||'the spot')+'.')
   if(step.proof)prove(world)
   if(job.order==='wakewrights'){
    const why=yardWork(world,p,step)
@@ -987,7 +1002,7 @@ export function jobAction(world,p,a){
   const opts=step.options||[]
   if(!Number.isInteger(a.choice)||a.choice<0||a.choice>=opts.length)return
   const spot=locateJob(entry,p,w.time,w)
-  if(!spot.here)return fail('Go to '+(spot.name||'the right place')+'.')
+  if(!withinReach(p,entry,spot,w.time))return fail('Go to '+(spot.name||'the right place')+'.')
   if(spot.personKey&&absent(w,spot.personKey))return fail(escorted(w,spot.personKey)?'They are out with somebody. Come back later.':'They are recovering. Come back tomorrow.')
   if(step.floor!=null&&job.order==='wakewrights'&&!yardReach(world,p,{floor:step.floor,foot:true}))return fail('Step inside the proof frame first.')
   const opt=opts[a.choice],why=optionBlock(w,p,entry,opt)

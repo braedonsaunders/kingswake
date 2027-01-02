@@ -15,6 +15,32 @@ import {createJobs} from '../src/jobs.js'
 
 const world=new World(),{atlas,w}=world,site=siteById.get('corkwater')
 const deck=id=>site.floors.find(f=>f._prop?.id===id)
+test('a short drift while reading the net preserves contact only for the same boat and mark',()=>{
+ const lake=new World(),p=lake.add('net','Holly'),id='corkwater.line'
+ p.jobs.track=id
+ p.jobs.open={[id]:{s:1,b:[],n:0}}
+ const stage=()=>p.jobs.open[id].s
+ const act=op=>lake.action(p,{type:'job',op,id,rev:p.jobs.rev,choice:1})
+ for(const [index,point] of [[1,float],[2,snag]]){
+  const at=toWorld(site,point.x,point.z)
+  p.travel={...at,y:0,row:ownId(p),yaw:0,pitch:0,seat:1}
+  const jobs=createJobs({p,w:lake.w,walker:p.travel},{chart:()=>lake.atlas})
+  p.travel.z-=4
+  assert.match(jobs.offer().text,index===1?/float/:/Nev/)
+  p.travel.z-=8
+  act('alongside');act('step')
+  assert.equal(stage(),index)
+  p.travel.z=at.z;act('alongside')
+  p.travel.z-=12;p.travel.row='different'
+  act('step');assert.equal(stage(),index)
+  p.travel.row=ownId(p);lake.w.time+=50
+  act('step');assert.equal(stage(),index)
+  p.travel.z=at.z;act('alongside')
+  p.travel.z-=32;act('step');assert.equal(stage(),index)
+  p.travel.z+=20;lake.w.time+=21
+  act('step');assert.equal(stage(),index+1)
+ }
+})
 test('Nev has already gone when the canoe comes alongside Sella’s pier',()=>{
  const lake=new World(),p=lake.add('row','Rowan'),id='corkwater.line'
  lake.w.time=1216
