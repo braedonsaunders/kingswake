@@ -10,6 +10,12 @@ The [Ontario Hydro Network waterbody layer](https://services.arcgis.com/wjcPoefz
 
 [Ontario bathymetry lines](https://data.ontario.ca/dataset/bathymetry-lines) provide 2,688 historic contours intersecting the lake. Their clipped samples and the natural shoreline constrain a triangulated depth field. Between 900 and 1,750 metres from the nearest contour, that field fades into a depth estimate based on distance from land. Shallow channels include an allowance for game vessels. The pilot uses a separate island clearance model to plan turns. Treat all depths and bearings as game information only. Never use the game for real navigation.
 
+## Shanty Bay and the cuts
+
+The [Canadian Geographical Names Database](https://geonames.nrcan.gc.ca/search-place-names/search) places the Little Cut near (−36,680, 5,548) and the Big Cut near (−35,465, 4,899). The [West Arm route](https://www.memquisitlodge.net/Little-Cut-to-Shanty-Bay) leads from the Little Cut into Shanty Bay. The names mark the vicinity. The pilot follows the surveyed openings between the banks.
+
+The laser survey records the rock walls and waterline. It gives no underwater soundings here. The historic contour data leave these narrow passages unsounded in the game, so the interpolated bed used to rise almost to the surface. Kingswake gives the middle of each passage and its shallow approaches 2.2 metres of water, tapering back into the existing bed toward the banks. Deeper water and the surveyed shoreline stay in place. This depth is fictional.
+
 ## West Arm narrows
 
 The West Arm crossing uses the July 2020 West Nipissing bare-earth and surface grids from Natural Resources Canada’s CanElevation High Resolution Digital Elevation Model (HRDEM), project `ON-SPL_ON_West_Nipissing_UTM17_2020-1m`. Contains information licensed under the [Open Government Licence – Canada](https://open.canada.ca/en/open-government-licence-canada).
