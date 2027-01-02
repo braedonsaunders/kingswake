@@ -8,6 +8,7 @@ import {readCrags} from '../shared/crags.js'
 import {sheets as crags} from '../shared/cragIndex.js'
 import {readWoods} from '../shared/realWoods.js'
 import {sheets as woods} from '../shared/woodIndex.js'
+import {groundCame} from './newGround.js'
 import {PRI,enqueue,bump} from './streamQueue.js'
 
 // Keep the laser sheets out of the background tour of the whole lake.
@@ -21,7 +22,6 @@ export async function surveySheets(chart,x,z,read,seat){
  // for either as a third, and the real woods as a fourth.
  const kinds=[['roads',roadSheets,async(buf,i,j)=>{
    addRoadSheet(sheetKey(i,j),buf)
-   chart.country.onInland?.({x:i*sheetSide,z:j*sheetSide})
   }],['relief',sheets,async buf=>chart.country.addSheet(readRelief(buf))],
   ['inland',inland,async(buf,i,j,priority)=>{
    const tile=readInland(buf)
@@ -31,17 +31,12 @@ export async function surveySheets(chart,x,z,read,seat){
    const near=s=>{const r=(s.reach??s.r)+40;return s.x+r>=x0&&s.x-r<=x0+sheetSide&&s.z+r>=z0&&s.z-r<=z0+sheetSide}
    if(seat&&chart._seatSteps)await seat(chart._seatSteps(near),priority)
    else chart._reseat?.(near)
-   chart.country.onInland?.(tile)
   }],
   ['crags',crags,async buf=>{
-   const tile=readCrags(buf)
-   chart.country.addCrags(tile)
-   chart.country.onInland?.(tile)
+   chart.country.addCrags(readCrags(buf))
   }],
   ['woods',woods,async buf=>{
-   const tile=readWoods(buf)
-   chart.country.addWoods(tile)
-   chart.country.onInland?.(tile)
+   chart.country.addWoods(readWoods(buf))
   }]].map(([folder,list,add])=>({folder,add,available:new Set(list.map(([i,j])=>sheetKey(i,j))),pending:new Map(),held:new Map()}))
  function release(kind,x,z){
   if(kind.held.size<=KEEP)return
@@ -71,6 +66,7 @@ export async function surveySheets(chart,x,z,read,seat){
   }
   const request=enqueue({key:name,priority,run:()=>read(name)}).then(async buf=>{
    await add(buf,i,j,priority)
+   groundCame(chart.country,i*sheetSide,j*sheetSide,sheetSide)
    available.delete(id)
    held.set(id,[i,j])
   }).finally(()=>pending.delete(id))

@@ -452,5 +452,11 @@ export function forestFeatures(stage,chart,quality,stone,banks,gpu){
  }
 
  update.dispose=cliffs.dispose
+ update.renew=under=>{
+  for(const key of cache.keys()){
+   const j=Math.round(key/65536),i=key-j*65536
+   if(under(i*SPAN,j*SPAN,SPAN))cache.delete(key)
+  }
+ }
  return update
 }

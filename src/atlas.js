@@ -1,3 +1,4 @@
+import {groundCame} from './newGround.js'
 import {startFrame} from '../shared/start.js'
 import {loadSolids} from '../shared/solid.js'
 import {surveySheets} from './surveySheets.js'
@@ -118,6 +119,7 @@ export function loadAtlas(startX,startZ){
    const p=(urgent?withUrgent(load):load()).then(async buf=>{
     if(!chart.tileLoaded[ty*TX+tx]){
      await seat(chart.tileSteps(buf),priority)
+     groundCame(chart.country,tx*TW*STEP-HX,ty*TH*STEP-HZ,TW*STEP,TH*STEP)
      paper?.tile(buf)
     }
    }).catch(e=>{

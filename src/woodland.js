@@ -1,3 +1,4 @@
+import {newGround} from './newGround.js'
 import {threadYaw} from '../shared/wingHunts.js'
 import {summitWind} from '../shared/grove.js'
 import {windAt} from '../shared/navy.js'
@@ -120,7 +121,17 @@ function ring(root,span,radius,create,patches,fillTime=900){
   if(metres===radius)return
   radius=metres;sx=Infinity
  }
- return {scan,range,fill,grow,cache,pending,sync,dispose,get revision(){return revision}}
+ // New ground under finished tiles. Sow them again on the next scan.
+ function renew(under){
+  const r=span*.5
+  for(const [key,t] of cache){
+   if(!under(t.x-r,t.z-r,span))continue
+   if(t.mesh){t.batch.remove();t.mesh.geometry.dispose()}
+   cache.delete(key)
+   sx=Infinity;revision++;changed=true
+  }
+ }
+ return {scan,range,fill,grow,renew,cache,pending,sync,dispose,get revision(){return revision}}
 }
 
 export function* woodland(scene,chart,quality='balanced',renderer,water){
@@ -168,6 +179,7 @@ export function* woodland(scene,chart,quality='balanced',renderer,water){
  const ridge=ring(root,forest.farSpan,forest.far,forest.skyline,patches)
  const stands=ring(pictures,forest.midSpan,forest.range,forest.woodlot,patches)
  const rings=[stands,ridge,brush,ground,sward]
+ const came=newGround(source.country,250,1500)
  let distance=1,loaded=1
  // Fade the far end of each band before dropping its outer tiles.
  // Keep nearby trees, cover, and the transition to distant grass intact.
@@ -421,6 +433,11 @@ export function* woodland(scene,chart,quality='balanced',renderer,water){
     }
    }
    lastEarth=version;revision++
+  }
+  const under=came()
+  if(under){
+   for(const set of [...rings,above,scrub,features])set.renew(under)
+   skylineRevision=-1;revision++
   }
   const flying=!!g.soar?.on
   above.update(dt,camera,felled,lastPlot,excluded,!!g.balloons?.riding,flying)
