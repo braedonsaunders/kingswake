@@ -77,7 +77,7 @@ function board(world,p,a,closing=false){
 function ticket(world,p,id){
  const {w}=world,L=p.line
  if(p.gold>=fare){debit(p,{gold:fare});L.paid=id;L.stow=false;tell(world,p,'The purser meets you at the rail with a ticket  ·  −'+crowns(fare),'coin')}
- else{L.stow=true;tell(world,p,'No crowns for a ticket. You are put down as freight, as far as the next town')}
+ else{L.stow=true;tell(world,p,'No coin for a ticket. You are put down as freight, as far as the next town')}
 }
 // Wave, and a passenger boat stops for you. Blow her own horn at her and she
 // stops whether she likes it or not.

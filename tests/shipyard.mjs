@@ -5,7 +5,7 @@ import {castOff} from './castOff.mjs'
 process.env.VITE_DIAG='1'
 import assert from 'node:assert/strict'
 import {voyage,wait} from './harness.mjs'
-const v=await voyage('shipyard',({p,w})=>{w.workshop.known.forge=true;w.time=700;p.shipless=false;p.gold=1000;p.travel=null;p.atYard=true;Object.assign(p.ship,{active:false,total:9000})},{width:1366,height:768})
+const v=await voyage('shipyard',({p,w})=>{delete w.workshop.needsKeel;w.workshop.known.forge=true;w.time=700;p.shipless=false;p.gold=1000.001;p.travel=null;p.atYard=true;Object.assign(p.ship,{active:false,total:9000})},{width:1366,height:768,quality:'low',preload:'./tests/fightFixture.mjs'})
 const {page}=v,ship=()=>page.evaluate(()=>{const {hull,active,speed}=window.kw.p.ship;return {hull,active,speed,gold:window.kw.p.gold}})
 const until=async(f,t=9000)=>{const end=Date.now()+t;while(Date.now()<end){const s=await ship();if(f(s))return s;await wait(80)}throw Error('waited for '+f+' '+JSON.stringify(await ship()))}
 try{
@@ -31,10 +31,14 @@ try{
  await page.click('[data-nav="pins"]')
  for(const k of ['barge','tug','longbarge','frigate']){await choose(k);await wait(1700);await v.snap('2-'+k)}
  await choose('tug');await wait(500);assert.equal(await page.$('[data-nav="tab/rig"]'),null,'no sails to choose for a steamer')
- await page.click('[data-nav="apply"]');let s=await until(s=>s.hull==='tug');assert.equal(s.gold,570)
- await choose('barge');await wait(400);await page.click('[data-nav="apply"]');s=await until(s=>s.hull==='barge');assert.equal(s.gold,250)
+ assert.match(await page.innerText('.nv-yard'),/10000s 1c/)
+ assert.match(await page.innerText('[data-nav="apply"]'),/4300s/)
+ await page.click('[data-nav="apply"]');let s=await until(s=>s.hull==='tug');assert.equal(s.gold,570.001)
+ await choose('barge');await wait(400);await page.click('[data-nav="apply"]');s=await until(s=>s.hull==='barge');assert.equal(s.gold,250.001)
  // What has been paid for stays paid for.
- await choose('tug');await wait(400);await page.click('[data-nav="apply"]');s=await until(s=>s.hull==='tug');assert.equal(s.gold,250)
+ await choose('tug');await wait(400);await page.click('[data-nav="apply"]');s=await until(s=>s.hull==='tug');assert.equal(s.gold,250.001)
+ const saved=await v.ask('({world})=>new world.constructor(JSON.parse(JSON.stringify(world.save()))).people.rowan.gold')
+ assert.equal(saved,250.001)
  await page.click('[data-nav="depart"]');await castOff(page,v);await until(s=>s.active);await wait(1200);await v.key('KeyW');await v.key('KeyW');s=await until(s=>s.speed>10,20000);await v.snap('3-steaming');console.log(JSON.stringify(s))
  assert.deepEqual(v.errors,[]);console.log('ok shipyard')
 }catch(e){console.log(e.stack.slice(0,700));await v.snap('fail');process.exitCode=1}finally{await v.close()}

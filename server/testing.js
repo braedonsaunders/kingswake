@@ -13,6 +13,7 @@ import {loadedTrunk} from '../shared/trunks.js'
 import {burden,weights,shipLoad} from '../shared/goods.js'
 import {gearWeight,hasGear} from '../shared/equipment.js'
 import {cure} from './conditions.js'
+import {crowns} from '../shared/purse.js'
 import {give} from './goods.js'
 import {vehicleSite} from './dealers.js'
 import {issueGear} from './workshop.js'
@@ -222,7 +223,7 @@ function grant(world,p,o,n,tier,wear){
   case 'goods':
    if(!give(p,{[k]:n}))return full
    newItem(p,k)
-   return o.name+' × '+n
+   return k==='gold'?crowns(n):o.name+' × '+n
   case 'gear':
    if(isGun(k)){
     if(!give(p,{ammo:10}))return full

@@ -225,3 +225,26 @@ test('A first Tern at anchor gets a hail and a clear passage past each patrol',(
   assert.ok(fleet().every(o=>!o.aimAt&&!o.chasing),r.name)
  }
 })
+
+test('hunt and capture notices match each purse, including change, shipmates and the capture bonus',()=>{
+ for(const size of [1,2,3]){
+  const {g,p,s,fleet}=watch(hunts[0]),e=fleet()[0]
+  const hands=[p],notes=[]
+  for(let i=1;i<size;i++){
+   const q=g.add('mate'+i,'Mate '+i)
+   q.own=q.ship;q.ship=s;q.mate=p.id;q.travel=null
+   hands.push(q)
+  }
+  for(const hand of hands)hand.gold=.001
+  g.msg=(text,sound,only)=>notes.push({text,sound,only})
+  defeat(g,e,s,true)
+  for(const hand of hands){
+   const paid=notes.filter(m=>m.only===hand.id&&/defeated\.|Prize taken/.test(m.text))
+   assert.equal(paid.length,2,JSON.stringify(paid))
+   const total=paid.reduce((sum,m)=>sum+Number(m.text.match(/(\d+) silver/)[1]),0)
+   assert.equal(Math.round(hand.gold*1000),total*100+1)
+  }
+  const copy=new World(JSON.parse(JSON.stringify(g.save())))
+  for(const hand of hands)assert.equal(copy.people[hand===p?'hunt':'mate'+hands.indexOf(hand)].gold,hand.gold)
+ }
+})

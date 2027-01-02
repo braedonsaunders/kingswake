@@ -33,13 +33,19 @@ function project(record,convert){
  // No currency in the terrain, course ghosts or chat history.
  return {...record,w:visit(record.w),people:visit(record.people),deliveries:visit(record.deliveries)}
 }
+// Never abandon the rest of the lake for one broken calculation. Round
+// legacy fractions too. The largest safe integer itself loses one copper
+// when projected through the live balance, so use the round-trip limit.
+const limit=copper(amountOf(Number.MAX_SAFE_INTEGER))
+function diskCoin(n){
+ const value=copper(n)
+ if(Number.isSafeInteger(value))return value
+ console.warn('Invalid coin amount in lake. Kept the other balances.')
+ return Number.isFinite(n)?Math.sign(n)*limit:0
+}
 export function coinSave(record){
  if(record.currency==='copper')return record
- const saved=project(record,n=>{
-  // A sum such as .1+.2 rounds to its copper. It must never stop a save.
-  if(!Number.isSafeInteger(copper(n)))throw Error('Invalid coin amount')
-  return copper(n)
- })
+ const saved=project(record,diskCoin)
  saved.currency='copper'
  return saved
 }
@@ -48,9 +54,10 @@ export function readCoins(saved){
  const legacy=saved.currency===undefined
  if(!legacy&&saved.currency!=='copper')throw Error('Unknown currency')
  const live=project(saved,n=>{
+  if(legacy)return amountOf(diskCoin(n))
   if(!Number.isSafeInteger(n))throw Error('Invalid saved coin amount')
-  const value=legacy?n:amountOf(n)
-  if(!exactCoin(value)||!legacy&&copper(value)!==n)throw Error('Coin amount out of range')
+  const value=amountOf(n)
+  if(!exactCoin(value)||copper(value)!==n)throw Error('Coin amount out of range')
   return value
  })
  delete live.currency
