@@ -397,9 +397,21 @@ function fire(game,source,pos,v,life,damage,arrow){
 }
 // Somebody else's arrow, sent to help: from a friend's rail, at whoever is
 // giving them trouble.
-export function cover(game,p,from,to,damage){
+export function cover(game,p,from,to,damage,boarding){
   const d=hypot(to.x-from.x,to.y-from.y,to.z-from.z),t=max(.12,d/27),lead=arc({x:0,y:0,z:0},{x:0,y:0,z:0},t).y
-  fire(game,{...from,id:p.id,ally:p.ally,skills:{fighting:0},gear:{}},from,{x:(to.x-from.x)/t,y:(to.y-from.y-lead)/t,z:(to.z-from.z)/t},t+.5,damage)
+  const v={x:(to.x-from.x)/t,y:(to.y-from.y-lead)/t,z:(to.z-from.z)/t}
+  // A clear target can still put a friend halfway along the flight.
+  // Check the same swept arc as advance before the bowstring is loosed.
+  if(boarding){
+    let a=from
+    for(let u=.1;u<t+.1;u+=.1){
+      const b=arc(from,v,min(t,u))
+      if(boarding.friends.some(q=>intercept(a,b,q)))return false
+      a=b
+    }
+  }
+  fire(game,{...from,id:p.id,ally:p.ally,coverGroup:boarding?.group,skills:{fighting:0},gear:{}},from,v,t+.5,damage)
+  return true
 }
 function expend(p,state,now,cost){
   p.stamina=max(0,p.stamina-cost)
@@ -590,7 +602,10 @@ function advance(game,shot){
   shot.t=min(life,shot.t+.1)
   const b=shot.spell?flight(shot.spell,shot.spell.start+shot.t):arc(pos,v,shot.t)
   let hit=null,victim,turn
-  const targets=shot.spell?.spell==='light'?[]:source.wild?standing(game):opponents(game,source)
+  // Cover from our rail belongs to this boarding fight. A friendly
+  // contact entering the arc after release must never take the hit.
+  const targets=source.coverGroup?game.w.enemies.filter(e=>e.group===source.coverGroup&&!e.surrendered):
+    shot.spell?.spell==='light'?[]:source.wild?standing(game):opponents(game,source)
   for(const t of targets){
     if(shot.spell&&(t.spar||!source.wild&&(game.active.has(t.id)||t.contact&&game.world.watch.contacts.get(t.id)?.t.friend)))continue
     if(t.hp<=0||source.wild&&!source.group?.startsWith?.('raid:')&&shelter(w,t))continue
@@ -629,7 +644,7 @@ function advance(game,shot){
     emit(game,'arrow',{shot:shot.id,id:source.id,pos,v,life:shot.life,hostile:true})
     return true
   }
-  const boat=!source.wild&&!source.ally&&boatTrace(game.world,source,a,hit||b)
+  const boat=!source.wild&&!source.ally&&!source.coverGroup&&boatTrace(game.world,source,a,hit||b)
   if(boat&&boat.s.key!==victim?.boat&&!obstacle(game,a,boat)){
     damageBoat(game.world,game.world.active.get(source.id),boat,shot.damage*.12,shot.arrow==='firearrow',shot.damage,true)
     emit(game,'stick',{shot:id,at:{x:boat.x,y:boat.y,z:boat.z},ground:true})

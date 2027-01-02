@@ -55,7 +55,7 @@ test('A gun captain gives way to either side of a passing sailor without enterin
 
 const distance=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y,a.z-b.z)
 test('The day and evening watches have room to work and answer from the deck, cabin and passage',()=>{
- for(const hull of ['dreadnought','twodeck','liner','frigate','longbarge','crown']){
+ for(const hull of ['brig','dreadnought','twodeck','liner','frigate','longbarge','crown']){
   const s=underWay(hull),plan=hullPlan(hull),a=lowerDeck(hull),c=cabinOf(hull)
   for(const t of [815,1270,1430,1690]){
    const o=orders(s,t),watch=Array.from({length:watchSize(s)},(_,i)=>shipLife(s,t,i,o))

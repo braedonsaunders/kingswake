@@ -1242,7 +1242,10 @@ function hit(w,v,attacker,damage,kind,x=v.x,z=v.z,ball){
  if(v.id<0&&attacker?.id>0&&kind!=='ram')provoke(w,v,attacker)
  const brace=v.brace>7||v.drumUntil>w.w.time?.38:1
  const line=flagship(v),closed=line&&v.hp>v.rating*.5
- const covered=(v.raidFit||v.contract?.convoy)&&v.hp>v.rating*.24
+ const shelteredCrew=v.raidFit||v.hunt==='toll'||v.contract?.convoy
+ // The toll crew duck the first deck bolts. Grape still sweeps
+ // their stations and they come up to the rail below half hull.
+ const covered=v.hunt==='toll'?kind!=='grape'&&v.hp>v.rating*.5:shelteredCrew&&v.hp>v.rating*.24
  // The ram's iron nose turns aside a head-on shot. Sail past her
  // charge for a clear flank. On the flagship the weak spot is aft.
  const facing=attacker&&v.raidFit?Math.cos(bearing(v,attacker)-v.yaw):0
@@ -1271,7 +1274,7 @@ function hit(w,v,attacker,damage,kind,x=v.x,z=v.z,ball){
  }
  // The lookout sees the first splash. The hands brace for the rest
  // of the volley, on the same nine-second clock as a player.
- if((v.raidFit||v.contract?.convoy)&&!v.brace&&ball&&attacker?.id>0)v.brace=9
+ if(shelteredCrew&&!v.brace&&ball&&attacker?.id>0)v.brace=9
  const loc=toShip(v,x,z)
  v.hitSide=loc.x>=0?1:-1;v.hitZ=+loc.z.toFixed(2)
  breach(v,x,z,ball,kind,n)
@@ -1653,7 +1656,7 @@ function engage(w,e,s,pie,ships){
   e.quiet=false
  }
  const preference=talent(e,'gunner',5)
- const captain=friend?{distance:hulls[e.hull].role==='war'?85:122,shot:preference==null?'round':preference?'grape':'chain'}:flagship(e)?e.phase==='rig'?{distance:169,shot:'chain'}:{distance:94,shot:'round'}:e.hunt==='warden'?{distance:144,shot:'round'}:e.raidFit==='dread'?{distance:177,shot:'round'}:e.raidFit?{distance:e.hunt==='gate'?191:96,shot:e.post===1?'chain':(e.hunt==='gate'||e.second)&&!e.post?'hot':'round'}:e.hunt==='queen'?(s.rig>60?{distance:137,shot:'chain'}:companies[2]):pie?wing:companies[e.company]||companies[1],broad=d<captain.distance+81
+ const captain=friend?{distance:hulls[e.hull].role==='war'?85:122,shot:preference==null?'round':preference?'grape':'chain'}:flagship(e)?e.phase==='rig'?{distance:169,shot:'chain'}:{distance:94,shot:'round'}:e.hunt==='warden'?{distance:144,shot:'round'}:e.raidFit==='dread'?{distance:177,shot:'round'}:e.raidFit?{distance:e.hunt==='gate'?191:96,shot:e.post===1?'chain':(e.hunt==='gate'||e.second)&&!e.post?'hot':'round'}:e.hunt==='toll'?{distance:161,shot:'chain'}:e.hunt==='queen'?(s.rig>60?{distance:137,shot:'chain'}:companies[2]):pie?wing:companies[e.company]||companies[1],broad=d<captain.distance+81
  const charge=captain.ram&&!s.board?.foot&&d<127&&Math.abs(rel)<.59&&e.rig>40&&now>(e.ramAt||0)+8
  let turn=broad&&!charge?rel-sign*(pi/2+clamp((captain.distance-d)*.011,-1.1,.8)):rel
  const escort=e.hunt==='warden'&&e.post&&screen(w,e,s,turn)

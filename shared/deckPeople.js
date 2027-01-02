@@ -80,6 +80,7 @@ function shipJobClip(q,t){
  if(j==='paint')return {clip:'tend',prop:null}
  if(j==='cook')return {clip:'stir',prop:'pan'}
  if(j==='eat'||j==='bite')return {clip:'dine',prop:null}
+ if(j==='nap'&&q.hammock)return {clip:'hammock',prop:null}
  if(j==='sit'||j==='nap'||j==='doze'||j==='patience')return {clip:'sit',prop:null}
  if(j==='cards'||j==='deal')return {clip:'chat',prop:null}
  if(j==='powder'||j==='pump'||j==='relay'||j==='douse')return {clip:'pail',prop:'bucket'}
@@ -90,7 +91,8 @@ function shipJobClip(q,t){
  if(j==='haul'||j==='sound'||j==='weigh'||j==='moor'||j==='lash'||j==='smother'||j==='reef')return {clip:'heave',prop:null}
  if(j==='tally'||j==='read'||j==='log'||j==='chart'||j==='course'||j==='prize'||j==='reckon'||j==='study'||j==='letters'||j==='petition')return {clip:'tally',prop:'ledger'}
  if(j==='lamp')return {clip:'idle',prop:'lantern'}
- if(j==='wound'||j==='grumble')return {clip:'idle',prop:null}
+ if(j==='wound')return {clip:'bandage',prop:null}
+ if(j==='grumble')return {clip:'idle',prop:null}
  return {clip:'gaze',prop:null}
 }
 
@@ -189,14 +191,20 @@ export function shipDeckPeople(w,s,players=[],fleet=[],opts={}){
 
  const deckPlayers=[]
  for(const p of players||[]){
-  if(p.ship?.id===s.id&&p.deckhand)deckPlayers.push(p.deckhand)
+  // Snapshots carry deckhand. On the server the same feet live in helms.
   const a=p.travel
+  if(!a&&p.ship?.id===s.id){
+   const feet=p.deckhand||opts.helms?.get(p.id)?.deck
+   if(feet&&feet.ship===s.id&&feet.hull===s.hull)deckPlayers.push(feet)
+  }
   if(a?.deck?.id===deckId)deckPlayers.push({x:a.deck.x,y:a.deck.y,z:a.deck.z})
   else if(a?.aboard&&hypot(a.x-s.x,a.z-s.z)<hulls[s.hull].L){
    const l=toShip(s,a.x,a.z)
    deckPlayers.push({x:l.x,y:a.y,z:l.z})
   }
  }
+ // Hostile boarders on our own deck occupy real space too.
+ if(!foe)for(const e of w.province?.enemies||[])if(e.keel===s.id&&e.hp>0&&e.deck?.id===deckId)deckPlayers.push(e.deck)
  const distant=s.escort&&opts.detail===false&&opts.far>85
  const count=min(distant?3:opts.detail===false?(foe||s.officers?.mage?6:5):9,watchSize(s))
  const ownFray=!foe&&s.board?.how==='marines'&&!s.board.foot
@@ -244,6 +252,8 @@ export function shipDeckPeople(w,s,players=[],fleet=[],opts={}){
   if(opts.sight&&blocksSight(opts.sight,at.x,at.z))continue
   const key=crewKey(s,i)
   if(absent(w,key))continue
+  const injury=w.province?.casualties?.[key]
+  if(!foe&&injury?.hp>0&&injury.hp<injury.full&&!injury.alarm&&injury.heal>t&&!at.walk&&!at.height&&!at.lower&&!at.cabin&&!hulls[s.hull].oared)at.job='wound'
   const officer=s.officers?.[watchRole(s,i,t)]
   const as=officer?officerKind(officer):(foe?theirKinds:watchKinds)[i%9]
   const woman=as==='deckhand'
@@ -620,7 +630,7 @@ export const deckCast={
    if(!root||!root.visible)return
    if(root.userData?.preview)s=root.userData.preview
    const isMine=g.p?.ship?.id===s.id
-   const opts={far:d,detail:quality!=='low',belowVisible:!isMine||g.belowVisible!==false,sight:isMine?g.gunSight:null}
+   const opts={far:d,detail:isMine||d<35||quality!=='low',belowVisible:!isMine||g.belowVisible!==false,sight:isMine?g.gunSight:null}
    out.push(...shipDeckPeople(w,s,allPlayers,fleet,opts))
   }
   for(const p of allPlayers){
@@ -649,7 +659,7 @@ export function deckTargets(world,ships,q,reach=210){
  const collect=s=>{
   if(!s?.fit||seen.has(s.id)||!hulls[s.hull]||hypot(q.x-s.x,q.z-s.z)>reach+60)return
   seen.add(s.id)
-  for(const p of shipDeckPeople(w,s,players,fleet)){
+  for(const p of shipDeckPeople(w,s,players,fleet,{helms:world.helms})){
    const at=p.at
    out.push({
     x:at.x,y:at.y,z:at.z,angle:at.a,key:p.key,as:p.as,role:p.role,seed:p.seed,size:p.size,

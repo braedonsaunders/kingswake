@@ -7,7 +7,8 @@ import {walkable} from '../shared/lakeside.js'
 import {gangway} from '../shared/gangway.js'
 import {wayUp,friendly} from '../shared/crewmates.js'
 import {ahead} from '../shared/transport.js'
-import {range} from '../shared/navy.js'
+import {ownId} from '../shared/skiffs.js'
+import {bearing,range} from '../shared/navy.js'
 
 function start(id){
  const point=starts.get(id),world=buildStart(point,[{key:'rowan',name:'Rowan'}])
@@ -128,6 +129,10 @@ for(const id of ['july','january','bonfire','millwright','powder','further']){
   const guest=join()
   const gap=range(guest.travel,q)
   assert.ok(gap>.6&&gap<6,id+' · '+gap)
+  if(id==='july'||id==='january'){
+   assert.equal(guest.travel.yaw,q.yaw)
+   assert.ok(Math.cos(bearing(guest.travel,q)-q.yaw)<.7)
+  }
   assert.equal(guest.jobs.track,p.jobs.track)
   assert.ok(!guest.travel.swim)
   if(id==='january')assert.equal(guest.worn.body,p.worn.body)
@@ -143,4 +148,39 @@ test('the fire already lit by a friend still has a visitor for the newcomer',()=
  assert.equal(firstFire(guest)?.id,firstFire(p).id)
  assert.ok(firstFire(guest).guest)
  assert.ok(!guest.jobs.firstNight)
+})
+
+test('a guest at Shanty Bay can join the canoe without taking the oars',()=>{
+ const {world,p,join}=start('july'),id=ownId(p)
+ world.action(p,{type:'skiff',op:'take',id})
+ const guest=join()
+ assert.equal(p.travel.row,id)
+ assert.equal(p.travel.seat,0)
+ assert.equal(guest.travel.row,id)
+ assert.equal(guest.travel.seat,1)
+ assert.ok(world.w.province.skiffs[ownId(guest)])
+})
+
+test('a moving Runner Skiff has a passenger seat for a late guest',()=>{
+ const {world,p,join}=start('ice')
+ const rig=Object.values(world.w.province.vehicles).find(o=>o.hut?.bolted)
+ Object.assign(p.travel,ahead(rig,0,2))
+ for(const op of ['hitch','take'])world.action(p,{type:'transport',op,id:rig.id})
+ assert.equal(p.travel.ride,rig.id)
+ rig.v=4
+ const guest=join()
+ assert.equal(guest.travel.ride,rig.id)
+ assert.equal(guest.travel.passenger,1)
+ assert.ok(!p.travel.passenger)
+ assert.match(guest.jobs.outing.text,/riding/)
+})
+
+test('a visitor to the yard joins the sailing crew if it has already departed',()=>{
+ const {p,join}=start('powder')
+ p.travel=null
+ Object.assign(p.ship,{active:true,anchor:false,sail:2})
+ const guest=join()
+ assert.equal(guest.mate,p.id)
+ assert.equal(guest.ship,p.ship)
+ assert.equal(guest.jobs.track,'powder.keel')
 })

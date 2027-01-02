@@ -168,10 +168,11 @@ export function createJobs(g,api){
  function talkDone(site,mark,entry,after,reward){
   const text=after||entry.after||'Thank you for the help.'
   const gain=bundleText(reward||entry.reward)
-  const tail=[nextSpeaker(entry.id),entry.id==='still.colours'&&entry.logs.at(-1),gain&&'Received  ·  '+gain].filter(Boolean).join('  ·  ')
+  const last=entry.id==='night.watch'
+  const tail=last?'':[nextSpeaker(entry.id),entry.id==='still.colours'&&entry.logs.at(-1),gain&&'Received  ·  '+gain].filter(Boolean).join('  ·  ')
   const narration=entry.job.guest||entry.job.order==='tidecallers'
   api.converse(site,{...mark,talk:{exact:!narration&&mark.talk?.exact,voice:narration?undefined:mark.talk?.voice,name:mark.talk?.name||entry.job.title,title:entry.job.title,tale:entry.job.title,
-   nodes:{first:{text,tail,leave:'Continue',choices:[]}}}})
+   nodes:{first:{text,tail,leave:last?'Return to the lake':'Continue',choices:[]}}}})
  }
 
  function ask(town,role,face,more){
@@ -221,7 +222,7 @@ export function createJobs(g,api){
    ...(more?[{say:'Something else',more:1}]:[])
   ]
   const voice=job.guest||(place.roadside||job.order==='redwake'||job.order==='tidecallers'&&!job.contact?person.name:undefined)
-  api.converse(site,{id:person.id,face,
+  api.converse(site,{id:person.id,face,story:!!(job.main||job.personal),
    talk:{exact:!!voice,voice,name:title,title:job.title,tale:job.title,nodes:{first:{lead:lead||'',line:offer,text:lead?lead+' '+offer:offer||'Could you lend a hand?',leave:'Not right now',choices}}},
    leave(){sendOp(job.id,'decline')},
    pick:c=>{
@@ -254,7 +255,7 @@ export function createJobs(g,api){
   const whoOcc=who&&(who.craft||who.role||(typeof who.trade==='string'?who.trade:''))
   const name=step.guest?step.guest+', guest of '+who.name:who?(whoOcc?who.name+', '+whoOcc:who.name):step.label||job.title
   const voice=step.guest||(place.roadside||job.order==='redwake'||job.order==='tidecallers'&&!job.contact?who?.name:undefined)
-  const mark={id:who?.id||'step',face,talk:{exact:!!voice,voice,name,title:job.title,tale:job.title,nodes:{}}}
+  const mark={id:who?.id||'step',face,story:!!(job.main||job.personal),talk:{exact:!!voice,voice,name,title:job.title,tale:job.title,nodes:{}}}
 
   if(step.do==='find'&&step.work&&!worked&&g.handiwork){
    api.resume()
@@ -525,8 +526,15 @@ export function createJobs(g,api){
    g.places?.say?.(m.title,m.name+' has taken this on. You can do it together.',{kind:jobById(m.id)?.main?'Main story':'Side quest',reading:true,time:7,note:'Stand beside '+m.name+' to join, or join in the menu',aside:true})
   }
   if(m.op==='done'&&g.mode!=='dialog'){
+   // The last grip lets the boats go without a dialogue box. Give Sal
+   // her call over the water, before the account of the journey home.
+   if(m.id===crossing.id){
+    const call=crossing.steps.at(-1).text
+    g.places?.say?.(m.title,call,{reading:true,time:5,urgent:true,now:true})
+    g.sound?.say?.(call,{exact:true,subtitle:false,rank:4,wait:1})
+   }
    const gain=bundleText(m.reward),lesson=m.id==='still.colours'&&jobById(m.id).steps.at(-1).log
-   g.places?.say?.(m.title,m.after||'Job complete.',{kind:'Completed',reading:true,time:7,note:lesson||nextSpeaker(m.id)||(gain?'Received '+gain:'')})
+   g.places?.say?.(m.title,m.after||'Job complete.',{kind:'Completed',reading:true,time:7,note:m.id==='night.watch'?'':lesson||nextSpeaker(m.id)||(gain?'Received '+gain:'')})
   }
  }
 

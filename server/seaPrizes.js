@@ -26,15 +26,8 @@ export function lostChase(w,s){
   }
  }
 }
-function finish(w,e,won=false){
+function finish(w,e){
  for(const o of w.w.fleet.enemies)if(o.hunt===e.hunt&&o.ruse){
-  // The surviving wings used to open fire on the victors while the
-  // prize message was still up. Send them home on the ordinary retreat.
-  if(won&&o.post&&o.ruse.lead===e.id&&o.hp>0){
-   o.run=o.free=true
-   o.retreat=w.w.time+120
-   o.lowerAt=0
-  }
   if(o.ruse.name)o.name=o.ruse.name
   delete o.ruse
   delete o.aimAt
@@ -48,7 +41,14 @@ export function earnFitting(w,e,crew){
  if(seaPrizes[e.hunt]){
   if(!e.ruse?.broken)return
   for(const ship of new Set(crew.map(p=>p.ship)))say(w,e,ship.id,'beaten')
-  finish(w,e,true)
+  finish(w,e)
+ }
+ // The Lock and the pay barge have no challenge phases, but their
+ // escorts should break off on defeat just like the Tongs' wings.
+ for(const o of w.w.fleet.enemies)if(o.hunt===e.hunt&&o.post&&o.hp>0&&!o.battle&&!o.warrant&&!o.lock){
+  o.run=o.free=true
+  o.retreat=w.w.time+120
+  o.hookAt=o.aimAt=o.lowerAt=0
  }
  if(e.hunt==='ox')for(const s of new Set(crew.map(p=>p.ship))){
   if(!s.winterCamp&&!(s.boundUntil>w.w.time))s.cutUntil=Math.max(s.cutUntil||0,w.w.time+100)

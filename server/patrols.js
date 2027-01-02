@@ -252,8 +252,12 @@ export function patrolOrders(world,e,targets,step,sheltered){
  if(boardable(e))return targets
  if(e.raidFit)return roverOrders(world,e,targets,step,sheltered)
  const {time}=world.w,r=huntById.get(e.hunt),h=specs(e)
- const s=nearest(e,targets.filter(q=>canHunt(world,q)&&range(e,q)<370&&!sheltered(world,q)&&!(e.hunt==='toll'&&q.tollUntil>time)&&challengeAt(world,q,'fleet:'+r.id,!!e.hitAt)))
- if(e.hunt==='toll'&&s&&!e.warned){world.msg('Martha Gate demands '+crowns(12)+'. Pay, turn back or fight.','toll',s.id);e.warned=time+6}
+ const nearby=targets.filter(q=>canHunt(world,q)&&range(e,q)<370&&!sheltered(world,q)&&!(e.hunt==='toll'&&q.tollUntil>time)&&challengeAt(world,q,'fleet:'+r.id,!!e.hitAt))
+ const s=nearest(e,nearby)
+ if(e.hunt==='toll'&&s&&!e.warned){
+  for(const q of nearby)world.msg('Martha Gate demands '+crowns(12)+'. Pay, turn back or fight.','toll',q.id)
+  e.warned=time+6
+ }
  const hurt=!flagship(e)&&e.hp<h.hp*.55,run=e.hunt==='night'||e.hunt==='gold'&&!e.post
  if(s&&(range(s,e)<(e.hunt==='night'?115:245)||e.hitAt||e.free)&&!(e.warned>time)){
   e.free=true;e.anchor=e.quiet=false

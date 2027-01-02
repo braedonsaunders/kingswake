@@ -1,4 +1,4 @@
-import {galeTrack} from '../shared/greatBeasts.js'
+import {dens,galeTrack} from '../shared/greatBeasts.js'
 import {bowLike} from '../shared/weapons.js'
 import {will} from '../shared/will.js'
 import {hitPerson} from './humanImpact.js'
@@ -594,7 +594,10 @@ function combatHUD(game,scene) {
     const warn=(from,remaining,move,r,progress)=>{
       const bearing=atan2(from.x-p.x,p.z-from.z)-p.yaw-PI/2
       if(remaining<=0)return
-      const timed=parryCue(p,move,remaining,bearing+PI/2)
+      // A roll on foot is no help in a canoe. Keep the actual
+      // manoeuvre on screen right through the last beat.
+      const water=dens[from.den]?.water
+      const timed=!water&&parryCue(p,move,remaining,bearing+PI/2)
       const color=timed?safe:move==='crush'?hazard:accent
       const off=bearing+PI/2-Math.round((bearing+PI/2)/(2*PI))*2*PI
       arc(r,bearing-.61,bearing+.61,'#180f09cc',timed?9:5)
@@ -616,7 +619,7 @@ function combatHUD(game,scene) {
       if(remaining>=deadline)return
       deadline=remaining
       const label=(attacks[move]?.label||tells[move]?.[4]||'').toUpperCase()
-      const dodge=!['crosswind','stoop','wingbeat'].includes(move)&&(move==='shot'||!melee(p.tool)||!timed&&remaining<=parryWindow)
+      const dodge=!water&&!['crosswind','stoop','wingbeat'].includes(move)&&(move==='shot'||!melee(p.tool)||!timed&&remaining<=parryWindow)
       warning={side:Math.abs(off)<.8?'':Math.abs(off)>2.3?'BEHIND · ':off>0?'RIGHT · ':'LEFT · ',label:timed?'PARRY':dodge?'DODGE':label,color}
     }
     if(incoming)warn(incoming.pos,incoming.remain,'arrow',69,1-clamp(incoming.remain,0,1))

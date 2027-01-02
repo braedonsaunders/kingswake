@@ -565,7 +565,7 @@ export class Sound{
  }
  // Reads the voiced text of an open page once. Call it after every repaint.
  async read(root,selector,who,at,voice='',meta={}){
-  const {exact=false,reading=false,fallback='',by='',place='',sex='',kind=''}=typeof meta==='string'?{fallback:meta}:(meta||{})
+  const {exact=false,reading=false,scripted=false,fallback='',by='',place='',sex='',kind=''}=typeof meta==='string'?{fallback:meta}:(meta||{})
   const asked=performance.now()
   const list=[...root.querySelectorAll(selector)].map(e=>e.dataset.line||e.textContent)
   if(!this.master)return
@@ -592,7 +592,9 @@ export class Sound{
   this.page={root,sign,item:speaking?old:null}
   if(speaking)return
   if(!found.length){
-   if(exact||!voice&&!by&&!fallback)return
+   // A story may have a named or a shared recording. If neither has
+   // arrived yet, keep the text without playing a generic greeting.
+   if(scripted||exact||!voice&&!by&&!fallback)return
    const spare=await this.spareClip(voice,{fallback,by,place,sex,kind,text:list.join(' ')})
    if(!spare||!root.isConnected||this.page?.root!==root||this.page.sign!==sign)return
    const item={clips:[spare],at:null,rank:3,wait:0,group:'page',v:1,asked,exact,voice,fallback,by,place,sex,kind}
