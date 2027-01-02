@@ -510,7 +510,7 @@ export class Director{
 
  // ---- On land ------------------------------------------------------------
  land(g,p,province,now,shore){
-  const s=this.sound,own=g.p.id,foes=(province?.enemies||[]).filter(e=>!e.calm&&away(e,p)<70)
+  const s=this.sound,own=g.p.id,foes=(province?.enemies||[]).filter(e=>!e.trainer&&!e.calm&&away(e,p)<70)
   let near=1e9,hunted=false
   if(foes.length&&!this.banditPrefetched){this.banditPrefetched=true;s.prefetchNearby?.({speakers:['bandit-1','bandit-2','bandit-3','bandit-4']})}
   // One of a camp says something now and then, as long as none of them is after
@@ -660,7 +660,7 @@ export class Director{
   const put=(key,v=1,o)=>s.emit(key,{v,at:at&&Number.isFinite(at.x)?{x:at.x,y:at.y,z:at.z}:undefined,...o})
   const cry=(event,o)=>{
    const e=foe||guard
-   if(!e||guard)return
+   if(!e||guard||e.trainer)return
    const id=number(e.id)
    s.bark(foe?'bandit':watchVoice[guard.port]||'watch-fort',event,{id:number(e.id),at:e,wait:0,...o})
   }

@@ -43,10 +43,18 @@ export function commitFeint(g,send){
  send('combat',{move:'feint',zone:c.zone,seen:g.w.time})
  g.sound?.play('draw-false',.58)
 }
+function contact(tool,power,reply,pair,pace){
+ if(reply)return duelRules.replyTime
+ if(pair)return pace*duelRules.pair.contact
+ if(tool==='hands')return pace*duelRules.hands[power?'heavy':'contact']
+ return pace*impactTime(tool,power)
+}
+export const contactOf=(p,pair=p.cutAt!=null&&p.pairAt===p.cutAt,reply=p.cutAt!=null&&p.replyAt===p.cutAt)=>
+ contact(p.tool,p.heavyAt===p.cutAt,reply,pair,tempo(p,pair))
 export function stroke(tool,power,reply,pair,p={tool}){
  const pace=tempo(p,pair)
  const r=pair?duelRules.pair:tool==='hands'?duelRules.hands:null
- return {tool,power,reply,pair,contact:reply?duelRules.replyTime:pace*(r?r[power?'heavy':'contact']:impactTime(tool,power)),
+ return {tool,power,reply,pair,contact:contact(tool,power,reply,pair,pace),
   period:pace*(r?r[power?'power':'delay']:swingTime(tool,power))}
 }
 export function practiceReady(g){
@@ -82,7 +90,7 @@ export function opponent(game,near){
 }
 export function drawGuard(ctx,cx,cy,game,e){
  const z=game.zone||'right',t=game.w.time
- const incoming=e.wind>t||e.cutAt!=null&&t-e.cutAt<impactTime(e.tool,e.heavyAt===e.cutAt)
+ const incoming=e.wind>t||e.cutAt!=null&&!(e.fakeAt>=e.cutAt)&&t-e.cutAt<contactOf(e)
  const shown=incoming&&(e.wind?e.wind-t<(e.duration||.8)-.08:t-e.cutAt>.048)
  const side=(incoming?shown:e.guard||e.block)?e.fromZone&&t-e.feintAt<.066?e.fromZone:zoneOf(e):''
  const scale=Math.max(.89,Math.min(1.9,cy/490))
