@@ -123,6 +123,12 @@ const marks={
  pike(p){const y=(p.y-p.cy)/19+.3*sin(p.x*.03),x=p.x/27+(floor(y)&1)*.5,i=floor(x),j=floor(y),r=hash(i,j,1),dx=(x-i-.5+(r-.5)*.3)/(.3+.12*r),dy=(y-j-.5+(hash(i,j,2)-.5)*.2)/(.2+.07*r),d=dx*dx+dy*dy;mix(smooth(1.1,.7,d)*.88*smooth(-.93,-.6,p.v)*smooth(.66,.45,p.v)*smooth(.14,.2,p.t),K.bean);if(p.s.h>.5)mix(.4*smooth(.6,.2,p.s.d)*smooth(.6,.2,p.v)*(1-p.head*.6),K.gold);if(p.head>.3)mix(smooth(.62,.7,cloud(p.x*.06,p.y*.14,4))*.6*smooth(.5,.2,p.v)*smooth(.07,.15,p.t),K.bean)},
  muskie(p){const b=sets.muskie;let k=0;for(let i=0;i<19;i++)k=max(k,bar(p.t+.01*(p.n-.5),p.v,b[i][0],.0125*b[i][1],.62+.3*b[i][2],.004));mix(k*.82*smooth(.36,.55,cloud(p.x*.045,p.y*.09,3)+.06)*(1-p.head),K.bronze);mix(smooth(.6,.68,cloud(p.x*.08,p.y*.12,6))*.5*smooth(.6,.2,p.v)*(p.head>.3?.7:1),K.bronze)},
  whitefish(p){mix(.25*smooth(-.2,-.8,p.v)*(p.s.h-.2),K.ink);mix(.12*noise(p.x*.02,p.y*.04,2),K.rose)},
+ smelt(p){
+  const band=smooth(.25,.04,abs(p.v+.072))
+  mix(band*.48,K.plum);mix(smooth(.11,.01,abs(p.v))*.89,K.white)
+  mix(.4*noise(p.x*.018,p.y*.08,6)*smooth(-.1,-.78,p.v),K.teal)
+  spots(p.x*.17,p.y*.15,5,.08,.12,.28)
+ },
  cisco(p){spots(p.x*.11,p.y*.11,3,.1,.2,.5);mix(smooth(1,.5,near.d)*.45*smooth(-.35,-.75,p.v),K.ink);mix(.16*noise(p.x*.018,p.y*.05,2)*smooth(.5,-.1,p.v),K.plum)},
  burbot(p){const a=cloud(p.x*.045,p.y*.06,3),r=abs(a-.5);mix(smooth(.07,.02,r)*.5*smooth(1,.6,p.v),K.cream);mix(smooth(.56,.68,a)*.8*smooth(1.05,.6,p.v),K.bark);spots(p.x*.07,p.y*.07,5,.12,.3,.5);mix(smooth(1,.6,near.d)*.6*smooth(.9,.4,p.v),K.bark)},
  sturgeon(p){const g=hash(round(p.x*1.4),round(p.y*1.4),9);mix(.16*(g>.72?1:0),K.cream);mix(.2*(g<.24?1:0),K.black);mix(smooth(.55,.7,cloud(p.x*.03,p.y*.05,3))*.25*smooth(.5,0,p.v),K.black)},

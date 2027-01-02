@@ -33,6 +33,7 @@ export const species={
  bass:{name:'Smallmouth bass',latin:'Micropterus dolomieu',weight:18,bait:[.6,1,.5,.6],depth:2.6,light:'day',min:21,max:53,body:1.55,power:1.05,style:'jump',hint:'Rocks. Any rocks. It will jump, and it will do it twice.'},
  rockbass:{name:'Rock bass',also:'Red-eye',latin:'Ambloplites rupestris',weight:14,bait:[1,.6,.08,.45],depth:1.4,light:'low',min:11,max:28,body:2.05,power:.7,style:'dart',hint:'Any pile of rocks has one, and he has red eyes and a low opinion of you.'},
  sunfish:{name:'Pumpkinseed',also:'Sunfish',latin:'Lepomis gibbosus',weight:14,bait:[1,.12,.02,.15],depth:.9,light:'day',min:9,max:23,body:2.1,power:.57,style:'dart',hint:'A worm in sunlit shallows, over weeds. Everybody’s first fish.'},
+ smelt:{name:'Rainbow smelt',latin:'Osmerus mordax',weight:8,bait:[.66,.49,.08,1],depth:3.3,light:'low',min:11,max:25,body:.61,power:.52,style:'dart',hint:'Listen for the patter under the ice at last light. Lower a glow jig through three metres of water. The whole shoal turns silver together.'},
  cisco:{name:'Lake herring',also:'Cisco',latin:'Coregonus artedi',weight:14,bait:[.25,.35,.15,1],depth:5.2,light:'day',min:21,max:46,body:1,power:.79,style:'jump',hint:'They school over the deep water, and everything else in the lake follows them. Let a jig down.'},
  pike:{name:'Northern pike',also:'Jackfish',latin:'Esox lucius',weight:13,bait:[.05,.65,1,.15],depth:1.9,light:'day',min:38,max:112,body:.67,power:1.27,style:'run',hint:'Lies in the weeds like a dropped oar. Flash copper across a shallow bay.'},
  burbot:{name:'Ling',also:'Burbot',latin:'Lota lota',weight:12,bait:[.45,.7,.04,1],depth:4.8,light:'night',min:31,max:86,body:.74,power:1.1,style:'dive',hint:'A cod that never went to sea. On the bottom, in the dark. It will wrap itself around your arm.'},
@@ -59,6 +60,7 @@ const shoals={
  bass:     [[1.5,2.6,3.7,5.5],[.7,1.4,1,.1]],
  rockbass: [[1,1.4,2.1,3.4],[.8,1.4,.9,.25]],
  sunfish:  [[.7,.9,1.8,2.9],[1,1.5,.7,.25]],
+ smelt:    [[1.6,4.8,3.8,3],[.7,.32,.66,1.25]],
  cisco:    [[3.8,5.2,3.1,5.4],[1,1,1.25,1.5]],
  pike:     [[.9,1.9,2.6,2.2],[1.6,1,1.4,1.2]],
  burbot:   [[3.4,4.8,4,3.6],[.8,.35,1.2,2.2]],
@@ -174,6 +176,10 @@ function habitat(a){
  return .5+.25*(Math.sin(a.x*.142+a.z*.099)+Math.cos(a.z*.23-a.x*.08))
 }
 const surveyed=(list,s)=>list.includes(s.name.toLowerCase())||!!s.also&&list.includes(s.also.toLowerCase())
+// A moving band under the winter ice. The sounding in the book, the
+// bubbles at the hole and the draw on the server all use this same run.
+export const smeltRun=a=>a?.ice&&a.season==='Winter'&&a.level==null&&a.depth>=2&&a.depth<=4.3&&
+ a.light!=='Day'&&Math.sin(a.x*.009+a.z*.016+(a.light==='Dawn'?2:a.light==='Dusk'?0:1))>-.28
 export function feeding(a,lure){
  const list=a.fish?.toLowerCase(),cover=habitat(a),day=a.light==='Day',night=a.light==='Night'
  return Object.entries(species).map(([id,s])=>{
@@ -184,7 +190,7 @@ export function feeding(a,lure){
   // Every inland water holds the fish the biologists found in it.
   const here=list?surveyed(list,s)?1.6:s.inland?0:.004:a.level!==undefined?small[id]||0:s.inland?0:1
   // What sturgeon there are keep to the water off Sandy Island, as they always did.
-  const home=id==='sturgeon'&&Math.hypot(a.x-1300,a.z-1100)<5200?2.8:1
+  const home=id==='smelt'&&smeltRun(a)?9:id==='sturgeon'&&Math.hypot(a.x-1300,a.z-1100)<5200?2.8:1
   return {id,weight:s.weight*s.bait[lure]*depth*light*structure*here*home}
  }).sort((a,b)=>b.weight-a.weight)
 }
