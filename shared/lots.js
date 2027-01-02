@@ -121,3 +121,14 @@ export function wardAt(x,z){
  const q=lotAt(x,z,25)
  return q?{city:null,name:'',tier:q.tier,paved:false}:null
 }
+
+// A field edge, milestone or other independent prop in a saved clearing.
+export function lotExcluded(x,z,pad=0){
+ const cuts=exclusions()
+ if(!cuts)return false
+ for(let j=cell(z-pad);j<=cell(z+pad);j++)for(let i=cell(x-pad);i<=cell(x+pad);i++){
+  const list=cuts.get(key(i,j))
+  if(list)for(const q of list)if((x-q.x)**2+(z-q.z)**2<=(q.r+pad)**2)return true
+ }
+ return false
+}

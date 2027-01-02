@@ -1,0 +1,124 @@
+// High-Anchor. Each ward is named for its crossing. The last two coordinates
+// are the spring, on the level side of that same junction, clear of the carts.
+const seats=[
+ ['Anchor Market',33167,-8730,33167,-8709,0x922f27,['market','shop','inn','shop']],
+ ['The Wool Green',32892,-9269,32871,-9265,0x466145,['row','shop','workshop','stable']],
+ ['Goldsmiths’ Rise',33457,-8900,33476,-8908,0x943532,['shop','workshop','smithy','shop']],
+ ['The High Steps',34059,-9609,34080,-9613,0x324571,['house','school','bath','house']],
+ ['The Carters',34090,-8525,34105,-8510,0x765532,['stable','warehouse','inn','smithy']],
+ ['The Dye Vats',34764,-8884,34749,-8869,0x3c4c89,['workshop','warehouse','row','shop']],
+ ['Belfry Hill',33427,-10125,33412,-10110,0x42564b,['chapel','house','school','house']],
+ ['The North Watch',34740,-10154,34740,-10175,0x60313c,['smithy','stable','inn','workshop']],
+ ['Ragged Hem',34225,-7934,34217,-7915,0x826445,['row','row','workshop','inn']],
+ ['Tanners’ Bank',34951,-7896,34930,-7900,0x713c28,['workshop','warehouse','workshop','row']]
+]
+export const anchorSeats=seats.map(([name,x,z,wx,wz,colour,trades],i)=>{
+ const ward={city:'crown',people:'human',name,colour,paved:true}
+ return {name,x,z,wx,wz,colour,trades,i,inner:{...ward,tier:3},outer:{...ward,tier:2}}
+})
+function nearest(x,z){
+ let best,low=Infinity
+ for(const s of anchorSeats){
+  const d=(s.x-x)**2+(s.z-z)**2
+  if(d<low){low=d;best=s}
+ }
+ return best
+}
+export function anchorWard(x,z){
+ const d=(x-33800)**2+(z+9150)**2
+ if(d>4000**2)return null
+ const s=nearest(x,z)
+ return d<=1400**2?s.inner:s.outer
+}
+
+// A trade street follows the survey frontage, never the rear of a house.
+// Preserve civic lots, and the scale and doors of each surveyed plan.
+export function dressAnchor(lot){
+ const {x,z,seed,kind}=lot
+ if(!anchorWard(x,z))return lot
+ const s=nearest(x,z),p=lot.road||lot
+ const dx=p.x-s.x,dz=p.z-s.z
+ const guild=Math.abs(.55*(p.x-33214)-.835*(p.z+9058))<6&&p.x>33010&&p.x<33670
+ if(kind==='house'||kind==='row'){
+  if(guild)lot.kind=['shop','workshop','smithy','shop'][seed%4]
+  else if(dx*dx+dz*dz<145**2&&seed%7<4)lot.kind=s.trades[seed%4]
+  else if(s.i===8)lot.kind='row'
+  if(s.i===3)lot.floors=Math.max(3,lot.floors)
+  if(s.i===8)lot.floors=Math.min(2,lot.floors)
+ }
+ return lot
+}
+
+// Distances along each curtain at which surveyed roads cross the line.
+// All widths include the two piers. Wide openings carry the king's road.
+const curtain=[
+ [32817,-8701,33065,-9090,[[58.41],[88.78],[142.39],[215.41,14],[410.4]]],
+ [33065,-9090,33611,-8731,[[23.4],[140.73,12],[283.57],[431.12,12]]],
+ [33611,-8731,33411,-8418,[[46.22],[143.17],[245,14],[289.52]]]
+]
+export const anchorCivic=[]
+for(const [x,z,X,Z,gates] of curtain){
+ const L=Math.hypot(X-x,Z-z),c=(X-x)/L,s=(Z-z)/L,yaw=Math.atan2(-s,c)
+ function piece(kind,a,w,h){
+  anchorCivic.push({kind,x:x+c*a,z:z+s*a,w,h,yaw,city:'crown'})
+ }
+ function run(a,b){
+  const n=Math.ceil((b-a)/6)
+  for(let i=0;i<n;i++)piece('wall',a+(i+.5)*(b-a)/n,(b-a)/n,6.2)
+ }
+ let start=x===32817?-13:0
+ for(const [at,w=10] of gates){
+  run(start,at-w/2)
+  piece('arch',at,w,w>10?11:9)
+  start=at+w/2
+ }
+ run(start,L+(X===33411?7:0))
+ piece('bastion',x===32817?-10:0,6,13)
+ if(X===33411)piece('bastion',L+4,6,13)
+}
+export const anchorSquares=[]
+for(const {i,x,z,wx,wz,colour} of anchorSeats){
+ anchorCivic.push({kind:'well',city:'crown',x:wx,z:wz,w:3,h:3.5,yaw:Math.atan2(x-wx,z-wz),colour})
+ anchorSquares.push({x:wx,z:wz,r:i===0?16:i===1||i===6?21:6,green:i===1||i===6})
+}
+
+// Local buckets are shared by the bake, navigation and munitions. Doorways
+// are reserved against construction but passable under the lintel.
+const cells=new Map(),key=(x,z)=>x+4096*z
+function index(o){
+ const r=Math.ceil(o.w/2)+3
+ const shape={...o,c:Math.cos(o.yaw||0),s:Math.sin(o.yaw||0)}
+ for(let i=Math.floor((o.x-r)/64);i<=Math.floor((o.x+r)/64);i++)
+ for(let j=Math.floor((o.z-r)/64);j<=Math.floor((o.z+r)/64);j++){
+  const k=key(i,j)
+  if(!cells.has(k))cells.set(k,[])
+  cells.get(k).push(shape)
+ }
+}
+for(const o of anchorCivic)index(o)
+function hit(x,z,pad,y,chart){
+ for(let i=Math.floor((x-pad)/64);i<=Math.floor((x+pad)/64);i++)
+ for(let j=Math.floor((z-pad)/64);j<=Math.floor((z+pad)/64);j++){
+  const group=cells.get(key(i,j))
+  if(!group)continue
+  for(const o of group){
+   const a=x-o.x,b=z-o.z,arch=o.kind==='arch',u=Math.abs(a*o.c-b*o.s)
+   if(o.kind==='well'||o.kind==='bastion'){
+    if(a*a+b*b>(o.w/2+pad)**2)continue
+   }else if(u>o.w/2+pad||Math.abs(a*o.s+b*o.c)>(arch?1.7:.75)+pad)continue
+   if(!chart)return true
+   const h=y-chart.height(o.x,o.z)
+   if(h>o.h+pad||h< -3-pad)continue
+   if(arch&&u<o.w/2-1.25-pad&&h<5.8-pad)continue
+   return true
+  }
+ }
+ return false
+}
+export const wardSolid=(x,y,z,pad=0,chart)=>hit(x,z,pad,y,chart)
+export function wardReserved(x,z,r=0){
+ return hit(x,z,r)||anchorSquares.some(p=>(x-p.x)**2+(z-p.z)**2<(r+p.r)**2)
+}
+export function anchorOpen(x,z,pad=0){
+ return x>32000-pad&&x<35300+pad&&z> -10500-pad&&z< -7500+pad&&wardReserved(x,z,pad+2)
+}
