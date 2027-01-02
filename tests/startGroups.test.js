@@ -18,6 +18,8 @@ test('card and outing directions use the controls at the destination',()=>{
  for(const [id,expected] of Object.entries({
   ice:/Hold Y.*Fish/,flock:/Call dog/,bridle:/Call horse/,stalls:/X at the plank/,
   jolly:/tap X/,customs:/Hold Y.*Orders/,'six-stars':/LS forward.*Stern/,
+  together:/LS forward/,apart:/LS forward/,fleet:/right stick/,airship:/Hold Y.*Lift.*Leave helm/,
+  crown:/Orders.*LS forward/,raid:/Hold Y.*Town book/,builder:/Tap X.*D-pad down/,
   master:/Hold LB.*tap RB.*X.*release LB.*holding RB/i,shore:/D-pad left/,bonfire:/D-pad down/
  }))assert.match(line(id),expected)
  for(const {id} of starts.values())assert.doesNotMatch(line(id),/\b(?:Minus|Backslash|Tab|Esc)\b|(?:[Pp]ress|with) (?:[WJKF]|\/)(?: |\.)/,id)
