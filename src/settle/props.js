@@ -1,3 +1,4 @@
+import {brokenChain} from './remains.js'
 import {tornNet} from './corkwater.js'
 import {size} from '../props.js'
 import {graves} from './quietAcre.js'
@@ -115,6 +116,7 @@ export function drawProp(kit,pr,boats){
    dock(b,[pr.x,pr.z],[x1,z1],w,jy,ground,{cribs:3.6,seed:abs(seed)+1,worn:grey})
    // Mooring cleats, coiled line, lantern post at outer end,
    const ang=atan2(x1-pr.x,z1-pr.z),end=b.at(x1,jy,z1,ang)
+   if(site.id==='shanty-bay')brokenChain(end,w)
    end.put('coil',-w*.32,.02,-.5,.4,1)
    end.box('oak',0x5a4633,w*.42,0,-.4,.12,2.15,.12,.85)
    end.lamp(w*.42,2.05,-.2,.58,{glow:3.8})
