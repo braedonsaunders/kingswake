@@ -1110,6 +1110,12 @@ export function placePlayer(world,p,i,point){
  if(fifth||sixth)begin(world,p,point.chapter)
  p.gold=point.gold??80;Object.assign(p.goods,{food:8,bannock:3,salve:2})
  const direction=point.place(world,p,i,point)
+ // A host must be able to open Games and invite the second helm. A late
+ // arrival cannot extend the time or call off a fight already under way.
+ if(!i&&[duel,wanted,quarrel].includes(point.place)){
+  const {id,x,z}=p.ship
+  world.w.fleet.holdFire={host:id,x,z,until:world.w.time+180}
+ }
  if(i&&['powder','millwright','further','brig','stalls'].includes(point.id)&&!p.mate)walkUp(world,p)
  giveTrophies(p)
  // Standalone outings keep a real story to return to. Until then the

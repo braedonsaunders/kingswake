@@ -28,7 +28,7 @@ import {wheel as spokes} from './padWheel.js'
 import * as T from 'three'
 import './navy.css'
 import {
- sinkingTime,ammo,hulls,builder,brakeCue,grapple,clashTime,beach,bearing,boardable,clamp,damp,design,drive,fitKey,loadTime,maxDock,nearest,offset,orders,orderInfo,
+ sinkingTime,sinkingShade,ammo,hulls,builder,brakeCue,grapple,clashTime,beach,bearing,boardable,clamp,damp,design,drive,fitKey,loadTime,maxDock,nearest,offset,orders,orderInfo,
  pi,range,sailing,solution,specs,tiedToPort,traverse,windAt,wrap
 } from '../shared/navy.js'
 import {district} from '../shared/streets.js'
@@ -1391,7 +1391,10 @@ export function makeNavy(scene,g,chart,{send,note,ashore,wave,pause}){
     later(5400,()=>g.places?.say(s.name,'She rolled over slowly, as if to get comfortable. Everybody is in the water, and everybody is accounted for.',{urgent:true,now:true,big:true,kind:'Lost on the lake',time:3.4}))
    }
   }
-  if(losing)wantedAngle+=dt*.07
+  if(losing){
+   wantedAngle+=dt*.07
+   ui.style.setProperty('--nv-under',sinkingShade(g.w.time,s.lost))
+  }
   if(!s.active&&(s.rev!==version||lock!==tiedToPort(g.p)||offered!==friends().map(q=>q.id+q.ship).join())){
    if(s.rev!==version&&(tab!=='contract'||s.hull!==draft.hull))draft=design(s)
    version=s.rev;paint()
