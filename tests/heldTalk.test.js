@@ -1,5 +1,7 @@
 // A person you are speaking to stays where you see them, on the server too.
 import test from 'node:test'
+import {registerHooks} from 'node:module'
+import {sailing} from '../shared/navy.js'
 import assert from 'node:assert/strict'
 import {World} from './sailors.js'
 import {gangway} from '../shared/gangway.js'
@@ -152,7 +154,12 @@ test('a cut at the last slaver misses Tam, but a deliberate cut still hurts him'
  }
 })
 
-test('the fir and the first fire stay legible on a through course to Sylhaven',()=>{
+test('the fir and the first fire stay legible on a through course to Sylhaven',async t=>{
+ const hooks=registerHooks({load(url,ctx,next){
+  return url.endsWith('.css')?{format:'module',source:'',shortCircuit:true}:next(url,ctx)
+ }})
+ t.after(()=>hooks.deregister())
+ const {hudUI}=await import('../src/navyUI.js')
  const world=new World(),p=world.add('one','Marin'),{w}=world
  p.jobs.track='oak.stone'
  const rec={s:0,n:0,b:[]}
@@ -168,6 +175,9 @@ test('the fir and the first fire stay legible on a through course to Sylhaven',(
  rec.fire={}
  assert.match(jobs.crossingHint(),/Go ashore.*2 timber/)
  assert.ok(p.ship.pilot&&p.ship.route.length)
+ const out={},s=p.ship
+ hudUI((k,v)=>out[k]=v,s,8,w.time,sailing(s,w.time),s.route[0],null,'Pilot steering  ·  P to cancel',null,'',false,null,100,false,null,null,null,jobs.crossingHint())
+ assert.match(out.log,/Pilot steering.*West Bay.*bonfire/)
  g.walker=p.travel={x:p.ship.x,z:p.ship.z,yaw:0}
  p.goods.wood=2
  assert.match(jobs.guide().text,/Press B.*any free ground/)
