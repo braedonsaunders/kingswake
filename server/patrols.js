@@ -261,6 +261,8 @@ export function patrolOrders(world,e,targets,step,sheltered){
   for(const q of nearby)world.msg('Martha Gate demands '+crowns(12)+'. Pay, turn back or fight.','toll',q.id)
   e.warned=time+6
  }
+ // Martha still offers passage to both helms while her guns are held.
+ if(waitingForCrew(world.w.fleet,e))return []
  const hurt=!flagship(e)&&e.hp<h.hp*.55,run=e.hunt==='night'||e.hunt==='gold'&&!e.post
  if(s&&(range(s,e)<(e.hunt==='night'?115:245)||e.hitAt||e.free)&&!(e.warned>time)){
   e.free=true;e.anchor=e.quiet=false
