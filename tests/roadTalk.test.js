@@ -6,7 +6,7 @@ import {choices} from '../shared/talk.js'
 import {yearStartFor} from '../shared/season.js'
 import {weatherAt} from '../shared/skies.js'
 import {Sound} from '../src/audio.js'
-import {script,unspoken} from '../tools/audio/script.mjs'
+import {script} from '../tools/audio/script.mjs'
 
 const meet=(id,who)=>{
  const site=siteById.get(id),place=site.settle,person=place.people.find(o=>o.id===who)
@@ -38,7 +38,7 @@ test('the traveller, the hour, the season and actual deliveries change what Aino
 })
 
 test('each walking companion remembers their own journey, including Callum across two sites',()=>{
- const written=new Set(script().filter(l=>unspoken.test(l.id)).map(l=>l.id))
+ const written=new Set(script().map(l=>l.id))
  for(const [site,who,job] of [
   ['boomhead','aino',null],
   ['granite-bench','aristide','granite-bench.winter-freight'],
