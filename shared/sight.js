@@ -6,7 +6,7 @@ import {inside} from './rules.js'
 // seasonal ground cover. No per-call allocations in the hot path.
 const {abs,min,max,floor,hypot,tan,PI}=Math
 
-export const visualHeight=(kind,scale=1)=>({moose:2.45,elk:2.93,coyote:.77,lynx:.84,wolverine:.49,deer:1.62,bear:1.18,wolf:.98,fox:.55,hare:.44,porcupine:.51,raccoon:.46,skunk:.36,beaver:.36,otter:.58,turtle:.28,heron:1.22,eagle:.92,osprey:.65,cormorant:.65,mallard:.32,merganser:.36,loon:.38,grouse:.38,squirrel:.34,chipmunk:.24,chickadee:.21,woodpecker:.23,frog:.12,sheep:.99}[kind]||.5)*scale
+export const visualHeight=(kind,scale=1)=>({moose:2.45,mink:.18,marten:.28,fisher:.35,muskrat:.24,elk:2.93,coyote:.77,lynx:.84,wolverine:.49,deer:1.62,bear:1.18,wolf:.98,fox:.55,hare:.44,porcupine:.51,raccoon:.46,skunk:.36,beaver:.36,otter:.58,turtle:.28,heron:1.22,eagle:.92,osprey:.65,cormorant:.65,mallard:.32,merganser:.36,loon:.38,grouse:.38,squirrel:.34,chipmunk:.24,chickadee:.21,woodpecker:.23,frog:.12,sheep:.99}[kind]||.5)*scale
 export const pixelHeight=(h,d,fovDeg=68,screenH=1080)=>h/(2*max(.2,d)*tan(fovDeg*PI/360))*screenH
 
 // Test whether a segment from (ex,ey,ez) to (ax,ty,az) is unobstructed.
