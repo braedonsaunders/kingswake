@@ -9,7 +9,7 @@ import {answering} from './greetings.js'
 import {weathering} from './seasonView.js'
 import {streetPose} from '../shared/streetPose.js'
 import {flightAt,stopped} from '../shared/rounds.js'
-import {streetKey,absent,reactionAt} from '../shared/citizens.js'
+import {streetKey,absent,reactionAt,streetClock} from '../shared/citizens.js'
 import {seeded} from '../shared/rules.js'
 import {streetPlan,whereabouts} from '../shared/streetLife.js'
 const DAY=2400
@@ -206,7 +206,7 @@ export function makeBustle(site,throng,share=1){
    }
    h.who.shotId=key
    h.held=stopped(g?.w?.province?.justice,key,time)
-   const f=g?.w?.province?.justice?.flights?.[key],flight=flightAt(f,time,h.flight)
+   const f=g?.w?.province?.justice?.flights?.[key],flight=flightAt(f,streetClock(g?.w,key,time),h.flight)
    h.who.flat=flight?.clip==='faint'&&flight.run>.6&&flight.run<10
    if(flight){
     h.held=null

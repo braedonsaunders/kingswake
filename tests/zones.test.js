@@ -1,3 +1,4 @@
+import {reactionAt,streetClock} from '../shared/citizens.js'
 import {harm} from '../server/citizens.js'
 import {deckTick} from '../server/decks.js'
 import {half,sheer} from '../shared/galleyDeck.js'
@@ -249,4 +250,12 @@ test('bare fists leave a town resident hurt and down, never dead or lootable',()
  const c=punch()
  assert.equal(c.hp,1)
  assert.ok(c.knockedUntil>w.time&&c.wound.grave&&!c.back)
+ c.dx=5;c.hit=w.time-1
+ const at=reactionAt(w,t.key),now=w.time
+ w.time+=3
+ assert.equal(streetClock(w,t.key,w.time),now)
+ assert.deepEqual(reactionAt(w,t.key),at)
+ w.time+=2
+ assert.ok(streetClock(w,t.key,w.time)>now)
+ assert.ok(reactionAt(w,t.key).x>at.x)
 })
