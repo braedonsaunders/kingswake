@@ -1,7 +1,9 @@
-import {district} from '../shared/streets.js'
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import {starts,buildStart,placePlayer} from '../server/starts.js'
+import {district} from '../shared/streets.js'
+import {firstFire,fireSite} from '../shared/firstFire.js'
+import {walkable} from '../shared/lakeside.js'
 import {gangway} from '../shared/gangway.js'
 import {wayUp,friendly} from '../shared/crewmates.js'
 import {ahead} from '../shared/transport.js'
@@ -113,4 +115,32 @@ test('the second airship finishes climbing with the first, under its own helm',(
  assert.equal(guest.ship.lift,p.ship.lift)
  world.action(guest,{type:'navy',op:'ballast'})
  assert.ok(guest.ship.ballast&&!p.ship.ballast)
+})
+
+for(const id of ['july','january','bonfire','millwright','powder','further']){
+ test(id+' joins on foot after the first player walks ahead',()=>{
+  const {world,p,join}=start(id),q=p.travel
+  world.w.time+=60
+  for(let n=0;n<48;n++){
+   const next=ahead(q,.26)
+   if(!walkable(world.atlas,q,next.x,next.z,world.w.province)||q.swim)break
+  }
+  const guest=join()
+  const gap=range(guest.travel,q)
+  assert.ok(gap>.6&&gap<6,id+' · '+gap)
+  assert.equal(guest.jobs.track,p.jobs.track)
+  assert.ok(!guest.travel.swim)
+  if(id==='january')assert.equal(guest.worn.body,p.worn.body)
+ })
+}
+
+test('the fire already lit by a friend still has a visitor for the newcomer',()=>{
+ const {world,p,join}=start('bonfire')
+ world.action(p,{type:'expedition',op:'plan',kind:'camp',...fireSite,r:0})
+ world.w.time+=60
+ const guest=join()
+ assert.ok(firstFire(p)?.id)
+ assert.equal(firstFire(guest)?.id,firstFire(p).id)
+ assert.ok(firstFire(guest).guest)
+ assert.ok(!guest.jobs.firstNight)
 })
