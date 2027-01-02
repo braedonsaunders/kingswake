@@ -191,6 +191,7 @@ export class World{
  act(p,a){
   if(!p||this.active.get(p.id)!==p||typeof a?.type!=='string')return
   const {w}=this,fail=text=>this.msg(text,'',p.id)
+  if(a.type==='growth')return !p.down&&p.hp>0&&growthAction(this,p,a)
   if(a.type==='testing')return testingAction(this,p,a)
   if(a.type==='say')return sayAction(this,p,a)
   if(a.type==='point')return pointAction(this,p,a)
@@ -216,7 +217,6 @@ export class World{
   if(a.type==='fallen')return fallenAction(this,p,a)
   if(p.down&&p.travel&&a.type==='expedition'&&a.op==='move'){for(const k of ['yaw','pitch'])if(Number.isFinite(a[k]))p.travel[k]=a[k];return}
   if(helpless(p,a))return
-  if(a.type==='growth')return growthAction(this,p,a)
   if(pilotOf(this,p)&&!(a.type==='galley'&&['steer','release','horn'].includes(a.op)||a.type==='expedition'&&a.op==='move'))return
   if(a.type==='winter')return winterOrder(this,p,a)
   if(a.type==='cabin')return cabinAction(this,p,a)

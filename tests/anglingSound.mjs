@@ -1,3 +1,4 @@
+import {setRank} from '../shared/growth.js'
 // Both listen at the end of the pier. Only the identity of the animal
 // under the float is fixed, so the run, drag and net are real.
 import assert from 'node:assert/strict'
@@ -8,7 +9,7 @@ await pair('angler-sound',({world,w,p})=>{
  w.time=640;w.yearStart=yearStartFor(w.time,7,8)
  const west=district(world.atlas,world.atlas.ports.find(o=>o.id==='west'))
  for(const [i,o] of [p,world.add('iris','Iris')].entries()){
-  o.angling.xp=100
+  setRank(o,'fishing',45)
   o.travel={...west.spawn,x:west.spawn.x+i,yaw:west.yaw+Math.PI,pitch:-.1,steps:0}
  }
 },async({v,a,b,both})=>{

@@ -145,7 +145,7 @@ after(()=>{plugged=false;pad.poll()})
 function makeGame(container='trunk'){
  const stock={wood:40,stone:30,ore:21,food:12,grain:18,fish:9,sugar:7,cloth:6,furs:5,tools:4}
  const kinds=Object.keys(stock)
- const p={id:'p1',name:'Tester',hp:100,food:80,gold:50,goods:{...emptyGoods()},lay:[],belt:Array(8).fill(null),tool:'hands',gear:{sword:1},issued:{},condition:{sword:100},worn:{},skills:{timber:1},travel:{x:0,y:0,z:0,ride:container==='trunk'?9901:0}}
+ const p={id:'p1',name:'Tester',hp:100,food:80,gold:50,goods:{...emptyGoods()},lay:[],belt:Array(8).fill(null),tool:'hands',gear:{sword:1},issued:{},condition:{sword:100},worn:{},travel:{x:0,y:0,z:0,ride:container==='trunk'?9901:0}}
  const w={time:700,serial:1,workshop:{known:[]},province:{builds:[],piles:[],loot:[],holds:[],hearths:{},vehicles:{},trunks:{}}}
  let target=null
  if(container==='trunk'){

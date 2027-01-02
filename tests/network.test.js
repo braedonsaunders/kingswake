@@ -179,8 +179,8 @@ test('two peers transfer harvests, plans and cuts, then reconnect independently 
     const {players}=await peer.wait('state',m=>m.players.some(p=>p.goods.wood===6)&&m.players.some(p=>p.goods.stone>0))
     assert.equal(players.find(p=>p.id!==id).goods.wood,0)
     stone=players.find(p=>p.id!==id).goods.stone
-    assert.equal(players.find(p=>p.id===id).skills.logging,1)
-    assert.equal(players.find(p=>p.id!==id).skills.mining,1)
+    assert.equal(players.find(p=>p.id===id).jobs.logging,1)
+    assert.equal(players.find(p=>p.id!==id).jobs.mining,1)
   }
 
   await server.settle({Pine:at(X,Z,{gear:{sword:1}}),Ash:at(X+1.5,Z)})
@@ -226,8 +226,9 @@ test('two peers transfer harvests, plans and cuts, then reconnect independently 
   assert.equal(welcome.players.length,1)
   assert.equal(welcome.players[0].name,'Pine')
   assert.equal(welcome.players[0].guard,false)
-  assert.equal(welcome.players[0].skills.logging,1)
-  assert.equal(welcome.players[0].skills.mining,1)
+  assert.equal(welcome.players[0].jobs.logging,1)
+  assert.equal(welcome.players[0].jobs.mining,1)
+  assert.ok(welcome.players[0].growth.xp.gathering>0)
   assert.ok(!welcome.players[0].gear.bow)
   assert.deepEqual(welcome.players[0].goods,changed.players.find(p=>p.id===id).goods)
   assert.deepEqual(welcome.earth,[cut.e])

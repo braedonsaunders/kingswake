@@ -1,3 +1,4 @@
+import {maxHealth} from '../shared/growth.js'
 import {crossings} from '../shared/crossings.js'
 import {answer,stepCrossing} from './crossings.js'
 import {planCrossings} from './encounters.js'
@@ -852,8 +853,8 @@ export function meetingAction(world,p,a){
     st.live.set(m.id,updated)
     st.dirty=true
     const p1=world.active.get(m.holdBy)
-    if(p1&&p1.hp>0)p1.hp=min(100,p1.hp+15)
-    if(p.hp>0)p.hp=min(100,p.hp+15)
+    if(p1&&p1.hp>0)p1.hp=min(maxHealth(p1),p1.hp+15)
+    if(p.hp>0)p.hp=min(maxHealth(p),p.hp+15)
     notifyNear(world,cur.x,cur.z,{
      type:'meeting',id:m.id,kind:'tearaft',op:'poured',by:p.id,
      text:meetingLine(updated,'poured',p.name),sound:MEETING_KINDS.tearaft.sound,x:cur.x,z:cur.z
@@ -869,7 +870,7 @@ export function meetingAction(world,p,a){
     }
     st.live.set(m.id,updated)
     st.dirty=true
-    if(p.hp>0)p.hp=min(100,p.hp+8)
+    if(p.hp>0)p.hp=min(maxHealth(p),p.hp+8)
     notifyNear(world,cur.x,cur.z,{
      type:'meeting',id:m.id,kind:'tearaft',op:'solo',by:p.id,
      text:meetingLine(updated,'solo',p.name),sound:'splash',x:cur.x,z:cur.z

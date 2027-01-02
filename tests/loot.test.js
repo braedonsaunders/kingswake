@@ -16,7 +16,7 @@ function lake(){
 }
 test('a lethal blow leaves one bag, two players can look but the same bag cannot pay twice',()=>{
  const {g,w,a,b,q,take}=lake(),e={...q,hp:8,kind:'archer'}
- const who={id:a.id,skills:a.skills}
+ const who={id:a.id,growth:a.growth}
  g.marches.strike(e,who,12);g.marches.strike(e,who,12)
  assert.equal(w.province.loot.length,1)
  const [bag]=w.province.loot,gold=a.gold,other=b.gold,n=bag.goods.gold

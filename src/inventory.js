@@ -1,6 +1,7 @@
 import {practiceReady} from './fencing.js'
 import {crowns,copper,pileOf,coinRate} from '../shared/purse.js'
-import {forceLine} from '../shared/spells.js'
+import {maxHealth,maxStamina} from '../shared/growth.js'
+import {will} from '../shared/will.js'
 import {bowRange} from '../shared/combat.js'
 import {powerAt,focusPower} from '../shared/ladder.js'
 import {wardrobe} from './armourRack.js'
@@ -276,7 +277,7 @@ export function makeInventory(g,{modal,send,select,resume,note,began}){
   g.sound?.play(from==='pack'?'set':'lift',.8)
  }
  // ---- Drawing ----------------------------------------------------------------
- const stamp=()=>{const c=other();return JSON.stringify([pad.on,!!carry,g.p.god,g.p.goods,g.p.lay,g.p.belt,g.p.tool,g.p.gear,g.p.issued,g.p.condition,g.p.gold,round(g.p.hp),round(g.p.food),places().map(c=>[c.at,c.id,c.hold,c.name]),c&&[c.goods,c.crowns,c.lay,c.locked,c.mayTake,c.rack],g.p.worn,g.w.workshop?.known])}
+ const stamp=()=>{const c=other();return JSON.stringify([pad.on,!!carry,g.p.god,g.p.goods,g.p.lay,g.p.belt,g.p.tool,g.p.gear,g.p.issued,g.p.condition,g.p.gold,round(g.p.hp),round(g.p.food),round(g.p.stamina),round(g.p.will),maxHealth(g.p),maxStamina(g.p),will(g.p).max,places().map(c=>[c.at,c.id,c.hold,c.name]),c&&[c.goods,c.crowns,c.lay,c.locked,c.mayTake,c.rack],g.p.worn,g.w.workshop?.known])}
  const cell=(at,s,i,c)=>{
   const mine=(more||!other())&&sel?.at===at&&sel.i===i||carry?.at===at&&carry.i===i
   if(!s)return `<button class="iv-cell iv-empty${mine?' on':''}" data-cell="${at}/${i}" aria-label="Empty square"></button>`
@@ -324,16 +325,15 @@ ${c.at==='loot'?'<button class="iv-act loot-all" data-iv="all/side">Take all</bu
  // What it takes, with what there is of each: every ingredient, not only the four staples.
  const costs=cost=>{const have=suppliesAt(g.w,g.p);return Object.entries(cost).map(([k,n])=>`<span title="${nameOf(k)}" class="${(have[k]||0)<n?'short':''}"><img alt="" src="/art/gear/${k}.webp">${nameOf(k)} <b>${floor(have[k]||0)} / ${n}</b></span>`).join('')}
  const A_=c=>racked(c).length||Object.values(c.goods).some(n=>n>0)
- const meter=(name,v,most,kind)=>`<div class="iv-meter ${kind}"><span>${name}</span><b>${round(v)}</b><i><s style="width:${max(0,min(100,v/most*100))}%"></s></i></div>`
+ const meter=(name,v,most,kind)=>`<div class="iv-meter ${kind}"><span>${name}</span><b>${round(v)} / ${most}</b><i><s style="width:${max(0,min(100,v/most*100))}%"></s></i></div>`
  function you(){
-  const p=g.p,list=places(),on=k=>sel?.kit===k
+  const p=g.p,pool=will(p),list=places(),on=k=>sel?.kit===k
   const w=wearing(p),extra=[p.gear.glass&&'Beacon lens',p.gear.bayonet&&'Musket bayonet'].filter(Boolean)
   const wear=Object.entries(bodyParts).map(([at,name])=>{const k=wornOf(p,at);return `<button class="iv-cell iv-place${k?'':' iv-bare'}${sel?.place===at?' on':''}" data-place="${at}" aria-label="${name}: ${k?armour[k].name:'nothing'}">${k?`<img alt="" draggable="false" src="/art/gear/${k}.webp">`:''}${k&&armourTier(p,k)>1?`<b>${'T'+armourTier(p,k)}</b>`:''}<span>${k?armour[k].name:name}</span></button>`}).join('')
   return `<header><h3>You</h3>${practiceReady(g)?`<button class="iv-act" data-iv="practice">${p.practice?'End practice':'Practise with the watch'}</button>`:''}${list.length?`<div class="iv-tabs">${list.map((o,i)=>`<button data-iv="open/${i}">Open ${esc(o.name)}</button>`).join('')}</div>`:''}</header>
-<div class="iv-you"><div class="iv-dial" id="turntable"></div><div class="iv-stats">${meter('Health',p.hp,100,'hp')}${meter('Food',p.food,100,'food')}
+<div class="iv-you"><div class="iv-dial" id="turntable"></div><div class="iv-stats">${meter('Health',p.hp,maxHealth(p),'hp')}${meter('Food',p.food,100,'food')}${meter('Stamina',p.stamina??maxStamina(p),maxStamina(p),'stamina')}${meter('Will',pool.now,pool.max,'will')}
 <div class="iv-guard"><span title="How much of a blow your armour stops"><b>${round(w.guard)}%</b>Blows</span><span title="How much of an arrow or a bullet your armour stops"><b>${round(w.shot)}%</b>Shots</span><span title="How well it keeps the cold out, of 100"><b>${round(w.warm)}</b>Warmth</span><span title="What your armour weighs"><b>${num(w.weight)}</b>Weight</span></div>
-<p class="iv-set">${w.set?`Full set of ${makes[w.set].name.toLowerCase()}. ${makes[w.set].bonus}`:extra.length?extra.join(' · '):''}</p>
-<div class="iv-skills">${Object.entries(p.skills).map(([k,n])=>`<span>${k[0].toUpperCase()+k.slice(1)} <b>${n}</b>${k==='magic'?' · '+forceLine(n):''}</span>`).join('')}</div></div></div>
+<p class="iv-set">${w.set?`Full set of ${makes[w.set].name.toLowerCase()}. ${makes[w.set].bonus}`:extra.length?extra.join(' · '):''}</p></div></div>
 <h4>Wearing</h4><div class="iv-wear">${wear}</div>
 <h4>Make</h4><div class="iv-kit">${Object.keys(supplies).filter(k=>!supplies[k].station).map(k=>`<button class="iv-cell iv-make${on(k)?' on':''}${needs(g.w,p,k)?' short':''}" data-kit="${k}" aria-label="Make ${supplies[k].name}">${k==='gold'?'<span class="iv-coins">'+icon('gold')+'</span>':'<img alt="" draggable="false" src="/art/gear/'+k+'.webp">'}<b>+${supplies[k].batch}</b><span>${supplies[k].name}</span></button>`).join('')}</div>`
  }

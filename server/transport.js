@@ -1,3 +1,4 @@
+import {maxStamina} from '../shared/growth.js'
 import {teams} from '../shared/warAnimals.js'
 import {saddleAction,comeToHand} from './saddle.js'
 import {temper} from '../shared/saddle.js'
@@ -161,7 +162,7 @@ export function tickTransport(world){
    }
   }
   if(rigOf(v))workRunners(world,p,v)
-  if(v.restored>world.w.time)p.stamina=Math.min(100,p.stamina+.3)
+  if(v.restored>world.w.time)p.stamina=Math.min(maxStamina(p),p.stamina+.3)
   if((v.v||v.turn)&&!(world.w.time-(meters.get(p)?.tick??-9)<1.3))v.v=v.turn=0
  }
 }

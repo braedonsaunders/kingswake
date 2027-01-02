@@ -1,3 +1,4 @@
+import {perk,maxHealth} from '../shared/growth.js'
 import {deedAt} from '../shared/lotDeeds.js'
 import {prices} from '../shared/keepers.js'
 import {lotShopAt} from '../shared/lotShops.js'
@@ -24,7 +25,7 @@ import {tackle} from './tackle.js'
 
 const {cos,sin,hypot}=Math
 const picture=k=>k==='spoon'?tackle[2]:k==='rope'?'<svg viewBox="0 0 64 64">'+[0,1,2,3,4].map(i=>'<ellipse cx="32" cy="'+(42-5*i)+'" rx="24" ry="12" fill="none" stroke="#78441c" stroke-width="6"/><ellipse cx="32" cy="'+(42-5*i)+'" rx="24" ry="12" fill="none" stroke="#e9c187" stroke-width="5" stroke-dasharray="3 1"/>').join('')+'</svg>':k
-const ownedTackle=(p,k)=>p.angling?.[k]||k==='spoon'&&p.angling?.xp>=12
+const ownedTackle=(p,k)=>p.angling?.[k]||k==='spoon'&&perk(p,'ashRod')
 const title=k=>k==='axe'?'Hardwood axe':cargoNames[k]?cargoNames[k][0].toUpperCase()+cargoNames[k].slice(1):gearName(k)
 const gunAmmo=new Set(['musket','pistol','scatter','bayonet','ammo','gunparts'])
 const thrownTraps=new Set(['throwknife','firepot','smokepot','grenade','snare','deadfall','spikes','tripbell'])
@@ -58,7 +59,7 @@ function stats(p,k,tier){
 }
 function stock(g,s,o){
  if(o.chart||o.goods||o.horse||o.heal)return {id:o.k,name:o.name,art:o.heal?'tonic':o.chart?'compass':o.horse?'horse':'food',price:cost(s,o),limit:1,
-  stock:remaining(g.w,s,o),disabled:o.heal?(!g.w.province.jobs?.changes?.['deux-boot']?'Leaking':g.p.hp>=100?'Healthy':''):o.chart&&g.w.salvage?.[o.chart.id]?'Recovered':'',
+  stock:remaining(g.w,s,o),disabled:o.heal?(!g.w.province.jobs?.changes?.['deux-boot']?'Leaking':g.p.hp>=maxHealth(g.p)?'Healthy':''):o.chart&&g.w.salvage?.[o.chart.id]?'Recovered':'',
   actions:{buy:o.heal?'Bathe':o.chart?'Mark':'Buy'},text:o.desc||bundleText(o.goods)}
  const p=g.p,k=o.k,suit=o.wear||o.hat,wear=suit||isArmour(k),fit=wear&&tryOn(p,o)
  if(wear&&!fit)return

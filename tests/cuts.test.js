@@ -1,3 +1,4 @@
+import {newGrowth} from '../shared/growth.js'
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {loadAtlas} from '../server/atlas.js'
@@ -40,7 +41,7 @@ function lake(){
  const world={active:new Map(),w:{time:680},msg(){},emit(){}}
  initNavy(world,chart,true)
  function launch(hull,run,via){
-  const id=world.active.size+1,p={...newPockets(),id,tales:[],goods:{},skills:{sailing:0}}
+  const id=world.active.size+1,p={...newPockets(),id,tales:[],goods:{},growth:newGrowth()}
   world.active.set(id,p)
   joinNavy(world,p,true)
   const s=p.ship,end=run.at(-1),route=via||plot(chart,run[0],end,hulls[hull])

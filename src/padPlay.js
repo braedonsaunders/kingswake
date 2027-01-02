@@ -220,7 +220,7 @@ export function makePad(g,h){
    if(pad.hit(1)||pad.hit(9)){h.press('Escape');return}
    return
   }
-  let ivMove=null
+  let move=root.querySelector('#skill-book')?g.skillBook.move:null
   if(root.querySelector('.iv')&&!menuHas().keys){
    const inv=g.inventory,pop=root.querySelector('.iv-pop'),at=document.activeElement
    if(!document.querySelector('#ledger:not([hidden])')&&pad.hit('book')){leaveMenu();h.press('Escape');return}
@@ -235,7 +235,7 @@ export function makePad(g,h){
    // The bumpers belong to the pages. Over to the trunk or the chest is the stick
    // past the last column, or the same stick pressed in.
    if(root.querySelector('[data-grid=side]')&&pad.hit(10)&&inv.padSide()){pad.rumble(0,.15,30);return}
-   ivMove=(dx,dy)=>inv.padMove(dx,dy)
+   move=(dx,dy)=>inv.padMove(dx,dy)
   }
   if(root.querySelector('#q-book')&&!menuHas().keys){
    if(pad.hit(2)){const b=root.querySelector('#q-book .q-track');if(b&&!b.disabled){b.click();pad.rumble(.05,.2,35);return}}
@@ -246,7 +246,7 @@ export function makePad(g,h){
    const x=across()
    return g.counter.drive(x,x?0:along(),again)
   }
-  driveMenu(root,dt,{move:ivMove,skip:{look:deck==='yard'||g.mode==='menu'},back:g.mode==='nav'?()=>strike('Escape'):g.cards.shown?()=>g.cards.key('Escape'):()=>h.press('Escape')})
+  driveMenu(root,dt,{move,skip:{look:deck==='yard'||g.mode==='menu'},back:g.mode==='nav'?()=>strike('Escape'):g.cards.shown?()=>g.cards.key('Escape'):()=>h.press('Escape')})
  }
  // --- what is written at the foot of the screen
  const hint=(list)=>list.filter(Boolean).map(([k,t])=>`<span>${k.split(' ').map(cap).join('')} ${t}</span>`).join('')
@@ -267,6 +267,10 @@ export function makePad(g,h){
   else if(at==='menu'&&g.mode==='nav'&&g.deck?.()==='board')b=''
   else if(at==='menu'&&document.querySelector('#dialog:not([hidden]) .sb'))b=hint([['Left Right','Dial'],['Up Down','Turn'],['A','Try handle'],['B','Close']])
   else if(at==='menu'&&document.querySelector('#lb-map,#nv-map'))b=''
+  else if(at==='menu'&&document.body.dataset.leaf==='skills'){
+   const confirm=document.activeElement?.hasAttribute('data-spend')
+   b=hint([['Up Down','Browse'],['Left Right','Branches and columns'],['A',confirm?'Confirm':'Choose'],['B',confirm?'Cancel':'Close']])
+  }
   else if(at==='menu'&&document.querySelector('#dialog:not([hidden]) #q-book')&&!menuHas().keys){const tr=document.querySelector('#q-book .q-track'),ab=document.querySelector('#q-book .q-abandon');b=hint([['A','Choose'],tr&&['X',tr.getAttribute('aria-pressed')==='true'?'Untrack':'Track'],ab&&['B','Keep']])}
   else if(at==='menu'&&g.counter.active)b=''
   else if(at==='menu'&&document.querySelector('#dialog:not([hidden]) .iv-pop')&&!menuHas().keys){

@@ -1,3 +1,4 @@
+import {setRank} from '../shared/growth.js'
 // Isolated road encounters. The same approach and guard timing at each
 // equipment level. Twenty starts vary initiative, opening distance and aim.
 import {World} from './sailors.js'
@@ -13,9 +14,9 @@ function duel(role,kit,i){
  p.travel={x,z,y:t.height(x,z),yaw:Math.PI/2,pitch:0,steps:0}
  p.god=false;p.hp=100;p.stamina=100;p.district='';p.tool='sword';p.safe=0
  if(kit){
-  p.gear.steel=1;p.skills.fighting=4;p.worn={body:'coat',feet:'greaves'};p.gear.coat=p.gear.greaves=1
+  p.gear.steel=1;setRank(p,'block',30);p.worn={body:'coat',feet:'greaves'};p.gear.coat=p.gear.greaves=1
   if(kit===2){
-   p.skills.fighting=7;p.worn={head:'helm',body:'coat',hands:'plates',feet:'greaves'}
+   setRank(p,'block',75);p.worn={head:'helm',body:'coat',hands:'plates',feet:'greaves'}
    for(const k of Object.values(p.worn))p.gear[k]=1
    p.gear.pistol=1;p.loaded={pistol:6};p.goods.ammo=18
   }

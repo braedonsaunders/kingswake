@@ -1,3 +1,4 @@
+import {maxHealth} from '../shared/growth.js'
 import {give as credit} from './goods.js'
 import {townAt} from '../shared/lakeside.js'
 import {motionOf,candles,ladder} from '../shared/greatFolk.js'
@@ -19,7 +20,7 @@ export function greatAction(world,p,a){
   mine[id]=1;const n=visited(mine),gold=ladder[n]||0;credit(p,{gold});return say('enter',{n,...(gold?{gold}:{})})
  }
  if(!mine[id])return
- if(a.op==='mend'&&id==='saint'){const hurt=p.hp<99.5;p.hp=100;return say('mend',{hurt})}
+ if(a.op==='mend'&&id==='saint'){const hurt=p.hp<maxHealth(p)-.5;p.hp=maxHealth(p);return say('mend',{hurt})}
  if(a.op==='brick'&&id==='kiln'){
   const pile=all.bricks??={n:0,by:[]};if(mine.brick===today)return say('brick',{n:pile.n,no:true})
   mine.brick=today;pile.n++;pile.by=[p.name,...pile.by.filter(k=>k!==p.name)].slice(0,5);return say('brick',{n:pile.n,by:p.id,name:p.name},null)

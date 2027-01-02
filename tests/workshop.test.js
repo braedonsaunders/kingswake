@@ -1,3 +1,4 @@
+import {setRank} from '../shared/growth.js'
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {World} from './sailors.js'
@@ -44,7 +45,7 @@ test('tree damage survives reload, another player fells and splits it only after
  g.action(owner,{type:'goods',op:'take',id:v(g).piles.find(o=>o.timber).id})
  assert.equal(owner.goods.wood,6)
  assert.equal(v(g).logs[n.id],undefined)
- assert.equal(owner.skills.logging,1)
+ assert.equal(owner.jobs.logging,1)
 })
 test('supplies, custom slots and upgrades persist for each character',()=>{
  const g=new World(),a=g.add('a','Emil'),b=g.add('b','Wren')
@@ -57,7 +58,7 @@ test('supplies, custom slots and upgrades persist for each character',()=>{
  Object.assign(a.goods,{wood:12,ore:4})
  act(g,a,'pack',{kind:'wedge'})
  assert.ok(!a.goods.wedge)
- a.skills.mining=1
+ setRank(a,'gathering',10)
  act(g,a,'pack',{kind:'wedge'})
  assert.equal(a.goods.wedge,3)
  act(g,a,'use',{kind:'wedge'})

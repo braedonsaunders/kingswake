@@ -49,13 +49,13 @@ export const fieldcraft={
 const {max,min,sin,cos}=Math
 // Only a moving walker makes a sound. Facing and cover affect sight
 // alone. Quiet clothes cannot hide a scent blowing straight at a nose.
-export function notice(kind,e,p,d,pace,quiet,wind,night,snow,lamp,visible){
+export function notice(kind,e,p,d,pace,quiet,wind,night,snow,lamp,visible,hide){
  const f=fieldcraft[kind],dx=(p.x-e.x)/(d||1),dz=(p.z-e.z)/(d||1)
  const face=dx*sin(e.yaw)-dz*cos(e.yaw)
  const gust=dz*cos(wind.yaw)-dx*sin(wind.yaw)
- const nose=f.nose*(.1+.74*max(0,gust)**2)*min(1,wind.speed/9)
- const ear=f.ear*quiet*min(1.65,pace*.225)*(1+.21*snow)
- const eye=f.eye*(lamp?1.27:quiet*(night?f.dark:1))*(face<-.61?.31:face<0?.79:1)*(.53+min(.63,pace*.14))
+ const nose=(hide?.nose??1)*f.nose*(.1+.74*max(0,gust)**2)*min(1,wind.speed/9)
+ const ear=(hide?.ear??1)*f.ear*quiet*min(1.65,pace*.225)*(1+.21*snow)
+ const eye=(hide?.eye??1)*f.eye*(lamp?1.27:quiet*(night?f.dark:1))*(face<-.61?.31:face<0?.79:1)*(.53+min(.63,pace*.14))
  const best=max(nose,ear)
  if(eye>best&&visible())return {strength:eye,sense:'seen'}
  return {strength:best,sense:nose>ear?'scent':'heard'}

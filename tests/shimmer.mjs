@@ -17,7 +17,7 @@ try{
   const at=x=>import(x),{viewport}=await at('/src/viewport.js'),{warmStone}=await at('/src/wildStone.js');await warmStone()
   const {vessel}=await at('/shared/navy.js'),{loadAtlas}=await at('/src/atlas.js'),{realmLand}=await at('/shared/lakeside.js'),chart=realmLand(await loadAtlas(),[])
   const {stageWorld}=await import('/tests/studio.mjs')
-  const p={id:1,name:'A',tool:'hands',gear:{},perks:{},skills:{},ship:vessel(1,chart.ports[0]),travel:{}},g=window.g=stageWorld({w:{time:clock,province:{builds:[],logs:{},felled:{},damage:{},enemies:[]},felled:{},fleet:{enemies:[],wrecks:[],shots:[]}},p,players:[p],options:{fov:72,quality},mode:'play',clock:0,clean:true})
+  const p={id:1,name:'A',tool:'hands',gear:{},ship:vessel(1,chart.ports[0]),travel:{}},g=window.g=stageWorld({w:{time:clock,province:{builds:[],logs:{},felled:{},damage:{},enemies:[]},felled:{},fleet:{enemies:[],wrecks:[],shots:[]}},p,players:[p],options:{fov:72,quality},mode:'play',clock:0,clean:true})
   const {province}=await at('/src/province.js'),view=g.view=await viewport(g),env=await province(view.renderer,chart,g,{send(){}});view.mount()
   window.watch=async(x,z,up,yaw,pitch)=>{
    const W=900,H=560;g.walker={x,z,y:Math.max(0,chart.height(x,z))+up,yaw,pitch,steps:0,lift:0}
