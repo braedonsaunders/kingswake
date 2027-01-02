@@ -194,7 +194,7 @@ export class World{
    for(const s of [p.own||p.ship,...p.ships||[]])stampGround(this.atlas,s)
   }
   return coinSave({ground:groundVersion,...this.kept(),version:goodsVersion,separateLegs:true,materialTiers:true,shipyards:true,splitWind:true,
-   towns:this.towns,deliveries:this.deliveries,galleyTracks:this.galleyTracks,w:this.w,people:this.people,earth:this.earth,ghosts:this.ghosts,said:this.said})
+   towns:this.towns,orderHouses:this.orderHouses,deliveries:this.deliveries,galleyTracks:this.galleyTracks,w:this.w,people:this.people,earth:this.earth,ghosts:this.ghosts,said:this.said})
  }
  // The rectangles where an older ground is still in force.
  kept(){return {...this.retained.length?{oldGround:this.retained}:{},...this.laser.length?{laserGround:this.laser}:{},...this.crags.length?{cragGround:this.crags}:{}}}

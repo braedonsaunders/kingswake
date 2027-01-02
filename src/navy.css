@@ -257,3 +257,4 @@ body:has(#navy #nv-map) #subtitle{top:12px;bottom:auto}
 #navy .nv-nav button:not([data-nav="pause"],[data-nav="guide"]){display:none}
 #navy[data-hints=off] .nv-nav button[data-nav="guide"],#navy[data-hints=off] .nv-nav kbd,
 #navy[data-hints=off] :is(#nv-sail,#nv-weapons) kbd{display:none}
+#nv-log .nv-outing{display:block;width:min(325px,28vw);margin-top:6px;line-height:1.3;color:var(--cream)}

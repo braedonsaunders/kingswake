@@ -33,3 +33,16 @@ test('the first page shows the three beginnings and ten tastes, and counts the r
  assert.equal(picks.length,10)
  assert.equal(rest,cards.length-13)
 })
+
+test('the front shelf and Narrow Port give a short first move for each control scheme',()=>{
+ const {first,picks}=frontPage([...starts.values()])
+ for(const {id,line} of [...first,...picks,starts.get('proof')]){
+  const controller=padStart(line)
+  assert.ok(Math.max(line.length,controller.length)<=110,id)
+  assert.doesNotMatch(controller,/\bclick\b|Press [BKUWZ]\b|Hold R\b|\//i,id)
+ }
+ assert.match(padStart(starts.get('bonfire').line),/D-pad down, then RT/)
+ assert.match(padStart(starts.get('further').line),/Hold RB.*Hold LB/)
+ assert.match(starts.get('brig').line,/Daybreak/)
+ assert.match(starts.get('proof').line,/Narrow Port.*left.*Tern/)
+})
