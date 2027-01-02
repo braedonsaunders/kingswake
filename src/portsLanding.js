@@ -374,6 +374,32 @@ function diver(b,d,[x,z]){
  }
 }
 
+function mallet(m,f){
+ cap(m,1.62,brass)
+ const at=h=>[-.28*f*(h-1.58),h,0]
+ m.beam('oak',oak,at(1.66),at(3.91),.32)
+ for(let j=0;j<4;j++)m.beam('brass',brass,at(1.76+j*.18),at(1.85+j*.18),.38)
+ const point=u=>[-.54*f+u,3.47+.28*f*u,0]
+ m.beam('dressed',0x3a536e,point(-1.18),point(1.18),.82,.71)
+ for(const s of sides)m.beam('brass',brass,point(s*.8),point(s*1.04),.93,.8)
+ m.beam('brass',brass,point(-.1),point(.1),.87,.78)
+}
+function dressing(b,d,[x,z]){
+ const m=b.at(x,d.court,z,.18)
+ grilles(b.at(0,d.court,0),-24.39,-28.7,6)
+ m.box('stone',granite,0,0,0,2.11,.62,1.14)
+ m.box('dressed',0x63554b,0,.62,0,2.33,.17,1.24)
+ m.put('grindstone',-.46,.79,0,1.4,.89)
+ m.put('hatchet',.68,.79,.29,.45)
+ for(let i=0;i<3;i++){
+  m.box('dressed',0xa49889,.7,.79+i*.11,-.24,.62,.11,.36)
+  m.box('brass',brass,.7,.84+i*.11,-.056,.18,.033,.018)
+ }
+ m.beam('oak',soot,[.82,.79,-.45],[.82,2.59,-.45],.13)
+ m.box('oak',oak,.24,2.43,-.45,1.4,.14,.17)
+ m.lamp(-.29,2.43,-.45,1.46)
+}
+
 const yards={
  ash:{colour:0x64402d,mark:smith,work:grind},
  west:{colour:0x6b7b72,mark:loft,work:washDay},
@@ -384,6 +410,7 @@ const yards={
  lamp:{colour:0x547877,mark:weight,work:scales},
  veil:{colour:0x87792e,mark:reeds,work:nursery},
  white:{colour:0x7cafa2,mark:fan,work:diver},
+ cairn:{colour:0x505166,mark:mallet,work:dressing},
 }
 
 export function quayside(b,p,d){
