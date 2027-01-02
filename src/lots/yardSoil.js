@@ -2,7 +2,7 @@
 // there is no second surface to lift off the ground at a change of LOD.
 import * as T from 'three'
 import {texture,uniform,smoothstep} from 'three/tsl'
-import {lotRevision,loadedLots,lotCuts,lotExcluded} from '../../shared/lots.js'
+import {lotRevision,loadedLots,lotCuts,lotExcluded,lotsAround} from '../../shared/lots.js'
 import {reserveAt,reserves} from '../../shared/reserves.js'
 import {backlot,rearWard,yardEnd} from '../../shared/backlots.js'
 
@@ -82,22 +82,26 @@ export function* impression(buf,X,Z,rows,chart){
   }else if(++i%256===0)yield
  }
  if(!ink)return
- // Bridge only hollows between opposing yards. Fade the common into
- // grass when the next row is too far away to enclose a block. Work
- // in one pass so colour never spreads out into the surrounding woods.
- for(let j=0;j<n;j++){
-  const row=j*n*4
+ // A green may be long in either direction. Fill only between
+ // opposing yards, with houses on at least three sides. Keep the fill
+ // below the edge threshold so it never seeds another span.
+ for(const across of [true,false])for(let j=0;j<n;j++){
+  const row=j*(across?n:1)*4,step=across?4:n*4
   let left=-n
-  for(let i=0;i<n;i++){
-   if(buf[row+i*4]<242)continue
+  for(let i=0,k=row;i<n;i++,k+=step){
+   if(buf[k]<242)continue
    const gap=i-left
-   if(gap>1&&gap<93){
-    const value=min(247,(93-gap)*9)
-    for(let k=row+left*4+4;k<row+i*4;k+=4)buf[k]=max(buf[k],value)
+   if(gap>1&&gap<108){
+    const centre=(left+i)/2
+    const x=X+((across?centre:j)+.5-n/2)*scale,z=Z+((across?j:centre)+.5-n/2)*scale
+    if(gap<9||lotsAround(x,z,64)>=3){
+     const value=min(241,(108-gap)*9)
+     for(let t=k-step;t>k-gap*step;t-=step)buf[t]=max(buf[t],value)
+    }
    }
    left=i
   }
-  if(j%24===0)yield
+  if(j%16===0)yield
  }
  const near=bounds.some(({l,t,r,b})=>X>l-span/2-64&&X<r+span/2+64&&Z>t-span/2-64&&Z<b+span/2+64)
  if(near||lotCuts()?.cuts.size){

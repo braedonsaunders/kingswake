@@ -71,6 +71,10 @@ test('the terrain mask has paths, beds and cobbles independent of sheet order, w
  const peaks=[0,0,0,0]
  for(let i=0;i<a.length;i++)peaks[i%4]=Math.max(peaks[i%4],a[i])
  assert.ok(peaks.every(n=>n>190))
+ // East camera, between the diagonal row and the trees. The nearest
+ // rows here face north and south, with no close row to the east.
+ const u=Math.floor(512+51/1.25),v=Math.floor(512+138/1.25)
+ assert.ok(a[(v*1024+u)*4]>220)
 })
 
 test('winter takes in the laundry and strips leaves and food from the garden at both distances',()=>{
