@@ -16,7 +16,10 @@ function fixture(rows,stage){
  const source={lotRevision:0,loadedLots:()=>rows,lotDistance2}
  const material=new T.MeshStandardMaterial()
  const palette=new Proxy({},{get:()=>material})
- const kit={...kits,shell(m,...rest){
+ const kit={...kits,light(m,lot,opts){
+  if(lot.court)chart.courtWinter=opts.winter
+  kits.light(m,lot,opts)
+ },shell(m,...rest){
   chart.lastFloor=m.y;chart.winter=rest[1].winter
   kits.shell(m,...rest)
  }}
@@ -112,16 +115,19 @@ test('scenery preparation finishes before the GPU is ready, including a high sta
  lots.dispose()
 })
 
-test('only the street kit changes with snow cover',()=>{
- const {g,chart,lots,settle}=fixture([house,{...house,x:300},{...house,x:1200}])
+test('only street kits and middle-distance courtyards change with snow cover',()=>{
+ const {g,chart,lots,settle}=fixture([house,{...house,x:300},{...house,x:408,court:'garden'},{...house,x:1200,court:'garden'}])
  const before=settle().built
  assert.equal(chart.winter,false)
+ assert.equal(chart.courtWinter,false)
  g.w={time:680,yearStart:yearStartFor(680,1,7)}
- assert.equal(settle().built,before+1)
- assert.equal(chart.winter,true)
- assert.equal(settle().built,before+1)
- g.w.yearStart=yearStartFor(680,7,7)
  assert.equal(settle().built,before+2)
+ assert.equal(chart.winter,true)
+ assert.equal(chart.courtWinter,true)
+ assert.equal(settle().built,before+2)
+ g.w.yearStart=yearStartFor(680,7,7)
+ assert.equal(settle().built,before+4)
  assert.equal(chart.winter,false)
+ assert.equal(chart.courtWinter,false)
  lots.dispose()
 })
