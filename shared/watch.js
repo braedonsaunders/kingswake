@@ -50,7 +50,7 @@ const birds=field('hush',31312.262,-10883.596,105.802,.52,'Slip the ranging bell
 export const gale={id:'gale.quiet',personal:true,requires:['pine.lock'],giver:'whirra',title:'Hush the Birds',kind:'mystery',
  offer:'“Did you ever hear a man get up in the dark to let a cat out? And have to let it in again? I can hear that from here. Today I can’t hear a thing.”',
  ask:'What’s making all that noise?',steps:[
- {do:'ask',who:'gale-roost.whirra',text:'“The Pinion-Roost sends a bird up from Flintlock, counts till the bell goes, then shoots that far. Let them out at the fort if you like. I’ve caught the stragglers on the lee line here. You take their bells off. I’ll do the listening.”',log:'Hush the Pinion-Roost’ ranging birds on the lee line at Gale-Roost.',
+ {do:'ask',who:'gale-roost.whirra',text:'“The Pinion-Roost sends a bird up from Flintlock, counts till the bell goes, then shoots that far. Let them out at the fort if you like. I’ve caught the stragglers on the lee line here. You take their bells off. I’ll do the listening.”',log:'Hush the Pinion-Roost’s ranging birds on the lee line at Gale-Roost.',
  won:{flag:'bellows',text:'“With the Pinion-Roost gone I can put a bird up again. But how are you supposed to hear anything with that awful clanging? Get those bells off the lee line.”'}},
  birds,choose(birds,'The smallest one tries again','“They’re expecting somebody,” says Whirra. “I think I know who.”',
  answer('Give the knock for clear.','clear','The six knocks come again. There’s only one small one at the end now. Whirra lowers his wing and you see he’s knocking too. At High-Anchor, ask Clemency Vale for the key. Iris Quill has their blankets.'),
