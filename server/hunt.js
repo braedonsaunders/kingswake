@@ -2,6 +2,7 @@ function denParts(e){
  const t=({vesksnapper:6,marshdrake:6,rushes:7,galebreaker:7,sedgemaw:12,hollowking:15,underice:9,ironjaw:9,quarrywarden:13,icewight:14,drowned:14,frostking:15})[e.den]
  return t?bundle(t):{}
 }
+import {takeCover} from './bankCover.js'
 import {forage,pursuer} from './forage.js'
 import {listen,standStill} from './animalSenses.js'
 import {seasonAt} from '../shared/season.js'
@@ -275,7 +276,6 @@ function respondPlace(game,e,players){
  const {site,spec,traits}=meta
  if(e.hp<=0)return
  const ran=e.speed>1
- if(e.stalk)delete e.stalk
  e.speed=e.rest=e.beat=0
  if(e.stun>now)return
  let foe=null,nearest=Infinity
@@ -482,7 +482,9 @@ function respond(game,e,players,refs,pack,leaders){
  const {hunt,w}=game,now=w.time,s=animalSpec(e.kind),h=hunt.herds.get(e.id)
  if(!h||e.hp<=0)return
  const ran=e.speed>1
+ if(e.stalk)delete e.stalk
  e.speed=e.rest=0;e.climb=0;e.forage=0
+ if(e.dip&&takeCover(game,e,h))return
  if(h.sky&&forage(game,e,h,pack,players,refs,stride,bolt))return
  if(h.sky||h.fishing||h.kind==='eagle'){Object.assign(e,roam(game.t,h,e.index,now));return}
  if(floats(e.kind)||flies(e.kind))return startled(game,e,h,players,refs)
@@ -538,6 +540,7 @@ function respond(game,e,players,refs,pack,leaders){
   }
  }
  if(e.flee>now){
+  if((e.kind==='turtle'||e.kind==='frog')&&takeCover(game,e,h))return
   const hunter=pursuer(e,now)
   if(hunter){foe=hunter;nearest=distance(e,hunter)}
   if(h.trunk)return fleeTrunk(e,h,foe,now)
@@ -594,6 +597,6 @@ export function tickHunt(game,players,refs){
    home?.gift||home?.mark||e.placeAnimal?walkers:waterside(e.kind)?unwatched:unwarded
   respond(game,e,eyes,refs,pack,leaders)
   const full=e.maxHp||animalSpec(e.kind)?.hp||1
-  if(hunt.animals[e.id]&&(e.stalk||e.feeding>w.time||e.jobSpawn||e.testing||e.target||e.flush||e.placeAway||e.listen>w.time||e.flee>w.time||e.hp<full))w.tracks[e.id]=e
+  if(hunt.animals[e.id]&&(e.dip||e.stalk||e.feeding>w.time||e.jobSpawn||e.testing||e.target||e.flush||e.placeAway||e.listen>w.time||e.flee>w.time||e.hp<full))w.tracks[e.id]=e
  }
 }

@@ -213,7 +213,7 @@ export function makeWildlife(scene,chart,g,quality,palette){
   const alert=e.listen>clock,aim=!!(alert||e.target||e.flee>clock||e.flush),lag=1-Math.exp(-dt*(e.running?32:16))
   const at=g.w.province.tracks?.[G.shotId]===e?actorStep(a,e,g.w,G.shotId):e
   const {x,z}=at,d=hypot(x-q.x,z-q.z),deep=dens[e.den]?.deep,wet=deep||floats(h.kind)||dens[h.kind]?.water,aloft=e.phase==='fly'||e.phase==='land'
-  const level=deep?e.y-(e.fell?max(0,clock-e.fell)**2*2.7:0):h.sky||h.kind==='galebreaker'||h.kind==='borrower'||wingHunt(h.kind)?at.y??e.y:h.kind==='pineweaver'||dens[e.den]?.ice||e.flush||e.passage||h.trunk||h.perch?e.y:wet?0:perchHeight(chart,h,x,z)
+  const level=deep?e.y-(e.fell?max(0,clock-e.fell)**2*2.7:0):e.dip||h.sky||h.kind==='galebreaker'||h.kind==='borrower'||wingHunt(h.kind)?at.y??e.y:h.kind==='pineweaver'||dens[e.den]?.ice||e.flush||e.passage||h.trunk||h.perch?e.y:wet?0:perchHeight(chart,h,x,z)
   const wave=wet&&!aloft?g.seaWave?.(x,z,clock)||0:0
   // Keep the back at the waterline. Only a rising strike carries the
   // shoulders through. A grounded pike rolls onto its flank instead.
@@ -243,7 +243,7 @@ export function makeWildlife(scene,chart,g,quality,palette){
     if(d<12)g.shake?.(.25)
    }
   }
-  if(e.phase!==a.phase&&wet){
+  if(e.phase!==a.phase&&(wet||e.dip)){
    const landed=a.phase==='land'
    a.phase=e.phase
    if(landed||['dive','rise','dash'].includes(e.phase)){
@@ -334,7 +334,7 @@ export function makeWildlife(scene,chart,g,quality,palette){
   }
   a.scare=0;a.ox=a.oz=a.vx=a.vz=0
   a.at={x,y:a.y,z,d,speed:e.speed,height:bodyHeight(e)}
-  if(!e.den&&e.hp>0&&a.y>-.5&&e.phase!=='below'&&body.mesh.visible&&G.visible)spot(h,k,x,a.y,z,d,camera,dt,snow)
+  if(!e.den&&!e.submerged&&e.hp>0&&a.y>-.5&&e.phase!=='below'&&body.mesh.visible&&G.visible)spot(h,k,x,a.y,z,d,camera,dt,snow)
  }
  const painted=new Map(),stories=new Map()
  function markTrees(q,v){
