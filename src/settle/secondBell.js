@@ -1,4 +1,5 @@
-import {sign} from '../backwoods.js'
+import {sign,boulder} from '../backwoods.js'
+import {juniperMat} from '../herbs.js'
 import {rankOf} from '../../shared/orders.js'
 import {birch} from '../birch.js'
 const {PI,sin,cos,ceil}=Math
@@ -32,17 +33,26 @@ function gate(m,high,far){
  m.box('oak',beam,0,top-.48,0,4.6,.33,.38)
  m.box('brass',gold,0,top+2.22,0,.16,.19,3.75)
  if(high){
-  // A life ring hangs on each seaward jamb. The two turns of white
-  // binding can still be seen below a cap of snow.
+  // A throwing line hung by its bight, with corks seized to the free end.
   for(const side of sides){
    m.box('oak',red,2.23*side,-1,-1.1,.89,2.08,.078)
    if(far)continue
-   const ring=m.at(2.25*side,2.49,-1.26)
-   for(let i=0;i<8;i++){
-    const a=i*PI/4
-    ring.tube('canvas',i%2?0xb42f1a:0xffe5ac,Array.from({length:5},(_,j)=>[.49*cos(a+j*PI/16),.49*sin(a+j*PI/16),0]),.108,8)
+   const hook=m.at(2.23*side,3.19,-1.21)
+   hook.tube('plain',0x322623,[[0,.26,.07],[0,-.04,0],[0,-.11,-.27],[0,.07,-.37]],.043)
+   for(let j=0;j<6;j++){
+    const cord=Array.from({length:29},(_,i)=>{
+     const a=i*PI/14,r=.19+.036*j
+     return [r*sin(a)*(1-.34*cos(a)),.062-(.46+.043*j)*(1-cos(a)),-.09-.033*j-.036*sin(2*a)]
+    })
+    hook.tube('hemp',j%2?0xb08757:0xd2b478,cord,.042,6)
    }
-   for(const f of sides)ring.beam('hemp',ash,[0,.88,0],[.42*f,.25,0],.036)
+   const x=.35*side
+   hook.tube('hemp',ash,[[0,0,-.21],[x,-.4,-.28],[x,-1.5,-.34]],.024)
+   for(let j=0;j<3;j++){
+    const y=-.71-.34*j
+    hook.facets('oak',0xc1874a,x,y,-.32,.096,.21,.089,8)
+    for(const h of [0,.18])hook.facets('hemp',tar,x,y+h,-.32,.102,.03,.102,8)
+   }
   }
   // Rolled lip, waist, shoulder and a separate striker below the mouth.
   m.facets('plain',tar,0,5.14,0,.074,2.55,.074,8)
@@ -225,9 +235,51 @@ export function secondBell(b,site,far=false,ground){
   }
  }
 }
+// Burritt Island. The surveyed juniper is mostly west of the litter
+// track in local coordinates. The bare ledge comes down to the other beach.
+function eastBank(kit){
+ const {b,ground,site}=kit
+ const shelves=[
+  [-16,-53,8,2.2],[-10,-56,5,1.56],[-8,-51,5,1.54],[-15,-44,8,1.88],
+  [-7.5,-42,4,1.34],[-9,-33,6,1.1],[-16,-28,8,1.7],[-5.8,-27,4,1.22],
+  [7,-54,7,1.64],[13,-52,9,2.24],[20,-54,8,2.14],[6,-47,6,1.88],
+  [11,-44,7,1.88],[17,-43,8,2.61],[8,-37,7,1.95],[14,-35,8,2.25],
+  [17,-29,5,1.7],[5.5,-31,4,1.34]
+ ]
+ for(const [i,[x,z,w,h]] of shelves.entries()){
+  for(let j=0;j<3;j++){
+   const u=x+j*.26,v=z-j*1.33
+   boulder(b,u,ground(u,v)-.09*j,v,w*(1-.18*j),h*(1-.14*j),w*.63,
+    {seed:i*3+j,a:.27,moss:i%4===0?1:0,fine:2,tint:[0xb4a8a1,0x98939a,0xada7a2][j]})
+  }
+ }
+ // Spots sampled from the two-metre wood survey. The slip stays clear.
+ for(const [i,[x,z]] of [[-6,-52],[-12,-49],[-14,-46],[-14,-43],[-12,-40],
+  [-10,-40],[-8,-37],[-6,-37],[-12,-34],[-14,-34],[-8,-31],[-14,-31],
+  [-16,-31],[-6,-28],[-10,-28],[16,-34],[16,-31],[18,-31]].entries()){
+  for(const side of sides)juniperMat(kit,x+.61*side,z+.31*side,.9+.25*(i%4),i+side)
+ }
+ // Follow the two bends of the actual footpath. Keep the edges broken
+ // where shingle has worked up through the tread.
+ for(const [x,z,u,v,r] of site.settle.paths.slice(0,2)){
+  const n=ceil((v-z)*2)
+  const at=(i,f)=>{
+   const X=x+(u-x)*i/n+f*(r+.1*sin(i+f)),Z=z+(v-z)*i/n
+   return [X,ground(X,Z)+.043,Z]
+  }
+  for(let i=0;i<n;i++){
+   if(z+(v-z)*i/n< -49.4)continue
+   const quad=[at(i,-1),at(i+1,-1),at(i+1,1),at(i,1)]
+   b.face('rock',0xc5a689,...quad,.97,quad.flatMap(([x,,z])=>[x/3,z/3]))
+   const [X,Y,Z]=at(i,i%2?1:-1)
+   boulder(b,X,Y-.04,Z,.13+.11*cos(i),.13,.24,{seed:i,fine:1,moss:0})
+  }
+ }
+}
 export function watchKit(kit){
  const {site,ground,moving}=kit
  if(!moving)return
+ eastBank(kit)
  sign(kit,'SECOND BELL',{x:0,y:4.62,z:-25.27,a:PI,w:3.86,h:.56,px:384,lit:true,border:true,wood:['#18374c','#12354b']})
  // Mark the sides of the landing without narrowing the run for a litter.
  const foot=kit.b.at(0,-site.y,-79)

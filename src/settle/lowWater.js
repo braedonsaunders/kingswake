@@ -28,6 +28,30 @@ function onion(m){
  m.round('plain',0xe1ae68,0,.45,0,.16,.12,.058)
  for(let i=0;i<7;i++)m.at(0,.56,0,i*2.4).tube('plain',i%2?0x578621:0x7eab32,[[0,0,0],[0,.24,.06],[0,.31+i*.05,.17]],.024)
 }
+// The assayer strikes one, two or three bars below the shoulder.
+// The iron eye swings on a pin. Only the rim and foot polish up in use.
+function weight(m,i,h){
+ const body=[0x996132,0xc2853c,0xa87233][i],worn=0xe6b55a
+ m.facets('brass',0x623b23,0,0,0,.122,.02,.136,12)
+ m.facets('brass',worn,0,.02,0,.136,.012,.133,12)
+ m.facets('brass',body,0,.032,0,.133,h-.057,.112,12)
+ m.facets('brass',worn,0,h-.025,0,.112,.025,.082,12)
+ m.box('plain',iron,0,h,0,.052,.052,.053)
+ const eye=Array.from({length:21},(_,j)=>{
+  const a=Math.PI*j/10
+  return [.067*Math.sin(a),h+.094-.067*Math.cos(a),.017*Math.cos(a)*(i-1)]
+ })
+ m.tube('brass',worn,eye,.015,7)
+ for(let j=0;j<=i;j++){
+  const x=(j-i/2)*.036
+  m.beam('plain',0x43271a,[x,h*.5-.028,.123],[x,h*.5+.026,.116],.018,.012)
+  m.box('brass',worn,x,h*.5-.03,.125,.017,.008,.006)
+ }
+ for(let j=0;j<6;j++){
+  const a=m.at(0,0,0,Math.sin(j*3.7+i)*1.37)
+  a.box('plain',tar,0,.017,.134,.008+.006*(j%3),.014,.003)
+ }
+}
 export function balance(kit){
  const {site,b,ground,moving}=kit
  if(!moving)return
@@ -52,8 +76,11 @@ export function balance(kit){
    a.beam('oak',pine,[-.41,.18,.1],[.41,1.05,.1],.078)
    for(let i=0;i<3;i++){
     const x=(i-1)*.31,h=.14+i*.059
-    a.round(f<0?'brass':'canvas',f<0?0xca9042:[white,blue,gold][i],x,1.28,0,.127,h,.106,10)
-    a.round(f<0?'brass':'oak',f<0?gold:pine,x,1.28+h,0,f<0?.05:.136,.047)
+    if(f<0)weight(a.at(x,1.28,0,.42-i*.14),i,h)
+    else{
+     a.round('canvas',[white,blue,gold][i],x,1.28,0,.127,h,.106,10)
+     a.round('oak',pine,x,1.28+h,0,.136,.047)
+    }
    }
   }
  },0,ground(0,4),4)
