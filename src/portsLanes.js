@@ -19,6 +19,7 @@ function rope(m,l,r,h,dip,type,tilt=0){
   const a=pt(i),c=pt(i+1),col=[l.dye,l.trim,lime][i%3]
   if(l.port.id==='west'&&type==='pennant'&&i%4===1)marketLights(m.at(...a),l.port.id,i)
   if(l.port.id==='kiln'&&i%5===1)marketLights(m.at(...a),l.port.id,i)
+  if(l.port.id==='tarn'&&i%4===2)marketLights(m.at(...a),l.port.id,i)
   if(type==='pennant'){
    if(i%2===0)m.face('flag',col,a,pt(i+.5,-.61-.28*sin(i*3)),c,null,1,[0,0,.5,1,1,0])
   }else if(type==='signal'){

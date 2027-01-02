@@ -243,6 +243,52 @@ function potters(b,p,f){
  }
 }
 
+// Silt-Fang flies fish from bent willow poles for the regatta. Narrow
+// strips at the tail pull free of each other in the lake wind.
+function fish(b,c){
+ const stripe=(x,y,u,v,col)=>{
+  const a=[x,y,0],d=[u,v,0]
+  const start=Math.max(0,x-.48),end=Math.max(0,u-.48)
+  b.face('flag',col,a,[x,-y,0],[u,-v,0],d,1,[start,0,start,1,end,1,end,0])
+ }
+ stripe(0,.19,.1,.24,lime)
+ stripe(.1,.24,.48,.34,c)
+ stripe(.48,.34,.6,.33,brass)
+ stripe(.6,.33,1.25,.16,c)
+ stripe(1.25,.16,1.41,.114,lime)
+ for(const f of sides){
+  const a=[1.41,-f*.114,0],d=[1.41,f*.114,0]
+  b.face('flag',c,a,d,[1.97,f*.44,.16],[1.77,f*.08,-.05],1,[.93,0,.93,1,1,1,1,0])
+  b.box('oak',ink,.28,.074,f*.018,.115,.105,.044)
+  b.beam('oak',honey,[0,f*.2,0],[-.41,.25,0],.027)
+ }
+}
+function regatta(b,p,f){
+ const green=0x35766c,gold=0xe89830
+ if(p.use==='warehouse')line(b,p,(m,i,a,c)=>{
+  if(i%3===1)m.lamp(...a,1.49,{glow:2.6})
+  else pennant(m,a,c,i<8?green:gold,i%2?.66:.89)
+ })
+ if(p.use==='warehouse'||p.room||p.row&&p.z<-24){
+  const quay=p.z>-3
+  const m=quay?b.at(-f*(p.w/2-.41),4.33,p.d/2):b.at(0,2.74,-p.d/2,PI)
+  const cloth=f>0?green:gold
+  const pole=[[0,-.19,-.21],[0,.24,.51],[0,.47,1.34],[0,.46,2.14],[0,.33,2.62]]
+  m.tube('oak',honey,pole,t=>.087-.053*t,6)
+  m.beam('oak',oak,[0,-.4,.02],[0,.48,1.41],.086)
+  m.lamp(0,.44,1.87,1.28,{glow:2.8})
+  const k=m.at(0,.08,2.62,quay?(f<0?.28:PI-.28):-PI/2)
+  fish(k.at(.41,0,0),cloth)
+ }else if(p.use==='hall'){
+  const m=b.at(0,0,p.d/2)
+  for(const g of sides){
+   bracket(m,g*4.51,3.23,1.7)
+   m.box('oak',oak,g*1.73,3.26,.34,.086,.094,.83)
+   oar(m,[g*4.45,3.29,.54],[g*1.23,3.37,.54],{flat:[0,0,1],r:.061,wide:.18})
+  }
+ }
+}
+
 // Hung from the joists of the covered walk above the square.
 export function bridgeLights(m,y,r,forge){
  for(const f of sides){
@@ -262,6 +308,7 @@ export function marketLights(m,id,i){
  m.beam('oak',soot,[0,0,0],[0,-drop,0],.039)
  m.lamp(0,-drop,0,1.59,{glow:3.35})
  if(id==='kiln')m.facets('brass',0xc6713b,0,-drop-.05,0,.42,.27,.08,8,false)
+ if(id==='tarn')m.facets('oak',0x3f836f,0,-drop-.1,0,.46,.19,.06,9,false)
 }
 
 export function streetCraft(b,p,l){
@@ -270,6 +317,7 @@ export function streetCraft(b,p,l){
   case 'ash':smiths(b,p,f);break
   case 'west':boatshop(b,p,f);break
   case 'kiln':potters(b,p,f);break
+  case 'tarn':regatta(b,p,f);break
   case 'rook':garrison(b,p,f);break
  }
 }

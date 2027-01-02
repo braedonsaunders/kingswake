@@ -143,7 +143,7 @@ export function makeBustle(site,throng,share=1){
   // The whole market stands within one shadow pass of the approach.
   // Keep the closest walkers in full detail and use the ordinary street
   // mesh across the square. The speaking double is independent of this.
-  if(site.quality==='balanced'&&d.port.id==='ash')who.fine=Math.min(who.fine,11)
+  if(site.quality==='balanced'&&(d.port.id==='ash'||d.port.id==='tarn'))who.fine=Math.min(who.fine,11)
   here.push({q,door:doorOf(d,q),flight:{},key:streetKey(d.port.id,i),who,x:0,y:0,z:0,a:0,seen:false,voice:i%3+(women.has(q.as)?3:0)});const h=here.at(-1);h.who.street=true;h.who.work=q.work;throng.prepareFlight?.(h.who);h.group={visible:true,position:h};h.hail=(secs,at,o={})=>{
    if(h.pose)h.answer={start:at,end:at+secs,x:h.x,z:h.z,walk:h.pose.walking,pose:h.pose,from:h.time}
    return h.who.greet({secs,...o})

@@ -258,6 +258,13 @@ export function roadbed(b,p,town,stage){
      const tile=[0x26746f,0xb1542b,0xe5b573,0xb1542b][i%4]
      course(x-.28,x+.28,D-i*.5,D-(i+1)*.5,[2,2],tile)
     }
+   }else if(town.port.id==='tarn'&&p.type==='stairs'&&p.front===-5){
+    // The two boat colours carry on uphill past the starting line.
+    course(-2.48,-1.82,D,-D,pattern,0x407769)
+    course(1.82,2.48,D,-D,pattern,0xd39635)
+    course(-1.82,1.82,D,D-1.1,pattern,tint)
+    course(-1.82,1.82,D-1.1,D-1.48,pattern,0xf1e2be)
+    course(-1.82,1.82,D-1.48,-D,pattern,tint)
    }else course(-2.48,2.48,D,-D,pattern,tint)
   }
  }
