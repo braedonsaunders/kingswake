@@ -1846,7 +1846,7 @@ export function planPlace(rawPlace,{register=false}={}) {
  clearDoorsteps(buildings,props)
  const isStop=place.size==='stop',cover=isStop?{sight:true}:{lawn:true}
  const shape=[],clear=[],floors=[],solids=[],rooms=[],marks=[],sounds=[],dirt=(place.paths||[]).map(([x0,z0,x1,z1,w=1])=>[x0,z0,x1,z1,isStop?min(w,.8):w])
- let tall=5
+ let tall=place.tall||5
  // Keep trees out of the heart while leaving wild undergrowth right up to stops.
  clear.push(isStop?{x:0,z:0,r:min(place.r||15,3.2),sight:true}:{x:0,z:0,r:min(place.r||45,14),lawn:true})
  // Shores and greens that people have kept open.

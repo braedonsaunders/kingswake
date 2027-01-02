@@ -1,3 +1,4 @@
+import {ironTower,bankSteps} from './ironTower.js'
 import {piers,gap,northLip,southLip,crossing,crossed} from '../../shared/stillPool.js'
 import {castHands} from './palm.js'
 import {column,stained,cast} from '../portsGreatWork.js'
@@ -156,6 +157,9 @@ function verge(b,ground){
 }
 export function* washhouse(kit){
  const {ground,b,part}=kit
+ ironTower(b)
+ yield
+ bankSteps(b)
  paving(b)
  verge(b,ground)
  footings(b)

@@ -1,3 +1,4 @@
+import {ironBank,crossingLight} from '../shared/stillPool.js'
 import {siteById,toWorld} from '../shared/sites.js'
 import {GLOW} from './vapour.js'
 
@@ -104,7 +105,7 @@ export function heldLight(mist,g,eye,t){
  if(linen>=5&&near(siteById.get('still-pool'))){
   for(const x of [-4.4,-2.65,-.9,.9,2.65,4.4]){
    if(x>4&&linen===5)continue
-   point({x:-12004+x,y:3.89,z:-909.64},amber,.59,.61+.049*sin(t*10+x))
+   point({x:ironBank.x+x,y:ironBank.y+1.81,z:ironBank.z+6.36},amber,.59,.61+.049*sin(t*10+x))
   }
  }
  if(l?.last&&near(l.stone)){
@@ -113,7 +114,7 @@ export function heldLight(mist,g,eye,t){
    const base={x:l.stone.x+.56*cos(a),z:l.stone.z+.56*sin(a),y:l.stone.y-.77+1.43*u}
    point(base,p.earthPin?blue:amber,.064,.78*(1-u))
   }
-  if(l.open)for(let i=0;i<3;i++)loop(mist,{x:-12061,y:.11,z:-956},1.8*((t+i/3)%1),blue,.65)
+  if(l.open)for(let i=0;i<3;i++)loop(mist,{...crossingLight,y:.11},1.8*((t+i/3)%1),blue,.65)
  }
  const wick=p.jobs?.open?.['tide.wick']?.s
  if(wick>=1&&wick<=3){

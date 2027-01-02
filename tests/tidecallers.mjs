@@ -38,7 +38,8 @@ try{
  await walk(-50,-13)
  await v.until(o=>o.jobs?.track!=='tide.crossing',5000)
  await shot('lamps',1.9,.04)
- await walk(-17,-6)
+ await walk(-24,-5.13)
+ await walk(-17,-5.13)
  await shot('porch',1.91,.14)
  await walk(-11,-5.1)
  await walk(-5,-4)
@@ -107,15 +108,15 @@ try{
 if(evening>1500){
  const boat=await voyage('inlet',({w,p})=>{
   w.time=evening-3
-  const x=-12077,z=-1148,yaw=2.964,row=ownId(p)
+  const {x,z}=toWorld(s,-185,-30),yaw=1.71,row=ownId(p)
   ;(w.province.skiffs??={})[row]=launch(x,z,yaw)
   p.travel={x,z,y:-.5,row,seat:0,yaw,pitch:0,steps:0}
   p.awakened=true;p.jobs.done['tide.crossing']=1
  },{quality:'high'})
  try{
-  await boat.face(2.964,.065);await wait(1800)
+  await boat.face(1.71,.18);await wait(1800)
   await boat.snap('boat')
-  await boat.face(3.04,-.025);await wait(1200)
+  await boat.face(1.71,.01);await wait(1200)
   await boat.snap('shore')
   assert.deepEqual(boat.errors,[])
  }finally{await boat.close()}
