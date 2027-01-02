@@ -123,7 +123,8 @@ def build(name,e,rigid):
   p,n,k,e,painter=sculpt(name)
   uv=None;maps=dict(colour=None,orm=None)
  elif e.get('sculpt'):
-  if name in lake:from lake import sculpt
+  if name in brush:from brush import sculpt
+  elif name in lake:from lake import sculpt
   else:from herd import sculpt
   p,n,k,e,painter=sculpt(name)
   uv=None;maps=dict(colour=None,orm=None)
@@ -226,7 +227,8 @@ BEASTS['horse']=dict(tall=2.29,turn=0,tris=22000,px=1536,hips=(.52,-.325),chest=
 BEASTS['cinderback']=dict(BEASTS['bear'],source='bear',solid=219,fit=True,hump=True,tall=3.2,paint=great.cinder,tris=23100,px=2048,rough=176)
 lake=['ironjaw','sturgeon','drowned']
 for bird in ['hooded','ravenfly']:STATUES[bird]=dict(sculpt=True)
-livestock=['cow','goat','pig','marshdrake','sedgemaw',*lake]
+brush=['chipmunk','squirrel','frog']
+livestock=[*brush,'cow','goat','pig','marshdrake','sedgemaw',*lake]
 BEASTS.update({name:dict(sculpt=True) for name in livestock})
 upright=['lasthatch','reddrummer','longcarry','borrower','galebreaker','pineweaver','hollowking','quarrywarden','pineent','cedarent','birchent','entling']
 BEASTS.update({name:dict(upright=True) for name in upright})

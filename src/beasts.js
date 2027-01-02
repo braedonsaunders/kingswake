@@ -14,6 +14,7 @@ import {asset,checkStale} from './asset.js'
 import {enqueue,PRI} from './streamQueue.js'
 import {carry} from './optics.js'
 import {little} from './quayDucks.js'
+import {brushPose} from './brushAnimals.js'
 import {hatchPose} from './hatch.js'
 import {cragPose} from './crag.js'
 import {siegeIron} from './cinder.js'
@@ -328,6 +329,7 @@ export function makeBeast(kind,{scale=1,seed=0,index=0,palette,prey,pace,coat,cr
  mesh.bind(new T.Skeleton(Object.values(bones)))
  mesh.boundingSphere=new T.Sphere(new T.Vector3(0,.5*(joints.hips[2]),0),4)
  group.add(mesh);group.scale.setScalar(scale);const {low,high}=book[kind];carry(group,high[0]+.28,high[1]+.25,max(high[2],-low[2])+(way.gaits?.55:.2))
+ if(kind==='frog'||kind==='squirrel'||kind==='chipmunk')return brushPose(kind,group,mesh,bones,p,close,seed)
  const armour=kind==='cinderback'&&siegeIron(bones)
  const island=kind==='sedgemaw'&&roost(bones)
  if(island||kind==='longcarry')mesh.boundingSphere.radius=7

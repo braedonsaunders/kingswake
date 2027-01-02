@@ -2,7 +2,6 @@ import * as T from 'three'
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js'
 import {Mason} from './portsMason.js'
 import {band,norm} from './timbers.js'
-import {brushAnimal} from './brushAnimals.js'
 import {markers} from './animalPose.js'
 import {flies,floats} from '../shared/flush.js'
 
@@ -154,7 +153,6 @@ function game(o,k){
 }
 const sizes={canadaGoose:1.77,swan:2.44,grouse:.96,woodpecker:.42,chickadee:.44,merganser:1.17}
 export function little(kind,scale,k=0,detail=true){
- if(kind==='squirrel'||kind==='chipmunk'||kind==='frog')return brushAnimal(kind,scale,detail)
  const swan=kind==='swan',canada=kind==='canadaGoose',long=swan||canada
  const group=new T.Group(),hen=k%2!==0,wet=canada||floats(kind),wings=[]
  const mesh=wet?new T.Mesh(afloat(kind,hen,false),coat):skin(kind,o=>game(o,kind))
