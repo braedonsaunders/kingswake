@@ -427,7 +427,7 @@ function operate(world,p,a,fail){
   const bundle=all?{...p.goods}:{[k]:n}
   if(!move(source,target,bundle))return fail('Check the quantity and the space available.')
   // Money that everybody shares is moved in front of everybody.
-  if(k==='gold'&&(a.from==='store'||a.to==='store')){
+  if(!all&&k==='gold'&&(a.from==='store'||a.to==='store')){
    const h=townHere(w,p),put=a.to==='store'
    for(const o of world.active.values())if(o===p||manages(h,o))world.msg((o===p?'You':p.name)+(put?' put ':' took ')+crowns(n)+' '+(put?'in the store at ':'from the store at ')+h.name,'coin',o.id)
   }
