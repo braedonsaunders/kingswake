@@ -10,7 +10,7 @@ import {rounds,way} from '../shared/rounds.js'
 import {racers} from '../shared/youngsters.js'
 import {neighbours} from './streetYards.js'
 import {ends as pierOf,wayDown} from '../shared/ferries.js'
-import {roundOf,raise,elapsed,pace as lampPace} from './lamplighter.js'
+import {planRound,raise,elapsed,pace as lampPace} from './lamplighter.js'
 import {evening,freight,eveningTown} from './streetEvening.js'
 import {deliveries,shifts} from './anchorStreets.js'
 const {PI,sin,cos,hypot,floor,min,max,abs,atan2,round}=Math
@@ -101,7 +101,7 @@ export function* streetPlan(d,{outfit=blank,size=k=>propSize[k]||[.6,.5,.6],high
   gates.some(p=>abs(x-p.x)<r&&abs(z-p.z)<p.d/2+.75+r)
  const put=[],gap=new Float32Array(open.length).fill(99),full=new Float32Array(open.length)
  const stand=(x,z,r)=>{taken.push([x,z,r]);for(let k=0;k<open.length;k++){const g=hypot(open[k][0]-x,open[k][1]-z)-r;if(g<gap[k])gap[k]=g}}
- for(const q of taken.splice(0))stand(...q)
+ for(const q of taken.splice(0)){stand(...q);if(taken.length%24===0)yield}
  yield
  for(let i=0;i<want;i++){
   const name=kind[i%kind.length],s=scenes[name],same=put.filter(p=>p.name===name);let best=null
@@ -287,7 +287,7 @@ export function* streetPlan(d,{outfit=blank,size=k=>propSize[k]||[.6,.5,.6],high
    }
   }
  }
- const lights=roundOf(d);if(lights.legs.length)list.push({...lights,as:'sailor',look:dress('sailor'),size:1})
+ const lights=yield* planRound(d);if(lights.legs.length)list.push({...lights,as:'sailor',look:dress('sailor'),size:1})
  const slip=d.front?.list.find(p=>p.kind==='slipway')
  if(slip)list.push({kind:'wright',as:'docker',look:dress('docker'),size:1,x:slip.f*(slip.q+slip.u-2.32),z:7,a:-slip.f*PI/2})
  if(eveningTown(d)){

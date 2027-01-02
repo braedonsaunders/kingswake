@@ -106,7 +106,7 @@ export function makePlaceAnimals(kit,list){
  const hasHens=list.some(b=>b.kind==='hen')
  const hasDucks=list.some(b=>b.kind==='duck')
  const henPen=hasHens?penBirds(root,'hen',24):null
- const duckPen=hasDucks?penBirds(root,'goose',24):null
+ const duckPen=hasDucks?penBirds(root,'duck',24):null
  const entries=[]
  let dogIdx=0,henCount=0,duckCount=0
 

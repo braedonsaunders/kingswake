@@ -207,7 +207,7 @@ export function survey(game,players){
  hunt.next=now+.5
  for(const id in w.taken)if(w.taken[id]+46<=now)delete w.taken[id]
  const nearby=new Map(),crossing=passing(game.world.w,w.taken)
- for(const p of watching)for(const h of herds(t,p.x,p.z,reach(p)+(crossing?930:380))){
+ for(const p of watching)for(const h of herds(t,p.x,p.z,reach(p)+(crossing?930:380),game.world.scout?.defer)){
   if(!h.sky&&h.kind!=='eagle'&&!(crossing&&flies(h.kind)&&floats(h.kind))&&distance(h,p)>reach(p)+79)continue
   if(quarry[h.kind]&&(waterside(h.kind)||walking.includes(p))&&activeHerd(h,game.world.w))nearby.set(h.id,h)
  }

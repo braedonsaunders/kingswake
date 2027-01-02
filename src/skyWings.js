@@ -20,9 +20,10 @@ export function wingPattern(kind){
   const pale=smoothstep(.02,-.017,p.y),wrist=smoothstep(.12,.21,x)
   const feather=p.z.mul(151).add(x.mul(37).sin().mul(2)).sin()
   if(kind==='raven'){
-   const throat=smoothstep(.032,-.045,p.y).mul(smoothstep(.1,.18,p.z.negate()))
-   const iridescent=mix(vec3(.67,.86,1.22),vec3(1.01,.81,1.07),feather.mul(.5).add(.5))
-   return c.mul(iridescent,throat.mul(.24).add(1.27))
+   // Neutral under the wing. A small violet to green shift across the
+   // vanes on the back, with the light doing the rest through roughness.
+   const sheen=mix(vec3(.98,.96,1.04),vec3(.92,1.03,1.01),feather.mul(.5).add(.5))
+   return mix(vec3(c.dot(vec3(.299,.587,.114))),c.mul(sheen),pale.oneMinus().mul(.57))
   }
   if(kind==='peregrine'){
    const front=p.z.negate(),bars=smoothstep(.35,.89,feather).mul(.59)
