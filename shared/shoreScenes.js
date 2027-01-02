@@ -48,5 +48,36 @@ export const shoreScenes=[
    {x0:0,z0:0,x1:14,z1:32,r:6,sight:true}],
   dirt:[...strip(carry,1.15),[0,-2.6,0,1.6,.9],[-9,2.5,-14,5,.9]],
  },
+ {
+  // The ladder that dragged the logs up out of the gorge, and its wheel.
+  id:'shore-scene.lift',scene:'lift',name:'The Log Ladder',x:41465.98,z:4540.51,y:0,yaw:-.393,r:30,
+  floors:[],
+  solids:[box(3.4,-5.4,6,2.8,12),box(8.6,-6.2,3.6,5,10),box(8.9,-.6,5,2.8,8),box(7.6,6.8,4,3.4,10,.5),post(4.4,5.6,.7,9),post(4.9,-3.7,.2,12),box(-3,-5.4,5,2.4,8)],
+  clear:[{x:2,z:-3,r:10,lawn:true},{x:8,z:4,r:6,lawn:true},{x0:-16,z0:-5,x1:2,z1:-5,r:4},{x:9,z:-6,r:4},{x:-13,z:1,r:9},
+   // Open across the gorge, to be seen from the other bank.
+   {x0:-6,z0:-2,x1:-52,z1:4,r:11,sight:true},{x0:-8,z0:-8,x1:-36,z1:-52,r:12,sight:true},{x0:-14,z0:2,x1:-46,z1:42,r:11,sight:true}],
+  dirt:[[0,1.4,3,-1.8,1],[3,-1.8,5,-3.6,1],[0,1.4,4,4.6,1],[4,4.6,7,5,1],[3,-1.8,8,-3,1.2]],
+ },
+ {
+  // The great dam, grown over, with the cut a man once made to ride out.
+  id:'shore-scene.sluice',scene:'sluice',name:'The Old Dam',x:40344,z:-7018,y:0,yaw:-5.105,r:40,
+  floors:[],
+  solids:[...[0,1,2,3,4,5,8,9,10,11,12,13].map(i=>{const t=(i+.5)/14,k=5.5*(1-4*(t-.5)**2);return post(11+27*t+.77*k,-26+33*t-.63*k,1.5,8)}),post(1.9,-1.2,.42,10),box(-2.2,-.8,.6,1.5,9,1.2)],
+  clear:[{x:23,z:-11,r:15},{x:13,z:-22,r:9,lawn:true},{x:34,z:2,r:9,lawn:true},{x:9,z:-9,r:9,lawn:true},{x:0,z:0,r:4,lawn:true},
+   // Nothing tall stands between the road and the dam, or out beyond it.
+   {x0:2,z0:-2,x1:22,z1:-12,r:6},{x0:32,z0:-16,x1:58,z1:-40,r:16,sight:true}],
+  dirt:[[0,1,7,-3,.8],[7,-3,11,-12,.7],[11,-12,11,-24,.7]],
+ },
+ {
+  // A trading post on the river, burnt, with its press, pole and landing.
+  id:'shore-scene.bale',scene:'bale',name:'The River Post',x:-1282.26,z:-10052.4,y:0,yaw:-3.142,r:34,
+  floors:[{x:-4.2,z:-23,w:2.2,d:11.2,y:.62}],
+  solids:[box(-9.7,-9.4,8.8,.5,4),box(-7.8,-3,4,.5,4),box(-14,-6.2,.5,6.4,4),box(-5.4,-6.2,.5,6.4,3),box(-14.5,-6.2,1.2,1.9,9),
+   post(4.5,-5.35,.3,5),post(6.3,-5,.3,5),box(5.4,-5.2,1.3,1,3,-.18),post(1.6,-14.6,.24,13),box(6.8,-10.8,6,.5,4),box(3.5,-3.3,1.8,.9,2.6),box(-1,-12.2,2.2,1.6,2.8),
+   box(-13.2,7.5,11.4,.5,4),box(-1.8,7.6,5,.5,4)],
+  clear:[{x:-6,z:-7,r:13},{x:4,z:-8,r:9},{x:-6,z:4,r:8,lawn:true},{x:2,z:-17,r:7},{x0:-19,z0:7.5,x1:1,z1:7.5,r:2.4},
+   {x0:-2,z0:-14,x1:2,z1:-64,r:16,sight:true},{x0:4,z0:-4,x1:17,z1:12,r:5,sight:true},{x0:-12,z0:-12,x1:-46,z1:-40,r:13,sight:true}],
+  dirt:[[0,1.2,-1,-9,1.1],[-1,-9,-4.2,-17,1.1],[0,1.2,-6,7.4,1],[-6,7.4,-6,11,1],[0,1.2,8,6,1],[8,6,16,11,.9],[0,1.2,4,-3,.9]],
+ },
 ].map((s,i)=>({...s,build:'shorescene',shore:true,view:900,index:900+i,c:Math.cos(s.yaw),n:Math.sin(s.yaw),
  marks:[],shape:[],clear:[...s.clear,...s.dirt.map(([x0,z0,x1,z1,r])=>({x0,z0,x1,z1,r,path:true}))]}))

@@ -8,19 +8,20 @@ import {log,boulder,campfire,bench,canoe,paddle,tent,peeled,grey} from './backwo
 import {tau,sides} from './portsMason.js'
 import {stool,sack} from './shoreWork.js'
 import {carry,carryRests} from '../shared/shoreScenes.js'
+import {lift,sluice,bale} from './shoreRiver.js'
 
 const {sin,cos,PI,min,max,hypot,floor}=Math
-const bark=[0x9a7d62,0xab8a6b,0x87705c,0xb0956f],char=[0x2e2825,0x3a322c,0x25211f,0x453a32]
+export const bark=[0x9a7d62,0xab8a6b,0x87705c,0xb0956f],char=[0x2e2825,0x3a322c,0x25211f,0x453a32]
 const ash=0x8d877d,tar=0x332b25,flax=0xcfbb94,linen=0xd8c9a2,madder=0x9a4534,woad=0x4f6a78,pine=0xc59359,oak=0x845438
 
 const unit=(x,y,z)=>{const l=hypot(x,y,z)||1;return [x/l,y/l,z/l]}
-const pick=(list,k)=>list[floor(hash(k,3.7)*list.length)%list.length]
-const along=(a,c,t)=>a.map((v,i)=>v+(c[i]-v)*t)
+export const pick=(list,k)=>list[floor(hash(k,3.7)*list.length)%list.length]
+export const along=(a,c,t)=>a.map((v,i)=>v+(c[i]-v)*t)
 
 // Blades of the same grass that grows underfoot, set against what has stood
 // here long enough for it to creep up to.
 const blades=new Map(),hues=new Map()
-function tuft(b,x,y,z,s=.4,seed=1){
+export function tuft(b,x,y,z,s=.4,seed=1){
  const kind=seed%5
  let g=blades.get(kind)
  if(!g)blades.set(kind,g=sward(kind+3,34,{width:.024,reach:.52,wild:1.1}))
@@ -37,7 +38,7 @@ function tuft(b,x,y,z,s=.4,seed=1){
  for(let i=0;i<ix.length;i+=3)b.link('tuft',made[ix[i]],made[ix[i+1]],made[ix[i+2]])
 }
 // A ragged skirt of grass and small stones round the foot of something.
-function foot(b,ground,x,z,r,seed=1,n=7){
+export function foot(b,ground,x,z,r,seed=1,n=7){
  for(let i=0;i<n;i++){
   const a=tau*(i+hash(seed,i))/n,d=r*(1+.5*hash(i,seed+2)),u=x+d*sin(a),v=z+d*cos(a),y=ground(u,v)
   if(y<-ground.level+.02)continue
@@ -46,7 +47,7 @@ function foot(b,ground,x,z,r,seed=1,n=7){
  }
 }
 // One textured spray of leaves, lit with the rest of its crown.
-function leaves(b,from,to,wide,centre,shade,form=10,tint=0xdcf2c8){
+export function leaves(b,from,to,wide,centre,shade,form=10,tint=0xdcf2c8){
  const d=[to[0]-from[0],to[1]-from[1],to[2]-from[2]],s=unit(d[2],.25*d[0],-d[0])
  let last
  for(let j=0;j<3;j++){
@@ -84,7 +85,7 @@ function hawthorn(b,x,y,z,size,seed){
  }
 }
 // Loops of hide round two crossing timbers.
-function lashing(b,x,y,z,r,turns=3){
+export function lashing(b,x,y,z,r,turns=3){
  for(let i=0;i<turns;i++){
   const u=x+(i-1)*.07
   b.cord(Array.from({length:13},(_,k)=>{const a=tau*k/12;return [u+.05*sin(a),y+r*cos(a),z+r*sin(a)]}),.014,flax)
@@ -92,7 +93,7 @@ function lashing(b,x,y,z,r,turns=3){
 }
 // A sheet hung between two points, bellied by the wind. Seen from both faces.
 // It answers where its surface is, so things can be sewn to it.
-function cloth(b,left,right,drop,colour,{belly=.3,rag=0,seed=1,cols=8,rows=5}={}){
+export function cloth(b,left,right,drop,colour,{belly=.3,rag=0,seed=1,cols=8,rows=5}={}){
  const on=(u,v)=>{
   const p=along(left,right,u),fold=.07*sin(u*13+seed)*sin(PI*v)
   return [p[0],p[1]-drop*v-.12*sin(PI*u)*(1-v)+.14*drop*v*v*sin(PI*u)*.5,p[2]+belly*sin(PI*min(1,max(0,u*.92+.04)))*sin(PI*min(1,v*.86+.02))+fold]
@@ -107,7 +108,7 @@ function cloth(b,left,right,drop,colour,{belly=.3,rag=0,seed=1,cols=8,rows=5}={}
 }
 // A piece of some other cloth let into a sail: no edge straight, no corner
 // square, and every side of it sewn down with long stitches.
-function patch(b,on,u,v,w,h,colour,seed){
+export function patch(b,on,u,v,w,h,colour,seed){
  const rim=[[0,0],[.5,-.08],[1,.04],[1.06,.55],[.95,1],[.48,1.07],[-.05,.94],[.04,.45]]
   .map(([a,c],i)=>[u+w*(a+.16*(hash(seed,i)-.5)),v+h*(c+.16*(hash(i,seed)-.5))])
  const mid=[u+w*.5,v+h*.5]
@@ -125,18 +126,18 @@ function patch(b,on,u,v,w,h,colour,seed){
  }
 }
 // The strips a sail is sewn up from.
-function seams(b,on,n){
+export function seams(b,on,n){
  for(let i=1;i<n;i++)for(const off of [.012,-.012])b.tube('plain',0x8a7656,Array.from({length:13},(_,j)=>{const p=on(i/n,j/12);p[2]+=off;return p}),.012,3)
 }
 // Cold ash and cinders lying flat on the ground.
-function cinders(b,ground,x,z,r,seed,n=60){
+export function cinders(b,ground,x,z,r,seed,n=60){
  for(let i=0;i<n;i++){
   const a=tau*hash(seed,i),d=r*Math.sqrt(hash(i,seed+1)),u=x+d*sin(a),v=z+d*cos(a),y=ground(u,v)
   if(y<-ground.level+.03)continue
   b.facets('plain',i%7===0?ash:i%3?0x211d1b:0x3c3531,u,y-.01,v,.05+.16*hash(i,seed+4),.02+.03*hash(i,seed+6),.03,6)
  }
 }
-const stump=(b,ground,x,z,r,seed)=>{
+export const stump=(b,ground,x,z,r,seed)=>{
  const y=ground(x,z)
  b.round('bark',pick(bark,seed),x,y-.3,z,r*1.15,.7,r,11)
  b.round('oak',0xd9b98b,x,y+.39,z,r*.96,.02,r*.96,11)
@@ -322,7 +323,7 @@ function belle(b,ground){
  for(const [x,z,r,k,count] of [[cx,cz,.65,11,9],[-2.4,4.6,.5,12,6],[3.3,2,1,13,8],[-5,3.5,1.4,14,11],[1.7,4.6,.8,15,7]])foot(b,ground,x,z,r,k,count)
  rocks(b,ground,[[-6.5,1,1.3],[-5.6,.2,.8],[4.6,3.4,1.1],[5.5,2.8,.7],[-3.8,6.4,.9]])
 }
-const rocks=(b,ground,list)=>{for(const [i,[x,z,w]] of list.entries())boulder(b,x,ground(x,z)+w*.16,z,w,w*.62,w*.85,{seed:i+4,a:i*1.9,moss:.35})}
+export const rocks=(b,ground,list)=>{for(const [i,[x,z,w]] of list.entries())boulder(b,x,ground(x,z)+w*.16,z,w,w*.62,w*.85,{seed:i+4,a:i*1.9,moss:.35})}
 
 // --- the long carry
 // A lob pine: the paddlers stripped a tall tree to a tuft, so the landing
@@ -344,7 +345,7 @@ function lobPine(b,x,y,z,H,seed){
  }
 }
 // A crotch: a post with two arms spread to take a load.
-function crotch(b,ground,x,z,h,yaw,seed){
+export function crotch(b,ground,x,z,h,yaw,seed){
  const y=ground(x,z),m=b.at(x,y,z,yaw)
  log(m,[0,-.4,0],[0,h-.32,0],.13,{top:.11,m:'bark',tint:pick(bark,seed),end:null,sides:10})
  for(const f of sides)log(m,[0,h-.38,0],[f*.34,h+.14,0],.08,{top:.06,m:'bark',tint:pick(bark,seed+2),end:0xc9a779,sides:8})
@@ -373,7 +374,7 @@ function pack(b,x,y,z,yaw,seed){
  m.tube('plain',0x6d4a2e,[[-w*.26,h*1.03,0],[-w*.16,h+.17,.1],[0,h+.2,.14],[w*.16,h+.17,.1],[w*.26,h*1.03,0]],t=>.026+.035*sin(PI*t),6)
 }
 // A face turned to the sky, whichever way round its corners were named.
-function upward(b,m,colour,p,q,r,s,shade){
+export function upward(b,m,colour,p,q,r,s,shade){
  const ny=(q[2]-p[2])*(r[0]-p[0])-(q[0]-p[0])*(r[2]-p[2])
  ny<0?b.face(m,colour,s,r,q,p,shade):b.face(m,colour,p,q,r,s,shade)
 }
@@ -413,7 +414,7 @@ function rut(b,ground,line){
  }
 }
 // Logs laid across the way down into the water, so a keel would not scrape.
-function skids(b,ground,a,c,seed){
+export function skids(b,ground,a,c,seed){
  const yaw=Math.atan2(c[0]-a[0],c[1]-a[1]),dx=sin(yaw),dz=cos(yaw)
  for(let i=0;i<11;i++){
   const s=i*.62-2.6,x=c[0]+dx*s,z=c[1]+dz*s,y=max(-ground.level-.04,ground(x,z))+.1
@@ -524,12 +525,13 @@ function turnedLean(b,x,y,z,a,lean){
  }
 }
 
-const drawings={raft,belle,thorn}
+const drawings={raft,belle,thorn,lift,sluice,bale}
 export function* shorescene(kit){
  const {b,site,palette}=kit
  palette.tuft??=new T.MeshLambertMaterial({name:'Shore · grass',vertexColors:true,side:T.DoubleSide})
  const ground=(x,z)=>kit.ground(x,z)
  ground.level=site.y
  yield
- drawings[site.scene](b,ground,kit.lights)
+ // A drawing may hand back what moves in it.
+ return drawings[site.scene](b,ground,kit.lights,kit)
 }
