@@ -617,3 +617,24 @@ test('The last page leaves Sal the last word and both players get breakfast',asy
  assert.equal(watchPlace(narrows.x,narrows.z),'Callander Narrows')
  assert.equal(watchPlace(0,0),'')
 })
+
+for(const month of [1,7])test('From Kitto’s bet to the narrows in one book, month '+month,()=>{
+ let {world}=start(month)
+ const route=[...leads,'tarn.duck','box.lead','white.stair','stair.roll','stair.tow',
+   'mill.file','reed.post','pine.lock','gale.quiet','crown.keys','vane.chart','rook.pay','spire.glass']
+ for(const id of route){
+  const players=[...world.active.values()]
+  for(const p of players)assert.equal(p.jobs.track,id,p.name+' should be reading '+id)
+  follow(world,id,+(month===7))
+  if(id==='stair.tow'){
+   const reload=new World(JSON.parse(JSON.stringify(world.save())))
+   for(const p of crew)reload.add(p.key,p.name)
+   world=reload
+   checkIce(world)
+  }
+ }
+ for(const p of world.active.values()){
+  assert.equal(p.jobs.track,'night.door')
+  for(const id of route)assert.ok(p.jobs.done[id],id)
+ }
+})

@@ -49,7 +49,7 @@ export function padStart(line){
 // What a new visitor sees first: the real beginnings, then one good taste of each kind.
 const tastes=['bonfire','powder','brig','six-stars','millwright','ship-warden','ice','further','stalls','airship']
 export function frontPage(cards){
- const byId=new Map(cards.map(c=>[c.id,c])),first=['july','january'].map(id=>byId.get(id)).filter(Boolean)
+ const byId=new Map(cards.map(c=>[c.id,c])),first=['spring','july','january'].map(id=>byId.get(id)).filter(Boolean)
  const picks=tastes.map(id=>byId.get(id)).filter(Boolean)
  return {first,picks,rest:cards.length-first.length-picks.length}
 }

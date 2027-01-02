@@ -18,7 +18,7 @@ import {denSeason} from '../shared/encounters.js'
 import {markedLink} from '../shared/corkLine.js'
 import {shoalMarks} from './shoal.js'
 import {leads} from '../shared/orders/shoalwalkers.js'
-import {calendar} from '../shared/season.js'
+import {calendar,seasonAt} from '../shared/season.js'
 import {isNight} from '../shared/talk.js'
 import {weatherAt} from '../shared/skies.js'
 import {workTalk} from '../shared/workTalk.js'
@@ -344,6 +344,10 @@ export function createJobs(g,api){
   if(id==='still.witness'&&!entry.index&&p.jobs.done['corkwater.line']?.b?.[0]===1)
    text=markedLink+text
   mark.talk.nodes.first={text:text||stepTask(entry,p,w),leave:'Leave',choices}
+  // At the handover, keep Sella's recorded words intact. The parting
+  // warning sits beneath them only while the lake is open.
+  if(id==='corkwater.line'&&step.who==='corkwater.sella'&&entry.index===job.steps.length-1&&!seasonAt(w).ice)
+   mark.talk.nodes.first.tail='“Sail east soon. Last time winter caught us, we walked home carrying the oars.”'
   if(!entry.index&&step.do==='ask'&&openingQuestions.has(id)&&!asked.has(id)){
    const nodes=mark.talk.nodes
    nodes.answer=nodes.first

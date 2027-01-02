@@ -11,6 +11,8 @@ import {bearing,range,specs} from '../shared/navy.js'
 import {witness} from '../shared/millwright.js'
 import {haul} from '../shared/lastHaul.js'
 import {watchFire} from '../server/firstFire.js'
+import {calendar,seasonAt} from '../shared/season.js'
+import {iceState} from '../shared/ice.js'
 
 const crew=['Rowan','Iris'].map(name=>({name,key:name.toLowerCase()}))
 function open(id){
@@ -75,6 +77,23 @@ test('Kitto is where the market keeper spends this watch',()=>{
  const {jobs,p,guest}=open('chapter5')
  const {target}=jobs.guide().spot
  for(const player of [p,guest])assert.ok(range(player.travel,target)<2)
+})
+test('May opens on the same landing as July with two canoes and open water',()=>{
+ const spring=open('spring'),summer=open('july')
+ const {world,point}=spring
+ assert.ok(point.opening)
+ assert.deepEqual(calendar(world.w),{month:5,name:'May',day:5,season:'Spring'})
+ assert.equal(seasonAt(world.w).ice,0)
+ assert.equal(seasonAt(world.w).snow,0)
+ assert.ok(!iceState(world.atlas))
+ for(const slot of ['p','guest']){
+  const p=spring[slot],july=summer[slot]
+  assert.ok(p.shipless&&p.gear.skiff)
+  assert.equal(p.jobs.track,'shanty.morning')
+  assert.deepEqual(p.travel,july.travel)
+  assert.deepEqual(p.worn,july.worn)
+  assert.deepEqual(p.gear,july.gear)
+ }
 })
 test('January starts with winter clothes and the same gear as July otherwise',()=>{
  const {p}=open('january')
