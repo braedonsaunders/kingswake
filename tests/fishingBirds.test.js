@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {birdPath,nest} from '../src/fishingBirds.js'
+import {birdPath,nest,fisher} from '../src/fishingBirds.js'
 import {loadAtlas} from '../server/atlas.js'
 import {places} from '../shared/gazetteer.js'
 test('the osprey hovers, strikes and climbs with a fish, the cormorant pursues underwater and dries',()=>{
@@ -28,5 +28,27 @@ test('the wild island perches face water, and harbour perches sit on the head of
   assert.ok(n,p.name)
   if(n.post)assert.ok(n.y>1)
   else assert.ok(a.water(n.x+6*Math.sin(n.yaw),n.z+6*Math.cos(n.yaw)))
+ }
+})
+
+test('the webbed wings close for a dive and the catch stays with the osprey',()=>{
+ for(const hunter of [false,true]){
+  const b=fisher(null,hunter)
+  assert.ok(b.mesh.isSkinnedMesh)
+  b.update(0,2,2)
+  const wing=b.bones['wing+'],near=b.mesh.geometry
+  assert.equal(wing.scale.x,1)
+  if(hunter){
+   const catchOfDay=b.group.children[1]
+   assert.equal(catchOfDay.visible,false)
+   b.update(11,2,60)
+   assert.equal(catchOfDay.visible,true)
+  }else{
+   b.update(39,2,60)
+   assert.ok(wing.scale.x<.4)
+   assert.equal(wing.rotation.y,-b.bones['wing-'].rotation.y)
+  }
+  assert.notEqual(b.mesh.geometry,near)
+  b.dispose()
  }
 })
