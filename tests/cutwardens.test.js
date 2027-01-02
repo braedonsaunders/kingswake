@@ -10,7 +10,11 @@ import {boardJobs,offersOf,readJob,stepTarget,ready,jobById} from '../shared/job
 import {rankOf,orders} from '../shared/orders.js'
 import {cookFire} from '../shared/cookFire.js'
 import {siteAction} from '../server/places.js'
-import {siteById,toWorld,markAt} from '../shared/sites.js'
+import {checkIce} from '../server/ice.js'
+import {yearStartFor} from '../shared/season.js'
+import {walkable} from '../shared/lakeside.js'
+import {bearingIce} from '../shared/ice.js'
+import {siteById,toWorld,markAt,siteFloor} from '../shared/sites.js'
 import {defeat,tickNavy,navyAction} from '../server/navy.js'
 import {tickJobs} from '../server/jobs.js'
 import {hideDamage,surveyDens} from '../server/greatBeasts.js'
@@ -470,4 +474,25 @@ test('Barrow-hound leaves the light, circles the first bearing and warns before 
   if(dog.wind>w.time){tell=true;assert.equal(dog.move,'leap');break}
  }
  assert.ok(side>4&&behind&&tell,JSON.stringify({side,behind,tell}))
+})
+
+test('Burritt Island · walk between the two slips, with water or ice beside both rescues',()=>{
+ const world=new World(),{w,atlas}=world
+ for(const month of [1,7]){
+  w.yearStart=yearStartFor(w.time,month,19)
+  checkIce(world)
+  for(const [start,end,sign] of [[-82,103,1],[103,-82,-1]]){
+   const q={...toWorld(fort,0,start),yaw:0,pitch:0,steps:0}
+   q.y=siteFloor(q.x,q.z,3)
+   for(let z=start;z*sign<=end*sign;z+=.16*sign){
+    const {x,z:v}=toWorld(fort,0,z)
+    assert.ok(walkable(atlas,q,x,v,w.province)&&!q.swim,'blocked at '+z)
+   }
+  }
+  for(const [u,v] of [[-5,-74],[4,88],[0,-90],[0,110]]){
+   const {x,z}=toWorld(fort,u,v)
+   assert.equal(bearingIce(atlas,x,z),month===1)
+   assert.ok(atlas.height(x,z)<(Math.abs(v)>=90?-3:-1.65))
+  }
+ }
 })

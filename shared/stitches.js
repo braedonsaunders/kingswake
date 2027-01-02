@@ -1,3 +1,4 @@
+import {ironBank} from './stillPool.js'
 import {hasGear} from './equipment.js'
 import {rankOf} from './orders.js'
 
@@ -7,7 +8,7 @@ const bindings={
  lining:{name:'Winter Lining',item:'moosehide',price:'1 moose hide',hint:'Thaw on dry ground'},
  tide:{name:'Silver Tears',item:'silverOre',price:'1 silver ore',hint:'Quench fire every 90s'}
 }
-const atBench=p=>rankOf(p,'tidecallers')>=2&&p.travel&&!p.travel.swim&&!p.travel.row&&!p.travel.ride&&Math.hypot(p.travel.x+12004,p.travel.z+916)<6
+const atBench=p=>rankOf(p,'tidecallers')>=2&&p.travel&&!p.travel.swim&&!p.travel.row&&!p.travel.ride&&Math.hypot(p.travel.x-ironBank.x,p.travel.z-ironBank.z)<6
 // Wheel and server derive the same short list. The client can send an
 // action and the expected item, never a price, a tier or a target player.
 export function stitches(p,t){

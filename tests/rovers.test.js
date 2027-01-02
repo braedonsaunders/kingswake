@@ -7,7 +7,7 @@ import {stoppedByChain} from '../shared/sluice.js'
 import {test} from 'node:test'
 import assert from 'node:assert/strict'
 import {World} from './sailors.js'
-import {tickNavy,defeat,initNavy,goingDown,contact} from '../server/navy.js'
+import {tickNavy,defeat,initNavy,joinNavy,goingDown,contact} from '../server/navy.js'
 import {galleyAt,shipOf} from '../shared/galleys.js'
 import {tickPatrols,pirateShot} from '../server/patrols.js'
 import {exposed,spared,giveUp,landed,provoke} from '../server/rovers.js'
@@ -261,6 +261,7 @@ test('Allied ships pass safely. A beaten captain remembers who took the flag',()
  let news
  g.factionEvent=(o,id,op)=>news=[o.id,id,op]
  defeat(g,e,s,true)
+ g.action(p,{type:'navy',op:'prize',choice:'fleet',serial:s.prizeChoice.serial})
  assert.deepEqual(news,[p.id,'gull','win'])
  assert.equal(f.hunts.needle.grudge,p.id)
  assert.ok(p.ships.some(o=>o.hull==='heron'))
@@ -271,6 +272,7 @@ test('A captured cutter follows the tow, then stays at anchor when released',()=
  s.yaw=0
  Object.assign(e,offset(s,0,30),{yaw:s.yaw})
  defeat(g,e,s,true)
+ g.action(p,{type:'navy',op:'prize',choice:'fleet',serial:s.prizeChoice.serial})
  const o=p.ships.find(q=>q.hull==='heron')
  assert.equal(s.hawser,o.uid)
  assert.ok(o.waiting&&!o.active)
@@ -471,7 +473,10 @@ test('Only the roaming captains carry reinforcement. The old damage fraction sur
  assert.equal(e.rating,max)
  initNavy(g,g.atlas)
  assert.equal(e.hp,Math.round(max/3))
+ joinNavy(g,p)
  defeat(g,e,s,true)
+ assert.equal(s.prizeChoice.hull,'heron')
+ g.action(p,{type:'navy',op:'prize',choice:'fleet',serial:s.prizeChoice.serial})
  const prize=p.ships.find(o=>o.hull==='heron')
  assert.equal(specs(prize).hp,hulls.heron.hp)
  assert.ok(prize.hp<=hulls.heron.hp)

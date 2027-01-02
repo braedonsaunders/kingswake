@@ -42,6 +42,10 @@ const RAIL=76,DRAWER=404,TOP=56,BOTTOM=52
 let tick=0
 // Where to look, for whoever has not looked there yet.
 const tracks={
+ owl:['Two ears on silent wings','Glades after dark'],raven:['Tail like a wedge','Winter roads'],peregrine:['A falling knife','Ridges at noon'],canadaGoose:['The last warning','Southbound before frost'],
+ swan:['Two white sails','Quiet bays in spring'],rattlesnake:['A wavering line in the mud','Sunny marsh edges'],
+ elk:['High antler rubs','Ridges at dusk'],coyote:['Two voices on the road','Verge after dark'],lynx:['Round prints without claws','Winter woods'],wolverine:['Five toes, broad pad','High forest in winter'],
+ marten:['Yellow throat','Mossy log at dawn'],fisher:['In pursuit of prickles','Dusk under the trees'],mink:['White chin','Stony waterline at dusk'],muskrat:['Thin tail in the wake','Still bays before frost'],
  moose:['Big tracks in a wet bay','Water lilies'],bear:['A log turned over','Berry shores'],deer:['A white tail, going','Wood’s edge'],fox:['Something watching','Open shore'],wolf:['Singing, a long way off','High woods, night'],
  skunk:['Three in a row','Shore paths'],beaver:['Chips round a stump','Shallow bays'],loon:['A voice at dusk','Open water'],heron:['A post that was not there before','Reeds'],eagle:['White head, dead pine','Tall shore pines'],
  otter:['A slide in the mud','Shallow bays'],turtle:['Rings by a log','Warm shallows'],hare:['Small, brown and very still','Woods'],raccoon:['Wet little handprints','Shore, night'],porcupine:['Bark gone from a hemlock','Woods'],sheep:['Wool caught on a rail','Pastures and farm edges, by day']

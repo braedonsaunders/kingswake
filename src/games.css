@@ -40,3 +40,16 @@
 #dialog .game-sections button[aria-pressed=true]{background:#dfbe7d;color:#151914;border-color:#f5d598}
 #dialog .game-sections button:is(:hover,:focus-visible,.pad-at){outline:2px solid #f1ce86;outline-offset:1px}
 .game-sections small{padding-left:3px;font-size:13px;opacity:.8}
+
+/* Keep the game name below the two lines of controller hints. */
+body.pad #padline{bottom:42px}
+body:has(#dialog:not([hidden])) #game-mark,body.clean #game-mark{visibility:hidden}
+.game-list [data-do="game-section-0"].secondary .desc{display:block;margin-top:4px}
+.game-card:has(.game-instructions){grid-template-columns:1fr}
+.game-card:has(.game-instructions) small{font-family:var(--small)}
+@media(max-height:820px){
+ #dialog .game-detail:has(#new-game){padding-block:16px}
+ .game-detail:has(#new-game) img{max-height:19vh;margin-bottom:4px}
+ .game-detail:has(#new-game) p,.game-detail #new-game label{margin-block:6px}
+ .game-detail #new-game label:has(input[type=checkbox]){display:inline-block;margin-right:14px}
+}

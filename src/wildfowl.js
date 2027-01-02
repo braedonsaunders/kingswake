@@ -1,3 +1,4 @@
+import {fitHood,wingShape,wingPattern} from './skyWings.js'
 import {warmLayout} from './webgpu/warmLayout.js'
 import {positionPrevious,reference,smoothstep,step,vec2,vec3} from 'three/tsl'
 import {onWing,outing,outingTime} from '../shared/fishingBirds.js'
@@ -16,6 +17,8 @@ const {sin,cos,PI,hypot,atan2,min,max,floor,sqrt,exp}=Math,tau=2*PI
 const mix=(a,b,t)=>a+(b-a)*t,soft=t=>t<=0?0:t>=1?1:t*t*(3-2*t),wrap=a=>atan2(sin(a),cos(a))
 const hash=(a,b=0)=>{const v=sin(a*127.1+b*311.7)*43758.5453;return v-floor(v)}
 const forms={
+ owl:{fly:'ravenfly',wing:[.082,.34,.138],rate:16,shape:'owl'},
+ peregrine:{fly:'ravenfly',wing:[.067,.29,.137],rate:32,shape:'peregrine'},
  raven:{fly:'ravenfly',wing:[.068,.33,.139],rate:23.1},
  heron:{stand:'heron',fly:'heronfly',neck:[.8,1.1],pivot:[.8,-.1],back:[.03,-.05,.98],hip:.55,waist:.5,wing:[.1,.52,.32],middle:.72,rate:12.6},
  eagle:{stand:'eagleperch',fly:'eaglefly',neck:[.64,.76],pivot:[.68,-.12],back:[9,8,0],hip:0,waist:.3,wing:[.13,.58,.17],middle:.42,rate:15}
@@ -45,6 +48,7 @@ function flying(w,sample){
  const wing=birdField('wing','vec3')
  function bend(p,pose,normal){
   const side=p.x.sign(),span=p.x.abs(),move=span.greaterThan(wing.x).and(p.z.lessThan(wing.z))
+  if(w.shape)p=wingShape(p,w.shape)
   const arm=span.min(wing.y).sub(wing.x),hand=span.sub(wing.y).max(0),wrist=pose.x.add(pose.y)
   const axis=a=>vec2(a.cos(),a.sin())
   const q=vec2(wing.x,p.y).add(axis(pose.x).mul(arm,pose.z.mul(.3).oneMinus()),axis(wrist).mul(hand,pose.z.mul(.55).oneMinus()))
@@ -54,7 +58,9 @@ function flying(w,sample){
   }
   return move.select(vec3(side.mul(q.x),q.y,p.z.add(pose.z.mul(hand.mul(.95).sub(arm.mul(.34))))),p)
  }
- return parts(w.fly,'wing',bend,sample,{wing:new T.Vector3(...w.wing)})
+ const wingMesh=parts(w.fly,w.shape||'wing',bend,sample,{wing:new T.Vector3(...w.wing)})
+ if(w.shape)wingMesh.m.kw.colour=wingPattern(w.shape)
+ return wingMesh
 }
 
 function parts(kind,key,bend,sample,form){
@@ -125,6 +131,21 @@ export function makeBird(kind,{scale=1}={}){
   },
   dispose(){up?.m.dispose();air.m.dispose()}
  }
+}
+
+export function highBird(kind,scale,seed){
+ const bird=makeBird(kind,{scale:scale*(kind==='peregrine'?.79:1)})
+ const {pose,air}=bird,face=fitHood(kind,air)
+ pose.air=true;pose.beat=seed*5
+ return {...bird,mesh:air,update(t,dt,speed,want={},d){
+  pose.power=want.beat||0;pose.tuck=want.tuck||0
+  bird.draw(dt,d)
+  if(face){
+   face.visible=d<47
+   face.rotation.y=Math.sin(t*1.52+seed)*(kind==='owl'?.59:.12)
+   face.rotation.x=-.18
+  }
+ }}
 }
 
 // --- the heron

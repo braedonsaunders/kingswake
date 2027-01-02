@@ -235,6 +235,7 @@ export function makeNavy(scene,g,chart,{send,note,ashore,wave,pause}){
     if(k==='land')putIn()
     else send('winter',{op:k})
     return
+   case 'crewBook':g.aside(()=>{g.navPaused=true;g.fleet.crew()});return
    case 'decide':if(s.prizeChoice)show('prize');return
    case 'prize':
     if(s.prizeChoice)act('prize',{serial:s.prizeChoice.serial,choice:k})
@@ -298,8 +299,7 @@ export function makeNavy(scene,g,chart,{send,note,ashore,wave,pause}){
     else if(now.op==='chased')note('They would follow you up the beach. Outrun them, sink them, or make for a harbour: its guns will see them off')
     else if(now.op==='piloted')act('canvas',{sail:2})
     else if(now.op==='near')note('A little closer  ·  Within '+grapple+' m the hooks will reach')
-    else if(now.op==='board')act('board',{id:now.id,prize:'ask'})
-    else if(now.op==='loot')act('loot',{id:now.id})
+    else if(now.op==='board'||now.op==='loot')act(now.op,{id:now.id})
     else if(now.op)act(now.op)
     return
    }
@@ -710,7 +710,7 @@ export function makeNavy(scene,g,chart,{send,note,ashore,wave,pause}){
   if(e.target===get('name')){
    draft.name=e.target.value.trim()
    set('invoice',invoice(ship(),draft,yardStockFor(g.p),g.w.workshop,port(departure),g.p.jobs))
-   set('launch',launch(ship(),draft,departure,havens(),lock,(g.p.fleetFund||g.p).gold,g.w.workshop,g.p.jobs))
+   set('launch',launch(ship(),draft,departure,havens(),lock,(g.p.fleetFund||g.p).gold,g.w.workshop,g.p.jobs,g.p.goods))
   }
  }
  let spun=0
@@ -1255,6 +1255,18 @@ export function makeNavy(scene,g,chart,{send,note,ashore,wave,pause}){
  // One key for the lot: anchor down, way off her, and over the side.
  let putting=0
  function putIn(){const s=ship();if(s.mast||s.boundUntil>g.w.time||beach(chart,s)){putting=0;return ashore?.(null)}if(putting)return;if(!s.anchor&&!mine()){told=0;return notMine('anchor')}putting=clock+6;if(!s.anchor){staged=0;act('anchor')}}
+ function shoalHint(port,s){
+  if(s.lift||!port||range(port,s)>112)return ''
+  if(port.id==='white'&&!g.w.salvage?.white){
+   const {x,z}=district(chart,port).local(s.x,s.z)
+   if(Math.abs(x-70)<16&&z>18&&z<51)return 'Bell ships · Dive under the float inside the wrecks'
+  }
+  if(port.id!=='veil')return ''
+  const {x,z}=district(chart,port).local(s.x,s.z)
+  if(x<104||x>145||z<45||z>157)return ''
+  if(z>68)return 'Vesk stakes · Pass between the two pale tips'
+  return g.w.salvage?.veil?'':'Marsh shrine · Dive under the float'
+ }
  function hud(s,h,ships,labels){
   const port=nearest(s,havens()),foe=nearby()
   const tracked=locked&&enemies().find(e=>e.id===locked)
@@ -1298,7 +1310,7 @@ export function makeNavy(scene,g,chart,{send,note,ashore,wave,pause}){
    gig?(range(s,gig)<=74?'Yellow purse · Ease below 5 mph · Orders to trade':'Yellow pennant · Fence off '+gig.name):''
   const wait=s.turnIn?.clearAt-g.w.time
   const alert=s.pilotage?'':s.turnIn?(wait>0?'Automatic docking in about '+Math.ceil(wait/5)*5+' s':'Waiting for a clear berth'):aground?s.poled?'Crew poling off':'Aground · '+(pad.on?'Pull LS back':'Hold ↓')+' to reverse':brake?brake+'  ·  '+(pad.on?'A':'Space')+' to anchor':
-   chaseHint(g.w.fleet,s,g.w.time)||save||fight.alert||inspectionHint||(s.freezeWatch?'Ice closing · '+Math.max(1,Math.ceil((s.freezeWatch.at-g.w.time)/60))+' min · Orders':'')||focus.aimWarning||rowingHint||(focus.surrender?'White flag · Come alongside':uncharted?'No clear course · Try deeper water':s.pilot?'Pilot steering  ·  P to cancel':'')
+   chaseHint(g.w.fleet,s,g.w.time)||save||fight.alert||inspectionHint||(s.freezeWatch?'Ice closing · '+Math.max(1,Math.ceil((s.freezeWatch.at-g.w.time)/60))+' min · Orders':'')||focus.aimWarning||rowingHint||shoalHint(port,s)||(focus.surrender?'White flag · Come alongside':uncharted?'No clear course · Try deeper water':s.pilot?'Pilot steering  ·  P to cancel':'')
   const context=aim?'aim':deck.pos?shipRoom(s,deck.pos)?'cabin':'walking':close?'combat':railReady(g.p)?'fish':!s.lift&&s.route.length&&!s.pilot?'pilot':'helm'
   const rows={
    aim:[['Click','Fire','RT'],['Shift','Nearer','L3']],
@@ -1309,13 +1321,17 @@ export function makeNavy(scene,g,chart,{send,note,ashore,wave,pause}){
    pilot:[['P','Follow course','Wheel']],
    helm:op?[['A D','Steer','LS']]:[['A D','Steer','LS'],['E','Leave helm','X']]
   }[context]
-  const tip=critical?'':focus.aimRange?focus.aimRange:close&&!fight.brief?'':hints(g,'nav/'+context+'/'+pad.on,rows).map(([key,label,b])=>
+  const short=!aim&&!deck.pos&&!close&&!s.board&&!s.pilotage&&s.id===g.p.id&&s.crew<specs(s).hands
+  if(short)rows.unshift(['Tab','Short-handed · Sign hands at an inn or your fire','Wheel'])
+  const tip=critical?'':focus.aimRange?focus.aimRange:close&&!fight.brief?'':hints(g,'nav/'+(short?'short':context)+'/'+pad.on,rows).map(([key,label,b])=>
    (pad.on?(b==='Wheel'?'Hold ':'')+cap(b):'<kbd>'+key+'</kbd>')+' '+label).join(' &nbsp; · &nbsp; ')
   set('crew',crewLine(s))
   ui.dataset.hints=g.options.controlHints
   const bound=g.p.waypoint||g.lakePin||!s.route.length&&g.jobs?.pin?.()
   const bend=bound&&(s.sail||s.pilot||Math.abs(s.speed)>1)&&bendHint(s,focus.course)
-  hudUI(set,s,depthAt(chart,s),g.w.time,flow,port,text,alert,focus.bank,tip,!!(close||aim||['left','right','deck'].some(k=>s.ready[k]>g.w.time)),bend?{...bound,tip:bend}:bound,g.p.hp,!!deck.pos,deck.job,freight,focus.berth)
+  // Sea starts share the same short-lived directions as the quest book.
+  const outing=!deck.pos&&!aim&&g.jobs?.outing?.()
+  hudUI(set,s,depthAt(chart,s),g.w.time,flow,port,text,alert,focus.bank,tip,!!(close||aim||['left','right','deck'].some(k=>s.ready[k]>g.w.time)),bend?{...bound,tip:bend}:bound,g.p.hp,!!deck.pos,deck.job,freight,focus.berth,outing?.text)
   if(deck.pos){
    const post=deck.label()
    if(post)set('use',post)

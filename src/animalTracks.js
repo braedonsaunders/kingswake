@@ -54,7 +54,7 @@ export function baskingLog(root,h,palette){
 
 // A single draw for all animal prints in mud, loam and snow. Longer persistent
 // trails follow the animal's real route and flee path right up to where it is.
-const size={deer:1.12,moose:1.58,bear:1.72,wolf:1.18,fox:.82,hare:.74}
+const size={rattlesnake:.34,turtle:.46,mink:.39,marten:.47,fisher:.64,elk:1.4,coyote:.87,lynx:1.11,wolverine:1,deer:1.12,moose:1.58,bear:1.72,wolf:1.18,fox:.82,hare:.74}
 const colMud=new T.Color(0x281c14),colSnow=new T.Color(0x4d6078),colMix=new T.Color()
 export function signs(root,chart){
  const coat=new T.MeshBasicMaterial({color:0x281c14,transparent:true,opacity:.68,depthWrite:false})
@@ -83,7 +83,17 @@ export function signs(root,chart){
    }
    const slope=atan2(chart.height(x+s*.08,z-c*.08)-y,.08)
    const roll=atan2(chart.height(x+c*.08,z+s*.08)-y,.08)
-   const split=kind==='deer'||kind==='moose',hare=kind==='hare'
+   const split=kind==='elk'||kind==='deer'||kind==='moose',hare=kind==='hare'
+   if(kind==='rattlesnake'){
+    for(let i=0;i<7;i++){
+     const u=(i-3)*.09,w=sin(u*10)*.062*side
+     stamp.position.set(p.x+c*w+s*u,y+lift,p.z+s*w-c*u)
+     stamp.rotation.set(slope,-a-.51*side*cos(u*10),roll,'YXZ')
+     stamp.scale.set(.016*boost,1,.064*boost)
+     stamp.updateMatrix();bed.setMatrixAt(n++,stamp.matrix)
+    }
+    return
+   }
    if(hare){
     // Snowshoe hare: twin wide hind prints ahead of staggered foreprints.
     for(const j of [-1,1]){

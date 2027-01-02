@@ -95,9 +95,17 @@ try{
     }else root.add(guns.find(q=>q.bank==='deck').obj)
     yaw=key==='bolt'?2.65:2.17;pitch=key==='bolt'?.68:.32
    }else if(fittings.cloth[key]){
-    const dyes={silk:[0xf5ebca,0xb35c39],linen:[0xd7b690,0xf4e6c1],hemp:[0x61432d,0x896d41]}[key]
+    const {tier,colour}=fittings.cloth[key]
+    const dyes=tier?[colour,new T.Color(colour).lerp(new T.Color(0xe4d6b6),.14).getHex()]:{silk:[0xf5ebca,0xb35c39],linen:[0xd7b690,0xf4e6c1],hemp:[0x61432d,0x896d41]}[key]
     for(const e of sides)bolt(b,0,.14,e*.16,.15,1.2,dyes[1],e*.05)
     bolt(b,.04,.41,0,.15,1.14,dyes[0],.07)
+    if(tier){
+     const m=b.at(.04,.41,0,.07)
+     for(let i=0;i<tier;i++){
+      const x=.18-i%5*.057,a=.5+Math.floor(i/5)*.29
+      m.beam('canvas',0xffda91,[x,.16*Math.sin(a),.16*Math.cos(a)],[x+.024,.16*Math.sin(a+.19),.16*Math.cos(a+.19)],.014)
+     }
+    }
     prop('coil',-.42,.3,.04,.2,.56)
    }else if(key==='beak'){
     castRam(b,[0,0,.96],[0,.24,-1.48],.52);yaw=2.18

@@ -1,3 +1,4 @@
+import {poolPoint} from './stillPool.js'
 // Seconds from first entering the narrows. All seats use the lake clock.
 export const firstLight=18,awakening=24
 export const wakeAge=(p,t)=>p?.waking==null?-1:t-p.waking
@@ -67,19 +68,19 @@ export const later={
  share:further('mend',3,'stair','Bread Between','Divide healing among the injured nearby',48,1.4,9,70,'M10 3 Q-4 13 10 21 L8 14 12 9 Z M15 3 Q28 13 14 21 L12 14 16 9 Z')
 }
 export const forms={
- borrow:{...spell('Borrowed Light',16,.6,0,22,0,0xffda81,'M4 19 V9 A8 8 0 0 1 20 9 V19 Z M9 15 L12 7 15 15 Z'),tier:2,job:'tide.wash',step:0,x:-12006,z:-912},
+ borrow:{...spell('Borrowed Light',16,.6,0,22,0,0xffda81,'M4 19 V9 A8 8 0 0 1 20 9 V19 Z M9 15 L12 7 15 15 Z'),tier:2,job:'tide.wash',step:0,...poolPoint(-2,4)},
  sound:{...spell('Sounding',12,.5,0,26,0,0x72ecff,'M3 7 Q12 12 21 7 M3 13 Q12 18 21 13 M12 2 V22 M8 18 L12 22 16 18'),job:'tide.wick',step:2,x:-16249,z:-2032},
  ember:{...spell('Banked Ember',18,.52,0,21,0,0xff9854,'M5 17 Q2 12 11 3 Q9 8 14 10 L17 6 Q23 18 13 21 L12 14 9 20 Z'),tier:2,job:'tide.press',step:0,x:-13896,z:-8636},
  hold:{...spell('Holdfast',28,.66,0,21,0,0x91eeff,'M3 15 H21 L16 19 M8 3 V13 M4 7 L12 11 M4 11 L12 7'),tier:2,job:'tide.shoe',step:2,x:-16893,z:-5479},
  hush:{...spell('Hush',23,.53,0,10,0,0xc6b4ef,'M2 15 Q12 -6 22 15 M5 17 Q12 3 19 17 M8 19 H16'),job:'tide.here',step:0,x:-27249,z:2320},
  pin:{...spell('Earth Pin',25,.74,0,22,0,0x9991ff,'M9 2 H15 L12 20 Z M3 20 H21 M6 16 H18'),tier:2,job:'tide.nail',step:2,x:-20511,z:-7411},
  breakwater:{...spell('Breakwater',43,.66,0,14,0,0x95edff,'M2 18 L4 8 8 14 12 3 16 14 20 8 22 18 Q12 22 2 18 Z'),tier:3,job:'tide.walkers',step:2,x:1480,z:5616},
- run:{...spell('Running Stitch',42,.61,0,19,0,0xcaafff,'M2 4 V20 M22 4 V20 M2 12 H8 L11 7 13 17 16 12 H22'),tier:3,job:'tide.reed',step:1,x:-11995,z:-923},
+ run:{...spell('Running Stitch',42,.61,0,19,0,0xcaafff,'M2 4 V20 M22 4 V20 M2 12 H8 L11 7 13 17 16 12 H22'),tier:3,job:'tide.reed',step:1,...poolPoint(9,-7)},
  watch:{...spell('Standing Watch',48,.71,0,12,0,0xc9ffdf,'M12 2 V16 M5 9 H19 M3 15 Q12 27 21 15'),tier:3,job:'tide.stair',step:3,x:24204,z:-3290},
  shore:{...spell('Second Shore',32,.76,0,24,0,0xffedbe,'M3 12 H21 M7 9 Q12 -2 17 9 M7 15 Q12 26 17 15'),tier:3,job:'tide.other',step:3,x:-7901,z:10077},
  homeward:{...spell('Homeward',38,.69,0,24,0,0xffb976,'M2 12 L8 6 V10 H16 A5 5 0 1 1 11 15 H8 V18 Z'),tier:3,job:'tide.coat',step:3,x:2639,z:1492},
  unclasp:{...spell('Unclasp',36,.56,0,11,0,0xfbd2a7,'M10 5 H6 Q-1 12 6 19 H10 M14 5 H18 Q25 12 18 19 H14 M14 7 L10 17'),job:'tide.tender',step:3,x:-13600,z:-2404},
- relief:{...spell('Relief',34,1,0,9,0,0xafeccd,'M11 4 A8 8 0 1 0 11 20 M13 4 A8 8 0 1 1 13 20 M6 12 H18'),tier:2,job:'tide.stop',step:2,x:-12004,z:-919},
+ relief:{...spell('Relief',34,1,0,9,0,0xafeccd,'M11 4 A8 8 0 1 0 11 20 M13 4 A8 8 0 1 1 13 20 M6 12 H18'),tier:2,job:'tide.stop',step:2,...poolPoint(0,-3)},
  ...later
 }
 export const spellBook={...spells,...forms}

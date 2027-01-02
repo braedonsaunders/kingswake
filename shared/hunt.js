@@ -5,6 +5,17 @@ import {ANIMAL_KINDS} from './animals.js'
 import {dens,greatBlows} from './greatBeasts.js'
 const bird=(r,l,h,hp=9)=>({hp,body:[r,l,h],head:[l,h,.078],run:4,meat:1})
 export const quarry={
+ owl:bird(.13,.23,.13,14),peregrine:bird(.102,.194,.11,12),raven:bird(.121,.239,.125,11),canadaGoose:bird(.215,.39,.245,19),
+ swan:bird(.29,.57,.36,22),
+ rattlesnake:{hp:11,body:[.11,.35,.09],head:[.34,.11,.063],warn:4,stand:1.26,run:1.3,meat:1},
+ marten:{hp:9,body:[.069,.18,.19],head:[.26,.22,.069],run:5.7,furs:2},
+ fisher:{hp:21,body:[.103,.26,.27],head:[.33,.27,.096],run:6.4,furs:3},
+ mink:{hp:10,body:[.057,.17,.151],head:[.24,.141,.056],run:4.8,furs:2},
+ muskrat:{hp:13,body:[.105,.18,.16],head:[.16,.17,.065],run:2.5,meat:1,furs:1},
+ elk:{hp:83,body:[.36,.84,1.48],head:[.84,1.78,.26],run:8.8,meat:11,hide:2},
+ coyote:{hp:26,body:[.17,.39,.57],head:[.41,.58,.15],run:7.5,pelt:1},
+ lynx:{hp:32,body:[.18,.32,.56],head:[.36,.6,.14],run:7.2,furs:3},
+ wolverine:{hp:64,body:[.16,.39,.43],head:[.38,.36,.14],warn:9,stand:5,run:6.4,pelt:3},
  heron:bird(.13,.21,.83,14),eagle:bird(.19,.33,.48,20),osprey:bird(.15,.28,.28,13),cormorant:bird(.14,.28,.31,13),
  mallard:bird(.12,.24,.22),merganser:bird(.13,.31,.26),loon:bird(.16,.36,.33,14),
  grouse:bird(.14,.23,.31),chickadee:bird(.05,.073,.11,4),woodpecker:bird(.061,.091,.16,5),
@@ -23,6 +34,7 @@ export const quarry={
 export const animalSpec=kind=>quarry[kind]||dens[kind]?.quarry||ANIMAL_KINDS[kind]
 export const beastScale=(h,k)=>(h.kind==='bear'?1.18:h.kind==='wolf'?1.1:h.kind==='skunk'?1.15:k&&h.kind==='moose'?.86:1)*(.94+.12*((h.seed*37+k*.31)%1))
 export const attacks={
+ fang:{wind:.83,lock:.48,reach:1.46,damage:4,rest:2.7,label:'Fangs',sound:'hiss'},
  ...greatBlows,
  swipe: {wind:.83,lock:.35,reach:2.45,damage:21,rest:1.1,label:'Swipe',sound:'huff'},
  maul:  {wind:1.36,lock:.53,reach:2.72,damage:39,rest:1.72,label:'Slam',sound:'bear',heavy:true},

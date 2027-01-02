@@ -12,6 +12,8 @@ import {witness} from '../shared/millwright.js'
 import {haul} from '../shared/lastHaul.js'
 import {watchFire} from '../server/firstFire.js'
 import {calendar,seasonAt} from '../shared/season.js'
+import {house,houseAt,moorings} from '../shared/driftingHouse.js'
+import {movingToLocal} from '../shared/movingSites.js'
 import {iceState} from '../shared/ice.js'
 
 const crew=['Rowan','Iris'].map(name=>({name,key:name.toLowerCase()}))
@@ -133,6 +135,23 @@ for(const id of ['tidecallers1','tidecallers2']){
   }
  })
 }
+test('Redwake · both hands reach the float and the front of the peg rail at their South Bay berths',()=>{
+ for(const [card,berth,x,z,r] of [['redwake2',1,-8,-2,1.45],['redwake3',2,1.8,-7.8,1.9]]){
+  const {world:{w},p,guest}=open(card),pose=houseAt(w.time,w)
+  assert.ok(range(pose,moorings[berth])<9)
+  assert.ok(range(p.travel,guest.travel)>1)
+  for(const {travel:q} of [p,guest]){
+   const {lx,lz}=movingToLocal(q.x,q.z,pose)
+   assert.ok(Math.hypot(lx-x,lz-z)<r)
+   if(berth===1)assert.ok(q.swim&&lx<-6.25)
+   else{
+    assert.equal(q.rideSite.id,house)
+    assert.ok(lz>-8&&lz<-6)
+   }
+  }
+ }
+})
+
 test('neither Redwake player is searched while reading the first instruction',()=>{
  const {world,p,guest}=open('redwake1')
  for(let n=0;n<100;n++)world.tick()
@@ -275,4 +294,15 @@ test('Martha hails both schooners and lays her guns on the crossing after the to
  assert.deepEqual(hailed,new Set([p.ship.id,guest.ship.id]))
  assert.ok(world.w.time>=e.warned&&e.aimAt>world.w.time+1.2)
  assert.ok(hailed.has(e.chasing))
+})
+
+test('the first turn is visible on the pier, and the bonfire explains placement',()=>{
+ for(const [id,who] of [['powder','Rusk'],['proof','Tern']]){
+  const {jobs}=open(id)
+  assert.match(jobs.guide().text,new RegExp('Turn left.*Talk to '+who))
+ }
+ const {jobs,p}=open('bonfire')
+ assert.match(jobs.guide().text,/Press B, then click/)
+ p.goods.wood=0
+ assert.match(jobs.guide().text,/timber/)
 })

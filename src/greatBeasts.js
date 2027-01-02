@@ -83,10 +83,11 @@ export function oldBlood(g,send,chart){
  let start,again,held=false,last=0,sample=0,chosen,onPad=false
  const point=new Vector3(),trails=new Map(),thin=[]
  let iceAt=0
+ const calming=()=>g.p.blood==='windcall'&&start!=null&&g.clock-start>=.45
  function up(pressed=false){
   // A short press can begin and end between draws.
   if(start==null&&(!pressed||!g.p?.blood))return
-  if(!held&&gifts[g.p.blood]?.tap&&['play','nav'].includes(g.mode))send('blood',{tap:true})
+  if(!held&&gifts[g.p.blood]?.tap&&['play','nav'].includes(g.mode))send('blood',calming()?{tap:true,calm:true}:{tap:true})
   else if(held)send('blood',{hold:false})
   else if(g.p.blood==='packscent'&&g.mode==='play')send('blood',{howl:true})
   start=null;held=false
@@ -209,10 +210,11 @@ export function oldBlood(g,send,chart){
    ctx.restore()
   }
   const pool=will(p)
-  if(p.untilBlood>t||pool.now<pool.max||held||p.howl>t||p.nextGift>t){
+  const easing=calming()&&(g.mode==='nav'||q?.ride||q?.aboard)
+  if(easing||p.untilBlood>t||pool.now<pool.max||held||p.howl>t||p.nextGift>t){
    const until=gifts[p.blood]?.burst?p.untilBlood:0
    const ready=gifts[p.blood]?.burst?p.nextGift:(gifts[p.blood]?.tap||p.blood==='packscent')&&p.howl
-   text((p.note?(pad.on?'Aim · Hold Y, tap RB to release':'Aim · Comma to release'):gifts[p.blood].name)+(until>t?'  ·  '+Math.ceil(until-t)+'s':ready>t?'  ·  Ready in '+Math.ceil(ready-t)+'s':''),x,leader?foot-21:foot,'#eec78d',15)
+   text((p.note?(pad.on?'Aim · Hold Y, tap RB to release':'Aim · Comma to release'):(easing?'Release to calm':gifts[p.blood].name))+(until>t?'  ·  '+Math.ceil(until-t)+'s':ready>t?'  ·  Ready in '+Math.ceil(ready-t)+'s':''),x,leader?foot-21:foot,'#eec78d',15)
   }
   if(awake(p,'deepcurrent',t)&&g.walker){
    const q=g.walker

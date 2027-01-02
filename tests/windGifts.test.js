@@ -91,3 +91,29 @@ test('a new Wind-Call save cannot turn wind by reloading or guessing the action'
  assert.ok(!q.ship.turnWind&&!knowsGift(q,'hatchwing'))
  assert.notEqual(q.blood,'hatchwing')
 })
+
+test('magic practice lengthens each wind independently on both kinds of sail',()=>{
+ for(const [casts,duration] of [[0,12],[24,12],[25,15],[75,18],[150,21]])for(const ice of [false,true]){
+  const {lake,p,s,t}=deck()
+  const sail=ice?(lake.w.province.vehicles[4]={id:4,x:3,z:5,yaw:1.2,kind:'runner'}):s
+  if(ice)p.travel={ride:4}
+  p.skills.magic=casts
+  cast(lake,p,'hatchwing')
+  assert.equal(sail.turnWind,t+duration)
+  lake.w.time++
+  bloodAction(lake,p,{choose:'windcall'})
+  bloodAction(lake,p,{tap:true,calm:true})
+  assert.equal(p.will,52)
+  assert.equal(sail.fairWind,t+1+duration)
+  assert.equal(sailWind(sail,t+1).speed,0)
+  if(!ice)assert.equal(sailing(s,t+1).top,0)
+  assert.deepEqual(sailWind({...sail,racing:true},t+1),windAt(t+1))
+  cast(lake,p,'windcall')
+  assert.equal(p.will,52)
+  assert.deepEqual(sailWind(sail,t+duration),{...windAt(t+duration),speed:0})
+  assert.deepEqual(sailWind(sail,t+1+duration),windAt(t+1+duration))
+  lake.w.time=t+1+duration
+  cast(lake,p,'windcall')
+  assert.equal(sailWind(sail,lake.w.time).speed,17)
+ }
+})

@@ -55,6 +55,6 @@ export async function boardTrial(id,boat,observe){
   g.tick()
   low=Math.min(p.hp,low)
  }
- return {...stats,captain,low,defence:[seen.size,[...seen.values()].filter(o=>!o).length],deckWall:Math.round(performance.now()-wall),deckSeconds:Math.round((w.time-start)*10)/10,result:p.seaPrizes?.[id]?'won':'failed'}
+ return {...stats,captain,prisoner:s.prizeChoice?.captain,low,defence:[seen.size,[...seen.values()].filter(o=>!o).length],deckWall:Math.round(performance.now()-wall),deckSeconds:Math.round((w.time-start)*10)/10,result:p.seaPrizes?.[id]?'won':'failed'}
 }
 if(import.meta.main)for(const id of process.argv.length>2?process.argv.slice(2):['night','tongs'])console.log(JSON.stringify(await boardTrial(id,process.env.BOAT)))

@@ -88,6 +88,7 @@ for(const id of ['night','tongs']){
   const stats=await boardTrial(id)
   assert.equal(stats.captain,seaPrizes[id].captain)
   assert.equal(stats.result,'won')
+  assert.equal(stats.prisoner,stats.captain)
   assert.ok(stats.low>0&&stats.low<100)
  })
  test(id+' a regular prize does not give the legendary part',()=>{

@@ -5,7 +5,10 @@ import {followActor,markings} from './webgpu/livingBatches.js'
 import {Fn,If,uv,materialReference,mix as blendCoat,vec3,uniform,smoothstep,positionGeometry,varying} from 'three/tsl'
 import * as T from 'three'
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js'
-import book from './wildCast.js'
+import cast from './wildCast.js'
+import {relatives,shapeOf,cutCoat,coatPattern,addTrim} from './woodCoats.js'
+const book={...cast}
+for(const kind in relatives)book[kind]=shapeOf(cast,kind)
 import {transcoder,adopt,queueUpload} from './surfaces.js'
 import {asset,checkStale} from './asset.js'
 import {enqueue,PRI} from './streamQueue.js'
@@ -16,10 +19,11 @@ import {cragPose} from './crag.js'
 import {siegeIron} from './cinder.js'
 import {roost} from './sedge.js'
 import {fitWarSeat} from './workingBeasts.js'
-import {makeBird} from './wildfowl.js'
+import {makeBird,highBird} from './wildfowl.js'
 import {fisher} from './fishingBirds.js'
 import {upright,shepherd,rootWalk} from './oldWood.js'
 import {gaits} from './gaits.js'
+import {massasauga} from './massasauga.js'
 import {makeGoose} from './goose.js'
 
 // Animals and great statues, written by tools/wild/build.py. Everyone of a kind
@@ -109,10 +113,17 @@ export function coatOf(kind){
  material.defines={...material.defines,KW_PACKED:1,...(manners[kind]?{KW_COAT:1}:{})}
  if(kind==='horse')material.color.setRGB(.37,.5,.55)
  if(manners[kind]&&!['beaver','otter','turtle','vesksnapper','longcarry','reddrummer','lasthatch','marshdrake','sedgemaw','cinderback','galebreaker','warbear'].includes(kind)){
-  material.kw=fur(kind)
+  material.kw=relatives[kind]?coatPattern(kind):fur(kind)
   // Keep the very dark undercoat warm even on the shadow side.
   if(kind==='bear')material.kw={...material.kw,key:'bear',output:({colour})=>blendCoat(colour,colour.dot(vec3(.299,.587,.114)).mul(vec3(1.22,.86,.62)),.84)}
  }
+ if(kind==='turtle')material.kw={key:'painted turtle',colour:({colour:c})=>{
+  const p=varying(positionGeometry),y=p.y,x=p.x.abs(),z=p.z
+  const ring=smoothstep(.085,.123,x).mul(smoothstep(.055,.014,y.sub(.138).abs()))
+  const strip=smoothstep(.61,.99,z.mul(151).sin()).mul(ring,smoothstep(.114,.147,y),smoothstep(.14,.105,z.abs()),.62)
+  const cheek=smoothstep(.134,.197,z.negate()).mul(smoothstep(.029,.053,x),smoothstep(.74,.99,y.mul(226).add(z.mul(44)).sin()))
+  return blendCoat(blendCoat(c,vec3(.77,.083,.025),strip),vec3(.89,.68,.14),cheek)
+ }}
  if(kind==='reddrummer'){
   // The breast vanes pack their frayed edge in the low half of coat
   // alpha. Keep the full silhouette in the much coarser sun maps.
@@ -163,17 +174,19 @@ function milker(g){
 }
 const skinFile=kind=>fetch(asset('/wild/'+kind+'.bin')).then(r=>{checkStale(r);if(!r.ok)throw Error(r.status);return r.arrayBuffer()})
 async function load(kind,p,colour,normal){
+ const skin=relatives[kind]?.skin||kind
  const [raw,c,n,dry]=await enqueue({
   key:'beast:'+kind,priority:kind==='wolf'?PRI.NEAR:PRI.TOWN,afterCurtain:true,track:false,
   run:()=>{
    const ktx=transcoder(gpu)
    return Promise.all([
-    skinFile(kind),
-    ktx.loadAsync('/wild/'+kind+'.c.ktx2'),ktx.loadAsync('/wild/'+kind+'.n.ktx2'),
+    skinFile(skin),
+    ktx.loadAsync('/wild/'+skin+'.c.ktx2'),ktx.loadAsync('/wild/'+skin+'.n.ktx2'),
     kind==='quarrywarden'&&ktx.loadAsync('/wild/quarrywarden.d.ktx2')])
   }
  })
- unpack(raw,book[kind],p.levels)
+ unpack(raw,cast[skin],p.levels)
+ if(relatives[kind])for(const g of p.levels)cutCoat(kind,cast[skin],g)
  if(kind==='cow')for(const g of p.levels)milker(g)
  if(detail&&manners[kind]?.locks)p.levels[0]=guardHairs(kind,p.levels[0])
  keepModel(p)
@@ -205,7 +218,7 @@ export function statue(kind,h,{near=130,far=420,tint}={}) {
 }
 
 // How each of them carries itself. run and walk in metres a second.
-export const manners={
+export const manners={...relatives,
  borrower:{walk:1.9,run:8,swing:.45,roll:.042,arch:true},
  pineweaver:{walk:1.7,run:7.8,swing:.32,roll:.026},
  hollowking:{walk:1.47,run:11,swing:.41,roll:.018,gaits:1.54,rack:1.25,warn:-.26},
@@ -231,7 +244,7 @@ export const manners={
  goose:{walk:.85,run:4.2,swing:.45,roll:.06,heavy:.2},gander:{walk:.92,run:4.4,swing:.45,roll:.06,heavy:.2}
 }
 manners.dog=manners.cur={walk:1.25,run:6.2,swing:.446,roll:.022,heavy:.25}
-const bow={horse:1.55,goat:1.55,cow:1.37,ox:1.37,pig:1.03,moose:1.05,buck:1.4,doe:1.4,sheep:1.4}
+const bow={elk:1.36,horse:1.55,goat:1.55,cow:1.37,ox:1.37,pig:1.03,moose:1.05,buck:1.4,doe:1.4,sheep:1.4}
 const mix=(a,b,t)=>a+(b-a)*t,soft=t=>t<=0?0:t>=1?1:t*t*(3-2*t)
 let plume,white,preyGeo,preyMat
 // A few locks along a short-haired animal's outline. Each shares
@@ -290,6 +303,8 @@ function gaze(kind){
 }
 export function makeBeast(kind,{scale=1,seed=0,index=0,palette,prey,pace,coat,crowns,soles,close=detail}={}) {
  if(kind==='barkback')kind='quarrywarden'
+ if(kind==='raven'||kind==='owl'||kind==='peregrine')return highBird(kind,scale,seed)
+ if(kind==='rattlesnake')return massasauga(scale,seed)
  if(kind==='goose'||kind==='gander')return makeGoose({kind,coat:coat||(kind==='gander'?'toulouse':'white'),scale,seed,close})
  if(kind==='eagle'||kind==='heron'){
   const bird=makeBird(kind,{scale})
@@ -403,6 +418,7 @@ export function makeBeast(kind,{scale=1,seed=0,index=0,palette,prey,pace,coat,cr
     }
    }}
  }
+ const trim=addTrim(kind,bones)
  const saddle=kind==='warbear'&&fitWarSeat(bones)
  const eyes=close&&pupils[kind]&&gaze(kind)
  if(eyes)bones.head.add(eyes)
@@ -477,6 +493,7 @@ export function makeBeast(kind,{scale=1,seed=0,index=0,palette,prey,pace,coat,cr
   update(t,dt,speed=0,want={},d=0){
    mesh.geometry=p.levels[kind==='hollowking'?(d<29?0:d<94?1:2):d<14?0:d<55?1:2]
    mesh.visible=p.ready
+   if(trim)trim.visible=p.ready&&d<(kind==='elk'?95:kind==='lynx'?20:48)
    if(armour)armour.update(t,d,want)
    if(island)island.update(t,dt,d,speed>.3||want.wind||want.alert>.5)
    if(saddle)saddle.visible=d<68

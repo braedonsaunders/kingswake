@@ -1,4 +1,4 @@
-// Long axis runs from the deep landing to the east slip. The cross court
+// Long axis runs from the deep landing to the long slip. The cross court
 // belongs to the kitchen and the boat crews. Leave a straight run for a litter.
 const half=Math.PI/2
 const towers=[-1,1].flatMap(side=>[-1,1].map(end=>({
@@ -11,12 +11,12 @@ const walls=[-1,1].flatMap(side=>[
 ])
 const place={
  id:'second-bell',name:'Second Bell',size:'cluster',kind:'Cutwarden fort',on:'island',fixed:true,
- x:-26745,z:195,yaw:Math.PI/3,r:101,view:870,detail:320,
+ x:13196,z:-5571,yaw:-1.309,r:101,view:870,detail:320,
  text:'Two slips on opposite shores. Wet coats by the stove. You ring once for a boat in trouble and twice when the last hand is safe.',
- open:[{x:0,z:0,w:49,d:54},{x0:0,z0:-55,x1:0,z1:68,r:4.8}],
+ open:[{x:0,z:0,w:49,d:54},{x0:0,z0:-55,x1:0,z1:78,r:4.8}],
  paths:[
   [0,-54,-1.5,-41,.93],[-1.5,-41,0,-24,.84],[0,-24,-1.6,-10,.95],[-1.6,-10,-1.6,5,1.23],
-  [-1.6,5,.8,12,1.04],[.8,12,0,24,.96],[0,24,1.65,38,.78],[1.65,38,-1.2,54,.86],[-1.2,54,0,67,.83],
+  [-1.6,5,.8,12,1.04],[.8,12,0,24,.96],[0,24,1.65,38,.78],[1.65,38,-1.2,54,.86],[-1.2,54,0,77,.83],
   [-9,-9,-1.6,-10,.98],[-1.6,-10,9,-10,.89],[-8,10,.8,12,.88],[.8,12,8.8,10,.96],
   [-4.5,-7,-4,6,.85],[5,-10,4.56,9,.74],[-1.6,4,5,5,.78],[1.5,13,18.5,18.8,.63]
  ],
@@ -34,7 +34,7 @@ const place={
  ],
  props:[
   {id:'landing',type:'jetty',x:0,z:-53,to:[0,-83],w:3.4},
-  {id:'slip',type:'jetty',x:0,z:67,to:[0,94],w:3.2},
+  {id:'slip',type:'jetty',x:0,z:77,to:[0,104],w:3.2},
   {id:'boat',type:'rowboat',x:4,z:-73,a:.09},
   {id:'nets',type:'nets',x:-4,z:-49,a:half},
   {id:'lines',type:'washing',x:15,z:-3,a:half},

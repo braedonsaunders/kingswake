@@ -75,7 +75,7 @@ export function makeOpening(g){
   keys=[...approach,end]
   card=document.createElement('div')
   card.id='opening'
-  card.innerHTML='<h1>Shanty Bay</h1><small>Press any key to skip</small>'
+  card.innerHTML='<h1>Shanty Bay</h1><small>Press any key or button to skip</small>'
   document.body.append(card)
   document.body.classList.add('prologue')
   abort=new AbortController()

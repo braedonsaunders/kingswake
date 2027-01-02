@@ -31,7 +31,7 @@ const tau=2*PI
 // the whole disc as a town erases surveyed creeks far beyond the falls.
 const landmarks=[nightglass,mine,brigade,gullrock,duchesnay,wasi,sisters,lavase,sturgeon,gold,fraser,wisps,...manitou]
 for(const s of landmarks)s.keepSurvey=true
-for(const s of settleSites)if(s.id==='long-slip')s.keepSurvey=true
+for(const s of settleSites)if(s.id==='long-slip'||s.id==='still-pool')s.keepSurvey=true
 // Existing site indices choose the storyteller at the inn and seed parts
 // of the landscape. New shores go after the last of the old lake.
 const added=s=>s.settle.id==='drifting-house'||s.settle.id==='corkwater'||s.settle.id==='watch-store'||s.settle.id==='long-slip'

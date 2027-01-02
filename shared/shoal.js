@@ -192,6 +192,6 @@ export function signal(k,q,w,r){
   case 'gavel':return r.forfeit?'Dive below the float for the contracts':'Cross and crouch on the east pan · '+Math.max(0,Math.ceil(r.limit-t))+' s'
   case 'stamp':return 'Raise the stamp with both hands free'
   case 'launch':return 'Slow at the float and hoist in Quests'
-  case 'garden':return 'Lookout · Hold the south-west course above 5 mph'
+  case 'garden':return 'Lookout · Hold the south-east course above 5 mph'
  }
 }

@@ -12,10 +12,12 @@ export function decide(c,e,f,t){
  const s=c.p.ship,q=e.ruse,orders=[]
  if(!q)return orders
  const {at,open}=targetOf(f,e,t)
+ const hooks=['tongs','needle'].includes(e.hunt)
  const send=(op,extra)=>orders.push({type:'navy',op,id:e.id,...extra})
  if(q.broken&&c.board&&range(s,e)<68){
   if(s.board)return [{type:'boarders',op:'storm'}]
-  if(s.hull==='frigate'&&s.order!=='steel')send('order',{order:'steel'})
+  // Keep the marines on the lines when crossing a hook crew’s rail.
+  if((hooks||s.hull==='frigate')&&s.order!=='steel')send('order',{order:'steel'})
   send('board')
   return orders
  }
@@ -31,7 +33,7 @@ export function decide(c,e,f,t){
  const sail=wedged?0:line?2:fall?3:stern?2:close?d>53?3:1:d>130?3:d>90?2:1
  if(s.sail!==sail)send('canvas',{sail})
  if(e.hunt==='needle'&&q.stage===1&&!q.pinned&&!s.shroud&&s.ready.stern<=t)send('stern')
- const defence=['tongs','needle'].includes(e.hunt)&&q.strike-t<2.5
+ const defence=hooks&&q.strike-t<2.5
  const crew=s.fire?'pump':defence?'steel':close?'sheet':'gun'
  if(s.order!==crew)send('order',{order:crew})
  if(e.aimAt>t&&e.aimAt-t<.61&&c.seen!==e.aimAt&&!s.brace){

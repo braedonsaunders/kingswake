@@ -28,7 +28,7 @@ test('the lift waits for a confirmed tick when a frame runs ahead of the lake',(
  assert.equal(line.confirmed,974.7)
 })
 test('the guide, seasonal preferences and game clock describe the same water',()=>{
- assert.equal(Object.values(species).filter(s=>!s.inland).length,17)
+ assert.equal(Object.values(species).filter(s=>!s.inland).length,18)
  const game=fresh(),p=game.active.values().next().value,q=p.travel
  const lane=castLane(game.atlas,q,2)
  for(const [i,season] of seasons.entries()){
@@ -45,7 +45,7 @@ test('the guide, seasonal preferences and game clock describe the same water',()
  }
  assert.ok(shoal('burbot','Winter').rate>shoal('burbot','Summer').rate)
  assert.ok(shoal('perch','Spring').depth<shoal('perch','Autumn').depth)
- assert.equal(new Set(Object.values(greatFish).map(f=>f.lift)).size,19)
+ assert.equal(new Set(Object.values(greatFish).map(f=>f.lift)).size,20)
 })
 
 function hooked(ice=false){

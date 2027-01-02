@@ -1,3 +1,6 @@
+import {yearStartFor} from '../shared/season.js'
+import {checkIce} from '../server/ice.js'
+import {bearingIce,iceHeight} from '../shared/ice.js'
 import {attend} from '../shared/attend.js'
 import {district} from '../shared/streets.js'
 import {createJobs} from '../src/jobs.js'
@@ -77,7 +80,7 @@ for(const choice of [0,1])test('Lot Fourteen, twenty-one signings and personal e
     case 'hook':case 'wet':case 'gleam':case 'can':stand(id,diving);tick(96);break
     case 'bend':case 'tow':case 'tail':case 'garden':
      steer(id,({tail:4,garden:4})[s.trick]||0)
-     p.ship.ensign='elf';p.ship.yaw=s.trick==='garden'?-2.269:0;tick(25);break
+     p.ship.ensign='elf';p.ship.yaw=s.trick==='garden'?Math.PI-siteById.get(s.at).yaw:0;tick(25);break
     case 'gate':case 'pocket':case 'launch':case 'mail':
      steer(id);p.ship.yaw=0
      act(id,'hail',s.trick==='gate'?choice:0);tick(1);break
@@ -284,4 +287,21 @@ test('Closing the lake on the very tick the first pan falls does not lose the bi
  stand(id,low);tick(13)
  assert.equal(r.s,4)
  assert.ok(!r.forfeit)
+})
+
+test('when the bay freezes, listen between the piles and haul the shop out on runners',()=>{
+ const {world,p,w,tick,stand,act,target}=setup()
+ w.yearStart=yearStartFor(w.time,1,20)
+ checkIce(world)
+ for(const [id,s] of [['shoal.loft',0],['shoal.onion',1],['shoal.onion',2]]){
+  p.jobs.track=id
+  p.jobs.open={[id]:{s,b:[],n:0}}
+  const {x,z}=target(id)
+  assert.ok(bearingIce(world.atlas,x,z))
+  stand(id,{y:iceHeight})
+  tick(3)
+  assert.ok(readJob(id,p.jobs).step.frozen)
+  act(id)
+  assert.equal(p.jobs.open[id].s,s+1)
+ }
 })

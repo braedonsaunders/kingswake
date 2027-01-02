@@ -1,3 +1,4 @@
+import {bronzeHand,poolPoint} from '../shared/stillPool.js'
 // Permanent fittings are small enough to aim between. The ray first stops
 // against ordinary scenery. No spell can choose the ring behind a wall.
 import {siteById,toWorld} from '../shared/sites.js'
@@ -74,7 +75,7 @@ export function castWork(world,p,key,pos,v,land,end){
   const wire=fields.find(f=>f.spell==='run'&&f.until>t&&f.by===p.id&&(within(f,at,1)||within(f.pin,at,1)))
   if(wire){wire.until=t;return}
   if(!fix)return fail('Aim at the binding.')
-  if(fix.x===-12055){
+  if(fix.x===bronzeHand.x&&fix.z===bronzeHand.z){
    if(!p.relief?.last||!p.earthPin||!within(fix,p.earthPin,1.5)||p.jobs.open['tide.plait']?.s!==2)return fail('Ground the ring first.')
    p.relief.open=true
   }else if(p.jobs.open['tide.tender']?.s!==3)return fail('The beds are free.')
@@ -133,7 +134,7 @@ export function castWork(world,p,key,pos,v,land,end){
   if(!(a?.until>t)||dist(a,at)<.8||dist(a,at)>16)return fail('Set an Earth Pin nearby first.')
   const hit=spellStop(world.marches,{...a,y:a.y+.19},{...at,y:at.y+.19})
   if(hit&&dist(hit,at)>.45)return fail('Clear a line between the fittings.')
-  if(p.jobs.open['tide.reed']?.s===1&&dist(a,{x:-11996,y:siteById.get('still-pool').y+1.34,z:-923.7})>.8)
+  if(p.jobs.open['tide.reed']?.s===1&&dist(a,{...poolPoint(8,-7.7),y:siteById.get('still-pool').y+1.34})>.8)
    return fail('Set the pin in the left ring first.')
   if(!field(world,p,key,at,8,{pin:a}))return
   delete p.earthPin
