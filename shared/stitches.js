@@ -2,7 +2,7 @@ import {hasGear} from './equipment.js'
 import {rankOf} from './orders.js'
 
 export const blade=p=>['sword','shortsword','longsword','greatsword','knife','boardingaxe','waraxe'].includes(p.tool)?p.tool==='sword'&&p.gear.steel?'steel':p.tool:null
-export const bindings={
+const bindings={
  bite:{name:'Garnet Bite',item:'garnet',price:'1 garnet',hint:'Cuts draw Will'},
  lining:{name:'Winter Lining',item:'moosehide',price:'1 moose hide',hint:'Thaw on dry ground'},
  tide:{name:'Silver Tears',item:'silverOre',price:'1 silver ore',hint:'Quench fire every 90s'}
