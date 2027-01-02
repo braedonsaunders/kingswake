@@ -151,8 +151,11 @@ function walkUp(world,p,lead=skipper(world,p)){
   return
  }
  if(range(q,p.travel)<6)return
- const spot=beside(world,q)
+ // Walk abreast. Facing straight into the leader's back gives Trade
+ // priority over the first interaction on the road.
+ const spot=beside(world,{...q,yaw:q.yaw+Math.PI/2})
  if(range(spot,q)<.6)return
+ spot.yaw=q.yaw
  p.travel=spot
  p.district=lead.district
 }
