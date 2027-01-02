@@ -88,7 +88,8 @@ const old=chart.ports.map(port=>{
  })
  // Include the keeper and the gate apron in front of the fence.
  for(const b of d.pens)yards.push({x:b.x+sin(b.a)*1.5,z:b.z+cos(b.a)*1.5,c:cos(b.a),s:sin(b.a),a:6,b:6.5})
- return {port,yards}
+ const gates=d.pens.map(b=>({x:b.x+sin(b.a)*6.75,z:b.z+cos(b.a)*6.75,c:cos(b.a),s:sin(b.a),a:2,b:1.25}))
+ return {port,yards,gates}
 })
 function grounds(q,p){
  return q.court?{...p,x:p.x+p.s*3.55,z:p.z+p.c*3.55,b:p.b+3.55}:p
@@ -100,8 +101,15 @@ function survey(q,skip){
  const yard=grounds(q,p)
  if(covered(q,yard,walk,null,skip))return 'occupied'
  if(bad(q.x,q.z,hypot(p.a,p.b)))return 'reserved'
- for(const {port,yards} of old)if(abs(q.x-port.landX)<520&&abs(q.z-port.landZ)<520){
+ for(const {port,yards,gates} of old)if(abs(q.x-port.landX)<520&&abs(q.z-port.landZ)<520){
   if(yards.some(y=>!apart(yard,y,.5)||!apart(walk,y,.5)))return 'garden'
+  // A wall can miss the pen while its rear garden still cuts across
+  // the opening. Include the full clearing behind the house as well.
+  if(gates.length){
+   const back=q.tier>=2?2:4,front=q.court?7.1:min(q.set,3),shift=(front-back)/2
+   const plot={...p,x:p.x+p.s*shift,z:p.z+p.c*shift,a:p.a+.7,b:p.b+(back+front)/2}
+   if(gates.some(g=>!apart(plot,g,.4)||!apart(walk,g,.6)))return 'gate'
+  }
  }
  if(spans(yard.x,yard.z,20).some(s=>touches(yard,s)))return 'street'
  let lo=Infinity,hi=-Infinity,last
