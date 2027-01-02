@@ -30,9 +30,11 @@ const ink=0x18191b,cream=0xf1e7d4
 function afloat(kind,hen,near){
  const key='afloat'+kind+hen+near
  if(cache.has(key))return cache.get(key)
+ const swan=kind==='swan',long=swan
  const n=near?16:8,loon=kind==='loon',saw=kind==='merganser',b=new Mason(),black=0x191e24,slate=0x30343c
+ const snow=0xf0f1ec,ivory=0xe5e4de
  const cap=loon?0x142229:hen?0x926339:0x104737,bib=loon?black:saw?cream:hen?0x90603d:0x693620
- const back=loon?black:saw?slate:hen?0x775338:0x796958,side=loon?slate:saw?cream:hen?0xa87948:0xb5afa2
+ const back=swan?ivory:loon?black:saw?slate:hen?0x775338:0x796958,side=swan?snow:loon?slate:saw?cream:hen?0xa87948:0xb5afa2
  // Each ring gives distance along the axis, centre, width and depth.
  function rings(rows,tone,up=false,x=0){
   for(let j=1;j<rows.length;j++)band(b,'plain',n,(i,e)=>{
@@ -44,18 +46,34 @@ function afloat(kind,hen,near){
   })
  }
  const body=[[-.263,.058,.001,.001],[-.257,.059,.035,.042],[-.242,.062,.061,.073],[-.218,.065,.079,.092],[-.177,.061,.098,.103],[-.112,.05,.112,.11],[-.01,.043,.121,.108],[.082,.043,.109,.094],[.16,.05,.085,.072],[.234,.069,.042,.032],[.285,.08,.002,.002]]
- rings(body,(i,c)=>i<5?(loon&&c<.7?cream:bib):c<-.25?cream:c>.55?back:i>8?black:side)
+ rings(body,(i,c)=>swan?i>7?ivory:snow:i<5?(loon&&c<.7?cream:bib):c<-.25?cream:c>.55?back:i>8?black:side)
  const rise=loon?.044:.016
+ // A trumpeter carries the neck in a tall, open S on the water.
+ let bodyEnds,headEnds
+ if(long){
+  bodyEnds=b.batches.plain.count
+  const neck=[[.073,-.143,.077,.085],[.118,-.164,.066,.071],[.167,-.193,.048,.046],[.21,-.206,.036,.035],[.255,-.199,.03,.033],[.302,-.185,.028,.031],[.338,-.182,.027,.031],[.377,-.191,.028,.033],[.41,-.204,.035,.045],[.434,-.216,.043,.061],[.456,-.219,.035,.052],[.474,-.216,.021,.036],[.48,-.214,.0001,.001]]
+  rings(neck,(i,c)=>c<-.6&&i>=8&&i<11?ink:snow,true)
+  rings([[-.385,.394,.001,.0001],[-.375,.393,.021,.009],[-.337,.4,.025,.013],[-.296,.408,.021,.021],[-.27,.42,.026,.025],[-.242,.43,.032,.024]],(i,c)=>c<-.2&&c>-.69&&i<3?0x88342c:ink)
+  for(const f of [-1,1]){
+   for(const [r,c] of [[.008,ink],[.003,0x784628],[.0015,snow]]){
+    const z=-.255
+    rings([[z-r,.433,.0001,.0001],[z,.433,r,r],[z+r,.433,.0001,.0001]],c,false,f*(.035-.77*r))
+   }
+  }
+  headEnds=b.batches.plain.count
+ }else{
  rings([[.092,-.162,.078,.076],[.134,-.166,.062,.06],[.15,-.163,.051,.05],[.154+rise*.34,-.163,.043,.045],[.162+rise*.42,-.164,.041,.045],[.17+rise*.57,-.166,.041,.048],[.19+rise,-.173,.052,.064],[.218+rise,-.181,.058,.071],[.242+rise,-.181,.052,.06],[.26+rise,-.183,.034,.042],[.268+rise,-.183,.001,.001]],
   (i,c)=>i<3?bib:i<5&&(!hen||loon)&&(!loon||c>-.58)?cream:!loon&&hen&&i===7?0x52321e:cap,true)
  const bill=loon?[[-.355,.219,.0001,.0001],[-.316,.217,.007,.006],[-.281,.214,.013,.011],[-.251,.213,.022,.015],[-.225,.212,.032,.021]]:
   [[-.335,.197,.001,.001],[-.327,.197,saw?.005:.026,.006],[-.301,.197,saw?.009:.029,.009],[-.265,.2,.019,.012],[-.24,.207,.024,.017],[-.222,.211,.029,.023]]
  rings(bill.map(([z,y,w,h])=>[z,y+rise,w,h]),(i,c)=>loon?c>.3?slate:black:saw?0xb74321:i===0?ink:c<0?0xb5721f:hen?0xb06934:0xeaa934)
+ }
  if(near)for(const f of [-1,1]){
   const eye=(x,y,z,r,tone)=>rings([[z-r,y,.0001,.0001],[z-.7*r,y,.71*r,.71*r],[z,y,r,r],[z+.7*r,y,.71*r,.71*r],[z+r,y,.0001,.0001]].map(([d,h,w,l])=>[d,h+rise,w,l]),tone,false,f*x)
-  eye(.052,.227,-.205,.009,loon?0x9c291c:0x151312)
+  if(!long)eye(.052,.227,-.205,.009,loon?0x9c291c:0x151312)
   if(loon)eye(.058,.227,-.205,.005,ink)
-  eye(.061,.23,-.208,.0022,cream)
+  if(!long)eye(.061,.23,-.208,.0022,cream)
   // The scapulars overlap the flight feathers. A loon wears paired
   // rows of white checks on the black mantle.
   for(let row=0;row<7;row++)for(let j=0;j<11;j++){
@@ -74,24 +92,34 @@ function afloat(kind,hen,near){
   }
  }
  const geo=b.batches.plain.geometry()
+ if(long){
+  const pos=geo.attributes.position,air=new T.Float32BufferAttribute(new Float32Array(pos.count*3),3)
+  for(let i=0;i<pos.count;i++){
+   const y=pos.getY(i)-.113,z=pos.getZ(i)+.16,a=i>=bodyEnds&&i<headEnds?Math.min(1,Math.max(0,y/.16))*1.34:0
+   air.setXYZ(i,pos.getX(i),.113+y*cos(a)+z*sin(a),-.16+z*cos(a)-y*sin(a))
+  }
+  geo.morphAttributes.position=[air]
+  geo.computeBoundingSphere()
+
+ }
  if(loon)geo.scale(1.28,1.19,1.48)
  cache.set(key,geo)
  return geo
 }
-function flightFeathers(f,hen,near){
- const key='flight'+f+hen+near
+function flightFeathers(f,hen,near,swan){
+ const key='flight'+f+hen+near+swan
  if(!cache.has(key)){
   const b=new Mason(),main=hen?0x805637:0x796f63
   const span=[[.003,.014,-.048,.086],[.066,.023,-.061,.115],[.126,.023,-.057,.131],[.186,.01,-.068,.126],[.238,.004,-.092,.116],[.286,0,-.083,.107],[.351,-.006,-.037,.092],[.406,-.024,.048,.061]]
   for(const up of [1,-1])for(let j=0;j<5;j++)band(b,'plain',span.length-1,(i,e)=>{
    const [x,y,a,c]=span[i],k=j+e,u=[0,.18,.49,.58,.87,1][k]
-   const colour=i>4?0x494340:up<0?cream:k===4||k===3?0x2c446d:k===5||k===2?cream:main
+   const colour=swan?k===5?0xcac9c3:up<0?0xd6d5cf:0xefede7:i>4?0x494340:up<0?cream:k===4||k===3?0x2c446d:k===5||k===2?cream:main
    return [[f*x,y+up*sin(u*PI)*.014-.017*u,a+(c-a)*u],norm([f*.19*up,up,u-.34]),0,0,colour,1]
   })
   if(near)for(let i=0;i<9;i++)for(const up of [1,-1])band(b,'plain',2,(k,e)=>{
    const u=i/8,t=k*.5,x=.25+.12*u+t*.06
    const z=.065-.069*u+t*.06+(e-.5)*[.034,.024,.004][k]
-   return [[f*x,-.009-t*(.01+.013*u),z],norm([f*.22*up,up,.15]),0,0,i%2?0x383638:0x514941]
+   return [[f*x,-.009-t*(.01+.013*u),z],norm([f*.22*up,up,.15]),0,0,swan?i%2?0xf7f7f3:0xdbdbd6:i%2?0x383638:0x514941]
   })
   cache.set(key,b.batches.plain.geometry())
  }
@@ -136,14 +164,15 @@ function small(o,k){
  }
  if(!frog)o(0x482324,0,.14,-.193,.026,.021,.025)
 }
-const sizes={grouse:.96,woodpecker:.42,chickadee:.44,squirrel:.96,chipmunk:.74,frog:.34,merganser:1.17}
+const sizes={swan:2.44,grouse:.96,woodpecker:.42,chickadee:.44,squirrel:.96,chipmunk:.74,frog:.34,merganser:1.17}
 export function little(kind,scale,k=0,detail=true){
+ const swan=kind==='swan'
  const group=new T.Group(),hen=k%2!==0,wet=floats(kind),wings=[]
  const mesh=wet?new T.Mesh(afloat(kind,hen,false),coat):skin(kind,o=>flies(kind)?game(o,kind):small(o,kind))
  let tail,close=false
  if(kind!=='loon'){
   if(flies(kind))for(const f of [-1,1]){
-   const wing=wet?new T.Mesh(flightFeathers(f,hen,false),coat):skin('wing'+kind+f,o=>{
+   const wing=wet?new T.Mesh(flightFeathers(f,hen,false,swan),coat):skin('wing'+kind+f,o=>{
     const main=kind==='grouse'?0x76503a:0x34353a
     o(main,.133*f,0,.015,.168,.036,.127)
     for(let i=0;i<8;i++){
@@ -168,22 +197,33 @@ export function little(kind,scale,k=0,detail=true){
  }
  group.add(mesh);group.scale.setScalar(scale*(sizes[kind]||1))
  group.name=kind
- const bones=kind==='loon'?markers(group,.27,.32,.17,.085):wet?markers(group,.169,.217,.135,.064):flies(kind)?markers(group,.134,.28,.083,.19):markers(group,.118,.15,.065,.098)
+ const bones=swan?markers(group,.241,.434,.135,.064):kind==='loon'?markers(group,.27,.32,.17,.085):wet?markers(group,.169,.217,.135,.064):flies(kind)?markers(group,.134,.28,.083,.19):markers(group,.118,.15,.065,.098)
  return {group,mesh,bones,dispose(){},update(t,dt,speed,want,d){
   if(wet&&detail&&close!==(d<17)){
    close=d<17
    mesh.geometry=afloat(kind,hen,close)
-   for(let i=0;i<wings.length;i++)wings[i].geometry=flightFeathers(i?1:-1,hen,close)
+   for(let i=0;i<wings.length;i++)wings[i].geometry=flightFeathers(i?1:-1,hen,close,swan)
   }
   const flap=want.beat||0
+  const flight=want.air?1:flap
+  if(swan){
+   mesh.morphTargetInfluences[0]=flight
+   bones.head.position.z=-.241-.275*flight
+  }
+  const phase=t*(swan?14:32)+k*1.82
   for(let i=0;i<wings.length;i++){
    wings[i].visible=!!flap||d<95
    if(!wings[i].visible)continue
    const f=i?1:-1
    if(wet){
-    const beat=sin(t*32)
-    wings[i].rotation.set(0,-f*(1.49*(1-flap)+.23*flap*Math.max(0,cos(t*32))),f*(flap*1.08*beat-.08),'YXZ')
+    const beat=sin(phase)
+    wings[i].rotation.set(0,-f*(1.49*(1-flap)+.23*flap*Math.max(0,cos(phase))),f*(flap*1.08*beat-.08),'YXZ')
     wings[i].scale.set(.72+.28*flap,1,.31+.69*flap)
+    if(swan){
+     wings[i].position.x=f*(.057+.03*flap)
+     wings[i].position.y=.087+.023*flap
+     wings[i].rotation.z-=f*.18*(1-flap)
+    }
     continue
    }
    wings[i].rotation.set(0,-f*1.39*(1-flap),f*(flap*1.03*sin(t*47)-.19),'YXZ')
@@ -192,7 +232,7 @@ export function little(kind,scale,k=0,detail=true){
   if(tail)tail.rotation.x=.24+.28*sin(t*7)
   mesh.rotation.x=wet?.04*sin(t*2)-.79*(want.dive||0)+.32*(want.rise||0):.05*sin(t*3)
   mesh.position.y=wet?.012*sin(t*2.1+k):Math.min(speed,2)*.014*Math.abs(sin(t*14))
-  bones.head.position.y=(kind==='loon'?.32:wet?.217:flies(kind)?.28:.15)+mesh.position.y
+  bones.head.position.y=(swan?.434-.306*flight:kind==='loon'?.32:wet?.217:flies(kind)?.28:.15)+mesh.position.y
   if(want.fall){group.rotation.z=want.fall*1.57;group.position.y=want.fall*(wet?.07:.04)}
  }}
 }
