@@ -4,7 +4,7 @@ import {fruitTree} from './countryTrees.js'
 import {Mason,oak,brass,iron,honey,tau,sides} from '../portsMason.js'
 import {apple} from '../wonders/woodland.js'
 import {shapes,singles} from '../farmYard.js'
-import {treadwheel} from '../treadwheel.js'
+import {runningWheel,ferryMark,aleStake} from './countryBanks.js'
 import {hash} from '../timbers.js'
 
 const {sin,cos,PI}=Math
@@ -129,9 +129,11 @@ export function* model(name,models){
   case 'oats':case 'oatsFar':oats(m,name==='oatsFar');break
   case 'gate':gate(m);break
   case 'keeper':keeper(m);break
-  case 'landing':landing(m);break
+  case 'landing':landing(m);ferryMark(m);break
+  case 'inn':aleStake(m);break
   case 'axle':axle(m);break
-  case 'wheel':treadwheel(m,0,0,0,1.45,1.22);break
+  case 'wheel':runningWheel(m);break
+  case 'shaft':m.tube('oak',oak,[[0,0,0],[-1,0,0]],.134,9);break
   case 'skep':case 'plough':case 'stones':singles[name](m);break
   default:if(name.startsWith('stone'))mileStone(m,Number(name.slice(5)))
   else throw Error('Unknown field detail '+name)
