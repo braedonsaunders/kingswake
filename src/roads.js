@@ -6,8 +6,12 @@ import {texture,uniform,vec2,vec4,smoothstep} from 'three/tsl'
 import * as T from 'three'
 import {shores} from '../shared/harbors.js'
 import {roadAt as nearest,spans,roadLines} from '../shared/roads.js'
+import {districtAt} from '../shared/lotDistricts.js'
+import {otherSquares} from '../shared/otherWards.js'
+import {anchorSquares} from '../shared/anchorWards.js'
 import {trodden} from '../shared/sites.js'
 const {abs,min,max,floor,sqrt}=Math
+const squares=[...anchorSquares,...otherSquares]
 const NEAR=256,FAR=2560
 // The carts turn just beyond the east cottages at Stone Keel. Follow
 // the existing road for thirty metres each way from that bend. The
@@ -33,6 +37,8 @@ export function roadMap(){
  const centre=new T.Vector4(1e8,1e8,1e8,1e8)
  let nearEmpty=false,farEmpty=false
  // One stroke of the brush, u,v to u+dx,v+dz.
+ // On ward streets (3) alpha measures the distance inside the curb.
+ // Use the deepest road at a fork so gutters turn the corner.
  // mark: 0 = plain trodden earth, 1 = gravel road, -1 = cart street (ruts + grassy middle + puddles)
  function stroke(base,size,x,z,u,v,dx,dz,edge,blur,mark){
   const k=n/size,X=(u-x+size/2)*k,Z=(v-z+size/2)*k,R=(mark?max(5,edge+blur):edge+blur)*k+1,rr=dx*dx+dz*dz||1,invK=1/k,invB=255/blur,reach=edge+blur*.5
@@ -45,7 +51,8 @@ export function roadMap(){
     // outside verge fades only after leaving both carriageways.
     if(c>buf[q])buf[q]=c
     if(mark&&c>0){
-     if(mark===2)buf[q+2]=max(buf[q+2],c)
+     if(mark>=2)buf[q+2]=max(buf[q+2],c)
+     if(mark===3)buf[q+3]=max(buf[q+3],min(255,(edge+.35-d)*142))
      if(mark===-2)buf[q+3]=max(buf[q+3],c)
     }
     // The two halves of green are the old and numbered roads. Beyond
@@ -65,7 +72,9 @@ export function roadMap(){
   const clearNear=()=>{if(!nearEmpty){words.fill(blank,0,n*n);dirty=true}}
   for(const s of spans(x,z,NEAR/2))if(!s.bridge){
    if(!drewNear){clearNear();drewNear=true}
-   stroke(0,NEAR,x,z,s.u,s.v,s.dx,s.dz,s.r,min(2.18,s.r*1.15),s.r>3?2:s.r>2.4?1:s.r>1.6?-1:s.r>1.3?-2:0)
+   const paved=s.on&&districtAt(s.u+s.dx/2,s.v+s.dz/2)?.paved
+   if(paved)stroke(0,NEAR,x,z,s.u,s.v,s.dx,s.dz,s.r+.48,.92,3)
+   else stroke(0,NEAR,x,z,s.u,s.v,s.dx,s.dz,s.r,min(2.18,s.r*1.15),s.r>3?2:s.r>2.4?1:s.r>1.6?-1:s.r>1.3?-2:0)
    // The first landing outside the city stair is still stone. Let the
    // split flags thin into dirt before the footpath reaches its fork.
    const line=roadLines[s.road]
@@ -73,6 +82,11 @@ export function roadMap(){
     const t=min(1,6/s.long)
     stroke(0,NEAR,x,z,s.u,s.v,s.dx*t,s.dz*t,1.77,1.44,2)
    }
+  }
+  for(const p of squares){
+   if(p.green||abs(p.x-x)>NEAR/2+p.r||abs(p.z-z)>NEAR/2+p.r)continue
+   if(!drewNear){clearNear();drewNear=true}
+   stroke(0,NEAR,x,z,p.x,p.z,0,0,p.r-.5,.96,3)
   }
   // Narrow the worn bed to the two wheelways through the turn.
   for(const q of cartBend(x,z,NEAR/2)){
@@ -87,7 +101,8 @@ export function roadMap(){
    centre.z=x;centre.w=z;const o=n*n*4
    let drewFar=false
    const clearFar=()=>{if(!farEmpty){buf.fill(0,o);dirty=true}}
-   for(const s of spans(x,z,FAR/2)){if(!drewFar){clearFar();drewFar=true}stroke(o,FAR,x,z,s.u,s.v,s.dx,s.dz,s.r,5,0)}
+   for(const s of spans(x,z,FAR/2)){if(!drewFar){clearFar();drewFar=true}const paved=s.on&&districtAt(s.u+s.dx*.5,s.v+s.dz*.5)?.paved
+    stroke(o,FAR,x,z,s.u,s.v,s.dx,s.dz,paved?s.r+.48:s.r,5,paved?2:0)}
    for(const [u,v,dx,dz,r] of trodden(x,z,FAR/2)){if(!drewFar){clearFar();drewFar=true}stroke(o,FAR,x,z,u,v,dx,dz,r,5,0)}
    if(drewFar){farEmpty=false;dirty=true}
    else if(!farEmpty){buf.fill(0,o);farEmpty=true;dirty=true}
@@ -105,6 +120,6 @@ export function roadAt(roads,p,base){
  const roadNear=smoothstep(.4,.48,edge(q)).oneMinus()
  const uv=(at,offset)=>vec2(at.x,at.y.clamp(.002,.998).mul(.5).add(offset))
  const cartTrack=roadNear.greaterThan(0).select(texture(map,uv(q,0)),vec4(0,127/255,0,0))
- const roadFar=texture(map,uv(r,.5)).r.mul(smoothstep(.42,.49,edge(r)).oneMinus())
- return {cartTrack,roadNear,roadFar}
+ const far=texture(map,uv(r,.5)).mul(smoothstep(.42,.49,edge(r)).oneMinus())
+ return {cartTrack,roadNear,roadFar:far.r,farStone:far.b}
 }

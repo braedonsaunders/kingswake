@@ -294,7 +294,7 @@ export function shoreMaterial(pit,roads,sky,tiles){
  const colour=()=>{
   const bank=positionWorld
   const {near,origin,uv}=anchored(bank)
-  const {cartTrack,roadNear,roadFar}=roadAt(roads.uniforms,near.xz,origin.xz)
+  const {cartTrack,roadNear,roadFar,farStone}=roadAt(roads.uniforms,near.xz,origin.xz)
   If(holes.element(0).z.greaterThan(0),()=>{
    Loop(4,({i})=>{
     const cut=holes.element(i),dir=axes.element(i),cd=bank.xz.sub(cut.xy)
@@ -370,7 +370,7 @@ export function shoreMaterial(pit,roads,sky,tiles){
   const fringe=cart.x.mul(cart.x.oneMinus(),3.6)
   const way=smoothstep(.045,.94,cart.x.add(wear.mul(fringe))).mul(uncut).toVar()
   const stone=smoothstep(.15,.78,cart.z).mul(way).toVar()
-  const trackway=smoothstep(.025,.4,cart.w).mul(stone.oneMinus()).toVar()
+  const trackway=smoothstep(.025,.4,cart.w).mul(smoothstep(.01,.12,cart.z).oneMinus()).toVar()
   const type=cart.y.mul(255).sub(127).toVar()
   const gravel=type.greaterThan(0).toVar()
   const off=sub(5,abs(type).div(25.4)).toVar()
@@ -611,7 +611,7 @@ export function shoreMaterial(pit,roads,sky,tiles){
   // From further off, and from the air, a pale line through the trees.
   const ribbon=roadFar.mul(uncut).toVar()
   ribbon.assign(max(ribbon.mul(sub(1,roadNear)),max(way.mul(roadNear),ribbon.mul(.8)).mul(away)))
-  soilC.assign(mix(soilC,vec3(.27,.205,.13).mul(add(.72,mul(.56,mid.g))),ribbon.mul(.9)))
+  soilC.assign(mix(soilC,mix(vec3(.27,.205,.13),vec3(.29,.27,.246),farStone.max(stone)).mul(add(.72,mul(.56,mid.g))),ribbon.mul(.9)))
   // Crossfall and the worn troughs share the line used by the wet
   // patches above. Break the lip of each rut into clods of varying height.
   If(way.greaterThan(.001).and(range.lessThan(68)),()=>{
@@ -626,7 +626,15 @@ export function shoreMaterial(pit,roads,sky,tiles){
    const gritLight=add(1,lip.mul(4),grit.g.sub(.5).mul(.24)).mul(sub(1,rut.mul(.15)))
    soilC.mulAssign(mix(1,gritLight,way.mul(close)))
    If(stone.greaterThan(.001),()=>{
+    // A shallow channel and a raised stone edge run along both sides.
+    // The distance is measured from the verge even on a narrow lane.
+    const course=cart.w.add(grit.a.sub(.5).mul(.034))
+    const lip=smoothstep(.04,.13,course).mul(smoothstep(.17,.26,course).oneMinus())
+    const gutter=smoothstep(.18,.33,course).mul(smoothstep(.4,.55,course).oneMinus(),stone,close).toVar()
     pave({near,origin,range,stone,off,mid,broad,needles,grit,rut,rimMud,soilC,soilN,soilR})
+    h.addAssign(lip.mul(.058,stone).sub(gutter.mul(.065)))
+    soilC.mulAssign(add(1,lip.mul(.32,stone,close)).sub(gutter.mul(add(.37,rutWet.mul(.2)))))
+    soilR.assign(mix(soilR,.24,gutter.mul(rutWet)))
    })
    soilN.addAssign(bedSlope(near.xz,h).mul(dry))
   })
