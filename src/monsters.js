@@ -1,6 +1,5 @@
 // A meeting with a monster as it is seen, heard and fought from the deck. All
 // of it follows from the meeting the server keeps and the lake's own clock.
-import * as T from 'three/webgpu'
 import {monsters,toWorld} from '../shared/monsters.js'
 import {armPath,alive,body,radius,points,windup,slam,deckAt,headCentre,reared} from '../shared/kraken.js'
 import {specs} from '../shared/navy.js'

@@ -3,7 +3,7 @@
 // a limb breaks the surface, rings running out from it, and the black shape of
 // what is still underneath.
 import * as T from 'three/webgpu'
-import {instanceIndex,attribute,varying,uniform,vec2,vec4,Fn,smoothstep,If,mix,max,min,length,sin,exp} from 'three/tsl'
+import {instanceIndex,attribute,varying,uniform,vec2,vec4,Fn,smoothstep,If,mix,max,length,sin,exp} from 'three/tsl'
 import {painted} from './water.js'
 import {noise} from './lightField.js'
 
