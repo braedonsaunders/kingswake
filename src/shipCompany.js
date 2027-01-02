@@ -67,7 +67,7 @@ export function company(root,s,k,deck,detail,wheel){
     }else o.climb=null
     const path=o.path??={}
     path.x=v.x;path.z=v.z;path.yaw=-g.rotation.y
-    o.update(t,o.speed,0,false,{id:p.id,tool:'hands',gear:p.gear,skills:p.skills},t,null,path)
+    o.update(t,o.speed,0,false,{id:p.id,tool:'hands',gear:p.gear,growth:p.growth},t,null,path)
     if(q.seated){
      const seat=q.seated
      v.set(seat.x,q.y,seat.z);g.rotation.set(0,-seat.yaw,0)
@@ -79,7 +79,7 @@ export function company(root,s,k,deck,detail,wheel){
    }
    o.onDeck=false
    const [x,z]=berth(i,half,width);o.group.position.set(x,floorY+.02,wheel[2]+z);o.group.rotation.set(0,0,-roll*.35);o.group.visible=o.group.matrixWorldAutoUpdate=!(first&&p.id===list.me)
-   o.update(t,0,0,false,{id:p.id,tool:'hands',gear:p.gear,skills:p.skills},t);const h=smoothstep(sin(t*.31+p.id),.3,.7);if(h)o.hold(1,palm.set(.05,1.66,-.2),along.set(-.5,.3,-.6),h)
+   o.update(t,0,0,false,{id:p.id,tool:'hands',gear:p.gear,growth:p.growth},t);const h=smoothstep(sin(t*.31+p.id),.3,.7);if(h)o.hold(1,palm.set(.05,1.66,-.2),along.set(-.5,.3,-.6),h)
   })
   alongside=list?.all
   for(const [id,o] of friends)if(!keep.has(id)){o.group.removeFromParent();o.group.children[0]?.skeleton?.dispose();friends.delete(id)}

@@ -1,3 +1,4 @@
+import {setRank} from '../shared/growth.js'
 import {newItem} from '../shared/kit.js'
 import {barOf} from './keepers.js'
 import {poolPoint,crossingLight} from '../shared/stillPool.js'
@@ -114,7 +115,7 @@ card('Animals','one-that-got-away','The one that got away','Press K and cast a w
  stand(world,p,x,z+.65,bay.y,Math.PI)
  p.travel.pitch=-.15
  p.tool='hands'
- p.angling.xp=36
+ setRank(p,'fishing',20)
 }})
 
 card('Animals','litter','One bell short','Choose a pup by the sheepfold at Lothalen. Whistle to call it back.',5,{month:7,time:590,chapter:'thorn.oars',place(world,p,i){
@@ -385,7 +386,7 @@ function camp(world,p,i){
  }
 }
 function equip(p,tier,make='mail'){
- p.skills.fighting=4
+ for(const tree of ['oneHanded','twoHanded','block','blade'])setRank(p,tree,30)
  Object.assign(p.gear,{bow:tier,maul:tier,steel:tier,spear:tier})
  p.belt[5]='bow';p.belt[6]='maul'
  dress(p,tier,make)
@@ -1003,7 +1004,7 @@ function town(world,p,i,{id}){
  const {w,atlas}=world,v=w.province,raid=id==='raid'
  equip(p,raid?5:BEST)
  p.gear.shovel=p.gear.pick=p.gear.axe=BEST
- p.skills.building=p.skills.mining=5
+ setRank(p,'crafting',45);setRank(p,'gathering',45)
  if(!i){
   stand(world,p,X,Z+6)
   p.goods.wood=12
@@ -1130,7 +1131,7 @@ card('Fleet','metals','What the fence pays','Compare the offers for ore, bars an
 function further(world,p,i){
  equip(p,BEST,'parade')
  for(const k of ['sword','cloak','staff','wand'])p.gear[k]=BEST
- p.worn.cloak='cloak';p.skills.magic=150
+ p.worn.cloak='cloak';setRank(p,'combatMagic',100);setRank(p,'restoration',100)
  join(world,p,'tidecallers')
  for(const id of orders.tidecallers.quests){
   finish(world,p,jobById(id))
@@ -1146,7 +1147,7 @@ function master(world,p,i){
  equip(p,BEST,'parade')
  for(const k of ['sword','axe','pick','shovel','cloak','staff','wand'])p.gear[k]=BEST
  p.worn.cloak='cloak'
- p.skills.magic=5
+ setRank(p,'combatMagic',10)
  for(const a of Object.values(forms))p.jobs.done[a.job]=1
  for(const h of Object.values(dens))if(h.gift)p.gifts[h.gift]={at:world.w.time}
  // A low bank just outside the Still Pool. From here the first two
