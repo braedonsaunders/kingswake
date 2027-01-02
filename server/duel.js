@@ -112,12 +112,18 @@ export function finish(p,e,effect,t,stun,spar=false){
 export function wearGuard(e,t,c,blocked,stun){
  if(e.den||e.beast||e.contact||!e.wild)return
  const axe=c.weapon==='waraxe'||c.weapon==='boardingaxe'
- const drain=c.weapon==='maul'?r.maul:blocked&&axe?r.crush:blocked?c.power?r.crush:r.block:r.glanceCost
+ // A fist or the knife in the off hand hardly shifts a guard, and a hammer or
+ // an axe wears one down hardest when a heavy blow is what it meets. Named
+ // captains stand as they always have.
+ const drain=e.boss?c.weapon==='maul'?r.maul:blocked&&axe?r.crush:blocked?c.power?r.crush:r.block:r.glanceCost:
+  (blocked?c.power?c.weapon==='maul'?r.maul:r.crush:r.block:r.glanceCost)*(c.weapon==='hands'?.35:c.pair?.5:1)
  const left=min(100,(e.stamina??100)+max(0,t-(e.rest??t))*r.recovery)
  e.stamina=max(0,left-drain);e.rest=t+r.rest
  if(!e.stamina){
   if(e.brokenUntil>t)return
   e.brokenUntil=t+r.open
+  // Once is a lesson. They come out of it with their wits and their breath.
+  if(!e.boss)e.stamina=100
   stun(e,t,r.breakTime)
   e.open=e.brokenUntil
   return true

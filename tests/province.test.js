@@ -284,6 +284,8 @@ test('road combat uses the shared kit, pays one chest to two arrivals, persists 
  e.disarmed=1e12
  setup(p,e.x,e.z+1.4,0,0)
  const hp=e.hp
+ // Caught off balance: a guard who is ready may well stop the first cut.
+ e.open=w.w.time+1
  act(w,p,'attack')
  ticks(w,4)
  assert.ok(e.hp<hp,'shore sword hits an actual guard')

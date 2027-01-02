@@ -1,4 +1,5 @@
 import {shopAt} from '../shared/shops.js'
+import {bayLesson} from '../shared/start.js'
 // A practice partner only exists while the person taking the lesson
 // is here. Use the normal tells, contact, guard and counter, with no
 // injury, experience, bounty, dropped goods or alarm.
@@ -23,8 +24,8 @@ export function endPractice(game,p,done=false){
 export function practice(game,p,visible){
  if(p.practice)return endPractice(game,p)
  const {w,t}=game,actor=game.world?.active.get(p.id)
- const town=actor&&townAt(t,p.x,p.z)
- if(!town||p.deck||p.row||p.cave||p.rung||p.swim||p.spar||actor.justice?.level||!canGuard(p.tool)||shopAt(town,p))
+ const town=actor&&townAt(t,p.x,p.z),bay=!town&&!!actor&&bayLesson(actor,p)
+ if(!town&&!bay||p.deck||p.row||p.cave||p.rung||p.swim||p.spar||actor.justice?.level||!canGuard(p.tool)||town&&shopAt(town,p))
   return game.msg('Stand outside in town with a hand weapon or empty hands.','',p.id)
  for(const turn of [0,.36,-.36,.74,-.74,1.4,-1.4,Math.PI]){
   const yaw=p.yaw+turn,d=p.tool==='hands'||p.tool==='knife'?1.24:1.82
@@ -35,7 +36,9 @@ export function practice(game,p,visible){
     [...game.active.values()].some(o=>distance(o,q)<.8))continue
   const id=++w.serial
   w.enemies.push({id,x:q.x,y:q.y,z:q.z,hp:100,kind:'outrider',name:'Fencing tutor',angle:Math.PI-yaw,
-   walk:0,target:p.id,trainer:p.id,testing:true,next:w.time+1.5,until:w.time+120,wind:0,beat:0,zone:'right'})
+   walk:0,target:p.id,trainer:p.id,testing:true,next:w.time+1.5,until:w.time+120,wind:0,beat:0,zone:'right',
+   // 'stand' is whose place the partner takes, so nobody sees her twice.
+   ...bay&&{name:'Annis Holt',as:'crone',stand:'shanty-bay.annis'}})
   p.practice=id
   return lesson(game,p,'guard')
  }
