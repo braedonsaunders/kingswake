@@ -1,3 +1,4 @@
+import {customsGear} from './customsGear.js'
 import {courtYard} from './courtYard.js'
 import {sedgeYard} from './sedgeYard.js'
 import {salvageYard} from './salvageYard.js'
@@ -252,6 +253,7 @@ export function prizeRig(b,k,s,lights,root,palette,fine,own){
   piece.name=shipParts[key].name
   piece.position.set(x,y,z);piece.scale.setScalar(q);root.add(piece)
  }
+ if(s.hunt==='gold'||s.hunt==='toll')return customsGear(b,fine,k,s,root,palette,lights)
  if(s.hunt==='ox'){
   horns(b.at(0,sheer(-.94),-half*.94),7.8)
   for(let i=0;i<4;i++){

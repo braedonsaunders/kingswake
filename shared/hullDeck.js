@@ -233,6 +233,8 @@ export const quarterStores={
 // The first hold of a named prize is lashed on deck. Width and depth
 // are half-extents, in the same ship frame as the gun trucks and stairs.
 const cargo={
+ gold:['barge',['treasury',0,.84,1.85,3.6,1.26],['bars',1.48,-6.83,.57,1.28]],
+ toll:['schooner',['chest',-1.12,-2.52,.42,.78],['chain',1.04,-5.61,.41,.57]],
  warden:['twodeck',['ribs',-2.48,6.2,.62,1.68],['winch',2.65,9.85,.66,.87],['chain',-1.87,-7,.6,1.25],['ribs',2.4,-14,.62,1.68]],
  night:['heron',['oil',0,3.46,.42,.77],['net',0,-3.08,.39,.58]],
  queen:['frigate',['hooks',1.56,2.16,.48,1.08],['powder',-1.78,-4.8,.46,.95],['chain',1.69,-11,.47,.96]],

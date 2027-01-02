@@ -26,6 +26,7 @@ import {away} from './figures.js'
 import {peoples} from '../shared/peoples.js'
 import {colours as flagsOfLake,flying} from '../shared/colours.js'
 import {prizeCargo} from './prizeCargo.js'
+import {customsCloth} from './customsGear.js'
 import {courtCloth} from './courtYard.js'
 import {sedgeCloth} from './sedgeYard.js'
 import {salvageCloth,boardLights} from './salvageYard.js'
@@ -778,7 +779,8 @@ function cloth(s,badge,size){
 function* sew(s,badge,size){
  const [,paint,trim,base]=liveries[s.fit.paint],c=document.createElement('canvas'),n=512
  const bolt=fittings.cloth[s.fit.cloth]
- const court=s.hunt==='assize'
+ const court=s.hunt==='assize',customs=s.hunt==='gold'||s.hunt==='toll'
+ const marked=court||customs||s.hunt==='warden'||s.hunt==='tongs'
  const canvas=court?'#421420':bolt?.tier?'#'+bolt.colour.toString(16).padStart(6,'0'):base
  c.width=c.height=size
  const g=c.getContext('2d');g.scale(size/n,size/n)
@@ -786,6 +788,7 @@ function* sew(s,badge,size){
  g.fillStyle=canvas;g.fillRect(0,0,n,n);g.fillStyle='rgba(250,246,236,.34)';g.fillRect(0,0,n,n)
  const crow=s.hunt==='queen'
  if(crow){g.fillStyle='#191b22';g.fillRect(0,0,n,n);g.fillStyle='#7e2923';g.fillRect(0,0,21,n)}
+ else if(customs)customsCloth(g,s.hunt,badge)
  else if(court)courtCloth(g,badge)
  else if(s.pale)winterCloth(g,badge,r)
  else if(s.hunt==='warden')salvageCloth(g,badge,s.post)
@@ -822,14 +825,14 @@ function* sew(s,badge,size){
  // No two cloths of a sail were ever quite the same bolt.
  for(let i=0;i<8;i++){g.fillStyle=i%2?`rgba(120,84,44,${.03+r()*.07})`:`rgba(255,250,232,${.03+r()*.09})`;g.fillRect(i*64,0,64,n)}
  // Theirs are sewn from two people's sheets, turn about.
- if(!court&&s.fit.paint==='pie')for(let i=0;i<8;i+=2){g.fillStyle='#23272d';g.fillRect(i*64,0,64,n)}
+ if(!marked&&s.fit.paint==='pie')for(let i=0;i<8;i+=2){g.fillStyle='#23272d';g.fillRect(i*64,0,64,n)}
  if(!court&&s.fit.paint==='warden'&&s.hunt!=='warden'){
   for(const x of [32,456]){
    g.fillStyle=trim;g.fillRect(x,0,24,n)
    g.fillStyle='#872c29';g.fillRect(x+5,0,14,n)
   }
  }
- if(badge&&!court&&!crow&&!s.pale&&s.hunt!=='warden'&&s.hunt!=='tongs'){
+ if(badge&&!marked&&!crow&&!s.pale){
   if(s.fit.paint==='pie'){g.fillStyle='#e6e0cf';g.beginPath();g.ellipse(n*.5,n*.49,176,222,0,0,7);g.fill();g.strokeStyle='#15181d';g.lineWidth=7;g.stroke()}
   g.save();g.globalAlpha=.9;g.translate(n*.5,n*.495);g.scale(.77,1.09)
   if(s.raidFit)device(g,s.raidFit,dye(s.raidTrim,'#eeb444'),dye(s.colour,'#651814'))
@@ -839,7 +842,7 @@ function* sew(s,badge,size){
   }
   g.restore()
  }
- if(!court){
+ if(!court&&!customs){
   g.globalAlpha=.88;g.fillStyle=crow?'#791c19':paint;g.fillRect(0,n-34,n,20);g.fillStyle=crow?'#a84934':trim;g.fillRect(0,n-41,n,3);g.globalAlpha=1
  }
  // Paint cracks where the canvas folds, and lets the weave through.
@@ -887,7 +890,7 @@ function* sew(s,badge,size){
  g.fillStyle='rgba(70,46,24,.24)';for(const [x,y,w,h] of [[0,0,n,10],[0,n-12,n,12],[0,0,9,n],[n-9,0,9,n]])g.fillRect(x,y,w,h)
  g.fillStyle='rgb(136,106,68)';for(const [x,y,w,h] of [[0,0,2.8,n],[n-2.8,0,2.8,n],[0,n-2.8,n,2.8]])g.fillRect(x,y,w,h)
  g.fillStyle='rgba(70,48,26,.45)';for(let i=0;i<n;i+=3){g.fillRect(0,i,2.8,.8);g.fillRect(n-2.8,i,2.8,.8);g.fillRect(i,n-2.8,.8,2.8)}
- if(!court&&!crow&&!s.pale)for(let i=0;i<2;i++){
+ if(!customs&&!court&&!crow&&!s.pale)for(let i=0;i<2;i++){
   const x=70+r()*320,y=250+r()*150,w=26+r()*20
   g.save();g.translate(x,y);g.rotate((r()-.5)*.08);g.fillStyle='rgba(236,222,188,.5)';g.fillRect(0,0,w,w*.8);g.strokeStyle='rgba(60,36,18,.6)';g.lineWidth=1;g.setLineDash([3,2]);g.strokeRect(1.5,1.5,w-3,w*.8-3);g.restore()
  }
@@ -2478,7 +2481,7 @@ function* construction(root,own,sheets,s,detail,lamps){
  const linesPool=tetherPool(root)
  yield
  const lift=k.h.airship?skyRig(root,b,k,palette,own,lights,s.siege):null
- const works=k.h.steam?yield* steamworks(root,b,k,liveries[s.fit.paint],deck,lights,linesPool.add):null,stow=deck.hold&&openHold(root,b,k,deck.hold)
+ const works=k.h.steam?yield* steamworks(root,b,k,liveries[s.fit.paint],deck,lights,linesPool.add):null,stow=deck.hold&&openHold(root,b,k,deck.hold,s.hunt==='gold'&&!s.post)
  yield
  if(s.raidFit)raider(b,s,k,deck,lights)
  yield
