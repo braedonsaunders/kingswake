@@ -62,7 +62,7 @@ export const hulls={
  brig:{name:'Lake Brig',tier:5,role:'cargo',people:'human',mph:54,wood:10,metal:9,kind:'war',cost:260,
   L:25,B:6.35,H:2.05,turn:30,mass:62,hp:305,guns:5,hands:20,cargo:16,masts:[[-.22,18],[.1,21]],
   desc:'Sixteen cargo spaces below five guns a side.'},
- heron:{name:'Wind-Runner',tier:6,role:'speed',people:'elf',mph:75,wood:13,metal:12,kind:'fast',cost:620,
+ heron:{name:'Wind-Runner',tier:6,role:'speed',people:'elf',mph:70,wood:13,metal:12,kind:'fast',cost:620,
   L:19,B:4.35,H:1.45,turn:34,mass:24,hp:350,guns:2,hands:16,cargo:3,masts:[[-.23,15.4],[.07,20.8]],rake:.26,
   desc:'Raked yards and a cedar keel for the long reach.'},
  frigate:{name:'Frigate',tier:6,role:'war',people:'human',mph:64,wood:12,metal:11,kind:'war',cost:880,
@@ -95,6 +95,10 @@ for(const h of Object.values(hulls)){
  h.speed=h.mph*.44704
  h.type='Tier '+h.tier+' · '+h.people+' · '+h.role
 }
+// Wind-Runners already afloat keep the lines the captain paid for.
+const earlyRunner={...hulls.heron,mph:75,speed:75*.44704}
+export const hullVersion=(s,id)=>id===s.hull?s.hullVersion:s.owned?.includes(id)?s.plans?.[id]?.hullVersion:undefined
+export const ratedHull=(s,id=s.hull)=>id==='heron'&&hullVersion(s,id)===1?earlyRunner:hulls[id]
 // How much room she takes up beside something, paddle boxes and all.
 export const beamOf=h=>h.B+2*(h.guard||0)
 // Only the lake fleet commissions a two-decker. Keep her out of the
@@ -173,7 +177,7 @@ export const orderInfo={sheet:'+10% speed and stronger oars',gun:'25% faster rel
 export const defaults={rig:'lug',cloth:'linen',frame:'cedar',battery:'saker',deck:'bolt',hold:'shop',stern:'fog',paint:'human',prow:'yard',sail:'yard',crest:'yard'}
 export const knownKey=(t,k)=>typeof k==='string'&&Object.hasOwn(t,k)
 export const fitKey=(s,includeBinding=true)=>[s.hull,s.oldDraft,!!s.powder,!!s.western,...Object.keys(defaults).map(k=>s.fit[k]),...s.raidFit?[s.raidFit,s.colour,s.raidTrim]:[],...includeBinding&&s.tideKnot?['silver-tears']:[],...s.figurehead?[s.figurehead]:[],...s.relics?[s.relics.bow,s.relics.stern]:[],...s.hunt?[s.hunt,s.post,s.ruse?.paint]:[]].join('/')
-export const design=s=>({hull:s.hull,powder:s.powder,fit:{...s.fit},name:s.name})
+export const design=s=>({hull:s.hull,hullVersion:s.hullVersion,powder:s.powder,fit:{...s.fit},name:s.name})
 
 // One atomic bill for the entire design. Paid parts can be swapped freely.
 export function estimate(s,d){
@@ -200,7 +204,7 @@ const siege=Object.fromEntries(Object.entries(fittings.battery).map(([key,gun])=
 const windlass={...fittings.deck.falcon,name:'Heavy siege crossbow',bow:true,desc:'Heavy bolts keep the old gun’s reach.'}
 const heavyBow={...fittings.deck.falcon,name:'Heavy bow cannon',dmg:44}
 export function specs(s){
- const h=hulls[s.hull],f=s.fit,heavy=f.frame==='iron',square=f.rig==='square',late=f.rig==='lateen'
+ const h=ratedHull(s),f=s.fit,heavy=f.frame==='iron',square=f.rig==='square',late=f.rig==='lateen'
  const powder=h.tier>=5&&(s.id<0?!s.western&&h.people!=='orc'&&h.people!=='elf':!!s.powder)
  const deck=h.twins?'pot':h.plant==='tug'&&powder?'falcon':f.deck==='falcon'&&!powder?'bolt':f.deck
  const mass=h.mass*(heavy?1.26:1)+(f.battery==='basilisk'?1.1:.32)*h.guns+(f.deck==='pot'?1.3:.25)
@@ -257,7 +261,7 @@ export function builder(hull,port){
 }
 export function vessel(id,port,hull='swift'){
  const paint=builder(hull,port)
- const s={id,hullVersion:1,western:id<0&&port.x< -20000,name:'Daybreak',hull,fit:{...defaults,paint},port:port.id,known:[port.id],owned:[],total:0,prizes:0,victories:0,
+ const s={id,hullVersion:2,western:id<0&&port.x< -20000,name:'Daybreak',hull,fit:{...defaults,paint},port:port.id,known:[port.id],owned:[],total:0,prizes:0,victories:0,
   active:false,x:port.x,z:port.z,yaw:port.yaw||0,speed:0,sway:0,rudder:0,turn:0,heel:0,canvas:0,sail:0,oars:0,anchor:true,trim:null,
   order:'sheet',passage:false,pilot:false,warp:1,route:[],rev:0}
  if(id>0)muster(s)

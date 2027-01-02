@@ -16,7 +16,7 @@ const v=await voyage('passing-ship',({p,w})=>{
 try{
  const {page}=v
  await v.until(s=>s.mode==='nav')
- const o=vessel(2,{id:'west',x:-16964,z:1515},'heron')
+ const o=vessel(2,{id:'west',x:-16964,z:1515},'sovereign')
  o.fit.cloth='silk'
  const id=await v.ask(`({world,arg})=>{
   const p=world.add('ash','Ash')

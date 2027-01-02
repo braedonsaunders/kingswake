@@ -6,9 +6,11 @@ import {castOff} from './castOff.mjs'
 process.env.VITE_DIAG='1'
 import assert from 'node:assert/strict'
 import {voyage,wait} from './harness.mjs'
-const v=await voyage('shipyard',({world,p,w})=>{pullUp(world,p.ship,world.atlas.ports.find(o=>o.id==='elm'));w.workshop.known.forge=true;w.time=700;p.shipless=false;p.gold=1000.001;p.travel=null;p.atYard=true;Object.assign(p.ship,{active:false,total:9000})},{width:1366,height:768,quality:'low',options:{chosenFor:'benchmark'},preload:'./tests/fightFixture.mjs'})
+const v=await voyage('shipyard',({world,p,w})=>{pullUp(world,p.ship,world.atlas.ports.find(o=>o.id==='elm'));w.workshop.known.forge=true;w.time=700;p.shipless=false;p.gold=1000.001;p.travel=null;p.atYard=true;Object.assign(p.ship,{active:false,total:9000})},{width:1600,height:960,quality:'low',options:{chosenFor:'benchmark'},preload:'./tests/fightFixture.mjs'})
 const {page}=v,ship=()=>page.evaluate(()=>{const {hull,active,speed}=window.kw.p.ship;return {hull,active,speed,gold:window.kw.p.gold}})
 const until=async(f,t=9000)=>{const end=Date.now()+t;while(Date.now()<end){const s=await ship();if(f(s))return s;await wait(80)}throw Error('waited for '+f+' '+JSON.stringify(await ship()))}
+const loaded=new Set()
+page.on('request',q=>{if(q.url().includes('/art/gear/yard-'))loaded.add(q.url())})
 try{
  await v.until(s=>s.mode==='nav',60000);await wait(2000);await v.snap('1-list')
  const browse=async()=>{
@@ -20,12 +22,39 @@ try{
   await page.click('[data-item="hull/'+k+'"]')
   await page.click('[data-ct=buy]')
  }
+ assert.equal(loaded.size,0)
  await browse()
  assert.equal(await page.locator('.ct-tile').count(),Object.keys(hulls).length)
  for(const key in hulls)assert.equal(await page.locator(`[data-item="hull/${key}"]`).count(),1,key)
  await page.click('[data-item="hull/liner"]')
  assert.match(await page.innerText('.ct-detail'),/Sturgeon’s Gate/)
+ const inspect=async (slot,id)=>{
+  await page.click('[data-item="'+slot+'/'+id+'"]')
+  const art=page.locator('.ct-picture img')
+  await art.evaluate(o=>o.decode())
+  assert.ok((await art.getAttribute('src')).endsWith('/yard-'+id+'.webp'))
+  assert.ok(await page.locator('.ct-grid .ct-art').evaluateAll(async list=>{
+   for(const o of list){
+    const pic=o.querySelector('img')
+    if(!pic)return false
+    await pic.decode()
+    if(Math.max(pic.naturalWidth,pic.naturalHeight)<360)return false
+   }
+   return true
+  }))
+ }
+ await inspect('hull','packet')
+ assert.equal(loaded.size,20)
  await wait(600);await v.snap('tiers')
+ await page.click('[data-ct=close]')
+ for(const [tab,slot,id] of [['gun','deck','bolt'],['rig','rig','lateen'],['deck','frame','beak']]){
+  await page.click('[data-nav="tab/'+tab+'"]')
+  await page.click('[data-nav="shelf/'+slot+'"]')
+  await page.click('[data-ct=tab0]')
+  await inspect(slot,id)
+  await v.snap('fittings-'+tab)
+  await page.click('[data-ct=close]')
+ }
  await choose('raft');await page.click('[data-nav="pins"]')
  await wait(950)
  assert.equal(await page.locator('#nv-pins button').count(),2)
