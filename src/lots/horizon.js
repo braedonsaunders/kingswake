@@ -2,7 +2,7 @@
 // and the roof preserve the pitch, eaves and paired ridges of the kit.
 import * as T from 'three'
 import {Mason} from '../portsMason.js'
-import {cutRoof} from './kits/roof.js'
+import {cutRoof,roofRise} from './kits/roof.js'
 
 const white=0xffffff
 function walls(floors,palette,small){
@@ -32,13 +32,14 @@ function walls(floors,palette,small){
 function roof(key,palette){
  const m=new Mason(),pair=key.startsWith('pair'),hip=key.startsWith('hip')
  const peak=key.endsWith('-')?-.8:key.endsWith('+')?.8:0
- cutRoof(m,{w:8,d:8},{eave:0,ridge:3,roofColor:white,wallColor:0xb7aa98,front:true,pair,jet:0,
-  peak,roof:hip?'hip':'gable',race:key.startsWith('hipD')?'dwarf':'human'})
+ const race=key.startsWith('hipD')?'dwarf':key.startsWith('pairG')?'gral':key.startsWith('pairE')?'elf':'human'
+ const p={eave:0,ridge:3,roofColor:white,wallColor:0xb7aa98,front:true,pair,jet:0,seed:peak?2:0,
+  peak,roof:hip?'hip':'gable',race}
+ cutRoof(m,{w:8,d:8},p,'far')
  for(const f of [-1,1]){
   const a=m.at(0,0,0,f<0?Math.PI:0)
-  a.at(0,0,0,Math.PI/2).panel('plain',0x827061,0,-.26,4.37,8.9,.26)
   if(!hip)for(const k of pair?[-1,1]:[0]){
-   const X=pair?2:4,h=k>0?2.46:3
+   const X=pair?2:4,h=roofRise(p,k)
    for(const s of [-1,1]){
     const x=k*X+s*(X+.37),u=k*X+peak*f
     const q=[[x,-.27,4.45],[x,0,4.45],[u,h,4.45],[u,h-.27,4.45]]
@@ -72,7 +73,7 @@ export function skyline(stage,palette,profile){
   for(const {lot,y} of rows){
    const {x,z,w,d,yaw,floors}=lot,p=profile(lot),top=y+p.eave,jet=p.jet*2
    put(floors,x,y,z,yaw,w+jet,p.eave/(3.3*floors),d+jet,p.wallColor)
-   const kind=p.pair?'pair':p.roof==='hip'&&p.race==='dwarf'?'hipD':p.roof
+   const kind=p.pair?(p.race==='gral'?'pairG':p.race==='elf'?'pairE':'pair'):p.roof==='hip'&&p.race==='dwarf'?'hipD':p.roof
    const lean=p.peak>0?'+':p.peak<0?'-':''
    put(kind+lean,x,top,z,yaw+(p.front?0:-Math.PI/2),(p.front?w:d)+jet,(p.ridge-p.eave)/3,(p.front?d:w)+jet,p.roofColor)
   }
