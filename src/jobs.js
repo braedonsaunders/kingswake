@@ -1,5 +1,6 @@
+import {makeEvening} from './duskWatch.js'
 import {padStart} from './startGroups.js'
-import {pad} from './pad.js'
+import {pad,buttonNames} from './pad.js'
 import {Mason} from './portsMason.js'
 import {callanderBoom} from './bayWatch.js'
 import {rowboat} from './backwoods.js'
@@ -9,13 +10,14 @@ import {brokenDrum,crossing} from '../shared/tow.js'
 import {pillows} from '../shared/fortyOars.js'
 import {crossingMark,workAtChoice,workPose,benchWork,placeWork} from './oarWork.js'
 import {dens,remembered} from '../shared/greatBeasts.js'
-import {slipOf} from '../shared/skiffs.js'
+import {ownId,slipOf} from '../shared/skiffs.js'
 import {rankOf} from '../shared/orders.js'
 import {hullRunes} from '../shared/shipTrades.js'
 import {balance} from '../shared/slipPatterns.js'
 import {atPost,onStocks,haulPost,sling,spareNote} from '../shared/longSlip.js'
 import {denSeason} from '../shared/encounters.js'
-import {markedLink} from '../shared/corkLine.js'
+import {firstLook} from './firstLook.js'
+import {markedLink,firstWitness} from '../shared/corkLine.js'
 import {shoalMarks} from './shoal.js'
 import {leads} from '../shared/orders/shoalwalkers.js'
 import {calendar,seasonAt} from '../shared/season.js'
@@ -34,7 +36,7 @@ import {roadThreat} from '../shared/marches.js'
 import {machines,ahead} from '../shared/transport.js'
 import {ensurePlaceById} from './dialogueStream.js'
 
-import {allJobs,openingQuestions,ready,resolvePerson,optionBlock,emptyJobs,getPlaces,offersOf,setTowns,jobById,readJob,stepCost,stepTarget,locateJob,stepTask,guideLine,personMark,personSpot,bundleText,hasCost,missingText,parcelOf,escortOf,metres,jobKinds,sameCompany} from '../shared/jobs.js'
+import {allJobs,openingQuestions,ready,resolvePerson,optionBlock,emptyJobs,getPlaces,offersOf,setTowns,jobById,readJob,stepCost,stepTarget,locateJob,stepTask,stepLog,guideLine,cutPassage,personMark,personSpot,bundleText,hasCost,missingText,parcelOf,escortOf,metres,jobKinds,sameCompany} from '../shared/jobs.js'
 
 const {sin,cos,atan2,hypot,abs,max}=Math
 
@@ -47,6 +49,7 @@ export function createJobs(g,api){
   const j=allJobs().find(j=>j._giver.place===id&&ready(j,state()))
   if(j)return {name:resolvePerson(j.giver,id,g.w.time)?.name,text:j.rumour||j.title}
  }
+ const evening=makeEvening(g,api,sendOp)
  let waiting=null,help=null
 
  function trackedEntry(){
@@ -63,6 +66,9 @@ export function createJobs(g,api){
   if(!o||b.track!==o.track||g.w.time>=o.until||o.id==='litter'&&g.p.companion)return
   return {id:'~outing',kind:'Expedition',tag:'Starting point',title:o.title,text:pad.on?padStart(o.text):o.text}
  }
+ function passage(){
+  return cutPassage(g.walker,g.w.province?.skiffs?.[ownId(g.p)],pad.on?buttonNames[pad.map.interact]:'E',g.w)
+ }
  function guide(town,talkKey,fighting=false){
   const first=outing()
   // During a fight show the objective only when it is this very fight.
@@ -71,6 +77,11 @@ export function createJobs(g,api){
   const e=trackedEntry()
   if(!e||fighting&&e.step?.do!=='clear')return null
   const line=guideLine(e,player(),g.w,g.population?.live,town,talkKey)
+  if(e.id==='haddo.light'&&evening.ready())line.text='Light the ridge lamp now'
+  if(e.id==='corkwater.line'&&e.index===0&&g.p.gear?.skiff&&line.spot.range>100&&g.walker){
+   const leg=passage()
+   if(leg)return {...line,...leg}
+  }
   if(fighting&&!(line.spot.range<=45))return null
   if(e.id==='tide.crossing'&&e.step?.rite==='light'&&line.spot.here&&g.p.spell==='light')
    line.text=(pad.on?'Hold RB':'Press /')+' to cast Weak Light on the glow in the water'
@@ -126,14 +137,15 @@ export function createJobs(g,api){
    if(e.spot.range<180)Nearby.push(e)
   }
   for(const id of Object.keys(b.open||{})){
-   const e=readJob(id,b,true);if(!e?.step)continue
+   const e=readJob(id,b,true,w);if(!e?.step)continue
    e.spot=locateJob(e,p,w?.time,w)
    e.task=stepTask(e,p,w)
+   if(id==='haddo.light'&&evening.ready())e.logs[e.logs.length-1]=e.task='Light the ridge lamp now'
    Active.push(e)
    if(e.spot.here||e.spot.range<180)Nearby.push(e)
   }
   for(const id of Object.keys(b.done||{})){
-   const e=readJob(id,b);if(!e)continue
+   const e=readJob(id,b,false,w);if(!e)continue
    Resolved.push(e)
   }
   const rank=e=>(e.job.main?-500:0)+(e.spot.here?0:1)*100+(e.id===b.track?0:20)+Math.min(19,(e.spot.range||0)*.05)
@@ -169,6 +181,7 @@ export function createJobs(g,api){
   // arrive before the journal does, while the old pin is still in place.
   const next=b.track===id?from.onward:b.track
   if(!next||b.done[next])return ''
+  if(id==='shanty.cut'&&next==='corkwater.line'&&g.p.gear?.skiff)return passage()?.text||''
   const job=jobById(next)
   if(!job?.main&&!job?.personal)return ''
   const step=b.open[next]?readJob(next,b)?.step:job.steps[0]
@@ -269,6 +282,13 @@ export function createJobs(g,api){
   const voice=step.guest||(place.roadside||job.order==='redwake'||job.order==='tidecallers'&&!job.contact?who?.name:undefined)
   const mark={id:who?.id||'step',face,story:!!(job.main||job.personal),talk:{exact:!!voice,voice,name,title:job.title,tale:job.title,nodes:{}}}
 
+  if(!who&&!step.work&&firstWitness(id)){
+   mark.focus=firstLook(entry,api.chart())
+   if(mark.focus)mark.talk.name=mark.focus.name
+  }
+  if(step.do==='ask'&&firstWitness(id))mark.listen=key=>{
+   if(g.players?.length>1)sendOp(id,'listen',{page:key==='first'?'step':key})
+  }
   if(step.do==='find'&&step.work&&!worked&&g.handiwork){
    api.resume()
    g.handiwork.begin(entry,()=>{
@@ -349,10 +369,6 @@ export function createJobs(g,api){
   const won=step.won
   if(won&&(won.beast?remembered(p,won.beast):won.flag==='queen'?brokenDrum(p,w):p.seaFlags?.[won.flag]!=null||w.fleet?.hunts?.[won.flag]?.lost?.[0]||p.jobs?.orders?.wakewrights?.prints?.[won.flag]))text=won.text
   if(entry.record?.service&&step.floor<0)text=spareNote+'\n\n'+text
-  if(id==='haddo.light'&&step.do==='find'&&!denSeason(api.chart(),dens.borrower,w.time,w)){
-   text='The wick is dry. Wait for dusk to put a light to it.'
-   choices[0].why='Come back at dusk'
-  }
   if(id==='still.witness'&&!entry.index&&p.jobs.done['corkwater.line']?.b?.[0]===1)
    text=markedLink+text
   mark.talk.nodes.first={text:text||stepTask(entry,p,w),leave:'Leave',choices}
@@ -375,7 +391,7 @@ export function createJobs(g,api){
    }
   }
   function onward(b){
-   const next=readJob(id,b,true)
+   const next=readJob(id,b,true,g.w)
    if(next?.done&&next.after===step.text){
     api.resume()
     g.places?.say?.(job.title,next.end,{kind:'Completed',time:7,note:bundleText(next.reward)})
@@ -385,7 +401,7 @@ export function createJobs(g,api){
    const ns=locateJob(next,player(),g.w?.time,g.w)
    if(ns.here&&(next.step?.do==='choose'||ns.personKey&&ns.personKey===spot.personKey))return showStep(next,face,more)
    api.resume()
-   update(job,next,'Updated',job.order==='tidecallers'&&step.log===text?'':step.log)
+   update(job,next,'Updated',job.order==='tidecallers'&&step.log===text?'':stepLog(step,g.w))
   }
   mark.pick=c=>{
    if(c.more){more();return true}
@@ -431,15 +447,17 @@ export function createJobs(g,api){
   const q=g.walker,w=g.w,p=player()
   if(!q||q.ride||q.deck||p.hp<=0)return null
   if(q.swim&&!Object.keys(p.jobs?.open||{}).some(id=>readJob(id,p.jobs)?.step?.wet))return null
-  if(roadThreat(w,q)){
+  if(roadThreat(w,q)||evening.ready()&&p.jobs?.open?.['haddo.light']?.s===1){
    // Keep the player's hands free to dodge. The Borrower can be on
    // the wick before the first sailor gets to it.
    const id='haddo.light',e=p.jobs?.open?.[id]&&readJob(id,p.jobs)
-   if(e?.step?.do!=='find'||!denSeason(api.chart(),dens.borrower,w.time,w))return null
+   if(e?.step?.do!=='find'||!evening.ready()&&!denSeason(api.chart(),dens.borrower,w.time,w))return null
    const at=stepTarget(e,w.time,w,p.id)
    if(hypot(at.x-q.x,at.z-q.z)>at.r)return null
-   return {at,text:e.step.label,go:()=>sendOp(id,'step')}
+   return {at,urgent:true,text:'Light the ridge lamp',go:()=>sendOp(id,'step')}
   }
+  const wait=evening.offer(q)
+  if(wait)return wait
   const b=state()
   let best=null,score=9
   const consider=(v,at,item)=>{
@@ -500,7 +518,7 @@ export function createJobs(g,api){
     if(id===b.track&&d<=t.r&&!q.row){
      // Both readers can face the chalk ring through the same doorway
      // without offering a trade to the one in front.
-     if(id==='shanty.morning'&&e.index===0&&(t.x-q.x)*sin(q.yaw)-(t.z-q.z)*cos(q.yaw)>.85*d)urgent=true
+     if(id==='shanty.morning'&&(e.index===0||e.index===2)&&(t.x-q.x)*sin(q.yaw)-(t.z-q.z)*cos(q.yaw)>.85*d)urgent=true
      const work=e.step.work&&e.step.yaw!=null?e:workAtChoice(e)
      if(work){
       const at=workPose(work,w),dx=at.x-q.x,dz=at.z-q.z
@@ -535,6 +553,11 @@ export function createJobs(g,api){
  const offered=new Map()
  const invited=()=>{const b=state();for(const [id,o] of offered)if(b.open?.[id]||b.done?.[id]||performance.now()>o.until)offered.delete(id);return [...offered.values()]}
  function event(m){
+  if(m.op==='evening')return evening.event(m)
+  if(m.op==='listen'&&g.mode==='play'&&!g.fight&&g.walker){
+   g.parley.listen(m)
+   return
+  }
   if(m.op==='sling'){
    const fresh=!help||help.by!==m.by||help.until<g.w.time
    help=m
@@ -552,13 +575,13 @@ export function createJobs(g,api){
     g.places?.say?.(m.title,call,{reading:true,time:5,urgent:true,now:true})
     g.sound?.say?.(call,{exact:true,subtitle:false,rank:4,wait:1})
    }
-   const gain=bundleText(m.reward),lesson=m.id==='still.colours'&&jobById(m.id).steps.at(-1).log
+   const gain=bundleText(m.reward),lesson=m.id==='still.colours'&&stepLog(jobById(m.id).steps.at(-1),g.w)
    g.places?.say?.(m.title,m.after||'Job complete.',{kind:'Completed',reading:true,time:7,note:m.id==='night.watch'?'':lesson||nextSpeaker(m.id)||(gain?'Received '+gain:'')})
   }
  }
 
  return {
-  state,outing,why:choiceBlock,lead,ask,pinned:()=>!!trackedEntry(),guide,pin,list,offer,rail,conversations,event,
+  evening,state,outing,why:choiceBlock,lead,ask,pinned:()=>!!trackedEntry(),guide,pin,list,offer,rail,conversations,event,
   joinOrder:id=>sendOp(id,'joinOrder'),
   leaveOrder:id=>sendOp(id,'leaveOrder'),
   atone:id=>sendOp(id,'atone'),
@@ -742,7 +765,7 @@ export function makeJobMarks(scene,chart,g,palette){
    if(e.step.site||tgt.kind==='find'||tgt.kind==='mend'||tgt.kind==='choose'&&!tgt.personKey||tgt.kind==='reach'||tgt.kind==='reachRetry'||tgt.kind==='carryPlace'||tgt.kind==='bringPlace'){
     const high=tgt.kind==='reach'||tgt.kind==='reachRetry'||tgt.kind==='carryPlace'||tgt.kind==='bringPlace'
     const y=(e.step.floor??(e.step.trace?0:e.step.gaff?1.29:tgt.y??chart.height(tgt.x,tgt.z)))+(high?1.8:.9)
-    want.set('s:'+id,{kind:high?'step':'spot',x:tgt.x,y,z:tgt.z})
+    if(!g.parley?.inspecting)want.set('s:'+id,{kind:high?'step':'spot',x:tgt.x,y,z:tgt.z})
    }
   }
 

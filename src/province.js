@@ -508,7 +508,9 @@ export async function province(renderer,chart,g,api,ready){
    if(aboard)other.group.quaternion.copy(aboard.q);else other.group.rotation.set(0,-(way?.yaw??q.yaw),0)
    other.aboard=aboard
    const meAt=g.walker
-   other.group.visible=!p.resting&&(g.mode==='survey'||!meAt||Math.abs(q.y-meAt.y)>1.75||
+   // A companion leaning in must not cover the speaker's face. Use the
+   // same sight line as the street crowd, on the reader's screen only.
+   other.group.visible=!p.resting&&!(g.parley?.on&&g.parley.apart(at.x,at.z))&&(g.mode==='survey'||!meAt||Math.abs(q.y-meAt.y)>1.75||
     Math.hypot(meAt.x-other.group.position.x,meAt.z-other.group.position.z)>.51)
    const swing=g.swings?.[p.id]!=null?Math.max(0,1-(g.clock-g.swings[p.id])*2):0
    other.time=g.w.time

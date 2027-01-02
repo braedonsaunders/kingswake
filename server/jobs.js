@@ -1,3 +1,5 @@
+import {waitAtDusk,tickEvening,ridgeDusk} from './duskWatch.js'
+import {markedLink,firstWitness} from '../shared/corkLine.js'
 import {keelJob,proofJob} from '../shared/powderWork.js'
 import {clearCradle,launch,proofClock,prove} from './powderWork.js'
 import {later} from '../shared/spells.js'
@@ -727,15 +729,45 @@ export function resumeJobs(world,p,order){
  delete card.held
  delete card.since
 }
+// One sailor can listen from the other side of the fire. Resolve every
+// line here, including Sella's questions. No client text goes on the air.
+const speaking=new WeakMap()
+function witness(world,p,id,page){
+ const {w}=world,entry=readJob(id,p.jobs)
+ if(entry?.step?.do!=='ask'||!p.travel)return
+ const {target,who,here,personKey}=locateJob(entry,p,w.time,w)
+ if(!here||!who||!personKey)return
+ let text
+ if(page==='step'){
+  text=entry.step.text
+  if(id==='still.witness'&&!entry.index&&p.jobs.done['corkwater.line']?.b?.[0]===1)text=markedLink+text
+ }else if(id==='corkwater.line'&&!entry.index){
+  for(const [key,,lines] of who.lines.questions)for(const [i,line] of lines.entries())if(page===key+i)text=line
+ }
+ if(!text)return
+ const last=speaking.get(p)
+ if(last&&w.time-last.time<(last.text===text?6:.42))return
+ speaking.set(p,{text,time:w.time})
+ for(const o of beside(world,p,9,target)){
+  if(!o.travel||o.jobs?.open?.[id]?.s!==entry.index||Math.abs(o.travel.y-p.travel.y)>3)continue
+  world.emit({type:'job',op:'listen',only:o.id,id,key:personKey,name:who.name,text,at:{x:target.x,y:(target.y??p.travel.y)+1.4,z:target.z}})
+ }
+}
+
 export function jobAction(world,p,a){
  if(!p||world.active.get(p.id)!==p||a?.type!=='job'||p.hp<=0)return
  const {w}=world,fail=text=>world.msg(text,'',p.id)
  if(p.justice?.until>w.time)return fail('Wait until you are free.')
  const {op,id}=a
  if(op==='decline')return
+ if(op==='listen'){
+  if(a.rev===p.jobs?.rev&&firstWitness(id))witness(world,p,id,a.page)
+  return
+ }
  const book=p.jobs||emptyJobs()
  if(a.rev!==book.rev)return fail('Your journal has changed. Read the latest entry.')
  if(typeof id!=='string')return
+ if(op==='waitDusk'||op==='stand')return waitAtDusk(world,p,id,op==='stand')
  if(op==='joinOrder'||op==='atone'||op==='leaveOrder'){
   p.jobs=book
   if(op==='leaveOrder')return leave(world,p,id)
@@ -907,8 +939,8 @@ export function jobAction(world,p,a){
      return fail('Keep the boat steady. Let the one in the stern take him.')
    }
   }
-  if(lamp&&!denSeason(world.atlas,dens.borrower,w.time,w))
-   return fail('The lamp is lit at dusk. Come back when the shadows grow long.')
+  if(lamp&&!ridgeDusk(world,p)&&!denSeason(world.atlas,dens.borrower,w.time,w))
+   return fail('Sit by the lamp to wait for dusk.')
   if(p.travel?p.travel.swim&&!step.wet:!step.afloat||!p.ship?.active)return fail(step.afloat?'Come alongside in a boat.':'Stand on land first.')
   const spot=locateJob(entry,p,w.time,w)
   if(!spot.here)return fail('Move closer to '+(step.label||'the spot')+'.')
@@ -1131,6 +1163,7 @@ function tickEscorts(world,store){
 }
 
 export function tickJobs(world){
+ tickEvening(world)
  proofClock(world)
  const store=world.w.province?.jobs
  if(!store)return
