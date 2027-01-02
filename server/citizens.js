@@ -14,6 +14,7 @@ import {deckTargets} from '../shared/deckPeople.js'
 import {provoke} from './rovers.js'
 import {packetPlan} from '../shared/packetPeople.js'
 import {laneBoats} from '../shared/traffic.js'
+import {approachWard} from '../shared/lotPeople.js'
 import {castPeople} from '../shared/population.js'
 import {gone,back} from '../shared/flight.js'
 import {protectionAt} from './kitOut.js'
@@ -331,6 +332,7 @@ function mourn(world,now){
  }
 }
 export function tickCitizens(world,clear,findTown){
+ for(const p of world.active.values())if(p.travel&&!p.soar&&!p.travel.swim)approachWard(world.atlas,p,p.travel)
  const {w}=world,v=w.province,book=v.casualties
  if(world.alone||Math.round(w.time*10)%10)return
  mourn(world,w.time)

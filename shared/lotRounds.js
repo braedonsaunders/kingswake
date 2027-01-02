@@ -40,7 +40,7 @@ export function streetPath(home,to,lane,onStreet){
  const u=sin(home.yaw),v=cos(home.yaw)
  if(abs((b.x-a.x)*u+(b.z-a.z)*v)>.3*len)return
  const shift=min(2.55,max(.6,distance(door(home),a)-home.set-.58))-lane
- const p={x:a.x-u*shift,z:a.z-v*shift},q={x:b.x-u*shift,z:b.z-v*shift}
+ const p={x:a.x-u*shift,z:a.z-v*shift,street:true},q={x:b.x-u*shift,z:b.z-v*shift,street:true}
  const n=Math.ceil(len/2)
  for(let i=0;i<=n;i++){
   if(!onStreet(p.x+(q.x-p.x)*i/n,p.z+(q.z-p.z)*i/n,-.38))return
@@ -48,26 +48,35 @@ export function streetPath(home,to,lane,onStreet){
  return [door(home),foot(home),p,q,foot(to)]
 }
 
-// Cache only the level of an on-duty spot, never the ground under moving
-// feet. Laser sheets can arrive under us, so sample again after a second.
-function at(o,p,chart,time){
- o.x=p.x;o.z=p.z
- if(p.floor){
-  if(p.chart!==chart||abs(time-p.time)>1){
-   p.chart=chart;p.time=time;p.y=lotBase(chart,p.floor)
-  }
-  o.y=p.y
+// The ground can arrive under a visitor. Spread rechecks of the stationary
+// feet over the second, including both ends of each threshold ramp.
+function level(p,chart,time){
+ const beat=floor(time+abs(p.x*.733+p.z*.317)%1)
+ if(p.chart!==chart||beat!==p.beat){
+  p.chart=chart;p.beat=beat
+  p.y=p.floor?lotBase(chart,p.floor):chart.height(p.x,p.z)
  }
+ return p.y
 }
 
-function along(o,route,d,back,gait,chart){
+function at(o,p,chart,time){
+ o.x=p.x;o.z=p.z;o.y=level(p,chart,time)
+}
+
+function along(o,route,d,back,gait,chart,time){
  let i=route.edges.length-1
  while(i>0&&d<route.edges[i].from)i--
  const e=route.edges[i],{a,b}=e,f=(d-e.from)/e.d
  o.x=a.x+(b.x-a.x)*f;o.z=a.z+(b.z-a.z)*f
+ // Keep right on the long leg. Leave the centre of the doorway clear
+ // and ease back into the approach during the last stride.
+ if(a.street&&b.street){
+  const side=(back?-.32:.32)*min(1,(d-e.from)*.65,(e.from+e.d-d)*.65)
+  o.x+=(b.z-a.z)*side/e.d;o.z-=(b.x-a.x)*side/e.d
+ }
  if(a.floor||b.floor){
-  const y=a.floor?lotBase(chart,a.floor):chart.height(a.x,a.z)
-  o.y=a.floor===b.floor?y:y+((b.floor?lotBase(chart,b.floor):chart.height(b.x,b.z))-y)*f
+  const y=level(a,chart,time)
+  o.y=a.floor===b.floor?y:y+(level(b,chart,time)-y)*f
  }
  o.a=e.angle+(back?PI:0);o.clip=gait[0];o.prop=gait[1];o.run=back?route.length-d:d
 }
@@ -83,8 +92,8 @@ function trip(list,start,end,job,points,angle,task,out=walk,back=walk,speed=1.26
 
 function choresAt(list,lot,p,start,end,job,side,task){
  const farm=lot.kind==='farm',far=min(farm?14:5,lot.set+.85)
- const x=side*(p.kid?.52:.63)
- const place=lotWorld(lot,x,lot.d/2+max(.75,far*(p.kid?.82:.6)))
+ const x=p.kid?0:side*.72
+ const place=lotWorld(lot,x,lot.d/2+max(1.5,far*(p.kid?.94:.67)))
  const points=[door(lot),foot(lot),place]
  if(p.kid)trip(list,start,end,job,points,lot.yaw+PI,'wave'===task[0]?task:['gaze'],run,walk,1.9,14)
  else trip(list,start,end,job,points,lot.yaw+side*.85,task,farm?['pail','bucket']:walk,walk,1.1,46)
@@ -151,7 +160,7 @@ export function lotPose(p,time,o,w,chart){
   const {route,travel,period}=slot,t=(hour-slot.start)%period
   const back=t>=period-travel
   if(travel&&(t<travel||back)){
-   along(o,route,route.length*(back?period-t:t)/travel,back,back?slot.back:slot.out,chart)
+   along(o,route,route.length*(back?period-t:t)/travel,back,back?slot.back:slot.out,chart,time)
   }else{
    at(o,route.end,chart,time)
    o.a=slot.angle;o.clip=slot.task[0];o.prop=slot.task[1]||null;o.run=t-travel
