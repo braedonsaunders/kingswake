@@ -1,3 +1,5 @@
+import {saddleAction,comeToHand} from './saddle.js'
+import {temper} from '../shared/saddle.js'
 import {hoist,workYard} from './iceHoist.js'
 import {rigOf,eachRig} from '../shared/iceFleet.js'
 import {fitRig,checkRunner,looseSwivel,tendForge} from './iceRig.js'
@@ -29,6 +31,11 @@ function move(world,p,v,a){
  if((d>.004||a.yaw!==v.yaw)&&!clearWalkers(world,v,{...v,x:a.x,y:a.y,z:a.z,yaw:a.yaw}))return put(world,p,v,'way')
  if(rigOf(v)&&checkRunner(world,v,a,d,put,p)!==true)return
  m.spend(d)
+ if(v.care&&v.owner===p.id&&d>.01){
+  const before=temper(v)
+  v.together=Math.min(800,(v.together||0)+Math.min(d,2.8))
+  if(before!==temper(v))world.msg(v.name+'  ·  '+temper(v),'horse',p.id)
+ }
  const num=(k,lo,hi)=>Number.isFinite(a[k])?n3(clamp(a[k],lo,hi)):0
  const from={x:v.x,z:v.z};Object.assign(v,{x:n3(a.x),y:n3(clamp(a.y,-3,480)),z:n3(a.z),yaw:n3(Math.atan2(Math.sin(a.yaw),Math.cos(a.yaw))),v:n2(clamp(a.v,-12,64)),turn:num('turn',-4,4),steer:num('steer',-1,1),pitch:num('pitch',-1,1),roll:num('roll',-1,1)})
  if(v.kind==='wagon'){
@@ -85,6 +92,7 @@ export function transportAction(world,p,a){
   return
  }
  if(q.depth>.2)return
+ if(['nameHorse','brushHorse','feedHorse','callHorse'].includes(a.op))return saddleAction(world,p,a)
  if(['launch','hitch','bolt'].includes(a.op))return fitRig(world,p,a)
  const wet=q.swim||q.wade>.3
  let v=Number.isSafeInteger(a.id)&&list[a.id]
@@ -119,6 +127,7 @@ export function transportAction(world,p,a){
   if(pen?.horses?.includes(item))pen.horses.splice(pen.horses.indexOf(item),1)
   else (land.sold??={})[item.id]=w.time+1800
  }
+ if(v.coming){delete v.coming;v.v=v.turn=0}
  holdTool(p,'hands');p.guard=p.aim=false
  p.travel=travelSeat(v);meters.delete(p);pose(world,p)
 }
@@ -132,6 +141,7 @@ export function tickTransport(world){
  const land=world.w.province
  for(const id in land.vehicles){
   const v=land.vehicles[id]
+  if(v.coming)comeToHand(world,v)
   if(v.lifting)workYard(world,v)
   if(v.landing&&world.active.has(v.owner)){world.msg(v.landing,'page',v.owner);delete v.landing}
  }

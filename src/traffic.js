@@ -1,3 +1,4 @@
+import {workingShip} from './quayWork.js'
 import {towScene} from './towScene.js'
 import {deckTent} from './deckTent.js'
 import {deck,foot,gang,living} from '../shared/icebound.js'
@@ -8,7 +9,7 @@ import {deckLoad} from '../shared/barges.js'
 import {founder,escapeTime} from '../shared/marine.js'
 import {rescue} from './foundering.js'
 import * as T from 'three'
-import {craft,around,whereAt,boatById} from '../shared/traffic.js'
+import {craft,craftOf,around,whereAt,boatById} from '../shared/traffic.js'
 import {makeFerries} from './ferries.js'
 import {needKtx2} from './ktxStream.js'
 import {whenLoaded} from './surfaces.js'
@@ -130,6 +131,7 @@ export function makeTraffic(scene,chart,g,throng,quality,u){
  function strip(l){
   l.manned=false
   if(!l.rig)return
+  if(l.rig.dispose){l.rig.dispose();l.rig=null;return}
   const {goods,fire,wick,quarters,root:r}=l.rig
   if(l.rig.tackle)dispose(l.rig.tackle)
   dispose(goods);fire?.geometry.dispose();wick?.geometry.dispose();quarters?.dispose()
@@ -261,13 +263,25 @@ export function makeTraffic(scene,chart,g,throng,quality,u){
   for(const q of g.galleys?.list||[])if(q.d<2600)hulls.push({x:q.at.x,z:q.at.z,yaw:q.at.yaw+(q.at.way<0?Math.PI:0),speed:abs(q.at.speed||0),length:47,beam:15})
   if(hulls.length>1)knot();else knots.length=0
   for(const m of far.values())m.count=0
-  let nl=0;const near=[]
+  let nl=0;const near=[],loading=[]
   for(const o of list){
    const d0=g.w?.province?.damageAtSea?.['t'+o.id]
    if(d0?.seized||d0?.plundered||d0?.sunk!=null&&time>d0.sunk+9){const l=live.get(o.id);if(l){strip(l);live.delete(o.id)}continue}
    const l=of(o);l.seen=t;l.damage=d0
    whereAt(o,escapeTime(d0,time),l.s)
-   const s=l.s,c=craft[o.k],giveWay=yields?.[o.id]
+   const s=l.s,c=craftOf(o),giveWay=yields?.[o.id]
+   if(o.quay){
+    l.x=s.x;l.z=s.z;l.yaw=s.yaw;l.time=time
+    l.d=hypot(s.x-ex,s.z-ez,ey-2)
+    if(l.d<(low?440:680)+(l.rig?110:0)){
+     l.rig??=workingShip(l,root,g.lamps)
+     const ready=l.rig.update(t,time,dt,g.seaWave,day)
+     l.manned=ready&&l.d<Math.max(fine,90)&&day>.25&&d0?.sunk==null
+     if(ready){if(l.d<Math.max(fine,90))loading.push(l);continue}
+    }else if(l.rig)strip(l)
+    if(l.d<R)far_(l,t)
+    continue
+   }
    if(l.rig&&l.rig.quarters?.kind!==s.winterCamp?.kind)strip(l)
    if(s.winterCamp)l.ox=l.oz=l.veer=0
    if(giveWay){
@@ -310,6 +324,7 @@ export function makeTraffic(scene,chart,g,throng,quality,u){
   crossing.show(near,t,ex,ez,of)
   close_(near,dt,camera,t,time,day);ferries.update(dt,camera,time,live,root)
   for(const [id,l] of live)if(l.seen<t-3||l.seen>t+1){strip(l);live.delete(id)}
+  near.push(...loading)
   api.near=near
  }
  function close_(near,dt,camera,t,time,day){
@@ -391,7 +406,7 @@ export function makeTraffic(scene,chart,g,throng,quality,u){
   else{there(hands[0],A);there(hands[1],B);A.add(B).multiplyScalar(.5);B.set(...w.pin).applyMatrix4(r.matrixWorld);lay(held.sweep,A,B)}
  }
  const api={update:draw,near:[],live,list,root,hail:null,ferries,
-  find(kind,x,z,time){const all=around(chart,time,x,z,6000,[]);let best=null,d=1e9;for(const o of all)if(o.k===kind&&g.w?.province?.damageAtSea?.['t'+o.id]?.sunk==null){const s=whereAt(o,escapeTime(g.w?.province?.damageAtSea?.['t'+o.id],time)),r=hypot(s.x-x,s.z-z);if(r<d){d=r;best={o,s}}}return best}
+  find(kind,x,z,time){const all=around(chart,time,x,z,6000,[]);let best=null,d=1e9;for(const o of all)if(!o.quay&&o.k===kind&&g.w?.province?.damageAtSea?.['t'+o.id]?.sunk==null){const s=whereAt(o,escapeTime(g.w?.province?.damageAtSea?.['t'+o.id],time)),r=hypot(s.x-x,s.z-z);if(r<d){d=r;best={o,s}}}return best}
  }
  return api
 }

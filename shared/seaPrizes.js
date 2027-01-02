@@ -40,6 +40,18 @@ export const seaPrizes={
  tongs:{voice:'bell',name:'Bell’s shears',end:'stern',captain:'Lockjaw Bell',use:'Cut nearby nets and hooks. If clear, release your prize tow.',
   stages:['Break Pincer’s hooks','Hit Anvil’s net drum','Shoot the flagship inside 115 m'],calls:['Hook the key from the yard','Open the prison hatches']}
 }
+// These five already have their own fights. Only the ten challenges
+// above ask the helm to hail before engaging.
+export const shipParts={...seaPrizes,
+ gold:{end:'stern',name:'Paymaster’s chest',use:'Send a repair kit to a neighbour who has none.'},
+ toll:{end:'bow',name:'Martha’s seal',use:'Give nearby ships safe passage past Martha for five minutes.'},
+ gate:{end:'stern',name:'Flint’s brazier',use:'Raise a smoke screen for six seconds.'},
+ press:{end:'bow',name:'Rissek’s drum',use:'Brace the ships around you for the next blow.'},
+ snip:{end:'bow',name:'The Snip’s shuttle',use:'Mend the worst torn sail nearby.'}
+}
+// A flag from before the fittings were made still proves a victory.
+// A copied Wakewright drawing does not.
+export const ownsPart=(p,k)=>!!p?.seaPrizes?.[k]||!seaPrizes[k]&&p?.seaFlags?.[k]!=null
 export function prizeWatch(e,t){
  if(!seaPrizes[e.hunt]||e.warrant||e.battle)return false
  const watch=seaPrizes[e.hunt].watch
@@ -105,7 +117,7 @@ export function prizeOffer(f,s,t){
   if(hulls[s.hull].oared&&q.scored[s.id]!==q.pass)return {id:e.id,op:'snatch',text:'Cut a lashing'}
  }
 }
-export const rigged=(s,k)=>s?.relics?.[seaPrizes[k].end]===k
+export const rigged=(s,k)=>s?.relics?.[shipParts[k].end]===k
 
 export function chaseHint(f,s,t){
  const e=f.enemies.find(o=>o.ruse?.hands?.includes(s.id))

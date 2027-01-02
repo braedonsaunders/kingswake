@@ -21,7 +21,33 @@ function casting(k){
   const path=new T.CatmullRomCurve3(points.map(p=>new T.Vector3(...p)))
   place(new T.TubeGeometry(path,points.length*3,r,6),c)
  }
- if(k==='knife'){
+ if(k==='bite'||k==='haftBite'){
+  // A claw setting on both faces of the ricasso. The axe carries the
+  // same stone in a ferrule around its haft, just above the hand.
+  const axe=k==='haftBite',z=axe?-.21:-.155
+  if(axe)for(const side of [-1,1])band(honey,z+.026*side,.026,.005)
+  for(const s of [-1,1]){
+   const x=s*(axe?.027:.014)
+   bead(bronze,x*.65,0,z,.014,.021,.037)
+   place(new T.OctahedronGeometry(1).scale(.016,.017,.033),0xff2447,x,0,z)
+   for(const j of [-1,1]){
+    wire(honey,.003,[x,j*.003,z+.029],[x,j*.019,z],[x,j*.002,z-.04])
+    if(!axe)wire(honey,.0028,[x,j*.002,z-.04],[s*.009,j*.009,z-.066],[s*.009,0,z-.135])
+   }
+  }
+ }else if(k==='lining'){
+  // The ivory antler pin holds the two ends of a winter collar.
+  for(const s of [-1,1]){
+   wire(bronze,.013,[0,.209,-.183],[s*.107,.258,-.158],[s*.161,.306,-.08],[s*.149,.335,.029])
+   wire(bone,.009,[0,.202,-.199],[s*.045,.217,-.192],[s*.083,.269,-.175],[s*.067,.303,-.17])
+   wire(bone,.006,[s*.056,.231,-.19],[s*.114,.258,-.166],[s*.126,.286,-.149])
+   bead(0x60fff2,s*.051,.215,-.197,.01)
+  }
+  bead(honey,0,.205,-.18,.043,.052,.025)
+  place(new T.OctahedronGeometry(1).scale(.031,.045,.017),0x62ffff,0,.204,-.204)
+ }else if(k==='cuffKnot'){
+  for(let i=0;i<3;i++)place(new T.TorusGeometry(.064,i===1?.005:.0026,6,22).rotateX(PI/2),i===1?0x62ffff:bone,0,.115+.01*i,0)
+ }else if(k==='knife'){
   for(let i=0;i<8;i++){
    const x=(i-3.5)*.013
    bead(bone,x,0,-.096,.008,.018,.016)
@@ -99,4 +125,20 @@ export function showFind(root,p,k,scale=1,worn=true){
   if(mesh){mesh.scale.setScalar(scale);root.add(mesh)}
  }
  if(mesh)mesh.visible=!!show
+}
+
+// Attach to the equipped clone only. A change at the basin doesn't
+// change the tier or replace the model, so update this independently.
+export function binding(root,key,on,scale=1){
+ const label='binding.'+key
+ let mesh=root[label]
+ if(on&&!mesh){
+  mesh=root[label]=heirloom(key)
+  mesh.name=label;mesh.scale.setScalar(scale)
+  root.add(mesh)
+ }
+ if(mesh)mesh.visible=!!on
+}
+export function showBite(root,p,k){
+ binding(root,k==='boardingaxe'||k==='waraxe'?'haftBite':'bite',p.stitches?.[k]==='bite')
 }

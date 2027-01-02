@@ -35,6 +35,9 @@ export function tickConditions(game,p,sec,clock){
   const n=p.ills[k],hurt=ill.hurt(n)*sec
   const hp=p.hp
   if(hp>ill.floor)p.hp=two(max(ill.floor,hp-hurt))
+  // Let a poisoned caster finish washing it out. A weapon hit still
+  // breaks concentration, even if it lands on this very tick.
+  if(p.cast?.key==='wash'&&p.hp<hp)p.cast.hp=two(p.cast.hp-(hp-p.hp))
   // An old wound is not a new attack on a pair. Keep any hit already
   // taken this tick visible to the partner check.
   if(p.hp<hp)game.emit?.({type:'exchange',only:p.id,kind:k,n:two(hp-p.hp),fatal:p.hp<=0})
@@ -45,7 +48,8 @@ export function tickConditions(game,p,sec,clock){
  if(game.still?.has(p.id)||p.preview||game.helms?.get(p.id)?.paused)return
  const at=q||p.ship,now=p.chill||0,was=chilled(p)
  const snap=coldSnap(w),deck=q?.aboard&&p.ship?shipLocal(p.ship,q):!q?game.helms?.get(p.id)?.deck:null
- const warm=!at||!!snap&&p.wrapped===snap.id||winterProof(p)||p.flight||p.soar||p.resting||awake(p,'stoneskin',w.time)||awake(p,'winterblood',w.time)||warmAt(w,p,game.atlas)||!!deck&&(inRoom(p.ship,deck)||inEngine(p.ship,deck))
+ const lined=(!snap||snap.warning)&&q&&!q.swim&&!q.wade&&p.worn?.body&&p.stitches?.[p.worn.body]==='lining'
+ const warm=lined||!at||!!snap&&p.wrapped===snap.id||winterProof(p)||p.flight||p.soar||p.resting||awake(p,'stoneskin',w.time)||awake(p,'winterblood',w.time)||warmAt(w,p,game.atlas)||!!deck&&(inRoom(p.ship,deck)||inEngine(p.ship,deck))
  const greased=guarded(p,'wet')
  if(warm&&now)p.chill=0
  if(!warm&&!greased&&w.yearStart!=null&&seasonAt(w).snow>.25&&(q?.swim||q?.wade>.45)){

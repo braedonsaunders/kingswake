@@ -8,7 +8,7 @@ import {groundUnder} from '../shared/lakeside.js'
 import {refitError} from '../shared/standing.js'
 
 function stairBlocked(b){
-  return b.furniture?.some(o=>furniture[o.kind].h>0&&!furnishingClear(b,o.x,o.z,...extents(o)))
+  return b.furniture?.some(o=>furniture[o.kind].h>0&&!furnishingClear(b,o.x,o.z,...extents(o),o.hung))
 }
 const count=(n,word)=>n+' '+word+(n===1?'':'s')
 const words={wood:'timber',stone:'stone',ore:'iron',gold:'coin'}
@@ -34,10 +34,14 @@ export function joineryAction(world,p,a){
   if(taken)return fail(taken)
   if(a.kind!=='toggle'&&!canBuild(w,p,b))return fail('You cannot refit this building.')
   const next={...b,joinery}
+  if(old?.kind==='wall'&&part?.kind!=='wall'){
+    const floor=storeyOf(b,levelOf(a.slot)),face=(b.r+Number(a.slot[2])+2)%4
+    if(floor?.furniture?.some(f=>f.hung&&f.r===face))return fail('Take the fish down first')
+  }
   if(part?.kind==='stairs'&&a.slot==='loft'&&stairBlocked(next))return fail('Move the furniture clear of the stairs')
   if(floorSlot(a.slot)&&b.upper){
     // Nothing is left hanging in the air, nor under a flight of stairs.
-    const l=levelOf(a.slot),up=storeyOf({...b,joinery},l+1),clash=(at,list)=>list?.some(o=>furniture[o.kind].h>0&&!furnishingClear(at,o.x,o.z,...extents(o)))
+    const l=levelOf(a.slot),up=storeyOf({...b,joinery},l+1),clash=(at,list)=>list?.some(o=>furniture[o.kind].h>0&&!furnishingClear(at,o.x,o.z,...extents(o),o.hung))
     if(b.upper[l+1]?.length&&(!up||clash(up,b.upper[l+1]))||l&&clash(storeyOf({...b,joinery},l),b.upper[l]))return fail('Pack up the furniture on that floor first')
   }
   const under=b.y+lift*levelOf(a.slot)

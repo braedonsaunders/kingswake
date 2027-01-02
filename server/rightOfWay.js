@@ -1,6 +1,6 @@
 // The timetable still owns the route. Only boats steering around an obstruction
 // have a position of their own. A boarding pair presents a single obstruction.
-import {craft,around,whereAt,boatById} from '../shared/traffic.js'
+import {craft,around,whereAt,boatById,quaysNear} from '../shared/traffic.js'
 import {specs,channel} from '../shared/navy.js'
 import {escapeTime} from '../shared/marine.js'
 
@@ -114,22 +114,38 @@ export function steerTraffic(world,ships,dt){
  const eyes=Array.from(world.active.values(),p=>p.travel||p.ship)
  const obstacles=new Set(ships.filter(s=>s.id>0||!s.hunt&&!s.haven||s.lock||eyes.some(q=>q&&range(s,q)<1150)))
  for(const p of world.active.values())if(p.ship?.active&&p.ship.anchor)obstacles.add(p.ship)
- const blocks=groups(obstacles),seen=new Set(),old=v.yielding
+ const moving=groups(obstacles),seen=new Set(),old=v.yielding
+ // The charted lanes already clear these berths. Local craft need
+ // room to round them. Query the whole waterfront once per port.
+ const berths=new Set(),ports=new Map()
+ let blocks=moving
+ for(const eye of eyes){
+  if(!eye)continue
+  for(const o of quaysNear(atlas,eye.x,eye.z,480)){
+   if(berths.has(o.id)||v.damageAtSea?.['t'+o.id]?.sunk!=null)continue
+   const {x,z,L,B}=o.quay
+   if(blocks===moving)blocks=moving.slice()
+   blocks.push({x,z,r:L/2,beam:B})
+   berths.add(o.id);ports.set(o.a,o.quay)
+  }
+ }
  let next
  function visit(o){
-  if(!o||seen.has(o.id))return
+  if(!o||o.quay||seen.has(o.id))return
   seen.add(o.id)
   const was=old?.[o.id],d=v.damageAtSea?.['t'+o.id]
   if(d?.seized||d?.plundered||d?.sunk!=null)return
   const s=whereAt(o,escapeTime(d,w.time))
   if(s.laid&&!s.speed)return
-  if(!was&&!blocks.some(b=>range(s,b)<b.r+max(95,(b.ship?.speed||0)*7+38)))return
+  const avoid=o.lane?moving:blocks
+  if(!was&&!avoid.some(b=>range(s,b)<b.r+max(95,(b.ship?.speed||0)*7+38)))return
   if(s.pier&&!was)return
-  const q=giveWay(atlas,craft[o.k],s,was,blocks,dt)
+  const q=giveWay(atlas,craft[o.k],s,was,avoid,dt)
   if(q)(next??={})[o.id]=q
  }
  for(const id in old)visit(boatById(atlas,+id))
- for(const b of blocks)for(const o of around(atlas,w.time,b.x,b.z,max(100,(b.ship?.speed||0)*7+42)+b.r))visit(o)
+ for(const q of ports.values())for(const o of around(atlas,w.time,q.x,q.z,260))if(!o.lane)visit(o)
+ for(const b of moving)for(const o of around(atlas,w.time,b.x,b.z,max(100,(b.ship?.speed||0)*7+42)+b.r))visit(o)
  if(next)v.yielding=next
  else if(old)delete v.yielding
 }

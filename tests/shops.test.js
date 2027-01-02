@@ -215,6 +215,12 @@ test('every garment fits somebody, and the mirror keeps their original belonging
  const stores=towns.map(t=>t.shops.find(l=>l.shop.kind==='cloth').shop)
  for(const s of stores){
   for(const o of s.list){
+   if(o.k==='cloth'){
+    assert.equal(s.id,'powder.cloth')
+    assert.equal(o.section,'Cloth by the yard')
+    continue
+   }
+   if(o.k.startsWith('lined.'))assert.ok(o.tint,o.k)
    assert.ok(tryOn(p,o)||tryOn(other,o),o.k)
    stock.add(o.k)
   }

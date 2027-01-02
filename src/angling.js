@@ -1,4 +1,4 @@
-import {lureSkill} from '../shared/angling.js'
+import {lureSkill,netReach} from '../shared/angling.js'
 import {nearbyGalley} from '../shared/fishingTraffic.js'
 import {railReady,railSpot,crewAtRail,newBoarder} from '../shared/railFishing.js'
 import {iceState} from '../shared/ice.js'
@@ -148,6 +148,15 @@ export function createAngling(g,{send,note,pose,chart,clear}){
    if(lureSkill(g.p.angling)>=lures[n].xp)lure(n)
    else note(lures[n].name+' unlocks at '+lures[n].xp+' skill')
   }
+  if(phase==='fight'&&['ArrowUp','ArrowDown'].includes(k)){
+   model.drag=clamp(model.drag+(k==='ArrowUp'?1:-1),-1,1)
+   play('reel',.35)
+   return
+  }
+  if(k==='KeyE'&&model.assist&&['lost','ready'].includes(phase)){
+   act('assist',{who:model.assist.id,at:model.assist.fishing.at})
+   return
+  }
   if(phase==='net'&&(k==='KeyE'||strokes.has(k))){act('net');return}
   if(phase==='wait'&&k==='KeyE'&&model.f?.tug==null){
    act('tug')
@@ -236,7 +245,10 @@ export function createAngling(g,{send,note,pose,chart,clear}){
   }
   // The line speaks through the hands.
   const f=model.f,now=performance.now()
-  if(model.phase==='fight'&&f&&now>thrum){thrum=now+110;pad.rumble(Math.max(0,f.tension-.35)*.9*(model.held?1:.6),.12+f.tension*.4,130)}
+  if(model.phase==='fight'&&f&&now>thrum){
+   thrum=now+(f.payout?80:110)
+   pad.rumble(clamp(f.tension*(f.run?.85:.44)),clamp(.06+f.tension*.29+f.payout*.16),f.payout?64:125)
+  }
   if(model.phase==='wind'&&now>thrum){thrum=now+120;pad.rumble(0,.08+model.power*.3,120)}
  }
  function update(dt){
@@ -265,9 +277,12 @@ export function createAngling(g,{send,note,pose,chart,clear}){
   const wire=p.fishing
   if(lastWire&&wire!==lastWire&&wire?.phase!=='lost')lastWire=null
   const f=lastWire&&wire?.at===lastWire.at&&wire?.phase===lastWire.phase?null:wire
-  if(g.w.time!==at){at=g.w.time;time=now}
+  // A smooth frame clock can run several ticks ahead after a stall.
+  const tick=g.line.confirmed
+  if(tick!==at){at=tick;time=now}
   model.tick=at
-  model.time=at+Math.min(.12,(now-time)/1000)
+  model.time=at+Math.min(.1,(now-time)/1000)
+  if(f?.phase==='wait'&&at<f.tugAt)model.time=Math.min(model.time,f.tugAt-.001)
   if(pending&&(now>pending||f&&f.phase!=='wind'))pending=0
   if(windAt&&now-windAt>9900){windAt=0;act('stop')}
   if(book.catch&&prior==='net')liftAt=now
@@ -284,9 +299,11 @@ export function createAngling(g,{send,note,pose,chart,clear}){
   model.lean=phase==='fight'?lean:0
   model.tilt+=(model.lean-model.tilt)*(1-Math.exp(-dt*11))
   if(phase==='fight'){
-   const key=lean+'/'+model.held
-   if(key!==lastPlay){act('play',{reeling:model.held,lean});lastPlay=key}
-   if(model.held&&now>lastSound){play('reel',.37);lastSound=now+820}
+   if(prior!=='fight')model.drag=0
+   const key=lean+'/'+model.held+'/'+model.drag
+   if(key!==lastPlay){act('play',{reeling:model.held,lean,drag:model.drag});lastPlay=key}
+   if(f.payout&&prior==='fight'&&now>lastSound){play('reel',.48);lastSound=now+460}
+   else if(model.held&&now>lastSound){play('reel',.33);lastSound=now+820}
   }else lastPlay=''
   const targetYaw=ready||!Number.isFinite(f?.x)?heading:Math.atan2(f.x-a.x,a.z-f.z)
   a.yaw+=wrap(targetYaw-a.yaw)*(1-Math.exp(-dt*(ready?17:3.4)))
@@ -295,9 +312,10 @@ export function createAngling(g,{send,note,pose,chart,clear}){
    if(aimKey!==key){lane=castLane(chart(),a,level,a.yaw,nearbyGalley(chart(),g.w,a));aimKey=key}
    model.mark=lane?seam(a,lane,f?.phase==='wind'?f.at:g.w.time):.5
    model.power=windAt?charge((now-windAt)*.001):model.mark
-   model.target=lane?spot(chart(),a,lane,model.power,g.w.time):null
-   model.hotspot=lane?spot(chart(),a,lane,model.mark,g.w.time):null
+   model.target=lane?spot(chart(),a,lane,model.power,g.w.time,g.w):null
+   model.hotspot=lane?spot(chart(),a,lane,model.mark,g.w.time,g.w):null
   }
+  model.assist=ready&&!model.book&&!windAt&&!a.rail&&g.players.find(o=>o.id!==p.id&&netReach(a,o.fishing))
   const point=ready||pending?model.target:f||model.target
   const range=point?.range||point?.distance||9
   const focusRange=phase==='wind'&&model.hotspot?.distance?range*.26+model.hotspot.distance*.74:range
@@ -309,8 +327,12 @@ export function createAngling(g,{send,note,pose,chart,clear}){
    const sound={wait:'plop',nibble:'plop',bite:'strike',fight:'splash',net:'haul',lift:'landed',lost:f?.reason==='snap'?'snap':'plop'}[phase]
    if(phase==='bite')pad.rumble(.8,.9,260)
    if(phase==='nibble')pad.rumble(.1,.4,90)
-   // The likeliest two are painted while nothing is happening.
-   if(phase==='wait'&&f)for(const o of feeding(f,f.lure).slice(0,2))(window.requestIdleCallback||setTimeout)(()=>warmFish(o.id))
+   // Paint the markings before the strike, when both hands are free.
+   if(phase==='wait'&&f){
+    const idle=window.requestIdleCallback||setTimeout
+    if(f.trail)idle(()=>warmFish(f.trail,true))
+    for(const o of feeding(f,f.lure).slice(0,f.trail?1:2))idle(()=>warmFish(o.id))
+   }
    if(sound)play(sound,phase==='nibble'?.27:.81)
    prior=phase
    model.transition=now

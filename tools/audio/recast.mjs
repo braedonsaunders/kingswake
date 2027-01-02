@@ -68,8 +68,9 @@ export function inventory(){
  const givers=new Set([...townJobs.map(j=>j.giver),...allJobs.map(j=>j.giver?.includes('.')?j.giver:j.place+'.'+j.giver)])
  function add(group,people,name,role,where,clips,dialogue){
   if(people==='human')return
-  if(!kinds.includes(people)||!clips.length)throw Error('Check '+people+' '+name+' at '+where)
   const extra=[0,1,4].includes(group)?asks.get(name)||[]:[]
+  // A port contact can speak only at work, without a quest or a bark.
+  if(!kinds.includes(people)||!(clips.length||group===0&&extra.length))throw Error('Check '+people+' '+name+' at '+where)
   const slot=group===1?officerPart({name,people}):partOf(name)
   if(!slot||!slot.startsWith(people+'-'))throw Error('Check casting for '+name+' at '+where+' / '+people+' / '+slot)
   const files=new Map([...clips,...extra].map(c=>[c.file,c])),other=new Set(Object.values(dialogue||{}).flat().filter(t=>typeof t==='string').map(plain))

@@ -1,4 +1,4 @@
-import {seaPrizes,prizeOffer,targetOf,bellLine,netEnds,rigged,witness} from '../shared/seaPrizes.js'
+import {seaPrizes,shipParts,ownsPart,prizeOffer,targetOf,bellLine,netEnds,rigged,witness} from '../shared/seaPrizes.js'
 import {trafficNear} from './marine.js'
 import {hail} from './rovers.js'
 import {bearingIce,channelGap,iceState} from '../shared/ice.js'
@@ -36,22 +36,24 @@ function finish(w,e){
  }
 }
 export function earnFitting(w,e,crew){
- const part=seaPrizes[e.hunt]
- if(!part||!e.ruse?.broken)return
- // Bram still answers an ordinary attack. Bell commands the morning chase.
- for(const ship of new Set(crew.map(p=>p.ship)))say(w,e,ship.id,'beaten')
- finish(w,e)
+ const part=shipParts[e.hunt]
+ if(!part||e.battle||e.warrant)return
+ if(seaPrizes[e.hunt]){
+  if(!e.ruse?.broken)return
+  for(const ship of new Set(crew.map(p=>p.ship)))say(w,e,ship.id,'beaten')
+  finish(w,e)
+ }
  if(e.hunt==='ox')for(const s of new Set(crew.map(p=>p.ship))){
   if(!s.winterCamp&&!(s.boundUntil>w.w.time))s.cutUntil=Math.max(s.cutUntil||0,w.w.time+100)
  }
  for(const p of crew){
-  if(p.seaPrizes?.[e.hunt])continue
+  if(ownsPart(p,e.hunt))continue
   ;(p.seaPrizes??={})[e.hunt]=true
   const mine=p.own||p.ship
   ;(mine.relics??={})[part.end]=e.hunt
   w.msg(part.name+' fitted · '+part.use+' See Orders.','bell',p.id)
  }
- w.rumour?.(part.after||(e.hunt==='night'?'Little coats are washing up in cork boxes. Every one has a name sewn in.':'They opened the prison hatches. Even the turnkey went over the side.'))
+ if(seaPrizes[e.hunt])w.rumour?.(part.after||(e.hunt==='night'?'Little coats are washing up in cork boxes. Every one has a name sewn in.':'They opened the prison hatches. Even the turnkey went over the side.'))
 }
 // A sounding is a direction, never permission to pass through a plate.
 export function soundTrack(chart,s){
@@ -62,16 +64,40 @@ export function soundTrack(chart,s){
   if(channelGap(ice,p.x,p.z)<=0&&!bearingIce(chart,p.x,p.z)&&channel(chart,s,p,need))return p
  }
 }
-export function useFitting(w,p,key){
+export function useFitting(w,p,key,fx){
  const s=p.ship,{time,fleet}=w.w
- if(typeof key!=='string'||!Object.hasOwn(seaPrizes,key)||!p.seaPrizes?.[key]||s.id!==p.id)return
- const part=seaPrizes[key]
+ if(typeof key!=='string'||!Object.hasOwn(shipParts,key)||!ownsPart(p,key)||s.id!==p.id)return
+ const part=shipParts[key]
  if(!rigged(s,key)){
   ;(s.relics??={})[part.end]=key
   return w.msg(part.name+' fitted.','success',p.id)
  }
  if(p.nextRelic?.[key]>time)return w.msg('Ready in '+Math.ceil(p.nextRelic[key]-time)+' s','',p.id)
- if(key==='night'){
+ const nearby=()=>[...new Set([...w.active.values()].map(o=>o.ship))].filter(o=>o?.active&&o.hp>0&&!o.lift&&!o.lost&&!o.winterCamp&&range(s,o)<=110)
+ if(key==='gold'){
+  const dest=nearby().filter(o=>o!==s&&!o.kits).sort((a,b)=>range(s,a)-range(s,b))[0]
+  if(!dest||!s.kits)return w.msg('Bring a kit within 110 m of a ship without one.','',p.id)
+  s.kits--;dest.kits=1
+  w.msg('Repair kit from '+s.name+'.','haul',dest.id)
+  w.msg('Kit sent to '+dest.name+'.','haul',p.id)
+ }else if(key==='toll'){
+  for(const o of nearby())o.tollUntil=Math.max(o.tollUntil||0,time+300)
+  w.msg('Martha waves you through · 5 min','bell',p.id)
+ }else if(key==='gate'){
+  if(s.lift||s.fire)return w.msg('Smoke needs a clear deck on the water.','',p.id)
+  fx(w,s,'smoke')
+  s.shroud=Math.max(s.shroud||0,6)
+  w.msg('Smoke · Hold fire for six seconds.','canvas',p.id)
+ }else if(key==='press'){
+  // The drum gives the same two seconds of protection without locking a friend’s guns.
+  for(const o of nearby())o.drumUntil=time+2
+  w.msg('Drum · Nearby ships braced.','haul',p.id)
+ }else if(key==='snip'){
+  const torn=nearby().filter(o=>o.rig<100).sort((a,b)=>a.rig-b.rig)[0]
+  if(!torn)return w.msg('No torn sail within 110 m.','',p.id)
+  torn.rig=100
+  w.msg('Sails mended on '+torn.name+'.','haul',p.id)
+ }else if(key==='night'){
   for(const o of w.active.values())if(o.ship?.active&&!o.travel&&range(s,o.ship)<=320)o.ship.wakesUntil=time+22
   w.msg('Wakes lit for nearby ships · 22 s','bell',p.id)
  }else if(key==='ox'){

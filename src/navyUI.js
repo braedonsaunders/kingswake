@@ -1,5 +1,5 @@
+import {shipParts,ownsPart,rigged} from '../shared/seaPrizes.js'
 import {banned,fences,gigNear,illicit,forbidden,parcelSize} from '../shared/tradeGoods.js'
-import {seaPrizes,rigged} from '../shared/seaPrizes.js'
 import {rankOf} from '../shared/orders.js'
 import {runs,runFor,offerFor} from '../shared/running.js'
 import {colours,flagFinds,flying,hasFlag} from '../shared/colours.js'
@@ -126,7 +126,7 @@ function freight(s,chart,ports){
  return '<h4>Harbour dispatches</h4><p>Your coin pays for ships and for building ashore. Freight fills your hold until delivery.</p>'+offers.map(q=>button('charter/'+q.id,
   '<span class="nv-row"><b>'+q.name+'</b>'+coin(travelCredit(specs(s),km(q)*1000))+'</span><small>'+km(q).toFixed(1)+(port.own?' km':' km by water')+(s.known.includes(q.id)?'':' &nbsp; · &nbsp; +18 first call')+'</small>','nv-part')).join('')
 }
-export function changed(s,d){return fitKey(s)!==fitKey(d)||s.name!==d.name}
+export function changed(s,d){return fitKey(s,false)!==fitKey(d,false)||s.name!==d.name}
 export const pinTabs={rig:'rig',deck:'gun',stern:'gun',battery:'gun',hold:'deck',frame:'deck'}
 export function invoice(s,d,stock,ws,at){
  const lock=buildLock(ws,s,d)
@@ -260,8 +260,8 @@ function pocketUI(s,p,w){
   (d<=74?act('sell','Pass to the buyer'):'')+act('open','Break seal'))+'</div>'
 }
 export function wheelUI(s,mate,p,w){
- const keeps=mate||s.id!==p?.id?'':Object.keys(seaPrizes).filter(k=>p?.seaPrizes?.[k]).map(k=>{
-  const part=seaPrizes[k]
+ const keeps=mate||s.id!==p?.id?'':Object.keys(shipParts).filter(k=>ownsPart(p,k)).map(k=>{
+  const part=shipParts[k]
   return button('fitting/'+k,'<b>'+(pad.on||s.relics?.[part.end]&&!rigged(s,k)?'':key(part.end==='bow'?5:6)+' ')+(rigged(s,k)?'Use ':'Fit ')+part.name+'</b>'+part.use)
  }).join('')
  const c=s.winterCamp,f=s.freezeWatch

@@ -4,7 +4,7 @@ import {roster,floorY} from '../shared/galleyLife.js'
 import {shipsOf} from './flotilla.js'
 import {berthKey} from '../shared/flotilla.js'
 import {district} from '../shared/streets.js'
-import {craft,around,whereAt,boatById,day} from '../shared/traffic.js'
+import {craftOf,around,whereAt,boatById,day} from '../shared/traffic.js'
 import {ships,galleyAt,shipOf} from '../shared/galleys.js'
 import {vesselOf} from '../shared/barges.js'
 import {near as skiffs} from '../shared/skiffs.js'
@@ -40,7 +40,7 @@ export function trafficNear(world,q){
   if(ids.has(o.id))continue
   ids.add(o.id)
   const key='t'+o.id
-  add(key,Object.assign(whereAt(o,escapeTime(wreck(v,key),w.time)),v.yielding?.[o.id]),o.k,craft[o.k],{own:o.own,seed:o.seed,home:o.a})
+  add(key,Object.assign(whereAt(o,escapeTime(wreck(v,key),w.time)),v.yielding?.[o.id]),o.k,craftOf(o),{own:o.own,seed:o.seed,home:o.a})
  }
  for(const o of ships)add('s'+o.id,galleyAt(atlas,o,w.time,v.galley?.[o.id]),'galley',{L:46,B:12,H:8,name:o.name,crew:12},{id:o.id})
  for(const {s,id} of skiffs(atlas,v,q,900))add('r'+id,s,'rowboat',{L:4.5,B:1.72,H:1.02,name:'Rowing skiff'},{id,of:s.of})

@@ -1,4 +1,4 @@
-import {jollyId,readyToLower,alongside} from '../shared/shipTrades.js'
+import {jollyId,readyToLower,alongside,loweringSeconds} from '../shared/shipTrades.js'
 import {specs,offset} from '../shared/navy.js'
 import {barriers,touching} from '../shared/fending.js'
 import {dutyOf} from '../shared/stations.js'
@@ -52,15 +52,18 @@ function embark(world,p,id,s,crew){
  }
  return send(world,p,{skiff:{op:'in',id,seat}})
 }
-function lowerSpot(world,s){
+function lowerSpot(world,s,choice){
  const land=world.w.province,chart=world.atlas,h=specs(s)
  const walls=barriers(chart,s,h.L+6,land.builds,moored(world,s,true))
- for(const z of [0,h.L*.21,-h.L*.21])for(const side of [-1,1]){
-  const at={...offset(s,side*(h.B/2+1.74),z),y:0,yaw:s.yaw}
+ const aft=s.hull==='frigate'?-4.74:h.L*.21
+ for(const side of [-1,1])for(const z of [aft,0,-aft]){
+  const x=side*(h.B/2+1.74)
+  if(choice&&(choice.x!==x||choice.z!==z))continue
+  const at={...offset(s,x,z),y:0,yaw:s.yaw}
   if(!floats(chart,land,at)||touching(walls,at,hull,at.yaw,.12))continue
   if([0,2,-2].some(d=>{const q=offset(at,0,d);return bearingIce(chart,q.x,q.z)}))continue
   if(near(chart,land,at,4.7).length)continue
-  return at
+  return {at,x,z}
  }
 }
 export function recoverBoat(world,s){
@@ -70,9 +73,36 @@ export function recoverBoat(world,s){
  delete v.skiffs[id]
  return true
 }
+function readyHand(p,s){
+ return p?.ship===s&&p.hp>0&&!p.down&&!p.flight&&!p.travel&&!p.resting&&!p.fishing&&!p.soar&&!dutyOf(s,p.id)
+}
+function boardBoat(world,p,id,boat,crew){
+ delete p.yardFrom
+ p.atYard=false;p.travel={steps:0}
+ embark(world,p,id,boat,crew)
+}
+// Two falls, one boat. Keep both hands aboard until she touches water.
+// Recheck the chosen side in case a vessel has come alongside.
+function lowering(world,s,now){
+ const d=s.davits,id=jollyId(s),a=world.active.get(d.first),b=world.active.get(d.second)
+ if(!id||id!==d.id||!readyToLower(s)||s.boundUntil>now||!readyHand(a,s)||d.second&&!readyHand(b,s)||now>d.until||!d.second&&d.at!=null&&s.crew<2){
+  delete s.davits
+  if(a)world.msg('Jolly boat secured. Try again at anchor.','',a.id)
+  return
+ }
+ if(d.at==null||now<d.at+loweringSeconds)return
+ delete s.davits
+ const all=skiffs(world),spot=lowerSpot(world,s,d)
+ if(!spot||all[id]||!clearToLower(world,s)||world.w.province.damageAtSea?.['r'+id]?.sunk!=null)
+  return world.msg('Not clear alongside. Boat back in her chocks.','',a.id)
+ const boat=all[id]={...spot.at,at:now,v:0,l:0,r:0,of:s.id}
+ world.emit({type:'skiff',op:'launch',id,x:boat.x,z:boat.z,by:a.id})
+ boardBoat(world,a,id,boat,[])
+ if(b)boardBoat(world,b,id,boat,[a])
+}
 function fromRail(world,p,a){
  const s=p.ship,id=jollyId(s),v=world.w.province,now=world.w.time,notify=text=>world.msg(text,'',p.id)
- if(!id||a.id!==id||p.travel||p.resting||p.fishing||p.soar||dutyOf(s,p.id)||!readyToLower(s))return notify('Bring her to a stop at anchor and leave your station first.')
+ if(!id||a.id!==id||!readyHand(p,s)||!readyToLower(s))return notify('Bring her to a stop at anchor and leave your station first.')
  if(s.boundUntil>now||v.damageAtSea?.['r'+id]?.sunk!=null)return notify('The boat cannot go out just now.')
  if(!clearToLower(world,s))return notify('Lose the pursuit before lowering a boat.')
  const all=skiffs(world),crew=others(world,id,p)
@@ -82,17 +112,29 @@ function fromRail(world,p,a){
  }
  if(a.op==='lower'){
   if(all[id])return notify('The jolly boat is already in the water.')
-  const at=lowerSpot(world,s)
-  if(!at)return notify('No room alongside. Try open water clear of the ice.')
-  all[id]={...at,at:now,v:0,l:0,r:0,of:s.id}
-  world.emit({type:'skiff',op:'launch',id,x:at.x,z:at.z,by:p.id})
+  const d=s.davits
+  if(d&&(d.first===p.id||d.second===p.id)){
+   if(d.at==null){delete s.davits;return notify('Line belayed.')}
+   return notify('Lowering the jolly boat.')
+  }
+  if(d?.second)return notify('Both lines are taken.')
+  const spot=lowerSpot(world,s,d)
+  if(!spot)return notify('No room alongside. Try open water clear of the ice.')
+  if(d)d.second=p.id
+  else s.davits={id,first:p.id,x:spot.x,z:spot.z,until:now+15}
+  const lines=s.davits
+  if(!d&&s.crew<2){
+   for(const o of world.active.values())if(o.ship===s&&!o.travel)
+    world.msg(o===p?'One line fast · A friend must take the other within 15 s.':'Jolly boat · Take the other line within 15 s.','bell',o.id)
+   return
+  }
+  lines.at??=now;lines.until=lines.at+loweringSeconds+1
+  return world.msg(d?'Both lines away.':'Crew lowering the boat.','haul',p.id)
  }
  const boat=all[id]
  if(!boat||!alongside(s,boat)||Math.abs(boat.v)>2)return notify('Bring the jolly boat alongside first.')
  if(crew.length>=seats.length)return notify('She is full.')
- delete p.yardFrom
- p.atYard=false;p.travel={steps:0}
- return embark(world,p,id,boat,crew)
+ return boardBoat(world,p,id,boat,crew)
 }
 export function skiffAction(world,p,a){
  const q=p.travel,land=world.w.province,chart=world.atlas,now=world.w.time,notify=t=>world.msg(t,'',p.id)
@@ -207,6 +249,7 @@ export function rideSkiff(world,p,a){
 }
 export function tickSkiffs(world){
  const all=world.w.province.skiffs,now=world.w.time,st=world.w.province.sites?.state
+ for(const p of world.active.values())if(p.ship?.davits)lowering(world,p.ship,now)
  if(all)for(const id in all){
   const s=all[id]
   // Restore the last floating position on interruption. Guests, the
