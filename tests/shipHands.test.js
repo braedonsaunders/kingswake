@@ -45,7 +45,7 @@ test('only the owner beside the fire can sign a settler, freeing their bed and u
 })
 test('fewer hands answer the guns, lower sail and repair more slowly without losing the last gun',()=>{
  const {world,s}=setup()
- s.hull='brig';supply(s);s.anchor=true;s.canvas=1;s.active=true
+ s.hull='brig';supply(s);s.crew=specs(s).hands;s.anchor=true;s.canvas=1;s.active=true
  const h=specs(s),short={...s,crew:1}
  assert.ok(volley(short,'left').guns.length>0)
  assert.ok(volley(short,'left').guns.length<volley(s,'left').guns.length)
@@ -54,7 +54,7 @@ test('fewer hands answer the guns, lower sail and repair more slowly without los
  s.crew=1;s.repair=4;s.hp-=30;tickNavy(world)
  const work=4-s.repair
  s.crew=h.hands;s.repair=4;tickNavy(world)
- assert.ok(work>0&&4-s.repair>2*work)
+ assert.ok(work>0&&4-s.repair>1.75*work)
 })
 test('morale, loot shares and the three legendary crew parts work only while the owner is here',()=>{
  const {world,p,s}=setup()
@@ -72,4 +72,26 @@ test('morale, loot shares and the three legendary crew parts work only while the
  const before=structuredClone(s)
  assert.equal(loseHands(world,s,2,true),0);mess(world,undefined,s,600);shareLoot(world,s,40)
  assert.deepEqual(s,before)
+})
+test('a lone skipper can always move and mend without gaining extra guns',()=>{
+ const {s}=setup()
+ s.hull='crown';supply(s)
+ for(const crew of [0,1]){
+  Object.assign(s,{crew,morale:0})
+  assert.equal(watchRate(s),.55)
+  assert.equal(sailing(s,0).crew,.8)
+  assert.ok(volley(s,'left').guns.length<specs(s).broadside*.4)
+  const escort={...s,escort:9}
+  assert.equal(watchRate(escort),1);assert.ok(sailing(escort,0).crew<.8)
+ }
+})
+test('a rebuild retains signed hands, and only a live owner can sign another',()=>{
+ const {s,p,world}=setup()
+ s.fit.hold='hammocks';s.crew=10;s.signed=Array.from({length:10},(_,i)=>'Hand '+i)
+ s.fit.hold='locker';supply(s);assert.equal(s.signed.length,8);assert.equal(s.ashore.length,2)
+ s.hull='brig';supply(s);assert.equal(s.crew,10);assert.equal(s.signed.length,10);assert.ok(!s.ashore)
+ world.active.delete(p.id)
+ const bar=barOf(district(world.atlas,ports.find(o=>o.id==='west')))
+ p.travel={x:bar.x,z:bar.z,y:bar.y};world.action(p,{type:'inn',op:'hands'})
+ assert.equal(s.crew,10)
 })

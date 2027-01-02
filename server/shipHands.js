@@ -12,6 +12,7 @@ export function musterHands(s){
 }
 export function signHands(world,p,settler){
  const s=p.ship,say=text=>world.msg(text,'',p.id)
+ if(world.active.get(p.id)!==p)return false
  if(!s||s.id!==p.id||p.mate||p.shipless||p.down||p.hp<=0||s.hp<=0||s.board||s.eta){
   say('Bring your own ship safely to anchor first.');return false
  }

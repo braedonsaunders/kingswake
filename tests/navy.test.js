@@ -217,7 +217,7 @@ test('broadsides consume a volley, reload independently and sweep the moving hul
 
 test('cannonballs strike land, ordnance runs dry, friendly ships remain safe',()=>{
  const t=fixture({...blue,height:(x,z)=>x>19&&x<25?5:-9}),{s,f,w,act}=t
- s.hull='brig';s.powder=true;launch(t)
+ s.hull='brig';s.powder=true;s.crew=specs(s).hands;launch(t)
  const friend=join(w,2)
  friend.ship.active=true;friend.ship.x=12
  const e=enemy(f)
@@ -232,7 +232,7 @@ test('cannonballs strike land, ordnance runs dry, friendly ships remain safe',()
 
 test('every carriage fires once from its moving, turning deck during the flagship’s broadside',()=>{
  const t=fixture(),{s,act,w,f}=t
- s.hull='crown';launch(t)
+ s.hull='crown';s.crew=specs(s).hands;launch(t)
  s.speed=12;s.canvas=1;s.sail=3
  act('helm',{helm:1,oars:0});advance(w,6)
  const yaw=s.yaw
