@@ -1,3 +1,4 @@
+import {maxHealth} from '../shared/growth.js'
 import {bronzeHand} from '../shared/stillPool.js'
 import {castWork} from './tideWork.js'
 import {siteById,toWorld} from '../shared/sites.js'
@@ -49,10 +50,10 @@ function friend(world,p){
  return p?.travel&&p.hp>0&&!p.down&&!p.travel.row&&!p.travel.ride&&!p.travel.swim&&!p.flight&&!world.still.has(p.id)&&!(p.stagger>world.w.time)
 }
 export function takeWatch(world,p,t){
- if(p.travel&&(p.hp<100||p.watchUntil>t))for(const f of world.w.province.fields||[]){
+ if(p.travel&&(p.hp<maxHealth(p)||p.watchUntil>t))for(const f of world.w.province.fields||[]){
   if(f.spell!=='watch'||f.until<=t||f.land+.6>t)continue
   if(gap(f,p.travel)>1.65){if(f.by===p.id)f.away=true;continue}
-  if(p.hp>=100||!friend(world,p))continue
+  if(p.hp>=maxHealth(p)||!friend(world,p))continue
   if(f.by===p.id&&!f.away)continue
   p.heal={rate:Math.max(6,p.heal?.rate||0),left:(p.heal?.left||0)+f.left}
   f.until=t

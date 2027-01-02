@@ -1,3 +1,4 @@
+import {maxHealth} from '../shared/growth.js'
 import {deedAt} from '../shared/lotDeeds.js'
 import {prices} from '../shared/keepers.js'
 import {lotShopAt} from '../shared/lotShops.js'
@@ -58,7 +59,7 @@ function stats(p,k,tier){
 }
 function stock(g,s,o){
  if(o.chart||o.goods||o.horse||o.heal)return {id:o.k,name:o.name,art:o.heal?'tonic':o.chart?'compass':o.horse?'horse':'food',price:cost(s,o),limit:1,
-  stock:remaining(g.w,s,o),disabled:o.heal?(!g.w.province.jobs?.changes?.['deux-boot']?'Leaking':g.p.hp>=100?'Healthy':''):o.chart&&g.w.salvage?.[o.chart.id]?'Recovered':'',
+  stock:remaining(g.w,s,o),disabled:o.heal?(!g.w.province.jobs?.changes?.['deux-boot']?'Leaking':g.p.hp>=maxHealth(g.p)?'Healthy':''):o.chart&&g.w.salvage?.[o.chart.id]?'Recovered':'',
   actions:{buy:o.heal?'Bathe':o.chart?'Mark':'Buy'},text:o.desc||bundleText(o.goods)}
  const p=g.p,k=o.k,suit=o.wear||o.hat,wear=suit||isArmour(k),fit=wear&&tryOn(p,o)
  if(wear&&!fit)return
