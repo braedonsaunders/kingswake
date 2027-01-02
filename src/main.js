@@ -1164,6 +1164,7 @@ function trigger(k){
   modal('The lake survey',`<p>Lake Nipissing · 833.65 km² · 1,037 island rings</p>
   <p>The Ontario Hydro Network provides the shoreline. Natural Resources Canada’s CanElevation MRDEM provides land elevations. Depths interpolate historic Ontario bathymetry lines and use estimates where coverage is sparse. All ports, settlements and navigation rules are fictional. Never use these charts for real navigation.</p>
   <p>Roads follow the Ontario Road Network Composite. Additional road data © OpenStreetMap contributors. The combined road database is available under the Open Database License 1.0. <a style="color:inherit" href="/lake/roads/notice.html" target="_blank" rel="noopener">Road data and licences</a></p>
+  <p>Building outlines © Microsoft Corporation. Canadian Building Footprints and the adapted database are available under the Open Database License 1.0. <a style="color:inherit" href="/lake/lots/notice.html" target="_blank" rel="noopener">Building data and licences</a></p>
   <p>Contains information licensed under the Open Government Licence – Ontario. Contains information licensed under the Open Government Licence – Canada.</p>
   <p>MRDEM includes Copernicus WorldDEM-30, © DLR e.V. 2010–2014 and © Airbus Defence and Space GmbH 2014–2018, supplied by the European Union and ESA. All rights reserved.</p>
   ${btn('Back','guide')}`,'Kingswake · Geography')
