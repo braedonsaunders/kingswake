@@ -1,6 +1,6 @@
 import {iceState} from '../shared/ice.js'
 import {specs,beamOf} from '../shared/navy.js'
-import {craft} from '../shared/traffic.js'
+import {craftOf} from '../shared/traffic.js'
 import {hull as galley} from '../shared/galleys.js'
 import {hull as skiff} from '../shared/skiffs.js'
 // Ships following the real timetable cannot sail on somebody else's winter.
@@ -54,7 +54,7 @@ export function makeIceHulls(g){
   for(const s of g.w?.province?.berths||[])if(s.id!==mine?.id)ship(s)
   if(!winter)for(const e of g.w?.province?.breakers||[])ship(e)
   if(!winter)for(const e of g.w?.fleet?.enemies||[])if(e.hp>0)ship(e)
-  for(const l of g.traffic?.near||[]){const c=craft[l.o.k];if(c&&!l.s.ice&&l.x!=null&&l.damage?.sunk==null){
+  for(const l of g.traffic?.near||[]){const c=craftOf(l.o);if(c&&!l.s.ice&&l.x!=null&&l.damage?.sunk==null){
    // The ice has grown right up to whoever is laid up in it.
    const held=l.s.laid&&!l.s.speed;add(l.x,l.z,l.yaw,c.L*(held?.8:1),c.B*(held?.66:1),held?0:(l.v||0)*7)
   }}

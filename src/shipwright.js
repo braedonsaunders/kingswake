@@ -1,5 +1,5 @@
 import {prizeRig} from './prizeRig.js'
-import {markedSide,carriesBoat,jollyId} from '../shared/shipTrades.js'
+import {markedSide,carriesBoat,jollyId,loweringSeconds} from '../shared/shipTrades.js'
 import {lines} from './shipLines.js'
 import {deckTent} from './deckTent.js'
 import {envelope,relicRadius} from './balloon.js'
@@ -1256,7 +1256,7 @@ export function jollyBoat(boat,chocks=boat){
  for(let i=0;i<10;i++)boat.box('canvas',i%3?cream:0xc9af81,.28,.673+.022*Math.cos(i),.1+i*.092,.55,.069,.121)
  boat.put('case',.2,.768,.53,.91,.38)
 }
-function shipBoat(root,b,k,deck,palette){
+function shipBoat(root,b,k,deck,palette,tie){
  const m=new Mason(),rack=quarterStores[k.hull]?.find(([kind])=>kind==='boat')
  let x,y,z
  if(k.hull==='frigate'){
@@ -1275,12 +1275,39 @@ function shipBoat(root,b,k,deck,palette){
    b.beam('oak',oiled,[u,y+1.53,v],[x-.06,y+2,v],.12,.13)
    b.beam('oak',dark,[u,y-.02,v],[x-.41,y+.045,v],.12,.12)
    b.box('brass',brass,x-.04,y+1.69,v,.13,.31,.16)
-   for(const e of sides)m.beam('hemp',cream,[x+e*.52,y+.82,v],[x-.04,y+1.71,v],.026)
   }
  }
  jollyBoat(m.at(x,y,z),b.at(x,y,z))
  const boat=m.finish(palette);boat.name='Jolly boat';root.add(boat)
- return boat
+ // The port and starboard slings use the same moving lines as the sheets.
+ // Lift the keel out of its chocks, swing clear, then pay out both falls.
+ const outside=x< -k.B/2,lines=sides.map(()=>[tie(.018),tie(.018),tie(.023)])
+ const head=new T.Vector3(),clasp=new T.Vector3(),rail=new T.Vector3()
+ let was
+ return (s,t,skiffs)=>{
+  const d=s.davits,down=!!skiffs?.[jollyId(s)],moving=d?.at!=null
+  boat.visible=!down
+  if(!moving&&down===was)return
+  was=moving?undefined:down
+  const f=moving?clamp((t-d.at)/loweringSeconds,0,1):0
+  const clear=outside&&d?.x<0?.47:1.75
+  const across=smoothstep(f,.19,.55),drop=smoothstep(f,.52,1)
+  const u=lerp(x,d?.x??x,across),v=lerp(z,d?.z??z,across)
+  const h=lerp(y+clear*smoothstep(f,0,.24),-.5-root.position.y,drop)
+  boat.position.set(u-x,h-y,v-z)
+  for(const [i,side] of sides.entries()){
+   const a=v+side*.878
+   if(!moving&&(!outside||down)){
+    for(const place of lines[i])place(head,head)
+    continue
+   }
+   head.set(u-.04,y+1.71+max(0,clear-.47)*smoothstep(f,0,.18),a)
+   for(const [j,e] of sides.entries())lines[i][j](clasp.set(u+e*.52,h+.82,a),head)
+   // A purchase from each block to the standing part of the rig.
+   if(moving)lines[i][2](rail.set(outside?x-.06:0,outside?y+2:y+4.3,z+side*.878),head)
+   else lines[i][2](head,head)
+  }
+ }
 }
 function henCoop(box){
  for(const h of [0,.66])box.box('oak',oiled,0,h,0,.84,.06,1.36)
@@ -2240,7 +2267,7 @@ function* construction(root,own,sheets,s,detail,lamps){
  yield
  const gear=yield* fitout(root,b,fine,s,k,deck,lights,linesPool.add)
  let cut
- const jolly=carriesBoat(s.hull)&&shipBoat(root,b,k,deck,palette)
+ const jolly=carriesBoat(s.hull)&&shipBoat(root,b,k,deck,palette,linesPool.add)
  yield
  const plate=nameboard(root,b,s,k,back)
  own.push(plate.material.map,plate.material)
@@ -2315,7 +2342,7 @@ function* construction(root,own,sheets,s,detail,lamps){
     cut.rotation.y=Math.atan2(k.width(end+.012)-k.width(end-.012),k.half*.024)*hit
    }
    if(cut)cut.visible=!!hit
-   if(jolly)jolly.visible=!skiffs?.[jollyId(s)]
+   if(jolly)jolly(s,worldTime,skiffs)
    const {yaw,x,z}=s,far=away(x,root.position.y+3,z)
    turnkey?.(s,worldTime)
    fitDeck(s,far,t,dt);room.update(s,dt,far,t);lower?.update(s,far)

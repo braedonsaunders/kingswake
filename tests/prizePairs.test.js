@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import {boats,trial} from './prizeTrials.mjs'
 import {encounter} from './prizeFixture.mjs'
 import {boardTrial} from './prizeBoard.mjs'
-import {rigged,seaPrizes} from '../shared/seaPrizes.js'
+import {rigged,seaPrizes,shipParts} from '../shared/seaPrizes.js'
 for(const [id,[hull,time]] of Object.entries(boats)){
  const part=seaPrizes[id]
  test(part.ship+' · standing still and holding a straight course both lose',async()=>{
@@ -113,7 +113,7 @@ test('The yoke takes a waiting fleet hull, never an occupied winter camp',()=>{
  assert.equal(s.hawser,boat.uid)
  assert.equal(p.nextRelic.warden,w.w.time+40)
 })
-test('Every prize makes a real mesh on every hull. The eight new rigs reuse the ship palette.',async()=>{
+test('Every prize makes a real mesh on every hull. All fifteen reuse the ship palette.',async()=>{
  const {Group,MeshBasicMaterial}=await import('three')
  const {Mason}=await import('../src/portsMason.js')
  const {prizeRig}=await import('../src/prizeRig.js')
@@ -121,7 +121,7 @@ test('Every prize makes a real mesh on every hull. The eight new rigs reuse the 
  const {huntById}=await import('../shared/patrols.js')
  const {hulls}=await import('../shared/navy.js')
  const palette=Object.fromEntries(['brass','plain','oak','glass'].map(k=>[k,new MeshBasicMaterial()]))
- for(const [key,part] of Object.entries(seaPrizes)){
+ for(const [key,part] of Object.entries(shipParts)){
   for(const [hull,h] of Object.entries(hulls)){
    if(h.enemy)continue
    const k={...h,...form(hull)},root=new Group()

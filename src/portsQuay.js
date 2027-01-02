@@ -335,9 +335,7 @@ function crane(b,f,l){
  flag(m,0,8.97,0,2.84,2.81,l.dye)
 }
 
-export function hoist(site,palette){
- const p=site.d.lots.find(p=>p.type==='crane')
- if(!p)return null
+export function sling(palette){
  const b=new Mason(),line=new Mason()
  crate(b,0,0,0,1.53)
  for(const k of sides){
@@ -352,6 +350,13 @@ export function hoist(site,palette){
  load.name='Wharf hoist'
  rope.position.y=8.21
  load.add(rope)
+ return {load,rope}
+}
+
+export function hoist(site,palette){
+ const p=site.d.lots.find(p=>p.type==='crane')
+ if(!p)return null
+ const {load,rope}=sling(palette)
  const a=p.side*.67
  load.position.set(p.x+sin(a)*6.3,p.y,p.z+cos(a)*6.3)
  load.rotation.y=a

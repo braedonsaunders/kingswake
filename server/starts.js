@@ -600,6 +600,24 @@ function duty(world,p,i){
 }
 card('Fleet','customs','The loose board','Press Tab for Orders and hide ten before the search. Sail east to the yellow pennant to sell.',5,
  {time:580,chapter:'lamp.glass',place:duty})
+card('Fleet','quays','The morning cargo','Stand on the main pier at Narrow Port as the crews take in cargo.',5,{
+ time:680,chapter:'lamp.glass',
+ place(world,p,i){
+  const port=world.atlas.ports.find(o=>o.id==='elm')
+  const d=district(world.atlas.source,port),x=-2+i%3,z=38+2*Math.floor(i/3),at=d.world(x,z)
+  if(!i)pullUp(world,p.ship,port)
+  stand(world,p,at.x,at.z,d.level(x,z),d.yaw-1.15)
+  p.district=port.id
+ }
+})
+
+function shallows(world,p,i){
+ const s=helm(world,p,'brig')
+ Object.assign(s,{x:2448+42*(i%4),z:3612+42*Math.floor(i/4),yaw:0})
+}
+card('Fleet','jolly','Two lines to shore','Lower the jolly boat at anchor. Join a friend’s crew to take the other line, then row to the shallows.',5,
+ {hull:'brig',place:shallows,chapter:'lamp.glass',time:680})
+
 function company(world,p,i,{hull,id}){
  const s=helm(world,p,hull)
  equip(p,12,'storm')
