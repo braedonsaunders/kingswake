@@ -22,7 +22,7 @@ function post(id){
  const state=v.encounters[c.id],lead=v.enemies.find(e=>e.id===state.driver)
  return {world,w,v,game,p,friend,lead,c,state,tick}
 }
-for(const [camp,team] of [['mine','charger'],['flint','bull'],['boulder','hound'],['keep','hart'],['quarry','claw']]){
+for(const [camp,team] of [['mine','charger'],['flint','bull'],['boulder','hound'],['keep','hart'],['quarry','claw'],['crag','scout'],['depot','saddle']]){
  test(team+' follows the watch, commits to a line and stands down with the handler',()=>{
   const {world,w,game,p,friend,lead}=post(camp),e=watch(world,team)
   assert.equal(lead.people,teams[team].people)
@@ -36,7 +36,7 @@ for(const [camp,team] of [['mine','charger'],['flint','bull'],['boulder','hound'
   lead.target=q.id;lead.act='';e.next=0
   step()
   assert.ok(e.wind)
-  assert.ok(attacks[e.move].lock>=.4)
+  assert.ok(attacks[e.move].wind>=.8&&attacks[e.move].lock>=.35)
   while(w.time<e.launch-.15)step()
   assert.equal(hits.length,0)
   q.x+=4
@@ -83,4 +83,44 @@ test('one spared mount passes through the ordinary reins to either hunter, once'
  assert.equal(p.travel.ride,undefined)
  tick(2)
  assert.equal(Object.values(v.vehicles).filter(v=>v.look?.team==='charger').length,1)
+})
+
+test('the wolves go round opposite sides and only one commits to a leap',()=>{
+ const {world,w,game,p,lead}=post('wolfden'),wolves=Object.values(game.w.tracks).filter(e=>e.team==='pack')
+ assert.equal(wolves.length,3)
+ const q=p.travel,rhythm={},bites=new Set()
+ const refs={visible:()=>true,stance:()=>rhythm,defend:(g,p,e)=>bites.add(e.id)}
+ Object.assign(q,{x:lead.x,z:lead.z,y:lead.y})
+ lead.target=p.id;lead.act=''
+ for(let i=0;i<140;i++){
+  w.time+=.1
+  tickHunt(game,[q],refs)
+  assert.ok(wolves.filter(e=>e.wind).length<=1)
+ }
+ assert.ok(bites.size>=2)
+ hitAnimal(game,wolves[1],q,70)
+ const save=new World(JSON.parse(JSON.stringify(world.save())))
+ save.add('one','First')
+ for(let i=0;i<4;i++)save.tick()
+ assert.equal(Object.values(save.w.province.tracks).filter(e=>e.team==='pack').length,2)
+})
+test('a hawk gives away its line, misses the sidestep and comes back up',()=>{
+ const {world,w,game,p,lead}=post('stakes'),e=watch(world,'hawk')
+ assert.equal(e.phase,'fly')
+ const q=p.travel,rhythm={},hits=[]
+ Object.assign(q,{x:e.x,z:e.z,y:e.y-7})
+ lead.target=p.id;lead.act='';e.next=0
+ const step=()=>{
+  w.time+=.1
+  tickHunt(game,[q],{visible:()=>true,stance:()=>rhythm,defend:(g,p,e,n)=>hits.push(n)})
+ }
+ step()
+ assert.ok(e.launch>w.time+1.5)
+ for(let i=0;i<11;i++)step()
+ q.x+=4
+ for(let i=0;i<19;i++)step()
+ assert.equal(hits.length,0)
+ assert.ok(e.y>q.y+3)
+ for(let i=0;i<88&&!hits.length;i++)step()
+ assert.deepEqual(hits,[attacks.talons.damage])
 })

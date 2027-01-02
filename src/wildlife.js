@@ -1,6 +1,6 @@
 import {marshLife} from './marshLife.js'
 import {timberHound} from './dog.js'
-import {dressPatrol} from './workingBeasts.js'
+import {dressPatrol,watchBird} from './workingBeasts.js'
 import {watchMill} from './millwright.js'
 import {watchNet} from './lastHaul.js'
 import {wingHunt,hatchTime} from '../shared/wingHunts.js'
@@ -107,7 +107,7 @@ function followers(root,g,chart,country){
 }
 
 // These beasts finish their fall in place without a separate carcass.
-const fallsInPlace=kind=>dens[kind]?.deep||dens[kind]?.hollow
+const fallsInPlace=(kind,team)=>team==='hound'||team==='charger'||dens[kind]?.deep||dens[kind]?.hollow
 
 // Puts the nearest animals on the ground and lets them notice you.
 export function makeWildlife(scene,chart,g,quality,palette){
@@ -185,12 +185,12 @@ export function makeWildlife(scene,chart,g,quality,palette){
  }
  function enter(h,k){
   let body
-  if(birds[h.kind]){
+  if(!h.team&&birds[h.kind]){
    const fowl=h.fishing?makeFisher(h,{palette,g}):h.kind==='heron'?makeHeron(h,{chart,g,splash}):makeEagle(h,{chart,g,palette,splash})
    root.add(fowl.group);return {body:fowl,fowl,h,k,ox:0,oz:0,scare:0}
   }
   const kind=h.kind==='deer'?k?'doe':'buck':h.kind,scale=h.scale??beastScale(h,k)
-  body=h.team==='hound'?timberHound(scale):winter.fighter(kind)||makeBeast(kind,{crowns:g.crowns,seed:h.seed*10+k,scale,index:k,prey:h.prey,close:quality!=='low'})
+  body=h.team==='hawk'?watchBird(h.team,scale):h.team==='hound'?timberHound(scale):winter.fighter(kind)||makeBeast(kind,{crowns:g.crowns,seed:h.seed*10+k,scale,index:k,prey:h.prey,close:quality!=='low'})
   if(!body)return null
   if(dens[kind]?.deep)dressDeep(body,palette)
   if(h.team)body.tack=dressPatrol(body,h.team)
@@ -214,7 +214,7 @@ export function makeWildlife(scene,chart,g,quality,palette){
   const alert=e.listen>clock,aim=!!(alert||e.target||e.flee>clock||e.flush),lag=1-Math.exp(-dt*(e.running?32:16))
   const at=g.w.province.tracks?.[G.shotId]===e?actorStep(a,e,g.w,G.shotId):e
   const {x,z}=at,d=hypot(x-q.x,z-q.z),deep=dens[e.den]?.deep,wet=deep||floats(h.kind)||dens[h.kind]?.water,aloft=e.phase==='fly'||e.phase==='land'
-  const level=deep?e.y-(e.fell?max(0,clock-e.fell)**2*2.7:0):h.kind==='galebreaker'||h.kind==='borrower'||wingHunt(h.kind)?at.y??e.y:h.kind==='pineweaver'||dens[e.den]?.ice||e.flush||e.passage||h.trunk||h.perch?e.y:wet?0:perchHeight(chart,h,x,z)
+  const level=e.team&&aloft?at.y??e.y:deep?e.y-(e.fell?max(0,clock-e.fell)**2*2.7:0):h.kind==='galebreaker'||h.kind==='borrower'||wingHunt(h.kind)?at.y??e.y:h.kind==='pineweaver'||dens[e.den]?.ice||e.flush||e.passage||h.trunk||h.perch?e.y:wet?0:perchHeight(chart,h,x,z)
   const wave=wet&&!aloft?g.seaWave?.(x,z,clock)||0:0
   // Keep the back at the waterline. Only a rising strike carries the
   // shoulders through. A grounded pike rolls onto its flank instead.
@@ -472,7 +472,7 @@ export function makeWildlife(scene,chart,g,quality,palette){
     // A boat can follow a diving loon over several cell boundaries.
     for(const id in tracks){
      const e=tracks[id]
-     if(g.mode==='loading'&&dens[e.den]?.ice||keep.has(id)||e.hp<=0&&!(live.has(id)&&(e.team||fallsInPlace(e.den))))continue
+     if(g.mode==='loading'&&dens[e.den]?.ice||keep.has(id)||e.hp<=0&&!(live.has(id)&&fallsInPlace(e.den,e.team)))continue
      if(dens[e.den]?.deep&&isCurtain())continue
      if((e.team||e.den||e.jobSpawn||e.testing)&&hypot(e.x-q.x,e.z-q.z)<(id===galeTrack?3210:far+40)){
       keep.add(id)
@@ -515,7 +515,7 @@ export function makeWildlife(scene,chart,g,quality,palette){
      tracked(a,{...flight,id,kind:'galebreaker',den:'galebreaker',hp:peak.quarry.hp,beast:true,scale:1},clock,dt,q,camera,snow)
      continue
     }
-    if((a.h.den||a.h.team)&&!tracks[id]||tracks[id]?.fell!=null&&!a.h.team&&!fallsInPlace(a.h.kind)){drop(id,a);continue}
+    if((a.h.den||a.h.team)&&!tracks[id]||tracks[id]?.fell!=null&&!fallsInPlace(a.h.kind,a.h.team)){drop(id,a);continue}
     if(!a.fowl&&tracks[id]){tracked(a,tracks[id],clock,dt,q,camera,snow);continue}
     if(taken[id]>w){drop(id,a);continue}
     const {h,k,body}=a,p=tracks[id]||roam(chart,h,k,clock),kind=creatures[h.kind]

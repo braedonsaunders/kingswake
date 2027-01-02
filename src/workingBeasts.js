@@ -16,7 +16,7 @@ function fittings(kind){
   const a=u*PI/10,r=.443+.024*sin(i*.79)-.006*i
   return [r*sin(a),.24-i*.147+.078*(1-cos(a))-.052*cos(a*3)*i/5,-(.452+.023*sin(i*.72))*cos(a)+i*.008]
  }
- if(kind==='wolverine'){
+ if(kind==='wolverine'||kind==='wolf'){
   // Rolled blue hide and a line of copper studs above the forelegs.
   for(let i=0;i<20;i++){
    const at=(i,v)=>[.17*sin(i*PI/10),.142*cos(i*PI/10)-.009,-.079+v*.09-.034*cos(i*PI/10)]
@@ -83,12 +83,13 @@ function fittings(kind){
  return g
 }
 export function prepareTeams(){
- for(const k of ['elk','wolverine','buck','moose','warbear','barrowhound','marshdrake','sedgemaw','vesksnapper','hooded','ravenfly'])beast(k)
- for(const k of ['buck','moose','horse','elk','wolverine'])fittings(k)
+ for(const k of ['elk','wolverine','buck','moose','warbear','barrowhound','marshdrake','sedgemaw','vesksnapper','hooded','ravenfly','eaglefly','eagleperch'])beast(k)
+ for(const k of ['buck','moose','horse','elk','wolverine','wolf'])fittings(k)
  prepareSeat()
 }
 export function fitTeam(animal,root){
  const stag=animal.kind==='buck',gear=fittings(animal.kind).clone()
+ if(animal.kind==='wolf'){gear.position.set(.002,.052,-.11);gear.scale.set(1.05,1.26,.98)}
  if(animal.kind==='horse'){gear.scale.set(.88,.85,1.04);gear.position.y=.077;gear.rotation.x=-.12}
  if(animal.kind==='moose'&&!root){gear.scale.set(1.17,1,1.26);gear.position.z=-.032}
  if(animal.kind==='elk')gear.scale.set(.91,.81,1.1)
@@ -121,12 +122,30 @@ export function fitTeam(animal,root){
 
 export function dressPatrol(animal,team){
  const saddle=team==='charger'&&dressHorse(animal,true)
- if(!['charger','bull','hart','claw'].includes(team))return
+ if(!['charger','bull','hart','claw','scout','pack'].includes(team))return
  const plates=fitTeam(animal)
  return d=>{
   const changed=plates(d)
   return saddle&&saddle(d)||changed
  }
+}
+
+// Bank on the long wing, fold the hand at the wrist and show the
+// breast as the feet come forward. Share both feather maps and poses.
+export function watchBird(team,scale){
+ const bird=makeBird('eagle',{scale})
+ bird.air.scale.set(.81,.61,.61)
+ bird.air.material.color.setHex(0xd59e68)
+ bird.pose.air=true
+ return {group:bird.group,bones:bird.bones,dispose:bird.dispose,
+  update(t,dt,speed,{wind=0,swing=0}={},d){
+   const fold=Math.max(0,sin((wind-.37)*5))*Math.min(1,wind*3)
+   bird.pose.power=(1-fold)*(.49+.42*sin(t*2.8))
+   bird.pose.tuck=fold*.91
+   bird.air.rotation.x=-fold*.72+swing*.42
+   bird.air.rotation.z=.32*(1-wind)
+   bird.draw(dt,d)
+  }}
 }
 
 // A runner leaves the cliff with a sealed quill, banks back to the

@@ -394,11 +394,16 @@ function press(game,e,p,refs,pack){
   const back=d<3?2.22:d>4.7?.36:1.4
   return stride(game,e,a+(e.index%2?back:-back),min(.26,d*.07))
  }
+ // The first wolf commits. Its two littermates run opposite flanks
+ // and take turns as each animal recovers from a leap.
+ if(e.team==='pack'&&e.index&&d>4.5&&d<12&&pack.some(o=>o.group===e.group&&o.hp>0&&o.index<e.index&&o.next<=now)){
+  return stride(game,e,a+(e.index===1?1:-1),.5)
+ }
  if(now<e.next){
   if(wolf)stride(game,e,a+(e.index%2?2.3:-2.3),.19)
   return
  }
- const move=e.team?teams[e.team].move:wolf?'leap':e.kind==='moose'?'charge':d>3?'rush':e.beat%2?'maul':'swipe'
+ const move=teams[e.team]?.move??(wolf?'leap':e.kind==='moose'?'charge':d>3?'rush':e.beat%2?'maul':'swipe')
  const m=attacks[move]
  if(d>(e.team&&m.pose==='leap'?3.7:wolf?4.6:e.kind==='moose'?8.7:m.speed?7:m.reach-.16)||!refs.visible(game,e,p)){
   return stride(game,e,a,min(s.run*.1,d*.25))
@@ -477,7 +482,7 @@ function fleeLog(e,h,foe){
 }
 function respond(game,e,players,refs,pack,leaders){
  if(e.rooted>game.w.time){e.speed=0;calm(e);return}
- if(e.team)return escort(game,e,players,refs,pack,{stride,press,calm})
+ if(e.team)return escort(game,e,players,refs,pack,{stride,press,strike,calm})
  if(e.den)return keepGround(game,e,players,refs,pack,{stride,strike,calm,finish})
  if(e.placeAnimal)return respondPlace(game,e,players)
  const {hunt,w}=game,now=w.time,s=animalSpec(e.kind),h=hunt.herds.get(e.id)
