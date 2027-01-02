@@ -34,6 +34,7 @@ import {cast as residents} from '../../shared/cast.js'
 import {tales,story as memory,signals} from '../../shared/officers.js'
 import {officerVoice,shipReplies,parole} from '../../shared/officerTalk.js'
 import {townJobs} from '../../shared/townJobs.js'
+import {handStories} from '../../shared/handStories.js'
 import {watchWords} from '../../shared/crewCalls.js'
 import {crewShouts} from './crew.mjs'
 import {stolen} from '../../shared/magpies.js'
@@ -970,6 +971,10 @@ export function script(){
   list.push({id,key,clips})
  }
  for(const [key,text] of Object.entries(parole))add('watch.parole.'+key,text,'bosun','bosun')
+ for(const [key,story] of Object.entries(handStories)){
+  for(const step of ['ask','bound','back'])add('watch.mess.'+key+'.'+step,story[step],'bosun','bosun')
+  story.choices.forEach(([,line],i)=>add('watch.mess.'+key+'.end'+i,line,'bosun','bosun'))
+ }
  for(const [key,text] of Object.entries(watchWords))add('watch.mess.'+key,text,'bosun','bosun')
  for(const [key,text] of Object.entries(millWords))add('hunt.mill.'+key,text,boatman.voice,boatman.voice)
  for(const [key,text] of Object.entries(netWords))add('hunt.haul.'+key,text,netter.voice,netter.voice)

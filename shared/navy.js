@@ -1,3 +1,4 @@
+import {trained} from './handStories.js'
 import {tiers} from './ladder.js'
 import {legendary} from './legendParts.js'
 import {rank,muster,quarterPrice} from './officers.js'
@@ -343,6 +344,8 @@ const manning=(s,h)=>!playerWatch(s)?1:
  (.35+.65*Math.min(1,s.crew/h.hands))*(1+(s.morale-75)/250)
 // Even alone the skipper can tend the sheets, oars and a patch.
 export const watchRate=(s,h=specs(s))=>Math.max(.55,manning(s,h))
+export const repairRate=(s,h=specs(s))=>watchRate(s,h)*(trained(s,'seam')?1.2:1)
+export const sheetRate=(s,h=specs(s))=>watchRate(s,h)*(trained(s,'kite')?1.15:1)
 export const answering=(s,h,n=h.broadside)=>n?clamp(Math.round(n*manning(s,h)),1,n):0
 export function watchLine(s,h=specs(s)){
  const guns=h.broadside?' · '+answering(s,h)+'/'+h.broadside+' guns per side':''
@@ -356,7 +359,7 @@ export function drive(s,h,flow,helm,dt){
  // corrections used by the pilot on confined channels.
  const response=clamp(3.65*Math.sqrt(k),2.9,4.45)
  s.rudder=damp(s.rudder,rudder,s.pilot?6.4*k+2:response*1.23,dt)
- s.canvas=damp(s.canvas,anchor||row<0?0:s.sail/3,(2.2*k+.9)*watchRate(s,h),dt)
+ s.canvas=damp(s.canvas,anchor||row<0?0:s.sail/3,(2.2*k+.9)*sheetRate(s,h),dt)
  const side=flow.steam||h.oared||flow.wind?.speed===0?0:Math.sin(flow.rel)*s.canvas,v=s.speed
  // She turns tightest at a jog, and widest with everything set.
  const rate=h.turn*pi/180*s.rudder*(.5+.5*clamp(Math.abs(v)/4.5,0,1))*(1-.3*clamp((v/h.speed-.55)/.95,0,1))*(v<-.45?-1:1)
@@ -379,7 +382,7 @@ export function drive(s,h,flow,helm,dt){
  if(ratio<1){s.speed*=ratio;s.sway*=ratio}
  return offset(s,s.sway*dt,-s.speed*dt)
 }
-export const loadTime=(s,bank,h=specs(s))=>(bank==='deck'?h.gun:h.shot).load*(1-.014*rank(s,'gunner'))*(s.order==='gun'?.75:1)*(s.fit.hold==='locker'?.88:1)*(1+.65*(1-s.crew/h.hands))
+export const loadTime=(s,bank,h=specs(s))=>(bank==='deck'?h.gun:h.shot).load*(1-.014*rank(s,'gunner'))*(s.order==='gun'?.75:1)*(s.fit.hold==='locker'?.88:1)*(1+.65*(1-s.crew/h.hands))*(trained(s,'bell')?.9:1)
 // Where along her a gun stands. A cargo boat keeps hers forward, clear of the hold.
 export const gunAt=(h,i)=>(((i%h.guns+.5)/h.guns-.5)*(h.fore?.2:.53)+(h.fore||0))*h.L
 export function portX(h,z){

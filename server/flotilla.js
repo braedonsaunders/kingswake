@@ -1,3 +1,4 @@
+import {hearHand} from './shipHands.js'
 import {shipmate} from '../shared/anchorages.js'
 import {seaPrizes} from '../shared/seaPrizes.js'
 import {answerParole,parole} from '../shared/officerTalk.js'
@@ -318,6 +319,7 @@ export function cutRune(world,p,a){
  world.msg(s.rune==='even'?balance(s):hullRunes[a.key].join(' · '),'build',p.id)
 }
 export function fleetAction(world,p,a,board){
+ if(a.op==='hear')return hearHand(world,p,a)
  if(a.op==='rune'){
   if(!p.mate&&p.hp>0&&!p.down&&!p.flight&&atPost(p.travel)&&onStocks(p.ship))cutRune(world,p,a)
   return
