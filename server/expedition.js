@@ -17,7 +17,8 @@ import {posture,stature} from '../shared/posture.js'
 import {edgeOf} from '../shared/reach.js'
 import {buildingReturn} from '../shared/reclaimBuild.js'
 import {benefit} from '../shared/meals.js'
-import {melee,isThrown} from '../shared/weapons.js'
+import {guardPose} from './sword.js'
+import {isThrown} from '../shared/weapons.js'
 import {isGun} from '../shared/arms.js'
 import {boatless,shipless,noShip,startSpot,canoeSpot} from '../shared/start.js'
 import {gangway,canBoard,boardPoint,pierPoint,atWheel} from '../shared/gangway.js'
@@ -212,7 +213,7 @@ export function expedition(world,p,a){
  }
  if(q.deck){
   if(a.op!=='move')return
-  holdTool(p,a.tool);p.guard=a.guard===true&&melee(p.tool);p.aim=a.aim===true&&(bowLike(p.tool)||isGun(p.tool)||isThrown(p.tool))
+  holdTool(p,a.tool);guardPose(p,a,world.w.time);p.aim=a.aim===true&&(bowLike(p.tool)||isGun(p.tool)||isThrown(p.tool))
   q.posture=posture(a)
   return q.deck.hull?boardersMove(world,p,a):deckMove(world,p,a)
  }
@@ -226,7 +227,7 @@ export function expedition(world,p,a){
   if(a.op==='move'){
    if(Number.isFinite(a.yaw))q.yaw=a.yaw
    if(Number.isFinite(a.pitch))q.pitch=a.pitch
-   holdTool(p,a.tool);p.guard=a.guard===true&&melee(p.tool);p.aim=a.aim===true&&(bowLike(p.tool)||isGun(p.tool)||isThrown(p.tool))
+   holdTool(p,a.tool);guardPose(p,a,world.w.time);p.aim=a.aim===true&&(bowLike(p.tool)||isGun(p.tool)||isThrown(p.tool))
    return
   }
   if(['haul','climb'].includes(a.op))return
@@ -392,7 +393,7 @@ export function expedition(world,p,a){
  if(a.op==='attack')return workShore(world,p,a,notify)
  if(a.op!=='move')return
  holdTool(p,a.tool)
- p.guard=a.guard===true&&melee(p.tool);p.aim=a.aim===true&&(bowLike(p.tool)||isGun(p.tool)||isThrown(p.tool))
+ guardPose(p,a,world.w.time);p.aim=a.aim===true&&(bowLike(p.tool)||isGun(p.tool)||isThrown(p.tool))
  return walkTo(world,p,a,locked)
 }
 

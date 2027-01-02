@@ -1,3 +1,4 @@
+import {duelRules as rules,strikeZone} from './duel.js'
 import {blockedFort} from './islandFort.js'
 import {blockedBy} from './outlaws.js'
 
@@ -14,17 +15,17 @@ export const fighters = {
   vanguard: {name:'House knight', hp:120, speed:2.65, damage:17, wind:.8, reach:2.5, recovery:1.25},
   outrider: {name:'Man-at-arms', hp:79, speed:3.25, damage:15, wind:.75, reach:2.35, recovery:1.35}
 }
-export const costs={light:9,heavy:26,dodge:28,bash:32,shove:25,block:18,crush:34}
+export const costs=rules
 export const mastery = [
   {rank:2, name:'Buckler', effect:'Attack while guarding to bash and stagger'},
   {rank:3, name:'Long measure', effect:'The third cut can hit two foes'},
   {rank:6, name:'Keen eye', effect:'Steady shots pierce helmets'},
   {rank:10, name:'Swordmaster', effect:'Parry counters strike twice as hard'}
 ]
-export const parryWindow = .32
-export const replyWindow=.84
-export const replyTime=.095
-export const chainWindow = .97
+export const parryWindow=rules.perfect
+export const replyWindow=rules.reply
+export const replyTime=rules.replyTime
+export const chainWindow=rules.chain
 export const focusTime = .62
 export const gravity = 9.81
 export const arrowSpeed = 41
@@ -119,6 +120,8 @@ const patterns={
 export const choice=(e,kind=e.kind)=>patterns[kind][(e.beat||0)%patterns[kind].length]
 export function windUp(e,move,now){
  e.beat=(e.beat||0)+1;e.move=move
+ e.zone=move==='cut'&&e.beat%2===0?'left':strikeZone(move)
+ delete e.fromZone;delete e.feintAt
  e.duration=blows[move][0]+(e.kind==='captain'&&move!=='crush'?.1:0)
  e.wind=now+e.duration
 }

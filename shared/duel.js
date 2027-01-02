@@ -16,6 +16,7 @@ export const duelRules={
  pair:{contact:.12,delay:.31,cost:7},hands:{contact:.16,delay:.36,heavy:.36,power:.68,damage:10,cost:6},
  light:9,heavy:26,dodge:28,bash:32,shove:25,block:18,crush:34,
  dualBlock:1.45,glance:.6,breakTime:.68,open:1.22,broken:1.48,
+ glanceCost:8,glanceForce:.72,giant:62,answer:24,repeat:7,repeatMax:3,rest:.74,
  gap:1.62,disarm:1.65,down:1.35,knockback:1.25,
 }
 const r=duelRules
