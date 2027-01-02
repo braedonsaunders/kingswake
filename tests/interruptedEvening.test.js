@@ -3,6 +3,7 @@ import assert from 'node:assert/strict'
 import {buildStart,starts} from '../server/starts.js'
 import {World} from '../server/world.js'
 import {holdLimit,shipLoad} from '../shared/goods.js'
+import {searchAdvice} from '../shared/tradeGoods.js'
 import {helmsman} from '../server/mates.js'
 import {vessel} from '../shared/navy.js'
 import {alongside} from '../server/boarders.js'
@@ -27,12 +28,19 @@ test('Narrow Port opens a full hold on time even if a mate takes over during ins
  assert.ok(s.search.until>world.w.time&&n>0)
  world.remove(a,true)
  assert.equal(helmsman(world,s),b.id)
+ assert.equal(searchAdvice(s,b),'Sail beyond 480 m from port')
  ticks(world,230)
  assert.equal(s.goods.redWax,0)
  assert.equal(shipLoad(s),load-n)
  assert.equal(a.justice.charge,'smuggling')
  assert.notEqual(b.justice?.charge,'smuggling')
- assert.equal(log.filter(m=>m.only===b.id&&/seized/.test(m.text)).length,1)
+ const notices=log.filter(m=>m.only===b.id).map(m=>m.text)
+ assert.equal(notices.filter(text=>/seized/.test(text)).length,1)
+ const warning=notices.find(text=>/All lids off/.test(text))
+ assert.match(warning,/captain’s pack/)
+ assert.doesNotMatch(warning,/in Orders/)
+ assert.ok(log.some(m=>m.only===a.id&&/hide 10 in Orders/.test(m.text)))
+ assert.match(notices.find(text=>/seized/.test(text)),/captain’s description/)
  const fine=a.justice.fine
  const next=restart(world)
  ticks(next,10)

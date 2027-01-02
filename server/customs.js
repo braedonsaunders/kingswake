@@ -6,7 +6,7 @@ import {wanted} from './justice.js'
 
 const exposed=(p,s)=>banned.some(k=>s.goods?.[k]||p.goods?.[k])
 export const searchMessage=(world,p,text,sound='bell')=>{
- for(const q of world.active.values())if(q.ship===p.ship)world.msg(text,sound,q.id)
+ for(const q of world.active.values())if(q.ship===p.ship)world.msg(typeof text==='function'?text(q):text,sound,q.id)
 }
 
 // The inspection measures the cargo at the time the lids come off.
@@ -21,7 +21,7 @@ export function customs(world,p,s,berth=false){
   if(s.search?.passed&&!loose)return
   if(!s.search||s.search.passed){
    s.search={until:t+22}
-   return searchMessage(world,p,'Narrow Port customs! “All lids off in twenty-two seconds.” They search your pack and hold. '+searchAdvice(s,p)+'.')
+   return searchMessage(world,p,q=>'Narrow Port customs! “All lids off in twenty-two seconds.” They search the captain’s pack and the hold. '+searchAdvice(s,q)+'.')
   }
   if(s.search.until>t)return
  }
@@ -37,7 +37,7 @@ export function customs(world,p,s,berth=false){
  }
  if(!seized.length)return
  wanted(world,p,1,'smuggling')
- searchMessage(world,p,'Narrow Port seized '+seized.join(', ')+'. '+(closed?'They missed the false floor.':'The watch has your description.'))
+ searchMessage(world,p,'Narrow Port seized '+seized.join(', ')+'. '+(closed?'They missed the false floor.':'The watch has the captain’s description.'))
 }
 
 export function closePocket(s){
