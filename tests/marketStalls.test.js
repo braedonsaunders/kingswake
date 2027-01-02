@@ -1,6 +1,8 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {loadAtlas} from '../server/atlas.js'
+import {survey} from '../server/citizens.js'
+import {whereabouts} from '../shared/streetLife.js'
 import {district} from '../shared/streets.js'
 import {vendorsOf} from '../shared/citizens.js'
 import {atPost} from '../shared/attend.js'
@@ -35,4 +37,23 @@ test('adding the market sellers keeps the old witness keys for the fare guard an
  assert.equal(v[18].fare,true)
  assert.equal(v[20].bankGuard,true)
  assert.ok(v.slice(21).every(q=>q.type==='stall'))
+})
+
+test('fish row buyers face their own bench and leave the walk and the counter open',()=>{
+ const d=district(atlas,atlas.ports.find(p=>p.id==='saint'))
+ const buyers=survey(d,true).plan.list.filter(q=>q.scene==='fish row')
+ const pairs=new Set()
+ for(const b of d.lots.filter(l=>l.type==='fishbench')){
+  const pair=buyers.filter(q=>q.x*b.x>0&&Math.abs(q.z-b.z)<2)
+  assert.equal(pair.length,2)
+  pairs.add(pair.map(q=>q.as).join('/'))
+  const front=b.x+Math.sin(b.a)*1.95
+  for(const q of pair){
+   const {x,z,a}=whereabouts(q,810)
+   assert.ok(Math.abs(x)>1.5)
+   assert.ok(Math.hypot(x-front,z-b.z)>.7)
+   assert.ok(-Math.sin(a)*(b.x-x)-Math.cos(a)*(b.z-z)>0)
+  }
+ }
+ assert.equal(pairs.size,8)
 })
