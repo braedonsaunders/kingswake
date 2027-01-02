@@ -87,15 +87,16 @@ export function makePad(g,h){
   Object.assign(out,{fwd:-L.y,right:L.x,run:running,jump:pad.down('jump'),guard:!glass&&(isGun(tool)?pad.down('guard'):(armed||spade)&&pad.down('guard')),dive:swim&&(pad.down('dodge')||pad.down('attack'))})
   out.attack=!swim&&(bowLike(tool)||isGun(tool)||isThrown(tool)?pad.hit('attack'):pad.down('attack'))
   if(pad.hit('book')){g.scope.set(false);return h.press('KeyI')}
-  if(p.awakened&&!g.walker?.ride&&!swim&&!glass&&!g.galley?.steering()){
+  const saddle=g.walker?.ride&&g.w.province.vehicles?.[g.walker.ride]?.kind==='horse'
+  if(p.awakened&&(!g.walker?.ride||saddle)&&!swim&&!glass&&!g.galley?.steering()){
    if(pad.held('prev')>195){pad.take('prev');g.quick.open('pad');return}
    if(pad.held('next')>195&&!heldCast){pad.take('next');g.quick.cast();heldCast=true}
    if(!pad.down('next'))heldCast=false
   }
   if(g.walker?.ride){
    out.attack=out.guard=false
-   if(pad.hit('prev'))g.transport.stoke()
-   if(pad.hit('next'))g.transport.swivel()
+   if(!saddle&&pad.hit('prev'))g.transport.stoke()
+   if(!saddle&&pad.hit('next'))g.transport.swivel()
    if(pad.hit('wheel'))g.transport.service()
    if(pad.hit('scope'))g.transport.view()
    if(pad.hit('interact'))h.press('KeyE')
