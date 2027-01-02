@@ -1,3 +1,4 @@
+import {otherCivic} from './otherWards.js'
 // High-Anchor. Each ward is named for its crossing. The last two coordinates
 // are the spring, on the level side of that same junction, clear of the carts.
 const seats=[
@@ -95,7 +96,7 @@ function index(o){
   cells.get(k).push(shape)
  }
 }
-for(const o of anchorCivic)index(o)
+for(const o of [...anchorCivic,...otherCivic])if(o.kind!=='lamp')index(o)
 function hit(x,z,pad,y,chart){
  for(let i=Math.floor((x-pad)/64);i<=Math.floor((x+pad)/64);i++)
  for(let j=Math.floor((z-pad)/64);j<=Math.floor((z+pad)/64);j++){
@@ -108,8 +109,11 @@ function hit(x,z,pad,y,chart){
    }else if(u>o.w/2+pad||Math.abs(a*o.s+b*o.c)>(arch?1.7:.75)+pad)continue
    if(!chart)return true
    const h=y-chart.height(o.x,o.z)
-   if(h>o.h+pad||h< -3-pad)continue
-   if(arch&&u<o.w/2-1.25-pad&&h<5.8-pad)continue
+   if(h>o.h+(arch?5.3:0)+pad||h< -3-pad)continue
+   if(arch){
+    const radius=o.w/2-1.25
+    if(u+pad<radius&&h+pad<2.72+Math.sqrt(radius**2-(u+pad)**2))continue
+   }
    return true
   }
  }
