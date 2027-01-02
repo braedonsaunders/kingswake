@@ -68,7 +68,7 @@ function bay(m,p,X,H,Z,far){
  if(form!==1||H<2)hood(m,p,X,H,Z,far)
  if(far){
   if(gallery)m.panel('plain',wood,0,.02,Z,2*X,.7)
-  m.panel(hatch?'plain':'lit',hatch?wood:0xaebbbc,0,H*.23,front+.04,X,H*.59)
+  m.panel(hatch?'plain':'lit',hatch?wood:race==='gral'?0x363b39:0xaebbbc,0,H*.23,front+.04,X,H*.59)
   return
  }
  m.box('oak',wood,0,-.14,Z*.5,X*2+.23,.21,Z+.37)

@@ -17,6 +17,7 @@ const unit=(x,y,z)=>{const l=hypot(x,y,z)||1;return [x/l,y/l,z/l]}
 
 // Two crossed cards of one plant, h tall and w wide, leaning by lean towards a.
 export function plant(b,kind,x,y,z,h,w,a,{lean=0,shade=1,color=0xffffff,cross=true}={}){
+ if(b.style?.winter)return
  const top=[x+sin(a)*lean,y+h,z+cos(a)*lean]
  for(let i=0;i<(cross?2:1);i++){
   const q=a+i*PI/2,k=i?.8:1
@@ -42,7 +43,7 @@ export function crown(b,rand,kind,h,girth){
   const f=unit(d[2],0,-d[0]),g=[d[1]*f[2]-d[2]*f[1],d[2]*f[0]-d[0]*f[2],d[0]*f[1]-d[1]*f[0]]
   const side=f.map((v,k)=>(v*cos(roll)+g[k]*sin(roll))*s*1.04)
   const shade=lit(to)*(.72+.31*rand()),flip=rand()<.5?-1:1
-  if(kind===cherry||kind===rowan){
+  if(!b.style?.winter&&(kind===cherry||kind===rowan)){
    b.spray(kind,from,to,side,normal,{bow:-.06*s,shade:kind===cherry?1.3*shade:shade,color:kind===cherry?0xffdcd2:0xcbd6a5,flip})
    return
   }
@@ -53,7 +54,7 @@ export function crown(b,rand,kind,h,girth){
    const t=j/2,pair=[-1,1].map(e=>{
     const p=from.map((v,k)=>v+(to[k]-v)*t+side[k]*e*.53)
     p[1]-=.16*s*t*t
-    return b.vertex('bough',0xd2d1b1,p,normal(p),...bough(14,.5+.5*e*flip,t),shade*(.67+.33*t))
+    return b.vertex('bough',0xd2d1b1,p,normal(p),...bough(b.style?.winter?13:14,.5+.5*e*flip,t),shade*(.67+.33*t))
    })
    if(j)b.link('bough',last[0],last[1],pair[1],last[0],pair[1],pair[0])
    last=pair
@@ -122,11 +123,38 @@ export function planter(b,seed,l){
  }
 }
 
+// Cut tips from the same spruce as the forest and leave a few dry
+// seed heads among them. The needles lie out over the snowy rim.
+export function winterSprigs(b,rng,w){
+ const n=max(3,Math.round(w*4))
+ for(let i=0;i<n;i++){
+  const x=w*((i+.5)/n-.5),s=i%2?1:-1
+  const h=.39+.18*rng(),dx=s*(.08+.21*rng()),dz=.05+.21*rng()
+  const stem=[x,-.041,0],tip=[x+dx,h,dz]
+  b.beam('oak',0x69523b,stem,tip,.021)
+  for(const angle of [0,1.22]){
+   const edge=(q,u,t)=>b.vertex('bough',0xb5c7b4,[q[0]+u*.26*cos(angle),q[1]-u*dx*.31,q[2]+u*.26*sin(angle)],
+    [0,.85,.53],...bough(3,(u+1)/2,t),t?.96:.64)
+   const a=edge(stem,-1,0),c=edge(stem,1,0),d=edge(tip,1,1),e=edge(tip,-1,1)
+   b.link('bough',a,c,d,a,d,e)
+  }
+  if(i%2){
+   const twig=[x-.13*s,h+.15,.06]
+   b.beam('oak',0x97734a,stem,twig,.014)
+   b.facets('oak',0xb79a64,...twig,.029,.096,.012,5)
+  }
+ }
+}
+
 // A box under a window, w wide, its front towards positive z.
 export function windowBox(b,rng,l,w){
  b.box('oak',l.dye,0,0,0,w,.26,.34)
  b.box('oak',honey,0,.225,.02,w+.06,.045,.37)
  for(const f of [-1,1])b.box('plain',iron,f*w*.36,-.13,0,.035,.15,.26)
+ if(b.style?.winter){
+  b.box('plain',0xced9df,0,.264,.01,w-.04,.062,.31)
+  return winterSprigs(b.at(0,.32,0),rng,w-.09)
+ }
  const main=[geranium,petunia,blush,marigold,nasturtium][floor(rng()*5)],second=[daisy,blush,geranium,hosta][floor(rng()*4)]
  const n=max(3,Math.round(w*4.4))
  for(let i=0;i<n;i++){
@@ -142,6 +170,7 @@ export function windowBox(b,rng,l,w){
 
 // Ivy over a wall in the plane z, from x0 to x1, rising to h at its middle.
 export function creeper(b,rng,x0,x1,h,z=.03){
+ if(b.style?.winter)return
  const w=x1-x0,n=Math.round(w*h*1.5)
  for(let i=0;i<n;i++){
   const u=rng(),edge=Math.sin(PI*u)**.6,x=x0+w*u,y=.75+(h*edge-.4)*rng()
