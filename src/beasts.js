@@ -11,7 +11,8 @@ const book={...cast}
 for(const kind in relatives)book[kind]=shapeOf(cast,kind)
 import {transcoder,adopt,queueUpload} from './surfaces.js'
 import {asset,checkStale} from './asset.js'
-import {enqueue,PRI} from './streamQueue.js'
+import {quarry} from '../shared/hunt.js'
+import {bump,enqueue,PRI} from './streamQueue.js'
 import {carry} from './optics.js'
 import {little} from './quayDucks.js'
 import {brushPose} from './brushAnimals.js'
@@ -204,7 +205,7 @@ async function load(kind,p,colour,normal){
   }
   p.ready=true
   for(const f of p.waiting.splice(0))f()
- })
+ },'beast:'+kind,{urgent:!!p.nearThreat})
 }
 // A copy that still knows how its normal map is packed; three forgets.
 export const another=p=>{const m=p.material.clone();m.defines={...p.material.defines};m.kw=p.material.kw;return m}
@@ -338,7 +339,7 @@ export function makeBeast(kind,{scale=1,seed=0,index=0,palette,prey,pace,coat,cr
   bird.group.scale.setScalar(scale)
   return {...bird,update(t,dt,speed,want,d){bird.update(0,2,d)}}
  }
- if(!known(kind))return little(kind,scale,index,close)
+ if(!known(kind))return little(kind,scale,index,close,beast)
  const {group,bones,mesh,p,joints,way,high}=animalRig(kind,scale,pace)
  if(kind==='bat')return {group,bones,mesh,dispose(){mesh.skeleton.dispose()},
   update(t,dt,speed,want,d){
@@ -540,6 +541,12 @@ export function makeBeast(kind,{scale=1,seed=0,index=0,palette,prey,pace,coat,cr
   dispose(){if(armour)armour.dispose();if(island)island.dispose();mesh.skeleton.dispose()},
   // speed in m/s over the ground. want: graze, rear, sit, sleep, swim, look (-1..1), up (head).
   update(t,dt,speed=0,want={},d=0){
+   // A wolf can reach a new arrival before the detail queue gets a turn.
+   // Promote the existing skin request once, while still outside warning range.
+   if(!p.ready&&!p.nearThreat&&d<64&&(quarry[kind]?.warn||want.angry||want.wind||want.alert)){
+    p.nearThreat=true
+    bump('beast:'+kind,PRI.FIRST)
+   }
    mesh.geometry=p.levels[kind==='hollowking'?(d<29?0:d<94?1:2):d<14?0:d<55?1:2]
    mesh.visible=p.ready
    if(trim)trim.visible=p.ready&&d<(kind==='elk'?95:kind==='lynx'?20:48)

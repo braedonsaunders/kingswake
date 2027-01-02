@@ -1,3 +1,4 @@
+import {naval,watchColours} from './shipCarving.js'
 import {carriage,throwingGear} from './catapult.js'
 import * as T from 'three'
 import {Mason,sides,tau,iron,brass} from './portsMason.js'
@@ -12,22 +13,31 @@ const bronze=0x936036,edge=0xe4b061,tar=0x35251a
 let cast
 // A pair of brackets over the after rail. Keep the deck itself clear
 // for the watch, even on the short space beside a canoe's steering pole.
-export function railShelf(k,side){
- const boat=k.oared,t=boat?-.49:.785,z=k.half*t
+export function railShelf(k,side,t=k.oared?-.49:.785){
+ const boat=k.oared,z=k.half*t
  const edge=k.hull==='raft'?1.58:k.width(t),slope=(k.width(t+.02)-k.width(t-.02))/(.04*k.half)
  const a=(k.hull==='raft'?0:Math.atan(side*slope))-side*pi/2
  const lashed=['crown','sovereign','frigate'].includes(k.hull)
  const y=boat?k.H+(k.hull==='raft'?.05:.29):Math.max(k.floorY+.68,k.sheer(t)+k.wall(t))+(lashed?.46:0)
  return {x:side*(edge+(boat?.08:0)),y,z,a}
 }
-function brackets(b,k,side,length){
- const {x,y,z,a}=railShelf(k,side),m=b.at(x,y,z,a)
+function brackets(b,k,side,length,t){
+ const {x,y,z,a}=railShelf(k,side,t),m=b.at(x,y,z,a)
  const d=k.oared?.36:.52
  m.box('oak',0x82512b,0,0,0,length,.064,d)
  for(const e of sides){
   const u=e*length*.37
   m.beam('plain',iron,[u,-.23,-.08],[u,-.012,d*.46],.044,.048)
-  m.box('brass',brass,u,-.22,-.07,.059,.235,.124)
+  if(t==null)m.box('brass',brass,u,-.22,-.07,.059,.235,.124)
+  else{
+   // The height above the hammock net varies along each quarter.
+   // Seat both legs on the actual wale, even on the low frigate.
+   const top=m.point(u,-.017,-.07),v=top[2]/k.half
+   const foot=k.outer(side,v,k.wall(v)-.14)
+   b.beam('oak',tar,foot,top,.105,.115)
+   b.beam('brass',brass,foot,m.point(u,-.02,.202),.054,.055)
+   b.tube('brass',brass,[foot,[foot[0]+side*.102,foot[1],foot[2]]],.042,8)
+  }
   m.box('oak',tar,0,.032,e*(d*.5-.018),length,.054,.04)
   m.box('brass',brass,u,.029,0,.057,.009,d)
   m.box('oak',tar,e*(length*.5-.014),.028,0,.032,.065,d)
@@ -290,4 +300,104 @@ export function train(guns,s,aim,dt){
  }
  if(broadDirty)guns.broad.instanceMatrix.needsUpdate=true
  guns.wind?.(dt)
+}
+
+export function watchStores(b,k,s){
+ if(!k.oared&&watchColours(s))for(const e of sides)(naval(s)?signals:boarders)(b,k,e)
+ if(s.hunt==='gold'&&s.post)payBoxes(b,k,s.post)
+ if(s.hunt==='warden'&&s.post)towStores(b,k,s.post)
+}
+
+// The escort's pay boxes sit on the same bolted shelves as our
+// lockers. On the short sloop there is just room for a single lid.
+function payBoxes(b,k,post){
+ for(const e of sides){
+  const count=post===1?1:2,m=brackets(b,k,e,count*.85+.14,.692)
+  for(let i=0;i<count;i++){
+   const c=m.at((i-(count-1)*.5)*.85,0,0)
+   for(let j=0;j<4;j++)c.box('oak',j%2?0x824425:0x56301e,0,.066+j*.115,0,.779,.111,.434)
+   c.box('oak',tar,0,.483,0,.798,.047,.457)
+   c.box('oak',0x61371f,0,.537,0,.768,.085,.293)
+   for(let j=-3;j<=3;j++){
+    const z=j*.063,y=.59-.078*(j/3)**2
+    c.box('oak',j%2?0x865332:0x9c6134,0,y,z,.773,.047,.071)
+   }
+   for(const u of sides){
+    const x=.256*u
+    c.tube('brass',brass,[[x,.036,-.231],[x,.502,-.231],[x,.608,-.1],[x,.626,0],[x,.608,.1],[x,.502,.231],[x,.036,.231]],.032,7)
+    c.box('brass',bronze,0,.446,.237*u,.15,.178,.023)
+    c.round('brass',0xb21f1b,0,.421,.246*u,.048,.049,.022,9)
+    c.box('oak',tar,0,.138,.226*u,.8,.066,.021)
+    for(let j=-2;j<=2;j++)c.round('brass',edge,j*.17,.14,.244*u,.016,.016,.011,6)
+   }
+  }
+ }
+}
+
+// Fairleads and corks are separate targets in the two passes.
+function towStores(b,k,post){
+ for(const e of sides){
+  const m=brackets(b,k,e,1.66,.692)
+  for(const u of sides){
+   const x=u*.518
+   m.box('brass',iron,x,.077,0,.37,.154,.41)
+   lathe(m,'brass',bronze,x,.15,0,[[.18,0],[.126,.04],[.126,.51],[.179,.52],[.179,.593],[0,.594]],14)
+   for(let j=0;j<3;j++)m.cord(ringed([x,.221+j*.069,0],[0,1,0],.154,0,1),.034,0xd7ab67,6)
+  }
+  m.cord([[-.52,.38,-.15],[-.25,.295,-.205],[.2,.267,-.2],[.51,.316,-.15]],.034,0xd7ab67,6)
+  if(post===1){
+   m.box('oak',tar,0,.111,0,.39,.222,.34)
+   for(const f of sides)m.tube('brass',brass,[[f*.114,.181,0],[f*.18,.428,0],[f*.127,.53,0],[f*.069,.546,0]],.071,9)
+   m.cord([[0,.264,.112],[0,.337,0],[0,.26,-.331],[0,-.67,-.397],[.14,-1.239,-.339]],.049,0xcead77,6)
+  }else{
+   for(let j=0;j<2;j++){
+    const y=.28+j*.563
+    lathe(m,'oak',0xcf5627,0,y,0,[[0,-.26],[.172,-.21],[.226,-.06],[.226,.06],[.172,.21],[0,.26]],14)
+    lathe(m,'oak',0xffdb9b,0,y,0,[[.213,-.115],[.232,-.052],[.232,.052],[.213,.115]],14)
+    for(const f of sides)m.cord([[0,y-.26,0],[.201*f,y-.195,0],[.236*f,y,0],[.201*f,y+.195,0],[0,y+.26,0]],.019,tar,5)
+   }
+   m.cord(ringed([0,1.185,0],[0,0,1],.079,0,1),.019,tar,6)
+  }
+ }
+}
+
+// Hooks, their loose falls and a patched roll tucked under the thole.
+function boarders(b,k,e){
+ const m=brackets(b,k,e,1.13,.68)
+ for(const u of sides){
+  const x=u*.39
+  m.beam('oak',tar,[x,0,0],[x,1.17,-.19],.077)
+  m.tube('brass',bronze,[[x,.88,-.143],[x,1.08,-.176]],.064,8)
+  for(const side of sides)m.tube('brass',iron,[[x,1.035,-.174],[x,1.23,-.19],[x+.127*side,1.31,-.199],[x+.21*side,1.242,-.199],[x+.211*side,1.136,-.179]],t=>.039*(1-t*t)+.004,7)
+  for(let j=0;j<4;j++)m.cord(ringed([x,.491+j*.036,-.085],[0,1,-.16],.057,0,1),.019,0xc79056,5)
+  m.cord([[x,.51,-.03],[x,.395,.173],[x*.61,.34,.227],[x*.53,.083,.156]],.018,0xc79056,5)
+ }
+ m.tube('oak',0x9e2924,[[-.322,.187,0],[.322,.187,0]],.173,12)
+ for(const u of sides){
+  m.round('oak',0x5e211b,.323*u,.187,0,.028,.172,.172,10)
+  for(let i=0;i<2;i++)m.cord(ringed([u*(.197+i*.033),.187,0],[1,0,0],.181,0,1),.015,0xe4bf79,6)
+ }
+}
+
+// Rolled signal flags and the watch officer’s glass, bedded in two forks.
+function signals(b,k,e){
+ const flags=brackets(b,k,e,1.1,.68)
+ const m=flags.at(0,0,-.141)
+ for(let i=0;i<3;i++){
+  const x=-.31+i*.171,h=.65+i*.145
+  lathe(flags,'oak',tar,x,0,0,[[.027,0],[.026,h+.16]],8)
+  lathe(flags,'oak',[0x17365b,0xb2341f,0xefd9a2][i],x,0,0,[[.076,.109],[.068,h],[.028,h+.039]],10)
+  for(const y of [.13,h-.11])lathe(flags,'oak',0xf0d288,x,y,0,[[.073,0],[.079,.039]],9)
+  flags.round('brass',edge,x,h+.158,0,.044,.044,.044,7)
+ }
+ flags.box('oak',tar,-.138,.089,0,.633,.178,.31)
+ for(const u of sides){
+  m.box('oak',0x8f532d,.289,.162,u*.118,.13,.326,.066)
+  m.box('brass',brass,.289,.348,u*.145,.213,.051,.069)
+ }
+ for(const [z,r,c] of [[-.33,.102,brass],[-.189,.094,tar],[.072,.081,edge],[.271,.065,bronze]]){
+  const l=z<-.3?.141:z<0?.261:z<.2?.199:.096
+  m.tube('brass',c,[[.289,.449,z],[.289,.449,z+l]],r,12)
+ }
+ for(const u of sides)m.round('brass',0x173840,.289,.449,u<0?-.333:.368,u<0?.097:.061,u<0?.097:.061,.02,10)
 }

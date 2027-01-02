@@ -15,3 +15,8 @@ test('condition ticks record actual loss for the wounded player alone',()=>{
  assert.equal(events[0].kind,'bleeding')
  assert.equal(50-events[0].n,p.hp)
 })
+test('a heavy beast strike keeps the name of the attack the player saw',()=>{
+ const p={x:0,z:0},e={x:0,z:-2,name:'Red-Throat',beast:true,move:'savage'}
+ assert.equal(incoming(p,e,'crush',20).weapon,'Throat')
+ assert.equal(incoming(p,{...e,move:'maul'},'crush').weapon,'Slam')
+})

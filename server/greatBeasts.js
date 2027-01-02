@@ -31,7 +31,7 @@ import {reward,pay} from './goods.js'
 import {seasonAt} from '../shared/season.js'
 import {rigOf} from '../shared/iceFleet.js'
 import {windSeconds,knowsGift,hurtStage,companyHealth,overCrag,stockade,timber,wall,cut,wildGround,dens,gifts,remembered,awake} from '../shared/greatBeasts.js'
-import {attacks,animalSpec} from '../shared/hunt.js'
+import {snapperReach,attacks,animalSpec} from '../shared/hunt.js'
 import {distance} from '../shared/rules.js'
 import {nearWarmFire} from '../shared/cookFire.js'
 import {shelter} from '../shared/combat.js'
@@ -807,7 +807,7 @@ export function keepGround(game,e,players,refs,pack,{stride,strike,calm,finish})
  }
  delete e.retreat
  // Close on foot between springs instead of repeating the leap.
- const far=home.water&&p.row?3.94:2.58
+ const far=home.water&&p.row?e.kind==='vesksnapper'?snapperReach:3.94:2.58
  let move=e.index?'leap':bull||home.pack?home.moves[e.beat%4]:d>far?home.moves[0]:home.moves[1+e.beat%3]
  if(e.den==='cinderback'){
   const panel=stockade.find(o=>!game.w.felled[o.id]&&distance(o,e)<5.6)
@@ -868,7 +868,7 @@ export function keepGround(game,e,players,refs,pack,{stride,strike,calm,finish})
  if(home.gift&&!home.water&&!spider&&d<7&&!refs.visible(game,e,p)){
   return stride(game,e,a+(e.beat%2?1:-1)*1.82,s.run*.1)
  }
- if(!spider&&move!=='crosswind'&&move!=='stoop'&&move!=='rockfall'&&e.den!=='sedgemaw'&&(d>(e.index?4.4:m.speed?e.kind==='cinderback'?24:king?18:bull?16:9:home.water&&p.row?3.94:m.reach)||(!bull||!m.speed)&&!refs.visible(game,e,p))){
+ if(!spider&&move!=='crosswind'&&move!=='stoop'&&move!=='rockfall'&&e.den!=='sedgemaw'&&(d>(e.index?4.4:m.speed?e.kind==='cinderback'?24:king?18:bull?16:9:home.water&&p.row?far:m.reach)||(!bull||!m.speed)&&!refs.visible(game,e,p))){
   return stride(game,e,a,min(s.run*.1,d*.24))
  }
  wounded(chief,p.id)
@@ -884,7 +884,7 @@ export function keepGround(game,e,players,refs,pack,{stride,strike,calm,finish})
  if(move==='crosswind'){
   e.windYaw=a;e.fromWind=e.launch;e.untilWind=e.launch+2.42
  }
- e.duration=wind+(m.speed?max(0,d-(home.water&&p.row?3.86:m.reach))/m.speed:0)
+ e.duration=wind+(m.speed?max(0,d-(home.water&&p.row?min(far,3.86):m.reach))/m.speed:0)
  e.wind=now+e.duration
  e.wait=e.wind
 }

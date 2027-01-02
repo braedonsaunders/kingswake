@@ -395,3 +395,19 @@ def raven():
   C[np.hypot(y-.057,z-.219)<.0026]=[214,199,163]
   return C
  return *h.surface(),dict(tall=1,px=512,tris=4800,keep=.0001,rough=108),paint
+
+# Grow a tapered lock out of the skin. All three corners inherit its
+# UV and joint weights so the brush follows a compound bend without gaps.
+def fringe(P,N,T,W,counts,lean,rng):
+ def unit(a):return a/np.maximum(np.linalg.norm(a,axis=1,keepdims=True),1e-7)
+ ids=np.concatenate([rng.choice(np.where(mask)[0],count) for mask,count in counts])
+ p=P[ids];n=N[ids]
+ length,tangent=lean(p,n)
+ flow=unit(tangent+np.random.default_rng(811).normal(size=n.shape)*.125)
+ across=unit(np.cross(flow,n))
+ root=p-.1*length*n
+ width=length*rng.uniform(.06,.18,size=(len(n),1))
+ tips=p+length*flow
+ pts=np.stack([root-across*width,root+across*width,tips],axis=1).reshape(-1,3)
+ idx=np.arange(len(pts)).reshape(-1,3)
+ return pts,np.repeat(n,3,axis=0),np.repeat(T[ids],3,axis=0),idx,np.repeat(W[ids],3,axis=0)
