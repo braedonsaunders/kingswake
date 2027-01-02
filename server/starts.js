@@ -117,6 +117,13 @@ card('Animals','litter','One bell short','Choose a pup by the sheepfold at Lotha
  p.travel.pitch=-.52
 }})
 
+// A private link can be opened after the plank has been drawn in.
+// Use the ordinary crew handover so the visitor keeps their own boat.
+function underWay(world,p,lead){
+ if(!lead?.ship.active||lead.travel||!world.active.has(lead.id))return false
+ world.action(p,{type:'mate',op:'join',id:lead.id})
+ return p.mate===lead.id
+}
 function joinCrew(world,p){
  const lead=Object.values(world.people).find(o=>o!==p)
  if(lead){
@@ -181,8 +188,20 @@ card('Animals','stalls','All aboard at Still Water','E at the plank to load or u
   v.pups={2:w.time+2400}
   p.goods.grain=4
  }
- const ship=Object.values(world.people).find(o=>o.ship?.hull==='longbarge').ship
- const g=gangway(atlas,v,ship),q=offset(ship,g.side*(g.outer+2.1),g.along+(i?3.4+i*1.2:.15))
+ const lead=Object.values(world.people).find(o=>!o.mate&&o.ship?.hull==='longbarge')
+ if(i){
+  joinCrew(world,p)
+  if(underWay(world,p,lead))return
+ }
+ const ship=lead?.ship,g=gangway(atlas,v,ship)
+ if(!g?.foot){
+  const port=portOf(world,'west')
+  pullUp(world,p.ship,port)
+  p.travel=null
+  world.action(p,{type:'expedition',op:'land',port:port.id})
+  return
+ }
+ const q=offset(ship,g.side*(g.outer+2.1),g.along+(i?-1.65*i:.15))
  stand(world,p,q.x,q.z,g.foot.y,ship.yaw-g.side*Math.PI/2)
  p.travel.pitch=-.16
 }})
@@ -259,7 +278,13 @@ function camp(world,p,i){
   p.travel=null;world.staying=new Set([s]);watchLake(world)
   if(!s.winterCamp)throw Error('Cannot freeze the ship in')
  }
- const hut=Object.values(v.vehicles).find(o=>o.hut?.bolted).hut
+ const hut=Object.values(v.vehicles).find(o=>o.hut?.bolted)?.hut
+ if(!hut){
+  const lead=Object.values(world.people).find(o=>o!==p&&o.travel)
+  if(lead)p.travel=beside(world,lead.travel)
+  else stand(world,p,-22100,650,iceHeight)
+  return 'The hut has moved. Follow the Runner Skiff and fish through the ice when it stops.'
+ }
  const q={x:hut.x+(i%2)*.73,z:hut.z+.69+Math.floor(i/2)*1.6}
  stand(world,p,q.x,q.z,iceHeight,bearing(q,{x:hut.x+.12,z:hut.z-.53}))
  p.travel.pitch=-.82
@@ -721,8 +746,8 @@ card('Fleet','brig','One wheel between us','Board the Lake Brig at High-Anchor. 
   const lead=i&&Object.values(world.people).find(o=>o!==p)
   if(lead){
    outside(world,s,port)
-   world.action(lead,{type:'clan',op:'invite',id:p.id})
-   world.action(p,{type:'clan',op:'join',clan:clanOf(world.w,lead)?.id})
+   joinCrew(world,p)
+   if(underWay(world,p,lead))return
   }
   const g=gangway(world.atlas,world.w.province,lead?.ship||s)
   if(!g?.foot){world.action(p,{type:'expedition',op:'land',port:port.id});return}
@@ -939,7 +964,7 @@ export function placePlayer(world,p,i,point){
  story(world,p,fifth?'white.stair':sixth?'pine.lock':point.chapter||'oak.stone')
  if(fifth||sixth)begin(world,p,point.chapter)
  p.gold=point.gold??80;Object.assign(p.goods,{food:8,bannock:3,salve:2})
- point.place(world,p,i,point)
+ const direction=point.place(world,p,i,point)
  giveTrophies(p)
  // Standalone outings keep a real story to return to. Until then the
  // first page explains the activity the crew actually chose.
@@ -947,7 +972,9 @@ export function placePlayer(world,p,i,point){
   [shallows,duel,wanted,petition,lanterns,pier,camp,duty,treasure,bank,investments,metals,further,master,quarrel,company,town].includes(point.place)
  if(outing){
   const {id,title,line}=point
-  let text=line
+  let text=typeof direction==='string'?direction:line
+  if(i&&id==='stalls')text='Board the barge at the plank. The skipper tends the sheep.'
+  if(p.mate&&['stalls','brig'].includes(id))text='You are aboard. Take a station or ask the skipper for the wheel.'
   if(id==='apart')text=i%2?'Sail with The Lock. Your rival flies the colours of The Tongs.':'Sail with The Tongs. Your rival flies the colours of The Lock.'
   if(i&&point.place===wanted)text='Sail alongside your wanted friend. You have a clean name.'
   if(i&&id==='harbour-office')text='Wait by the stocks. Lift the pin if your friend is arrested.'
