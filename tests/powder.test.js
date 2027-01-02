@@ -67,6 +67,25 @@ test('the oak market, homes and mills have clear paths from the pier',()=>{
  for(const [x,z] of [[5,-25],[-57,8],[-84,8],[42,32],[42,58],[57,58]])reach(x,z)
 })
 
+test('a barrow can get from the yard to the mills and through the gate to the oak seller',()=>{
+ const {list,bodies}=survey(d,true).plan
+ const fixed=list.filter(q=>q.kind==='scene'||q.kind==='rest')
+ const direct=way(rounds(d).map,{x:0,z:4},{x:-46,z:7})
+ assert.ok(direct&&direct.length<50,'dockers should reach the yard without going up to the market')
+ const clear=(x,z)=>{
+  const p=d.world(x,z),where=x.toFixed(2)+', '+z.toFixed(2)
+  assert.ok(d.paved(x,z)&&!d.blocked(p.x,p.z),where)
+  for(const q of d.npc)if(Math.hypot(q.x-p.x,q.z-p.z)<.85)assert.fail(q.role+' at '+where)
+  for(const q of fixed)if(Math.hypot(q.x-x,q.z-z)<.65)assert.fail(q.scene+' at '+where)
+  for(const q of bodies)if(Math.hypot(q.x-x,q.z-z)<q.r+.4)assert.fail('Goods at '+where)
+ }
+ assert.equal(d.square.aisles.length,2)
+ for(const points of d.square.aisles)for(let i=1;i<points.length;i++){
+  const [x,z]=points[i-1],dx=points[i][0]-x,dz=points[i][1]-z,n=Math.ceil(Math.hypot(dx,dz)/.2)
+  for(let k=0;k<=n;k++)clear(x+dx*k/n,z+dz*k/n)
+ }
+})
+
 test('the yard has a winter shift, the boats freeze in and the slip leads to Pickerel Shoal',()=>{
  const lake=new World(),{atlas:t,w}=lake,v=w.province,town=district(t,shores.powder)
  w.time=680
