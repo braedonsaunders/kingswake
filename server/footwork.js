@@ -12,6 +12,12 @@ export const wolfSlip=.75
 // does not answer a block and comes on one at a time.
 export const gentle={guard:.12,bite:.5,slow:1.35,coat:.7}
 
+// Ship's people fight on a floor that will not hold still. They guard less,
+// dress lighter and hit softer than anybody drilled ashore.
+export const deck={guard:.22,bite:.5,coat:.9}
+const lesser=e=>e.gentle?gentle:e.sailor?deck:null
+export const bite=e=>lesser(e)?.bite??1
+
 // A guard is there to be met while somebody is neither striking, fresh from
 // a stroke, thrown open nor out of breath.
 export function meets(e,p,cut,now,facing,random=Math.random){
@@ -19,7 +25,7 @@ export function meets(e,p,cut,now,facing,random=Math.random){
  const repeated=e.met===cut.zone&&now-e.metAt<2.5
  e.met=cut.zone;e.metAt=now
  if(facing<=.03||e.stun>now||e.open>now||e.brokenUntil>now||e.disarmed>now||e.wind||e.swung+.4>now&&!(e.covering>now))return false
- const skill=e.gentle?gentle.guard:fighters[e.kind].guard
+ const skill=(lesser(e)||fighters[e.kind]).guard
  // A changed line was read as the first one.
  if(cut.changed)return random()<skill*.4
  return repeated&&!e.gentle||e.guard&&e.zone===cut.zone||random()<skill
@@ -37,7 +43,7 @@ export function answer(e,zone,now){
 // skill already grow faster than anybody's health, so the share does not.
 // A wolf that has chosen you is all fur and movement.
 export function bladeShare(p,e,opening){
- const coat=e.kind==='wolf'&&!e.den&&e.target===p.id?.18:!footman(e)?0:e.danger?.69:e.gentle?gentle.coat:fighters[e.kind].coat
+ const coat=e.kind==='wolf'&&!e.den&&e.target===p.id?.18:!footman(e)?0:e.danger?e.sailor?1:.69:(lesser(e)||fighters[e.kind]).coat
  return !coat?1:opening||e.danger?coat:coat*.65
 }
 // Had the worst of an exchange: back out of reach and get their breath.

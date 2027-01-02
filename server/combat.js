@@ -37,7 +37,7 @@ import {isNight as afterDark} from '../shared/talk.js'
 import {remember,cameraRay,targetsAt} from './shotPose.js'
 import {volley,tally} from '../shared/shot.js'
 import {meet,timber,withdraw,inArc} from './sword.js'
-import {footman,gentle,regroup,wolfSlip,meets,answer,bladeShare,giveGround} from './footwork.js'
+import {footman,gentle,regroup,wolfSlip,meets,answer,bite,bladeShare,giveGround} from './footwork.js'
 import {inFight,unseen} from './relief.js'
 import {reaction,recoil,interrupt} from './reactions.js'
 import {ballImpact} from '../shared/ballImpact.js'
@@ -795,7 +795,7 @@ function defend(game,p,e,damage,move,from=e,pending){
   }
   if(p.safe>game.w.time)return
   // Struck in the middle of your own swing: it lands deeper and stops you.
-  const midSwing=!block&&footman(e)&&!e.gentle&&move!=='shot'&&move!=='arrow'&&(state.committed>now||now-state.last<.45)
+  const midSwing=!block&&footman(e)&&!e.gentle&&!e.sailor&&move!=='shot'&&move!=='arrow'&&(state.committed>now||now-state.last<.45)
   if(midSwing){damage*=1.35;p.stagger=max(p.stagger||0,now+.38);for(const c of game.combat.cuts)if(c.p===p&&!c.gun)c.cancelled=true}
   if(move==='crush'&&e.danger==='hammer'){p.stagger=now+.9;p.stamina=0;p.guard=false}
   const stone=(e.beast||move==='arrow')&&awake(game.world?.active?.get(p.id),'stoneskin',now)
@@ -1176,7 +1176,7 @@ function release(game,e,p,stats){
     return
   }
   const damage=e.shadow?6:e.danger==='hammer'?47:e.danger==='axe'?45:e.danger==='blade'?32:e.danger==='marksman'?(e.lastStand?44:39):knife?8:stats.damage+(crush?10:0)
-  defend(game,p,e,damage*(e.gentle?gentle.bite:1)*enemyPower(e.tier),e.move)
+  defend(game,p,e,damage*bite(e)*enemyPower(e.tier),e.move)
   if(footman(e)&&!e.danger&&Math.min(100,(e.stamina??100)+max(0,now-(e.rest??now))*r.recovery)<45)giveGround(e,now,.9)
   if((e.command==='gate'||e.danger==='axe')&&e.move==='shove'&&e.target===p.id&&!(now<e.open)){
     e.follow=now+1.42;e.second=e.danger==='axe'?'cut':'crush';e.next=now+.42
