@@ -18,6 +18,38 @@ const styles={
  krell:[.183,.198,.117,.44,1.55,.263,.135]
 }
 export const styleOf=people=>styles[people]||styles.human
+// How each people swings. Every blow lands on the same beat (.53 of the
+// stroke); what differs is how the body gets there. wind and blow are the
+// sword hand's shift at the top of the draw and at contact, aim the same for
+// the point. lean and sink are the trunk and the hips at those two moments,
+// turn the shoulders, tilt the side bend. slow holds back the start, stop how
+// long the weight stays in the blow. off is where the free hand goes: with one,
+// an overhead is struck one handed.
+const manner={wind:[0,0,0],blow:[0,0,0],aimWind:[0,0,0],aimBlow:[0,0,0],lean:[0,0],sink:[0,0],turn:1,tilt:[0,0],upright:0,slow:1,stop:1,off:null}
+const manners={
+ human:manner,
+ // The whole trunk: reared right back, then folded over the blow and held.
+ gral:{...manner,wind:[-.03,.13,.27],blow:[0,-.3,-.14],aimWind:[0,-.45,.5],aimBlow:[0,-.5,0],
+  lean:[.42,-.62],sink:[.06,-.2],slow:1.6,stop:2.5},
+ // Wound out wide behind the shoulder and heaved across, free arm thrown out.
+ orc:{...manner,wind:[-.34,-.12,.3],blow:[.18,-.2,0],aimWind:[-.7,-.2,.3],aimBlow:[.3,-.25,0],
+  lean:[-.06,-.46],sink:[-.1,-.13],turn:1.9,tilt:[-.18,.12],slow:1.35,stop:2,off:[.6,1.25,-.46]},
+ // From under: sunk deep on both legs, hands close, and up into a short chop.
+ dwarf:{...manner,wind:[.06,-.46,.2],blow:[.02,-.08,.2],aimWind:[0,-.35,.55],aimBlow:[0,.25,0],
+  lean:[-.24,.04],sink:[-.22,.04],turn:.7},
+ // Tall and still: a turn of the wrist, a long straight arm, and back.
+ elf:{...manner,wind:[.1,-.14,.12],blow:[.04,-.13,-.36],aimWind:[0,-.2,.85],aimBlow:[0,-.15,-.3],
+  lean:[0,0],sink:[.05,.08],turn:.45,upright:1,slow:.9,stop:.5,off:[.1,1.02,.24]},
+ // Upright with both arms spread, the cut flicked in from far out.
+ krell:{...manner,wind:[-.4,-.04,.05],blow:[-.1,.06,-.16],aimWind:[-.75,-.1,.2],aimBlow:[0,-.75,0],
+  lean:[.1,.02],sink:[.03,.05],turn:1.25,upright:.9,stop:.55,off:[.92,1.48,.03]},
+ // Coiled low to one side, then long and flat from the waist.
+ vesk:{...manner,wind:[-.28,-.34,.2],blow:[.05,-.24,-.24],aimWind:[-.55,-.4,.4],aimBlow:[0,-.2,0],
+  lean:[-.3,-.34],sink:[-.17,-.2],tilt:[.42,-.24],slow:1.15,stop:.85,off:[.8,.78,-.24]}
+}
+export const mannerOf=people=>manners[people]||manner
+// The same ends and the same contact frame, with the weight moved between them.
+export const tempoOf=(a,m)=>a<=.53?.53*(a/.53)**m.slow:.53+.47*((a-.53)/.47)**m.stop
 const v=new Vector3(),q=new Quaternion(),inv=new Quaternion(),euler=new Euler()
 const slope=new Vector3(),flex=new Quaternion(),X=new Vector3(1,0,0)
 const angle=(a,b,c)=>q.setFromEuler(euler.set(a,b,c,'YXZ'))

@@ -6,7 +6,7 @@ import {makeHands} from '../src/hands.js'
 import {makePerson} from '../src/people.js'
 import {arms,melee} from '../shared/weapons.js'
 import {parryCue} from '../src/edgeFeel.js'
-import {forecast,pressTime,contactOf,commitFeint,chooseZone,opponent,stroke,zoneInput} from '../src/fencing.js'
+import {forecast,pressTime,contactOf,commitFeint,chooseZone,moveNames,opponent,stroke,zoneInput} from '../src/fencing.js'
 import {linePose} from '../src/bladeMotion.js'
 import {choose,newGrowth,setRank} from '../shared/growth.js'
 import {zones} from '../shared/duel.js'
@@ -278,4 +278,19 @@ test('a learned finishing line is visible before the server answers, and expires
  g.w.time=10.91
  forecast(g)
  assert.equal(g.cut.finisher,null)
+})
+
+test('a move is named the first three times and then left to the bodies, but always in practice',()=>{
+ const store={},named=moveNames(store),p={name:'Rowan'}
+ for(const at of [1,2,3]){
+  assert.equal(named(p,'PARRY',at),true)
+  // The same blow keeps its word for as long as it is on the screen.
+  assert.equal(named(p,'PARRY',at),true)
+ }
+ assert.equal(named(p,'PARRY',4),false)
+ assert.equal(named(p,'RIPOSTE',4),true)
+ assert.equal(named({...p,practice:true},'PARRY',5),true)
+ // Remembered for the next evening, and each person learns their own.
+ assert.equal(moveNames(store)(p,'PARRY',9),false)
+ assert.equal(moveNames(store)({name:'Iris'},'PARRY',9),true)
 })
