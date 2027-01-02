@@ -289,7 +289,9 @@ export async function province(renderer,chart,g,api,ready){
  tracksSample.name='Runner marks sample'
  warmLayout(scene,tracksSample)
  warmLayout(scene,burning([['wick',0,0,0,.05,.1]]))
- if(g.p?.district&&g.p.travel)warmMarket(scene)
+ // The first approach sees the landing from the water, before the
+ // walker belongs to a district. Prepare the market layouts there too.
+ if(g.p?.travel&&(g.p.district||!g.p.look))warmMarket(scene,!g.p.look)
  // The race and galley lights use a single card. Distant beacons
  // use an instanced layout, even when there is only one in view.
  warmLayout(scene,glowball(0xffffff))
