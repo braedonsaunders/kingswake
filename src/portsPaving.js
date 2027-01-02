@@ -231,7 +231,18 @@ export function roadbed(b,p,town,stage){
    })
   }else{
    const [pattern,tint]=main==='human'?highStreet[town.port.id]||[[3.625,4.25],0xd2c2a8]:work[main]
-   course(-2.48,2.48,D,-D,pattern,tint)
+   if(town.port.id==='rook'&&p.type==='stairs'&&p.front===-5){
+    // Two files of checkers cut into the slope, flush with the cobbles.
+    course(-1.64,1.64,D,-D,pattern,tint)
+    const step=p.d/24
+    for(const f of sides){
+     const x=f*2.06
+     for(let i=0;i<24;i++)for(const s of sides){
+      const u=x+s*.21
+      course(u-.21,u+.21,D-i*step,D-(i+1)*step,pattern,(i%2?1:-1)===s?0x473b38:0xe9c996)
+     }
+    }
+   }else course(-2.48,2.48,D,-D,pattern,tint)
   }
  }
  for(const f of sides){

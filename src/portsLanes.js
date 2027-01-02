@@ -2,6 +2,7 @@
 // Anchor both ends to the inner row of houses, including the small offsets
 // between lots. The open road below remains clear for the player and crew.
 import {sides,soot,oak,honey,iron,brass,lime,gilt,granite} from './portsMason.js'
+import {bridgeLights} from './portsCraft.js'
 import {banner} from './portsStreet.js'
 const {PI,sin,cos,ceil}=Math
 
@@ -34,6 +35,7 @@ function rope(m,l,r,h,dip,type,tilt=0){
 }
 function walk(m,l,r,h,roof){
  const w=r*2,n=ceil(w/2.94),bay=w/n,stone=l.port.id==='elm'
+ if(l.port.id==='rook')bridgeLights(m,h-.19,r)
  const mat=stone?'stone':'oak',color=stone?l.rock:oak
  m.box(mat,color,0,h,0,w,.43,2.54)
  for(const f of sides){
