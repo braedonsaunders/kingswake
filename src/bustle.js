@@ -280,13 +280,29 @@ export function makeBustle(site,throng,share=1){
   dispose(){doors.dispose();hens?.dispose();flock.length=0;for(const h of here){h.who.leave();h.toy?.removeFromParent()}here.length=0;for(const p of pots){for(const o of [p.pot,p.fire]){o.removeFromParent();o.traverse(m=>{if(m.isMesh&&!m.geometry.userData.shared)m.geometry.dispose()})}}pots.length=0;if(goods){goods.release?.();goods.removeFromParent()}goods=null;ready=false}}
 }
 export {whereabouts}
+// Count the named children and fixed jobs first. Only ordinary walkers
+// can fill out the smaller groups in a harbour shared by all seven.
+function balanceWalkers(groups,list,cast){
+ const count=Object.fromEntries(groups.map(k=>[k,0]))
+ for(const k of cast)count[k]++
+ for(;;){
+  const most=groups.reduce((a,b)=>count[a]>=count[b]?a:b)
+  const least=groups.reduce((a,b)=>count[a]<=count[b]?a:b)
+  if(count[most]-count[least]<=1)return
+  const i=list.findLastIndex((q,i)=>cast[i]===most&&q.kind==='walk'&&q.job!=='porter'&&!q.work&&!q.delivery&&!q.people&&!q.door?.keeper)
+  if(i<0)return
+  cast[i]=least;count[most]--;count[least]++
+ }
+}
 export function* survey(d){
  const plan=yield* streetPlan(d,{outfit,size,high})
- for(const [i,q] of plan.list.entries()){
+ const cast=plan.list.map((q,i)=>{
   const [x,z]=q.home?.points?.[0]||q.route?.points?.[0]||[q.x||0,q.z||0]
   const child=q.kind==='champ'&&partOf(racers[d.port.id]?.name)
-  q.look=localDress(q.as,q.look,child?child.split('-')[0]:q.people||household(d,q.door||{x,z},i))
- }
+  return child?child.split('-')[0]:q.people||household(d,q.door||{x,z},i)
+ })
+ if(d.port.people?.length===7)balanceWalkers(d.port.people,plan.list,cast)
+ for(const [i,q] of plan.list.entries())q.look=localDress(q.as,q.look,cast[i])
  streetDress(plan.list)
  // A pair sharing the soup bench still need to face the pot. Give
  // each a stool when either needs room for a tail or folded wings.
