@@ -24,5 +24,6 @@
 .crew-figures small{letter-spacing:.12em;text-transform:uppercase}
 .crew-figures strong{font:500 26px/1.6 var(--title)}
 .crew-calls{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,188px),1fr));gap:8px;margin-top:14px}
-.crew-calls button.small{margin:0;white-space:normal;line-height:1.25}
+.crew-calls button.small{margin:0;padding:6px 4px;white-space:normal;line-height:1.25}
 .crew-calls small{display:block;margin-top:5px;font:17px/1.15 'Barlow Condensed';color:var(--brass)}
+.crew-book>.action{display:block;width:100%;font-size:17px;margin:10px 0;padding:9px 24px;white-space:normal}

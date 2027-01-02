@@ -1085,7 +1085,7 @@ function signOn(world,p,i){
  p.tool='hands';p.district=port.id
  p.ship.crew=specs(p.ship).hands-4;p.ship.morale=38
 }
-card('Fleet','sign-on','Four empty hammocks','Talk to Harl Tully at the Still Water bar. Sign four hands for a share, then open Crew in the pause menu.',5,{time:660,place:signOn,chapter:'oak.stone'})
+card('Fleet','sign-on','Four empty hammocks','Talk to Harl Tully at the Still Water bar. Sign four hands, then share supper aboard from Crew in the pause menu.',5,{time:1180,place:signOn,chapter:'oak.stone'})
 function atCounter(world,p,i,port,kind){
  const d=district(world.atlas,world.atlas.ports.find(o=>o.id===port))
  const l=d.shops.find(l=>l.shop.kind===kind),c=l.shop.counters[0]

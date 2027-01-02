@@ -1,3 +1,4 @@
+import {evening,tableMood} from './handStories.js'
 import {watchRoles,habits} from './officers.js'
 import {hulls,clamp,bearing,loadTime,muzzle} from './navy.js'
 import {form,hullPlan,gunMount,shrouds,spars,lowerDeck} from './hullDeck.js'
@@ -704,13 +705,17 @@ function messmates(t,watch){
 export function companyLife(s,t,watch,o){
  // Facing a crewmate to play cards would turn a rower out of the stroke.
  if(hulls[s.hull].oared)return
- if(o.fight||o.repair||o.hurt||o.dry||o.supper||o.storm>.55||s.fire||s.flood||s.pilotage||o.swimmer!=null||o.won)return
- if(!o.underway){
+ const table=s.id>0&&!s.escort&&s.anchor&&evening(t)
+ if(o.fight||o.repair||o.hurt||o.dry||o.supper&&!table||o.storm>.55||s.fire||s.flood||s.pilotage||o.swimmer!=null||o.won)return
+ if(!o.underway&&!table){
   const line=messmates(t,watch)
   if(line)return line
  }
- const time=(t+abs(s.id)*3.7)%84,cards=time<24
- if(!cards&&(time<40||time>51))return
+ // At anchor only the resting hands turn to one another. They
+ // keep the gangway, guns and the stations of the moving watch clear.
+ const mood=table&&tableMood(s)
+ const time=(t+abs(s.id)*3.7)%84,cards=time<24&&(!mood||mood==='cards')
+ if(!cards&&(!mood||time>=24)&&(time<40||time>51))return
  const deck=hullPlan(s.hull),face=(p,n)=>p.yaw=atan2(p.x-n.x,p.z-n.z)
  const resting=p=>p&&!p.walk&&!p.cabin&&!p.lower&&!p.hidden&&!p.height&&p.job!=='haul'&&p.job!=='lamp'&&p.job!=='wait'&&p.look==null
  for(let i=0;i<watch.length;i++){
@@ -725,12 +730,16 @@ export function companyLife(s,t,watch,o){
    deck.pacing(n,b.x-a.x,b.z-a.z)
    if(distance(n,b)>.04)continue
    face(a,b);face(b,a)
-   if(cards){
+   if(mood==='quiet'){
+    a.job='grumble';b.job='gaze'
+   }else if(mood==='lively'&&time%12<3){
+    a.job='cheer';b.job='cheer'
+   }else if(cards){
     a.job='cards';b.job='deal';a.cask=gap/2
    }else{
     const c=watch.find(p=>p!==a&&p!==b&&resting(p)&&distance(a,p)<3.8)
-    a.job=b.job='chat';a.first=true;b.first=false;a.since=b.since=time-40
-    if(c){face(c,a);c.job='chat';c.first=false;c.since=time-40}
+    a.job=b.job='chat';a.first=true;b.first=false;a.since=b.since=time<24?time%12:time-40
+    if(c){face(c,a);c.job='chat';c.first=false;c.since=a.since}
    }
    return
   }
