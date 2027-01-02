@@ -4,7 +4,7 @@ import {readFileSync} from 'node:fs'
 import {gunzipSync} from 'node:zlib'
 import {gameScope} from '../server/gameScope.js'
 import {sheetKey,sheetSide} from '../shared/lidar.js'
-import {lotSheetSteps,lotSheets,loadedLots,addLotSheet,dropLotSheet,lotAt,lotById,lotsNear,lotCleared,lotExcluded,setLotExclusions,wardAt,lotRevision} from '../shared/lots.js'
+import {lotSheetSteps,lotSheets,loadedLots,addLotSheet,dropLotSheet,lotAt,lotById,lotsNear,lotCleared,lotIntersects,lotExcluded,setLotExclusions,wardAt,lotRevision} from '../shared/lots.js'
 import {harbourCourts} from '../shared/harbourCourts.js'
 import {surveySill,lotWorld} from '../shared/lotPlan.js'
 import {isPeople} from '../shared/peoples.js'
@@ -35,6 +35,10 @@ test('a rotated lot and a long path cross the sheet edge without repeating a res
  assert.ok(lotCleared(x-9,z))
  assert.ok(lotCleared(x+82,z))
  assert.ok(!lotCleared(x+82,z+3))
+ assert.ok(lotIntersects(x+82,z+61,60))
+ assert.ok(!lotIntersects(x+82,z+62,60))
+ assert.ok(lotIntersects(x+97,z+5,5))
+ assert.ok(!lotIntersects(x+98,z+5,5))
  assert.ok([...loadedLots()].includes(q))
  const rev=lotRevision
  dropLotSheet(key)
