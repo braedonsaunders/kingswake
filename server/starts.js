@@ -746,6 +746,11 @@ function duel(world,p,i,{captain:r,hull,time}){
  const {w}=world,s=helm(world,p,hull),tier=hulls[hull].tier
  equip(p,Math.min(15,tier*2-2),r.id==='ox'?'fur':tier<=3?'quilt':tier<=5?'hide':'mail')
  p.gear.sword=p.gear.steel
+ if(!i&&r.id==='assize'){
+  const town=recordOffence(world,p,territory(r).id,'piracy',42,6)
+  town.nextSail=w.time+180
+  p.justice.grace=w.time+180
+ }
  const point=r.stops?{...r,yaw:0}:patrolAt(r.winter||r,w.time)
  // The patrol comes into view on the approach. Let the real watch form
  // its escorts outside sight, then close to hailing distance.
@@ -780,7 +785,7 @@ const intercept={
 for(const captain of captains){
  const {id,name}=captain,[hull,time]=intercept[id]||['brig',680]
  const prize=seaPrizes[id]
- const line=id==='warden'?'Press F to hail the Keel-Ripper. Shoot the tow fitting on the Bailiff.':prize?'Press F to hail '+prize.captain+'. '+prize.stages[0]+'.':
+ const line=id==='warden'?'Press F to hail the Keel-Ripper. Shoot the tow fitting on the Bailiff.':prize?(id==='assize'?'Six stars. ':'')+'Press F to hail '+prize.captain+'. '+prize.stages[0]+'.':
   id==='toll'?'Run past Martha Gate’s guns or take her ship.':captain.story
  card('Boss ships','ship-'+id,id==='toll'?'The blockade at Lothalen':captain.winter?.name||prize?.ship||name,
   hulls[hull].name+' · '+line,5,
@@ -855,8 +860,8 @@ function quarrel(world,p,i,{id}){
  const invite=battleOffer(f,p)
  if(invite)world.action(p,{type:'navy',op:'war',id:invite.id})
 }
-card('Clan quarrels','together','Two receipts','Press W to sail with The Tongs. Defend the Chain ships against The Lock.',10,{time:3050,chapter:'lamp.glass',place:quarrel})
-card('Clan quarrels','apart','Opposite sides','Press W to sail into the fight. One brig backs The Tongs, the other backs The Lock.',10,{time:3050,chapter:'lamp.glass',place:quarrel})
+card('Clan quarrels','together','Two receipts','Press W to sail with The Sedge-Barge. Defend the Chain ships against The Lock.',10,{time:3050,chapter:'lamp.glass',place:quarrel})
+card('Clan quarrels','apart','Opposite sides','Press W to sail into the fight. One brig backs The Sedge-Barge, the other backs The Lock.',10,{time:3050,chapter:'lamp.glass',place:quarrel})
 
 function furnish(world,s){
  Object.assign(s,{cabinOpen:true,deckFurniture:[],quarterFurniture:[],lowerFurniture:[],furniture:[]})
@@ -1175,7 +1180,7 @@ export function placePlayer(world,p,i,point){
   let text=typeof direction==='string'?direction:line
   if(i&&id==='stalls')text='Board the barge at the plank. The skipper tends the sheep.'
   if(p.mate&&['stalls','brig'].includes(id))text='You are aboard. Take a station or ask the skipper for the wheel.'
-  if(id==='apart')text=i%2?'Sail with The Lock. Your rival flies the colours of The Tongs.':'Sail with The Tongs. Your rival flies the colours of The Lock.'
+  if(id==='apart')text=i%2?'Sail with The Lock. Your rival flies the colours of The Sedge-Barge.':'Sail with The Sedge-Barge. Your rival flies the colours of The Lock.'
   if(point.place===iceYard&&!p.travel?.aboard)text=p.district?'The crew has moved on. Join them from the crew list.':'Press E to ride the Timber Ice-Yacht. Look back to see the captain working the yard.'
   if(i&&id==='harbour-office')text='Wait by the stocks. Lift the pin if your friend is arrested.'
   p.jobs.outing={id,title,text,track:p.jobs.track,until:world.w.time+120}
