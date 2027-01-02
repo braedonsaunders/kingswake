@@ -629,7 +629,7 @@ function seize(world,p,s,id){
  reportCrime(world,p,e,'piracy',9,2)
  board(world,s,e)
 }
-function board(world,s,chosen,ask=false){
+function board(world,s,chosen){
  const e=chosen||nearest(s,world.w.fleet.enemies.filter(e=>e.hp>0&&boardable(e)))
  const check=boardCheck(s,e,world.w.time)
  if(!check.ok)return msg(world,s,check.text)
@@ -646,7 +646,7 @@ function board(world,s,chosen,ask=false){
  if(e.haven)ring(world,e.haven)
  hold(s);hold(e)
  e.lock=s.id
- s.board={enemy:e.id,ask,stage:0,side:Math.sin(bearing(s,e)-s.yaw)<0?-1:1,until:world.w.time+4,stance:Math.abs(e.id)%3,how:''}
+ s.board={enemy:e.id,stage:0,side:Math.sin(bearing(s,e)-s.yaw)<0?-1:1,until:world.w.time+4,stance:Math.abs(e.id)%3,how:''}
  fx(world,s,'grapple',{ex:e.x,ez:e.z})
 }
 // God mode covers whatever is under your feet as well.
@@ -702,7 +702,7 @@ function clash(world,s,choice){
   if(!e.chest)openChest(world,s.escort?world.active.get(s.escort).ship:s,e,null,true)
   const lost=Math.max(0,b.sent-b.men)
   s.board=null
-  defeat(world,e,s,true,false,lost,b.ask)
+  defeat(world,e,s,true,false,lost)
  }else if(b.men<=Math.floor(b.sent*.25)){
   // Enough. Whoever is left comes home over the lines, and the lines go.
   const lost=Math.max(0,b.sent-b.men)
@@ -990,7 +990,7 @@ export function navyAction(world,p,a){
    s.tollUntil=now+300
    return msg(world,s,'Toll paid. Five minutes to get through.','toll')
   }
-  case 'board':return board(world,s,a.id!=null&&world.w.fleet.enemies.find(e=>e.id===a.id&&e.hp>0&&boardable(e)),a.prize==='ask')
+  case 'board':return board(world,s,a.id!=null&&world.w.fleet.enemies.find(e=>e.id===a.id&&e.hp>0&&boardable(e)))
   case 'loot':return loot(world,s,a.id)
   case 'challenge':
    if(now<(s.challenge||0)||danger(world,s,550))return msg(world,s,'Finish the current hunt first')
@@ -1132,7 +1132,7 @@ function claimants(w,e,killer){
  return list.sort((a,b)=>Number(b.id===killer.id)-Number(a.id===killer.id)||a.id-b.id)
 }
 // An unanswered offer goes to the fleet when the captain weighs anchor.
-// Older helms and independent escorts already use this standing order.
+// Independent escorts carry out this standing order on their own.
 function settlePrize(world,p,choice){
  const s=p.ship,e=s.prizeChoice
  if(!e)return
@@ -1159,8 +1159,9 @@ function settlePrize(world,p,choice){
  award(world,p,{wood:6,ore:2,food:4})
  msg(world,s,'Cargo taken · 6 timber, 2 iron and 4 rations. The survivors keep '+e.name+'.','haul')
 }
-export function defeat(w,e,killer,prize=false,sailed=false,lost=0,ask=false){
- if(killer?.escort)killer=w.active.get(killer.escort)?.ship
+export function defeat(w,e,killer,prize=false,sailed=false,lost=0){
+ const escort=killer?.escort
+ if(escort)killer=w.active.get(escort)?.ship
  if(e.dead)return
  e.dead=true;e.hp=0
  const f=w.w.fleet,pay=7+specs(e).guns*3
@@ -1238,7 +1239,7 @@ export function defeat(w,e,killer,prize=false,sailed=false,lost=0,ask=false){
    }
    const handsNote=(lost?lost+(lost===1?' hand lost':' hands lost'):'no hands lost')+(joined?', +'+joined+' joined ('+killer.crew+' aboard)':'')
    const owner=w.active.get(killer.id)
-   const choose=ask&&!sailed&&owner?.ship===killer&&!owner.mate
+   const choose=!escort&&!sailed&&owner?.ship===killer&&!owner.mate
    if(choose){
     if(killer.prizeChoice)settlePrize(w,owner,'fleet')
     offerPrize(w,owner,e)

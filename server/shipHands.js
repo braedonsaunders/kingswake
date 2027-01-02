@@ -3,13 +3,6 @@ import {specs} from '../shared/navy.js'
 import {legendary} from '../shared/legendParts.js'
 import {seasonAt} from '../shared/season.js'
 
-// The first entry in the log is made once, including for pre-crew saves.
-export function musterHands(s){
- if(!s||s.morale!=null)return
- s.crew=specs(s).hands
- s.morale=75
- s.watchHull=s.hull
-}
 export function signHands(world,p,settler){
  const s=p.ship,say=text=>world.msg(text,'',p.id)
  if(world.active.get(p.id)!==p)return false
@@ -45,13 +38,13 @@ export function loseHands(world,s,n,boarding=false){
  s.crew-=loss
  if(lead&&loss){
   if(s.signed?.length>s.crew)s.signed.length=s.crew
-  if(s.morale!=null)spirits(s,-4*loss)
+  spirits(s,-4*loss)
  }
  return loss
 }
 export const strikingPower=s=>legendary(s,'weapons')?1.2:1
 export function shareLoot(world,s,loot){
- if(!s||s.escort||s.morale==null||!world.active.has(s.id))return 0
+ if(!s||s.escort||!world.active.has(s.id))return 0
  const cut=s.crew>1?Math.floor(loot/10):0
  spirits(s,3+(cut?4:0))
  return cut
@@ -60,7 +53,7 @@ export function shareLoot(world,s,loot){
 // Count only time sailing with the owner aboard, never elapsed wall time.
 const watches=new WeakMap()
 export function mess(world,p,s,dt){
- if(p?.ship!==s||p.travel||s.hp<=0||s.morale==null||s.crew<2)return
+ if(p?.ship!==s||p.travel||s.hp<=0||s.crew<2)return
  const elapsed=(watches.get(s)||0)+dt
  watches.set(s,elapsed<180?elapsed:0)
  if(elapsed<180)return
