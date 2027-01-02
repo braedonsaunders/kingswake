@@ -1,4 +1,6 @@
-import {canGuard,duelRules,feintWindow,zoneOf,zones} from '../shared/duel.js'
+import {canGuard,canSwitch,duelRules,feintWindow,zoneOf,zones} from '../shared/duel.js'
+import {rank} from '../shared/growth.js'
+import {gripTree,fightRates} from '../shared/fighting.js'
 import {impactTime,swingTime} from '../shared/reach.js'
 
 // Read the gesture before sensitivity, camera inversion or a long frame can
@@ -29,7 +31,7 @@ export function chooseZone(g,z,send,pose){
  g.zone=z
  if(g.lesson)g.lesson.changed=true
  const c=g.cut,age=c&&g.clock-c.start
- if(g.swing&&c&&c.tool===g.p.tool&&!c.hit&&!c.missed&&!c.cancel&&!c.reply&&!c.pair&&!c.fromZone&&
+ if(g.swing&&c&&c.tool===g.p.tool&&!c.hit&&!c.missed&&!c.cancel&&!c.reply&&!c.fromZone&&
     age>=0&&age<c.contact){
   c.pending=c.zone===z?null:z
   if(c.pending)commitFeint(g,send)
@@ -37,16 +39,18 @@ export function chooseZone(g,z,send,pose){
 }
 export function commitFeint(g,send){
  const c=g.cut,left=c.contact-(g.clock-c.start)
- if(!g.swing||left<.04||c.hit||c.cancel||c.missed||c.tool!==g.p.tool){c.pending=null;return}
+ if(!g.swing||!canSwitch(g.p,left)||c.hit||c.cancel||c.missed||c.tool!==g.p.tool){c.pending=null;return}
  if(left>feintWindow(g.p))return
  c.fromZone=c.zone;c.zone=c.pending;c.pending=null;c.feintAt=g.clock
  send('combat',{move:'feint',zone:c.zone,seen:g.w.time})
  g.sound?.play('draw-false',.58)
 }
-export function stroke(tool,power,reply,pair){
+export const tempo=(p,pair)=>1-(rank(p,pair?'dualWield':gripTree(p.tool))-1)*fightRates.pace
+export function stroke(tool,power,reply,pair,p={tool}){
+ const pace=tempo(p,pair)
  const r=pair?duelRules.pair:tool==='hands'?duelRules.hands:null
- return {tool,power,reply,pair,contact:reply?duelRules.replyTime:r?r[power?'heavy':'contact']:impactTime(tool,power),
-  period:r?r[power?'power':'delay']:swingTime(tool,power)}
+ return {tool,power,reply,pair,contact:reply?duelRules.replyTime:pace*(r?r[power?'heavy':'contact']:impactTime(tool,power)),
+  period:pace*(r?r[power?'power':'delay']:swingTime(tool,power))}
 }
 export function practiceReady(g){
  const q=g.walker
@@ -59,7 +63,7 @@ const angle={top:0,left:-Math.PI/2,right:Math.PI/2,low:Math.PI}
 export const finishes={knockback:'Driven back',disarm:'Disarmed',gap:'Armour gap',down:'Knocked down'}
 export function opponent(game,near){
  const {p,w}=game
- if(!canGuard(p.tool)||p.down)return
+ if(!canGuard(p.tool)||p.down||p.disarmed>w.time)return
  let best=0,other
  function consider(e,person=false){
   if(!e||e.hp<=0||e.warn||e.calm||e.down||e.open>w.time||e.move==='arrow'||e.move==='shot')return
@@ -70,7 +74,7 @@ export function opponent(game,near){
   const dot=(x*Math.sin(p.yaw)-z*Math.cos(p.yaw))/d
   if(dot<.53)return
   const attacking=e.wind>w.time&&e.target===p.id
-  if(!person&&!attacking&&e.target!==p.id&&e.trainer!==p.id&&!(e.guard&&d<4))return
+  if(!person&&!attacking&&e.target!==p.id&&e.trainer!==p.id&&!((e.guard||e.block)&&d<4))return
   const weight=dot+(attacking?3:0)+1/(d+1)
   if(weight>best){best=weight;other=e}
  }
@@ -83,7 +87,7 @@ export function drawGuard(ctx,cx,cy,game,e){
  const z=game.zone||'right',t=game.w.time
  const incoming=e.wind>t||e.cutAt!=null&&t-e.cutAt<impactTime(e.tool,e.heavyAt===e.cutAt)
  const shown=incoming&&(e.wind?e.wind-t<(e.duration||.8)-.08:t-e.cutAt>.048)
- const side=shown||e.guard?e.fromZone&&t-e.feintAt<.066?e.fromZone:zoneOf(e):''
+ const side=(incoming?shown:e.guard||e.block)?e.fromZone&&t-e.feintAt<.066?e.fromZone:zoneOf(e):''
  const scale=Math.max(.89,Math.min(1.9,cy/490))
  ctx.save();ctx.translate(cx,cy);ctx.scale(scale,scale)
  ctx.lineJoin='round';ctx.shadowBlur=2
@@ -110,5 +114,5 @@ export function lessonLine(game,pad){
  if(game.replyUntil>clock)return 'Strike now  ·  '+hit+' to riposte'
  if(lesson?.step==='reply')return 'Guard again. Strike as soon as you parry.'
  if(!lesson?.changed&&clock-(lesson?.at??clock)<1.7)return aim+'  ·  Up, left, right or down. The pale point is yours.'
- return 'Meet the orange mark  ·  Tap '+block+' as the blade comes down'
+ return 'Match the orange mark  ·  Tap '+block+' just before the hit'
 }

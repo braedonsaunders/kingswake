@@ -46,7 +46,7 @@ export function followThrough(model,key,grip,left,game,s){
  if(!mark)to.set(.15,-.62,-far)
  to.addScaledVector(axis,-length)
  grip.position.lerp(to,f);grip.quaternion.premultiply(turn)
- if(left.visible){
+ if(left?.visible){
   left.position.sub(start).applyQuaternion(turn).add(grip.position)
   left.quaternion.premultiply(turn)
  }

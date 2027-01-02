@@ -702,7 +702,7 @@ const thumbs=[
  ['Fishing','Fish is on the wheel. Hold RT and let go in the gold to cast. A tempts a trophy. RT sets the hook, then reel with it and lean against the fish with the left stick. Ease off before the line snaps. You will feel it.'],
  ['Port life','Read local rumours and answer strangers under Quests. People startle when you draw a weapon, so tap Y to stow it. If the watch charges you, pay with D-pad left, or give yourself up with Y and stand in the stocks. Only six stars follow you across the lake. See the Watch book in the menu.'],
  ['Combat','Hold LB to switch weapons, arrows and throws. Tap B to dodge. Hold B to crouch or keep holding to lie down. Tap B again to stand.'],
- ['Sword','Hold LT to guard and press RT to strike. Flick the right stick up, left, right or down for a thrust. Switch during the wind-up to feint. Strike while guarding to shove, or just after a parry to riposte.'],
+ ['Sword','Hold LT to guard and press RT to strike. Flick the right stick up, left or right to cut, down to thrust. Switch during the wind-up to feint. RT with LT shoves, or strikes with a dagger or wand on your belt. RT after a parry ripostes. Practise from Inventory in town.'],
  ['Weapons','Hold LT to aim. Press RT to shoot or throw. Press X to reload when nothing is in front of you. Guns reload when empty.'],
  ['Right stick','Press the right stick for a heavy attack or bayonet thrust. With a bow, it switches arrows. With fists raised it grapples. With a work tool it raises the spyglass.']]
 // Everything there is to know about the hands. One subject at a time.
@@ -722,7 +722,7 @@ const lessons={
   text:[['Winter','Shift on ice to skate. Let go to brake. Dark seams give underfoot. K sets up a fishing hut. With a shovel, Shift + K digs a snow shelter. A fire dries you. Fur keeps the wind out.'],['Waterways','Walk in at a beach to swim. Shift for a fast stroke, X to dive and Space to surface. Look for treasure beneath floating markers. Press E close to a find. Your last breath is reserved for the swim back up. Use the centre steps or face the side of a low pier and press E to pull up.'],
    ['Sailing','W and S raise and reef sails. A and D steer. Space drops anchor. Drag with the left button to look. V changes view. Hold right mouse or G to raise the sight, then click to fire. Aim over a rail for a broadside. T tracks a ship without aiming. H opens the captain’s controls. Escape opens the menu.']]},
  'Fighting':{keys:[['Right click','Guard, or steady the bow'],['Left click','Strike, or shoot'],['X','Heavy strike or bayonet'],['R','Reload'],['V','Dodge'],['P','Pay the watch'],['Y','Put weapon away'],['Hold Backspace','Surrender to the watch']],
-  text:[['Combat','Equip a sword. Hold right mouse to guard. Tap V to dodge. Hold to crouch, hold longer to lie down. Tap again to stand. Press X for a heavy attack. Nudge the mouse up, left, right or down for a thrust. Switch during the wind-up to feint. Attack while guarding to shove, or just after a parry to riposte. With a gun, hold right click to look down the sights and click to fire. Guns reload automatically. You can fire while loading if a round is ready. Press X to thrust with a fitted bayonet. Time your guard to parry. Match the side at the last instant to counter. Practise from your inventory in town. Equip a bow, hold right to steady and click to shoot.'],
+  text:[['Combat','Equip a sword. Hold right mouse to guard. Tap V to dodge. Hold to crouch, hold longer to lie down. Tap again to stand. Press X for a heavy attack. Move the mouse or use the arrows. Up, left and right cut. Down thrusts. Switch during the wind-up to feint. Strike after a parry to riposte. Strike while guarding to shove, or to use a dagger or wand on your belt. With fists, shove to clinch, then X to grapple. With a gun, hold right click to look down the sights and click to fire. Guns reload automatically. You can fire while loading if a round is ready. Press X to thrust with a fitted bayonet. Time your guard to parry. Match the side at the last instant to counter. Practise from your inventory in town. Equip a bow, hold right to steady and click to shoot.'],
    ['Weapons','Hold R or LB for the equipment wheel. Use the mouse or stick and release to equip. With a bow, press X or click the right stick to change arrows. With a spear, hold guard and use heavy attack to throw it.'],
    ['Wildlife','Back away from a warning bear or moose. Step sideways once it commits to a charge. Wolves hunt together at night. Parry a pounce, then counter. Move slowly to approach deer. A fully drawn bow does extra damage before an animal reacts. The hunter receives rations or furs.']]}
 }
@@ -989,7 +989,7 @@ function cycle(dir){
 const putAway=()=>!!(g.p.justice&&(g.p.justice.heat>.2||g.p.justice.level))
 function raiseGuard(){
  const c=g.cut
- if(canGuard(g.p.tool)&&g.swing&&c&&c.tool===g.p.tool&&!c.fromZone&&!c.pair&&!c.hit&&!c.cancel&&!c.reply&&g.clock-c.start<(c.power?.34:.1)&&!(g.feintUntil>g.clock)){
+ if(canGuard(g.p.tool)&&g.swing&&c&&c.tool===g.p.tool&&!c.fromZone&&!c.pair&&!c.hit&&!c.cancel&&!c.reply&&g.clock-c.start<c.contact-.065&&!(g.feintUntil>g.clock)){
   c.cancel=g.clock;g.feintUntil=g.clock+.85;g.lunge=null;nextHit=g.clock+.2
   g.waterHeld=true
   send('combat',{move:'feint'})
@@ -1000,7 +1000,8 @@ function strike(power,reply,pair){
  const tool=g.p.tool,last=g.cut,chain=last?.tool===tool&&!last.turned&&!last.cancel&&!last.missed&&g.clock-last.start<chainWindow
  const step=power?3:reply||!chain?1:last.step%3+1
  g.replyUntil=0
- g.cut={...stroke(tool,power,reply,pair),start:g.clock,zone:g.zone,step,carry:chain&&last.held&&g.clock-last.start<.66}
+ g.cut={...stroke(tool,power,reply,pair,g.p),start:g.clock,zone:g.zone,step,carry:chain&&last.held&&g.clock-last.start<.66}
+ nextHit=g.clock+g.cut.period
  g.swing=.001;g.power=power
  if(!power&&!pair&&tool!=='hands')g.crowd?.swing(),g.callers?.swing()
  send('combat',{move:pair?'pair':power?'heavy':'attack',zone:g.zone})
@@ -1008,7 +1009,7 @@ function strike(power,reply,pair){
 }
 function attack(fill=false,special=false,load=false){
  if(g.waking)return
- if(g.p.stagger>g.w.time)return
+ if(g.p.stagger>g.w.time||g.p.disarmed>g.w.time)return
  if(g.galley?.steering())return g.galley.horn()
  if(g.quick.active||g.earthTools.active)return
  if(g.p.tool==='shovel'){
@@ -1298,7 +1299,7 @@ function pressed(e){
  // With a rod in hand a click is for the rod, which has heard about it already.
  if(g.angling?.active)return
  if(e.button===0){mouseDown=true;lanePress=true;attack()}
- if(e.button===2){if(g.cook.choice&&g.cook.openChoice())return;guard=true;if(canGuard(g.p.tool)&&!g.swim&&!(g.p.stagger>g.w.time))raiseGuard();if(g.p.tool==='shovel')attack(true)}
+ if(e.button===2){if(g.cook.choice&&g.cook.openChoice())return;guard=true;if(canGuard(g.p.tool)&&!g.swim&&!(g.p.stagger>g.w.time||g.p.disarmed>g.w.time))raiseGuard();if(g.p.tool==='shovel')attack(true)}
 }
 const released=e=>{if(e.button===0){mouseDown=laying=false;grab=false}if(e.button===2)guard=false}
 document.addEventListener('pointerdown',e=>{touch=e.pointerType!=='mouse';g.touch=touch;document.body.classList.toggle('touch',touch);if(touch)pressed(e)})
@@ -1703,7 +1704,7 @@ function tick(dt){
   if(g.stowAt&&g.clock>=g.stowAt){g.stowAt=0;if(!g.p.practice)stow(false)}
   if(g.cut?.pending)commitFeint(g,send)
   if(g.p.stagger>g.w.time){g.swing=0;g.lunge=null;g.cut=null;if(g.gun)g.gun.load=null}
-  const raised=!(g.p.stagger>g.w.time)&&!g.swim&&!g.walker?.rung&&!!(guard||c.guard)&&canGuard(g.p.tool)
+  const raised=!(g.p.stagger>g.w.time||g.p.disarmed>g.w.time)&&!g.swim&&!g.walker?.rung&&!!(guard||c.guard)&&canGuard(g.p.tool)
   if(raised&&!g.p.guard)raiseGuard()
   else if(!raised&&g.p.guard){g.p.guard=false;pose()}
   g.aim=!(g.p.stagger>g.w.time)&&!g.swim&&!g.walker?.rung&&!!(guard||c.guard)&&(bowLike(g.p.tool)||isGun(g.p.tool)||isThrown(g.p.tool))
@@ -2085,7 +2086,7 @@ async function start(){
     g.stowAt=g.clock+.52;g.replyUntil=0
    }
    if(m.master&&m.kind==='parry'){
-    g.cut={...stroke(g.p.tool,false,true,false),start:g.clock,master:true,zone:g.zone}
+    g.cut={...stroke(g.p.tool,false,true,false,g.p),start:g.clock,master:true,zone:g.zone}
     g.swing=.001;g.power=false;nextHit=g.clock+g.cut.period
    }
    if(m.finisher&&g.cut)g.cut.finisher=m.finisher

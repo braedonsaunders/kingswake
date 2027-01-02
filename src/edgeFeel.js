@@ -1,11 +1,11 @@
 import {blockShare,blockWidth} from '../shared/armour.js'
 import {costs} from '../shared/combat.js'
-import {canGuard,perfectWindow} from '../shared/duel.js'
+import {canGuard,perfectWindow,giantBlow} from '../shared/duel.js'
 
 // The coloured arc, edge glint and watch tag all open on the same
 // beat. A blow from behind cannot meet the blade.
-export function parryCue(p,move,left,angle){
- return left>0&&left<=perfectWindow(p)&&move!=='shot'&&move!=='crosswind'&&move!=='tines'&&move!=='arrest'&&canGuard(p.tool)&&
+export function parryCue(p,move,left,angle,e){
+ return left>0&&!giantBlow(p,e)&&left<=perfectWindow(p)&&move!=='shot'&&move!=='crosswind'&&move!=='tines'&&move!=='arrest'&&canGuard(p.tool)&&
   p.stamina>=costs.block*blockShare(p)&&Math.cos(angle)>.12-blockWidth(p)
 }
 

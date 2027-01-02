@@ -1,7 +1,12 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {chooseZone,opponent,stroke,zoneInput} from '../src/fencing.js'
+import {makeHands} from '../src/hands.js'
+import {makePerson} from '../src/people.js'
+import {arms,melee} from '../shared/weapons.js'
+import {parryCue} from '../src/edgeFeel.js'
+import {commitFeint,chooseZone,opponent,stroke,zoneInput} from '../src/fencing.js'
 import {linePose} from '../src/bladeMotion.js'
+import {newGrowth,setRank} from '../shared/growth.js'
 import {zones} from '../shared/duel.js'
 
 test('a short mouse gesture and a thumb flick agree, drift and diagonal jitter leave the guard alone',()=>{
@@ -48,4 +53,60 @@ test('the sign follows the nearest threat in front, never an onlooker or someone
  const e={x:0,z:-4,target:1,wind:11}
  assert.equal(opponent(g,[...crowd,{x:0,z:-2,target:1},e]),e)
  g.p.tool='bow';assert.equal(opponent(g,[e]),undefined)
+})
+test('a switch during the draw waits for the feint window, a switch back cancels it',()=>{
+ const c={...stroke('sword',true),zone:'left',start:5}
+ const g={cut:c,mode:'play',zone:'left',p:{tool:'sword'},w:{time:600},swing:.1,clock:5.06}
+ const events=[],send=(t,m)=>events.push(m)
+ chooseZone(g,'low',send);assert.equal(c.pending,'low')
+ chooseZone(g,'left',send);assert.equal(c.pending,null)
+ chooseZone(g,'right',send);assert.equal(events.length,0)
+ g.clock=c.start+c.contact-.11;commitFeint(g,send)
+ assert.deepEqual(events,[{move:'feint',zone:'right',seen:600}])
+ assert.equal(c.pending,null)
+})
+test('the perfect block light stays out for a heavy charge against a dagger',()=>{
+ const p={tool:'knife',stamina:100}
+ assert.equal(parryCue(p,'charge',.1,0,{beast:true,move:'charge'}),false)
+ assert.equal(parryCue(p,'cut',.1,0,{move:'cut'}),true)
+})
+test('every hand weapon crosses the contact frame with a real grip and trail',()=>{
+ const rig=makeHands()
+ for(const tool of ['sword','hands',...Object.keys(arms).filter(melee)]){
+  const p={tool,gear:{[tool]:true}},g={p,w:{},fight:true,zone:'top',power:true}
+  for(let i=0;i<21;i++)rig.update(.02,4+i*.02,tool,0,0,16/9,g)
+  const c=g.cut={...stroke(tool,true),zone:'top',start:5}
+  for(const age of [c.contact*.52,c.contact,c.contact+.08,c.period-.012]){
+   g.clock=g.w.time=5+age
+   rig.update(.02,g.clock,tool,age/c.period,0,16/9,g)
+   rig.scene.updateMatrixWorld(true)
+   rig.scene.traverseVisible(o=>assert.ok(o.matrixWorld.elements.every(Number.isFinite),tool))
+  }
+ }
+})
+test('a knocked down fighter rises, a disarmed fighter cannot show a drawn sword',()=>{
+ const a=makePerson('bandit'),e={target:1,disarmed:12,knockedUntil:11.35}
+ for(let i=0;i<140;i++){
+  const t=9.6+i*.02
+  a.update(t,0,0,false,e,t)
+  if(i===56){assert.equal(a.weapon.visible,false);assert.ok(a.bones.hips.position.y<.38)}
+ }
+ assert.ok(a.bones.hips.position.y>.7)
+ assert.equal(a.weapon.visible,true)
+})
+test('trained wrists shorten contact and recovery, Close watch can turn at the last instant',()=>{
+ const p={tool:'sword',growth:newGrowth(),gear:{knife:true},belt:['knife']}
+ const base=stroke('sword',false,false,false,p)
+ setRank(p,'oneHanded',70)
+ const quick=stroke('sword',false,false,false,p)
+ assert.ok(quick.period<base.period&&quick.contact<base.contact)
+ const events=[]
+ const turn=()=>{
+  const c={...stroke('sword',false,false,true,p),zone:'right',start:1}
+  const g={p,cut:c,mode:'play',zone:'right',w:{time:5},swing:.8,clock:1+c.contact-.025}
+  chooseZone(g,'left',(t,m)=>events.push(m))
+ }
+ turn();assert.equal(events.length,0)
+ setRank(p,'dualWield',75);p.growth.choices.dualWield75='twinWatch'
+ turn();assert.deepEqual(events,[{move:'feint',zone:'left',seen:5}])
 })

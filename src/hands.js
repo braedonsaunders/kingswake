@@ -339,12 +339,12 @@ function bladeWake(scene) {
   const mesh=new THREE.Mesh(g,mat),tip=V();
   mesh.frustumCulled=false;scene.add(mesh);
   let length=0;
-  return (grip,alpha,model)=>{
+  return (grip,alpha,model,key)=>{
     mesh.visible=alpha>.001;
     if(!mesh.visible){length=0;return}
     a.array.copyWithin(6,0,30);
     for(let i=0;i<2;i++){
-      tip.copy(workingEnd(model,model.inlay.visible?'steel':'sword')).multiplyScalar(i?1:.2)
+      tip.copy(workingEnd(model,model.inlay?.visible?'steel':key)).multiplyScalar(i?1:.2)
         .applyQuaternion(model.group.quaternion).applyQuaternion(grip.quaternion).add(grip.position);
       a.setXYZ(i,tip.x,tip.y,tip.z);
     }
@@ -531,6 +531,11 @@ export function makeHands() {
       camera.fov = 51 + 13 * (1-smooth(aspect,.56,1.24));
       camera.updateProjectionMatrix();
     }
+    model.group.visible=true
+    const chained=game.cut
+    if(chained?.carry&&carrying!==chained){
+      carrying=chained;past.copy(grip.position);angle.copy(grip.quaternion)
+    }
     walk = THREE.MathUtils.damp(walk,speed,10,dt);
     phase += dt * (4.3 + 2.44 * walk);
     const sway = sin(phase) * walk, step = cos(phase*2) * walk;
@@ -699,7 +704,6 @@ export function makeHands() {
       const swap=c?.fromZone?smooth(time-c.feintAt,0,min(.1,max(.026,land-(c.feintAt-c.start)))):1
       linePose(raisedLine,true,z,0,roll,priorGuard,false,false,null,true)
       linePose(line,true,zone,pass,swap,c?.fromZone,c?.reply,c?.master,c?.finisher)
-      if(carry&&carrying!==c){carrying=c;past.copy(grip.position);angle.copy(grip.quaternion)}
       const move=(k,w)=>{
         if(w<=0)return
         pivot.set(k[0]+.04*breath,k[1]-lower*6.2+.14*impact,k[2]+.3*impact)
@@ -710,6 +714,8 @@ export function makeHands() {
       }
       move(raisedLine,guard)
       move(line,amount)
+      // Let the rear grip clear the chin when lifting a long haft.
+      if(twoHands(equipped)&&zone==='top')grip.position.z-=2.6*amount*(1-smooth(pass,.04,.41))
       if(carry&&active&&age<draw){grip.position.lerp(past,1-prepare);grip.quaternion.slerp(angle,1-prepare)}
       if(slash)model.group.rotation.y=mix(-.54,-.6-.51*sin(PI*pass),amount)
       glow=game.reduceCombat?0:.14*sin(PI*pass)*amount
@@ -726,7 +732,10 @@ export function makeHands() {
       const dy=.068*step+.039*breath-pitchLag*1.15-fall-.38*moving-6.1*lower+.18*impact;
       grip.position.set(...h.right.at);grip.position.x+=dx;grip.position.y+=dy;
       grip.rotation.set(...h.right.turn,'XYZ');
-      if(melee(equipped)&&!throwing&&(cutting||block>.02))blade()
+      if(melee(equipped)&&!throwing&&(cutting||block>.02)){
+        blade()
+        if(!cutting&&twoHands(equipped))grip.position.z-=2.65*sin(PI*bash)
+      }
       if(h.left){
         left.visible=support.visible=true;
         left.position.set(...h.left.at);left.position.x+=dx;left.position.y+=dy;
@@ -756,7 +765,10 @@ export function makeHands() {
         glove.rotation.set(.3+.08*pump-.2*lower,sign*(.42+.07*pump),sign*(.7-.15*pump),'YXZ');
       }
       const shove=sin(PI*smooth(time-(game.bash??-10),0,.45))
-      if(!game.conjuring&&(cutting||block>.01||shove>0||game.fight||p.practice||p.spar)){
+      const now=game.w?.time
+      const pull=p.grappleAt>now-.62?sin(PI*smooth(now-p.grappleAt,0,.62)):0
+      const catchAt=p.clinchAt>now-.48?sin(PI*smooth(now-p.clinchAt,0,.48)):0
+      if(!game.conjuring&&(cutting||block>.01||shove>0||pull||catchAt||game.fight||p.practice||p.spar)){
         hand.visible=left.visible=true;open.visible=other.visible=false
         const age=cutting?time-c.start:0
         const hit=cutting?smooth(age,0,c.contact)*(1-smooth(age,c.contact,c.period)):0
@@ -765,9 +777,13 @@ export function makeHands() {
         for(const sign of [-1,1]){
           const fist=sign===1?grip:left,drive=sign===(zone==='left'?-1:1)?hit:0
           fist.position.set(sign*(2.16-.68*block-1.9*drive-.94*shove)+.65*block*sideGuard,
-            -1.76+bob+.64*block+high*(.81*block+.91*wind)+.72*drive+.36*shove,
+            -1.49+bob+.64*block+high*(.81*block+.91*wind)+.72*drive+.36*shove,
             -5.07-.53*block+.87*wind-3.46*drive-2.71*shove+.37*impact)
-          fist.rotation.set(.57-.63*drive,sign*(.26-.29*drive),sign*(.59-.42*block+.53*drive),'YXZ')
+          // Catch with both hands, then fold the near arm across the body.
+          fist.position.x+=pull*(1.63-.66*sign)-.36*sign*catchAt
+          fist.position.y+=.77*catchAt+(.39+.64*sign)*pull
+          fist.position.z-=1.9*catchAt+.34*pull
+          fist.rotation.set(.57-.63*drive-.45*pull,sign*(.26-.29*drive),sign*(.59-.42*block+.53*drive+.51*catchAt)-.87*pull,'YXZ')
         }
       }
       if(game.conjuring){
@@ -860,7 +876,9 @@ export function makeHands() {
         left.position.set(-2.8+2.51*jab+.47*block,-1.98+.97*jab+.43*block-6.2*lower,-5.24-3.44*jab)
         left.rotation.set(.65-.59*jab,-.29+.24*jab,.53+.72*jab)
         tool.position.copy(left.position);tool.quaternion.copy(left.quaternion)
-        grip.position.x+=.64*jab;grip.position.z+=.51*jab
+        // Open a lane for the other wrist, even under a left guard.
+        grip.position.x+=.84*jab+3.04*block*max(0,-sideGuard)
+        grip.position.z+=.51*jab
       }else if(shieldOut(p)){raiseShield(bash);}else if(brace>.018){
         support.visible=left.visible=true;
         left.position.set(0,-.944,0).applyQuaternion(grip.quaternion).add(grip.position);
@@ -914,7 +932,7 @@ export function makeHands() {
         left.quaternion.copy(grip.quaternion);left.rotateY(-.62);
       }
     }
-    if(!isGun(equipped)&&!(cutting&&c.pair))followThrough(model,equipped,grip,left,game,s);
+    if(!isGun(equipped)&&!(cutting&&c.pair))followThrough(model,equipped,grip,dual||shieldGrip.visible?null:left,game,s);
     // Keep the short blade in sight beside the knuckles. Turn about
     // the point so it still lands where the player aimed.
     if(equipped==='knife'&&s>0){
@@ -962,7 +980,13 @@ export function makeHands() {
     }
     const palms=bare(p,game.conjuring,time,grip,other,left,hand,open);
     if(palms&&game.conjuring.two)reach(support,palms[1].m.position,-3.29,-3.6,-2.89,null,-1);
-    trace(grip,glow,model);
+    if(p.disarmed>game.w?.time){
+      // Keep the empty glove in view until the fighter recovers the weapon.
+      model.group.visible=false
+      for(const item of offhand.values())item.visible=false
+      glow=0
+    }
+    trace(grip,glow,model,equipped);
     shadflies(game.shadflies,time,camera)
     support.scale.x=support.scale.z=arm.scale.x=arm.scale.z=isGun(equipped)?.8:1
     if(!isBow&&!isGun(equipped)){

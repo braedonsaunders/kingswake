@@ -398,7 +398,7 @@ export async function crossing(g,view,api){
  // Only take the walk controls while the server has us at the handles.
  function offer(danger){
   const q=g.walker,p=g.p
-  if(!q||g.sitting.busy)return null
+  if(!q||g.sitting.busy||p.practice)return null
   if(!danger){
    const work=lineOffer(g,q,send)||millOffer(g,q,send)
    if(work)return work

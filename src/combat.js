@@ -391,7 +391,7 @@ function effects(scene,game) {
           }
         }
       }
-      const left=e.wind-now,due=e.wind&&e.target===game.p.id&&e.move!=='arrow'&&parryCue(game.p,e.move,left,atan2(e.x-game.p.x,game.p.z-e.z)-game.p.yaw)
+      const left=e.wind-now,due=e.wind&&e.target===game.p.id&&e.move!=='arrow'&&parryCue(game.p,e.move,left,atan2(e.x-game.p.x,game.p.z-e.z)-game.p.yaw,e)
       if(!game.reduceCombat&&due&&warned.get(e.id)!==e.wind&&who.edge?.(hilt,tip)){
         warned.set(e.id,e.wind);glint(who,tip,e.move==='crush');game.sound?.emit?.('glint',{v:e.move==='crush'?.75:.5,at:{x:e.x,y:e.y+1.4,z:e.z}})
       }
@@ -595,7 +595,7 @@ function combatHUD(game,scene) {
       // A roll on foot is no help in a canoe. Keep the actual
       // manoeuvre on screen right through the last beat.
       const water=dens[from.den]?.water
-      const timed=!water&&parryCue(p,move,remaining,bearing+PI/2)
+      const timed=!water&&parryCue(p,move,remaining,bearing+PI/2,from)
       const color=timed?safe:move==='crush'?hazard:accent
       const off=bearing+PI/2-Math.round((bearing+PI/2)/(2*PI))*2*PI
       arc(r,bearing-.61,bearing+.61,'#180f09cc',timed?9:5)
@@ -636,7 +636,7 @@ function combatHUD(game,scene) {
       const rush=e.den&&e.wind&&attacks[e.move]?.speed
       const remain=rush?max(0,e.launch-t)+max(0,d-attacks[e.move].reach)/rush:e.wind-t
       const progress=clamp(1-remain/(e.duration||.8),0,1)
-      const color=parryCue(p,e.move,remain,atan2(e.x-p.x,p.z-e.z)-p.yaw)?safe:e.move==='crush'?hazard:accent
+      const color=parryCue(p,e.move,remain,atan2(e.x-p.x,p.z-e.z)-p.yaw,e)?safe:e.move==='crush'?hazard:accent
       const aimed=active&&e.wind&&remain>-.04
       // In the gap between Grubb's two cuts there is still time to
       // step away. Only the actual wind-up gets the parry signal.

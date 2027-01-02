@@ -1,4 +1,5 @@
 import {zoneOf,offhand,canGuard,duelRules} from '../shared/duel.js'
+import {tempo} from './fencing.js'
 import {linePose,lead as lineSide} from './bladeMotion.js'
 import {showBite,binding} from './foundGear.js'
 import {fitted} from './webgpu/bowyer.js'
@@ -1169,6 +1170,7 @@ function reachSolver() {
 
 // Release the knees, sit back on the hips, roll through the shoulders.
 // The elbows and the knees settle at different times after ground contact.
+const plainLine=z=>z,mirroredLine=z=>z==='left'?'right':z==='right'?'left':z
 function collapse(bones,limbs,t) {
   const {hips,chest,head,mantle,hem}=bones;
   const sink=smoothstep(t,0,.49),fall=smoothstep(t,.21,.79);
@@ -1550,7 +1552,8 @@ export function makePerson(kind, as, aboard, carries,carriedTier=1) {
       const tier=tierOf(actor,dual)
       mate=weaponHand(dual,tier);mate.name=dual;mate.userData.tier=tier;mate.position.y=-.07;left.add(mate)
     }
-    const sleeping=actor.act==='sleep',weaponsOff=sleeping||actor.act==='surrender'||actor.act==='bound',quietAct=!actor.target&&!actor.wind&&['sleep','eat','cook','cards','clean','chop','water','quarrel','warm','surrender','bound'].includes(actor.act);
+    const disarmed=actor.disarmed>now
+    const sleeping=actor.act==='sleep',weaponsOff=disarmed||actor.unarmed||sleeping||actor.act==='surrender'||actor.act==='bound',quietAct=!actor.target&&!actor.wind&&['sleep','eat','cook','cards','clean','chop','water','quarrel','warm','surrender','bound'].includes(actor.act);
     const close=o.archer&&(actor.close||actor.move!=='arrow'&&(actor.wind||now-actor.swung<.76));
     if(previous&&time-bullet.at>.45)previous=null
     if(bullet&&time-bullet.at>1)bullet=null
@@ -1594,7 +1597,8 @@ export function makePerson(kind, as, aboard, carries,carriedTier=1) {
         if(trap(tool))held.scale.setScalar(.34);
         right.add(held);held.position.y=-.07;
       }
-      if(held)held.visible=!hasBow&&!gun;
+      if(held)held.visible=!hasBow&&!gun&&!disarmed;
+      if(mate)mate.visible=!disarmed;
       if(held?.visible)showBite(held,actor,tool);
     }
     const released=o.player&&attack>0;
@@ -1614,11 +1618,11 @@ export function makePerson(kind, as, aboard, carries,carriedTier=1) {
     const shove=actor.move==='shove';
     const master=actor.masterAt>now-.48&&!(actor.cutAt>actor.masterAt)
     const rip=actor.move==='return'||master||actor.replyAt!=null&&actor.replyAt===actor.cutAt&&now-actor.cutAt<.49
-    const paired=actor.pair&&actor.cutAt>now-.38
+    const paired=actor.pairAt===actor.cutAt&&actor.cutAt>now-.38
     const finishing=actor.finishAt>now-.62?actor.finisher:null
     // Poses are mirrored onto the right-handed skeleton below. A blow
     // marked left needs to enter from the observer's left.
-    const visibleLine=z=>flip?(z==='left'?'right':z==='right'?'left':z):z
+    const visibleLine=flip?mirroredLine:plainLine
     const zone=visibleLine(zoneOf(actor))
     if(zone!==watchLine){oldLine=watchLine;watchLine=zone;changeAt=now}
     const feint=actor.fromZone&&actor.feintAt>now-.18
@@ -1638,7 +1642,7 @@ export function makePerson(kind, as, aboard, carries,carriedTier=1) {
       if(arch||stagger)attack=0;
     }else if(fencing&&(actor.cutAt!=null||master)){
       const age=now-(master?actor.masterAt:actor.cutAt),hard=actor.heavyAt===actor.cutAt
-      const at=rip?replyTime:paired?duelRules.pair.contact:fists?duelRules.hands[hard?'heavy':'contact']:impactTime(actor.tool,hard)
+      const at=rip?replyTime:tempo(actor,paired)*(paired?duelRules.pair.contact:fists?duelRules.hands[hard?'heavy':'contact']:impactTime(actor.tool,hard))
       const gather=at*.55;
       attack=age<at?.31*smoothstep(age,0,gather)+.22*smoothstep(age,gather,at):.53+.47*smoothstep(age-at,0,.36);
       if(!master&&actor.fakeAt>=actor.cutAt)attack=.28*(1-smoothstep(now-actor.fakeAt,0,.13));
@@ -1682,8 +1686,11 @@ export function makePerson(kind, as, aboard, carries,carriedTier=1) {
       if(jolt.ache>.05&&said<.5){said=.75*jolt.ache;saidAt=time;}
       face(time,dt,actor.fall!=null?1:.62*max(pain,jolt.ache));
     }
-    if(actor.fall!=null){
-      collapse(bones,limbs,actor.fall);
+    if(actor.fall!=null||actor.knockedUntil>now){
+      // A living fighter gets the second half of the beat to tuck and rise.
+      const left=actor.knockedUntil-now
+      const prone=wound?.time!=null?ageHit:duelRules.down-left
+      collapse(bones,limbs,actor.fall??min(prone*1.74,left*1.92));
       ease(time)
       if(hasBow)string=[true,0,0,true];
       return;
@@ -1932,7 +1939,7 @@ export function makePerson(kind, as, aboard, carries,carriedTier=1) {
         reachHand(limb,hips,chest,palm,direction,draw);
       }
       string=[true,draw,aim,since<.52||released];
-    }else if(fencing&&(hostile||attack||block>.001||paired||clinch||grapple||dual||fists&&(actor.practice||actor.spar))){
+    }else if(fencing&&(hostile||sword||attack||bash||block>.001||paired||clinch||grapple||dual||fists&&(actor.practice||actor.spar))){
       const a=smoothstep(attack,0,.29),pass=smoothstep(attack,.32,.545),finish=smoothstep(attack,.54,.68)
       const rest=smoothstep(attack,.68,1),work=a*(1-rest)
       linePose(watchKey,false,zone,0,guardTurn,oldLine,false,false,null,true)
@@ -1941,10 +1948,10 @@ export function makePerson(kind, as, aboard, carries,carriedTier=1) {
         .lerp(key.fromArray(watchKey),block)
       direction.set(low?.52:-.33,.68,-.74).lerp(key.fromArray(watchKey,3),block)
       if(attack&&!paired){
-        linePose(frameKey,false,zone,.5*(pass+finish),flipAt,visibleLine(actor.fromZone),rip,master,finishing,false,maul)
+        linePose(frameKey,false,zone,.5*(pass+finish),flipAt,visibleLine(actor.fromZone),rip,master,finishing,false,maul||tool==='maul')
         palm.lerp(key.fromArray(frameKey),work)
         direction.lerp(key.fromArray(frameKey,3),work)
-        if(low&&!(maul&&crush)){
+        if(low&&!((maul||tool==='maul')&&crush)){
           // The guiding palm needs room between the head and the rear hand.
           palm.x*=.76;palm.z+=.17*work
         }
@@ -1982,6 +1989,10 @@ export function makePerson(kind, as, aboard, carries,carriedTier=1) {
           reachHand(limb,hips,chest,palm,direction,1,knuckles)
         }
       }else{
+      if(bash&&!fists){
+        palm.lerp(key.set(-.17,1.29,-.72),bash)
+        direction.lerp(key.set(.95,.26,-.16),bash)
+      }
       palm.lerp(key.set(-.54,.88,.13),stagger*.94);
       direction.lerp(key.set(-.51,-.8,-.4),stagger);
       palm.x-=pain*.13-.5*jolt.x;palm.z+=pain*.12+.5*jolt.z;palm.y-=.16*jolt.ache;
@@ -2022,6 +2033,7 @@ export function makePerson(kind, as, aboard, carries,carriedTier=1) {
       }else if(buckler?.visible){
         palm.set(.39-.23*block,1.04+.23*block+.11*bash,-.33-.17*block-.31*bash);
         palm.x-=.19*block*handSide;palm.y+=block*(crush?.26:stab?-.25:0)
+        palm.z-=.24*bash
         direction.set(.36-.42*block,0,-1);
         reachHand(limbs[1],hips,chest,palm,direction,1);
       }
@@ -2029,12 +2041,13 @@ export function makePerson(kind, as, aboard, carries,carriedTier=1) {
         const recoil=1-smoothstep(now-(actor.braced??-5),-.18,.08);
         palm.set(.36-.31*block,1.08+.18*block,-.32-.24*block+.12*recoil);
         palm.x-=.19*block*handSide;palm.y+=block*(crush?.26:stab?-.25:0)
+        palm.z-=.24*bash
         direction.set(.47-.42*block,0,-1);
         reachHand(limbs[1],hips,chest,palm,direction,braced);
         shield.rotation.set(.04,-.52*(1-block),.09);
       }
       // The shield rim or free palm leads a shove. Keep the sword out wide.
-      if((shove&&attack)||(bash&&!buckler?.visible)){
+      if((shove&&attack)||(bash&&!buckler?.visible&&!twoHands)){
         const push=shove?pass*(1-rest):bash;
         palm.set(.23-.15*push,1.23+.12*push,-.29-.47*push);
         direction.set(.12,.08,-1);
