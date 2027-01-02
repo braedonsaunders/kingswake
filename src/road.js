@@ -1,4 +1,5 @@
 import {nearbyGround} from '../shared/lakeside.js'
+import {dressAs} from './folk.js'
 import {newGround} from './newGround.js'
 import {campBlade} from '../shared/weapons.js'
 import {regionTier,tierOf} from '../shared/ladder.js'
@@ -111,6 +112,11 @@ function applyCampAct(a,e,t){
 const spoils={'den-mouth':'lakeguard','den-depot':'stove','den-wreck':'storm'}
 export function roadFighter(e){
  if(e.beast)return makeDog({...dogOf('thorn'),name:e.name,size:1.08})
+ if(e.trainer&&e.as){
+  const a=master(makePerson(e.kind,e.as),e.id)
+  dressAs(a.group,e.as,e.name)
+  return a
+ }
  if(e.sailor&&e.as&&!e.danger&&!e.people){
   const a=master(makePerson(e.kind,e.as),e.id)
   if(e.worn)dressArmour(a,e)
