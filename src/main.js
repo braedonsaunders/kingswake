@@ -313,7 +313,9 @@ async function converse(site,mark,node,opts={}){
   lead.hidden=true;lead.dataset.line=page.lead;lead.className='lead-voice'
   $('dialog').querySelector('.talk').before(lead)
  }
- sound.read($('dialog'),'.lead-voice,.talk',null,null,page.voice||t.voice,{by:t.name,place:site?.id,exact:!!(site?.settle?.roadside||t.exact)})
+ // A clue has a heading, not a speaker. Read its recorded passage if
+ // available, but never borrow a passing stranger’s greeting for it.
+ sound.read($('dialog'),'.lead-voice,.talk',null,null,page.voice||t.voice,{by:mark.id==='step'&&!mark.personId?'':t.name,place:site?.id,exact:!!(site?.settle?.roadside||t.exact)})
  $('dialog').querySelector('.replies').onclick=e=>{
   const b=e.target.closest('[data-say]')
   if(!b)return

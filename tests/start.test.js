@@ -258,3 +258,20 @@ test('recruiters do not double when companions approach by different paths or re
  }
  for(const p of [a,b])assert.equal(p.jobs.track,'thorn.oars')
 })
+
+test('Pip’s room follows his day and the fire sends a newcomer for timber first',()=>{
+ const s=fresh(),p=s.world.add('a','Rowan'),id='shanty.morning'
+ p.jobs.open[id].s=1
+ s.w.time=120
+ const e=readJob(id,p.jobs),pip=stepTarget(e,s.w.time,s.w,p.id)
+ assert.match(guideLine(e,p,s.w).text,/smokehouse/i)
+ const away=new Map([[pip.personKey,{x:pip.x+14,z:pip.z}]])
+ assert.doesNotMatch(guideLine(e,p,s.w,away).text,/smokehouse/i)
+ s.w.time=720
+ assert.doesNotMatch(guideLine(e,p,s.w).text,/smokehouse/i)
+ p.jobs.open[id].s=2
+ const fire=readJob(id,p.jobs)
+ assert.match(guideLine(fire,p,s.w).text,/axe.*split.*4 timber/)
+ p.goods.wood=4
+ assert.match(guideLine(fire,p,s.w).text,/fire for Annis/i)
+})
