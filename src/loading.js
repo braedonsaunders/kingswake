@@ -1,7 +1,4 @@
-import {asset,rawAsset} from './asset.js'
-// What to look at while the lake comes down the wire. The bar is honest: it
-// counts what has arrived against what it took the last time.
-const usual=22e6
+import {asset} from './asset.js'
 // Somebody is reading the title and thinking of a name, which takes a quarter of
 // a minute. Only warm the lean startup binaries — never full-res KTX2s or full
 // shore/land/props blobs, which are Range-streamed and tiled on demand.
@@ -17,27 +14,45 @@ export function ahead(){
  const one=()=>{const u=list.shift();if(u)fetch(asset(u),{priority:'low'}).then(r=>r.ok&&r.arrayBuffer()).catch(()=>{}).then(one)}
  for(let i=0;i<3;i++)one()
 }
-export function watchLoading(el){
- const bar=el.querySelector('.line')
- let got=0,shown=0,timer=0
- const files=new Map(),sum=list=>{for(const e of list){const u=rawAsset(new URL(e.name).pathname);if(files.has(u))continue;files.set(u,e.encodedBodySize||0);got+=e.encodedBodySize||0}}
- try{new PerformanceObserver(l=>sum(l.getEntries())).observe({type:'resource',buffered:true})}catch{}
- let on=false,full=usual
- function tick(){
-  if(el.hidden){timer=0;return}
-  shown=Math.max(shown,shown+(Math.min(.97,got/full)-shown)*.12)
-  bar.style.setProperty('--k',shown.toFixed(4))
+// The title film and the whole lake used to count towards the same
+// download. Leave room for the work after the chart arrives, including
+// the hidden views on the actual graphics card.
+export function loadingStep(g,late,ms){
+ if(!g.p)return [.04,'Joining the lake']
+ if(!g.shore)return [.13,'Loading the chart']
+ if(!g.scenery)return [.24,'Preparing the shore']
+ if(g.mode==='loading')return [.34+.4*(late?.survey??0),'Preparing graphics']
+ const left=late?.curtain.left(ms)
+ // New actors can add work during the first few hidden frames.
+ const ready=late?.made?Math.max(0,1-late.pending/late.made):0
+ const scene=.76+.1*ready
+ if(left)return [scene,`Preparing graphics · ${left} left. This takes longer the first time after an update.`]
+ if(late?.people)return [scene,'Preparing the scene']
+ if(g.opening?.warming)return [.87+.08*g.opening.progress,'Preparing the approach']
+ return [.96,'Preparing the view']
+}
+
+export function watchLoading(el,g,graphics){
+ const bar=el.querySelector('.line'),label=el.querySelector('#loading-left')
+ let shown=0,timer
+ function tick(ms){
+  const [target,word]=el.classList.contains('lifting')?[1,'']:loadingStep(g,graphics(),ms)
+  if(label.textContent!==word)label.textContent=word
+  if(target>shown){
+   shown=target
+   bar.style.setProperty('--k',shown.toFixed(4))
+  }
   timer=requestAnimationFrame(tick)
  }
- function change(){
-  if(!el.hidden&&!timer){
-   try{const saved=+localStorage.kwWeight;if(saved>=8e6&&saved<=60e6)full=saved}catch{}
-   on=true;timer=requestAnimationFrame(tick)
-  }else if(el.hidden&&on){
+ new MutationObserver(()=>{
+  if(el.hidden){
+   cancelAnimationFrame(timer)
+   timer=undefined
    el.querySelector('.view').replaceChildren()
-   if(got>8e6)try{localStorage.kwWeight=Math.round(got)}catch{}
+  }else if(timer===undefined){
+   shown=0
+   tick(performance.now())
   }
- }
- new MutationObserver(change).observe(el,{attributes:true,attributeFilter:['hidden']})
- change()
+ }).observe(el,{attributes:true,attributeFilter:['hidden']})
+ if(!el.hidden)tick(performance.now())
 }

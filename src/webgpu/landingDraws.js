@@ -56,12 +56,19 @@ export function* landingDraws(renderer,draw,eye,preview=false){
   }
   yield
   const seen=new Set(),spare=[]
+  // Send the visible draws to the driver first. It can compile them
+  // while we build the graphs for the unused colour and sun layouts.
+  const rank=item=>spares(item.object)?1:0
+  if(!preview&&eye)items.sort((a,b)=>rank(a)-rank(b))
+  let done=0
   for(const item of items){
    if(preview&&!atTitle())return
-   // The world's empty colour layouts and the stage's shadow shaders
-   // for wind and cutouts can each take a whole frame. Prepare those
-   // on the real attachments before play. Leave small props for idle.
-   if(!preview&&empty(item.object)&&!item.object.userData?.approach&&(!eye||item.camera!==eye&&!item.object.isStageBatch))spare.push(item)
+   // Stage batches can take real trees and walls mid-flight. Keep
+   // their colour and sun layouts, people and approaching traffic.
+   // Only the new character's empty props can use the flight for
+   // their colour pass. A returning player may turn into town at once.
+   const o=item.object
+   if(!preview&&spares(o)&&(!eye||!o.isStageBatch&&(item.camera!==eye||late.opening&&o.geometry.drawRange.count===0)))spare.push(item)
    else if(item.behind){
     // Leave uploads for the first real draw. Most rails share a graph.
     const {object,material,scene,camera,lightsNode,renderContext,clippingContext,passId}=item
@@ -73,6 +80,7 @@ export function* landingDraws(renderer,draw,eye,preview=false){
     })
     yield built?separate:undefined
    }else yield* prepare(renderer,item,seen)
+   if(!preview)late.survey=++done/items.length
   }
   if(eye||spare.length)defer(renderer,direct,spare,eye)
  }finally{late.pending--}
