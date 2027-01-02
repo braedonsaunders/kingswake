@@ -95,6 +95,20 @@ test('May opens on the same landing as July with two canoes and open water',()=>
   assert.deepEqual(p.gear,july.gear)
  }
 })
+test('both readers can inspect the chalk ring over a friend’s shoulder and turn away to trade',()=>{
+ const {world,p,guest,jobs}=open('spring'),{target}=jobs.guide().spot
+ for(const [i,reader] of [p,guest].entries()){
+  const q=reader.travel
+  q.x=target.x;q.z=target.z+1+i*.7;q.yaw=bearing(q,target)
+  q.y=world.atlas.height(q.x,q.z)
+ }
+ for(const reader of [p,guest]){
+  const ui=createJobs({p:reader,w:world.w,walker:reader.travel,players:[p,guest]},{chart:()=>world.atlas})
+  assert.ok(ui.offer()?.urgent)
+  reader.travel.yaw+=Math.PI/2
+  assert.ok(!ui.offer()?.urgent)
+ }
+})
 test('January starts with winter clothes and the same gear as July otherwise',()=>{
  const {p}=open('january')
  assert.equal(p.worn.body,'furCoat')

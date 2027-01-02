@@ -486,6 +486,9 @@ export function createJobs(g,api){
     // The millers walk between the wheel and the door. Looking at the
     // tool should use it. Turn to the miller to talk or trade instead.
     if(id===b.track&&d<=t.r&&!q.row){
+     // Both readers can face the chalk ring through the same doorway
+     // without offering a trade to the one in front.
+     if(id==='shanty.morning'&&e.index===0&&(t.x-q.x)*sin(q.yaw)-(t.z-q.z)*cos(q.yaw)>.85*d)urgent=true
      const work=e.step.work&&e.step.yaw!=null?e:workAtChoice(e)
      if(work){
       const at=workPose(work,w),dx=at.x-q.x,dz=at.z-q.z
