@@ -316,6 +316,10 @@ export function animalRig(kind,scale=1,pace){
   ;(bones[up]||mesh).add(b)
  }
  mesh.bind(new T.Skeleton(Object.values(bones)))
+ // Shots are judged on the same limbs for every animal. A bird's folded wings
+ // and a skin without legs count as the body they lie against.
+ for(const side of [1,-1])for(const [end,body] of [['f','chest'],['b','hips']])for(const k of ['u','l','f'])
+  bones[end+k+side]??=bones[end+k+(side>0?'+':'-')]||bones[body]
  mesh.boundingSphere=new T.Sphere(new T.Vector3(0,.5*(joints.hips[2]),0),4)
  group.add(mesh);group.scale.setScalar(scale);const {low,high}=book[kind];carry(group,high[0]+.28,high[1]+.25,max(high[2],-low[2])+(way.gaits?.55:.2))
  return {group,bones,mesh,p,joints,way,high}

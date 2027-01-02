@@ -46,7 +46,7 @@ test('The sun crosses the south meridian at the top of its arc and leaves the ar
  const renderer=new WebGPURenderer({canvas:{width:32,height:32}})
  const sky=weather(new Scene(),'high',renderer),camera=new PerspectiveCamera()
  const sun=(time,arrival=0)=>{
-  sky.update(.016,camera,time,{x:0,z:0,arrival})
+  sky.update(.016,camera,time,{x:0,z:0,morning:arrival})
   return sky.uniforms.sunDir.value.clone()
  }
  const east=sun(80),noon=sun(680),west=sun(1280)
