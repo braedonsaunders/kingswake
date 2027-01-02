@@ -279,17 +279,25 @@ export function apparentWind(s,wind){
 }
 // Hands on the sheets: a burst of speed for as long as they have the wind for it.
 export const burst={push:1.46,spend:6.5,rest:10,again:.3}
-export const sailWind=(s,t)=>s.fairWind>t&&!s.racing?{yaw:s.yaw,speed:17,fair:true}:windAt(t)
+// Local to the cloth. Neither gift changes weather for another vessel.
+export function sailWind(s,t,yaw=s.yaw){
+ const w=windAt(t)
+ if(!s.racing){
+  if(s.fairWind>t)w.speed=17
+  if(s.turnWind>t)w.yaw=yaw
+ }
+ return w
+}
 export function sailing(s,t,h=specs(s)){
- const w=sailWind(s,t),fair=w.fair,rel=wrap(w.yaw-s.yaw),run=(1+Math.cos(rel))*.5,reach=Math.abs(Math.sin(rel))
+ const w=sailWind(s,t),rel=wrap(w.yaw-s.yaw),run=(1+Math.cos(rel))*.5,reach=Math.abs(Math.sin(rel))
  const wanted=Math.sign(rel)*Math.min(75,Math.abs(rel)*31),trim=s.trim??wanted
- const efficiency=h.steam||h.oared||fair?1:s.trim==null?.93:clamp(1.09-Math.abs(trim-wanted)*.009,.23,1.09)
+ const efficiency=h.steam||h.oared?1:s.trim==null?.93:clamp(1.09-Math.abs(trim-wanted)*.009,.23,1.09)
  const polar=s.fit.rig==='square'?.15+1.08*run+.25*reach:s.fit.rig==='lateen'?.34+.46*run+.53*reach:.21+.79*run+.42*reach
  // The boarding master keeps a depleted watch at the braces.
  const crew=1-(.34-.012*rank(s,'boarding'))*(1-s.crew/h.hands)
  // Between racing buoys it blows the same for everybody, from wherever is kindest.
  // The wind helps those who use it. It never leaves anybody standing.
- const pull=h.oared?1:h.steam?1.12:s.racing?1.06:fair?1.28:.76+.32*Math.min(1.3,polar*(.42+.58*w.speed/10))
+ const pull=h.oared?1:h.steam?1.12:s.racing?1.06:.76+.32*Math.min(Math.max(1.3,w.speed/10),polar*(.42+.58*w.speed/10))
  const skilled=s.stations?.trim&&s.trim!=null&&!h.steam?1+.08*clamp(1-Math.abs(trim-wanted)/15,0,1):1
  const top=h.speed*(h.oared||s.oldSpeed||h.steam||h.enemy?1:.797)*(h.iceSkill?1+.012*h.iceSkill*weatherAt(t,s.x,s.z).storm:1)*pull*efficiency*skilled*(.36+.64*s.rig/100)*crew*(s.order==='sheet'?1.1:1)*(s.gust>t?1.3:1)*(s.burst?h.sweeps?1.72:burst.push:1)
  return {wind:w,rel,trim,wanted,efficiency,skilled,top,crew,steam:!!h.steam}

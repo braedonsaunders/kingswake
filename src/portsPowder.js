@@ -8,7 +8,10 @@ export function powderMill(m,p,k){
  if(k===2)return
  const z=-p.d/2-3.25,h=1.26,r=3.15
  if(!k){
-  flag(m,-3.7,1,0,10,3.2,0xb43525)
+  if(p.work==='mill'){
+   flag(m,6,0,5.55,7,2.6,0xb43525)
+   m.box('oak',honey,6,.9,5.55,1.68,.13,.16)
+  }else flag(m,-3.7,1,0,10,3.2,0xb43525)
   m.beam('oak',oak,[0,h,-4.7],[0,h,z-1.37],.46)
   for(const f of sides){
    m.box('oak',oak,0,-6,z+f*.97,.55,h+6,.38)

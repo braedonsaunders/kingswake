@@ -93,7 +93,7 @@ const listeningStone={
      log:'Forty rowers from Tusk Water were hired to work the launches of the iron ship. They were told the cargo was ore.'},
     {do:'ask',who:'thorn.local',
      text:'“I was the drum,” says Jon Brack. His fingers go on tapping the table. He looks at them, and they stop. “I can’t get it out of my hands. We rowed the coal out. Brought the empty tubs in. Third trip a little girl sat in the empty tub. Two guards sat either side. We had no lamps, because the hood didn’t need any. At Narrow Port the chain was down. Middle of the night.” The fingers have started again. “I’ve been through there a hundred times. That chain doesn’t go down by itself.”',
-     log:'Jon Brack beat the drum on the coal run. At Narrow Port somebody had lowered the harbour chain for them at night.'},
+     log:'Jon Brack beat the drum on the coal run. At Narrow Port somebody had lowered the harbour chain for them at night. Stop at Cross Wake on the way. Rusk teaches tier four ships and the Wind-Cutter there.'},
     {do:'slay',beast:'irontusk',x:-28348,z:3154,r:60,label:'Hunt Iron-Tusk or cut venison on Tusk Water pier',or:meat,
      text:'',log:'The bull that kept Tusk Water off its own road is dead. There were runes cut into the antlers, and they were not old.'}
    ],

@@ -86,6 +86,7 @@ const pending={
  'captain.wick':'hail call beaten away fire last stand',
  'captain.bell':'hail call beaten away key last stand',
  'treasure.fare':Object.keys(guard.lines).join(' '),
+ 'hunt.gale':'page-wind',
  'hunt.knock':'offer page end after',
  'quest.red.sole':'1 2 3',
  'quest.red.measure':'1 2 3 4',
@@ -939,10 +940,25 @@ const guestReadings={
  'errand.deux-votes.6':{quote:'qc-felix'},'errand.deux-votes.7':{quote:'qc-kasandra'}
 }
 const elders=new Set(villages.flatMap(v=>(v.people||[]).filter(p=>p.age>=58).map(p=>p.name)))
+// These takes stay in the catalogue for old versions. Only the new text
+// is offered to players. Keep the old file names out of the recording queue.
+const firstWind=new Map([
+ ['hunt.gale.page','Six yards of sail. Wire. Three fingers. On the high rock of the Gull Islands I sewed his wing shut against the wind. He took my boat for his trouble.\n\nWatch the needles. Get behind rock when they stir. Loose downwind at my stitches. That will keep him on foot.'],
+ ['passage.wasi-shingle-mill.one-wing.0','First evening. A hand’s depth of flies at every lamp.\n\nSecond evening. The great one climbed the ash north of here at sundown. Three lines of light ran with the wind. I stood between two. My coat hangs there yet.'],
+ ['hello.orc-m2.windcall-1','I’ve a brother rows for his living. I told him about your fair wind. He went quiet for once.'],
+ ['hello.orc-f1.beasts-1','Wind-Call. Imagine a fair wind whenever you’ve the breath. My arms would get soft.'],
+ ['hello.orc-f2.windcall-1','A breeze the way you want it. Don’t tell the oarsmen. They’ll throw you a wedding.']
+])
 export function script(){
  const list=[],seen=new Set(),texts=new Map()
  function add(id,text,who,voice='',aloud=text,how='',shared=''){
   const key=lineKey(text,voice)
+  const old=firstWind.get(id)
+  if(old&&old!==text){
+   add(id,old,who,voice)
+   for(const c of list.at(-1).clips){c.replaced=true;c.replacedBy=key}
+   id+='-wind'
+  }
   if(seen.has(key))throw Error('Said twice: '+id)
   seen.add(key);texts.set(key,text)
   const clips=parts(aloud,who).map(([name,line],i,all)=>{

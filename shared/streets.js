@@ -1,4 +1,4 @@
-import {powderWork} from './powderWork.js'
+import {powderWork,proofWharf} from './powderWork.js'
 import {gameScope} from './gameScope.js'
 import {backRows} from './trades.js'
 import {banks} from './banking.js'
@@ -900,6 +900,7 @@ export function survey(chart,port,bare=false){
   for(const c of s.counters)Object.assign(c,{a:l.a,y:l.y,at:shopPoint(l,c.x,c.z)})
   shops.push(l)
  }
+ if(id==='elm')proofWharf({deck,lot,plot,contact,quay})
  if(id==='powder'){
   powderWork({walk,lot,plot,contact,level})
   openHomes(plot,homes,p=>quarter(port,p.x,p.z)==='elf')

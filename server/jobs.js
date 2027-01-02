@@ -1,5 +1,5 @@
-import {keelJob} from '../shared/powderWork.js'
-import {launchBrig,proofClock,prove} from './powderWork.js'
+import {keelJob,proofJob} from '../shared/powderWork.js'
+import {clearCradle,launch,proofClock,prove} from './powderWork.js'
 import {later} from '../shared/spells.js'
 import {slipOf} from '../shared/skiffs.js'
 import {hasPrint} from '../shared/slipPatterns.js'
@@ -108,6 +108,7 @@ export function joinJobs(world,p,fresh=false){
  storeOf(world.w)
  const book=p.jobs??=emptyJobs()
  westBook(world,p,fresh)
+ if(!fresh)clearCradle(world,p)
  // Players who already passed the Cut under the old order never have
  // to turn back to a new lamp or net. Preserve the open page verbatim.
  if(book.done['shanty.cut']&&!book.open['corkwater.line']&&!book.open['haddo.light']){
@@ -466,7 +467,13 @@ function completeJob(world,p,id,book,rec,flat,job,companions){
 function followOn(world,p,job,tracked){
  if(job.id==='oak.stone')world.msg('Moss gives you Timber Ice-Yacht plans. Open Workshop to see what you need.','page',p.id)
  if(job.id==='still.boat')world.msg('Runner Skiff plans received. Build by a bonfire in Workshop.','page',p.id)
- if(job.id===keelJob)launchBrig(world,p,p.jobs.done[keelJob].e)
+ if(job.id===keelJob||job.id===proofJob)launch(world,p,job.id)
+ // Keep Lord Alder's story open. Point out the two yards on the route
+ // to the chain without accepting an apprenticeship on the player's behalf.
+ if(tracked&&(job.id==='thorn.oars'||job.id===keelJob)){
+  const b=p.jobs,lead=job.id==='thorn.oars'&&!b.done[keelJob]?keelJob:proofJob
+  if(!b.done[lead])b.track=lead
+ }
  if(job.order==='tidecallers')for(const a of Object.values(later))if(job.id===a.job)world.msg(a.name+' learned · '+a.hint,'page',p.id)
  if(job.id==='tide.plait')apprentice(world,p)
  if(job.id==='tide.wash'||job.id==='red.late'){

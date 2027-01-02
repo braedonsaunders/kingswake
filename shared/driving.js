@@ -1,6 +1,6 @@
 import {rigOf,eachRig} from './iceFleet.js'
 import {sailStep} from './iceRig.js'
-import {windAt} from './navy.js'
+import {sailWind} from './navy.js'
 import {walkable,nearbyGround,townAt} from './lakeside.js'
 import {nearbyGrove,bulk,field} from './grove.js'
 import {bushNear} from './forestThings.js'
@@ -152,7 +152,7 @@ function walls(world,s,m,last){
 // c: go and turn from -1 to 1, brake, hand (the brake that slides the tail) and
 // fast. Everything about how it stands and moves is left in s.
 export function driveStep(world,s,c,dt){
- if(rigOf(s))return sailStep(world,s,c,dt,windAt(world.sky.time??0))
+ if(rigOf(s))return sailStep(world,s,c,dt,sailWind(world.land.vehicles[s.id],world.sky.time??0,s.yaw))
  const n=max(1,ceil(min(dt,.1)*240)),h=min(dt,.1)/n,m=makes[s.kind]
  if(rideBridge(s,bridgeTime(world.land))){
   s.u=s.w=s.r=s.vy=s.pitch=s.roll=s.knock=0

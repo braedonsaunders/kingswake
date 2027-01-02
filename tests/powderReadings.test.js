@@ -7,8 +7,8 @@ import {stepTask} from '../shared/jobs.js'
 import {lineKey} from '../src/soundbank.js'
 import {cast,script,unspoken} from '../tools/audio/script.mjs'
 
-test('the six quay hands keep their parts through greetings, work and both endings',()=>{
- const pages=new Map(script().filter(p=>p.id.startsWith('passage.powder.')).map(p=>[p.key,p]))
+test('the quay hands keep their parts through greetings, work and both endings',()=>{
+ const pages=new Map(script().filter(p=>p.id.startsWith('passage.powder.')||p.id.startsWith('passage.elm.proof.')).map(p=>[p.key,p]))
  const recorded=JSON.parse(readFileSync(new URL('../public/sound/voice/index.json',import.meta.url))).lines
  function check(text,person,voice=''){
   const key=lineKey(text,voice),page=pages.get(key)

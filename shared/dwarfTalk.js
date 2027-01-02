@@ -153,7 +153,7 @@ song One for the holder, two for the head, three for the rivet that's cherry red
 mourning We oil a dead partner's tools together. Goes very quiet when there's just the little ones left.|I'd sooner have the whole shop down on my head than hear that empty bench at noon.
 feast We bake the feast loaf as long as the table. Adding a leaf is a serious undertaking.|You bring one spoon to the bench feast. The youngest gets to match them to the guests.
 market I'll argue the price till supper. No shaving off the measure, though.|Something that scarce? Feel the weight first. Then make me a serious offer.|Too dear by half. Let me show you my figures.|Whoever did that joint has cost me a whole evening finding fault.
-windcall Twelve seconds of fair wind in your keeping. Do you count them off aloud?|Your Wind-Call could settle a good many wagers about hull speed.
+windcall Twelve seconds of strong wind in your keeping. Do you count them off aloud?|Your Wind-Call could settle a good many wagers about hull speed.
 emberroar That roar of yours could light all the fires on my street. Mind the shavings.|You're carrying a forge in your lungs. What does it cost in breakfast?
 rootsnare How deep do those roots of yours go? I'd keep that trick well clear of a cellar.|I've seen men pay a fortune for a fence that holds less than your roots.
 veilsight Do you see the old stones through the newer work? That's a surveyor's dream.|Veil-Sight! I've always wondered if you could follow a mason by his tracks.

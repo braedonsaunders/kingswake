@@ -1,3 +1,4 @@
+import {inThread} from '../shared/wingHunts.js'
 import {onShell} from '../shared/longCarry.js'
 import {pad} from './pad.js'
 import {summitWind} from '../shared/grove.js'
@@ -9,7 +10,7 @@ import {Mason} from './portsMason.js'
 import {Vector3} from 'three'
 import {will} from '../shared/will.js'
 import {seeded} from '../shared/rules.js'
-import {greatBlows,gifts,dens,stakes,stockade,wildGround,awake} from '../shared/greatBeasts.js'
+import {greatBlows,gifts,giftHint,knowsGift,dens,stakes,stockade,wildGround,awake} from '../shared/greatBeasts.js'
 import {bump,PRI,isCurtain} from './streamQueue.js'
 import {beast} from './beasts.js'
 
@@ -91,11 +92,11 @@ export function oldBlood(g,send,chart){
   start=null;held=false
  }
  function cycle(){
-  const p=g.p,all=Object.keys(gifts).filter(k=>p.gifts?.[k])
+  const p=g.p,all=Object.keys(gifts).filter(k=>knowsGift(p,k))
   if(!all.length)return
   const key=all[(all.indexOf(p.blood)+1)%all.length]
   if(key!==p.blood)send('blood',{choose:key})
-  return gifts[key].name+' · '+(p.gifts[key].stone||gifts[key].line)
+  return gifts[key].name+' · '+(p.gifts?.[key]?.stone||giftHint(p,key))
  }
  function update(keys){
   const p=g.p,t=g.w.time
@@ -153,7 +154,9 @@ export function oldBlood(g,send,chart){
    if(a.den==='reddrummer'||a.den==='lasthatch'){
     if(open)line=a.den==='reddrummer'?'Strike the red breast':'Strike under the wing'
     else if(a.shed)line='Watch the ash'
-    else if(a.wind)line=greatBlows[a.move].label
+    else if(a.wind&&a.aim&&a.stage&&a.den==='lasthatch'&&(g.walker||p.travel)){
+     line=a.aim.still>t?'Wind turning':inThread(a.aim,g.walker||p.travel)?'Step between the threads':'Clear of the threads'
+    }else if(a.wind)line=greatBlows[a.move].label
    }
    else if(a.den==='longcarry'){
     if(a.wind)line=({bill:'Beak · Step sideways',gunwale:'Broadside · Back away or climb',painter:'Cut the rope or step clear'})[a.move]
@@ -194,7 +197,7 @@ export function oldBlood(g,send,chart){
   if(q?.bound>t)text(q.hung?'Strike to cut free':'Held by roots',x,y*.59,'#f8d8ac',19)
   else if(q?.cord>t)text('Silk · Cut low or use fire',x,y*.59,'#f8d8ac',17)
   if(!p.blood)return
-  const age=t-p.gifts[p.blood].at
+  const age=t-p.gifts?.[p.blood]?.at
   if(age>=0&&age<3.2){
    const k=sin(PI*Math.sqrt(age/3.2))
    ctx.save()

@@ -152,7 +152,7 @@ song Row me slowly past the willows, let the trailing leaves undo my hair.|I lai
 mourning We put away a person's cup when we are ready. Mine is still by the basin.|I miss her most when something small and rather lovely happens.
 feast At the feast of new leaves the oldest person pours for the youngest first.|We lay a branch across the feast table and hang the fruit where it once grew.
 market A little less, perhaps, if you have a good use for it.|This is rare. I have only handled one other and it was already very old.|I am afraid I must refuse. It was promised long ago.|See how the maker has finished even the hidden side.
-windcall When you call up a fair wind, does it come with the scent of a distant shore?
+windcall When you call up a gale, does it come with the scent of a distant shore?
 emberroar Your Ember-Roar can break the ice. What a sound it must make in the still weather.
 rootsnare When the roots answer you, a whole season's growth takes place in a breath.
 veilsight What do the tracks of a passing stranger look like through your Veil-Sight?

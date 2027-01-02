@@ -1,7 +1,7 @@
 import {horsePace} from '../shared/saddle.js'
 import {saddles} from './saddle.js'
 import {rigOf} from '../shared/iceFleet.js'
-import {windAt} from '../shared/navy.js'
+import {sailWind} from '../shared/navy.js'
 import {hutAt,towPlace} from '../shared/iceRig.js'
 import {towHut} from './iceHut.js'
 import {showLoad} from './haulage.js'
@@ -257,7 +257,7 @@ export function transport(g,ui){
    if(moving&&d<45)self.moving=true
    if(see.onIce&&moving&&d<60)(tracks??=snowTracks(scene)).pass(m,see,g.clock)
    else if(!see.onIce||d>=60)m.track=null
-   m.update(player?.soar?undefined:player,g.clock,dt,see,own?0:d,g.day,own&&chase.inside,v.id<0?null:g.players,rigOf(v)?windAt(g.w.time):null)
+   m.update(player?.soar?undefined:player,g.clock,dt,see,own?0:d,g.day,own&&chase.inside,v.id<0?null:g.players,rigOf(v)?sailWind(v,g.w.time):null)
    if(v.id<0)acknowledge(m,see,g,d,dt)
    m.company?.update(g.clock,dt,see,d,g.day)
    m.passengers?.(m.guests||g.players,g.clock,v.id,aboard&&!own&&chase.inside?g.p.id:null)

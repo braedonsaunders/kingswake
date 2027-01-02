@@ -613,7 +613,7 @@ export function makePorts(scene,chart,quality='balanced',renderer=null){
     }
    }
    if(range<650&&wards[0].done){
-    if(port.id==='powder'&&range<260)(site.slip??=slipWork(site,palette))(g)
+    if((port.id==='powder'||port.id==='elm')&&range<260)(site.slip??=slipWork(site,palette))(g)
     if(port.id==='crown'){
      if(!site.ice){
       site.ice=wallIce(d)

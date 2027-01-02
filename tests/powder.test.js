@@ -32,13 +32,13 @@ const people=['Rowan','Iris'].map(name=>({key:name.toLowerCase(),name}))
 const world=buildStart(starts.get('powder'),people),d=district(world.atlas,shores.powder)
 const gate=d.lots.find(p=>p.type==='gate')
 
-test('two captains land on separate planks here, both eligible to learn the brig',()=>{
+test('two captains land on separate planks here, both eligible to learn a tier four hull',()=>{
  const [a,b]=people.map(p=>world.people[p.key])
  for(const p of [a,b]){
   assert.equal(p.district,'powder')
   assert.equal(p.ship.port,'powder')
   assert.ok(p.ship.known.includes('powder'))
-  assert.ok(hulls[p.ship.hull].tier<5)
+  assert.ok(hulls[p.ship.hull].tier<4)
   assert.ok(!d.blocked(p.travel.x,p.travel.z))
   assert.equal(p.travel.y,d.ground(p.travel.x,p.travel.z))
  }

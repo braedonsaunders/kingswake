@@ -1,5 +1,5 @@
 import {dens,greatBlows,hurtStage} from '../shared/greatBeasts.js'
-import {waveSpeed,shellTree,pool,across,inThread,along,behindLog,silkYaw} from '../shared/wingHunts.js'
+import {waveSpeed,shellTree,pool,across,inThread,along,behindLog,silkWind,threadYaw} from '../shared/wingHunts.js'
 import {jumpHeight} from './footsteps.js'
 import {distance} from '../shared/rules.js'
 import {shelter} from '../shared/combat.js'
@@ -93,16 +93,16 @@ function hatch(game,e,p,players,refs,finish){
  if(!e.wind){
   if(now<e.next)return
   const move=!e.stage?'bankrush':e.stage===1?'slough':e.move==='filaments'?'afterwind':'filaments'
-  const yaw=e.stage?silkYaw(now)+(move==='afterwind'?1.05:0):heading(e,p)
-  e.origin={x:e.x,y:e.y,z:e.z}
-  e.aim={x:p.x,y:p.y,z:p.z,yaw}
-  e.origin.yaw=yaw
-  e.yaw=yaw
+  const air=e.stage?silkWind(now,move==='afterwind'?p.yaw:null):{yaw:heading(e,p)}
+  e.origin={x:e.x,y:e.y,z:e.z,yaw:air.yaw}
+  e.aim={x:p.x,y:p.y,z:p.z,...air}
+  e.yaw=air.yaw
   tell(e,p,now,move)
   return
  }
  const a=e.aim,b=e.origin,m=greatBlows[e.move],left=e.launch-now
  const u=min(1,max(0,1-left/m.wind))
+ if(a.still!=null)e.yaw=a.yaw=threadYaw(a,now)
  const perch={x:a.x-1.9*sin(a.yaw),z:a.z+1.9*cos(a.yaw)}
  const end=distance(perch,dens.lasthatch)<32&&game.t.height(perch.x,perch.z)>.14?perch:dens.lasthatch
  if(!e.stage){

@@ -1,5 +1,5 @@
 import * as T from 'three'
-import {hulls,windAt,clamp,pi} from '../shared/navy.js'
+import {hulls,sailWind,clamp,pi} from '../shared/navy.js'
 import {spars} from '../shared/hullDeck.js'
 import {signals,flagDyes} from '../shared/officers.js'
 import {sailcloth} from './shipwright.js'
@@ -32,6 +32,6 @@ export function signal(mark,s,time){
  if(!up)return
  g.position.y=mark.signal.height*(1-.79*fallen)*(reply?.58+.42*clamp(Math.min(age,7-age)*2,0,1):1)
  cloth.mesh.material=reply?flags.get(order):s.brace>7||s.repair>0?cover:attack
- g.rotation.y=pi/2+s.yaw-windAt(time).yaw
+ g.rotation.y=pi/2+s.yaw-sailWind(s,time).yaw
  cloth.draw(time,1,.86,1)
 }

@@ -114,3 +114,26 @@ test('Hatch-Wing spends nothing on the ground and steers a falling hunter',()=>{
  landFall(q,.2,lake.atlas,w,[])
  assert.ok(q.fall.vy< -4)
 })
+
+test('the Last Hatch takes a bearing once and leaves both gaps still before striking',()=>{
+ const {lake,q,v,p,w}=shore('lasthatch'),e=v.tracks['den:lasthatch/0']
+ Object.assign(e,{stage:2,hp:e.maxHp*.2,wind:0,next:0,warn:0,move:'filaments'})
+ q.yaw=-1.4
+ lake.tick()
+ assert.equal(e.move,'afterwind')
+ const a=e.aim,face=q.yaw
+ assert.ok(e.launch-a.still>=1.7)
+ assert.ok(Math.abs(a.turn)>1)
+ q.yaw+=Math.PI
+ for(let i=0;i<10;i++)lake.tick()
+ assert.ok(Math.cos(face-a.yaw)>.999)
+ const yaw=a.yaw
+ q.x=a.x+1.8*Math.cos(yaw);q.z=a.z+1.8*Math.sin(yaw)
+ q.y=lake.atlas.height(q.x,q.z)
+ for(let i=0;i<20&&e.wind;i++){
+  lake.tick()
+  assert.equal(a.yaw,yaw)
+ }
+ assert.ok(e.open>w.time)
+ assert.equal(p.hp,100)
+})

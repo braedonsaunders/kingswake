@@ -1,5 +1,5 @@
 import {daylightSpan,sinceDawn,seasonAt} from './season.js'
-import {windAt} from './navy.js'
+import {windAt,wrap} from './navy.js'
 const {abs,sin,cos,min}=Math
 export const wingHunt=kind=>kind==='lasthatch'||kind==='reddrummer'
 export const waveSpeed=10
@@ -16,7 +16,17 @@ export const hatchDay=w=>Math.floor((w.time+620)/2400)%2===0
 export const swarming=w=>{const t=hatchTime(w);return t> -115&&t<220}
 export const timeToHatch=w=>hatchDay(w)&&swarming(w)&&hatchTime(w)>=-65
 export const trailGap=3.6
-export const silkYaw=t=>windAt(t).yaw
+// The final moult borrows the direction the quarry was looking at
+// the first beat. The silk stops turning long before it can cut.
+export function silkWind(now,face){
+ const yaw=windAt(now).yaw
+ return face==null?{yaw}:{yaw,from:yaw,turn:wrap(face-yaw),still:now+.86}
+}
+export function threadYaw(a,t){
+ if(a.still==null)return a.yaw
+ const u=1-min(1,Math.max(0,(a.still-t)/.86))
+ return a.from+a.turn*u*u*(3-2*u)
+}
 export function across(a,q){
  return (q.x-a.x)*cos(a.yaw)+(q.z-a.z)*sin(a.yaw)
 }
