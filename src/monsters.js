@@ -45,14 +45,19 @@ export function makeMonsters(scene,g,{send,note,wave,quality}){
   const t=heard+min(.25,g.clock-heardAt)
   return lake=t<lake&&lake-t<1?lake:t
  }
- const shipOf=id=>g.hullPose?.(id)||(g.p.ship?.id===id?g.p.ship:g.players.find(p=>p.ship?.id===id)?.ship)
+ // Ashore, the sailing view's ships are where they were left.
+ const shipOf=id=>!g.walker&&g.hullPose?.(id)||(g.p.ship?.id===id?g.p.ship:g.players.find(p=>p.ship?.id===id)?.ship)
  function frames(id){
   const pose=shipOf(id)
   if(!pose)return null
-  const h=specs(pose),root=g.hullRoot?.(id)
+  const h=specs(pose),root=!g.walker&&g.hullRoot?.(id)||g.drawnHull?.(id)
   root?.updateMatrixWorld()
   return {pose,root,beam:h.B,length:h.L}
  }
+ // How far it is from the one looking, and whether they are out there with it.
+ // An onlooker gets the sight and the noise and is left where they stand.
+ const within=d=>{const eye=g.p.air||g.walker||g.p.ship;return !!m&&hypot(m.x-eye.x,m.z-eye.z)<d}
+ const jolt=k=>{if(!g.walker&&within(70))g.jolt?.(k)}
  const sound=(key,at,v=1,rate=1,delay=0,r)=>g.sound?.emit?.(key,{at,v,rate,delay,r})
  const water=()=>g.trails.wash()
  const roar=(at,v=1,delay=0)=>{sound('deep-roar',at,v,.42,delay);sound('groan',at,v*.9,.5,delay+.15,300);setTimeout(()=>kraken.roar(1.9),delay*1000)}
@@ -95,7 +100,7 @@ export function makeMonsters(scene,g,{send,note,wave,quality}){
  function signs(s,t,dt){
   const k=min(1,(t-m.at)/m.dur),L=specs(s).L
   // The water lies down, and something long passes to and fro beneath her.
-  g.flatWater=min(.85,k*2.2)
+  if(!g.walker&&within(150))g.flatWater=min(.85,k*2.2)
   const across=sin((t-m.at)*.23)*(13-7*k),along=cos((t-m.at)*.17)*L*.5,q=toWorld(s,across,along)
   underKeel(water(),q.x,q.z,s.yaw+.35*sin((t-m.at)*.19),.9+L/90+.3*k,.35+.65*min(1,k*1.5))
   if((creak-=dt)<=0){
@@ -118,8 +123,8 @@ export function makeMonsters(scene,g,{send,note,wave,quality}){
    for(let i=0;i<4;i++)sound('plunge',at,1,.5+i*.12,i*.5,300)
    roar(at,1,1.8)
    columns(at,quality==='low'?5:9,8,1.5)
-   gazed={x:at.x,z:at.z,until:g.clock+4}
-   g.jolt?.(.5)
+   if(!g.walker&&within(70))gaze(at)
+   jolt(.5)
   }
   if(rose&&m.phase==='rise'){
    const b=body(m,s,t),q=toWorld(s,b.x,b.z)
@@ -133,8 +138,8 @@ export function makeMonsters(scene,g,{send,note,wave,quality}){
     const at=spot(ship,a.side*(half+1),3,a.lz)
     if(a.act==='lash')sound('creak',at,.9,.5)
     if(a.act==='grab')sound('creak',at,1,.42)
-    if(a.act==='hold'){sound('collapse',at,.9,.6);sound('creak',at,1,.7,.2);g.jolt?.(.45);burst(at,1.2,3,2);columns(spot(ship,a.side*(half+2.5),0,a.lz),2,1.5,.7)}
-    if(a.act==='cut'&&age<2){sound('chop',at,1,.7);sound('flesh',at,1,.6,.05);roar(at,.8,.2);g.jolt?.(.25)}
+    if(a.act==='hold'){sound('collapse',at,.9,.6);sound('creak',at,1,.7,.2);jolt(.45);burst(at,1.2,3,2);columns(spot(ship,a.side*(half+2.5),0,a.lz),2,1.5,.7)}
+    if(a.act==='cut'&&age<2){sound('chop',at,1,.7);sound('flesh',at,1,.6,.05);roar(at,.8,.2);jolt(.25)}
    }
    let hit=before.t0===a.t0&&before.hit
    if(a.act==='lash'&&!hit&&age>=windup.lash+slam){
@@ -143,7 +148,7 @@ export function makeMonsters(scene,g,{send,note,wave,quality}){
     sound('collapse',at,1,.75);sound('thump',at,1,.5,.03,90);sound('splash',at,.8,.8,.05)
     burst(spot(ship,a.side*(half+1.2),0,a.lz),1.3,4,2.5)
     columns(spot(ship,a.side*(half+2),0,a.lz),3,2,1.1)
-    if(a.ship===g.p.ship?.id)g.jolt?.(.9)
+    if(a.ship===g.p.ship?.id)jolt(.9)
    }
    was[a.id]={act:a.act,t0:a.t0,hit}
   }
@@ -214,7 +219,8 @@ export function makeMonsters(scene,g,{send,note,wave,quality}){
  function update(dt){
   const t=time()
   m=g.w.monster||null
-  if(m&&!frames(m.ship))m=null
+  // Too far off to be seen is as good as not there.
+  if(m&&(!within(900)||!frames(m.ship)))m=null
   if(m){
    const s=shipOf(m.ship)
    if(!last||last.ship!==m.ship||m.phase==='signs'&&last.phase!=='signs'){begin(s);last={ship:m.ship}}

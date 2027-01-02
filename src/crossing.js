@@ -1134,7 +1134,10 @@ export async function crossing(g,view,api){
   seaView(env.scene,g.p.air||g.walker||g.p.ship,g.w.fleet,g.w.time,g.population,g.sound)
   if(g.w.province.piles.length||bundles.size)drawPiles()
   if(g.walker){
-   g.monsters?.hide()
+   // It is seen from the shore and the water too, by anybody near enough.
+   const beast=g.w.monster
+   if(beast&&Math.hypot(beast.x-g.walker.x,beast.z-g.walker.z)<900&&!g.monsters)prepareNavy().catch(()=>{})
+   g.safe('monsters',()=>g.monsters?.update(dt))
    g.safe('balloon',()=>g.balloons.carry(dt,g.walker));g.safe('galley',()=>g.galley.carry(dt,g.walker))
    const mark=g.lakePin,near=mark?distance(mark,g.walker):1/0
    // Hearsay is only ever right to within a hundred metres. It stays up until the thing is found.
