@@ -19,7 +19,7 @@ const blades=['sword','axe','hatchet','maul','spear','knife','pick']
 function shadowTexture(){
  const c=document.createElement('canvas');c.width=c.height=512
  const x=c.getContext('2d')
- x.filter='blur(13px)';x.fillStyle=x.strokeStyle='#000'
+ x.filter='blur(6px)';x.fillStyle=x.strokeStyle='#000'
  x.beginPath();x.ellipse(256,205,58,112,0,0,2*PI);x.fill()
  x.lineCap='round'
  for(let i=0;i<8;i++){
@@ -56,7 +56,7 @@ export function makeMonsters(scene,g,{send,note,wave,quality}){
  document.body.append(ui)
  const [title,life,limbs,hint]=ui.children
  let kraken=null,shade=null,gulls=null,m=null,last=null,gone=0,shown=''
- let lake=0,heard=null,heardAt=0,creak=0,was=[],ink=null,rose=false,gazed=null
+ let lake=0,heard=null,heardAt=0,creak=0,was=[],ink=null,rose=false,gazed=null,armed=false
  // The lake's clock comes ten times a second. Run it on between.
  function time(){
   if(g.w.time!==heard){heard=g.w.time;heardAt=g.clock}
@@ -79,11 +79,11 @@ export function makeMonsters(scene,g,{send,note,wave,quality}){
  }
  // The gulls get up off the water all at once and go.
  function birds(s){
-  const count=quality==='low'?10:18,clock={value:0},f=flock(count,clock)
+  const count=quality==='low'?14:26,clock={value:0},f=flock(count,clock)
   f.mesh.frustumCulled=false;scene.add(f.mesh)
   const list=Array.from({length:count},()=>{
    const a=random()*2*PI,d=7+random()*26
-   return {x:s.x+sin(a)*d,z:s.z+cos(a)*d,a:a+(random()-.5)*.7,speed:5+random()*4,climb:1.4+random()*2.2,wait:random()*1.6,size:1.1+random()*.4}
+   return {x:s.x+sin(a)*d,z:s.z+cos(a)*d,a:a+(random()-.5)*.7,speed:5+random()*4,climb:1.4+random()*2.2,wait:random()*1.6,size:1.6+random()*.6}
   })
   gulls={f,clock,list,age:0}
  }
@@ -106,8 +106,8 @@ export function makeMonsters(scene,g,{send,note,wave,quality}){
   const k=min(1,(t-m.at)/m.dur),L=specs(s).L
   // The water lies down, and something long passes to and fro beneath her.
   g.flatWater=min(.85,k*2.2)
-  const across=sin((t-m.at)*.23)*(9-6*k),along=cos((t-m.at)*.17)*L*.5,q=toWorld(s,across,along)
-  shade.place(q.x,q.z,s.yaw+.35*sin((t-m.at)*.19),8+L*.42+5*k,14+L*.8+6*k,.18+.5*min(1,k*1.5))
+  const across=sin((t-m.at)*.23)*(13-7*k),along=cos((t-m.at)*.17)*L*.5,q=toWorld(s,across,along)
+  shade.place(q.x,q.z,s.yaw+.35*sin((t-m.at)*.19),9+L*.34+4*k,13+L*.7+5*k,.3+.6*min(1,k*1.5))
   if((creak-=dt)<=0){
    creak=2+random()*3*(1.2-k)
    const at=spot(s,(random()-.5)*3,1,(random()-.5)*L)
@@ -163,13 +163,15 @@ export function makeMonsters(scene,g,{send,note,wave,quality}){
   return m.arms.some(a=>a.ship===s.id&&alive(a)&&armPath(m,frames(s.id).pose,a,t).some((o,i)=>i>=4&&hypot(o.x-q.x,o.z-q.z)-radius(i/(points-1),a)<2.5&&o.y-q.y>-1&&o.y-q.y<3.4))
  }
  const ready=()=>!!(m&&['rise','fight'].includes(m.phase)&&g.deckStance?.())
+ // Whoever comes on deck to it has a blade out without being asked.
+ function draw(){
+  const best=!blades.includes(g.p.tool)&&blades.find(k=>owns(g.p,k))
+  if(best)holdTool(g.p,best)
+ }
  function swing(){
   if(!ready()||g.swing>0)return
   const p=g.p
-  if(!blades.includes(p.tool)){
-   const best=blades.find(k=>owns(p,k))
-   if(best)holdTool(p,best)
-  }
+  draw()
   g.cut=null;g.swing=.001;g.power=false;g.toss=false
   sound('swing',null,.8)
   send('monster',{op:'cut',yaw:g.deckStance().yaw,tool:p.tool})
@@ -241,6 +243,7 @@ export function makeMonsters(scene,g,{send,note,wave,quality}){
   if(gulls)fly(dt)
   if(gazed&&g.clock<gazed.until)g.gaze=gazed
   else if(gazed){if(g.gaze===gazed)g.gaze=null;gazed=null}
+  if(ready()!==armed&&(armed=!armed))draw()
   if(g.swing>0&&g.mode==='nav'){g.swing+=dt/swingTime(g.p.tool,false);if(g.swing>=1)g.swing=0}
   card(t)
  }

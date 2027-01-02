@@ -113,7 +113,7 @@ function maul(world,m,s,amount,at){
  s.flood=min(16,(s.flood||0)+n*.2)
  s.hitSide=at.x>=0?1:-1;s.hitZ=+at.z.toFixed(2)
  const q=toWorld(s,at.x,at.z)
- f.events.push({n:++f.seq,t:now,id:s.id,kind:'hit',x:q.x,z:q.z,damage:n,kindOf:'ram'})
+ f.events.push({n:++f.seq,t:now,id:s.id,kind:'hit',x:q.x,z:q.z,damage:n,kindOf:'ram',beast:true})
  if(s.hp<=0){
   s.doom={by:m.kind,x:s.x,z:s.z,t:now}
   tell(world,s,'She is going under.','toll')
@@ -125,7 +125,7 @@ function knock(world,s,a){
  for(const p of people(world,s)){
   const q=standingOn(world,p,s)
   if(!q||p.down||p.hp<=0||abs(q.z-a.lz)>1.7||a.side*q.x<-d.half*.9)continue
-  p.hp=max(6,p.hp-24)
+  p.hp=max(6,p.hp-14)
   world.emit({type:'monster',op:'struck',kind:'kraken',only:p.id,side:a.side})
  }
 }
@@ -153,8 +153,8 @@ function hurtArm(world,m,a,n,pid){
 
 function attack(world,m,s){
  const now=world.w.time,h=specs(s),local=body(m,s,now),side=sign(local.x)||m.side
- // The two that face her are the first to reach over.
- const idle=[3,4,2,5,1,6,0,7].map(i=>m.arms[i]).filter(a=>a.act==='idle')
+ // The two nearest her are the first to reach over.
+ const idle=[0,7,1,6,2,5,3,4].map(i=>m.arms[i]).filter(a=>a.act==='idle')
  const a=idle[random()<.7?0:min(idle.length-1,1+(random()*3|0))]
  if(!a)return
  const grips=m.arms.filter(o=>o.ship===s.id&&(o.act==='hold'||o.act==='grab')).length

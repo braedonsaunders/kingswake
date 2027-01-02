@@ -472,7 +472,7 @@ export class Director{
     if(e.id===own&&!e.i)s.bark('gunner',e.bank==='deck'?'deck':e.bank,{at:deck,rank:2,wait:0,turn:e.n})
     else if(e.id<0&&!e.i&&foe&&!foe.raidFit&&!foe.ruse&&away(e,ship)<260)s.bark('captain','fire',{id:foe.company??abs(e.id),at:foe,wait:0,turn:e.n})
    }else if(e.kind==='hit'&&e.by){if(e.by===own&&lot('good',e.n)<.4)s.bark('gunner','good',{at:deck,delay:.7,turn:e.n})
-   }else if(e.kind==='hit'){
+   }else if(e.kind==='hit'&&!e.beast){
     if(e.id===own){if(lot('hit',e.n)<.6)s.bark('bosun','hit',{at:deck,rank:2,delay:.5,turn:e.n});if(lot('mast',e.n)<.12)s.emit('mast-crack',{v:.6,delay:.2,at:deck})}
     else if(e.id<0&&foe){
      if(lot('good',e.n)<.55)s.bark('gunner','good',{at:deck,delay:.7,turn:e.n})

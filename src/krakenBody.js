@@ -13,7 +13,7 @@ const back=new T.Color(0x3c1a24),flank=new T.Color(0x6c2f38),belly=new T.Color(0
 function headShape(skin){
  const g=new T.SphereGeometry(1,96,72),p=g.attributes.position,rand=seeded(5)
  const colour=new Float32Array(p.count*3),tint=new T.Color(),v=new T.Vector3(),e=new T.Vector3()
- const eyes=[-1,1].map(side=>new T.Vector3(side*.8,.14,.58).normalize())
+ const eyes=[-1,1].map(side=>new T.Vector3(side*.69,.17,.7).normalize())
  const knots=Array.from({length:70},()=>new T.Vector3(rand()*2-1,rand()*1.4-.4,rand()*2-1).normalize())
  for(let i=0;i<p.count;i++){
   v.fromBufferAttribute(p,i).normalize()
@@ -50,8 +50,8 @@ function eyeTexture(){
  const c=document.createElement('canvas');c.width=512;c.height=256
  const x=c.getContext('2d'),rand=seeded(31)
  x.fillStyle='#2a140c';x.fillRect(0,0,512,256)
- // The sphere's own +z face sits at three quarters of the way round.
- const cx=384,cy=128
+ // The sphere's own +z face sits a quarter of the way round.
+ const cx=128,cy=128
  const iris=x.createRadialGradient(cx,cy,6,cx,cy,86)
  iris.addColorStop(0,'#ffe27a');iris.addColorStop(.45,'#e8a21e');iris.addColorStop(.82,'#8a3f0c');iris.addColorStop(1,'#1c0a05')
  x.fillStyle=iris;x.beginPath();x.arc(cx,cy,86,0,2*PI);x.fill()
@@ -68,15 +68,26 @@ function eyeTexture(){
  return t
 }
 function beak(){
- const group=new T.Group(),black=new T.MeshStandardMaterial({color:0x100b0a,roughness:.18,metalness:.15})
- for(const [top,size] of [[1,1],[-1,.72]]){
-  const g=new T.ConeGeometry(.75*size,2.2*size,20,12),p=g.attributes.position
-  for(let i=0;i<p.count;i++){const t=(p.getY(i)/(2.2*size)+.5);p.setZ(i,p.getZ(i)*.7-top*t*t*1.1*size)}
+ const group=new T.Group(),horn=new T.MeshStandardMaterial({color:0x1a100b,roughness:.16,metalness:.2})
+ for(const [top,size] of [[1,1],[-1,.74]]){
+  const g=new T.ConeGeometry(.8*size,2.35*size,24,18),p=g.attributes.position
+  for(let i=0;i<p.count;i++){const t=(p.getY(i)/(2.35*size)+.5);p.setZ(i,p.getZ(i)*.72+top*t*t*t*1.4*size)}
   g.computeVertexNormals()
-  const m=new T.Mesh(g,black)
+  const m=new T.Mesh(g,horn)
   // Points forward, the upper one hooked down over the lower.
-  m.rotation.x=PI/2;m.position.set(0,top*.28,.5);group.add(m)
+  m.rotation.x=PI/2;m.position.set(0,top*.3,.6);group.add(m)
  }
+ // The torn lips it stands in.
+ const lips=new T.TorusGeometry(.98,.38,20,96),p=lips.attributes.position
+ for(let i=0;i<p.count;i++){
+  const a=atan2(p.getY(i),p.getX(i)),k=1+.07*sin(a*11+sin(a*3)*2)+.06*sin(a*23+1)+.04*sin(a*41)
+  p.setXYZ(i,p.getX(i)*k*.95,p.getY(i)*k*.86,p.getZ(i)*(1+.5*sin(a*17+sin(a*5))))
+ }
+ lips.computeVertexNormals()
+ const ring=new T.Mesh(lips,new T.MeshStandardMaterial({color:0x33101a,roughness:.36}))
+ ring.position.z=-.08;group.add(ring)
+ const throat=new T.Mesh(new T.CircleGeometry(1,32),new T.MeshStandardMaterial({color:0x120305,roughness:.6}))
+ throat.position.z=-.3;group.add(throat)
  return group
 }
 export function makeKraken(scene,{quality,wave}){
@@ -85,15 +96,32 @@ export function makeKraken(scene,{quality,wave}){
  // Head: its own group, turned to face the ship it has come for.
  const head=new T.Group();root.add(head)
  const mantle=headShape(skin);head.add(mantle.mesh)
- const ball=new T.SphereGeometry(.6,40,28),iris=eyeTexture()
+ // What it stands on when it lifts its head: the thick of the body, down
+ // into the water.
+ const stalk=new T.CylinderGeometry(1.9,2.9,6.5,64,16,true),at_=stalk.attributes.position,skinTint=new Float32Array(at_.count*3),tone=new T.Color()
+ for(let i=0;i<at_.count;i++){
+  const x=at_.getX(i),y=at_.getY(i),z=at_.getZ(i),a=atan2(z,x),k=1+.07*sin(a*9+y*1.3)+.04*sin(a*23-y*3)
+  at_.setXYZ(i,x*k,y,z*k*1.15)
+  tone.copy(back).lerp(flank,.5+.5*sin(a*7+sin(y*2))*sin(y*3+a*5)).lerp(belly,smooth(.5,1,sin(a))*.7);skinTint.set([tone.r,tone.g,tone.b],i*3)
+ }
+ const wrapped=stalk.attributes.uv
+ for(let i=0;i<wrapped.count;i++)wrapped.setXY(i,wrapped.getX(i)*10,wrapped.getY(i)*5)
+ stalk.setAttribute('color',new T.BufferAttribute(skinTint,3));stalk.computeVertexNormals()
+ const neck=new T.Mesh(stalk,material);neck.position.set(0,-3.6,-.9);neck.castShadow=true;head.add(neck)
+ const ball=new T.SphereGeometry(.82,40,28),iris=eyeTexture()
  const lamp=new T.MeshStandardMaterial({map:iris,emissiveMap:iris,emissive:0xffffff,emissiveIntensity:.35,roughness:.04})
+ // A heavy lid drawn down toward the nose, so it scowls.
+ const cap=new T.SphereGeometry(.9,40,14,0,2*PI,0,PI*.36),hideTint=new Float32Array(cap.attributes.position.count*3)
+ for(let i=0;i<hideTint.length;i+=3)hideTint.set([back.r,back.g,back.b],i)
+ cap.setAttribute('color',new T.BufferAttribute(hideTint,3))
  const eyes=mantle.eyes.map(dir=>{
-  const eye=new T.Mesh(ball,lamp),side=Math.sign(dir.x)
-  eye.position.set(dir.x*2.62,dir.y*2.5,dir.z*2.62);head.add(eye)
+  const eye=new T.Mesh(ball,lamp),lid=new T.Mesh(cap,material),side=Math.sign(dir.x)
+  eye.position.set(dir.x*2.74,dir.y*2.75,dir.z*2.74);head.add(eye)
+  lid.position.copy(eye.position);lid.rotation.set(.34,side*.68,side*.42,'YXZ');head.add(lid)
   eye.userData.side=side
   return eye
  })
- const mouth=beak();mouth.position.set(0,-.9,3.1);head.add(mouth)
+ const mouth=beak();mouth.position.set(0,-.95,2.75);mouth.rotation.x=.3;mouth.scale.setScalar(1.1);head.add(mouth)
  // Arms.
  const shade=(c,u,a)=>{
   const k=cos(a),mottle=.5+.5*sin(u*71+a*2)*sin(u*29-a*4)
@@ -109,10 +137,10 @@ export function makeKraken(scene,{quality,wave}){
  const cupShape=new T.LatheGeometry(profile,14),cupPaint=new Float32Array(cupShape.attributes.position.count*3),cupTint=new T.Color()
  for(let i=0;i<cupShape.attributes.position.count;i++){
   const v=cupShape.attributes.position,d=hypot(v.getX(i),v.getZ(i))
-  cupTint.set(d<.4?0x57222c:d<.9?0xe7c3b2:0xb07f76);cupPaint.set([cupTint.r,cupTint.g,cupTint.b],i*3)
+  cupTint.set(d<.4?0x3f1821:d<.9?0xbd9183:0x86524f);cupPaint.set([cupTint.r,cupTint.g,cupTint.b],i*3)
  }
  cupShape.setAttribute('color',new T.BufferAttribute(cupPaint,3))
- const suckers=new T.InstancedMesh(cupShape,new T.MeshStandardMaterial({vertexColors:true,roughness:.3,side:T.DoubleSide}),armCount*cups*2)
+ const suckers=new T.InstancedMesh(cupShape,new T.MeshStandardMaterial({vertexColors:true,roughness:.42,side:T.DoubleSide}),armCount*cups*2)
  suckers.frustumCulled=false;suckers.receiveShadow=true;suckers.instanceMatrix.setUsage(T.DynamicDrawUsage);root.add(suckers)
  // The outer part of an arm that has been cut off, falling.
  const pieces=[]
@@ -126,17 +154,17 @@ export function makeKraken(scene,{quality,wave}){
  // Foam where each limb goes into the water, and round the head.
  const foam=foamTexture(),flat=new T.PlaneGeometry(1,1).rotateX(-PI/2)
  const ring=()=>{
-  const m=new T.Mesh(flat,new T.MeshStandardMaterial({map:foam,transparent:true,depthWrite:false,roughness:.9,emissive:0x1a2220}))
+  const m=new T.Mesh(flat,new T.MeshStandardMaterial({map:foam,transparent:true,opacity:.55,depthWrite:false,roughness:.9,emissive:0x1a2220}))
   m.renderOrder=6;m.visible=false;root.add(m);return m
  }
  const rims=Array.from({length:armCount+1},ring)
  // Water running off whatever has just come up.
  const dropCount=quality==='low'?140:420
- const drops=new T.InstancedMesh(new T.SphereGeometry(1,6,5),new T.MeshStandardMaterial({color:0xcfe4ea,roughness:.08,metalness:.2,transparent:true,opacity:.8}),dropCount)
+ const drops=new T.InstancedMesh(new T.SphereGeometry(1,6,5),new T.MeshStandardMaterial({color:0xcfe4ea,roughness:.08,metalness:.2,transparent:true,opacity:.6}),dropCount)
  drops.frustumCulled=false;drops.instanceMatrix.setUsage(T.DynamicDrawUsage);root.add(drops)
  const fall=Array.from({length:dropCount},()=>({p:new T.Vector3(0,-99,0),v:0,s:0}))
  let nextDrop=0
- const shed=p=>{const d=fall[nextDrop++%dropCount];d.p.copy(p);d.p.x+=(random()-.5)*.5;d.p.z+=(random()-.5)*.5;d.v=random()*.4;d.s=.025+random()*.045}
+ const shed=p=>{const d=fall[nextDrop++%dropCount];d.p.copy(p);d.p.x+=(random()-.5)*.5;d.p.z+=(random()-.5)*.5;d.v=random()*.4;d.s=.012+random()*.022}
  const dummy=new T.Object3D(),out=new T.Vector3(),axis=new T.Vector3(0,1,0),up=new T.Vector3(),centre=new T.Vector3(),at=new T.Vector3()
  // From her frame to the lake. What lies near the planks rides with them,
  // roll and all; what is well off her stays level with the water.
@@ -160,11 +188,11 @@ export function makeKraken(scene,{quality,wave}){
   const shift={x:smoothed.x-w.x,z:smoothed.z-w.z}
   centre.set(smoothed.x,b.y,smoothed.z)
   head.position.copy(centre);head.position.y+=.35
-  head.rotation.set(-.08-.3*b.r+.03*sin(t*.8),smoothed.yaw,.05*sin(t*.6),'YXZ')
+  head.rotation.set(-.24-.26*b.r+.03*sin(t*.8),smoothed.yaw,.05*sin(t*.6),'YXZ')
   head.visible=b.u>.01
-  lamp.emissiveIntensity=.22+.5*b.r+(m.phase==='signs'?0:.06*sin(t*2))
-  for(const e of eyes)e.rotation.y=e.userData.side*.85+.1*sin(t*.37)
-  mouth.children[0].position.y=.28+.5*b.r*(.6+.4*sin(t*7));mouth.children[1].position.y=-.28-.4*b.r*(.6+.4*sin(t*7))
+  lamp.emissiveIntensity=.24+.5*b.r+(m.phase==='signs'?0:.06*sin(t*2))
+  for(const e of eyes)e.rotation.y=e.userData.side*.68+.1*sin(t*.37)
+  mouth.children[0].position.y=.3+.4*b.r*(.6+.4*sin(t*7));mouth.children[1].position.y=-.3-.34*b.r*(.6+.4*sin(t*7))
   mouth.children[0].rotation.x=PI/2-.35*b.r;mouth.children[1].rotation.x=PI/2+.35*b.r
   let n=0
   for(const [i,drawn] of arms.entries()){
@@ -236,7 +264,7 @@ export function makeKraken(scene,{quality,wave}){
   let m=0
   for(const d of fall){
    if(d.p.y>-5){d.v+=dt*9.8;d.p.y-=d.v*dt;if(d.p.y<wave(d.p.x,d.p.z))d.p.y=-99}
-   dummy.position.copy(d.p);dummy.quaternion.identity();dummy.scale.set(d.s,d.s*(1+min(3,d.v*.5)),d.s);if(d.p.y<-5)dummy.scale.setScalar(0);dummy.updateMatrix()
+   dummy.position.copy(d.p);dummy.quaternion.identity();dummy.scale.set(d.s,d.s*(1+min(2.5,d.v*.5)),d.s);if(d.p.y<-5)dummy.scale.setScalar(0);dummy.updateMatrix()
    drops.setMatrixAt(m++,dummy.matrix)
   }
   drops.instanceMatrix.needsUpdate=true

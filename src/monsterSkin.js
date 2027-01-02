@@ -96,8 +96,8 @@ export function resample(points,out){
 export function foamTexture(){
  const c=document.createElement('canvas');c.width=c.height=256
  const x=c.getContext('2d'),rand=seeded(77)
- for(let i=0;i<2600;i++){
-  const a=rand()*2*PI,d=.34+.14*sin(a*5+rand()*.8)*rand()+(rand()-.5)*.24,r=1+rand()*rand()*7
+ for(let i=0;i<5200;i++){
+  const a=rand()*2*PI,d=.34+.14*sin(a*5+rand()*.8)*rand()+(rand()-.5)*.24,r=.6+rand()*rand()*4
   x.fillStyle='rgba(236,244,240,'+(.08+rand()*.5*max(0,1-Math.abs(d-.38)*5))+')'
   x.beginPath();x.arc(128+cos(a)*d*256,128+sin(a)*d*256,r,0,2*PI);x.fill()
  }
