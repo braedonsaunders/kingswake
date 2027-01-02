@@ -1,3 +1,4 @@
+import {practiceReady} from './fencing.js'
 import {crowns,copper,pileOf,coinRate} from '../shared/purse.js'
 import {forceLine} from '../shared/spells.js'
 import {bowRange} from '../shared/combat.js'
@@ -328,7 +329,7 @@ ${c.at==='loot'?'<button class="iv-act loot-all" data-iv="all/side">Take all</bu
   const p=g.p,list=places(),on=k=>sel?.kit===k
   const w=wearing(p),extra=[p.gear.glass&&'Beacon lens',p.gear.bayonet&&'Musket bayonet'].filter(Boolean)
   const wear=Object.entries(bodyParts).map(([at,name])=>{const k=wornOf(p,at);return `<button class="iv-cell iv-place${k?'':' iv-bare'}${sel?.place===at?' on':''}" data-place="${at}" aria-label="${name}: ${k?armour[k].name:'nothing'}">${k?`<img alt="" draggable="false" src="/art/gear/${k}.webp">`:''}${k&&armourTier(p,k)>1?`<b>${'T'+armourTier(p,k)}</b>`:''}<span>${k?armour[k].name:name}</span></button>`}).join('')
-  return `<header><h3>You</h3>${list.length?`<div class="iv-tabs">${list.map((o,i)=>`<button data-iv="open/${i}">Open ${esc(o.name)}</button>`).join('')}</div>`:''}</header>
+  return `<header><h3>You</h3>${practiceReady(g)?`<button class="iv-act" data-iv="practice">${p.practice?'End practice':'Practise with the watch'}</button>`:''}${list.length?`<div class="iv-tabs">${list.map((o,i)=>`<button data-iv="open/${i}">Open ${esc(o.name)}</button>`).join('')}</div>`:''}</header>
 <div class="iv-you"><div class="iv-dial" id="turntable"></div><div class="iv-stats">${meter('Health',p.hp,100,'hp')}${meter('Food',p.food,100,'food')}
 <div class="iv-guard"><span title="How much of a blow your armour stops"><b>${round(w.guard)}%</b>Blows</span><span title="How much of an arrow or a bullet your armour stops"><b>${round(w.shot)}%</b>Shots</span><span title="How well it keeps the cold out, of 100"><b>${round(w.warm)}</b>Warmth</span><span title="What your armour weighs"><b>${num(w.weight)}</b>Weight</span></div>
 <p class="iv-set">${w.set?`Full set of ${makes[w.set].name.toLowerCase()}. ${makes[w.set].bonus}`:extra.length?extra.join(' · '):''}</p>
@@ -652,6 +653,7 @@ ${grid('pack',5)}`}</section><section class="iv-side iv-right">${c?storage(c):yo
  }
  function press(cmd){
   const [op,a]=cmd.split('/'),ref=activeRef(),s=ref?.at&&side(ref.at)?.lay[ref.i]
+  if(op==='practice')return g.practice()
   if(op==='armoury'){const q=g.equipment.armoury(other()?.hold);if(q)g.equipment.open(q);return}
   if(op==='more-open'){if(ref)openMore(ref.at,ref.i);return}
   if(op==='more-close'){padBack();return}

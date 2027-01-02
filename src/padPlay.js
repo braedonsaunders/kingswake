@@ -82,10 +82,11 @@ export function makePad(g,h){
   // Hard over for a moment turns faster. Aiming is slow and careful.
   ramp=R.d>.96?min(1,ramp+dt*1.7):max(0,ramp-dt*5)
   const speed=(settings.padSpeed??100)/100*(g.aim&&!g.sight?.5:1)*(g.aim?1:1+ramp*.6)
+  if(!glass&&!swim)g.flick?.stick(R.x,R.y)
   if(R.d)h.turn(R.x*dt*2.8*speed,-R.y*dt*1.9*speed)
   if(pad.hit('run'))running=!running
   if(L.d<.2)running=false
-  Object.assign(out,{fwd:-L.y,right:L.x,run:running,jump:pad.down('jump'),guard:!glass&&(isGun(tool)?pad.down('guard'):(armed||spade)&&pad.down('guard')),dive:swim&&(pad.down('dodge')||pad.down('attack'))})
+  Object.assign(out,{fwd:-L.y,right:L.x,run:running,jump:pad.down('jump'),guard:!glass&&(isGun(tool)?pad.down('guard'):(armed||spade||tool==='hands')&&pad.down('guard')),dive:swim&&(pad.down('dodge')||pad.down('attack'))})
   out.attack=!swim&&(bowLike(tool)||isGun(tool)||isThrown(tool)?pad.hit('attack'):pad.down('attack'))
   if(pad.hit('book')){g.scope.set(false);return h.press('KeyI')}
   const saddle=g.walker?.ride&&g.w.province.vehicles?.[g.walker.ride]?.kind==='horse'
@@ -125,7 +126,7 @@ export function makePad(g,h){
    pad.take('map');pad.take('quests')
   }
   if(!measured&&pad.hit('scope')){
-   if(!glass&&!swim&&(melee(tool)||bowLike(tool)||bayonet(p)))h.press('KeyX')
+   if(!glass&&!swim&&(melee(tool)||tool==='hands'&&(g.fight||p.guard||p.practice||p.spar)||bowLike(tool)||bayonet(p)))h.press('KeyX')
    else g.scope.set(!g.scope.on)
   }
   if(!swim&&pad.hit('dodge'))glass?g.scope.set(false):h.press('KeyV')

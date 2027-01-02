@@ -1,4 +1,6 @@
 import {maxStamina,perk} from '../shared/growth.js'
+import {drawGuard,finishes,lessonLine,opponent} from './fencing.js'
+import {canGuard,perfectWindow,offhand,zoneOf} from '../shared/duel.js'
 import {friendlySight} from './bodySpace.js'
 import {dens,galeTrack} from '../shared/greatBeasts.js'
 import {bowLike} from '../shared/weapons.js'
@@ -21,7 +23,7 @@ import {kicks} from './gunPlay.js'
 import {gunEffects} from './gunEffects.js'
 import * as T from 'three'
 import {makeCamp} from './camps.js'
-import {arc as trajectory,looseArrow,arrowSpeed,bowVelocity,chainWindow,costs,fighters,focusTime,gravity,parryWindow,replyWindow} from '../shared/combat.js'
+import {arc as trajectory,looseArrow,arrowSpeed,bowVelocity,chainWindow,costs,fighters,focusTime,gravity,replyWindow} from '../shared/combat.js'
 import {distance} from '../shared/rules.js'
 import {FLASH,GLOW,SMOKE,vapour} from './vapour.js'
 
@@ -135,7 +137,7 @@ const mailed=/captain|vanguard|outrider|guard/
 function course(game,m){
   const p=m.id===game.p.id?game.p:game.players?.map(q=>q.travel?{...q,...q.travel}:q).find(q=>q.id===m.id)||game.p
   const from=m.pos||p,dx=m.at.x-from.x,dz=m.at.z-from.z,d=Math.hypot(dx,dz)||1
-  const side=melee(p.tool)&&!['smash','head','pierce'].includes(m.kind)?p.chain===2?1:p.chain===3?0:-1:0
+  const side=melee(p.tool)&&!['smash','head','pierce'].includes(m.kind)?({left:1,right:-1})[m.zone||zoneOf(p)]||0:0
   const x=dx/d+cos(p.yaw||0)*side*.62,z=dz/d+sin(p.yaw||0)*side*.62,l=Math.hypot(x,z)||1
   return m.wound?{x:m.wound.x,z:m.wound.z,side,p}:{x:x/l,z:z/l,side,p}
 }
@@ -546,7 +548,9 @@ function combatHUD(game,scene) {
     const bell=activeBell(game)
     const inHand=!p.down&&!game.swim&&!game.walker?.ride&&!game.walker?.rung&&(!game.walker?.row||game.skiffs?.armed())&&!game.balloons?.riding&&!game.scope?.on
     const blood=p.blood&&(p.untilBlood>t||will(p).now<will(p).max||t-p.gifts?.[p.blood]?.at<3.2)
-    const shown=game.mode==='play'&&(blood||bell||tally.length||p.stamina<maxStamina(p)||near.length||inHand&&(isGun(p.tool)||isThrown(p.tool)||bowLike(p.tool))||hit<.73||incoming)
+    const foe=inHand&&opponent(game,near)
+    const lesson=lessonLine(game,pad.on)
+    const shown=game.mode==='play'&&(foe||lesson||blood||bell||tally.length||p.stamina<maxStamina(p)||near.length||inHand&&(isGun(p.tool)||isThrown(p.tool)||bowLike(p.tool))||hit<.73||incoming)
     canvas.hidden=!shown
     document.getElementById('reticle')?.classList.toggle('friendly',game.mode==='play'&&!p.down&&friendlySight(scene,camera,w))
     // The sights are the mark then, and the dot would only lie on top of them.
@@ -582,6 +586,7 @@ function combatHUD(game,scene) {
       ctx.fillStyle=color;ctx.fillText(msg,x,y)
     }
     for(const id of lag.keys())if(!near.some(e=>e.id===id))lag.delete(id)
+    const parryWindow=perfectWindow(p)
     const boxes=[]
     let warning,deadline=Infinity
     const warn=(from,remaining,move,r,progress)=>{
@@ -612,7 +617,7 @@ function combatHUD(game,scene) {
       if(remaining>=deadline)return
       deadline=remaining
       const label=(attacks[move]?.label||tells[move]?.[4]||'').toUpperCase()
-      const dodge=!water&&!['crosswind','stoop','wingbeat'].includes(move)&&(move==='shot'||!melee(p.tool)||!timed&&remaining<=parryWindow)
+      const dodge=!water&&!['crosswind','stoop','wingbeat'].includes(move)&&(move==='shot'||!canGuard(p.tool)||!timed&&remaining<=parryWindow)
       warning={side:Math.abs(off)<.8?'':Math.abs(off)>2.3?'BEHIND · ':off>0?'RIGHT · ':'LEFT · ',label:timed?'PARRY':dodge?'DODGE':label,color}
     }
     if(incoming)warn(incoming.pos,incoming.remain,'arrow',69,1-clamp(incoming.remain,0,1))
@@ -668,11 +673,19 @@ function combatHUD(game,scene) {
         if(d<9&&e.open>t)text('OPEN',x,y+22,safe,13)
       }
     }
+    if(foe&&!game.quick?.active)drawGuard(ctx,cx,cy,game,foe)
+    if(lesson){
+      const size=clamp(cy*.037,15,31),y=cy*.65
+      ctx.save();ctx.font='600 '+size+'px "Barlow Condensed",sans-serif'
+      const w=ctx.measureText(lesson).width+size*2
+      ctx.fillStyle='#100e0cd9';ctx.fillRect(cx-w/2,y-size*1.27,w,size*1.82)
+      text(lesson,cx,y,ivory,size);ctx.restore()
+    }
     if(hit<.73){
       // Leave clear air around the floating hit result.
       for(const box of boxes)if(Math.abs(box.x-cx)<98&&Math.abs(box.y-cy+79)<37)box.conflict=true
     }
-    if(!p.down&&(p.stamina<maxStamina(p)||near.length&&(melee(p.tool)||bowLike(p.tool)))){
+    if(!p.down&&(p.stamina<maxStamina(p)||near.length&&(canGuard(p.tool)||bowLike(p.tool)))){
       const y=Math.round(cy*1.53),width=122
       const stamina=p.stamina??maxStamina(p)
       ctx.fillStyle='#080b0bb0';ctx.fillRect(cx-width/2-2,y-2,width+4,8)
@@ -681,9 +694,11 @@ function combatHUD(game,scene) {
       for(let i=1;i<=3;i++){
         ctx.fillStyle='#101813';ctx.fillRect(cx-width/2+i*width*.25,y,2,4)
       }
-      if(p.tool==='sword'&&game.replyUntil>clock){
+      if(canGuard(p.tool)&&game.replyUntil>clock){
         text('RIPOSTE',cx,y-6,safe,13)
-      }else if(melee(p.tool)&&p.guard&&perk(p,'roundGuard')){
+      }else if(p.guard&&offhand(p)){
+        text('OFF HAND',cx,y-6,ivory,13)
+      }else if(p.tool==='sword'&&p.guard&&perk(p,'roundGuard')){
         const delay=(p.bashAt??-5)+2.3-t
         text(delay>0?'BASH  '+delay.toFixed(1):stamina>=costs.bash?'BASH READY':'RECOVER',cx,y-6,ivory,13)
       }else if(melee(p.tool)&&p.chain&&p.cutAt+chainWindow>t){
@@ -790,7 +805,7 @@ function combatHUD(game,scene) {
         arc(97,angle-.36,angle+.36,color,bad?6:3)
         arc(bad?106:102,angle-.18,angle+.18,color,bad?4:1)
       }
-      const label=cues[kind]||''
+      const label=feedback.master?'Master strike':finishes[feedback.finisher]||cues[kind]||''
       if(label||kind==='hurt'&&n)text(label||'-'+n,
         cx+(boxes.some(b=>b.conflict)?108:0),cy-73-24*hit,color,label?19:17)
       ctx.globalAlpha=1
@@ -873,6 +888,12 @@ export function makeCombat(scene,game) {
     for(const m of events)event(m)
   }
   function event(m){
+    if(m.kind==='lesson'){
+      if(m.id!==game.p.id)return
+      game.lesson=m.lesson==='leave'?null:{at:game.clock,step:m.lesson,changed:m.lesson==='reply'||!!game.lesson?.changed}
+      if(m.lesson==='done')game.sound?.play('success',.48)
+      return
+    }
     if(m.kind==='alarm'){
       if(m.bell)game.sound?.emit?.('bell-alarm',{at:m.at})
       else game.sound?.bark?.('watch-fort','strike',{at:m.at,rank:3})
@@ -925,16 +946,19 @@ export function makeCombat(scene,game) {
         const stop=game.reduceCombat||m.kind==='hurt'?0:edge?edge.stop:blow?.stop||.04
         // Wounds already sends the blade's stop to the controller.
         if(!game.reduceCombat&&blow&&!told&&!edge)pad.rumble(.37*strength,m.kind==='parry'?.96:.48,m.kind==='parry'?180:82)
-        if(m.kind==='parry'&&m.move!=='arrow')game.replyUntil=game.clock+replyWindow
+        if(m.kind==='parry'&&m.move!=='arrow'){
+          game.replyUntil=m.master?0:game.clock+replyWindow
+          if(m.master&&!game.reduceCombat)pad.rumble(.74,.97,165)
+        }
         if(m.kind==='crack')game.replyUntil=0
         const c=game.cut
-        if(c&&!c.hit&&!c.cancel&&game.p.tool==='sword'&&game.swing&&['cut','heavy','counter','break','deflect'].includes(m.kind)){
-          c.hit=game.clock;c.stop=stop;c.turned=m.kind==='deflect'
+        if(c&&!c.hit&&!c.cancel&&c.tool===game.p.tool&&game.swing&&['cut','heavy','counter','break','deflect'].includes(m.kind)){
+          c.finisher=m.finisher;c.hit=game.clock;c.stop=stop;c.turned=m.kind==='deflect'
           if(!c.turned&&m.n&&m.kind!=='break')c.blood=true
         }
         // Shown when it was fired. A kill, or a head nobody saw, is marked again.
         if(told&&game.feedback?.shot===told)game.feedback={...game.feedback,kind:m.kind,head:m.head,n:m.n,fatal:m.fatal,stop:0,mark:m.fatal||m.head&&!told.head?game.clock:game.feedback.mark}
-        else game.feedback={kind:m.kind,head:m.head,n:m.n,fatal:m.fatal,time:game.clock,mark:game.clock,shot:m.early?m:null,strength,direction,stop,weapon:edge?weapon:null,side:blow&&m.kind!=='hurt'?course(game,m).side:0}
+        else game.feedback={master:m.master,finisher:m.finisher,kind:m.kind,head:m.head,n:m.n,fatal:m.fatal,time:game.clock,mark:game.clock,shot:m.early?m:null,strength,direction,stop,weapon:edge?weapon:null,side:blow&&m.kind!=='hurt'?course(game,m).side:0}
         if(m.n&&m.kind!=='hurt'&&m.kind!=='crack'){
           tally.push({n:m.n,at:{x:m.at.x,y:m.at.y+.35,z:m.at.z},big:blow?.power>1.4||m.fatal||m.head,fatal:m.fatal,time:game.clock,lean:Math.random()-.5})
           if(tally.length>8)tally.shift()

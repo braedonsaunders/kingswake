@@ -1,0 +1,106 @@
+import {canGuard,duelRules,offhand,zoneOf,zones} from '../shared/duel.js'
+import {impactTime,swingTime} from '../shared/reach.js'
+
+// Read the gesture before sensitivity, camera inversion or a long frame can
+// change its direction. A resting thumb and a slow drift are not gestures.
+export function zoneInput(change){
+ let x=0,y=0,since=-1,latch=''
+ const choose=(dx,dy)=>Math.abs(dx)>Math.abs(dy)?dx<0?'left':'right':dy<0?'top':'low'
+ return {
+  mouse(dx,dy,t){
+   if(t-since>.092||t<since){x=y=0;since=t}
+   x+=dx;y+=dy
+   if(Math.max(Math.abs(x),Math.abs(y))<9)return
+   change(choose(x,y))
+   x=y=0;since=t
+  },
+  stick(dx,dy){
+   const d=Math.hypot(dx,dy)
+   if(d<.27){latch='';return}
+   if(d<.52||Math.abs(Math.abs(dx)-Math.abs(dy))<.12)return
+   const z=choose(dx,dy)
+   if(z!==latch){latch=z;change(z)}
+  }
+ }
+}
+export function chooseZone(g,z,send,pose){
+ if(g.mode!=='play'||!canGuard(g.p?.tool)||g.walker?.ride||g.swim||g.scope?.on||g.angling?.active)return
+ if(g.zone===z)return
+ g.zone=z
+ if(g.lesson)g.lesson.changed=true
+ const c=g.cut,age=c&&g.clock-c.start
+ if(g.swing&&c&&c.tool===g.p.tool&&!c.hit&&!c.missed&&!c.cancel&&!c.reply&&!c.pair&&!c.fromZone&&
+    c.zone!==z&&age>0&&age<c.contact){
+  c.fromZone=c.zone;c.zone=z;c.feintAt=g.clock
+  send('combat',{move:'feint',zone:z,seen:g.w.time})
+ }else if(g.p.guard)pose()
+}
+export function stroke(tool,power,reply,pair){
+ const r=pair?duelRules.pair:tool==='hands'?duelRules.hands:null
+ return {tool,power,reply,pair,contact:reply?duelRules.replyTime:r?r[power?'heavy':'contact']:impactTime(tool,power),
+  period:r?r[power?'power':'delay']:swingTime(tool,power)}
+}
+export function practiceReady(g){
+ const q=g.walker
+ return !!(g.p.practice||q&&g.townAt?.()&&!q.row&&!q.ride&&!q.deck&&!q.swim&&!q.rung&&!g.p.spar&&!g.p.down&&!g.p.justice?.level)
+}
+
+// Keep a watchman's colours distinct from the player's solid point even
+// without colour. Never show the next line ahead of the moving shoulders.
+const angle={top:0,left:-Math.PI/2,right:Math.PI/2,low:Math.PI}
+export const finishes={knockback:'Driven back',disarm:'Disarmed',gap:'Armour gap',down:'Knocked down'}
+export function opponent(game,near){
+ const {p,w}=game
+ if(!canGuard(p.tool)||p.down)return
+ let best=0,other
+ function consider(e,person=false){
+  if(!e||e.hp<=0||e.warn||e.calm||e.down||e.open>w.time||e.move==='arrow'||e.move==='shot')return
+  const a=person?e.travel:e
+  if(!a)return
+  const x=a.x-p.x,z=a.z-p.z,d=Math.hypot(x,z)
+  if(d>(e.den?14:8)||d<.08)return
+  const dot=(x*Math.sin(p.yaw)-z*Math.cos(p.yaw))/d
+  if(dot<.53)return
+  const attacking=e.wind>w.time&&e.target===p.id
+  if(!person&&!attacking&&e.target!==p.id&&e.trainer!==p.id&&!(e.guard&&d<4))return
+  const weight=dot+(attacking?3:0)+1/(d+1)
+  if(weight>best){best=weight;other=e}
+ }
+ for(const e of near)consider(e)
+ for(const e of w.justice?.guards||[])consider(e)
+ if(p.spar)consider(game.players?.find(e=>e.id===p.spar),true)
+ return other
+}
+export function drawGuard(ctx,cx,cy,game,e){
+ const z=game.zone||'right',t=game.w.time
+ const incoming=e.wind>t||e.cutAt!=null&&t-e.cutAt<impactTime(e.tool,e.heavyAt===e.cutAt)
+ const shown=incoming&&(e.wind?e.wind-t<(e.duration||.8)-.08:t-e.cutAt>.048)
+ const side=shown||e.guard?e.fromZone&&t-e.feintAt<.066?e.fromZone:zoneOf(e):''
+ const scale=Math.max(.89,Math.min(1.9,cy/490))
+ ctx.save();ctx.translate(cx,cy);ctx.scale(scale,scale)
+ ctx.lineJoin='round';ctx.shadowBlur=2
+ for(const name of zones){
+  ctx.save();ctx.rotate(angle[name])
+  const mine=z===name,his=side===name
+  ctx.beginPath();ctx.moveTo(-4,-29);ctx.lineTo(0,mine?-20:-26);ctx.lineTo(4,-29);ctx.closePath()
+  ctx.lineWidth=2;ctx.strokeStyle='#100e0dd1';ctx.stroke()
+  ctx.fillStyle=mine?'#fff1c9':'#e6decb88';ctx.fill()
+  if(his){
+   ctx.beginPath();ctx.moveTo(-8,-40);ctx.lineTo(0,-34);ctx.lineTo(8,-40)
+   ctx.lineWidth=6;ctx.stroke()
+   ctx.lineWidth=3;ctx.strokeStyle=incoming?'#ff9766':'#91c8ed';ctx.stroke()
+  }
+  ctx.restore()
+ }
+ ctx.restore()
+}
+export function lessonLine(game,pad){
+ const {p,lesson,clock}=game
+ if(lesson?.step==='done'&&clock-lesson.at<3)return 'Well met. Practice complete.'
+ if(!p.practice)return
+ const hit=pad?'RT':'left click',block=pad?'LT':'right click',aim=pad?'Flick the right stick':'Move the mouse'
+ if(game.replyUntil>clock)return 'Strike now  ·  '+hit+' to riposte'
+ if(offhand(p)&&lesson?.step==='reply')return 'Guard again. Strike as soon as you parry.'
+ if(!lesson?.changed)return aim+'  ·  Up, left, right or down. The pale point is yours.'
+ return 'Meet the orange mark  ·  Tap '+block+' as the blade comes down'
+}

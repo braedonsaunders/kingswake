@@ -28,7 +28,7 @@ export function followThrough(model,key,grip,left,game,s){
  const p=game.p,stab=key==='musket'&&p?.gear?.bayonet
  if(!p||game.toss||!edgeOf(key,p)||key==='hands'||key==='musket'&&!stab)return
  const heavy=!stab&&game.power,t=stab?game.w.time-p.thrustAt:s*swingTime(key,heavy)
- const f=key==='sword'&&game.cut?(s?MathUtils.smoothstep(game.edgePhase,.22,.5)*(1-MathUtils.smoothstep(game.edgePhase,.5,.82)):0):landing(key,heavy,t/swingTime(key,heavy))
+ const f=game.cut?.tool===key?(s?MathUtils.smoothstep(game.edgePhase,.22,.5)*(1-MathUtils.smoothstep(game.edgePhase,.5,.82)):0):landing(key,heavy,t/swingTime(key,heavy))
  if(!f)return
  v.copy(tip(model,key==='sword'&&p.gear?.steel?'steel':key)).applyQuaternion(model.group.quaternion).applyQuaternion(grip.quaternion)
  const length=v.length()
