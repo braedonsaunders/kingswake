@@ -1,3 +1,4 @@
+import {startFrame} from '../shared/start.js'
 import {distance} from '../shared/rules.js'
 import {helmOf} from '../shared/crewmates.js'
 import {jollyId} from '../shared/shipTrades.js'
@@ -931,8 +932,8 @@ export function makeJobMarks(scene,chart,g,palette){
   const supper=b?.done['saint.graves']?.e
   if(supper==='hidden'||supper==='home'){
    const home=supper==='home'
-   const x=home?-36039.21:-6393.81,z=home?4733.88:-13452.31
-   if(hypot(q.x-x,q.z-z)<64)want.set('supper',{kind:supper,fixed:true,x,z,y:chart.height(x,z),yaw:home?.392:.52})
+   const bay=startFrame(),{x,z}=home?bay.at(14.0,-3):{x:-6393.81,z:-13452.31}
+   if(hypot(q.x-x,q.z-z)<64)want.set('supper',{kind:supper,fixed:true,x,z,y:chart.height(x,z),yaw:home?-bay.yaw:.52})
   }
   const pot=b?.done['salt.casks']?.e
   if(town?.port.id==='salt'&&(pot==='gap'||pot==='whole')){

@@ -58,15 +58,17 @@ test('Fire to canoe, round the headland and through the Cut with a passenger',as
  const {starts,buildStart}=await import('../server/starts.js')
  const {createJobs}=await import('../src/jobs.js')
  const {ownId}=await import('../shared/skiffs.js')
- const world=buildStart(starts.get('january'),[{key:'iris',name:'Iris'},{key:'rowan',name:'Rowan'}])
+ const world=buildStart(starts.get('january'),[])
+ world.w.shanty={phase:'after',at:0}
+ world.add('iris','Iris');world.add('rowan','Rowan')
  const {iris:p,rowan:other}=world.people,{w}=world
  const q=p.travel,jobs=createJobs({w,p,walker:q,players:[p,other]},{chart:()=>world.atlas})
  assert.match(jobs.guide().text,/Keep left.*door/)
  const track=id=>{p.jobs.open={[id]:{b:[],s:0}};p.jobs.track=id}
  track('shanty.cut')
- Object.assign(q,{x:-36041,z:4735})
+ Object.assign(q,{x:-36540,z:8031})
  assert.match(jobs.guide().text,/Canoe.*E to board.*dark water.*Big Cut/)
- Object.assign(q,{row:ownId(other),x:-35880,z:4833})
+ Object.assign(q,{row:ownId(other),x:-35878,z:4847})
  assert.ok(jobs.guide().target.z>4860)
  assert.match(jobs.guide().text,/dark water/)
  assert.doesNotMatch(cutPassage(q,null,'E',spring,true).text,/dark water/)
@@ -86,8 +88,9 @@ test('following the chalk marker from either side of the landing clears Rush’s
  const {startSpot}=await import('../shared/start.js')
  const {guideLine}=await import('../shared/jobs.js')
  for(const card of ['january','july']){
-  const {atlas,w,people}=buildStart(starts.get(card),[{key:'iris',name:'Iris'}])
-  const p=people.iris,entry=readJob('shanty.morning',p.jobs,true,w)
+  const world=buildStart(starts.get(card),[]),{w,atlas}=world
+  w.shanty={phase:'after',at:0}
+  const p=world.add('iris','Iris'),entry=readJob('shanty.morning',p.jobs,true,w)
   for(const seat of [0,1]){
    const q=p.travel=startSpot(atlas,seat)
    for(let i=0;i<360;i++){

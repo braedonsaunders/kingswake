@@ -4,15 +4,17 @@ import {starts,buildStart} from '../server/starts.js'
 import {readJob,stepTarget} from '../shared/jobs.js'
 import {castPeople} from '../shared/population.js'
 import {lookTurn,pickSiteMark} from '../shared/stopReach.js'
-import {siteById} from '../shared/sites.js'
+import {siteById,toWorld} from '../shared/sites.js'
 import {createJobs} from '../src/jobs.js'
 import {offerTrades} from '../src/barter.js'
 
 test('the second spring player can follow Pip out of the smokehouse and get the firewood job',()=>{
- const world=buildStart(starts.get('spring'),[{key:'a',name:'Rook'},{key:'b',name:'Finch'}])
+ const world=buildStart(starts.get('spring'),[])
+ world.w.shanty={phase:'after',at:0}
+ world.add('a','Rook');world.add('b','Finch')
  const {w}=world,{a:host,b:p}=world.people,id='shanty.morning',key='shanty-bay.pip'
  const site=siteById.get('shanty-bay'),mark=site.marks.find(m=>m.id==='pip')
- const q=p.travel={x:-36015.46,z:4733.07,y:5.31,yaw:.63,pitch:-.21}
+ const q=p.travel={...toWorld(site,36.25,5.33),y:site.y+site.settle.buildings.find(b=>b.id==='smokehouse')._y+.08,yaw:.63+.392-site.yaw,pitch:-.21}
  const g={w,p,walker:q,population:{live:new Map()}}
  const jobs=g.jobs=createJobs(g,{chart:()=>world.atlas})
  const find=time=>{
@@ -52,9 +54,9 @@ test('the second spring player can follow Pip out of the smokehouse and get the 
   offerTrades(g,q,add,false,null)
   assert.match(offers[0],/trade with Rook/i)
  }
- find(620)
+ find(680)
  assert.match(jobs.guide(null,null).text,/to the landing/i)
- const there=find(660)
+ const there=find(720)
  const late=jobs.guide(null,null)
  assert.match(late.text,/landing.*\d+ m/i)
  assert.equal(late.target.x,there.x)

@@ -11,6 +11,7 @@ test('a January newcomer can row through the Cut, tend both nets and keep fishin
  const world=new World(),{w,atlas:t}=world
  w.yearStart=yearStartFor(w.time,1,9)
  iceClock(t,w,plot)
+ w.shanty={phase:'after',at:0}
  const p=world.add('winter','Winter'),b=w.province.skiffs[ownId(p)]
  assert.ok(floats(t,w.province,b)&&!bearingIce(t,b.x,b.z))
  // Flood only the connected water. A gap in either the winter track or
@@ -22,12 +23,14 @@ test('a January newcomer can row through the Cut, tend both nets and keep fishin
   if(Math.hypot(x+35153,z-4962)<4){there=true;break}
   for(let a=x-2;a<=x+2;a+=2)for(let v=z-2;v<=z+2;v+=2){
    const id=a+v*10000
-   if(a< -36180||a> -35110||v<4580||v>5100||seen.has(id))continue
+   if(a< -36880||a> -35110||v<4580||v>8150||seen.has(id))continue
    seen.add(id)
    if(t.water(a,v)&&t.height(a,v)<-.21&&!bearingIce(t,a,v))front.push([a,v])
   }
  }
  assert.ok(there)
+ assert.ok(seen.has(-36402+7954*10000))
+ assert.ok(findLane(t,{x:-36402,z:7955,y:.4,yaw:1.06},0))
  for(const [x,z] of [[-35157,4966],[-35150,4927],[-35144,4887],[-34592,4478],[-34447,4300],[-33542,2693],[-34568,4643],[-34160,-2994],[-33484,-3024]]){
   assert.ok(t.water(x,z)&&!bearingIce(t,x,z),x+','+z)
  }
