@@ -5,7 +5,7 @@ import {seasonAt} from '../../shared/season.js'
 import * as survey from '../../shared/lots.js'
 import {lotPlan,lotWorld,lotBase} from '../../shared/lotPlan.js'
 import * as kits from './kits/index.js'
-import {backyard} from './backyards.js'
+import {backyardSteps} from './backyards.js'
 import {yardMap} from './yardSoil.js'
 import {woodsmoke} from './smoke.js'
 import {skyline} from './horizon.js'
@@ -16,36 +16,54 @@ import {sceneStage} from '../webgpu/stage.js'
 import {solid,stageSet} from '../webgpu/stageGoods.js'
 
 const side=40,half=side/2,key=(i,j)=>i+j*65536
-const {floor,hypot,max}=Math
+const {floor,hypot,max,min}=Math
 const now=()=>performance.now()
 
 // As in ports, keep the stock shelves alive for late arrivals from the
 // prop library. Do not dispose a shared material or library geometry.
-function finish(m,block,stage,quality,palette){
- const group=m.finish(palette)
- group.position.set(block.x,0,block.z)
- for(const fire of atmosphere(m.fx))group.add(fire)
- group.updateMatrixWorld(true)
- const walls=[],shelves=[]
- let triangles=0
- group.traverse(o=>{
-  if(o.userData.goods)shelves.push(o)
-  if(!o.isMesh||o.isGoods)return
-  triangles+=(o.geometry.index?.count??o.geometry.attributes.position.count)/3
-  if(solid(o))walls.push(o)
- })
- const set=stage&&stageSet(stage,quality,walls,shelves)
- set?.show(false)
- return {group,triangles,get ready(){return !set||set.ready},
-  show(on){set?.show(on);group.visible=on},
-  remove(){
-   set?.remove();group.removeFromParent()
-   group.traverse(o=>{
-    if(o.isGoods)return
-    if(o.release)o.release()
-    else if(!o.geometry?.userData.shared)o.geometry?.dispose()
-   })
-  }}
+function* finish(m,block,stage,quality,palette){
+ const group=new T.Group(),sets=[]
+ let complete=false
+ function remove(){
+  for(const set of sets)set.remove()
+  group.removeFromParent()
+  group.traverse(o=>{
+   if(o.isGoods)return
+   if(o.release)o.release()
+   else if(!o.geometry?.userData.shared)o.geometry?.dispose()
+  })
+ }
+ try{
+  yield* m.finishSteps(palette,group)
+  if(group.children.length>5)yield
+  group.position.set(block.x,0,block.z)
+  for(const fire of atmosphere(m.fx))group.add(fire)
+  group.updateMatrixWorld(true)
+  const walls=[],shelves=[]
+  let triangles=0
+  group.traverse(o=>{
+   if(o.userData.goods)shelves.push(o)
+   if(!o.isMesh||o.isGoods)return
+   triangles+=(o.geometry.index?.count??o.geometry.attributes.position.count)/3
+   if(solid(o))walls.push(o)
+  })
+  // Attach small batches invisibly. Cancelling midway must release
+  // staged handles as well as meshes still in the group.
+  if(stage){
+   for(let i=0;i<walls.length;i+=4){
+    const set=stageSet(stage,quality,walls.slice(i,i+4),[])
+    sets.push(set);set.show(false)
+    if(i+4<walls.length||shelves.length)yield
+   }
+   if(shelves.length){
+    const set=stageSet(stage,quality,[],shelves)
+    sets.push(set);set.show(false)
+   }
+  }
+  complete=true
+  return {group,triangles,get ready(){return sets.every(set=>set.ready)},
+   show(on){for(const set of sets)set.show(on);group.visible=on},remove}
+ }finally{if(!complete)remove()}
 }
 
 export function makeLots({scene,chart,renderer,quality,g,source=survey,kit=kits,works={},
@@ -63,7 +81,9 @@ export function makeLots({scene,chart,renderer,quality,g,source=survey,kit=kits,
  const far=skyline(stage,distancePalette,kit.profile),smoke=woodsmoke(root,kit.profile)
  const blocks=new Map(),changes=[],close=new Set(),uploading=new Set(),queues=Array.from({length:24},()=>[])
  let yardsVisible=true,winter=false,revision=-1,scan,work,eye,lastX=Infinity,lastZ=Infinity,lastY=Infinity
- let ms=0,peak=0,built=0,peakPart
+ const retired=[]
+ let ms=0,loadPeak=0,peak=0,built=0,peakPart,yardTime=0,inside
+ const peaks={move:0,install:0,roomsMs:0,smoke:0,soil:0,survey:0,build:0,yards:0}
  const counts={far:0,light:0,shell:0,triangles:0}
  function count(v,sign){
   smoke.change(v,sign)
@@ -74,12 +94,21 @@ export function makeLots({scene,chart,renderer,quality,g,source=survey,kit=kits,
   if(piece.group)root.add(piece.group)
   piece.show(root.visible)
  }
+ // Hiding the old shape and showing the new one are atomic. Resource
+ // reclamation can continue later, one piece at a time.
+ function retire(piece){
+  if(!piece)return
+  piece.show(false)
+  piece.group?.removeFromParent()
+  retired.push(piece)
+ }
  function release(view){
   if(!view)return
   if(view.live)count(view,-1)
-  view.body.remove();view.yards?.remove()
+  if(inside?.view===view){inside.steps.return();inside=null}
+  retire(view.body);retire(view.yards)
   for(const door of view.doors){
-   door.cap.remove();door.room?.remove();door.pending?.remove()
+   retire(door.cap);retire(door.room);retire(door.pending)
   }
  }
  function cancel(b){
@@ -128,7 +157,7 @@ export function makeLots({scene,chart,renderer,quality,g,source=survey,kit=kits,
  }
  function draw(m,b,row,fn,lights,inside=false){
   const {lot,y}=row,a=m.at(lot.x-b.x,y,lot.z-b.z,lot.yaw)
-  fn(a,lot,{lights,inside,winter,rich:true,height(x,z){
+  return fn(a,lot,{lights,inside,winter,rich:true,height(x,z){
    const p=lotWorld(lot,x,z)
    return land.height(p.x,p.z)-y
   }})
@@ -147,20 +176,30 @@ export function makeLots({scene,chart,renderer,quality,g,source=survey,kit=kits,
     const y=rows.length?lotBase(chart,lot):first,row={lot,y}
     rows.push(row)
     if(level==='shell'){
-     draw(m,b,row,kit.shell,lights)
+     if(kit.shell===kits.shell)yield* draw(m,b,row,kits.shellSteps,lights)
+     else draw(m,b,row,kit.shell,lights)
+     yield
      if(lotPlan(lot).enter){
       const cap=new Mason()
       draw(cap,b,row,kit.cap,lights)
-      doors.push({row,cap:finish(cap,b,stage,quality,palette),...lotWorld(lot,0,lot.d/2)})
+      doors.push({row,cap:yield* finish(cap,b,stage,quality,palette),...lotWorld(lot,0,lot.d/2)})
      }
     }else if(level==='light'){
      draw(m,b,row,kit.light,lights)
     }
-    if(garden)backyard(garden.at(lot.x-b.x,0,lot.z-b.z,lot.yaw),lot,chart,level==='shell',winter)
+    if(garden){
+     yield 'yard'
+     yield* backyardSteps(garden.at(lot.x-b.x,0,lot.z-b.z,lot.yaw),lot,chart,level==='shell',winter)
+    }
     yield
    }
-   if(garden&&Object.keys(garden.batches).length)yards=finish(garden,b,stage,quality,level==='light'?distancePalette:palette)
-   body=m?finish(m,b,stage,quality,level==='light'?distancePalette:palette):far.build(rows)
+   const paint=level==='light'?distancePalette:palette
+   if(garden&&Object.keys(garden.batches).length){
+    yield 'yard'
+    yards=yield* finish(garden,b,stage,quality,paint)
+    yield
+   }
+   body=m?yield* finish(m,b,stage,quality,paint):far.build(rows)
    const next={body,yards,level,rows,doors,lights}
    if(!b.view&&level==='far'){
     // No hand-off to wait for. The stage shows these instances as
@@ -169,19 +208,33 @@ export function makeLots({scene,chart,renderer,quality,g,source=survey,kit=kits,
     if(!root.visible)body.show(false)
     b.view=next;b.dirty=false;next.live=true;count(next,1);built++
    }else{
+    // A newly delivered sheet may have no previous level. Make its
+    // inexpensive skyline visible while the first fine upload waits.
+    if(!b.view&&stage){
+     const coarse={body:far.build(rows),level:'far',rows,doors:[],live:true}
+     b.view=coarse;count(coarse,1)
+     if(!root.visible)coarse.body.show(false)
+    }
     body.show(false)
     b.next=next;uploading.add(b)
    }
    complete=true
   }finally{
    if(!complete){
-    body?.remove();yards?.remove()
-    for(const d of doors)d.cap.remove()
+    retire(body);retire(yards)
+    for(const d of doors)retire(d.cap)
    }
   }
  }
- function install(){
-  for(const b of uploading){
+ let uploads
+ function install(deadline){
+  // Resume after the last handle examined, including stalled uploads.
+  // A large first upload should never monopolise a walking frame.
+  let left=min(uploading.size,32)
+  while(left--&&now()<deadline){
+   uploads??=uploading.values()
+   const b=uploads.next().value
+   if(!b){uploads=null;left++;continue}
    const v=b.next
    if(!v.body.ready||v.yards&&!v.yards.ready||v.doors.some(d=>!d.cap.ready))continue
    release(b.view);b.view=v;b.dirty=false;b.next=null;uploading.delete(b)
@@ -192,8 +245,17 @@ export function makeLots({scene,chart,renderer,quality,g,source=survey,kit=kits,
    for(const d of v.doors)attach(d.cap)
    v.live=true;count(v,1);built++
   }
+  if(!uploading.size)uploads=null
+  while(retired.length&&now()<deadline)retired.pop().remove()
  }
- function visit(g){
+ function* furnish(b,d){
+  const m=new Mason()
+  if(kit.room===kits.room)yield* draw(m,b,d.row,kits.roomSteps,d.lights=[],true)
+  else draw(m,b,d.row,kit.room,d.lights=[],true)
+  yield
+  d.pending=yield* finish(m,b,stage,quality,palette)
+ }
+ function visit(g,deadline){
   let target,best=11,open
   for(const b of close){
    const lit=lights=>{
@@ -211,8 +273,9 @@ export function makeLots({scene,chart,renderer,quality,g,source=survey,kit=kits,
     const near=r<12||source.lotDistance2(lot,eye.x,eye.z)<9&&eye.y<y+lot.floors*3.3+3
     if(d.pending?.ready){d.room=d.pending;d.pending=null;d.cap.show(false);attach(d.room)}
     if(!near&&r>19){
+     if(inside?.door===d){inside.steps.return();inside=null}
      if(d.room||d.pending){
-      d.room?.remove();d.pending?.remove();d.room=d.pending=null;d.cap.show(root.visible)
+      retire(d.room);retire(d.pending);d.room=d.pending=null;d.cap.show(root.visible)
      }
     }else if(d.room)lit(d.lights)
     else if(near&&!d.pending&&(!open||open.r>r))open={b,d,r}
@@ -222,11 +285,11 @@ export function makeLots({scene,chart,renderer,quality,g,source=survey,kit=kits,
    lamp.position.set(target.x,target.l.y,target.z);lamp.color.set(target.l.colour)
    lamp.intensity=target.power*(1-T.MathUtils.smoothstep(best,6,11))
   }else lamp.intensity=0
-  if(open){
-   const {b,d}=open,m=new Mason()
-   draw(m,b,d.row,kit.room,d.lights=[],true)
-   d.pending=finish(m,b,stage,quality,palette)
+  if(!inside&&open){
+   const {b,d}=open
+   inside={view:b.view,door:d,steps:furnish(b,d)}
   }
+  while(inside&&now()<deadline)if(inside.steps.next().done)inside=null
  }
  // Survey notifications cover entire 2304 m sheets, often several at
  // once. Spread the comparisons out too. A sheet that merely confirms
@@ -260,11 +323,14 @@ export function makeLots({scene,chart,renderer,quality,g,source=survey,kit=kits,
    }
   }
   if(!work)return false
-  if(work.steps.next().done)work=null
+  const t=work.yard?now():0,step=work.steps.next()
+  if(work.yard)yardTime+=now()-t
+  work.yard=step.value==='yard'
+  if(step.done)work=null
   return true
  }
  function stream(camera,g,preparing=false){
-  const start=now(),end=start+(g.shadowDue?1.1:2.2)
+  const start=now(),end=start+(preparing?3:g.shadowDue?1.35:2.05)
   eye=camera.position
   const {x,y,z}=eye
   if(revision!==source.lotRevision){
@@ -289,20 +355,30 @@ export function makeLots({scene,chart,renderer,quality,g,source=survey,kit=kits,
    lastX=x;lastY=y;lastZ=z
   }
   const moved=now()
+  let swapped=moved,visited=moved
+  yardTime=0
   if(!preparing){
    plaster.color.setScalar(.32+.68*T.MathUtils.smoothstep(g.day??1,.08,.64))
-   install();visit(g);smoke.update(eye)
+   install(min(end,moved+.43));swapped=now()
+   visit(g,min(end,swapped+.81));visited=now()
+   if(visited<end)smoke.update(eye)
   }
   const installed=now()
-  soil?.update(x,z,installed+(preparing?4:.85))
+  soil?.update(x,z,min(end,installed+(preparing?1:.42)))
+  const painted=now()
   while(scan&&now()<end)if(scan.next().done)scan=null
   while(changes.length&&now()<(start+end)/2)if(changes[0].next().done)changes.shift()
   const surveyed=now()
   while(now()<end&&advance()){}
   const done=now()
   ms=done-start
-  if(ms>peak){
-   peak=ms;peakPart={move:moved-start,install:installed-moved,survey:surveyed-installed,build:done-surveyed}
+  if(preparing)loadPeak=max(loadPeak,ms)
+  else{
+   const part={move:moved-start,install:swapped-moved,roomsMs:visited-swapped,smoke:installed-visited,
+    soil:painted-installed,survey:surveyed-painted,build:max(0,done-surveyed-yardTime),yards:yardTime}
+   for(const k in peaks)peaks[k]=max(peaks[k],part[k])
+   if(ms>peak){peak=ms;peakPart=part}
+   if(import.meta.env?.VITE_DIAG)api.watch?.({ms,...part})
   }
  }
  // Work alongside the existing loading picture while there is no
@@ -320,16 +396,18 @@ export function makeLots({scene,chart,renderer,quality,g,source=survey,kit=kits,
   country?.update(camera,g,dt)
  }
  function stats(){
-  let rooms=0,triangles=counts.triangles
+  let rooms=0,opening=0,triangles=counts.triangles
   for(const b of close)for(const d of b.view.doors){
    if(d.room)rooms++
+   if(d.pending)opening++
    triangles+=(d.room||d.cap).triangles
   }
-  return {...counts,rooms,triangles,ms,peak,peakPart,built,blocks:blocks.size,indexing:!!scan,
-   pending:Number(!!soil?.pending)+changes.length+uploading.size+Number(!!work)+queues.reduce((n,q)=>n+q.length,0)}
+  return {...counts,rooms,triangles,ms,peak,loadPeak,peakPart,peaks:{...peaks},built,blocks:blocks.size,indexing:!!scan,
+   pending:opening+Number(!!inside)+retired.length+Number(!!soil?.pending)+changes.length+uploading.size+Number(!!work)+queues.reduce((n,q)=>n+q.length,0)}
  }
  function dispose(){
   for(const b of blocks.values()){cancel(b);release(b.view)}
+  while(retired.length)retired.pop().remove()
   blocks.clear();close.clear();root.removeFromParent();far.dispose()
   smoke.dispose();plaster.dispose();lamp.removeFromParent()
   soil?.dispose()

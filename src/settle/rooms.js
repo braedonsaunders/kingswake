@@ -765,7 +765,7 @@ function trimOpenings(w,holes,fy,il,b,seed,wallName){
 
 // Complete interior room shell: floor, walls, wainscot/stripes/brick, skirting,
 // picture rail, trimmed windows/doors, structural cross-trusses & soffit ceiling.
-function roomShell(kit,m,b,sp,ctx){
+function* roomShell(kit,m,b,sp,ctx){
  const {w,d,h}=sp,X0=w/2,Z0=d/2,fy=.08,wallIn=.18
  const {seed,look,ridge,frontGable,gambrel,holes,place}=ctx
  const il=interiorLook(b,look,place,seed),style=m.style
@@ -830,6 +830,7 @@ function roomShell(kit,m,b,sp,ctx){
  ]
 
  for(const [name,wf,L,hs] of wallDefs){
+  yield
   const wainTop=il.wainH?fy+il.wainH:fy
   // Lower wall (wainscot, brick, stone, or bare log/boards)
   if(il.lower==='wainscot'){
@@ -938,6 +939,7 @@ function roomShell(kit,m,b,sp,ctx){
   trimOpenings(wf,hs,fy,il,b,seed,name)
  }
 
+ yield
  // 3. Structural crosswise roof trusses (aligned with the TRUE roof span!)
  const rm=frontGable?m.at(0,0,0,PI/2):m,rw=frontGable?d:w,rd=frontGable?w:d
  const rX=rw/2-wallIn,rZ=rd/2-wallIn
@@ -3260,13 +3262,22 @@ function furnishBandstand(kit,m,b,sp,ctx){
 
 // Main entry called by src/settle/buildings.js for every open:true building.
 export function furnishRoom(kit,m,b,sp,ctx){
+ const steps=furnishRoomSteps(kit,m,b,sp,ctx)
+ let next
+ do{next=steps.next()}while(!next.done)
+ return next.value
+}
+// Only the streaming town pauses between walls, furniture and seats.
+// The harbour and village builders finish the same work in one call.
+export function* furnishRoomSteps(kit,m,b,sp,ctx){
  const fy=.08
  // Mix village id into interior seed so two buildings of a type in different villages never match.
  const rseed=Array.from(String((ctx.place?.id||ctx.place?.name||'')+':'+(b.id||b.type))).reduce((n,c)=>(n*33+c.charCodeAt(0))%65521,(ctx.seed||7)^137)
  const rc={...ctx,seed:rseed}
  m.style={...fittings(sp.race),stone:sp.stone}
  const enclosed=!sp.canvas&&!sp.openFront&&!sp.pavilion&&!cramped(b,sp)
- const il=enclosed?roomShell(kit,m,b,sp,rc):null
+ const il=enclosed?yield* roomShell(kit,m,b,sp,rc):null
+ yield
  if(b.soup){
   const room=m.at(0,fy,0)
   return soupRoom(room,placesIn(b,sp).seats,(x,z,w,d,h)=>{
@@ -3298,6 +3309,7 @@ export function furnishRoom(kit,m,b,sp,ctx){
   default:return
  }
 
+ yield
  furnishSeats(m,b,sp)
 }
 

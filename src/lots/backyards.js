@@ -115,13 +115,18 @@ function tree(m,near,winter,rng){
  }
 }
 
-export function backyard(m,q,chart,near,winter){
+export function backyard(...args){
+ const steps=backyardSteps(...args)
+ while(!steps.next().done){}
+}
+export function* backyardSteps(m,q,chart,near,winter){
  const plot=backlot(q)
  if(!plot)return
  const end=yardEnd(chart,q,plot.end)
  const p=profile(q),{wood}=p.l.style,rng=streetRandom(q.seed),line=[]
  m.style={winter}
  for(const o of plot.items){
+  yield 'yard'
   const ground=yardHeight(chart,q,o,end)
   if(!ground)continue
   const b=m.at(o.u,ground.y,-q.d/2-o.t)

@@ -5,11 +5,11 @@ import {sides,soot,honey} from '../../portsMason.js'
 import {leaves,stud} from '../../portsIronwork.js'
 import {profile} from './profile.js'
 import {projections} from './fronts.js'
-import {yard} from './yards.js'
+import {yardSteps} from './yards.js'
 
 export {profile}
 export {light} from './light.js'
-export {room} from './room.js'
+export {room,roomSteps} from './room.js'
 const {PI,min,max,ceil}=Math
 
 // The original port houses have a sealed underside beneath their upper
@@ -100,16 +100,25 @@ function base(m,lot,p,plan,height){
  return foot
 }
 
-export function shell(m,lot,opts={}){
+export function shell(m,lot,opts){
+ const steps=shellSteps(m,lot,opts)
+ while(!steps.next().done){}
+}
+export function* shellSteps(m,lot,opts={}){
  const p=profile(lot),plan=lotPlan(lot),frame=m.at(0,0,0)
  frame.style=opts.winter?{...p.l.style,winter:true}:p.l.style
  const bottom=base(frame,lot,p,plan,opts.height||(()=>-.12))
  const own=builders(p.race),b=plan.stairs?stairFrame(frame,plan):frame
  const house={w:lot.w,d:lot.d,floors:lot.floors,y:0,base:bottom,seed:p.seed,use:p.use,
   inside:{door:plan.door,ceiling:plan.h},shop:p.trade?{kind:p.trade}:null}
- for(const stage of [0,1,2])own.house(b,house,p.l,stage)
+ for(const stage of [0,1,2]){
+  yield
+  own.house(b,house,p.l,stage)
+ }
+ yield
  projections(frame,lot,p)
- yard(frame,lot,p,opts.height||(()=>-.12))
+ yield
+ yield* yardSteps(frame,lot,p,opts.height||(()=>-.12))
 }
 
 // Draw only until the furnishings arrive. A little warm light in a
