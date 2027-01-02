@@ -1,7 +1,7 @@
 import {attr,perk,rank,trees} from './growth.js'
 import {twoHands} from './weapons.js'
 
-export const fightRates={light:9,heavy:14,finish:15,shot:18,guard:18,armour:20,cast:24,mend:30,work:18,
+export const fightRates={light:7,heavy:11,finish:11,shot:18,guard:18,armour:20,cast:24,mend:30,work:18,
  damage:.0015,pace:.001,breath:.0015,soak:.0006,magic:.003,attribute:.01}
 export const edgeTree=k=>k==='maul'?'hammer':k==='waraxe'||k==='boardingaxe'?'axe':
  ['sword','shortsword','longsword','greatsword','knife'].includes(k)?'blade':null
