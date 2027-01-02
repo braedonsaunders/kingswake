@@ -1,3 +1,4 @@
+import {hardy} from '../shared/growth.js'
 import {duelRules} from '../shared/duel.js'
 import {fighters} from '../shared/combat.js'
 import {bodyHeight,animalSpec} from '../shared/hunt.js'
@@ -55,7 +56,7 @@ export function interrupt(game,p,hit){
   return true
  }
  const s=stance
- p.stagger=max(p.stagger||0,game.w.time+(hit.grave?.86:.38))
+ p.stagger=max(p.stagger||0,game.w.time+(hit.grave?.86:.38)*hardy(p))
  p.aim=p.guard=false
  if(s){s.guard=false;s.aimAt=null;s.step=0}
  // A shot already fired still travels. A raised sword never lands.

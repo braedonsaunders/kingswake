@@ -1,5 +1,5 @@
 import {travelPractice} from './concealment.js'
-import {learn,rank,perk,maxHealth} from '../shared/growth.js'
+import {learn,rank,perk,maxHealth,hardy} from '../shared/growth.js'
 import {lifeRate} from '../shared/life.js'
 import {nearWarmFire} from '../shared/cookFire.js'
 import {hutAt} from '../shared/iceRig.js'
@@ -84,10 +84,11 @@ export function tickConditions(game,p,sec,clock){
  if(snap&&!snap.warning){
   if(exposed(game,p,clock,snap,sec))return
  }
- const aim=coldFor(w.time,at,p,w)*((p.fed>w.time||guarded(p,'cold'))?.5:1)*(q?.swim&&greased?0:1)
+ // A stubborn body feels the cold later, and not so deep.
+ const tough=hardy(p),aim=coldFor(w.time,at,p,w)*((p.fed>w.time||guarded(p,'cold'))?.5:1)*(q?.swim&&greased?0:1)*(.6+.4*tough)
  const level=p.chill||0
  const target=snap&&!snap.warning?100:aim
- const next=two(target>level?min(target,level+(q?.swim?1.4:p.wet?1.15:.7)*sec):max(target,level-2.2*sec))
+ const next=two(target>level?min(target,level+(q?.swim?1.4:p.wet?1.15:.7)*tough*sec):max(target,level-2.2*sec))
  if(next!==level)p.chill=next
  // Crossing the edge of the woods can put you just above and below
  // the threshold many times. Wait for a real warm spell before repeating.
@@ -103,7 +104,7 @@ export function tickConditions(game,p,sec,clock){
 // or a sleeping companion can never spend somebody else's minutes.
 function exposed(game,p,clock,snap,sec){
  const dry=180+Math.min(90,wearing(p).warm)+2*(45+snap.celsius)
- const limit=p.wet||p.travel?.swim?120:dry
+ const limit=(p.wet||p.travel?.swim?120:dry)/hardy(p)
  p.exposure=(p.exposure||0)+sec/limit
  const left=Math.ceil((1-p.exposure)*limit)
  const stage=left<=30?2:left<=90?1:0

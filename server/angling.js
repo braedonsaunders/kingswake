@@ -1,4 +1,4 @@
-import {attr,learn,perk} from '../shared/growth.js'
+import {learn,perk} from '../shared/growth.js'
 import {crowns} from '../shared/purse.js'
 import {greatFish,mountKey} from '../shared/greatFish.js'
 import {worked} from './westWaters.js'
@@ -189,7 +189,7 @@ function named(world,p,f){
  return {id,cm,g:Math.round(gramsAt(s,cm)),points:Math.round(1000*(cm/s.max)**3),trophy:true,great:true}
 }
 function approach(world,f,line,p){
- const fish=line.fish=named(world,p,f)||specimen(f,f.lure,f.accurate,line.rng,f.worked,p.keeps?.includes('scute')?.12:0,attr(p,'luck'))
+ const fish=line.fish=named(world,p,f)||specimen(f,f.lure,f.accurate,line.rng,f.worked,p.keeps?.includes('scute')?.12:0)
  if(fish.great&&fish.id==='whitefish')line.strike-=.27
  const affinity=species[fish.id].bait[f.lure]
  line.bite=line.first+1.18+line.rng()*1.28+.76*(1-affinity)

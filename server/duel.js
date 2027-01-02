@@ -1,3 +1,4 @@
+import {reel,hardy} from '../shared/growth.js'
 import {heavyPiece,wornOf} from '../shared/armour.js'
 import {duelRules as r,offhand,tempo,strokeCost,predictFinish,feintWindow,canSwitch,zones} from '../shared/duel.js'
 import {arms,twoHands} from '../shared/weapons.js'
@@ -19,7 +20,7 @@ export function commitCut(game,p,s,a,power,pointed,origin){
  const repeats=fast&&s.lastZone===zone?min(r.repeatMax,(s.repeats||0)+1):0
  const cost=strokeCost(p,power,pair,reply,now,repeats,s)
  if(p.stamina<cost){
-  if(repeats>1){p.stagger=now+r.breakTime;p.brokenUntil=now+r.open;s.step=p.chain=0}
+  if(repeats>1){reel(p,now,r.breakTime);p.brokenUntil=now+r.open;s.step=p.chain=0}
   return
  }
  delete s[power?'freeHeavy':'freeLight']
@@ -98,7 +99,7 @@ export function finish(p,e,effect,t,stun,spar=false){
  if(effect==='disarm')e.disarmed=t+duration
  if(effect==='down')e.knockedUntil=t+duration
  if(spar){
-  e.stagger=t+duration;e.exposed=t+r.open;e.guard=false
+  reel(e,t,duration);e.exposed=t+r.open;e.guard=false
  }else if(!e.den&&!e.danger){
   stun(e,t,duration);e.open=e.stun
  }
@@ -130,9 +131,9 @@ export function wearGuard(e,t,c,blocked,stun){
  }
 }
 export function glance(p,s,t,amount){
- p.stamina=max(0,p.stamina-amount);s.rest=t+r.rest
+ p.stamina=max(0,p.stamina-amount*hardy(p));s.rest=t+r.rest*hardy(p)
  if(!p.stamina&&!(p.brokenUntil>t)){
-  p.stagger=t+r.breakTime;p.guard=false;p.brokenUntil=t+r.open;s.step=p.chain=0
+  reel(p,t,r.breakTime);p.guard=false;p.brokenUntil=t+r.open;s.step=p.chain=0
  }
 }
 export function clinch(p,e,s,t,cut){

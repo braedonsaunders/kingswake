@@ -1,3 +1,4 @@
+import {reel} from '../shared/growth.js'
 import {clearSight} from '../shared/sight.js'
 import {distance} from '../shared/rules.js'
 import {sameCompany} from '../shared/jobs.js'
@@ -32,7 +33,7 @@ export function watchHaul(game,local,clear){
  if((!s.paid&&t>s.pull+.5)||(s.turn>=6&&t>s.pull+8.6)){
   // A missed pull costs one turn of the floats. Never unwind the net.
   if(!s.paid)for(const q of local)if(s.hands.includes(q.id)&&distance(q,lineEnd)<2){
-   q.stagger=t+1.25
+   reel(q,t,1.25)
    world.msg('The rope jerks you off balance. Give it slack.','rope',q.id)
   }
   cast(s,t)

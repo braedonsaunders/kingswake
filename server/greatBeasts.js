@@ -1,4 +1,4 @@
-import {willRegen,maxStamina} from '../shared/growth.js'
+import {willRegen,maxStamina,rally} from '../shared/growth.js'
 import {ridgeDusk} from './duskWatch.js'
 import {lanternLit} from '../shared/legendParts.js'
 import {watchMill,handleMill,callRaft} from './millwright.js'
@@ -326,7 +326,7 @@ export function tickBlood(world){
    if(pool.now>=pool.max){if(p.will>pool.max)p.will=pool.max;continue}
    const still=p.travel&&!(p.travel.moving>now-2)&&p.stamina>=maxStamina(p)-2
    const rate=p.resting?.6:still?.12:.05
-   p.will=min(pool.max,pool.now+rate*willRegen(p)+(lanternLit(p)?.12:0)+(p.fed>now?.15:0)+(nearWarmFire(world.w.province,p.travel)?.3:0))
+   p.will=min(pool.max,pool.now+rate*willRegen(p)*rally(p,now)+(lanternLit(p)?.12:0)+(p.fed>now?.15:0)+(nearWarmFire(world.w.province,p.travel)?.3:0))
   }
  }
 }

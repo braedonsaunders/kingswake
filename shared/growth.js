@@ -4,7 +4,7 @@ import {perks as life} from './growthLife.js'
 import {perks as work} from './growthWork.js'
 
 export const ranks=[10,20,30,45,60,75,90,100]
-export const pace={practice:22,character:100,points:2,limit:20,window:60,repeat:3,award:120,place:60,quest:120}
+export const pace={practice:22,character:64,points:2,limit:100,levels:151,window:60,repeat:3,award:120,place:60,quest:120}
 export const changeCost=25
 const data={...fighting,...life,...work},byTree=new Map(),byPerk=new Map()
 export const trees=[]
@@ -37,28 +37,57 @@ group('World',[
  ['salvaging','Salvaging'],['crafting','Crafting'],['shipwright','Shipwright']
 ])
 
+// Everybody has five of each before a point is given. One point more is
+// small; a hundred is strong without being absurd.
+export const base=5
+export const per={health:2,stamina:2,speed:.002,strength:.004,will:2,willRegen:.006,dexterity:.004,
+ window:.0006,perception:.004,intelligence:.003,charisma:.0015,resolve:.005,recover:.01}
+// What a character was before all this: given once, on one page.
+export const opening={points:15,most:10,majors:10,rank:10}
 export const attributes=[
- ['health','Health','+4 maximum health'],['stamina','Stamina','+4 maximum stamina'],
- ['speed','Speed','+1% speed on foot'],['strength','Strength','+1% melee damage'],
- ['magicka','Magicka','+5 maximum Will and +2% Will recovery'],['dexterity','Dexterity','+1% ranged damage'],
- ['perception','Perception','+1% spotting distance'],['intelligence','Intelligence','+1% experience from practice'],
- ['charisma','Charisma','+0.5% when haggling'],['luck','Luck','+2% chance of rare finds while fishing']
-].map(([id,name,text])=>({id,name,text}))
+ ['health','Health','How much harm you can take'],['stamina','Stamina','Breath for blows, guards and running'],
+ ['speed','Speed','Your pace on foot'],['strength','Strength','Weight behind every blow'],
+ ['magicka','Magicka','How much Will you hold and how fast it returns'],['dexterity','Dexterity','Bows, guns and a quick guard'],
+ ['perception','Perception','How far off you notice things'],['intelligence','Intelligence','How fast you learn by doing'],
+ ['charisma','Charisma','What people will take for their goods'],['resolve','Resolve','Holding up to cold and hard blows']
+].map(([id,name,about])=>({id,name,about}))
+const short=n=>+n.toFixed(2)
+// What a value does, in plain words, for the two pages that show it.
+export function effect(key,value){
+ const n=value-base,share=k=>short(100*per[k]*n)+'%'
+ if(key==='health')return 100+per.health*n+' health'
+ if(key==='stamina')return 100+per.stamina*n+' stamina'
+ if(key==='magicka')return 100+per.will*n+' Will, returning '+share('willRegen')+' faster'
+ if(!n)return {speed:'The common pace on foot',strength:'Blows at their common weight',dexterity:'Common aim',
+  perception:'Common sight',intelligence:'Common learning',charisma:'Common prices',resolve:'Cold and blows as they come'}[key]
+ return {speed:share('speed')+' faster on foot',strength:'Blows '+share('strength')+' harder',
+  dexterity:'Bows and guns '+share('dexterity')+' harder',perception:'Notice things '+share('perception')+' farther off',
+  intelligence:'Learn '+share('intelligence')+' faster',charisma:share('charisma')+' better prices',
+  resolve:'Cold, blocking and staggers cost '+share('resolve')+' less'}[key]
+}
 export const newGrowth=()=>({xp:{},total:0,spent:{},choices:{}})
-export const attr=(p,key)=>1+(p?.growth?.spent[key]||0)
-export const maxHealth=p=>100+4*(attr(p,'health')-1)
-export const maxStamina=p=>100+4*(attr(p,'stamina')-1)
-export const maxWill=p=>100+5*(attr(p,'magicka')-1)
-export const willRegen=p=>1+.02*(attr(p,'magicka')-1)
-export const moveFactor=p=>1+.01*(attr(p,'speed')-1)
+export const attr=(p,key)=>base+(p?.growth?.spent[key]||0)
+const extra=(p,key)=>attr(p,key)-base
+export const grown=(p,key,each=per[key])=>1+each*extra(p,key)
+export const maxHealth=p=>100+per.health*extra(p,'health')
+export const maxStamina=p=>100+per.stamina*extra(p,'stamina')
+export const maxWill=p=>100+per.will*extra(p,'magicka')
+export const willRegen=p=>grown(p,'magicka',per.willRegen)
+export const moveFactor=p=>grown(p,'speed')
 export const trainer=p=>p?.growth?.trainer||null
 
-const maxLevel=1+attributes.length*(pace.limit-1)/pace.points
+// Resolve. The share of cold, guard cost and stagger that is still felt.
+export const hardy=p=>1-per.resolve*extra(p,'resolve')
+export const reel=(p,now,seconds)=>p.stagger=now+seconds*hardy(p)
+// For a few seconds after a blow lands, breath and Will come back faster.
+export const rally=(p,now)=>p.struck>now-6?grown(p,'resolve',per.recover):1
+
+const maxLevel=pace.levels
 const threshold=(n,k)=>k*(n-1)**2
 const at=(xp,k,limit)=>Math.min(limit,1+Math.floor(Math.sqrt(xp/k)))
 export const rank=(p,tree)=>at(p?.growth?.xp[tree]||0,pace.practice,100)
 export const level=p=>at(p?.growth?.total||0,pace.character,maxLevel)
-export const points=p=>(level(p)-1)*pace.points-Object.values(p?.growth?.spent||{}).reduce((n,v)=>n+v,0)
+export const points=p=>(level(p)-1)*pace.points+(p?.growth?.majors?opening.points:0)-Object.values(p?.growth?.spent||{}).reduce((n,v)=>n+v,0)
 export function progress(p,tree){
  const n=tree?rank(p,tree):level(p),k=tree?pace.practice:pace.character
  const xp=tree?p?.growth?.xp[tree]:p?.growth?.total
@@ -80,7 +109,24 @@ export function choose(p,id,change=false,pay){
 }
 export function spendPoint(p,key){
  if(!attributes.some(a=>a.id===key)||points(p)<1||attr(p,key)>=pace.limit)return false
- p.growth.spent[key]=attr(p,key)
+ p.growth.spent[key]=extra(p,key)+1
+ return true
+}
+// The one page of who they were: fifteen points and ten skills they already
+// had a hand in. The head start is not practice, so it earns no level.
+export function beginAs(p,majors,give){
+ const g=p.growth
+ if(!g||g.majors||!Array.isArray(majors)||majors.length!==opening.majors||new Set(majors).size!==majors.length||
+    !majors.every(id=>byTree.has(id))||!give||typeof give!=='object')return false
+ let total=0
+ for(const [key,n] of Object.entries(give)){
+  if(!attributes.some(a=>a.id===key)||!Number.isInteger(n)||n<0||n>opening.most||attr(p,key)+n>pace.limit)return false
+  total+=n
+ }
+ if(total!==opening.points)return false
+ g.majors=[...majors]
+ for(const [key,n] of Object.entries(give))if(n)g.spent[key]=extra(p,key)+n
+ for(const id of majors)g.xp[id]=Math.max(g.xp[id]||0,threshold(opening.rank,pace.practice))
  return true
 }
 
@@ -108,7 +154,7 @@ function repeated(p,tree,why,now){
 }
 export function learn(world,p,tree,amount,why){
  if(!p?.growth||!byTree.has(tree)||!Number.isFinite(amount)||amount<=0)return 0
- const gain=Math.min(pace.award,amount)*(1+(attr(p,'intelligence')-1)*.01)
+ const gain=Math.min(pace.award,amount)*grown(p,'intelligence')
  return award(world,p,tree,why?gain*repeated(p,tree,why,world.w.time):gain)
 }
 export function discover(world,p,amount=pace.place){
@@ -141,11 +187,13 @@ export function validGrowth(p){
   if(!byTree.has(tree)||!Number.isFinite(xp)||xp<0||xp>threshold(100,pace.practice))return false
  }
  for(const [key,n] of Object.entries(g.spent)){
-  if(!attributes.some(a=>a.id===key)||!Number.isInteger(n)||n<0||n>=pace.limit)return false
+  if(!attributes.some(a=>a.id===key)||!Number.isInteger(n)||n<0||n>pace.limit-base)return false
  }
  for(const [key,id] of Object.entries(g.choices)){
   const o=byPerk.get(id)
   if(!o?.choice||key!==o.tree+o.rank||!perk(p,id))return false
  }
+ if(g.majors!=null&&!(Array.isArray(g.majors)&&g.majors.length===opening.majors&&new Set(g.majors).size===g.majors.length&&g.majors.every(id=>byTree.has(id))))return false
+ if(g.before!=null&&!(record(g.before)&&Object.entries(g.before).every(([k,v])=>['asked','seen','cut'].includes(k)&&v===true)))return false
  return points(p)>=0
 }

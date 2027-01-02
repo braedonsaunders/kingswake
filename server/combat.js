@@ -4,7 +4,7 @@ import {practice,endPractice,teach,practiceGuard} from './practice.js'
 import {raise,awaitingGuard} from './sword.js'
 import {duelRules as r,canGuard,zones,zoneOf,offhand} from '../shared/duel.js'
 import {detect,observed} from './concealment.js'
-import {maxStamina,perk} from '../shared/growth.js'
+import {maxStamina,perk,hardy,reel,rally} from '../shared/growth.js'
 import {forceOf,cutCount,edgeTree} from '../shared/fighting.js'
 import {opponent,landed,defended,shotHit} from './fighting.js'
 import {mark as companyTarget} from './clanWars.js'
@@ -830,8 +830,8 @@ function defend(game,p,e,damage,move,from=e,pending){
   if(p.safe>game.w.time)return
   // Struck in the middle of your own swing: it lands deeper and stops you.
   const midSwing=!block&&footman(e)&&!e.gentle&&!e.sailor&&move!=='shot'&&move!=='arrow'&&(state.committed>now||now-state.last<.45)
-  if(midSwing){damage*=1.7;p.stagger=max(p.stagger||0,now+.38);for(const c of game.combat.cuts)if(c.p===p&&!c.gun)c.cancelled=true}
-  if(move==='crush'&&e.danger==='hammer'){p.stagger=now+.9;p.stamina=0;p.guard=false}
+  if(midSwing){damage*=1.7;p.stagger=max(p.stagger||0,now+.38*hardy(p));for(const c of game.combat.cuts)if(c.p===p&&!c.gun)c.cancelled=true}
+  if(move==='crush'&&e.danger==='hammer'){reel(p,now,.9);p.stamina=0;p.guard=false}
   const stone=(e.beast||move==='arrow')&&awake(game.world?.active?.get(p.id),'stoneskin',now)
   const protection=1-soak(p,e.beast?'bite':damageKind(move))
   const pierce=dens[e.den]?.gift&&!e.index?(move==='crush'?.34:.18):e.danger==='blade'?(move==='thrust'?.75:e.lastStand?.52:.31):
@@ -850,8 +850,8 @@ function defend(game,p,e,damage,move,from=e,pending){
   if(!block&&e.target===p.id&&(dens[e.den]?.water||e.kind==='pineweaver'))e.rolled=now+1.6
   const wound=reaction(p,from,at,n,move,now,move==='shot')
   const braced=interrupt(game,p,wound)
-  if(!braced&&!armour?.steady&&move==='shove'&&!steady(p))p.stagger=now+.48
-  p.hp-=n
+  if(!braced&&!armour?.steady&&move==='shove'&&!steady(p))reel(p,now,.48)
+  p.hp-=n;p.struck=now
   interruptEating(game.world,p,'hit')
   if(!block&&e.kind==='rattlesnake'&&move==='fang')afflict(game,p,'poison',22)
   p.fellBy=e.beast?'beast':move==='shot'?'shot':move==='arrow'?'arrow':'fight'
@@ -1468,7 +1468,7 @@ export function tickCombat(game){
     if(p.spar&&!partner(game,p))endSpar(game,p)
     if(p.challenge?.until<w.time)p.challenge=null
     advanceReload(game,p)
-    if(!(state.rest>w.time))p.stamina=min(maxStamina(p),p.stamina+(state.guard?.4:2.3)*(p.fed>w.time?1.35:1)*breathing(p)*(benefit(p,'breath')?1.3:1))
+    if(!(state.rest>w.time))p.stamina=min(maxStamina(p),p.stamina+(state.guard?.4:2.3)*rally(p,w.time)*(p.fed>w.time?1.35:1)*breathing(p)*(benefit(p,'breath')?1.3:1))
   }
   for(let i=0;i<combat.contacts.length;){
     const c=combat.contacts[i],{p,e}=c
@@ -1600,7 +1600,7 @@ function sparHit(game,p,q,n,move,cut,pending){
  const result=!counter&&meet(q,s,now,move,front,cut||p,pending?.time),guard=result==='crack'
  if(result==='parry'||result==='block'){
   if(cut)p.lastCuts=null
-  if(result==='parry'&&move!=='arrow'){p.stagger=now+.75;p.exposed=now+r.open}
+  if(result==='parry'&&move!=='arrow'){reel(p,now,.75);p.exposed=now+r.open}
   if(s.master&&result==='parry'){
    const attacker=stance(game,p)
    attacker.score-=r.answer
@@ -1610,7 +1610,7 @@ function sparHit(game,p,q,n,move,cut,pending){
   tell(result);return emit(game,'deflect',{id:p.id,enemy:q.id,at,wood:timber(q,result)})
  }
  const hard=move==='crush'||move==='shove'||move==='hook'&&guard
- if(move==='hook'&&guard||move==='shove'&&!steady(q)){q.stagger=now+.65;q.exposed=now+1.08}
+ if(move==='hook'&&guard||move==='shove'&&!steady(q)){reel(q,now,.65);q.exposed=now+1.08}
  else q.exposed=0
  if(cut){
   const a=stance(game,p),effect=clinch(p,q,a,now,cut)||pattern(p,q,cut,now)
