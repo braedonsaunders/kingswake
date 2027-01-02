@@ -31,6 +31,8 @@ function windcloth(map){
 export function warmStandard(scene){
  const canvas=document.createElement('canvas')
  canvas.width=canvas.height=2
+ // An untouched canvas has no backing image for WebGPU to upload.
+ canvas.getContext('2d').fillRect(0,0,2,2)
  const map=new T.CanvasTexture(canvas)
  map.colorSpace=T.SRGBColorSpace;map.anisotropy=8
  const flag=new T.Mesh(new T.PlaneGeometry(),windcloth(map).material)
