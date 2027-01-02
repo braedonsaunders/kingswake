@@ -5,7 +5,7 @@ import {tailored,rigOf} from './tailorShop.js'
 import {ageModels,modelIndex,touch} from './modelCache.js'
 import {fabric,fetchCloth,bringCloth} from './cloth.js'
 import {bringHeads} from './heads.js'
-import {complete,packed,outfit,asLook} from './wardrobe.js'
+import {complete,packed,outfit,asLook,winterLook} from './wardrobe.js'
 import {capFor,hatOf,fits,wearHat,hatFor,hatWeather} from './hats.js'
 
 // The people of the lake. One body for everybody, given a shape of its own, a
@@ -50,12 +50,14 @@ export function outdoors(group,kind,look,who){
  function update(inside,rain){
   const weather=inside?-1:hatWeather(rain)
   if(weather===last)return
+  const changed=(last===2)!==(weather===2)
   last=weather
   const next=inside?null:own||(!weather&&named)||hatFor(kind,l,weather)
-  if(choice===next||choice&&next&&choice.name===next.name&&choice.tint===next.tint)return
+  if(!changed&&(choice===next||choice&&next&&choice.name===next.name&&choice.tint===next.tint))return
   hat?.removeFromParent();hat?.release()
   choice=next;lift=0
-  body.material=dyed(kind,next?{...l,hat:next}:l)
+  const suit=weather===2?winterLook(kind,l):l
+  body.material=dyed(kind,next?{...suit,hat:next}:suit)
   hat=next?wearHat(group,kind,next):null
  }
  update(true,0)

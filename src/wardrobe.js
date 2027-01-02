@@ -96,6 +96,16 @@ export function streetDress(list){
   recent.set(key,group)
  }
 }
+// Only the outer layer changes with the weather. Keep the family colours,
+// wings and local wraps. The two cuts also serve the distant crowd.
+export function winterLook(kind,l){
+ const clothes=l.wear||styleOf(kind,l)
+ const wrap=clothes.find(n=>garments[n]?.kind==='wrap'&&n!=='cloak'&&n!=='hood')
+ const heavy=(l.shape?.[3]??((l.style||0)%2-.5))<0
+ const wear=['trousers',heavy?'furcoat':'gambeson',wrap||(heavy?'hood':'cloak')]
+ if(l.people!=='krell')wear.push('furboots')
+ return {...l,wear,glove:l.glove??0x4c3424}
+}
 // What one colour is the colour of: whatever shows most.
 export function shows(kind,look){const l=look?.wear||styleOf(kind,look);return has(l,'gown')&&!l.includes('robe')||l.includes('skirt')?'bottom':'top'}
 export const asLook=(kind,look)=>typeof look==='number'?{[shows(kind)]:look}:look||{}

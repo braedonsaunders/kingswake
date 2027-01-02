@@ -161,6 +161,7 @@ export function livingBatches(scene,renderer,book){
    actors[off+42]+=book.now.value*a[k+3]
    if(mode<=1){
     copy(actors,off+72,a,k+8,7)
+    actors[off+79]=who.look?.glove??-1
     if(mode===0&&who.seen?.walk){
      const t=who.phase*6.283185
      actors[off+95]=.74*(.82*Math.cos(t)+.36*Math.sin(t))
