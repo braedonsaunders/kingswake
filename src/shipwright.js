@@ -1,3 +1,4 @@
+import {roostCloth,prepareRoost} from './pinionRoost.js'
 import {bankCloth,bankCourse} from './ironLedger.js'
 import {quarters,sternRise} from './shipStern.js'
 import {prizeRig} from './prizeRig.js'
@@ -92,7 +93,7 @@ function* planking(b,s,k){
  const {H,B,half,width,sheer,wall,skinAt,outer,castle,guns,floorY,tall}=k
  const {glass,lights,counter}=cabinOf(s.hull),[,dye,trim]=liveries[s.fit.paint],{plain}=k,gilt=plain?'oak':'gilt'
  // Leave enough of the rubbed wood under lampblack to catch light.
- const coat=new T.Color(s.hunt==='queen'?0x201f24:s.raidFit&&Number.isInteger(s.colour)?s.colour:dye)
+ const coat=new T.Color(s.hunt==='bellows'?0x562e28:s.hunt==='queen'?0x201f24:s.raidFit&&Number.isInteger(s.colour)?s.colour:dye)
  const paint=coat.lerp(new T.Color(0x8c6851),coat.r+coat.g+coat.b<.1?.125:.042).getHex()
  // Tar under the wales on the forge ships. The racers and
  // men of war pay for black lead all the way to the boot stripe.
@@ -755,7 +756,7 @@ export function paintFlag(m,id){
  m.map.needsUpdate=true
 }
 function ensign(s){
- if(s.hunt==='assize'||s.hunt==='raid')return canvasFor(s,true,256)
+ if(s.hunt==='assize'||s.hunt==='raid'||s.hunt==='bellows')return canvasFor(s,true,256)
  const m=canvasFor(s,false,256),c=m.map.image,g=c.getContext('2d')
  const paint=dye(s.colour,'#631821'),trim=dye(s.raidTrim,'#ecb54a')
  g.setTransform(.5,0,0,.5,0,0)
@@ -785,7 +786,7 @@ function* sew(s,badge,size){
  const [,paint,trim,base]=liveries[s.fit.paint],c=document.createElement('canvas'),n=512
  const bolt=fittings.cloth[s.fit.cloth]
  const court=s.hunt==='assize',customs=s.hunt==='gold'||s.hunt==='toll'
- const signature=s.hunt==='raid'&&bankCloth
+ const signature=s.hunt==='bellows'&&roostCloth||s.hunt==='raid'&&bankCloth
  const marked=signature||court||customs||s.hunt==='warden'||s.hunt==='tongs'
  const canvas=court?'#421420':bolt?.tier?'#'+bolt.colour.toString(16).padStart(6,'0'):base
  c.width=c.height=size
@@ -2072,6 +2073,7 @@ function buildFrame(){
  }
 }
 export function buildShip(s,detail=true,lamps,ready){
+ if(s.hunt==='bellows'&&!s.post&&!s.warrant)prepareRoost()
  const job=keel({...s,fit:{...s.fit}},detail,lamps,ready)
  if(!building){building=true;requestAnimationFrame(buildFrame)}
  if(detail)pending.unshift(job)

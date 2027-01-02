@@ -6,6 +6,8 @@ import {deckLoads} from '../shared/hullDeck.js'
 import {lines} from '../src/shipLines.js'
 import {Mason} from '../src/portsMason.js'
 import {bankShip,bankCourse} from '../src/ironLedger.js'
+import {beast} from '../src/beasts.js'
+import {rookery,roostFlight} from '../src/pinionRoost.js'
 
 function build(hull,hunt,gear){
  const ship=vessel(-1,{id:'elm',x:0,z:0},hull)
@@ -57,4 +59,32 @@ test('the Iron-Ledger’s full main course clears the chimney on either tack',as
   }
  }
  cut.mesh.geometry.dispose();mat.dispose()
+})
+
+test('the four eagles flush in turn and clear the ledges on both tacks',t=>{
+ const {ship,root,update,own}=build('barge','bellows',rookery)
+ assert.equal(root.children.length,4)
+ const pair=[beast('eagleperch'),beast('eaglefly')]
+ const ready=pair.map(o=>o.ready)
+ t.after(()=>pair.forEach((o,i)=>o.ready=ready[i]))
+ pair[0].ready=true
+ pair[1].ready=false
+ update(ship,0,64)
+ update(ship,.4,64)
+ assert.ok(own.every(b=>b.up.visible&&!b.pose.air))
+ pair[1].ready=true
+ update(ship,.6,110)
+ for(const b of own)assert.ok(!b.pose.air)
+ update(ship,1,69)
+ update(ship,1.14,69)
+ assert.equal(own.filter(b=>b.pose.air).length,1)
+ update(ship,2,65)
+ assert.ok(own.every(b=>b.pose.air))
+ for(const e of [-1,1])for(let t=.05;t<23;t+=.05){
+  const p=roostFlight([e*5,18,3,e],t,t)
+  assert.ok(p.x*e>5&&p.y>18)
+ }
+ update(ship,17,450)
+ assert.ok(root.children.every(o=>!o.visible))
+ for(const b of own)b.dispose()
 })

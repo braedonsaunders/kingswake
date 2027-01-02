@@ -1,3 +1,4 @@
+import {rookery} from './pinionRoost.js'
 import {bankShip} from './ironLedger.js'
 import {customsGear} from './customsGear.js'
 import {courtYard} from './courtYard.js'
@@ -276,16 +277,7 @@ export function prizeRig(b,k,s,lights,root,palette,fine,own){
    lights.push(['smoke',x,y+h,z,1.1,7],['halo',x,y+h,z,3.6],['flame',x,y+h-.56,z,1.45,1.83])
   }
  }
- if(s.hunt==='bellows'){
-  for(const v of [-.76,.76]){
-   const x=width(v),z=half*v
-   b.beam('oak',tar,[-x,sheer(v),z],[x,11,z],.28)
-   perch(b.at(x,sheer(v),z),v<0?15:19)
-  }
-  const m=b.at(-width(0)-1,sheer(0),0)
-  lathe(m,'brass',iron,0,0,0,[[1.25,0],[2.3,.9],[1.37,2.7],[1.46,7],[1.92,7.24],[1.91,8],[1.29,8],[1.14,4]],20)
-  for(let i=0;i<3;i++)lathe(m,'brass',brass,0,3+i*1.95,0,[[1.51,0],[1.54,.25]],20)
- }
+ if(s.hunt==='bellows'&&!s.post&&!s.warrant)return rookery(b,fine,k,s,root,palette,lights,own)
  if(s.hunt==='needle'){
   const z=-half*.78,y=sheer(-.78)
   for(const e of [-1,1])b.beam('oak',tar,[e*width(-.78),y,z],[0,12,z-14],.29)
