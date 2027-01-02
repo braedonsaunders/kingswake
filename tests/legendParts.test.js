@@ -31,11 +31,12 @@ test('a broken flagship shares its part with the hands on board, once per owner'
  assert.ok(legendary(a.ship,'weapons'))
 })
 
-test('old victories fill ten distinct slots on load without replacing either working trophy',()=>{
+test('ten equipped parts survive a restart without replacing either working trophy',()=>{
  assert.deepEqual(Object.values(legendSlots).sort(),Object.keys(seaPrizes).sort())
  const world=new World(),a=world.add('a','Kit'),b=world.add('b','Bell')
  a.seaPrizes=Object.fromEntries(Object.keys(seaPrizes).map(k=>[k,true]))
  a.ship.relics={bow:'ox',stern:'gold'}
+ fitLegends(a)
  b.seaFlags={assize:23}
  b.jobs.orders={wakewrights:{prints:{night:true}}}
  const restored=new World(JSON.parse(JSON.stringify(world.save())))
@@ -171,4 +172,27 @@ test('the ram equips both crews for sound ice and silk beats ordinary canvas out
   s.racing=true
   assert.equal(specs(s).speed,speed)
  }
+})
+
+test('Pike’s arms, Ashwing’s mail and the Forge-Breaker’s pitch reach both crews',async()=>{
+ const {loseHands,strikingPower}=await import('../server/shipHands.js')
+ const {prizePeople,prizeMate}=await import('../shared/seaPrizes.js')
+ const {fitKey}=await import('../shared/navy.js')
+ const w=pair('ox'),crew=[w.people.a,w.people.b],s=crew[0].ship
+ assert.equal(prizePeople({hunt:'raid'},2),'human')
+ assert.equal(prizePeople({hunt:'bellows'},1),'krell')
+ assert.equal(prizeMate({hunt:'bellows'},0),'Reed')
+ assert.equal(prizePeople({hunt:'bellows'},0),'vesk')
+ const before=fitKey(s)
+ for(const id of ['ox','raid','bellows'])earnFitting(w,{hunt:id,ruse:{broken:true}},crew)
+ assert.notEqual(fitKey(s),before)
+ for(const {ship} of crew){
+  assert.equal(strikingPower(ship),1.2)
+  assert.equal(loseHands(w,ship,5,true),4)
+  const h=specs(ship)
+  assert.equal(h.deck,'pot')
+  assert.ok(h.gun.reach>220)
+ }
+ w.action(crew[0],{type:'navy',op:'fire',bank:'deck',target:offset(s,0,-230),rev:s.rev})
+ assert.equal(w.w.fleet.shots.at(-1)?.kind,'pot')
 })

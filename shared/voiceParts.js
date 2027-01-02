@@ -133,7 +133,7 @@ export const voiceParts={
  'gral-old':["Captain Phineas Calk","Arthur Bell","Hamish MacLeod","Babe Thibodeau","Jack McCrae","Captain Alistair McCrae","Sounding"],
  'gral-x1':["Joe Belcourt"],
  'gral-young':["Twig"],
- 'krell-f1':["Kett Redwing","Skarra Highperch"],
+ 'krell-f1':["Captain Ashwing","Kett Redwing","Skarra Highperch"],
  'krell-f2':["Thimble","Solange Bouchard"],
  'krell-f3':["Rose Carrier","Nora Pine"],
  'krell-f4':["Odette Savard","Keeya Longglide"],
