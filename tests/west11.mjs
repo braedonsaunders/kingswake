@@ -8,7 +8,7 @@ const v=await voyage('west11',({ashore,w,p,world})=>{
  const pt=d.world(0,36)
  ashore(pt.x,pt.z,1.4,-d.yaw)
  w.time=0;p.shipless=false
-},{width:1280,height:720,options:{flying:true}})
+},{width:1280,height:720})
 try{
  const {page}=v
  await v.key('F2')

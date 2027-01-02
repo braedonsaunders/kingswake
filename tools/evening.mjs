@@ -43,13 +43,6 @@ function read(){
   if(statSync(file).size>200000)throw Error()
   for(const line of readFileSync(file,'utf8').split('\n'))if(line)g.rows.push(JSON.parse(line))
  }
- const notes=list.flatMap(g=>g.rows.filter(r=>r.kind==='note').map(r=>({...r,title:g.title})))
- print('Player notes')
- if(!notes.length)print('  None')
- for(const r of notes.sort((a,b)=>b.at-a.at)){
-  print('  '+stamp(r.at)+' · '+r.title+' · '+r.who+' — '+r.text)
-  print('    '+where(r)+' · '+r.view+(r.eye?.length?' · eye and angles '+r.eye.join(', '):'')+' · game time '+r.time)
- }
  for(const g of list){
   if(!choice&&!g.rows.length)continue
   print('');print(g.title)

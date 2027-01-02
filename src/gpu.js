@@ -51,7 +51,7 @@ let pending=false
 export function loadOptions(raw=localStorage.kwOptions,chip=graphics()){
  let saved
  try{saved=JSON.parse(raw)}catch{}
- const settings={controlHints:'brief',volume:75,music:48,voice:100,subtitles:true,mute:false,fov:72,crowd:100,sensitivity:100,invert:false,steadyDeck:globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches??false,blood:true,vibration:true,padSpeed:100,flying:false,buttons:{},...saved}
+ const settings={controlHints:'brief',volume:75,music:48,voice:100,subtitles:true,mute:false,fov:72,crowd:100,sensitivity:100,invert:false,steadyDeck:globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches??false,blood:true,vibration:true,padSpeed:100,buttons:{},...saved}
  const quality=String(settings.quality||'').toLowerCase()
  pending=!['medium','performance','high','balanced','low'].includes(quality)
  settings.quality=quality==='medium'?'balanced':quality==='performance'?'low':['high','balanced','low'].includes(quality)?quality:suits(chip)
