@@ -273,7 +273,8 @@ function piloted(world,s,time=world.w.time){
  if(!q.done)return
  delete s.pilotage
  if(plan.kind==='off'){
-  s.sail=plan.still?0:2;s.anchor=false;s.turn=0
+  s.sail=s.pilot?3:plan.still?0:2;s.anchor=false;s.turn=0
+  if(s.pilot)s.leg={x:s.x,z:s.z}
   // Another captain may change course after the hands let go.
   if(!plan.still)s.departureWatch=world.w.time+120
   // Plot from the actual end of the cast-off, after clearing the pier.
@@ -797,7 +798,8 @@ export function navyAction(world,p,a){
  if(a.op==='runCargo')return runCargo(world,p,a.action)
  if(a.op==='war')return answer(world,p,a.id)
  if(a.op==='ensign')return hoist(world,p,a.flag)
- if(s.pilotage&&(helmsman(world,s)!==p.id||!takeWheel(world,s,a)))return
+ const plotting=s.pilotage?.kind==='off'&&(a.op==='route'||a.op==='pilot')
+ if(s.pilotage&&!plotting&&(helmsman(world,s)!==p.id||!takeWheel(world,s,a)))return
  if((s.ballast||s.lift)&&['dock','board','loot','passage','pilot','pole','tow','challenge','stern','post'].includes(a.op))return msg(world,s,'Land first.')
  if((s.ballast||s.mast)&&['helm','anchor','canvas'].includes(a.op))return
  if(s.aground){
@@ -857,6 +859,7 @@ export function navyAction(world,p,a){
   case 'pilot':
    if(!s.route.length)return msg(world,s,'Plot a course on the chart first  ·  M')
    s.pilot=!s.pilot
+   if(plotting)return msg(world,s,s.pilot?'The pilot takes over once we clear the pier.':'Pilot cancelled.')
    s.leg={x:s.x,z:s.z}
    if(s.pilot){
     const raising=s.anchor

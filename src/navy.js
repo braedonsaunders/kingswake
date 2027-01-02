@@ -46,7 +46,7 @@ import {makeMarines} from './marines.js'
 import {shipWorkshop} from './cabinUse.js'
 import {shipRoom} from '../shared/shipRooms.js'
 import {helmOf,shipmates,canTakeHelm,whereabouts,apart} from '../shared/crewmates.js'
-import {prizeUI,boarding,chartInfo,chartUI,chartWait,guestUI,guide,helmLine,helmUI,hudUI,wheelUI,stationUI,yardUI,yardStock,changed,pinTabs,invoice,launch} from './navyUI.js'
+import {prizeUI,boarding,chartInfo,chartUI,guestUI,guide,helmLine,helmUI,hudUI,wheelUI,stationUI,yardUI,yardStock,changed,pinTabs,invoice,launch} from './navyUI.js'
 import {lead,sight,targetAt,showPins} from './navySight.js'
 import {bankFor,gunsight} from './navyGuns.js'
 
@@ -172,13 +172,10 @@ export function makeNavy(scene,g,chart,{send,note,ashore,wave,pause}){
  function handle(command){
   const [op,k,v]=command.split('/'),s=ship()
   if(notMine(op)||s.active&&s.lost&&op!=='pause')return
-  if(s.pilotage&&['plot','follow','clear','pilot','passage'].includes(op)){
-   const message=chartWait(s.pilotage,g.w.time)
-   if(page==='map'){
-    const status=get('route-error')
-    status.dataset.held='1'
-    status.textContent=message
-   }else note(message)
+  if(s.pilotage&&(op==='passage'||s.pilotage.kind==='in'&&['plot','follow','clear','pilot'].includes(op))){
+   const message=s.pilotage.kind==='off'?'Finish casting off first.':'Coming alongside. Return to the helm to finish docking.'
+   if(page==='map')get('route-error').textContent=message
+   else note(message)
    return
   }
   switch(op){
@@ -266,7 +263,8 @@ export function makeNavy(scene,g,chart,{send,note,ashore,wave,pause}){
       get('route-error').textContent='Plotting course…'
       return
      }
-     const route=range(planOrigin,s)>42?map.route(s,selected):routePreview
+     const from=courseStart(s)
+     const route=range(planOrigin,from)>42?map.route(from,selected):routePreview
      if(op==='follow'&&!route.length){
       get('route-error').textContent='No open channel from here. Move into deeper water or choose another point.'
       return
@@ -364,7 +362,11 @@ export function makeNavy(scene,g,chart,{send,note,ashore,wave,pause}){
  }
  // The distance can arrive after the player has picked a different
  // harbour. Update the card in place so the chart stays under the hand.
+ // Both captains can have the chart up, which pauses the lake. Give
+ // the pilot the course now, beginning at the end of the cast-off.
+ const courseStart=s=>s.pilotage?.kind==='off'?{...s,...pilotEnd(s.pilotage)}:s
  function preview(s){
+  s=courseStart(s)
   const origin=planOrigin={x:s.x,z:s.z}
   routePreview=[]
   if(!selected||selected.dry)return
@@ -386,7 +388,7 @@ export function makeNavy(scene,g,chart,{send,note,ashore,wave,pause}){
   const s=ship()
   hover=null
   if(q?.site){
-   const landing=approach(chart,q.site,s)
+   const landing=approach(chart,q.site,courseStart(s))
    if(!landing){get('route-error').textContent='No open channel from here. Try a nearby bay.';return}
    g.shorePin=q.site.id
    selected=landing.point;routePreview=landing.route;planOrigin={x:s.x,z:s.z}
@@ -1455,12 +1457,6 @@ export function makeNavy(scene,g,chart,{send,note,ashore,wave,pause}){
   // the glass there is no call to pose the crew, guns, sails or camera.
   if(page==='map'){
    trackChart()
-   const status=get('route-error')
-   if(status.dataset.held){
-    const message=chartWait(s.pilotage,g.w.time)
-    if(!message)delete status.dataset.held
-    if(status.textContent!==message)status.textContent=message
-   }
    const canvas=get('map')
    canvas.frame={left:76,top:0,bottom:18}
    if(map.draw(canvas,s,g,false,selected,planOrigin?.pending?false:routePreview,hover))chartCard(canvas)
