@@ -16,7 +16,7 @@ import {reward as award} from './goods.js'
 import {giveTrophies} from './workshop.js'
 
 const {min,max,hypot,round,random,abs,sin,cos,sign}=Math
-const dt=.1,offBeam=18,reach=2.5
+const dt=.1,offBeam=18,reach=2.5,regrow=45,breathe=24,swim=3.6
 export function initMonsters(world){delete world.w.monster}
 const record=p=>p.monsters??={sea:0,rest:0,seen:{},slain:{},told:{}}
 const afloat=s=>s?.active&&s.hp>0&&!s.lost&&!s.wreck&&!s.lift
@@ -135,7 +135,7 @@ function harm(world,m,n,pid){
  if(pid)m.hunters[pid]=1
  if(m.hp>0)return
  Object.assign(m,{phase:'dying',at:world.w.time,dur:7,up:world.w.time+9,upAt:world.w.time-2})
- for(const a of m.arms)if(a.act!=='cut'){a.act=a.act==='hold'||a.act==='grab'?'recoil':'idle';a.t0=world.w.time}
+ for(const a of m.arms)if(a.act!=='cut'){a.act=a.act==='hold'||a.act==='grab'?'recoil':'idle';a.back=false;a.t0=world.w.time}
  for(const id of m.with){const s=shipOf(world,id);if(s)tell(world,s,monsters[m.kind].name+' goes down.','success')}
  spoils(world,m)
 }
@@ -148,7 +148,7 @@ function hurtArm(world,m,a,n,pid){
  m.cuts++;m.since++
  const s=shipOf(world,a.ship)
  if(s)tell(world,s,'An arm comes away!','hit')
- harm(world,m,m.max*.05,pid)
+ harm(world,m,m.max*.025,pid)
 }
 
 function attack(world,m,s){
@@ -165,7 +165,7 @@ function attack(world,m,s){
  // Half the time it goes for somebody.
  const them=people(world,s).map(p=>standingOn(world,p,s)).filter(Boolean)
  if(!grab&&them.length&&random()<.55)lz=them[random()*them.length|0].z
- Object.assign(a,{ship:s.id,act:grab?'grab':'lash',t0:now,side,lz:+lz.toFixed(2),lx:+(side*deckAt(s.hull,0,lz).half*.3).toFixed(2),hit:false})
+ Object.assign(a,{ship:s.id,act:grab?'grab':'lash',back:false,t0:now,side,lz:+lz.toFixed(2),lx:+(side*deckAt(s.hull,0,lz).half*.3).toFixed(2),hit:false})
  if(grab)m.grabAt=now+(grips?6.5:11)
  for(const p of people(world,s))world.emit({type:'monster',op:a.act,kind:m.kind,only:p.id,side,arm:a.id})
 }
@@ -182,7 +182,11 @@ function fight(world,m,s){
  let gripped=false
  for(const o of near){
   const grips=m.arms.filter(a=>a.act==='hold'&&a.ship===o.id)
-  if(!grips.length){delete o.seized;continue}
+  if(!grips.length){
+   // Torn free, she has time to get way on before it can take hold again.
+   if(o.seized)m.grabAt=max(m.grabAt,now+breathe)
+   delete o.seized;continue
+  }
   gripped=true
   // Held fast. She goes nowhere until the arms are off her.
   const held=o.seized??={x:o.x,z:o.z,yaw:o.yaw,since:now}
@@ -190,7 +194,7 @@ function fight(world,m,s){
   if(!(o.steady>now))o.heel=(o.heel||0)*.8+grips[0].side*min(3,grips.length)*.024
   if(!(m.beat%10)){
    const under=grips.length>=3&&now-held.since>18
-   maul(world,m,o,specs(o).hp*.0024*grips.length*(under?2.4:1),{x:grips[0].side*specs(o).B/2,z:grips[0].lz})
+   maul(world,m,o,specs(o).hp*.0005*grips.length*(under?2:1),{x:grips[0].side*specs(o).B/2,z:grips[0].lz})
    if(under&&!(held.warned>now)){held.warned=now+9;tell(world,o,'It is dragging her under. Cut the arms!','toll')}
   }
   // The hands hack at whatever has hold of her, and are slower at it than you.
@@ -201,7 +205,7 @@ function fight(world,m,s){
   if(a.act==='lash'){
    if(!a.hit&&age>=windup.lash+slam*.8&&o){
     a.hit=true
-    if(range(o,m)<45){maul(world,m,o,specs(o).hp*.036,{x:a.side*specs(o).B/2,z:a.lz});knock(world,o,a)}
+    if(range(o,m)<45){maul(world,m,o,specs(o).hp*.008,{x:a.side*specs(o).B/2,z:a.lz});knock(world,o,a)}
    }
    if(age>windup.lash+slam+lie+lift){a.act='idle';a.t0=now}
   }else if(a.act==='grab'){
@@ -210,6 +214,8 @@ function fight(world,m,s){
     else{a.act='idle';a.t0=now}
    }
   }else if(a.act==='recoil'&&age>1.2){a.act='idle';a.t0=now}
+  // There is always another where that one came from, given time.
+  else if(a.act==='cut'&&age>regrow){Object.assign(a,{act:'idle',t0:now,hp:a.max,back:true,ship:s.id})}
   if((a.act==='hold')&&(!o||range(o,m)>46)){a.act='recoil';a.t0=now}
   if(!o&&alive(a)&&a.act==='idle')a.ship=s.id
  }
@@ -220,16 +226,16 @@ function fight(world,m,s){
  else if(now>m.peek&&!(m.up>now)){m.peek=now+32;m.upAt=now;m.up=now+8}
  if(!gripped){
   // It swims after her, slower than anything under a fair sail.
-  const want=offset(s,m.side*offBeam,-2),d=range(m,want),go=min(d,6.5*dt)
+  const want=offset(s,m.side*offBeam,-2),d=range(m,want),go=min(d,swim*dt)
   if(d>.1){m.x+=(want.x-m.x)/d*go;m.z+=(want.z-m.z)/d*go}
-  if(range(s,m)>380||shallow(world,s)||harbour(s))return leave(world,m,'You are clear of it.')
+  if(range(s,m)>180||shallow(world,s)||harbour(s))return leave(world,m,'You are clear of it.')
  }
  if(now>=m.next&&left){
   const o=near[random()*near.length|0]
   if(range(o,m)<45)attack(world,m,o)
   m.next=now+(left>5?3.4:left>2?2.9:2.4)+random()*.8
  }
- if(now-m.at>600)leave(world,m,'It loses interest and goes down.')
+ if(now-m.at>900)leave(world,m,'It loses interest and goes down.')
 }
 
 export function tickMonsters(world){

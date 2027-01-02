@@ -38,6 +38,6 @@ export const likely=(chart,time,x,z)=>{
 }
 // Health goes by the size of the hull that fights, never by anybody's level.
 export const hullSize=s=>hulls[s.hull]?.hp||100
-export const krakenHealth=(s,n=1)=>Math.round(max(500,min(2400,250+hullSize(s)*2.6))*(1+.6*(n-1)))
+export const krakenHealth=(s,n=1)=>Math.round(max(1700,min(6900,800+hullSize(s)*8.6))*(1+.6*(n-1)))
 export const armHealth=s=>Math.round(70+hullSize(s)*.12)
 export {toShip,toWorld}

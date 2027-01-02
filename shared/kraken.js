@@ -121,6 +121,8 @@ export function armPath(m,s,arm,t){
  }else if(arm.act==='hold'){path=held(m,s,arm,t);still=.12}
  else if(arm.act==='recoil')path=blend(held(m,s,arm,arm.t0),idle(m,s,arm,t),ease(age/1.2))
  else path=idle(m,s,arm,t)
+ // A fresh arm comes up out of the deep.
+ if(arm.back&&arm.act==='idle'&&t-arm.t0<3){const down=13*(1-ease((t-arm.t0)/3));path=path.map(q=>({x:q.x,y:q.y-down,z:q.z}))}
  // A live wave runs from the root to the tip.
  const b=body(m,s,t)
  return path.map((q,i)=>{
