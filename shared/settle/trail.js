@@ -172,8 +172,8 @@ const pound={
     {do:'choose',who:'drift.market',label:'Settle with Lew Hart',
      text:'“I’m not a monster,” says Lew Hart. “I’m a shop.”',
      options:[
-      {say:'I will buy it back. All of it.',end:'paid',
-       then:[{do:'bring',good:'gold',n:12,to:'drift.market',text:'Lew Hart counts the money, and counts it again, and pushes three crowns back across the blanket without looking at you. “They sold something else here,” says Lew Hart. “Not to me. Down the shore, where the old ice house is. I don’t go that way. Nobody goes that way. That’s how you’ll know it.”',log:'I bought our things back. Follow the eastern fork to the old ice house. They sold somebody there.'}]},
+      {say:'I will buy it back. All of it.',end:'paid',cost:{gold:12},
+       then:[{do:'ask',who:'drift.market',give:{gold:3},text:'Lew Hart counts the money, and counts it again, and pushes three crowns back across the blanket without looking at you. “They sold something else here,” says Lew Hart. “Not to me. Down the shore, where the old ice house is. I don’t go that way. Nobody goes that way. That’s how you’ll know it.”',log:'I bought our things back. Follow the eastern fork to the old ice house. They sold somebody there.'}]},
       {say:'You will give it to me, and we will go and see the judge.',end:'judged',
        then:[{do:'ask',who:'drift.court',text:'Pike Summer looks at the scissors for a long time. “I was born in this town with a pair like that,” says the judge, and takes up a pen, and strikes out a line in a very old book. “Now it’s theft. As of today.” The pen stays where it is. “Since you’re here. There is an ice house down the shore with a lock on the outside. I have been careful not to hear about it. Tell me about it.”',log:'Pike Summer changed the law, and our things are ours again. Follow the eastern fork to the ice house for Pike.'}]}
      ]},

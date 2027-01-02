@@ -3,6 +3,8 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import {siteById,toWorld} from '../shared/sites.js'
 import {dens} from '../shared/greatBeasts.js'
+import {attend} from '../shared/attend.js'
+import {district} from '../shared/streets.js'
 import {World} from '../server/world.js'
 import {walkable} from '../shared/lakeside.js'
 import {distance} from '../shared/rules.js'
@@ -303,4 +305,35 @@ test('stepping off the Shanty Bay landing stops at the canoe and E still boards 
  assert.ok(reachable(b,q))
  world.action(p,{type:'skiff',op:'take',id})
  assert.equal(p.travel.row,id)
+})
+
+test('Lew shows the price before the choice and leaves the judge open to a short purse',()=>{
+ const s=fresh(),id='drift.things'
+ for(const [i,gold] of [7.6,12].entries()){
+  const p=s.world.add(i?'a':'b',i?'Rowan':'Iris')
+  p.gold=gold
+  p.jobs.open={[id]:{s:1,b:[],n:0}}
+  const page=()=>readJob(id,p.jobs)
+  const send=choice=>{
+   const {atlas}=s.world
+   attend(district(atlas,atlas.ports.find(port=>port.id==='drift')),s.w.time,'',s.w.province.justice)
+   s.stand(p,stepTarget(page(),s.w.time,s.w,p.id))
+   s.world.action(p,{type:'job',op:'step',id,rev:p.jobs.rev,choice})
+  }
+  const price=page().step.options[0].cost
+  send(0)
+  if(!i){
+   assert.equal(page().step.do,'choose','cannot be left owing money')
+   assert.match(s.last(p),/44 silver/)
+   send(1)
+   assert.equal(page().step.who,'drift.court')
+  }else{
+   assert.equal(p.gold,0)
+   assert.equal(page().step.who,'drift.market')
+  }
+  assert.deepEqual(price,{gold:12})
+  send()
+  assert.equal(page().step.do,'clear')
+  assert.equal(p.gold,i?3:gold)
+ }
 })
