@@ -49,7 +49,7 @@ test('The stake line damages a charging hull, but a gentle touch is safe',()=>{
 })
 
 test('The packets have clear water past the stronghold works',()=>{
- for(const id of ['veil']){
+ for(const id of ['veil','white']){
   const d=town(id),obstacles=d.front.list.filter(p=>p.hazard)
   for(const p of obstacles){
    const q=d.world(p.x,p.z)
@@ -62,9 +62,23 @@ test('The packets have clear water past the stronghold works',()=>{
     const q={x:track[i]/10,z:track[i+1]/10,yaw:track[i+2]/1000}
     if(range(q,{x:d.port.landX,z:d.port.landZ})>210)continue
     poses++
-    assert.equal(touching(barriers(chart,q,32).filter(b=>b.material==='spikes'||b.material==='rock'),q,{L:46,B:15},q.yaw,1),0,route)
+    assert.equal(touching(barriers(chart,q,32).filter(b=>b.material==='spikes'||b.material==='rock'||b.material==='raft'),q,{L:46,B:15},q.yaw,1),0,route)
    }
   }
   assert.ok(poses>0)
+ }
+})
+
+test('The second slip opens into a ring of bell ships with a navigable mouth and a reachable coffer',()=>{
+ const d=town('white'),ships=d.front.list.filter(p=>p.kind==='bellShip')
+ assert.equal(ships.length,4)
+ assert.equal(d.front.list.filter(p=>p.kind==='prow').length,8)
+ assert.ok(range(site('white'),d.world(70,30))<.01)
+ const walls=barriers(chart,d.world(70,30),32)
+ for(const h of ships)assert.ok(touching(walls,{...d.world(h.x,h.z),yaw:d.yaw-h.a},hulls.canoe)>0)
+ for(let z=52;z>=30;z-=.25){
+  const q={...d.world(70,z),yaw:d.yaw}
+  assert.equal(touching(walls,q,hulls.canoe,q.yaw,.35),0,'at '+z)
+  assert.ok(floats(chart,lake.w.province,q))
  }
 })

@@ -8,7 +8,8 @@ export const portFinds=[
  {id:'drift',x:-34124.55,z:-3074.83,bed:-3.79,yaw:2.6,kind:'coffer',label:'Open the shipwright’s chest',find:'the shipwrights’ lost dues',gold:3},
  {id:'crown',x:33071.1,z:-8436.6,bed:-5.3,yaw:-1.44,kind:'coffer',label:'Open the iron strongbox',find:'the harbour dues',gold:6},
  {id:'bell',x:-30777.65,z:2711.12,bed:-3.81,yaw:.4,kind:'chapel',label:'Lift the chandler’s seal',find:'the Lothalen chandler’s seal',gold:4},
- {id:'veil',x:-28707.42,z:556.46,bed:-4.24,yaw:2.67,kind:'chapel',label:'Lift the reed seal',find:'the seal of the marsh shrine',gold:6}
+ {id:'veil',x:-28707.42,z:556.46,bed:-4.24,yaw:2.67,kind:'chapel',label:'Lift the reed seal',find:'the seal of the marsh shrine',gold:6},
+ {id:'white',x:25077.92,z:-3186.41,bed:-4.50,yaw:-1.64,kind:'coffer',label:'Open the bell ship’s chest',find:'the bell ship’s silver',gold:8}
 ]
 
 export function diveBed(t,site){

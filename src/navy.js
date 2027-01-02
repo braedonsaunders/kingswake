@@ -1250,7 +1250,12 @@ export function makeNavy(scene,g,chart,{send,note,ashore,wave,pause}){
  let putting=0
  function putIn(){const s=ship();if(s.mast||s.boundUntil>g.w.time||beach(chart,s)){putting=0;return ashore?.(null)}if(putting)return;if(!s.anchor&&!mine()){told=0;return notMine('anchor')}putting=clock+6;if(!s.anchor){staged=0;act('anchor')}}
  function shoalHint(port,s){
-  if(port?.id!=='veil'||s.lift||range(port,s)>112)return ''
+  if(s.lift||!port||range(port,s)>112)return ''
+  if(port.id==='white'&&!g.w.salvage?.white){
+   const {x,z}=district(chart,port).local(s.x,s.z)
+   if(Math.abs(x-70)<16&&z>18&&z<51)return 'Bell ships · Dive under the float inside the wrecks'
+  }
+  if(port.id!=='veil')return ''
   const {x,z}=district(chart,port).local(s.x,s.z)
   if(x<104||x>145||z<45||z>157)return ''
   if(z>68)return 'Vesk stakes · Pass between the two pale tips'

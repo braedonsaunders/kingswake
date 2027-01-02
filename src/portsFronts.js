@@ -758,9 +758,10 @@ function arcade(b,w,d,bottom,n,colour){
 const U0=(p,u)=>p.f*(p.q+u)
 
 // One of the fronts, a stage at a time. The frame is the town's own.
-import {wreck} from './peoples/gralKeep.js'
+import {wreck,bellShip} from './peoples/gralKeep.js'
 import {pen,teeth,shrine} from './peoples/veskHold.js'
 export function front(b,p,l,stage,d){
+ if(p.kind==='bellShip')return bellShip(b,p,stage)
  if(p.kind==='prow')return wreck(b,p,stage)
  if(p.kind==='pen')return pen(b,stage)
  if(p.kind==='teeth')return teeth(b,p,stage)

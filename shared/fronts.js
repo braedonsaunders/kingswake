@@ -174,6 +174,12 @@ const plans={
     k.put('prow',{x:u+k.q,z,w:6,d:6,a,facing:x<10?-1:1})
    }
   }
+  // Outside the second slip the bell ships lie keel up. Their sterns
+  // stop short of one another so a pulling boat can come in over the bell.
+  for(const f of [-1,1]){
+   k.barrier('bellShip',70+f*10.6,29.6,4.6,10.4,-f*.23,{f,hazard:'raft'})
+   k.barrier('bellShip',70+f*7.92,38.46,4.2,9.8,-f*1.19,{f,broken:true,hazard:'raft'})
+  }
  },
  // High-Anchor can close its harbour in an hour, and has, over a dinner invitation.
  crown(k){
