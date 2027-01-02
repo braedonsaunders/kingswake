@@ -2375,6 +2375,11 @@ export function tickNavy(world){
  for(const e of f.enemies){
   if(waitingForCrew(f,e)){
    e.speed=e.turn=e.sway=0
+   // A guest can hail before the host. Pause the bell and the volley together.
+   if(e.ruse&&!e.post){
+    e.ruse.strike+=now-e.ruse.start
+    e.ruse.start=now
+   }
    if(e.hunt!=='toll')continue
   }
   skipper(world,e,e.lock?line:boardable(e)||e.shy>now?afloat:e.hunt||e.haven||e.pie!=null?exposed:fight)

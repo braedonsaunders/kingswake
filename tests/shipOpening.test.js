@@ -64,6 +64,33 @@ test('the captain can sail into the fight before the invitation expires',()=>{
  assert.ok(f.enemies.some(e=>e.hunt==='warden'&&range(s,e)<120))
  assert.ok(!f.holdFire)
 })
+
+for(const end of ['hail','shot','timeout'])test('Wick gives a full warning after an early guest hail and a host '+end,()=>{
+ const {world,s,f}=start('ship-night'),guest=world.add('iris','Iris')
+ placePlayer(world,guest,1,starts.get('ship-night'))
+ const e=f.enemies.find(o=>o.hunt==='night'&&!o.post)
+ const hail=p=>world.action(p,{type:'navy',op:'pursue',id:e.id,rev:p.ship.rev})
+ hail(guest)
+ wait(world,90)
+ assert.deepEqual(e.ruse.hands,[guest.ship.id])
+ assert.ok(f.holdFire)
+ assert.equal(e.ruse.pass,0)
+ if(end==='hail'){
+  hail(world.people.rowan)
+  assert.deepEqual(e.ruse.hands,[guest.ship.id,s.id])
+ }else if(end==='shot')fire(world,world.people.rowan)
+ else{
+  f.holdFire.until=world.w.time
+  world.tick()
+ }
+ assert.ok(!f.holdFire)
+ for(let i=0;i<25&&!e.aimAt;i++)world.tick()
+ assert.equal(e.ruse.pass,0)
+ assert.ok(e.aimAt-world.w.time>=3.4)
+ wait(world,37)
+ assert.equal(e.ruse.pass,1)
+})
+
 test('only naval combat starts get a single invitation window',()=>{
  for(const id of ['three-stars','six-stars','together','apart','ship-gold','ship-queen']){
   const {world,s,f}=start(id)

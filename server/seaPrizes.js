@@ -213,6 +213,7 @@ export function chaseAction(w,s,a,credit){
    e.ruse.hands.push(s.id)
    stage(w,e,0)
   }else e.ruse.hands.push(s.id)
+  if(f.holdFire?.host===s.id)delete f.holdFire
   say(w,e,s.id,'hail');credit(w,e,s)
   return
  }
