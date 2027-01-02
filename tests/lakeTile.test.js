@@ -3,8 +3,9 @@ import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
 import {join} from 'node:path'
 import {gunzipSync,brotliCompressSync,constants} from 'node:zlib'
+import {cuts} from '../shared/cuts.js'
 import {loadAtlas} from '../server/atlas.js'
-import {coverage,measured,readRelief,sheetSide} from '../shared/lidar.js'
+import {coverage,measured,readRelief,sheetSide,sheetKey} from '../shared/lidar.js'
 import {sheets} from '../shared/laserIndex.js'
 import {surveyCountry} from '../shared/country.js'
 import {dressPoint} from '../src/ground.js'
@@ -181,7 +182,18 @@ test('West Arm sheets stream only on approach and both sides of a join match the
  const bytes=b=>b.buffer.slice(b.byteOffset,b.byteOffset+b.byteLength)
  const a=decodeTiledAtlas(bytes(files['/lake/base.bin']))
  const server=loadAtlas(),reads=[]
+ const soundCuts=()=>{
+  for(const run of cuts)for(let i=1;i<run.length;i++){
+   const p=run[i-1],q=run[i]
+   for(let k=0;k<=500;k++){
+    const x=p.x+(q.x-p.x)*k/500,z=p.z+(q.z-p.z)*k/500
+    assert.equal(a.height(x,z),server.height(x,z))
+   }
+  }
+ }
+ soundCuts() // First chart, before the detailed tiles arrive.
  for(const i of [0,1])for(const j of [1,2])a.applyTile(bytes(files['/lake/t_'+i+'_'+j+'.bin']))
+ soundCuts()
  const read=async name=>{
   reads.push(name)
   return bytes(gunzipSync(readFileSync(join(pub,'lake',name))))
@@ -216,6 +228,10 @@ test('West Arm sheets stream only on approach and both sides of a join match the
   }
  }
  assert.ok(seams>20)
+ await client.ensureAt(-36000,5500,1200)
+ soundCuts()
+ client.country.dropCrags(sheetKey(-16,2))
+ soundCuts()
 })
 
 test('a brook bank stops at the lake even in ankle deep water',()=>{
