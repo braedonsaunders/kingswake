@@ -1,10 +1,10 @@
+import {detect,observed} from './concealment.js'
 import {crowns} from '../shared/purse.js'
 import {caves,caveById} from '../shared/caves/index.js'
 import {hollow,caveStep,besideCart} from '../shared/caves/ground.js'
 import {railCurve,cartPose,cartDepth,liftLevels,liftY} from '../shared/caves/rails.js'
 import {armCaptain} from '../shared/heavy.js'
 import {fighters} from '../shared/combat.js'
-import {posture} from '../shared/posture.js'
 import {give} from './goods.js'
 import {holdTool} from '../shared/kit.js'
 import {DAY} from '../shared/skies.js'
@@ -259,25 +259,14 @@ export function tickCaveEnemy(game,e,players,{duel,visible}){
   e.target=0;e.wind=0;target=null
  }
 
+ if(target)observed(e,target,1,'seen',hypot(target.x-e.x,target.z-e.z),now)
  // Sentry detection: sight cone (affected by player lantern & crouch) + hearing (steps/shots/cuts).
  if(!target){
   e.lamp=!!e.hasLamp
   for(const p of inMine){
    const dx=p.x-e.x,dz=p.z-e.z,d=hypot(dx,dz),dy=abs(p.y-e.y)
    if(d>36||dy>7)continue
-   const low=posture(p)
-   let heard=false
-   if(p.gunAt>now-1.6&&d<36)heard=true
-   else if(p.cutAt>now-.6&&d<10&&dy<3.5)heard=true
-   else if(d<1.8&&dy<2.5)heard=true
-   else if(p.moving>now-.4&&d<[8.2,2.6,.9][low]&&dy<3.5)heard=true
-   let seen=false
-   if(!heard){
-    const reach=22*[1,.62,.35][low]*(p.tool==='lantern'?1.15:.48)
-    const dot=(e.x-p.x)*sin(e.angle)+(e.z-p.z)*cos(e.angle)
-    if(d<reach&&dot>.32*d&&visible(game,e,p))seen=true
-   }
-   if(heard||seen){
+   if(detect(e,p,now,()=>visible(game,e,p),{type:'cave'})){
     target=p
     e.target=p.id;e.alert=now+13;e.sore=now+13;e.lamp=false
     e.next=max(e.next||0,now+.55)

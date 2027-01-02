@@ -28,13 +28,6 @@ export const crafts={
   skiff:{name:'Rowing skiff',cost:{wood:12,ore:2},desc:'A boat of your own. Put it in the water from any shore. Every town also keeps one at its pier.'},
   axe:{name:'Hardwood haft',cost:{wood:3,ore:1},desc:'Double cutting power. Split a trunk in one stroke.'},
 }
-export const talents={
-  logger:['Forester','Double timber yield.','logging',3],
-  mason:['Stonecutter','Take extra stone and iron from outcrops.','mining',3],
-  guard:['Riposte','A timed guard damages the attacker.','fighting',2],
-  sailor:['Lakeborn','Swim 45% faster.','sailing',2],
-  artisan:['Master builder','Double the speed of all your building crews.','building',2],
-}
 export const tools=['axe','pick','shovel','sword','hammer','bow','drill','lantern','grain',...Object.keys(guns),...Object.keys(arms),...Object.keys(thrown)]
 const said=k=>Object.fromEntries(Object.entries({...arms,...thrown}).map(([n,o])=>[n,o[k]]))
 // What to press for a tool, for somebody who has the wrong one in their hands.

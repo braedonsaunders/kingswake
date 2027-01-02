@@ -1,3 +1,4 @@
+import {rank} from '../shared/growth.js'
 import {lureSkill,netReach} from '../shared/angling.js'
 import {nearbyGalley} from '../shared/fishingTraffic.js'
 import {railReady,railSpot,crewAtRail,newBoarder} from '../shared/railFishing.js'
@@ -5,7 +6,7 @@ import {iceState} from '../shared/ice.js'
 import {armedTool} from '../shared/arms.js'
 import {pad} from './pad.js'
 import './angling.css'
-import {castLane,findLane,charge,seam,spot,feeding,lures,rank,clamp,species} from '../shared/angling.js'
+import {castLane,findLane,charge,seam,spot,feeding,lures,rod,clamp,species} from '../shared/angling.js'
 import {townAt} from '../shared/lakeside.js'
 import {makeFisheryUI} from './anglingUI.js'
 import {warmFish} from './anglingArt.js'
@@ -50,14 +51,14 @@ export function createAngling(g,{send,note,pose,chart,clear}){
    for(const sign of [side,-side]){
     a=railSpot(p,sign,p.deckhand)
     if(!a)return note(p.mate||!s.anchor?'Stand at the stern window.':'Stand by the side rail to fish.')
-    near=findLane(chart(),a,rank(book.xp),nearbyGalley(chart(),g.w,a))
+    near=findLane(chart(),a,rod(g.p),nearbyGalley(chart(),g.w,a))
     if(near||p.deckhand||!sea)break
    }
   }else{
    if(!a||a.deck||a.ride||a.gang)return note('Fish from the bank, a skiff or your own ship.')
    const town=townAt(chart(),a.x,a.z)
    const atPier=town&&Math.hypot(a.x-town.spawn.x,a.z-town.spawn.z)<4
-   near=findLane(chart(),atPier?{...a,yaw:town.yaw+Math.PI}:a,rank(book.xp),nearbyGalley(chart(),g.w,a))
+   near=findLane(chart(),atPier?{...a,yaw:town.yaw+Math.PI}:a,rod(g.p),nearbyGalley(chart(),g.w,a))
   }
   if(!near)return note('Move closer to open water or thicker ice')
   heading=a.yaw+wrap(near.yaw-a.yaw)
@@ -90,7 +91,7 @@ export function createAngling(g,{send,note,pose,chart,clear}){
  }
  function lure(n){
   if(!['ready','lost'].includes(model.phase))return
-  const count=lures.filter(a=>a.xp<=lureSkill(g.p.angling)).length
+  const count=lures.filter(a=>a.level<=lureSkill(g.p)).length
   const selected=(n+count)%count
   if(selected!==model.lure)play('page',.46)
   model.lure=selected
@@ -148,8 +149,8 @@ export function createAngling(g,{send,note,pose,chart,clear}){
   if(k==='Prev'||k==='Next'){lure(model.lure+(k==='Prev'?-1:1));return}
   if(/^Digit[1-4]$/.test(k)){
    const n=Number(k.slice(5))-1
-   if(lureSkill(g.p.angling)>=lures[n].xp)lure(n)
-   else note(lures[n].name+' unlocks at '+lures[n].xp+' skill')
+   if(lureSkill(g.p)>=lures[n].level)lure(n)
+   else note(lures[n].name+' unlocks at '+lures[n].level+' Fishing')
   }
   if(phase==='fight'&&['ArrowUp','ArrowDown'].includes(k)){
    model.drag=clamp(model.drag+(k==='ArrowUp'?1:-1),-1,1)
@@ -255,7 +256,7 @@ export function createAngling(g,{send,note,pose,chart,clear}){
   if(!inMode()){exit();return false}
   if(g.p?.angling)sticks()
   if(!model.active)return false
-  const a=q(),p=g.p,book=p.angling,level=rank(book.xp),now=performance.now()
+  const a=q(),p=g.p,book=p.angling,level=rod(g.p),now=performance.now()
   if(model.rail){
    const s=p.ship
    if(model.sea&&origin.walking){
@@ -333,7 +334,7 @@ export function createAngling(g,{send,note,pose,chart,clear}){
    prior=phase
    model.transition=now
   }
-  Object.assign(model,{point,f,bookData:book,level,reason:lost[f?.reason],now,range})
+  Object.assign(model,{point,f,bookData:book,skill:rank(p,'fishing'),lures:lureSkill(p),level,reason:lost[f?.reason],now,range})
   ui.update(model,g)
   return true
  }

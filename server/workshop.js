@@ -91,7 +91,9 @@ function produce(world,p,b,id,t=nextTier(p,id),binding=t,splints=false){
  const extra=offcuts[id]
  if(extra&&perk(p,extra[0]))reward(world,p,extra[1])
  if(isArmour(key)&&perk(p,'armourLining'))reward(world,p,{dressing:1})
- if(!['pot','still'].includes(station)&&Object.values(cost).some(n=>n>0)){
+ if(station==='pot'||station==='still'||supplies[key]?.skill==='Medicine'){
+  learn(world,p,'provisioning',36,'brew:'+key)
+ }else if(Object.values(cost).some(n=>n>0)){
   learn(world,p,id==='ribs'?'shipwright':'crafting',tiered(key)||id==='ribs'?50:14,'make:'+id)
  }
  ws.made[id]=(ws.made[id]||0)+1

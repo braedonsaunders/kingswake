@@ -1,3 +1,4 @@
+import {learn} from '../shared/growth.js'
 import {crowns} from '../shared/purse.js'
 import {bundle,localTier} from '../shared/ladder.js'
 import {reward} from './goods.js'
@@ -13,6 +14,7 @@ export function diveAction(world,p,a){
  // Record the claim and pay the diver together before broadcasting.
  w.salvage??={}
  w.salvage[site.id]=p.name
+ learn(world,p,'salvaging',120,'dive:'+site.id)
  credit(p,{gold:site.gold})
  const tier=site.id==='crown'?11:localTier(site.id)
  reward(world,p,bundle(tier))

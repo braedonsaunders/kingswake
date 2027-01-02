@@ -1,3 +1,5 @@
+import {learn,perk} from '../shared/growth.js'
+import {practice} from '../shared/life.js'
 import {nearWarmFire} from '../shared/cookFire.js'
 import {hutAt} from '../shared/iceRig.js'
 import {frozenFields,lakeDay} from '../shared/season.js'
@@ -27,6 +29,7 @@ export function companionAction(world,p,a){
   if(taken[a.coat]>t)return say('That pup has gone home with someone.')
   taken[a.coat]=t+2400
   p.companion=keptAnimal(++w.serial,p,'dog',a.coat,at)
+  learn(world,p,'survival',practice.tame,'puppy')
   p.companion.pet=t+3.3
   return say(litter[a.coat].name+' follows you home.  ·  Backslash or the wheel to wait and come.','dog-bark')
  }
@@ -43,6 +46,7 @@ export function companionAction(world,p,a){
  if(a.op==='supper'&&frozenFields(w)&&!d.hurt){
   if(d.supper>t)return say(name+' has eaten already.')
   if(!pay(p,{food:1}))return say('Bring one food.')
+  learn(world,p,'survival',practice.care,'supper')
   d.supper=t+lakeDay;d.yaw=face(d,q);d.pet=t+3.3;d.v=0
   return say(name+' licks the bowl clean. '+(d.warm>t?'Warm paws and a full belly.':'Let the dog wait near a fire.'),'dog-pant')
  }
@@ -54,7 +58,8 @@ export function companionAction(world,p,a){
  if(a.op!=='pet'||d.pet>t&&!d.hurt)return
  d.yaw=face(d,q);d.pet=t+3.3;d.v=0
  if(d.hurt){
-  d.hurt=t+2
+  if(perk(p,'steadyHand')){delete d.hurt;d.hp=health}
+  else d.hurt=t+2
   return say('You check each paw. '+name+' leans into your hand.','dog-whine')
  }
  say(name+'  ·  Backslash or the wheel to wait or come.','dog-pant')
@@ -112,7 +117,9 @@ export function tickCompanions(world){
    if(d.dig>t)continue
    delete d.dig
    if(q&&within(d,q)&&looseEarth(world.atlas,v,d)&&give(p,{gold:1})){
-    world.msg(name+' unearths a little roll of tarnished silver.  ·  +'+crowns(1),'coin',p.id)
+    learn(world,p,'survival',practice.care,'dig')
+    const herb=perk(p,'trailHound')&&give(p,{yarrow:1})
+    world.msg(name+' unearths a little roll of tarnished silver.  ·  +'+crowns(1)+(herb?' · Yarrow':''),'coin',p.id)
    }
   }
   if(d.wait&&d.y<=iceHeight+.01&&world.atlas.water(d.x,d.z)&&!bearingIce(world.atlas,d.x,d.z)){

@@ -61,7 +61,7 @@ const runs={
   }catch(e){await v.snap('failed');throw e}finally{await v.close()}
  },
  async fish(){
-  const {v,down,press,stick,lean,look}=await begin('fish',({world,ashore,p})=>{const q=townSpot('west',0,36.4);ashore(q.x,q.z,q.y,q.yaw);p.angling&&(p.angling.xp=0)})
+  const {v,down,press,stick,lean,look}=await begin('fish',({world,ashore,p})=>{const q=townSpot('west',0,36.4);ashore(q.x,q.z,q.y,q.yaw)})
   try{
    await wait(1500);await look(townSpot('west',0,36.4).yaw+Math.PI,-.2);await lean('Fish');await wait(700);await v.snap('ready')
    assert.ok(await v.page.evaluate(()=>document.body.classList.contains('is-fishing')))

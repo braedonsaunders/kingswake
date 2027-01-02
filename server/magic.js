@@ -1,3 +1,6 @@
+import {learn,maxHealth,maxStamina,perk} from '../shared/growth.js'
+import {fightRates} from '../shared/fighting.js'
+import {opponent,bleed,open,spoil,wind,spark,interruptFoe} from './fighting.js'
 import {passage} from './factions.js'
 import {stringers} from '../shared/resources.js'
 import {cure} from './conditions.js'
@@ -14,7 +17,7 @@ import {will,spend} from '../shared/will.js'
 import {caveById} from '../shared/caves/index.js'
 import {caveState} from './caves.js'
 import {weatherAt,DAY} from '../shared/skies.js'
-import {spellBook as spells,learned,castBlock,grades,forceLine,casting,practised,casterOf,throughCut,wakeAge,firstLight,awakening} from '../shared/spells.js'
+import {spellBook as spells,learned,castBlock,casting,practised,casterOf,throughCut,wakeAge,firstLight,awakening} from '../shared/spells.js'
 import {obstacle} from '../shared/cover.js'
 import {seaAt} from '../shared/seaState.js'
 import {bell} from '../shared/greatBeasts.js'
@@ -60,9 +63,6 @@ export function tickMagic(world){
    }
    if(c.release<=t+.001){
     delete p.cast
-    p.skills.magic=(p.skills.magic||0)+1
-    if(grades.includes(p.skills.magic))world.msg(forceLine(p.skills.magic),'page',p.id)
-    if(p.skills.magic===75)world.msg('You can steady a staff with one hand.','page',p.id)
     release(world,p,c)
    }
    continue
@@ -115,6 +115,9 @@ export function magicAction(world,p,a){
  world.cool.set(p.id,t+s.wind+.25)
  p.nextCast=t+s.wind+.6
 }
+function alteration(world,p,key,at){
+ learn(world,p,'restoration',fightRates.work,key+':'+Math.floor(at.x/35)+':'+Math.floor(at.z/35))
+}
 function release(world,p,c){
  const game=world.marches,q=p.travel,t=world.w.time,a=spells[c.key],h=q.ride?2.35:1.52
  const {yaw,pitch}=q.ride&&c.yaw!=null?c:q
@@ -130,8 +133,13 @@ function release(world,p,c){
   if(stone)lessonCast(world,p,c.key,stone)
   return
  }
- if(!a.speed)return form(world,p,c.key,pos,v)
- if(c.key==='light'&&pitch<-.82){lightShadow(game,q,q);p.wisp={until:t+65};lessonCast(world,p,'carry');return}
+ if(!a.speed){
+  const serial=game.w.serial,outline=p.outline,sounding=p.sounding
+  form(world,p,c.key,pos,v)
+  if(game.w.serial!==serial||p.outline!==outline||p.sounding!==sounding)alteration(world,p,c.key,pos)
+  return
+ }
+ if(c.key==='light'&&pitch<-.82){if(!p.wisp&&(q.cave||t%DAY<240||t%DAY>1560))alteration(world,p,'light',q);lightShadow(game,q,q);p.wisp={until:t+65};lessonCast(world,p,'carry');return}
  const range=c.key==='light'?lightRange(p,pos,v,world.atlas,a.range):c.key==='bolt'?pinRange(p,pos,v,a.range,t):a.range
  for(const k of ['x','y','z'])v[k]*=a.speed
  launchSpell(game,q,c.key,pos,v,range/a.speed,c.force)
@@ -178,6 +186,7 @@ function restore(world,p,pos,v,c){
  for(const o of world.active.values())if(o!==p&&o.travel&&o.hp>0&&!o.down)offer(o,point(o.travel,1.22))
  if(c.key==='wash'){
   const helped=cure(target,'poison','bleeding','cold')
+  if(helped)learn(world,p,'restoration',fightRates.mend,'wash:'+target.id)
   world.msg(helped?'Clean water · '+target.name:'No wound to wash.','page',p.id)
   return mark(game,q,'mend',at,pos,2.4,{to:target.id})
  }
@@ -190,14 +199,27 @@ function restore(world,p,pos,v,c){
  if(pet==='dog')walkDog(d,land.justice,t,[],p)
  else if(pet==='horse'){target.restored=t+30}
  else{
-  const spare=target===p?max(0,c.force-max(0,100-p.hp-(p.heal?.left||0))):0
+  const missing=max(0,maxHealth(target)-target.hp-(target.heal?.left||0))
+  const spare=target===p?max(0,c.force-missing):0
+  const kinds=[]
+  if(perk(p,'mendClot'))kinds.push('bleeding')
+  if(perk(p,'mendClean'))kinds.push('poison')
+  if(perk(p,'mendWarm'))kinds.push('cold')
+  const helped=cure(target,...kinds)
+  if(missing||helped)learn(world,p,'restoration',fightRates.mend,'mend:'+target.id)
+  if(perk(p,'mendWard')){target.guards??={};target.guards.bleeding=max(target.guards.bleeding||0,15)}
+  if(perk(p,'mendWake'))target.stagger=0
+  if(perk(p,'mendLight'))target.wisp={until:max(target.wisp?.until||0,t+35)}
+  const first=perk(p,'mendQuick')?min(missing,10):0
+  target.hp+=first
+  if(target!==p&&missing&&perk(p,'mendEcho'))p.hp=min(maxHealth(p),p.hp+min(missing,9))
   if(spare)p.surplus={left:spare,until:t+8}
-  target.heal={rate:max(target.heal?.rate||0,c.force/4),left:(target.heal?.left||0)+c.force-spare}
-  target.stamina=min(100,target.stamina+c.force)
+  target.heal={rate:max(target.heal?.rate||0,c.force/4),left:(target.heal?.left||0)+c.force-spare-first}
+  target.stamina=perk(p,'mendDeep')?maxStamina(target):min(maxStamina(target),(target.stamina??0)+c.force)
  }
  ;(land.fields??=[]).push({...at,id:++land.serial,k:'spell',spell:'mend',pos,by:p.id,to:pet?undefined:target.id,start:t,land:t,until:t+2.4})
 }
-function wet(e){return e.swim||e.wade>.1||e.wet>0||e.y<=.04}
+function wet(e,t){return e.splashedUntil>t||e.swim||e.wade>.1||e.wet>0||e.y<=.04}
 export function groundArc(game,q,from){
  const p=game.world.active.get(q.id),now=game.w.time
  if(!(p?.gutter?.until>now)||p.worn?.shield!==p.gutter.key||!q.guard)return false
@@ -220,13 +242,16 @@ export function spellHit(game,shot,at,e,targets,defend){
    game.msg('Lightning Rod · Spell caught','page',e.id)
    return
   }
-  if(e&&key==='bolt'&&wet(e)&&groundArc(game,e,shot.pos))return
+  if(e&&key==='bolt'&&wet(e,t)&&groundArc(game,e,shot.pos))return
   if(e&&!refuge(game.world,e,true))defend(game,e,p,shot.damage,'arrow',shot.pos)
   return
  }
  const caster=game.world.active.get(p.id)
  if(key==='light'){
-  if(caster)lightShadow(game,at,p)
+  if(caster){
+   if(!caster.wisp&&p.cave&&at.what!=='w')alteration(game.world,caster,'light',at)
+   lightShadow(game,at,p)
+  }
   if(caster){caster.wisp={until:t+65,at:point(at,.27)};lessonCast(game.world,caster,key,at)}
   return
  }
@@ -261,24 +286,28 @@ export function spellHit(game,shot,at,e,targets,defend){
   if(water)freeze(game,at,f)
  }
  if(key==='frost'&&caster&&water){
+  if(f.plate)alteration(game.world,caster,'ice',at)
   if(f.plate||bearingIce(game.world.atlas,at.x,at.z))lessonCast(game.world,caster,key,at)
   else game.msg('Wait for calm water clear of boats.','',p.id)
  }
  if(key==='bolt'&&!f.arcs){
   if(distance(at,bell)<3||w.fields.some(b=>b.k==='tripbell'&&distance(at,b)<3))game.world.emit({type:'shoreHit',sound:'bell-ship',at})
-  if(water||e&&wet(e)){
+  const conducts=o=>wet(o,t)||perk(caster,'spellArc')&&(o.plate||o.kind==='vanguard'||o.kind==='captain')
+  if(water||e&&conducts(e)){
    const used=new Set([e])
    let prev=at
    for(let i=0;i<3;i++){
     let to,d=6
     for(const b of targets){
-     if(used.has(b)||b.contact||!b.wild&&!b.beast||!wet(b)||b.hp<=0||spellBystander(game,p,b))continue
+     if(used.has(b)||b.contact||!b.wild&&!b.beast||!conducts(b)||b.hp<=0||spellBystander(game,p,b))continue
      const q=point(b,.78),gap=distance(q,prev)
      if(gap<d&&!spellStop(game,prev,q)){to=b;d=gap}
     }
     if(!to)break
     used.add(to);prev=point(to,.78);(f.arcs??=[]).push(prev)
+    const hp=to.hp,trained=caster&&opponent(game,p,to)
     game.hit(to,p,Math.round(shot.damage*.6),'pierce',prev)
+    if(trained&&to.hp<hp)learn(game.world,caster,'combatMagic',fightRates.cast/3,'spell:'+to.id)
    }
   }
   if(e&&['captain','vanguard','mauler'].includes(e.kind))game.stun(e,t,2)
@@ -294,7 +323,34 @@ export function spellHit(game,shot,at,e,targets,defend){
   const q=b.kind==='torch'?flameOf(b):point(b,.5)
   if(!spellStop(game,shot.pos,q))b.doused=key==='frost'?t+18:0
  }
- if(e)game.hit(e,p,shot.damage,'pierce',e.contact||e.roadParty||e.kind==='borrower'?{...at,spell:key}:at,.09)
+ if(!e)return
+ const hp=e.hp,trained=caster&&opponent(game,p,e),wasOpen=e.open>t
+ game.hit(e,p,shot.damage,'pierce',e.contact||e.roadParty||e.kind==='borrower'?{...at,spell:key}:at,.09)
+ if(!trained||e.hp>=hp)return
+ learn(game.world,caster,'combatMagic',fightRates.cast,'spell:'+e.id)
+ if(wasOpen&&perk(caster,'spellBreath'))wind(caster,18)
+ const state=game.combat?.stances.get(caster.id)
+ if(key==='fire'){
+  if(e.hp<=0&&perk(caster,'spellCoal'))spark(caster,12)
+  if(e.rimeUntil>t&&perk(caster,'spellSteam')){
+   f.steam=true
+   open(e,t)
+   if(perk(caster,'spellBreak'))bleed(caster,e,t,5,6)
+   e.rimeUntil=e.slow=0
+  }
+  if(perk(caster,'spellEmber'))spoil(e,t)
+  if(perk(caster,'spellWake'))bleed(caster,e,t,3,3,true)
+ }else if(key==='frost'){
+  e.rimeUntil=t+5
+  if(perk(caster,'spellWake'))spoil(e,t)
+  if(wet(e,t)&&perk(caster,'spellRime'))open(e,t)
+  if(state&&perk(caster,'spellSnow'))state.freeLight=t+2
+  if(e.bleed?.burn&&perk(caster,'spellQuench')){delete e.bleed;interruptFoe(e,t,game.stun)}
+ }else if(key==='bolt'){
+  if(wet(e,t)&&perk(caster,'spellWake'))open(e,t)
+  if(e.rimeUntil>t&&perk(caster,'spellGlass'))interruptFoe(e,t,game.stun)
+  if(state&&perk(caster,'spellFlash'))state.dodgeReady=t
+ }
 }
 
 // Aim once. A sidestep after the tell is enough even on a slow crossing.
@@ -361,6 +417,7 @@ function icePath(game,q,pos,end){
   if(!mark(game,q,'frost',at,pos,15,{plate:f.plate,water:true}))break
   laid++
  }
+ if(laid)alteration(game.world,game.world.active.get(q.id),'road',end)
  if(!laid)game.msg('Wait for calm water clear of boats.','',q.id)
 }
 const foe=(game,q,e)=>e.wild&&!e.contact&&e.hp>0&&!spellBystander(game,q,e)
@@ -428,11 +485,12 @@ function furtherCast(world,p,c,pos,v,a){
  }else if(c.key==='share'){
   const hurt=[]
   for(const o of world.active.values()){
-   if(!o.travel||o.down||o.hp<=0||o.hp>=100)continue
+   if(!o.travel||o.down||o.hp<=0||o.hp>=maxHealth(o))continue
    const at=point(o.travel,1.2)
    if(distance(at,pos)<=a.range&&(o===p||!spellStop(game,pos,at)))hurt.push({o,at})
   }
   if(!hurt.length)return world.msg('No one here needs mending.','',p.id)
+  if(hurt.some(({o})=>o.hp+(o.heal?.left||0)<maxHealth(o)))alteration(world,p,'share',pos)
   for(const {o,at} of hurt){
    const n=c.force/hurt.length
    o.heal={rate:max(o.heal?.rate||0,n/4),left:(o.heal?.left||0)+n}
@@ -450,6 +508,7 @@ function furtherCast(world,p,c,pos,v,a){
    if(!foe(game,q,e))continue
    const at=point(e,.9)
    if(!catches(at))continue
+   if(opponent(game,q,e)&&(frost?e.den!=='icewight'&&!(e.slow>t):e.casting||e.wind))learn(world,p,'combatMagic',fightRates.cast,'spell:'+e.id)
    if(frost){
     if(e.den==='icewight')continue
     e.slow=t+8
