@@ -8,12 +8,12 @@ import assert from 'node:assert/strict'
 
 const x=33887.6,z=-9054.4
 let floor
-const game=await voyage('lotFrames',({p,w,world,ashore})=>{
+const game=await voyage('lotFrames',({p,w,ashore})=>{
  w.time=680;w.yearStart=yearStartFor(w.time,7,9)
  p.atYard=false;p.shipless=true;p.safe=w.time+150
  ashore(x,z);p.district='crown'
  floor=p.travel.y
-},{width:1280,height:720,nativeFrames:true,quality:'balanced',options:{chosenFor:'benchmark',resolution:'full'},
+},{width:1280,height:720,source:true,nativeFrames:true,quality:'balanced',options:{chosenFor:'benchmark',resolution:'full'},
  before:page=>page.route(/\/src\/webgpu\/stage\.js(\?|$)/,async route=>{
   const response=await route.fetch()
   const body=(await response.text()).replace('const count=!limits.live||!!limits.stats','const count=true')
@@ -32,11 +32,11 @@ try{
    if(camera?.sunEye&&scene!==window.measuredStage.scene)window.shadowPasses++
    return draw.call(this,scene,camera,...args)
   }
-  console.log('Adapter',r.gpu.chip)
+  if(!window.measuredStage)throw Error('No indirect counters on the stage')
  })
- const count=Number(process.env.SAMPLES||20)
+ const count=Number(process.env.SAMPLES||(process.env.FLIGHT?56:12))
  const rows=[]
- for(const view of ['street','east','flight']){
+ for(const view of process.env.FLIGHT?['flight']:['street','east','flight']){
   await page.evaluate(({view,x,z,floor})=>{
    const fly=view==='flight'
    window.pose=k=>{
@@ -54,7 +54,7 @@ try{
    const row=await page.evaluate(async({view,on,count})=>{
     const r=KWR,frame=()=>new Promise(requestAnimationFrame),samples=[],gpu=[]
     pose(0);kw.lots.drawing(on)
-    for(let i=0;i<5;i++)await frame()
+    for(let i=0;i<3;i++)await frame()
     window.countStage=true
     for(let i=0;i<3;i++)await frame()
     window.countStage=false
@@ -74,11 +74,27 @@ try{
    },{view,on,count})
    rows.push(row)
    writeFileSync(game.out+'/frames.json',JSON.stringify(rows))
-   const med=a=>a.slice().sort((a,b)=>a-b)[Math.floor(a.length/2)]
-   console.log(view,on,...['ms','draws','triangles'].map(k=>med(row.samples.map(s=>s[k]))),
-    row.samples.reduce((n,s)=>n+s.shadow,0),med(row.gpu),row.gpu.length,row.stage.draws,row.stage.triangles)
   }
  }
+ function times(values){
+  const a=values.slice().sort((a,b)=>a-b),n=a.length
+  const round=v=>Math.round(v*1000)/1000
+  return {n,median:round((a[n>>1]+a[(n-1)>>1])/2),p95:round(a[Math.ceil(n*.95)-1]),max:round(a[n-1])}
+ }
+ const report={}
+ for(const view of new Set(rows.map(r=>r.view)))for(const on of [true,false]){
+  const passes=rows.filter(r=>r.view===view&&r.on===on)
+  const samples=passes.flatMap(r=>r.samples)
+  const result={frame:times(samples.map(s=>s.ms)),gpu:times(passes.flatMap(r=>r.gpu)),
+   lot:times(samples.map(s=>s.lot)),shadows:samples.reduce((n,s)=>n+s.shadow,0)}
+  for(const k of ['draws','triangles']){
+   result[k]=times(samples.map(s=>s[k])).median
+   result['stage'+k]=times(passes.map(r=>r.stage[k])).median
+  }
+  report[view+(on?' on':' off')]=result
+  console.log(view,on,JSON.stringify(result))
+ }
+ writeFileSync(game.out+'/pacing.json',JSON.stringify(report,null,2))
  assert.deepEqual(game.errors,[])
  assert.ok(rows.every(r=>r.gpu.length&&r.stage.draws))
 }finally{await game.close()}

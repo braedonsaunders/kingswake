@@ -268,9 +268,11 @@ export function makeLots({scene,chart,renderer,quality,g,source=survey,kit=kits,
   const snow=!!g.w&&seasonAt(g.w).snow>.1
   if(snow!==winter){
    winter=snow
-   const affected=new Set([...close,...uploading])
-   if(work)affected.add(work.block)
-   for(const b of affected)if(b.want==='shell'){
+   // The middle cut includes washing and fruit only in courts.
+   // Queued jobs read the new season when they reach the mason.
+   for(const b of blocks.values()){
+    if(b.ticket||b.want==='far')continue
+    if(b.want==='light'&&!b.lots.some(q=>q.court))continue
     cancel(b);b.dirty=true;b.want=null;request(b)
    }
   }
@@ -306,7 +308,8 @@ export function makeLots({scene,chart,renderer,quality,g,source=survey,kit=kits,
   }while(scan||work||queues.some(q=>q.length)||revision!==source.lotRevision)
  }
  function update(camera,g,dt){
-  stream(camera,g)
+  if(root.visible)stream(camera,g)
+  else ms=lamp.intensity=0
   streets?.update(camera,g,dt)
   country?.update(camera,g,dt)
  }
