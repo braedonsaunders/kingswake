@@ -47,9 +47,12 @@ test('no road grading at the Big Cut and no scheduled parties or stops on reserv
 test('the freight graph preserves forks, journeys and water-only towns',()=>{
  const gates=roadLines.filter(r=>r[1]==='gate').map(([id,,,l])=>({id,x:l.at(-2),z:l.at(-1)}))
  assert.equal(gates.length,loadAtlas().ports.length)
- const island=gates.find(p=>p.id==='kiln')
- assert.equal(toRoad(island.x,island.z,200),null)
- assert.equal(wagonDistance(island,gates[0]),Infinity)
+ for(const id of ['kiln','powder']){
+  const gate=gates.find(p=>p.id===id)
+  assert.ok(gate,id)
+  assert.equal(toRoad(gate.x,gate.z,200),null,id)
+  assert.equal(wagonDistance(gate,gates[0]),Infinity,id)
+ }
  for(const [i,r] of roadLines.entries())if(r.traffic){
   const j=byRoad.get(i).find(j=>j.role==='carrier')
   assert.equal(j.length,r.length_-42)

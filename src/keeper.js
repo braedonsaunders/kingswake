@@ -73,7 +73,7 @@ export function makeKeeper(g,{converse,send,note,resume,names}){
   if(m.op==='song'){
    g.sound?.play('coin',.8)
    const e=m.news?.[0]==='~'&&echoById.get(m.news.slice(1)),s=m.news&&!e&&siteById.get(m.news)
-   if(e||s)g.places.say(e?'A song about a stone':'A song about '+s.name,e?hearsay(e):s.rumour,{kind:'For your crown',note:(e?(e.stand==='water'?'A lamp on the water':'A split stone'):s.talk)+', '+(e?way(e.sx,e.sz):way(s.x,s.z)),time:9})
+   if(e||s)g.places.say(e?'A song about a stone':'A song about '+s.name,e?hearsay(e):s.rumour,{kind:'A song for '+crowns(1),note:(e?(e.stand==='water'?'A lamp on the water':'A split stone'):s.talk)+', '+(e?way(e.sx,e.sz):way(s.x,s.z)),time:9})
    else g.sound?.words?.(songs[floor(g.clock)%songs.length],{by:'The musician'})
    return
   }

@@ -32,7 +32,7 @@ import {guns} from '../shared/arms.js'
 import {alongsideKeys,alongsideTargets,alongsidePrice,maxAffordSupply,alongsideLine} from '../shared/alongside.js'
 import {spare} from '../shared/routes.js'
 import {merchant} from '../shared/afloat.js'
-import {boatById,whereAt,craft,day as seaDay} from '../shared/traffic.js'
+import {boatById,whereAt,craft,day as seaDay,quaysNear} from '../shared/traffic.js'
 import {escapeTime} from '../shared/marine.js'
 import {reportCrime} from './reputation.js'
 import {hitsPier} from '../shared/pierStrike.js'
@@ -547,7 +547,13 @@ function yard(world,p,a){
 // In to the pier. If another boat is in the way she lies still where she is and
 // goes in by herself when the water is clear: nobody has to ask twice.
 function bringIn(world,s,port,again=false){
- const now=world.w.time,{plan,first,late,clearAt}=inTurn(world,s,port,(wait,foul)=>comeIn(world.atlas,port,s,now,{wait,foul,land:world.w.province,ships:moored(world,s,true)}))
+ const ships=moored(world,s,true),land=world.w.province
+ // The pilot can route around a loading ship. Waiting for it to move would never work.
+ for(const o of quaysNear(world.atlas,port.x,port.z,250)){
+  const d=land.damageAtSea?.['t'+o.id]
+  if(d?.sunk==null&&!d?.seized&&!d?.plundered)ships.push({...o.quay,id:o.id})
+ }
+ const now=world.w.time,{plan,first,late,clearAt}=inTurn(world,s,port,(wait,foul)=>comeIn(world.atlas,port,s,now,{wait,foul,land,ships}))
  if(!plan){
   if(!first){delete s.turnIn;return msg(world,s,'No clear way in from here. Sail to open water in front of the pier and try again.')}
   hold(s);s.turnIn={port:port.id,next:now+2,clearAt:again?s.turnIn.clearAt:clearAt,until:again?s.turnIn.until:now+240}

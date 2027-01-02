@@ -21,7 +21,7 @@ export function makePurse(g){
   l.n+=n;l.until=performance.now()+STAY
   const why=k==='gold'&&reason&&g.clock<until?`<em>${reason}</em>`:'';if(why)reason=''
   l.why=why||l.why||''
-  const quantity=n=>k==='gold'?crowns(amountOf(n),true):n
+  const quantity=n=>k==='gold'?crowns(amountOf(n)):n
   l.el.innerHTML=`${l.why}<b class="${l.n<0?'down':'up'}">${l.n>0?'+':l.n<0?'−':''}${quantity(Math.abs(l.n))}</b><span>${sign(k,l.n)}${title(k)}</span>${last[k]>1&&last[k]!==l.n?`<small>${quantity(last[k])}</small>`:''}`
  }
  function show(){

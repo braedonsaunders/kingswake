@@ -56,6 +56,30 @@ test('casting off and tying up leave the other sailor in the cabin or hold',()=>
   check(shipLocal(s,guest.travel))
  }
 })
+test('A clan mate takes the owner along from the hold or plank, but leaves them ashore on the pier',()=>{
+ for(const from of ['hold','plank','shore']){
+  const {world,a,b,land,join,out,port}=crew()
+  land(a,'west');land(b,'west')
+  const s=a.ship
+  pullUp(world,s,port('west'));join(b,a)
+  world.action(a,{type:'clan',op:'invite',id:b.id})
+  world.action(b,{type:'clan',op:'join',clan:world.w.clans[0].id})
+  assert.ok(b.kin.includes(a.id))
+  const d=lowerDeck(s.hull),z=d.foot+d.dir
+  if(from==='hold')a.travel={...offset(s,0,z),y:d.y,yaw:s.yaw,pitch:0,steps:0,aboard:true}
+  if(from==='plank')a.travel={...gangway(world.atlas,world.w.province,s).foot,yaw:s.yaw,pitch:0,steps:0,gang:true}
+  const before={...a.travel}
+  out(b,s.port)
+  assert.ok(s.active&&helmsman(world,s)===b.id)
+  if(from==='shore')assert.deepEqual(a.travel,before)
+  else{
+   assert.ok(!a.travel&&aboard(a))
+   const q=deckhand(world,a)
+   assert.ok(q)
+   if(from==='hold')assert.ok(Math.hypot(q.x,q.y-d.y,q.z-z)<.01)
+  }
+ }
+})
 test('one steers, the other shoots, and the wheel is asked for and handed over',()=>{
  const {world,a,b,land,join,out,nav,ticks}=crew();land(a,'elm');out(a,'elm');land(b,'ash')
  assert.equal(join(b,a).where,'sea');ticks(20)

@@ -122,6 +122,8 @@ test('autoRefill setting turns off refilling completely, and refillBuy only spen
  s.mag={chain:8,grape:12,hot:9}
  p.gold=80
  log.length=0
+ // The packet boat has left again.
+ world.w.time+=300
 
  dockAt(world,p,port)
  // Took 1 food from hold, bought 1 food (2), 1 oil (3), 6 ammo (4), 4 chain (3) = 12 crowns.

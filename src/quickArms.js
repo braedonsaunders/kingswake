@@ -1,4 +1,4 @@
-import {spellBook as spells,learned,purpose,casting} from '../shared/spells.js'
+import {spellBook as spells,spellPages,purpose,casting,practised,castBlock} from '../shared/spells.js'
 import {stitches} from '../shared/stitches.js'
 import {will} from '../shared/will.js'
 import {gifts} from '../shared/greatBeasts.js'
@@ -13,6 +13,8 @@ import './quickArms.css'
 export function makeQuickArms(g,{send,select,pose,note}){
  const el=document.createElement('div')
  el.id='quick-arms';el.hidden=true;document.body.append(el)
+ const focusName={hand:'Bare hand',wand:'Wand',staff:'Staff'}
+ let foci=[],focusAt=0
  let pending=0,device='',pages=[],page=0,items=[],index=-1,x=0,y=0
  const allowed=()=>g.mode==='play'&&g.p.waking==null&&g.walker&&(!g.walker.ride||g.p.awakened&&g.w.province.vehicles?.[g.walker.ride]?.kind==='horse')&&!g.walker.rung&&!g.opening?.active&&!g.swim&&!g.angling?.active&&(!g.skiffs?.mine()||g.p.awakened)&&!g.balloons?.riding
  const available=()=>arrows.filter(k=>k==='plain'||g.p.goods[k]>0)
@@ -41,16 +43,10 @@ export function makeQuickArms(g,{send,select,pose,note}){
    ...group('Tools',[...gear.filter(k=>['axe','pick','shovel','hammer','drill','lantern'].includes(k)),...kit])]
   if(p.awakened){
    if(g.walker.ride||g.skiffs?.mine())pages=[]
-   for(const focus of ['hand','wand','staff'])if(focus==='hand'||p.gear[focus]){
-    const name=focus==='hand'?'Bare hand':focus==='wand'?'Wand':'Staff'
-    const keys=Object.keys(spells).filter(k=>learned(p,k))
-    const old=keys.filter(k=>!spells[k].base)
-    for(let i=0;i<old.length;i+=8)pages.push([name+(i?' · Forms '+i/8:''),old.slice(i,i+8),focus])
-    for(const tier of [2,3]){
-     const more=keys.filter(k=>spells[k].base&&spells[k].tier===tier)
-     if(more.length)pages.push([name+(tier===2?' · II':' · III'),more,focus])
-    }
-   }
+   g.sound?.warm?.('spells')
+   foci=Object.keys(focusName).filter(k=>k==='hand'||p.gear[k])
+   focusAt=Math.max(0,foci.indexOf(p.focus))
+   for(const [name,keys] of spellPages(p))pages.push([name,keys,true])
   }
   const sewing=stitches(p,g.w.time)
   for(let i=0;i<sewing.length;i+=8)pages.push(['Hands and stitches',sewing.slice(i,i+8)])
@@ -58,21 +54,29 @@ export function makeQuickArms(g,{send,select,pose,note}){
   draw()
  }
  function draw(){
-  const [name,keys,focus]=pages[page]
+  const [name,keys,magic]=pages[page],focus=magic&&foci[focusAt]
+  const padOn=device==='pad',key=action=>cap(buttonNames[pad.map[action]])
+  const swap=focus&&foci.length>1?(padOn?key('interact'):'Tab')+' Focus · ':''
+  const hint=focus?focusName[focus]+' · '+Math.floor(will(g.p).now)+' Will':''
+  const help=padOn?key('next')+' Next · '+key('dodge')+' Cancel · Release '+key('prev')+' to select':'Scroll pages · Esc cancel · Release R to select'
   x=y=0;index=-1
   items=keys.map(k=>{
    if(name==='Hands and stitches')return {k:k.id,action:k,name:k.name,count:k.price||(k.cost?k.cost+' Will':'Free'),picture:k.picture||k.key||'cloak'}
-   if(focus)return {k,name:spells[k].name,focus,count:casting(g.p,k,focus).cost+' Will'}
+   if(focus){
+    const cost=casting(g.p,k,focus).cost
+    return {k,name:spells[k].name,focus,cost,count:spells[k].name}
+   }
    if(name==='Old blood')return {k,name:gifts[k].name,picture:k==='packscent'?'pelt':'moosehide',gift:true}
    if(k==='miner')return {k,name:'Miner’s kit'}
    const a=name==='Arrows',tier=weaponTier(g.p,k==='sword'&&g.p.gear.steel?'steel':k)
    return {k,a,name:a?arrowName(k)+' arrows':title(g.p,k),picture:k==='sword'&&g.p.gear.steel?'steel':k,
     count:k==='plain'?'∞':isThrown(k)||ammo[k]?g.p.goods[k]:tier>1?'T'+tier:''}
   })
-  el.innerHTML='<div class="qa-ring">'+items.map(({k,picture,count,focus},i)=>{
+  el.innerHTML='<div class="qa-ring">'+items.map(({k,picture,count,focus,cost},i)=>{
    const t=i*2*Math.PI/items.length
-   return '<div class="qa-item" data-item="'+k+'" style="left:'+(50+42*Math.sin(t))+'%;top:'+(50-42*Math.cos(t))+'%">'+(focus?'<svg width="62%" viewBox="0 0 24 24" fill="none" stroke="#'+spells[k].colour.toString(16)+'" stroke-width="1.3"><path d="'+spells[k].sign+'"/></svg>':k==='miner'?earthArt('kit'):'<img src="/art/gear/'+picture+'.webp">')+(count?'<small>'+count+'</small>':'')+'</div>'
-  }).join('')+'<div class="qa-choice"><small>'+name+' · '+(page+1)+' / '+pages.length+'</small><b>Choose an item</b><span>'+(device==='pad'?'Move the stick':'Move the mouse')+'</span></div></div><div class="qa-keys">'+(device==='pad'?cap(buttonNames[pad.map.next])+' Next &nbsp; · &nbsp; '+cap(buttonNames[pad.map.dodge])+' Cancel &nbsp; · &nbsp; Release '+cap(buttonNames[pad.map.prev])+' to select':'Scroll to change page  ·  Esc cancel  ·  Release R to select')+'</div>'
+   return '<div class="qa-item'+(focus?' qa-spell':'')+(cost>will(g.p).now?' qa-short':'')+'" data-item="'+k+'" style="left:'+(50+42*Math.sin(t))+'%;top:'+(50-42*Math.cos(t))+'%">'+(focus?'<svg width="62%" viewBox="0 0 24 24" fill="none" stroke="#'+spells[k].colour.toString(16)+'" stroke-width="1.3"><path d="'+spells[k].sign+'"/></svg>':k==='miner'?earthArt('kit'):'<img src="/art/gear/'+picture+'.webp">')+(count?'<small>'+count+'</small>':'')+'</div>'
+  }).join('')+'<div class="qa-choice"><small>'+name+' · '+(page+1)+' / '+pages.length+'</small><b>Choose an item</b><span>'+(padOn?'Move the stick':'Move the mouse')+'</span><strong>'+hint+'</strong></div></div><div class="qa-keys">'+swap+help+'</div>'
+  el.dataset.hint=hint
  }
  function turn(dx,dy){
   const n=items.length
@@ -83,7 +87,21 @@ export function makeQuickArms(g,{send,select,pose,note}){
   el.querySelectorAll('.qa-item').forEach((o,j)=>o.classList.toggle('selected',j===i))
   el.querySelector('b').textContent=item?.name||'Choose an item'
   el.querySelector('span').textContent=!item?'':item.action?item.action.hint:item.focus?purpose[item.k]:item.gift?'Choose gift · Hold comma to use':item.a?'Equip bow':trap(item.k)?'Place on the ground':isThrown(item.k)?'Throw':'Take in hand'
+  const status=el.querySelector('strong')
+  status.classList.remove('qa-warn')
+  status.textContent=el.dataset.hint
+  if(item?.focus){
+   const low=item.cost>will(g.p).now
+   status.classList.toggle('qa-warn',low)
+   status.textContent=focusName[item.focus]+' · '+item.cost+' / '+Math.floor(will(g.p).now)+' Will'+(low?' · Rest first':item.focus==='staff'&&!practised(g.p)?' · Two hands':'')
+  }
   if(device==='pad')pad.rumble(0,.17,28)
+ }
+ function switchFocus(){
+  if(!pages[page][2]||foci.length<2)return
+  const dx=x,dy=y
+  focusAt=(focusAt+1)%foci.length
+  draw();x=dx;y=dy;turn(x/100,y/100)
  }
  function change(n){page=(page+pages.length+n)%pages.length;draw()}
  function end(accept=false){
@@ -114,7 +132,11 @@ export function makeQuickArms(g,{send,select,pose,note}){
  return {
   cast(){
    const p=g.p,t=g.w.time
-   if(!allowed()||device||!p.awakened||!p.spell||p.cast||p.nextCast>t||g.priming?.release>t)return
+   if(device||!p.awakened)return
+   const stopped=castBlock(p,t,g.w.province.fields)
+   if(stopped)return note(stopped)
+   if(!allowed())return note('Free your hands before casting.')
+   if(g.priming?.release>t)return note('Finish the spell in hand first.')
    const power=casting(p,p.spell)
    if(will(p).now<power.cost)return note('You need '+power.cost+' Will.')
    g.priming={key:p.spell,...power,start:t,release:t+spells[p.spell].wind}
@@ -123,8 +145,8 @@ export function makeQuickArms(g,{send,select,pose,note}){
   cycle,open,cancel:()=>end(),
   get active(){return !!device},
   down(e){
-   if(device){if(e.code==='Escape')end();return true}
-   if(e.code==='Slash'&&g.p?.awakened&&allowed()){if(!e.repeat)this.cast();return true}
+   if(device){if(e.code==='Escape')end();else if(e.code==='Tab'&&!e.repeat)switchFocus();return true}
+   if(e.code==='Slash'&&g.p?.awakened&&g.mode==='play'&&g.walker){if(!e.repeat)this.cast();return true}
    if(e.code!=='KeyR'||!allowed())return false
    if(!e.repeat)pending=performance.now()
    return true
@@ -141,6 +163,7 @@ export function makeQuickArms(g,{send,select,pose,note}){
    if(device==='pad'){
     if(!pad.live||pad.hit('dodge'))end()
     else if(pad.hit('next'))change(1)
+    else if(pad.hit('interact'))switchFocus()
     else if(!pad.down('prev'))end(true)
     else{const s=pad.R.d>pad.L.d?pad.R:pad.L;turn(s.x,s.y)}
    }

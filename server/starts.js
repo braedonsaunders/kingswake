@@ -63,7 +63,8 @@ import {refit} from '../shared/joinery.js'
 import {plans} from '../shared/rules.js'
 import {ownId,launch} from '../shared/skiffs.js'
 import {flattenSteps,storyStart,jobById,emptyJobs,allJobs,readJob,stepTarget} from '../shared/jobs.js'
-import {dens,bell} from '../shared/greatBeasts.js'
+import {pool as hatchPool} from '../shared/wingHunts.js'
+import {dens,bell,roosts,procession} from '../shared/greatBeasts.js'
 import {regionTier,BEST} from '../shared/ladder.js'
 import {armour} from '../shared/armour.js'
 
@@ -76,8 +77,8 @@ card(beginning,'july','Shanty Bay in July','Chapter one. Make a character and fo
 card(beginning,'january','Shanty Bay in January','Chapter one in winter. Follow the snowy landing to your front door.',15,{opening:true,month:1})
 card(beginning,'bonfire',firstTitle,'Chapter two. Press B to light a bonfire in West Bay. Stay for the night visitor.',5,{month:1,time:1180,chapter:grove,place:bonfire})
 card(winter,'ice','Deep winter','Press K to fish through the hut floor. The Runner Skiff waits outside.',10,{month:1,time:680,chapter:'thorn.oars',place:camp})
-card(winter,'freeze','Freeze-up','Watch the November ice come in from Still Water.',5,{month:11,day:12,place:pier})
-card(winter,'thaw','The thaw','Look for open water at the end of March.',5,{month:3,day:12,place:pier})
+card(winter,'freeze','Freeze-up','Watch the December ice close over the shallows at Still Water.',5,{month:12,day:10,time:920,chapter:'thorn.oars',place:pier})
+card(winter,'thaw','The thaw','Look for open water at the end of March.',5,{month:3,day:12,time:810,chapter:'thorn.oars',place:pier})
 
 card(winter,'lanterns','A Lantern on the Ice','Walk up the plank and bring four timber to a crew caught far from shore.',5,{month:1,day:4,time:1210,chapter:'thorn.oars',place:lanterns})
 function lanterns(world,p,i){
@@ -94,7 +95,7 @@ function lanterns(world,p,i){
 }
 
 // Each visitor gets one bay, with a solid back to hang the carving on.
-card('Animals','one-that-got-away','The one that got away','K or Fish. Cast a worm in gold for Brass Button. A friend can net him. Release and hang him behind you.',5,{time:965,place(world,p,i){
+card('Animals','one-that-got-away','The one that got away','Press K and cast a worm in the gold zone for Brass Button. A friend can help with the net.',5,{time:965,chapter:'thorn.oars',place(world,p,i){
  const {w,atlas}=world,x=greatFish.perch.x+i*3,z=greatFish.perch.z-12
  const bay={id:++w.serial,kind:'deck',x,z,r:0,owner:p.id,done:true,trestle:true,joinRev:1,
   joinery:{floor:{kind:'pine'},e02:{kind:'wall',mat:'timber'}},furniture:[]}
@@ -215,10 +216,19 @@ card('Animals','nest','Eggs for breakfast','Gather eggs at the lean-to by the fi
  p.travel.pitch=-.42
 }})
 
-function pier(world,p){
+function pier(world,p,i){
  equip(p,3,'fur')
  p.travel=null
  world.action(p,{type:'expedition',op:'land',port:'west'})
+ // Keep the main landing for late arrivals after the lantern crew has gone.
+ if(i==null)return
+ const town=district(world.atlas,portOf(world,'west'))
+ // The two sloops take up the view from both ship berths. Look out from
+ // the ends of the fishing stages beside the painted boathouses instead.
+ const stages=town.walks.filter(d=>d.kind==='plank'&&d.d>d.w)
+ const stage=stages[1-i%2]
+ const q=town.world(stage.x,stage.front-.5-Math.floor(i/2)*1.55)
+ Object.assign(p.travel,q,{y:stage.y,yaw:town.yaw+(i%2?2.2:2.56),pitch:-.21})
 }
 function stand(world,p,x,z,y=world.atlas.height(x,z),yaw=0){
  p.travel={x,y,z,yaw,pitch:0,steps:0};p.district='';p.atYard=false
@@ -427,7 +437,7 @@ for(const [id,title,line,job,tier,time,port] of [
  ['chapter3','III · What the drum left out','Meet Lord Thorn at Tusk Water. Count the hired oars.','thorn.oars',4,680,'thorn'],
  ['glass','IV · A good lie','Ask Els Catlow about the glass at Stone Keel.','lamp.glass',6,680,'lamp'],
  ['chapter5','V · Who let go first','Take Old Kitto’s bet at Ashen Spit.','ash.nail',8,680,'ash'],
- ['chapter6','VI · The wrong end of the rope','Meet Nora at Kestrel Mill. She has a pin for you.','mill.file',11,680],
+ ['chapter6','VI · The wrong end of the rope','Meet Nora at Kestrel Mill. She has a pin for you.','mill.file',11,690],
  ['stair','The Twelfth Step','Speak to Uruul at the White Stair.','white.stair',11,680]
 ])card('Story',id,title,line,15,{time,chapter:job,tier,port,place:chapter})
 function hunt(world,p,i,{id}){
@@ -443,35 +453,62 @@ function hunt(world,p,i,{id}){
   p.waypoint={x:at.x,z:at.z,name:h.name}
  }
  if(h.bell)at=bell
- const x=at.x+i*1.7+(id==='quarrywarden'?4:0),z=at.z+(h.bell?2:h.fog?1:row?21:h.ice?17:14)
- stand(world,p,x,z,h.ice?iceHeight:undefined)
+ // Walk in from the open side of each stockade. At Sedge-Maw
+ // the southern shore is a mud flat and strands a loaded canoe.
+ const side=(i%2-.5)*1.9,back=Math.floor(i/2)*2
+ let x=at.x+i*1.7,z=at.z+(row?21:h.ice?17:14)
+ if(id==='cinderback'){x=at.x-12-back;z=at.z+side}
+ if(id==='irontusk'){x=at.x+11+back;z=at.z+1.7+side}
+ if(id==='sedgemaw'){x=at.x+side*2;z=at.z-21-back}
+ if(id==='redthroat'){x=at.x-3.7+side;z=at.z+11+back}
+ if(id==='quarrywarden')x+=4
+ if(h.fog){x=at.x-3+side;z=at.z+3+back}
+ if(h.bell){x=at.x+side;z=at.z+1.85+back}
+ const yaw=bearing({x,z},h.fog?procession[1]:at)
+ stand(world,p,x,z,h.ice?iceHeight:undefined,yaw)
  if(row){
   const key=ownId(p)
-  w.province.skiffs[key]={...launch(x,z,0),at:w.time}
-  Object.assign(p.travel,{row:key,seat:0,y:-.5})
+  w.province.skiffs[key]={...launch(x,z,yaw),at:w.time}
+  Object.assign(p.travel,{row:key,seat:0,y:-.5,pitch:-.1})
  }
- if(h.bell)Object.assign(p.travel,{swim:true,y:-.59,depth:0})
- if(h.fog)p.tool='hands'
- if(id==='borrower'){track(p,'haddo.light',1);p.gear.bow=1;p.belt[5]='bow';return}
+ if(h.bell)Object.assign(p.travel,{swim:true,y:-.59,depth:0,pitch:-.7})
+ p.tool='hands'
+ if(id==='lasthatch'){
+  // The nymph begins in the shallows, behind the adult's flight path.
+  p.travel.yaw=bearing(p.travel,hatchPool)
+  p.travel.pitch=-.2
+ }
+ if(id==='borrower'){
+  const {tipX:x,tipZ:z}=roosts[0]
+  p.travel.yaw=bearing(p.travel,{x,z})
+  p.travel.pitch=.29
+  track(p,'haddo.light',1)
+  p.gear.bow=1;p.belt[5]='bow'
+  return
+ }
  const tier=({longcarry:5,galebreaker:7,ironjaw:9,cinderback:10,hollowking:15,frostking:15}[id]||regionTier(h.x,h.z))-1
  equip(p,Math.max(1,tier),h.ice?'warden':'mail')
+ if(id==='irontusk'||id==='cinderback'){p.belt[6]='spear';p.tool='spear'}
+ if(id==='galebreaker'||id==='pineweaver')p.tool='bow'
+ if(id==='quarrywarden')p.tool='maul'
+ if(id==='redthroat')p.tool='lantern'
 }
 for(const [id,time,line,chapter] of [
- ['borrower',1440,'Cast Light on the long shadow at Haddo.','haddo.light'],
- ['reddrummer',1060,'Follow the drumming into the trees.','oak.stone'],
- ['lasthatch',1432,'Look up above the shingle mill.','oak.stone'],
- ['longcarry',27,'Take the trail before sunrise.','bell.blood'],
- ['galebreaker',660,'Pull hard for open water.','elm.chain'],
- ['cinderback',1220,'Hunt the beast at dusk.','salt.casks'],
+ ['borrower',1440,'Step aside and press / to cast Light on the long shadow at Haddo.','haddo.light'],
+ ['reddrummer',1060,'Jump the wave of leaves. Strike when the drumming stops.','oak.stone'],
+ ['lasthatch',1432,'Dodge the rush from the shallows. Watch for wings above the mill.','oak.stone'],
+ ['longcarry',27,'Follow the trail at first light.','bell.blood'],
+ ['galebreaker',660,'Duck behind rock when the wings rise. Shoot the sailcloth.','elm.chain'],
+ ['cinderback',1220,'Plant a spear in his path. Hit the plates when they steam.','salt.casks'],
  ['pineweaver',660,'Take a bow into Pine Hollow.','lamp.glass'],
- ['hollowking',6950,'Wait for the king in the fog.','crown.keys'],
- ['sedgemaw',660,'Look for a wake in the reeds.','elm.chain'],
- ['drowned',2211,'Dive to the bell in the night fog.','white.stair'],
- ['ironjaw',660,'Watch the water beside your boat.','white.stair'],
- ['quarrywarden',660,'Go armed into the quarry.','bell.blood'],
+ ['hollowking',6950,'Pass the stones with empty hands. Crouch and bow to the king.','crown.keys'],
+ ['sedgemaw',660,'Row towards the lone alder and watch its wake.','elm.chain'],
+ ['drowned',2211,'Dive with X and ring the submerged bell in the fog.','white.stair'],
+ ['ironjaw',660,'Row south to the shoal. Throw when Iron-Jaw rolls.','white.stair'],
+ ['quarrywarden',660,'Break the mossy plates with your maul. Take cover behind fallen stone.','bell.blood'],
  ['irontusk',660,'Meet the tusks with a spear.','thorn.oars'],
- ['redthroat',1300,'Meet the pack in the grove at nightfall.','oak.stone'],
- ['frostking',510,'Face the king at the frozen ferry.','crown.keys']
+ ['redthroat',1300,'Keep the lantern raised against the pack. Strike when she calls.','oak.stone'],
+ ['frostking',510,'Face the king at the frozen ferry. Watch the ice beneath your feet.','crown.keys']
 ])card(id==='borrower'?'Story':'Great beasts',id,dens[id].name,line,5,{month:dens[id].ice?1:7,time,chapter,place:hunt})
 
 card('Great beasts','millwright',dens.millwright.name,'Listen for the kits. Speak to Venn at the broken boom.',5,{
@@ -643,13 +680,14 @@ function duty(world,p,i){
 }
 card('Fleet','customs','The loose board','Press Tab for Orders and hide ten before the search. Sail east to the yellow pennant to sell.',5,
  {time:580,chapter:'lamp.glass',place:duty})
-card('Fleet','quays','The morning cargo','Stand on the main pier at Narrow Port as the crews take in cargo.',5,{
+card('Fleet','quays','The morning cargo','Watch the crews unload at Narrow Port. Follow a porter up the pier.',5,{
  time:680,chapter:'lamp.glass',
  place(world,p,i){
   const port=world.atlas.ports.find(o=>o.id==='elm')
-  const d=district(world.atlas.source,port),x=-2+i%3,z=38+2*Math.floor(i/3),at=d.world(x,z)
+  const d=district(world.atlas.source,port),x=-1+i%3,z=32+2*Math.floor(i/3),at=d.world(x,z)
   if(!i)pullUp(world,p.ship,port)
   stand(world,p,at.x,at.z,d.level(x,z),d.yaw-1.15)
+  p.tool='hands'
   p.district=port.id
  }
 })
@@ -658,7 +696,7 @@ function shallows(world,p,i){
  const s=helm(world,p,'brig')
  Object.assign(s,{x:2448+42*(i%4),z:3612+42*Math.floor(i/4),yaw:0})
 }
-card('Fleet','jolly','Two lines to shore','Lower the jolly boat at anchor. Join a friend’s crew to take the other line, then row to the shallows.',5,
+card('Fleet','jolly','Two lines to shore','Press F at anchor to lower the jolly boat. Join a friend’s crew to take the other line.',5,
  {hull:'brig',place:shallows,chapter:'lamp.glass',time:680})
 
 function company(world,p,i,{hull,id}){
@@ -817,11 +855,11 @@ function further(world,p,i){
   credit(world,p,'tidecallers')
  }
  Object.assign(p.goods,{garnet:1,moosehide:1,silverOre:1})
- p.tool='sword';p.focus='wand';p.spell=i%2?'trail':'fork'
+ p.tool='sword';p.focus='wand';p.spell=i%2?'trail':'glint'
  const site=siteById.get('still-pool'),{x,z}=toWorld(site,i%2?1.6:-1.6,-4+Math.floor(i/2)*1.2)
  stand(world,p,x,z,Math.max(world.atlas.height(x,z),siteFloor(x,z,5)),i%2?-1.57:1.57)
 }
-card('Top of the ladder','further','Two spells further','Hold R or LB by the basin. Find Hands and stitches to bind your blade, coat and prow. Choose a spell on II or III and cast with / or RB.',8,{chapter:'crown.keys',place:further,time:945})
+card('Top of the ladder','further','Two spells further','Cast a light with / or hold RB. Hold R or LB for Spells II, III and Hands and stitches at the basin. Practise fire outside, clear of people.',8,{chapter:'crown.keys',place:further,time:945})
 function master(world,p,i){
  equip(p,BEST,'parade')
  for(const k of ['sword','axe','pick','shovel','cloak','staff','wand'])p.gear[k]=BEST
@@ -829,9 +867,13 @@ function master(world,p,i){
  p.skills.magic=5
  for(const a of Object.values(forms))p.jobs.done[a.job]=1
  for(const h of Object.values(dens))if(h.gift)p.gifts[h.gift]={at:world.w.time}
- nearby(world,p,i)
+ // A low bank just outside the Still Pool. From here the first two
+ // can see each other's hands, with no wall or bystanders in the way.
+ p.tool='hands'
+ const x=-12057+Math.floor(i/2)*1.6,z=i%2?-940:-945
+ stand(world,p,x,z,world.atlas.height(x,z),i%2?0:Math.PI)
 }
-card('Top of the ladder','master','Tier 15','Try every power and every spell.',10,{chapter:'crown.keys',place:master,gold:5000})
+card('Top of the ladder','master','Tier 15','Hold R or LB for spells. Scroll or tap RB to turn the page. Choose your focus, release and cast with / or hold RB.',10,{chapter:'crown.keys',place:master,gold:5000})
 export function placePlayer(world,p,i,point){
  if(point.opening){
   if(point.month===1)dress(p,1,'fur')
@@ -847,7 +889,9 @@ export function placePlayer(world,p,i,point){
  giveTrophies(p)
  // Standalone outings keep a real story to return to. Until then the
  // first page explains the activity the crew actually chose.
- if(point.group==='Animals'||point.id==='blockade'||[duel,wanted,petition,lanterns,pier,camp,duty,treasure,bank,investments,metals,further].includes(point.place)){
+ const outing=point.group==='Animals'||['blockade','quays','irontusk','redthroat','frostking'].includes(point.id)||
+  [shallows,duel,wanted,petition,lanterns,pier,camp,duty,treasure,bank,investments,metals,further,master].includes(point.place)
+ if(outing){
   const {id,title,line}=point
   let text=line
   if(i&&point.place===wanted)text='Sail alongside your wanted friend. You have a clean name.'

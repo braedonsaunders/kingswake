@@ -90,7 +90,7 @@ export function tickCompanions(world){
    if(d.dig>t)continue
    delete d.dig
    if(q&&within(d,q)&&looseEarth(world.atlas,v,d)&&give(p,{gold:1})){
-    world.msg(name+' unearths a green copper crown.  ·  +'+crowns(1),'coin',p.id)
+    world.msg(name+' unearths a little roll of tarnished silver.  ·  +'+crowns(1),'coin',p.id)
    }
   }
   if(d.wait&&d.y<=iceHeight+.01&&world.atlas.water(d.x,d.z)&&!bearingIce(world.atlas,d.x,d.z)){

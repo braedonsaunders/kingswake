@@ -471,12 +471,14 @@ export function validatePlaces(entries,{atlas,baseHeight,onlyRegion=null,allEntr
    const d=hypot(place.x-other.place.x,place.z-other.place.z)
    if(d<90)add(pid,`${d.toFixed(0)} m from settlement "${other.place.id}" (need >= 90 m)`)
   }
+  // A single roadside stop may stand a little nearer than a village.
+  const room=place.id.startsWith('stop-')?400:500
   let nearGate=null
   for(const g of gates){
    const d=hypot(place.x-g.x,place.z-g.z)
-   if(d<500&&(!nearGate||d<nearGate.d))nearGate={id:g.id,d}
+   if(d<room&&(!nearGate||d<nearGate.d))nearGate={id:g.id,d}
   }
-  if(nearGate)add(pid,`${nearGate.d.toFixed(0)} m from town "${nearGate.id}" gate (need >= 500 m)`)
+  if(nearGate)add(pid,`${nearGate.d.toFixed(0)} m from town "${nearGate.id}" gate (need >= ${room} m)`)
   for(const [did,den] of denList){
    const need=max(90,(den[3]||10)+r+25),d=hypot(place.x-den[0],place.z-den[1])
    if(d<need)add(pid,`${d.toFixed(0)} m from bandit camp "${did}" (need >= ${need.toFixed(0)} m)`)

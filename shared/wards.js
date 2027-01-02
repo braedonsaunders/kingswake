@@ -76,6 +76,8 @@ export function ward(id,street,back,r,side){
   // Leave the lamplighter space to turn behind the crosswise stall
   // between Narrow Port's well and the last house.
   const h=row(s,i,n),distance=h.d*.5+(id==='elm'&&h.a===0?2.6:2.5)
+  // Keep the last stall clear of the foot of the great stair.
+  if(id==='powder'&&s<0&&i===n-1)h.z+=1.25
   return {x:h.x+Math.sin(h.a)*distance,z:h.z+Math.cos(h.a)*distance,a:h.a}
  }
  return {kind,centre,z,f,shift,bend,strand,green,close,radius,well,view,gate,through,hub,walk,row,stall}

@@ -1,11 +1,11 @@
 import {underWindow,lowHouse,narrows} from './watchPlaces.js'
 // Chapter VI. Only the pages on the direct road are linked by next.
 // Each report from a shore party is a lead that can be taken separately.
-export const field=(work,x,z,floor,yaw,label,winter,text,log,extra)=>({
+const field=(work,x,z,floor,yaw,label,winter,text,log,extra)=>({
  do:'find',work,x,z,floor,yaw,r:1.24,label,winter,text,log,...extra
 })
-export const answer=(say,end,after)=>({say,end,after})
-export const choose=(q,label,text,...options)=>({do:'choose',x:q.x,z:q.z,r:q.r,bank:q.bank,yaw:q.yaw,label,text,options})
+const answer=(say,end,after)=>({say,end,after})
+const choose=(q,label,text,...options)=>({do:'choose',x:q.x,z:q.z,r:q.r,bank:q.bank,yaw:q.yaw,label,text,options})
 const letter=field('wickets',22732,14061,50.813,0,'Climb the south stile. Pull the pins below the stockade.','Use the south stile above the snow. Draw the pins.',
  'The bottom boards come away in your hands. A pair of boots comes through heels first, followed by a very large man with a very small file behind his ear. He goes back for a sack. It takes four men to carry it.',
  'The smiths came out under the fence. They’ve brought a sack of wrist irons to Kestrel Mill.',
@@ -82,7 +82,7 @@ const latch=field('shortLog',atDoor.x,atDoor.z,lowHouse.y-.336,-lowHouse.yaw,'Pu
 const pay=field('dayPay',atBench.x,atBench.z,lowHouse.y,-lowHouse.yaw,'Fit the two halves of the coin under the window','Come inside. Warm the coin in your hand and fit the halves.',
  'Practice cuts for the seven figures. Half a coin in the slot. The other half slides in while you look. On the pins, a mitten small enough for a baby. Still no thumb. Behind it a family tree worked in wool. You read your mother’s name. The tail of the last letter goes all the way round the last little figure. It’s you, carrying an armful of wood. The top stick is under your chin. Your father did that too.',
  'From the little girl on his knee down to my mother. Then me.',{reach:1.31})
-export const underTheWindow='“That’s my daughter. You come down from her. I was to go and take her place when they shut the Cut. She came right up to this window. I sat on the floor under it.” He runs a finger along the groove. “She told them I must be out looking for her.”'
+const underTheWindow='“That’s my daughter. You come down from her. I was to go and take her place when they shut the Cut. She came right up to this window. I sat on the floor under it.” He runs a finger along the groove. “She told them I must be out looking for her.”'
 export const wages={id:'rook.pay',main:1,giver:'phineas',title:'Under the Window',kind:'mystery',
  offer:'A woodpile with a window in the back of it.',ask:'Where is the door?',
  steps:[latch,pay,choose(pay,'Under the window',underTheWindow,
