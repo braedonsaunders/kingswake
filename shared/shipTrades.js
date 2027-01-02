@@ -1,16 +1,26 @@
-import {powderName} from './settle/powder.js'
+import {shores} from './harbors.js'
 import {tiers} from './ladder.js'
 import {hulls} from './navy.js'
 import {learned,tech} from './workshop.js'
 
 export const powderLearned=ws=>!!(ws?.known?.locks&&ws.blackPowder)
 
-export function buildLock(ws,s,d){
- const hull=hulls[d.hull],k=hull?.need
- if(ws?.needsKeel&&hull?.tier===5&&hulls[s.hull]?.tier<5&&!s.owned.some(id=>hulls[id]?.tier>=5))
-  return 'Lay a keel with Rusk at '+powderName+' to commission tier five ships.'
- if(!k||d.hull===s.hull||s.owned.includes(d.hull)||learned(ws,k))return ''
- return 'Research '+tech[k].name+' in the workshop to commission this ship.'
+// The yard is where the keel actually lies. A plan survives cutting up the
+// hull, but only a boat still on the register counts as paid in estimate().
+const yards={4:'powder',5:'elm',6:'saint',7:'crown'}
+export const yardCity=tier=>tier===2?'Corkwater':shores[yards[tier]||'west'].name
+export function buildLock(ws,s,d,book){
+ const id=d.hull,h=hulls[id]
+ if(!h||id===s.hull||s.owned.includes(id)||s.plans?.[id])return ''
+ const {tier,need}=h,port=yards[tier],done=book?.done
+ if(tier===2&&!done?.['corkwater.line'])return 'Help the fishers at Corkwater first.'
+ if(tier===3&&!done?.['still.boat'])return 'Bid at Osric Grey’s auction in Still Water.'
+ if(!port)return ''
+ const city=shores[port].name
+ if(tier===4&&ws?.needsKeel)return 'Lay a keel with Rusk at '+city+'.'
+ if(tier===7&&!done?.['stair.tow']&&!done?.['pine.lock']&&!done?.['crown.keys']&&!book?.open?.['crown.keys'])return 'Visit '+city+' in chapter VI.'
+ if(need&&!learned(ws,need))return 'Research '+tech[need].name+' and order at '+city+'.'
+ return s.port===port?'':'Order at '+city+'.'
 }
 
 export function timbers(h){

@@ -42,7 +42,7 @@ import {initAngling,joinAngling,leaveAngling,tickAngling,anglingAction} from './
 import {initMarches,leaveRoad,marchAction,tickMarches,carry} from './marches.js'
 import {loadAtlas} from './atlas.js'
 import {watchLake,winterOrder,breakers} from './iceLock.js'
-import {initNavy,joinNavy,leaveNavy,tickNavy,navyAction} from './navy.js'
+import {initNavy,restoreShipyards,joinNavy,leaveNavy,tickNavy,navyAction} from './navy.js'
 import {realmLand,townAt,inDig,stampGround} from '../shared/lakeside.js'
 import {keepGround,groundVersion} from './newGround.js'
 import {attend} from '../shared/attend.js'
@@ -172,6 +172,7 @@ export class World{
   initNavy(this,realmLand(chart,this.earth,this.retained,this.laser,this.crags))
   this.deliveries=saved?.deliveries||{}
   for(const p of Object.values(this.people)){if(saved)restoreCabins(p);register(this,p)}
+  if(saved&&!saved.shipyards)restoreShipyards(this)
   this.galleyTracks=saved?.galleyTracks||{}
   initMarches(this)
   resettle(this,saved)
@@ -192,7 +193,8 @@ export class World{
    stampGround(this.atlas,p.travel)
    for(const s of [p.own||p.ship,...p.ships||[]])stampGround(this.atlas,s)
   }
-  return coinSave({ground:groundVersion,...this.kept(),version:goodsVersion,separateLegs:true,materialTiers:true,splitWind:true,towns:this.towns,deliveries:this.deliveries,galleyTracks:this.galleyTracks,w:this.w,people:this.people,earth:this.earth,ghosts:this.ghosts,said:this.said})
+  return coinSave({ground:groundVersion,...this.kept(),version:goodsVersion,separateLegs:true,materialTiers:true,shipyards:true,splitWind:true,
+   towns:this.towns,deliveries:this.deliveries,galleyTracks:this.galleyTracks,w:this.w,people:this.people,earth:this.earth,ghosts:this.ghosts,said:this.said})
  }
  // The rectangles where an older ground is still in force.
  kept(){return {...this.retained.length?{oldGround:this.retained}:{},...this.laser.length?{laserGround:this.laser}:{},...this.crags.length?{cragGround:this.crags}:{}}}
@@ -214,6 +216,7 @@ export class World{
   joinPlaces(p);joinJobs(this,p,fresh);joinManitou(p)
   p.race=null;delete p.resting;delete p.down;delete p.lifting;delete p.doing;delete p.eating;delete p.ateInFight;delete p.ping;delete p.sign;if(p.ship&&!p.mate)p.ship.racing=false
   fleetLog(this,p,fresh)
+  if(p.yardNotice){p.fleetNotice=(p.fleetNotice+' '+p.yardNotice).trim();delete p.yardNotice}
   if(p.iceNotice){p.fleetNotice=(p.fleetNotice+' Your ice plans are safe. See Workshop for the next yard.').trim();delete p.iceNotice}
   if(p.justice?.oldFine){
    p.fleetNotice=(p.fleetNotice+' Old fines kept. No stars added.').trim()

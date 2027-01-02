@@ -62,6 +62,7 @@ test('a complete passage to Lothalen leaves the spare hull in its rented mooring
  p.shipless=false;p.gold=2000;p.travel=null;p.atYard=true;w.w.time=575
  // The elves have already opened the channel at Warren Bay.
  p.jobs.warren=true
+ p.ship.plans={trader:{hull:'trader',fit:p.ship.fit}}
  go(w,p,'refit',{design:{name:'Dancer',hull:'trader',fit:s.fit}})
  const spare=p.ships[0],start={...spare}
  assert(spare.rented&&spare.waiting)

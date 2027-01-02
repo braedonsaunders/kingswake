@@ -928,6 +928,7 @@ function company(world,p,i,{hull,id}){
   muster(ship).captain??=recruit(ship,'captain',n,[s,...p.ships])
   Object.assign(ship,{active:true,waiting:false,x:s.x+(n<2?60:127),z:s.z+(n%2?25:-25),yaw:s.yaw,grace:s.grace,ambush:s.ambush,escort:p.id,signal:'Follow'})
   if(!p.ships.includes(ship))p.ships.push(ship)
+  if(!s.owned.includes(kind))s.owned.push(kind)
  }
 }
 for(const [id,hull,title,line] of [

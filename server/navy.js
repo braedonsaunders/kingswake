@@ -28,7 +28,8 @@ import {strikeBattery,train} from './harbourBattery.js'
 import {silent} from '../shared/harbourBattery.js'
 import {landOf,manages} from '../shared/stores.js'
 import {store,hold as cargoHold,pack,move} from './goods.js'
-import {guns} from '../shared/arms.js'
+import {guns,isGun} from '../shared/arms.js'
+import {roomKeys} from '../shared/workshop.js'
 import {alongsideKeys,alongsideTargets,alongsidePrice,maxAffordSupply,alongsideLine} from '../shared/alongside.js'
 import {spare} from '../shared/routes.js'
 import {merchant} from '../shared/afloat.js'
@@ -52,7 +53,7 @@ import {warrantOrders,invited,exposed,reinforce,callOut,challenged,smallFry,prov
 import {tickPatrols,patrolOrders,pirateShot,huntPrize,rivals,waitingForCrew} from './patrols.js'
 import {ringFloor} from '../shared/greatBeasts.js'
 import {rankOf} from '../shared/orders.js'
-import {visitingBenches,powderLearned,rebuild} from '../shared/shipTrades.js'
+import {visitingBenches,powderLearned,rebuild,yardCity} from '../shared/shipTrades.js'
 import {returnFittings} from './shipRooms.js'
 import {shoalShot} from './deep.js'
 import {awake as bloodAwake} from '../shared/greatBeasts.js'
@@ -115,6 +116,37 @@ function fx(world,s,kind,data={}){
  const f=world.w.fleet
  f.events.push({n:++f.seq,t:world.w.time,id:s.id,kind,x:s.x,z:s.z,...data})
  if(f.events.length>60)f.events.shift()
+}
+// Old prizes and starting escorts could exist only in Ships. Check every
+// captain, including passengers, but never count the unpaid auction sloop.
+export function restoreShipyards({people,w}){
+ const ws=w.workshop,v=w.province
+ function checkRack(o){
+  if(ws.blackPowder||!o)return
+  if(Object.keys(o.rack||{}).some(k=>isGun(k)&&o.rack[k])||o.spares?.some(q=>isGun(q.key)))ws.blackPowder=true
+  for(const key of roomKeys)for(const f of o[key]||[])checkRack(f)
+ }
+ for(const p of Object.values(people)){
+  const owner=p.own||p.ship
+  if(owner)owner.owned??=[]
+  for(const s of [owner,...p.ships||[]]){
+   if(!s)continue
+   if(owner&&hulls[s.hull]?.cost&&!owner.owned.includes(s.hull))owner.owned.push(s.hull)
+   if(s.powder||Object.values(s.plans||{}).some(d=>d?.powder))ws.blackPowder=true
+   checkRack(s)
+  }
+  checkRack(p)
+  for(const f of p.packedFittings||[])checkRack(f)
+  for(const k in guns)if(p.gear?.[k]||p.reservedGear?.[k])ws.blackPowder=true
+  if(owner){
+   const held=[...owner.owned,...Object.keys(owner.plans||{})]
+   if(!p.shipless)held.push(owner.hull)
+   const tier=1+Math.max(1,...held.map(id=>hulls[id]?.tier||0))
+   p.yardNotice='Ships and plans kept.'+(tier<=7?' Tier '+tier+' at '+yardCity(tier)+'.':'')
+  }
+ }
+ for(const o of [...v.builds,...Object.values(v.hearths||{}),...Object.values(v.trunks||{})])checkRack(o)
+ if(ws.blackPowder)ws.known.locks=true
 }
 export function initNavy(world,chart){
  world.atlas=chart
@@ -476,7 +508,6 @@ function yard(world,p,a){
    // been cut up for timber no longer buys another hull for free.
    const old=s.hull
    s.owned=s.owned.filter(k=>k!==old)
-   delete s.plans[old]
    for(const k of ['paint','prow','sail','crest'])fit[k]=s.fit[k]
    delete s.oldTurn;delete s.oldDraft;delete s.oldSpeed
    s.hull=hull;s.fit=fit
@@ -489,7 +520,7 @@ function yard(world,p,a){
   }
   if(hulls[hull].oared)delete s.ensign
   const name=s.name
-  if(powderLearned(world.w.workshop))s.powder=true
+  if(powderLearned(world.w.workshop)||s.plans?.[hull]?.powder)s.powder=true
   if(!other)supply(s)
   // A broader ship lies a little further off her own pier.
   const at=portOf(world,s.port);if(at){westSlip(world,s,at);reberth(world,p,s,at)}

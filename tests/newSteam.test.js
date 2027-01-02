@@ -11,13 +11,12 @@ const ships=['tug','liner']
 test('The yard honours steam research, charges once and keeps the previous ship, hold and cabin',()=>{
  for(const hull of ships){
   const world=new World(),p=world.add('a','Nora'),s=p.ship,h=hulls[hull]
-  // Somebody has laid the first keel at Cross Wake.
-  delete world.w.workshop.needsKeel
+  s.port=hull==='tug'?'elm':'saint'
   p.travel=null;p.atYard=true;p.shipless=false;p.gold=1600
   s.furniture=[{id:88,kind:'lamp',x:.6,z:1,r:0,rev:2}];s.goods.wood=2
   const design={name:h.name,hull,fit:s.fit}
   const buy=()=>world.action(p,{type:'navy',op:'refit',design,rev:s.rev})
-  assert.ok(buildLock(world.w.workshop,s,design));buy()
+  assert.match(buildLock(world.w.workshop,s,design),/Research/);buy()
   assert.equal(s.hull,'swift');assert.equal(p.gold,1600)
   world.w.workshop.known[h.need]=true;buy()
   assert.equal(p.gold,1600-h.cost);assert.equal(s.hull,hull)

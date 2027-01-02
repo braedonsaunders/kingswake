@@ -1,3 +1,4 @@
+import {pullUp} from '../server/navy.js'
 import {hulls} from '../shared/navy.js'
 import {castOff} from './castOff.mjs'
 // The yard: the list of everything it builds, and three of them bought and taken out.
@@ -5,7 +6,7 @@ import {castOff} from './castOff.mjs'
 process.env.VITE_DIAG='1'
 import assert from 'node:assert/strict'
 import {voyage,wait} from './harness.mjs'
-const v=await voyage('shipyard',({p,w})=>{delete w.workshop.needsKeel;w.workshop.known.forge=true;w.time=700;p.shipless=false;p.gold=1000.001;p.travel=null;p.atYard=true;Object.assign(p.ship,{active:false,total:9000})},{width:1366,height:768,quality:'low',preload:'./tests/fightFixture.mjs'})
+const v=await voyage('shipyard',({world,p,w})=>{pullUp(world,p.ship,world.atlas.ports.find(o=>o.id==='elm'));w.workshop.known.forge=true;w.time=700;p.shipless=false;p.gold=1000.001;p.travel=null;p.atYard=true;Object.assign(p.ship,{active:false,total:9000})},{width:1366,height:768,quality:'low',options:{chosenFor:'benchmark'},preload:'./tests/fightFixture.mjs'})
 const {page}=v,ship=()=>page.evaluate(()=>{const {hull,active,speed}=window.kw.p.ship;return {hull,active,speed,gold:window.kw.p.gold}})
 const until=async(f,t=9000)=>{const end=Date.now()+t;while(Date.now()<end){const s=await ship();if(f(s))return s;await wait(80)}throw Error('waited for '+f+' '+JSON.stringify(await ship()))}
 try{
@@ -22,6 +23,8 @@ try{
  await browse()
  assert.equal(await page.locator('.ct-tile').count(),Object.keys(hulls).length)
  for(const key in hulls)assert.equal(await page.locator(`[data-item="hull/${key}"]`).count(),1,key)
+ await page.click('[data-item="hull/liner"]')
+ assert.match(await page.innerText('.ct-detail'),/Sturgeon’s Gate/)
  await wait(600);await v.snap('tiers')
  await choose('raft');await page.click('[data-nav="pins"]')
  await wait(950)
@@ -30,6 +33,8 @@ try{
  await v.snap('staff')
  await page.click('[data-nav="pins"]')
  for(const k of ['barge','tug','longbarge','frigate']){await choose(k);await wait(1700);await v.snap('2-'+k)}
+ assert.match(await page.innerText('#nv-invoice'),/Sturgeon’s Gate/)
+ for(const action of ['apply','rebuild','depart'])assert.ok(await page.isDisabled('[data-nav="'+action+'"]'))
  await choose('tug');await wait(500);assert.equal(await page.$('[data-nav="tab/rig"]'),null,'no sails to choose for a steamer')
  assert.match(await page.innerText('.nv-yard'),/10000s 1c/)
  assert.match(await page.innerText('[data-nav="apply"]'),/4300s/)
