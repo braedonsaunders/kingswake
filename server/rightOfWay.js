@@ -1,6 +1,6 @@
 // The timetable still owns the route. Only boats steering around an obstruction
 // have a position of their own. A boarding pair presents a single obstruction.
-import {craft,around,whereAt,boatById,quaysNear} from '../shared/traffic.js'
+import {craft,around,localBoats,whereAt,boatById,quaysNear} from '../shared/traffic.js'
 import {specs,channel} from '../shared/navy.js'
 import {escapeTime} from '../shared/marine.js'
 
@@ -106,6 +106,28 @@ export function giveWay(chart,c,s,prev,blocks,dt){
  return {x,z,yaw,speed,side:hit?side:0}
 }
 
+// A harbour query covers nine 900 m squares. Reject whole circuits
+// that cannot reach a hull before interpolating today's positions.
+// Local boats follow straight segments between points, with lateral
+// offsets for canoe parties and racing crews.
+const bounds=new WeakMap()
+function withinReach(o,blocks){
+ let box=bounds.get(o.loop)
+ if(!box){
+  let west=Infinity,east=-Infinity,north=Infinity,south=-Infinity
+  for(const [x,z] of o.loop.p){
+   west=min(west,x);east=max(east,x);north=min(north,z);south=max(south,z)
+  }
+  box={west,east,north,south}
+  bounds.set(o.loop,box)
+ }
+ const side=abs(o.side)+(o.k==='racer'?2.2:0)
+ for(const b of blocks){
+  const r=b.reach+side
+  if(b.x>=box.west-r&&b.x<=box.east+r&&b.z>=box.north-r&&b.z<=box.south+r)return true
+ }
+ return false
+}
 export function steerTraffic(world,ships,dt){
  const {atlas,w}=world,v=w.province
  if(!v||!atlas?.ports)return
@@ -129,22 +151,24 @@ export function steerTraffic(world,ships,dt){
    berths.add(o.id);ports.set(o.a,o.quay)
   }
  }
+ for(const b of blocks)b.reach=b.r+max(95,(b.ship?.speed||0)*7+38)
  let next
  function visit(o){
   if(!o||o.quay||seen.has(o.id))return
   seen.add(o.id)
   const was=old?.[o.id],d=v.damageAtSea?.['t'+o.id]
   if(d?.seized||d?.plundered||d?.sunk!=null)return
+  if(!was&&o.cell!=null&&!withinReach(o,blocks))return
   const s=whereAt(o,escapeTime(d,w.time))
   if(s.laid&&!s.speed)return
   const avoid=o.lane?moving:blocks
-  if(!was&&!avoid.some(b=>range(s,b)<b.r+max(95,(b.ship?.speed||0)*7+38)))return
+  if(!was&&!avoid.some(b=>range(s,b)<b.reach))return
   if(s.pier&&!was)return
   const q=giveWay(atlas,craft[o.k],s,was,avoid,dt)
   if(q)(next??={})[o.id]=q
  }
  for(const id in old)visit(boatById(atlas,+id))
- for(const q of ports.values())for(const o of around(atlas,w.time,q.x,q.z,260))if(!o.lane)visit(o)
+ for(const q of ports.values())for(const o of localBoats(atlas,w.time,q.x,q.z,260))visit(o)
  for(const b of moving)for(const o of around(atlas,w.time,b.x,b.z,max(100,(b.ship?.speed||0)*7+42)+b.r))visit(o)
  if(next)v.yielding=next
  else if(old)delete v.yielding
