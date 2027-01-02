@@ -1,3 +1,5 @@
+import {gangway,canBoard} from '../shared/gangway.js'
+import {helm} from './helm.js'
 import {shopPoint,remaining,cost,buyingPrice} from '../shared/shops.js'
 import test from 'node:test'
 import assert from 'node:assert/strict'
@@ -115,5 +117,34 @@ test('two travellers trade at all seven shops and take home the right receipts',
    assert.equal(a.p.look.second,coat.tint)
    assert.ok(!b.p.lining)
   }
+ }
+})
+
+test('both captains can board from the pier and sail, even with one lying outside',()=>{
+ const lake=buildStart(starts.get('powder'),people)
+ const [first,second]=people.map(({key})=>lake.people[key])
+ const dock=s=>gangway(lake.atlas,lake.w.province,s)
+ assert.ok(dock(first.ship).foot)
+ const s=second.ship
+ assert.ok(s.waiting&&s.rented&&dock(s).distant)
+ // Same ship and position, different arrangements. A plain ladder does
+ // not let a player board from the shore, even after a previous launch.
+ const free={...s,rented:false}
+ assert.ok(!canBoard(dock(free),second.travel,free))
+ assert.ok(canBoard(dock(s),second.travel,s))
+ assert.ok(!canBoard(dock(s),d.world(0,5),s))
+ for(const p of [second,first]){
+  const {ship}=p,at=dock(ship)
+  const go=op=>lake.action(p,{type:'expedition',op,rev:ship.rev})
+  if(at.foot)Object.assign(p.travel,at.foot)
+  go('board')
+  assert.ok(p.travel.aboard)
+  go('returnPier')
+  assert.ok(!p.travel.aboard&&canBoard(dock(ship),p.travel,ship))
+  go('board')
+  assert.ok(p.travel.aboard)
+  helm(p)
+  go('cast')
+  assert.ok(ship.active&&!p.travel&&!ship.waiting&&!ship.rented)
  }
 })
