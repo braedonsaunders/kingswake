@@ -40,7 +40,7 @@ import {seasonAt} from '../shared/season.js'
 
 const {sin,cos,hypot,atan2,min,max,abs,floor}=Math
 const wrap=a=>atan2(sin(a),cos(a))
-const voices={elk:'moose',coyote:'wolf',lynx:'chitter',wolverine:'huff',loon:'loon',woodpecker:'woodpecker',chickadee:'songbird',squirrel:'squirrel',chipmunk:'chitter',mallard:'duck',merganser:'duck',grouse:'wings',hare:'step-grass',moose:'moose',deer:'step-forest',fox:'fox'}
+const voices={mink:'hiss',marten:'chitter',fisher:'fox',muskrat:'plop',elk:'moose',coyote:'wolf',lynx:'chitter',wolverine:'huff',loon:'loon',woodpecker:'woodpecker',chickadee:'songbird',squirrel:'squirrel',chipmunk:'chitter',mallard:'duck',merganser:'duck',grouse:'wings',hare:'step-grass',moose:'moose',deer:'step-forest',fox:'fox'}
 const birds={heron:550,eagle:700,osprey:400,cormorant:400}
 const _v=new T.Vector3(),_p=new T.Vector3(),_d=new T.Vector3()
 // The birds above the wake and in the furrows have no hunt tracks.
@@ -221,7 +221,7 @@ export function makeWildlife(scene,chart,g,quality,palette){
   const jaw=e.den==='ironjaw'
   const heave=jaw&&e.move==='upstrike'&&e.swung&&!(e.caught>clock)?max(0,1-abs(clock-e.swung-.16)/.56):0
   const keel=h.kind==='borrower'&&e.fell?max(chart.height(x,z),level-4.9*max(0,clock-e.fell)**2):jaw?min(level,e.caught>clock?-.18:-.54+.94*heave):level
-  const y=keel+wave-(e.tide||0)+(e.den==='sedgemaw'?(e.bellow>clock?-.76:e.target?e.stage===2?-.68:-.99:-1.545)+(e.move==='upwell'&&e.swung?.62*max(0,1-abs(clock-e.swung-.18)/.61):0):deep?0:h.kind==='marshdrake'?-.398+(e.running?.184:e.wind?.095:0):dens[h.kind]?.water?-.44:h.kind==='beaver'?-.208:h.kind==='otter'?-.398:0)
+  const y=keel+wave-(e.tide||0)+(e.den==='sedgemaw'?(e.bellow>clock?-.76:e.target?e.stage===2?-.68:-.99:-1.545)+(e.move==='upwell'&&e.swung?.62*max(0,1-abs(clock-e.swung-.18)/.61):0):deep?0:h.kind==='marshdrake'?-.398+(e.running?.184:e.wind?.095:0):dens[h.kind]?.water?-.44:h.kind==='muskrat'?-.127:h.kind==='beaver'?-.208:h.kind==='otter'?-.398:0)
   if(body.trim)body.trim.visible=d<(jaw?35:84)
   if(body.teeth)body.teeth.visible=d<24
   if(deep&&d<90){
@@ -261,7 +261,7 @@ export function makeWildlife(scene,chart,g,quality,palette){
   if(!k&&d<42&&clock>=(a.call??0)){
    const key=voices[h.kind]
    if(key&&(!wet||!e.flush)){
-    const rate={elk:1.52,coyote:1.43,lynx:.61,wolverine:.81}[h.kind]
+    const rate={mink:1.36,marten:1.24,fisher:.76,muskrat:1.42,elk:1.52,coyote:1.43,lynx:.61,wolverine:.81}[h.kind]
     if(rate&&g.sound?.emit)g.sound.emit(key,{at:{x,y:y+.42,z},v:.55,r:48,rate})
     else g.sound?.near(key,{x,y:y+.42,z},q,.78)
    }

@@ -5,7 +5,18 @@ import {mix,vec3,smoothstep,positionGeometry,varying} from 'three/tsl'
 // Shape each new coat on the nearest articulated skin. The very same
 // transform takes its joints, including the sole markers, into bind pose.
 const rise=(v,a,b)=>Math.max(0,Math.min(1,(v-a)/(b-a)))
+// The palm in the raccoon scan is folded back under the wrist. These
+// three plant their toes ahead of it, and carry a longer tapered brush.
+const track=(y,z)=>z-.062*rise(y,.091,.012)*rise(-z,.01,.075)
 export const relatives={
+ marten:{skin:'raccoon',walk:.86,run:5.7,swing:.57,roll:.041,heavy:.11,arch:1,tail:[[.1,.65],[.1,.32]],
+  form(x,y,z,t){return [x*(.61-.17*t),.615*y+.018*t,1.07*track(y,z)+.166*t]}},
+ fisher:{skin:'raccoon',walk:1.07,run:6.4,swing:.5,roll:.067,heavy:.28,arch:1,tail:[[.1,.48],[.04,.25]],
+  form(x,y,z,t){return [x*(.89+.16*rise(-z,.17,.26)),.79*y-.03*rise(-z,.12,.26),1.44*track(y,z)+.153*t]}},
+ mink:{skin:'raccoon',walk:.81,run:4.8,swing:.48,roll:.031,heavy:.12,arch:1,tail:[[.19,.66],[.05,.34]],
+  form(x,y,z,t){return [x*(.53-.29*t),.48*y-.036*rise(-z,.13,.28),1.04*track(y,z)+.074*t]}},
+ muskrat:{skin:'beaver',walk:.53,run:2.5,swing:.6,roll:.09,heavy:.23,
+  form(x,y,z,t){return [x*(.63-.45*t),.66*y,.62*z+t*(.11+z*.12)]}},
  elk:{skin:'doe',walk:1.34,run:8.8,swing:.45,roll:.021,heavy:.69,
   form(x,y,z){
    const neck=rise(y,.74,1.13)*rise(-z,.16,.4)
@@ -56,6 +67,16 @@ export function coatPattern(kind){
  const height=y.add(nap.mul(.006))
  return {key:'wild '+kind,colour:({colour:c})=>{
   const l=c.dot(vec3(.299,.587,.114))
+  if(kind==='muskrat')return mix(c.mul(vec3(1.36,.91,.62)),l.mul(vec3(.72,.45,.39)),smoothstep(.15,.21,z))
+  if(['fisher','marten','mink'].includes(kind)){
+   const bib=kind==='marten',dark=kind==='mink'
+   const fur=dark?vec3(.25,.139,.088):bib?vec3(.84,.46,.23):vec3(.37,.243,.18)
+   const throat=smoothstep(bib?.13:dark?.235:.24,bib?.22:dark?.27:.39,z.negate()).mul(smoothstep(bib?.246:dark?.15:.28,bib?.186:dark?.123:.18,height))
+   const silver=smoothstep(.18,.35,z.negate()).mul(.36)
+   const tone=mix(fur,bib?vec3(2.27,1.28,.38):dark?vec3(2.6,2.25,1.76):vec3(1.76,1.33,1.18),kind==='fisher'?silver:throat)
+   const mask=smoothstep(.157,.23,z.negate()).mul(smoothstep(.038,.145,l).oneMinus(),smoothstep(.003,.024,l))
+   return tone.mul(l.mul(.53).add(smoothstep(.003,.12,l).mul(.085),mask.mul(.106)))
+  }
   if(kind==='elk'){
    const mane=smoothstep(.27,.62,z.negate()).mul(smoothstep(2.1,1.71,height)).max(smoothstep(.72,.28,height))
    const rump=smoothstep(.69,.89,z).mul(smoothstep(.85,1.21,height))

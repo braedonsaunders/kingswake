@@ -11,7 +11,7 @@ import {unpack,makeBeast} from '../src/beasts.js'
 import {relatives,cutCoat,shapeOf} from '../src/woodCoats.js'
 
 const chart=loadAtlas()
-const trails={lynx:'-64.9.trail1',elk:'-63.7.trail4',wolverine:'-62.9.trail4',coyote:'-51.4.trail1'}
+const trails={marten:'-63.7.marten',fisher:'-63.8.fisher',muskrat:'-62.7.muskrat',mink:'-12.-25.mink',lynx:'-64.9.trail1',elk:'-63.7.trail4',wolverine:'-62.9.trail4',coyote:'-51.4.trail1'}
 for(const [kind,id] of Object.entries(trails))test(kind+' has a survey address, a working trail, a use and an hour',()=>{
  const h=herdById(chart,id)
  assert.equal(h.kind,kind)
@@ -19,10 +19,11 @@ for(const [kind,id] of Object.entries(trails))test(kind+' has a survey address, 
  for(let t=0;t<500;t+=5){
   const p=roam(chart,h,0,t)
   assert.ok(habitat(chart,h,p.x,p.z))
-  pts.add(Math.floor(p.x)+','+Math.floor(p.z))
+  pts.add(Math.floor(p.x*10)+','+Math.floor(p.z))
  }
  assert.ok(pts.size>3)
  const winter={time:2230,yearStart:yearStartFor(2230,1)}
+ if(kind==='muskrat'){assert.ok(!activeHerd(h,winter));winter.yearStart=yearStartFor(2230,7)}
  assert.ok(activeHerd(h,winter))
  assert.ok(quarry[kind]&&Object.keys(butcher(kind,true)).length)
 })

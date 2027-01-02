@@ -54,7 +54,7 @@ export function baskingLog(root,h,palette){
 
 // A single draw for all animal prints in mud, loam and snow. Longer persistent
 // trails follow the animal's real route and flee path right up to where it is.
-const size={elk:1.4,coyote:.87,lynx:1.11,wolverine:1,deer:1.12,moose:1.58,bear:1.72,wolf:1.18,fox:.82,hare:.74}
+const size={mink:.39,marten:.47,fisher:.64,elk:1.4,coyote:.87,lynx:1.11,wolverine:1,deer:1.12,moose:1.58,bear:1.72,wolf:1.18,fox:.82,hare:.74}
 const colMud=new T.Color(0x281c14),colSnow=new T.Color(0x4d6078),colMix=new T.Color()
 export function signs(root,chart){
  const coat=new T.MeshBasicMaterial({color:0x281c14,transparent:true,opacity:.68,depthWrite:false})
