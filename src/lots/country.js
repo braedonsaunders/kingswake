@@ -18,7 +18,7 @@ import {fruitBark} from './countryTrees.js'
 import {arrange,farmScene} from './countryYards.js'
 import {model} from './countryCraft.js'
 
-const {atan2,abs,hypot,sin,cos,min,floor}=Math
+const {PI,atan2,abs,hypot,sin,cos,min,floor}=Math
 const reach=222
 const turning=new Set(['wheel','froth','sails'])
 const farForms=new Set(['snake','stook','oats','cock','trunk'])
