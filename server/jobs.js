@@ -339,7 +339,7 @@ function ensureClearSpawns(world,p,id,entry,rec){
   if(entry.job.order&&(refuge(world,spot)||spot.y<.25))continue
   const hp=companyHealth(base.hp+(step.grade||1)*6,hands)
   putFighter(world,kind,spot,group,k,{...watch&&{tier:2*step.grade-1},name:step.who&&need===1?step.who:base.name,hp,full:hp,
-   jobSpawn:{owner:p.id,jobId:id,cx:tgt.x,cz:tgt.z,r:step.r||36}})
+   ...step.gentle&&{gentle:true},jobSpawn:{owner:p.id,jobId:id,cx:tgt.x,cz:tgt.z,r:step.r||36}})
  }
 }
 

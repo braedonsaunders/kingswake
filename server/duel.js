@@ -111,7 +111,8 @@ export function finish(p,e,effect,t,stun,spar=false){
 // Recovery is evaluated on contact, so a distant camp costs no ticks.
 export function wearGuard(e,t,c,blocked,stun){
  if(e.den||e.beast||e.contact||!e.wild)return
- const drain=c.weapon==='maul'?r.maul:blocked?c.power?r.crush:r.block:r.glanceCost
+ const axe=c.weapon==='waraxe'||c.weapon==='boardingaxe'
+ const drain=c.weapon==='maul'?r.maul:blocked&&axe?r.crush:blocked?c.power?r.crush:r.block:r.glanceCost
  const left=min(100,(e.stamina??100)+max(0,t-(e.rest??t))*r.recovery)
  e.stamina=max(0,left-drain);e.rest=t+r.rest
  if(!e.stamina){

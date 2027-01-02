@@ -1,0 +1,46 @@
+// How somebody on foot stands up to a blade: what they meet, what gets
+// through their coat, and when they give ground. Great beasts, heavy
+// captains' plate and the people of a town have their own rules.
+import {fighters} from '../shared/combat.js'
+
+export const footman=e=>!!(e.wild&&!e.beast&&!e.contact&&!e.den&&!e.trainer&&fighters[e.kind])
+// Seconds a band holds off after losing one.
+export const regroup=3.5
+// How often a wolf on its guard is clear of a swing.
+export const wolfSlip=.75
+// Someone's very first fight. The foe is slow to guard, slow to strike,
+// does not answer a block and comes on one at a time.
+export const gentle={guard:.12,bite:.55,slow:1.35}
+
+// A guard is there to be met while somebody is neither striking, fresh from
+// a stroke, thrown open nor out of breath.
+export function meets(e,p,cut,now,facing,random=Math.random){
+ if(!footman(e)||e.danger||e.yield||e.surrendered||e.fled||e.leaving)return false
+ const repeated=e.met===cut.zone&&now-e.metAt<2.5
+ e.met=cut.zone;e.metAt=now
+ if(facing<=.03||e.stun>now||e.open>now||e.brokenUntil>now||e.disarmed>now||e.wind||e.swung+.4>now&&!(e.covering>now))return false
+ const skill=e.gentle?gentle.guard:fighters[e.kind].guard
+ // A changed line was read as the first one.
+ if(cut.changed)return random()<skill*.4
+ return repeated&&!e.gentle||e.guard&&e.zone===cut.zone||random()<skill
+}
+// The guard comes up on the line, and the answer follows while the blade
+// that was stopped is still out of the way.
+export function answer(e,zone,now){
+ e.guard=true;e.zone=zone;e.covering=now+.7
+ if(e.gentle)return
+ e.answers=now+1.4
+ e.next=Math.max(now+.12,Math.min(e.next??now,now+.18))
+}
+// The share of a hand blow that tells. A riposte into an opening counts for
+// more than a cut that merely finds a way past sleeve and collar. Gear and
+// skill already grow faster than anybody's health, so the share does not.
+// A wolf that has chosen you is all fur and movement.
+export function bladeShare(p,e,opening){
+ const coat=e.kind==='wolf'&&e.target===p.id?.19:!footman(e)?0:e.danger?.69:fighters[e.kind].coat
+ return !coat?1:opening||e.danger?coat:coat*.65
+}
+// Had the worst of an exchange: back out of reach and get their breath.
+export function giveGround(e,now,time){
+ e.backoff=now+time;e.covering=now+time+.3
+}
