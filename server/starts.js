@@ -814,11 +814,11 @@ function further(world,p,i){
   credit(world,p,'tidecallers')
  }
  Object.assign(p.goods,{garnet:1,moosehide:1,silverOre:1})
- p.tool='sword';p.focus='wand';p.spell=i%2?'trail':'fork'
+ p.tool='sword';p.focus='wand';p.spell=i%2?'trail':'glint'
  const site=siteById.get('still-pool'),{x,z}=toWorld(site,i%2?1.6:-1.6,-4+Math.floor(i/2)*1.2)
  stand(world,p,x,z,Math.max(world.atlas.height(x,z),siteFloor(x,z,5)),i%2?-1.57:1.57)
 }
-card('Top of the ladder','further','Two spells further','Hold R or LB by the basin. Find Hands and stitches to bind your blade, coat and prow. Choose a spell on II or III and cast with / or RB.',8,{chapter:'crown.keys',place:further,time:945})
+card('Top of the ladder','further','Two spells further','Cast a light with / or hold RB. Hold R or LB for Spells II, III and Hands and stitches at the basin. Practise fire outside, clear of people.',8,{chapter:'crown.keys',place:further,time:945})
 function master(world,p,i){
  equip(p,BEST,'parade')
  for(const k of ['sword','axe','pick','shovel','cloak','staff','wand'])p.gear[k]=BEST
@@ -826,9 +826,13 @@ function master(world,p,i){
  p.skills.magic=5
  for(const a of Object.values(forms))p.jobs.done[a.job]=1
  for(const h of Object.values(dens))if(h.gift)p.gifts[h.gift]={at:world.w.time}
- nearby(world,p,i)
+ // A low bank just outside the Still Pool. From here the first two
+ // can see each other's hands, with no wall or bystanders in the way.
+ p.tool='hands'
+ const x=-12057+Math.floor(i/2)*1.6,z=i%2?-940:-945
+ stand(world,p,x,z,world.atlas.height(x,z),i%2?0:Math.PI)
 }
-card('Top of the ladder','master','Tier 15','Try every power and every spell.',10,{chapter:'crown.keys',place:master,gold:5000})
+card('Top of the ladder','master','Tier 15','Hold R or LB for spells. Scroll or tap RB to turn the page. Choose your focus, release and cast with / or hold RB.',10,{chapter:'crown.keys',place:master,gold:5000})
 export function placePlayer(world,p,i,point){
  if(point.opening){
   if(point.month===1)dress(p,1,'fur')
@@ -844,7 +848,7 @@ export function placePlayer(world,p,i,point){
  giveTrophies(p)
  // Standalone outings keep a real story to return to. Until then the
  // first page explains the activity the crew actually chose.
- if(point.group==='Animals'||point.id==='blockade'||[duel,wanted,petition,lanterns,pier,camp,duty,treasure,bank,investments,metals,further].includes(point.place)){
+ if(point.group==='Animals'||point.id==='blockade'||[duel,wanted,petition,lanterns,pier,camp,duty,treasure,bank,investments,metals,further,master].includes(point.place)){
   const {id,title,line}=point
   let text=line
   if(i&&point.place===wanted)text='Sail alongside your wanted friend. You have a clean name.'
