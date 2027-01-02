@@ -23,3 +23,29 @@ test('the pilgrim road connects the first surveyed landing to the upper city',()
  assert.ok(route.distance>6200)
  for(const p of route.points)assert.equal(otherWardAt(p.x,p.z)?.city,'saint',JSON.stringify(p))
 })
+
+import {otherCivic,otherSquares,otherOpen} from '../shared/otherWards.js'
+import {roadAt,track} from '../shared/roads.js'
+import {wardSolid} from '../shared/anchorWards.js'
+import {loadAtlas} from '../server/atlas.js'
+import {reserveAt} from '../shared/reserves.js'
+
+test('every ward has a dry well and each curtain admits the surveyed road',()=>{
+ const a=loadAtlas()
+ assert.equal(otherSquares.length,otherSeats.length)
+ assert.equal(new Set(otherCivic.filter(o=>o.kind==='arch').map(o=>o.city)).size,9)
+ for(const {x,z,w,kind,yaw,city} of otherCivic){
+  const y=a.height(x,z),name=city+' '+kind+' '+x+' '+z
+  assert.ok(y>.35&&!reserveAt(x,z)&&otherOpen(x,z),name)
+  if(kind==='arch'){
+   const road=roadAt(x,z)
+   assert.ok(road.wagon&&road.gap<.01,name)
+   for(let u=-road.width/2;u<=road.width/2;u+=.2)
+    assert.ok(!wardSolid(x+u*Math.cos(yaw),y+3,z-u*Math.sin(yaw),.15,a),name)
+   assert.ok(wardSolid(x,y+1,z,w/2,a),name)
+  }else{
+   assert.ok(!track(x,z,w/2),name)
+   assert.ok(wardSolid(x,y+1,z,.2,a),name)
+  }
+ }
+})
