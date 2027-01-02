@@ -1,3 +1,4 @@
+import {harbourBanks} from './harbourBanks.js'
 // Ward seats are bearings on the street survey, or the old landing on an
 // island. The radius bounds each catchment. No streets are cut by this plan.
 import {peoples} from './peoples.js'
@@ -165,7 +166,7 @@ const fairs=new Map([
  ['The Amber Fair',[0,6.6,1,2,3,5,6,7]],
  ['The Eel Weirs',[0,6.6,1,2,3,5,6,7]]
 ])
-export const otherCivic=[],otherSquares=[],otherMarkets=[]
+export const otherCivic=[...harbourBanks],otherSquares=[],otherMarkets=[]
 for(const {city,name,people,x,z,wx,wz,radius,colour} of otherSeats){
  const yaw=Math.atan2(x-wx,z-wz)
  otherCivic.push({kind:'well',city,x:wx,z:wz,w:3,h:3.5,yaw,colour})
@@ -203,13 +204,15 @@ for(const p of [...otherSquares,...otherCivic]){
  if(p.kind==='stall')continue // already inside the square
  const k=key(cell(p.x),cell(p.z))
  if(!open.has(k))open.set(k,[])
- open.get(k).push({x:p.x,z:p.z,r:p.r??p.w/2+2})
+ open.get(k).push({x:p.x,z:p.z,r:p.r??p.w/2+2,bank:p.kind==='bank'})
 }
-export function otherOpen(x,z,pad=0){
+// Banks were fitted to finished door paths. The circular tree clearance
+// is wider than their masonry and must not move the addresses at bake.
+export function otherOpen(x,z,pad=0,includeBanks=true){
  const reach=pad+11
  for(let i=cell(x-reach);i<=cell(x+reach);i++)for(let j=cell(z-reach);j<=cell(z+reach);j++){
   const group=open.get(key(i,j))
-  if(group)for(const p of group)if((x-p.x)**2+(z-p.z)**2<(pad+p.r)**2)return true
+  if(group)for(const p of group)if((includeBanks||!p.bank)&&(x-p.x)**2+(z-p.z)**2<(pad+p.r)**2)return true
  }
  return false
 }

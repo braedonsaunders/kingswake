@@ -1,3 +1,4 @@
+import {beforeLines} from '../../shared/settle/shantyFolk.js'
 import {roadsideReplies} from '../../shared/settle/roadTalk.js'
 import {passingLine} from '../../shared/settle/kit.js'
 // Whoever keeps a shop, sells an animal, is met on the road or lives in one of
@@ -137,6 +138,10 @@ function* spokenHere(p,o,heardBy){
  const heard=heardBy.get(o.name)||new Set()
  heardBy.set(o.name,heard)
  const greetings=[['hello',L.hello?.[0]],['again',L.again?.[0]],['pass',passingLine(o)]]
+ if(p.id==='shanty-bay'){
+  if(o.taken)greetings.push(['about0',L.about[0]])
+  for(const [key,[text]] of Object.entries(beforeLines[o.id]||{}))greetings.push(['before-'+key,text])
+ }
  if(p.id==='still-pool')for(const key of ['about','trouble'])greetings.push([key,L[key]?.[0]])
  if(p.id==='corkwater'){
   for(const [key,,lines] of L.questions||[])lines.forEach((text,i)=>greetings.push([key+i,text]))

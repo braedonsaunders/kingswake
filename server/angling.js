@@ -128,6 +128,7 @@ function harvest(world,p,choice){
  book.catch=null
 }
 function wind(world,p,a){
+ if(!p.angling.rod||world.w.shanty.phase==='raid')return
  const q=origin(world,p,a.side),lure=a.lure
  if(!q||!Number.isInteger(lure)||!lures[lure]||lures[lure].xp>p.angling.xp&&!(lure===2&&p.angling.spoon))return
  const now=world.w.time

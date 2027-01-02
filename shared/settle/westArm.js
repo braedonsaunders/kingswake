@@ -1,3 +1,5 @@
+import {taken} from './shantyFolk.js'
+import {fishingMark} from '../shanty.js'
 import {mooring,relief} from '../corkLine.js'
 // The West Arm, where the story starts.
 import {FERRY_DECK_Y,FERRY_ID,FERRY_ORIGIN_X,FERRY_ORIGIN_Z} from '../westArmFerry.js'
@@ -90,29 +92,28 @@ const westArmFerry={
  ]
 }
 
-// The village the player comes from, two nights after the raid. Annis keeps one fire
-// going. Everybody else was taken east through the cut.
+// The houses stand until the iron ship arrives. Afterwards Annis keeps one fire going.
 const shantyBay={
- id:'shanty-bay',size:'village',kind:'Burned village',on:'shore',
- name:'Shanty Bay',x:-36051,z:4742,yaw:.392,r:62,view:640,ruin:true,fixed:true,
+ id:'shanty-bay',size:'village',kind:'Fishing village',on:'shore',
+ name:'Shanty Bay',x:-36292,z:6324,yaw:2.15,r:62,view:640,detail:240,ruin:true,fixed:true,
  household:{size:'curio',why:'Only Annis and Pip are left.'},
  sight:[[-6,34,19],[-15,32,17],[3,31,12],[-30,8,11],[20,19,12]],
  bare:[[-8,28,10]],
  open:[{x:-6,z:28,r:22},{x:6,z:4,r:26},{x:24,z:16,r:20}],
- text:'Eleven houses, one well and a landing stage. Two nights ago somebody lived in all of them.',
+ text:'Eleven houses, one well and a landing stage. There’s a pair of boots outside every door.',
  buildings:[
   {id:'home',type:'house',x:-4,z:-10,a:0,name:'Your house',seed:11,open:true,ruin:.25},
-  {id:'annis',type:'cabin',x:22,z:-9,a:-.3,name:'Annis Holt’s cabin',seed:12,open:true,ruin:.15},
-  {id:'longhouse',type:'inn',x:-14,z:7,y:-1.87,a:.23,w:13,d:9,h:4.5,ridge:4,name:'The moot hall',seed:13,ruin:.57},
+  {id:'annis',type:'cabin',x:23,z:-9,a:-.18,name:'Annis Holt’s cabin',seed:12,open:true,ruin:.15},
+  {id:'longhouse',type:'inn',x:-14,z:7,a:.23,w:13,d:9,h:4.5,ridge:4,name:'The moot hall',seed:13,ruin:.57},
   {id:'marlow',type:'house',x:12,z:-24,a:.1,name:'The Marlows’ house',seed:14,ruin:.7},
-  {id:'smithy',type:'smithy',x:27,z:10,a:-.5,name:'The forge',seed:15,ruin:.95},
-  {id:'netshed',type:'netshed',x:18,z:24,a:.1,name:'The net shed',seed:16,open:true,ruin:.2},
-  {id:'boathouse',type:'boathouse',x:-29,z:29,a:0,name:'The boathouse',seed:17,ruin:.9},
+  {id:'smithy',type:'smithy',x:27,z:8,a:-.3,name:'The forge',seed:15,ruin:.95},
+  {id:'netshed',type:'netshed',x:18,z:21.5,a:.1,name:'The net shed',seed:16,open:true,ruin:.2},
+  {id:'boathouse',type:'boathouse',x:-34,z:22,a:0,name:'The boathouse',seed:17,ruin:.9},
   {id:'smokehouse',type:'netshed',x:36,z:6,a:-.8,name:'The smokehouse',seed:18,open:true,ruin:.1},
   {id:'barn',type:'barn',x:-40,z:-7,a:.9,name:'The winter barn',seed:19,ruin:1},
-  {id:'rush',type:'cabin',x:4,z:12,door:1.68,a:-.44,seed:20,ruin:.13},
+  {id:'rush',type:'cabin',x:4,z:12,door:1.68,a:.08,seed:20,ruin:.13},
   {id:'gull',type:'house',x:-26,z:16,a:.53,seed:21,ruin:.22},
-  {id:'alder',type:'cabin',x:15,z:9,a:-.8,seed:22,ruin:.48},
+  {id:'alder',type:'cabin',x:15,z:7,a:-.8,seed:22,ruin:.48},
   {id:'potter',type:'cabin',x:-28,z:3,a:.75,seed:23,ruin:.16},
   {id:'twins',type:'house',x:-17,z:-11,a:.22,seed:24,ruin:.36},
   {id:'north',type:'cabin',x:-9,z:-24,a:.45,seed:25,ruin:.74},
@@ -129,7 +130,7 @@ const shantyBay={
   {id:'shore-rack',type:'fishrack',x:-.6,z:22.5,a:-.75},
   {id:'nets',type:'nets',x:27,z:28,a:.2},
   {id:'rack',type:'fishrack',x:33,z:20,a:.4},
-  {id:'cart',type:'cart',x:-15,z:-3,a:2.1},
+  {id:'cart',type:'cart',x:-15,z:-3,a:3},
   {id:'woodpile',type:'woodpile',x:28,z:-12,a:-.3},
   {id:'garden',type:'garden',x:-2,z:-22,a:0},
   {id:'bench',type:'bench',x:15,z:-5,a:-2.2},
@@ -163,16 +164,60 @@ const shantyBay={
     known:['Did you find any? The red wool?'],
     trouble:['Not here! Annis is asleep!'],
     about:['There’s eleven houses. Ours is the one with the anvil. It was.']
-   }}
+   }},
+  ...taken
  ],
  finds:[
-  {id:'axe',x:18,z:22,y:.9,label:'Look under the nets',text:'They took the good rope and left the tools. Under the herring net: a hand axe, two days’ smoked trout and a roll of linen.',give:{food:4,dressing:2}},
+  {id:'axe',x:18,z:22,y:.9,label:'Look under the nets',text:'Under the herring net you find two days’ smoked trout and a roll of linen. A neat red stitch holds the bundle shut.',give:{food:4,dressing:2}},
   {id:'doll',x:12,z:-22,y:.6,label:'Lift the floorboard at the Marlows’',text:'Three pennies, a fish hook and a wooden duck. Wren’s hoard. You put the duck back.',give:{gold:3}}
  ],
  jobs:[
+  {id:'shanty.line',main:1,giver:'wren',title:'A Bend in the Willow',kind:'build',
+   offer:'“Will you fish with me? Pip says the perch have all gone to live under his bed.”',
+   ask:'What shall we use for a rod?',
+   steps:[
+    {do:'ask',who:'shanty-bay.wren',personal:true,
+     text:'Wren holds up a hook no bigger than a fingernail. “I got that out of Pip’s ear. He wants a share of everything it catches.” She unwinds a length of red wool from her mitten. “Find a willow switch by the well. I’ll show you how to tell when they bite.”',
+     log:'Wren has a hook. There are willow switches beside the well.'},
+    {do:'find',at:'shanty-bay',x:-5,z:2,r:3,personal:true,label:'Bend a switch from the well basket',give:{wood:1},
+     text:'One cracks before the ends meet. The next bends into a hoop and springs straight again. A good tip, thin as a quill.',
+     log:'A springy switch. Back to the rack to tie on the line.'},
+    {do:'mend',at:'shanty-bay',x:2,z:21,r:3,good:{wood:1},personal:true,label:'Tie the hook and wind the rod',
+     text:'Three turns round the tip. The hook hangs a hand below the float. Wren ties a red thread to the line just where it touches the water.',
+     log:'I made a willow rod. Wren marked the line with wool from her mitten.'}
+   ],reward:{},after:'“When the red goes under, pull. Tell Marrow you’ll need a boat. Tell him I said a dry one.”',next:'shanty.canoe'},
+  {id:'shanty.canoe',main:1,giver:'marrow',title:'The Dry Half',kind:'build',
+   offer:'“What does Wren want with my best barrel?”',ask:'A boat, actually.',
+   steps:[
+    {do:'ask',who:'shanty-bay.marrow',personal:true,
+     text:'“A dry one, did she say? I’ve raised six children in a house that leaks and now she wants a dry boat.” Marrow lays out a roll of bark. “Ask Betsy Tally for two pairs of cedar ribs. Mind you tell her the length of your legs.”',
+     log:'Betsy Tally bends the cedar for Marrow. I need two pairs of ribs.'},
+    {do:'ask',who:'shanty-bay.betsy',personal:true,
+     text:'Betsy hooks a length of string round your heel and draws it up to your knee. “There. If you want room for both legs, tell Tom you need two short ribs with one nick, two long with two. And ask him how he knows which end goes first.”',
+     log:'Betsy measured me with string. Tom Tally has the ribs. Ask which end goes first.'},
+    {do:'ask',who:'shanty-bay.tom',personal:true,
+     text:'“Whichever end gets to the water first.” Tom looks over at his sister. “Did she laugh?” He knocks twice on a hollow log. An answering knock comes before he can lift his hand.',
+     log:'Two short ribs with one nick. Two long with two. Pick them out by the boathouse.'},
+    {do:'find',at:'shanty-bay',x:-24,z:26,r:4,personal:true,label:'Sort the cedar ribs by the nicks',give:{wood:4},
+     text:'The short pair nest inside the long ones. On the underside of each, where only the fish will see it, somebody has cut a little smiling face.',
+     log:'Two pairs of ribs. Marrow has the bark at the net shed.'},
+    {do:'mend',at:'shanty-bay',x:16,z:27,r:4,good:{wood:4},personal:true,label:'Set the ribs and lash the gunwales',
+     text:'The ribs go in sideways. Turned upright, they stretch the bark taut as a drum. Marrow kneels on one end while you lace up the other.',
+     log:'The hull holds its shape. Seal the seams on the beach.'},
+    {do:'find',at:'shanty-bay',x:3,z:31,r:4,personal:true,label:'Press pitch into the seams and launch',
+     text:'You thumb warm pitch into the last fold and push off. The canoe rides high. After a moment Marrow takes his hat out of the bottom and puts it back on his head.',
+     log:'My first canoe is afloat. A dry one.'}
+   ],reward:{},after:'“Take her out to the perch ground. Leave the pier behind you and let her come to rest before you cast.”',next:'shanty.watch'},
+  {id:'shanty.watch',main:1,giver:'wren',title:'The Perch Ground',kind:'mystery',
+   offer:'“Pip gets the first perch. I get the second.”',ask:'And the third?',
+   steps:[
+    {do:'find',at:'shanty-bay',...fishingMark,r:45,afloat:true,personal:true,label:'Paddle to the perch ground and cast the line',
+     text:'The wool lifts and falls. Then all the gulls leave the roofs at once.',
+     log:'I was fishing off Shanty Bay when the sky went dark.'}
+   ],reward:{},after:'Smoke over Shanty Bay. Get back to the landing.',next:'shanty.morning'},
   {id:'shanty.morning',main:1,giver:'annis',title:'The Morning After',kind:'mystery',
-   offer:'“You picked a good night to go fishing.” Annis does not get up. “The light came through first. Black as the inside of the stove. Then the lake broke its back. Where the wall had been since my grandmother’s day there was water. Their boats were in the bay before the dust was down. They took twenty-three of us. Me they left. Not worth the rope, I heard one say.”',
-   ask:'I will look around.',
+   offer:'Annis does not get up. “The light came through first. Black as the inside of the stove. Then the lake broke its back. Where the wall had been since my grandmother’s day there was water. Their boats were in the bay before the dust was down. They took twenty-three of us. Me they left. Not worth the rope, I heard one say.”',
+   ask:'What have you got in your apron?',
    steps:[
     {do:'find',at:'shanty-bay',x:-4,z:-5.4,r:4,label:'Look at the door of your house',
      text:'The door has been lifted off its pins and leaned against the wall, almost carefully. Somebody has drawn a ring on the post in chalk, with a dot inside it. You look up the lane. Every house has a door. Only yours has a ring.',
@@ -182,7 +227,13 @@ const shantyBay={
      log:'Pip saw it. They tested everybody’s blood on a grey stone. It lit up for his sister Wren. They were looking for me too.'},
     {do:'mend',at:'shanty-bay',x:12,z:-3,r:5,good:{wood:4},label:'Build up the fire for Annis and Pip',
      text:'You stack it square, the way your father did. Annis watches you do it. “That’ll see us through to Thursday,” she says. “Your canoe’s still there. They thought it was driftwood.”',
-     log:'Annis and Pip have firewood for a few days. My canoe is at the landing.'}
+     log:'Annis and Pip have firewood for a few days. My canoe is at the landing.'},
+    {do:'ask',who:'shanty-bay.annis',personal:true,give:{ore:1,wood:1},
+     text:'Annis unfolds her apron. In it lies a strip of iron, still hot. “I found this in the ashes of the forge. Pip’s father was beating out a blade. Finish it. Then go and find them.”',
+     log:'Annis counted twenty-three taken. The smith left one blade unfinished.'},
+    {do:'mend',at:'shanty-bay',x:25,z:14,r:4,good:{ore:1,wood:1},personal:true,label:'Hammer out the blade and fit a grip',
+     text:'The last heat in the coals is enough. A dozen blows bring the edge down fine. You quench it in the rain barrel and drive the tang through a handle of ash.',
+     log:'I finished the smith’s cutlass. The way to the Cut lies open.'}
    ],
    reward:{food:6,dressing:1},after:'“Twenty-three,” says Annis. “I’ll know if you bring me twenty-two.”',next:'shanty.cut'},
   {id:'shanty.cut',main:1,giver:'annis',title:'Through the Rock',kind:'bandits',

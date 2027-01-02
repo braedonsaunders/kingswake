@@ -1,3 +1,4 @@
+import {cutAt,cuts} from '../shared/cuts.js'
 import {prizeOffer,shipParts,ownsPart,chaseHint,prizeShot} from '../shared/seaPrizes.js'
 import {gigNear,searchAdvice} from '../shared/tradeGoods.js'
 import {iceLanding} from '../shared/navy.js'
@@ -1267,7 +1268,13 @@ export function makeNavy(scene,g,chart,{send,note,ashore,wave,pause}){
  let putting=0
  function putIn(){const s=ship();if(s.mast||s.boundUntil>g.w.time||beach(chart,s)){putting=0;return ashore?.(null)}if(putting)return;if(!s.anchor&&!mine()){told=0;return notMine('anchor')}putting=clock+6;if(!s.anchor){staged=0;act('anchor')}}
  function shoalHint(port,s){
-  if(s.lift||!port||range(port,s)>112)return ''
+  if(s.lift)return ''
+  const run=cutAt(s.x,s.z)
+  if(run&&run!==cuts[0]){
+   const name=run===cuts[1]?'Little Cut':'Big Cut'
+   return name+(hulls[s.hull].tier>4?' · Too tight for large ships. Turn back.':' · Keep to the middle. One boat at a time.')
+  }
+  if(!port||range(port,s)>112)return ''
   if(port.id==='white'&&!g.w.salvage?.white){
    const {x,z}=district(chart,port).local(s.x,s.z)
    if(Math.abs(x-70)<16&&z>18&&z<51)return 'Bell ships · Dive under the float inside the wrecks'

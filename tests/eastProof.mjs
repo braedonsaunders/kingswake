@@ -14,6 +14,12 @@ const sequence=[
  ['fronts',{...along(2120,43),yaw:-1.12,pitch:.14}],
  ['crossing',{...along(2120,80),yaw:.83,pitch:.09}]
 ]
+if(process.env.YARDS==='1')sequence.push(
+ ['shed',{x:33929.183074,z:-8894.403223,yaw:-2.354793,pitch:-.17}],
+ ['greens',{x:33862.60805,z:-8879.21484,yaw:.577038,pitch:-.12}],
+ ['linen',{x:33852.67726,z:-8917.98427,yaw:3.105637,pitch:-.12}],
+ ['apples',{x:33832.61349,z:-9038.86523,yaw:-.033321,pitch:-.12}]
+)
 const start=Date.now(),time=()=>Math.round((Date.now()-start)/100)/10
 const game=await voyage('east',({world,p,w,ashore})=>{
  w.time=hour
@@ -48,7 +54,8 @@ try{
    requestAnimationFrame(record)
   },q)
   await wait(900)
-  const until=Math.min(Date.now()+(name==='east'?26000:4500),start+53500)
+  // A cold launch must not consume the time for streaming each view.
+  const until=Date.now()+(name==='east'?36000:12000)
   while(Date.now()<until){
    const r=await page.evaluate(()=>kw.lots.stats())
    if(!r.pending&&!r.indexing&&r.built)break

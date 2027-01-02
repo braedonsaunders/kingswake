@@ -1,3 +1,5 @@
+import {mornings,raidSeconds} from '../shared/shanty.js'
+import {ownId} from '../shared/skiffs.js'
 import {roadsideKeys} from './roadsideKeys.js'
 import {few} from './few.mjs'
 import {test} from 'node:test'
@@ -780,6 +782,7 @@ test('All region jobs in shared/settle/index.js validate, level pay monotonicall
    game.w.time=600
    const expectedReward=normalizeBundle(flattenSteps(job.steps,branch).reward||job.reward)
 
+   game.w.shanty={phase:mornings.includes(job.id)?'before':'after',at:game.w.time}
    // Accept at giver.
    const offerTgt=stepTarget(readJob(job.id,p.jobs),game.w.time,game.w,p.id)
    assert(offerTgt,'expected offer target for '+job.id)
@@ -808,7 +811,14 @@ test('All region jobs in shared/settle/index.js validate, level pay monotonicall
     if(pair)standAt(mate,p.travel)
 
     netGold+=st.give?.gold||0
-    if(st.do==='find'||st.do==='ask'){
+    if(job.id==='shanty.watch'){
+     // The server advances this page on a floating line, never on a click.
+     p.travel.row=ownId(p);p.fishing={phase:'wait'}
+     tickJobs(game)
+     assert.equal(game.w.shanty.phase,'raid')
+     game.w.time+=raidSeconds
+     tickJobs(game)
+    }else if(st.do==='find'||st.do==='ask'){
      game.action(p,pkt(p,job.id,'step'))
     }else if(st.do==='bring'||st.do==='mend'){
      const cost=stepCost(st)

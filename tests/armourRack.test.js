@@ -11,11 +11,12 @@ import {useError} from '../shared/workshop.js'
 const player=()=>({gear:{},worn:{},goods:{},belt:Array(8).fill(null),god:true})
 test('wardrobe checks God mode, key and tier in the world action',()=>{
  const w=new World(),p=w.add('test','Test'),wear=(kind,tier)=>w.action(p,{type:'wardrobe',kind,tier})
- wear('lakeguard',3);assert.deepEqual(p.gear,{})
+ const before={...p.gear}
+ wear('lakeguard',3);assert.deepEqual(p.gear,before)
  w.action(p,{type:'soar',op:'god'})
  for(const k of ['__proto__','constructor','wood',null,['stove']])wear(k,2)
  for(const n of [0,-1,2.5,16,'1',null])wear('stove',n)
- assert.deepEqual(p.gear,{})
+ assert.deepEqual(p.gear,before)
  wear('heater',2);wear('stove',3);assert.equal(wearing(p).set,'stove')
  wear('stove',1);assert.equal(p.gear.stoveBody,1);assert.equal(p.worn.shield,'heater')
  const box={};stow(p,box,'stoveHead');assert.equal(box.rack.stoveHead[0],3)

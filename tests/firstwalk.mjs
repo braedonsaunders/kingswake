@@ -13,7 +13,7 @@ const st=()=>page.evaluate(()=>JSON.parse(window.render_game_to_text())),snap=n=
 try{
  await page.goto(url);await page.fill('#pass','red canoe');await page.fill('#name','Newcomer');await page.click('#start-btn');await page.waitForFunction(()=>window.render_game_to_text&&JSON.parse(window.render_game_to_text()).mode==='play');await skipOpening(page);await wait(1500)
  const q=await st(),spot=startFrame().at(4.3,45.5)
- assert.ok(q.player.shipless&&q.player.gear.skiff)
+ assert.ok(q.player.shipless&&!q.player.gear.skiff&&!q.player.gear.sword)
  assert.ok(Math.hypot(q.travel.x-spot.x,q.travel.z-spot.z)<12)
  await snap('landing');console.log('Shanty Bay',await text())
  if(!await page.evaluate(()=>!!document.pointerLockElement))await page.mouse.click(640,360)

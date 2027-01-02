@@ -1,4 +1,5 @@
 import {receive} from './workerInbox.js'
+import {readCrags} from '../shared/crags.js'
 import {decodeAtlas,decodeTiledAtlas} from '../shared/atlas.js'
 import {decodeCountry} from '../shared/country.js'
 import {traceGround} from './chartGround.js'
@@ -64,8 +65,9 @@ receive(async({data})=>{
  try{
   if(data.base)chart=decodeTiledAtlas(data.base)
   else{
-   const [shore,land,laser]=await Promise.all(data.files.map(read))
+   const [shore,land,laser,cuts]=await Promise.all(data.files.map(read))
    chart=decodeAtlas(shore,decodeCountry(land,null,laser))
+   chart.country.addCrags(readCrags(cuts))
   }
   tiles=chartTiles(chart)
   const job=traceGround(chart)

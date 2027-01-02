@@ -4,6 +4,8 @@ import {World} from '../server/world.js'
 import {iceClock,bearingIce} from '../shared/ice.js'
 import {yearStartFor} from '../shared/season.js'
 import {ownId,floats} from '../shared/skiffs.js'
+import {fishingMark} from '../shared/shanty.js'
+import {startFrame} from '../shared/start.js'
 import {findLane} from '../shared/angling.js'
 import {plot} from '../shared/navy.js'
 
@@ -11,6 +13,7 @@ test('a January newcomer can row through the Cut, tend both nets and keep fishin
  const world=new World(),{w,atlas:t}=world
  w.yearStart=yearStartFor(w.time,1,9)
  iceClock(t,w,plot)
+ w.shanty={phase:'after',at:0}
  const p=world.add('winter','Winter'),b=w.province.skiffs[ownId(p)]
  assert.ok(floats(t,w.province,b)&&!bearingIce(t,b.x,b.z))
  // Flood only the connected water. A gap in either the winter track or
@@ -22,12 +25,14 @@ test('a January newcomer can row through the Cut, tend both nets and keep fishin
   if(Math.hypot(x+35153,z-4962)<4){there=true;break}
   for(let a=x-2;a<=x+2;a+=2)for(let v=z-2;v<=z+2;v+=2){
    const id=a+v*10000
-   if(a< -36180||a> -35110||v<4580||v>5100||seen.has(id))continue
+   if(a< -36880||a> -35110||v<4580||v>6500||seen.has(id))continue
    seen.add(id)
    if(t.water(a,v)&&t.height(a,v)<-.21&&!bearingIce(t,a,v))front.push([a,v])
   }
  }
  assert.ok(there)
+ assert.ok(front.some(([x,z])=>Math.hypot(fishingMark.x-x,fishingMark.z-z)<2))
+ assert.ok(findLane(t,{...fishingMark,y:.4,yaw:startFrame().yaw+Math.PI},0))
  for(const [x,z] of [[-35157,4966],[-35150,4927],[-35144,4887],[-34592,4478],[-34447,4300],[-33542,2693],[-34568,4643],[-34160,-2994],[-33484,-3024]]){
   assert.ok(t.water(x,z)&&!bearingIce(t,x,z),x+','+z)
  }

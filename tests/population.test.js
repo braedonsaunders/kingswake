@@ -22,6 +22,7 @@ test('every cast has one contact per adult, forward strides, a reaction and a st
   const days=[...new Set(c.people.flatMap(p=>p.person?.days?.slice(0,1)||[]))]
   const start=w.yearStart
   for(const day of [null,...days])for(const time of [120,520,910,1510,2090,2600,3610,5240,7640]){
+   w.shanty.phase=c.id==='shanty-bay'&&time<1510?'before':'after'
    w.yearStart=day==null?start:-day*DAY
    w.time=time;w.province.casualties={};w.province.sites.state['mist-hook.horn']={paired:true,at:2470}
    // Sample the watch on both sides of its rescues. Nobody should be

@@ -75,7 +75,7 @@ function plough(b){
 }
 export function wheel(b,x,y,z,r,a=0){const m=b.at(x,y,z,a);m.tube('oak',0x7b5634,Array.from({length:21},(_,i)=>[0,r*sin(i/20*tau),r*cos(i/20*tau)]),.045,6);m.tube('plain',iron,Array.from({length:21},(_,i)=>[0,(r+.04)*sin(i/20*tau),(r+.04)*cos(i/20*tau)]),.018,4);each(10,i=>m.beam('oak',0x8a633c,[0,0,0],[0,r*sin(i/10*tau),r*cos(i/10*tau)],.05,.035));m.at(-.1,0,0,PI/2).at(0,0,0).tube('oak',0x5f4128,[[0,0,-.02],[0,0,.22]],.085,9)}
 // A hay wagon with its racks on, as full as it will go.
-function wagon(b,load=1){
+export function wagon(b,load=1){
  const W=1.9,L=3.8,y=.86
  each(8,i=>b.box('oak',grey[i%4],0,y,-L/2+(i+.5)*L/8,W,.05,L/8-.01));for(const f of sides){b.box('oak',0x7b5634,f*.55,y-.13,0,.1,.13,L+.3);wheel(b,f*.98,.52,-1.12,.5);wheel(b,f*.98,.52,1.12,.5)}
  for(const z of [-1.12,1.12])b.beam('oak',0x6b4a2c,[-.95,.52,z],[.95,.52,z],.09);b.beam('oak',0x8a633c,[0,.55,1.9],[0,.12,4.4],.09)

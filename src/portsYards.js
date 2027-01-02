@@ -3,7 +3,7 @@
 // the fence cabbages, washing and the wood for the winter.
 import {boundary,fittings} from './peoples/fittings.js'
 import {laidBy} from './portsPaving.js'
-import {track} from '../shared/roads.js'
+import {onHarbourPaving} from '../shared/courtWalks.js'
 import {plant} from './portsGreens.js'
 import {plot,streetRandom} from '../shared/streets.js'
 import {sides,oak,honey,granite,soot} from './portsMason.js'
@@ -193,7 +193,7 @@ export function* banks(b,d){
      const X=along+s*r,Z=depth-c*r
      if(d.paved(X,Z)||offPath(near,X,Z)<1.12)continue
      const o=d.world(X,Z)
-     if(d.blocked(o.x,o.z)||track(o.x,o.z,.94))continue
+     if(d.blocked(o.x,o.z)||onHarbourPaving(d.port.id,o.x,o.z))continue
      const y=d.height(X,Z)
      if(y<.53)continue
      const h=.18+.12*k+.22*lush

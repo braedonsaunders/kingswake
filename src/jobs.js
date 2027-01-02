@@ -1,3 +1,5 @@
+import {mornings} from '../shared/shanty.js'
+import {startFrame} from '../shared/start.js'
 import {distance} from '../shared/rules.js'
 import {helmOf} from '../shared/crewmates.js'
 import {jollyId} from '../shared/shipTrades.js'
@@ -163,6 +165,17 @@ export function createJobs(g,api){
   const e=trackedEntry()
   if(!e||fighting&&e.step?.do!=='clear')return null
   const line=guideLine(e,player(),g.w,g.population?.live,town,talkKey)
+  if(g.w.shanty.phase==='raid'&&mornings.includes(e.id))return {...line,target:null,text:'Look back at Shanty Bay'}
+  if(e.id==='shanty.morning'&&e.index===0&&g.walker?.row){
+   const target=startFrame().at(4.38,45.5)
+   return {...line,target,text:distance(g.walker,target)>6?'Row back to the landing at Shanty Bay':'Pull alongside the pier · '+(pad.on?buttonNames[pad.map.interact]:'E')+' to step ashore'}
+  }
+  if(e.id==='shanty.watch'){
+   const boat=g.w.province.skiffs?.[ownId(g.p)],s=g.w.shanty
+   if(!g.walker?.row&&boat)return {...line,target:boat,text:'Your canoe · '+(pad.on?buttonNames[pad.map.interact]:'E')+' to board at the landing'}
+   if(s.wait!=null)return {...line,text:'Watch the village · Waiting for the others · '+Math.ceil(Math.max(0,60+s.wait-g.w.time))+' s'}
+   if(line.spot.here)return {...line,text:'Stop rowing · '+(pad.on?'Fish on the wheel · Hold RT and release':'K to fish · Hold left mouse and release')}
+  }
   if(e.step?.afloat)line.afloat=e.step.label
   if(e.id==='haddo.light'&&evening.ready())line.text='Light the ridge lamp now'
   // Both boats are called Thumb Knot. Point at this sailor's ladder
@@ -402,9 +415,10 @@ export function createJobs(g,api){
    if(mark.focus)mark.talk.name=mark.focus.name
   }
   if(step.do==='ask'&&firstWitness(id))mark.listen=key=>{
-   if(g.players?.length>1)sendOp(id,'listen',{page:key==='first'?'step':key})
+   if(g.players?.length>1)sendOp(id,'listen',{page:key==='first'&&mark.talk.nodes.answer?'offer':key==='first'||key==='answer'?'step':key})
   }
-  if(step.do==='find'&&step.work&&!worked&&g.handiwork){
+  const craft=step.do==='mend'&&activity(entry)&&hasCost(p,stepCost(step))
+  if((step.do==='find'&&step.work||craft)&&!worked&&g.handiwork){
    api.resume()
    g.handiwork.begin(entry,()=>{
     const next=readJob(id,state(),true,g.w)
@@ -491,7 +505,8 @@ export function createJobs(g,api){
   // warning sits beneath them only while the lake is open.
   if(id==='corkwater.line'&&step.who==='corkwater.sella'&&entry.index===job.steps.length-1&&!seasonAt(w).ice)
    mark.talk.nodes.first.tail='“Sail east soon. Last time winter caught us, we walked home carrying the oars.”'
-  if(!entry.index&&step.do==='ask'&&openingQuestions.has(id)&&!asked.has(id)){
+  const home=id==='shanty.morning'&&entry.index===3
+  if(step.do==='ask'&&!asked.has(id)&&(home||!entry.index&&(openingQuestions.has(id)||mornings.includes(id)))){
    const nodes=mark.talk.nodes
    nodes.answer=nodes.first
    nodes.first={text:job.offer,leave:'Leave',choices:[{say:job.ask,to:'answer',step:true},...choices.slice(1)]}
@@ -623,7 +638,7 @@ export function createJobs(g,api){
    if(e.step.wet&&!t.ice&&!(q.swim&&q.depth>=1.05))
     return {at:t,text:'Dive down to the mark',go:()=>{}}
    if(e.step.trick==='duel'&&d<=t.r)return {at:t,urgent:true,focus:true,text:'Surrender to Patch',go:()=>sendOp(id,'surrender')}
-   if(e.step.rite)continue
+   if(e.step.rite||id==='shanty.watch'||g.w.shanty.phase==='raid'&&mornings.includes(id))continue
    if(e.step.site||t.kind==='choose'&&!t.who||t.kind==='find'||t.kind==='mend'){
     // Either seat can reach down, even when the float slips astern.
     if(q.row&&id==='corkwater.line'&&e.step.afloat&&d<=t.r)
@@ -634,10 +649,11 @@ export function createJobs(g,api){
     // The millers walk between the wheel and the door. Looking at the
     // tool should use it. Turn to the miller to talk or trade instead.
     if(id===b.track&&d<=t.r&&!q.row){
+     if(mornings.includes(id))urgent=true
      if(e.step.site==='powder.work'||e.step.work==='joint')urgent=true
      // Both readers can face the chalk ring through the same doorway
      // without offering a trade to the one in front.
-     if(id==='shanty.morning'&&(e.index===0||e.index===2)&&(t.x-q.x)*sin(q.yaw)-(t.z-q.z)*cos(q.yaw)>.85*d)urgent=true
+     if(id==='shanty.morning'&&(e.index===0||e.index===2||e.index===4)&&(t.x-q.x)*sin(q.yaw)-(t.z-q.z)*cos(q.yaw)>.85*d)urgent=true
      const work=e.step.work&&e.step.yaw!=null?e:workAtChoice(e)
      if(work){
       const at=workPose(work,w),dx=at.x-q.x,dz=at.z-q.z
@@ -931,8 +947,8 @@ export function makeJobMarks(scene,chart,g,palette){
   const supper=b?.done['saint.graves']?.e
   if(supper==='hidden'||supper==='home'){
    const home=supper==='home'
-   const x=home?-36039.21:-6393.81,z=home?4733.88:-13452.31
-   if(hypot(q.x-x,q.z-z)<64)want.set('supper',{kind:supper,fixed:true,x,z,y:chart.height(x,z),yaw:home?.392:.52})
+   const bay=startFrame(),{x,z}=home?bay.at(14.0,-3):{x:-6393.81,z:-13452.31}
+   if(hypot(q.x-x,q.z-z)<64)want.set('supper',{kind:supper,fixed:true,x,z,y:chart.height(x,z),yaw:home?-bay.yaw:.52})
   }
   const pot=b?.done['salt.casks']?.e
   if(town?.port.id==='salt'&&(pot==='gap'||pot==='whole')){

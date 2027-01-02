@@ -1,3 +1,4 @@
+import {stages,stageSlip} from '../shared/countryFerries.js'
 import {redBoat,punt} from '../shared/longSlip.js'
 import {bowLike} from '../shared/weapons.js'
 import {awake} from '../shared/greatBeasts.js'
@@ -90,6 +91,7 @@ export function makeSkiffs(scene,chart,g,{wave,send,sky}){
   const eye=camera.position,live=new Set(),book=all(),want=(id,s)=>{if(s&&!live.has(id)&&hypot(s.x-eye.x,s.z-eye.z)<far){live.add(id);show(id,s,dt)}}
   if(!rowing()){boat=null;tilt.identity()}
   for(const id in book)want(id,book[id])
+  for(const p of stages)if(!book[p.key]&&abs(eye.x-p.x)<far+10)want(p.key,stageSlip(chart,p.key))
   for(const o of chart.ports)if(!live.has(o.id)&&!book[o.id]&&hypot(o.x-eye.x,o.z-eye.z)<far+260)want(o.id,slipOf(chart,o.id))
   const cc=caveNear(eye.x,eye.z);if(cc)for(const b of cc.boats||[]){const cid='cave:'+cc.id+':'+b.id;if(!live.has(cid)&&!book[cid])want(cid,slipOf(chart,cid))}
   for(const [id,m] of drawn)if(!live.has(id)){m.pool?.dispose();scene.remove(m.root);drawn.delete(id)}

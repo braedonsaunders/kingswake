@@ -156,7 +156,8 @@ function step(lake,p,id,choice){
  assert.ok(p.jobs.done[id]||p.jobs.open[id]?.s===e.index+1,id+' '+e.index)
 }
 for(const choice of [0,1])test('the family skiff survives the button auction and the link choice '+choice,()=>{
- const a=new World(),p=a.add('row','Rowan')
+ const a=new World();a.w.shanty.phase='after'
+ const p=a.add('row','Rowan')
  a.w.time=720
  const uid=p.ship.uid,wood=17
  p.ship.goods.wood=wood

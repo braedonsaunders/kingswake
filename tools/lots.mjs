@@ -1,4 +1,4 @@
-// node tools/lots.mjs /path/to/boxes.json [--anchor]
+// node tools/lots.mjs /path/to/boxes.json [--anchor] [--check]
 // Survey only. Never read lake saves into a public data product.
 import {readFileSync,writeFileSync,mkdirSync,readdirSync,unlinkSync} from 'node:fs'
 import {gzipSync} from 'node:zlib'
@@ -6,11 +6,18 @@ import {loadAtlas} from '../server/atlas.js'
 import {roadLines,spans,toRoad} from '../shared/roads.js'
 import {sheetKey,sheetSide} from '../shared/lidar.js'
 import {easternLimit} from '../shared/mattawa.js'
+import {dens} from '../shared/greatBeasts.js'
 import {reserveAt} from '../shared/reserves.js'
 import {siteAt,bigCutBank} from '../shared/sites.js'
 import {surveySill,lotWorld} from '../shared/lotPlan.js'
 import {anchorSeats,hillMill} from '../shared/anchorWards.js'
-import {harbourCourts} from '../shared/harbourCourts.js'
+import {millBank} from '../shared/countryFields.js'
+import {garden,lotTouches} from '../shared/lots.js'
+import {harbourBanks} from '../shared/harbourBanks.js'
+import {wheelSite} from '../shared/countryPlaces.js'
+import {marketRows} from './marketRows.js'
+import {harbourJoins} from './harbourJoins.js'
+import {harbourCourts} from './harbourCourtList.js'
 import {district,plot} from '../shared/streets.js'
 import {yardAt} from '../shared/farms.js'
 import {reservedGround} from '../shared/grove.js'
@@ -68,7 +75,7 @@ function covered(q,p,walk,save,skip){
  return false
 }
 function bad(x,z,r){
- return !bounds(x,z)||reserveAt(x,z)||siteAt(x,z,r)||bigCutBank(x,z,r)||yardAt(chart,x,z,r)||leaveOpen(x,z,r)
+ return !bounds(x,z)||reserveAt(x,z)||siteAt(x,z,r)||bigCutBank(x,z,r)||yardAt(chart,x,z,r)||leaveOpen(x,z,r,false)
 }
 // Protect the actual turned gardens, not only the centres of the
 // cottages. Their front paths are already in the street plan.
@@ -79,17 +86,30 @@ const old=chart.ports.map(port=>{
   const centre=d.world(l.x,l.z),c=cos(l.a-d.yaw),s=sin(l.a-d.yaw)
   return {x:centre.x+c*u+s*v,z:centre.z-s*u+c*v,c,s,a:(g.X1-g.X0)/2+2,b:(l.d/2-g.z1)/2+3}
  })
- return {port,yards}
+ // Include the keeper and the gate apron in front of the fence.
+ for(const b of d.pens)yards.push({x:b.x+sin(b.a)*1.5,z:b.z+cos(b.a)*1.5,c:cos(b.a),s:sin(b.a),a:6,b:6.5})
+ const gates=d.pens.map(b=>({x:b.x+sin(b.a)*6.75,z:b.z+cos(b.a)*6.75,c:cos(b.a),s:sin(b.a),a:2,b:1.25}))
+ return {port,yards,gates}
 })
+function grounds(q,p){
+ return q.court?{...p,x:p.x+p.s*3.55,z:p.z+p.c*3.55,b:p.b+3.55}:p
+}
 function survey(q,skip){
  // A rear court has a private strip at its door, and a narrower public
  // passage from there to the street. Reserve both before filling any gap.
  const p=house(q),walk=path(q,p)
- const yard=q.court?{...p,x:p.x+p.s*3.55,z:p.z+p.c*3.55,b:p.b+3.55}:p
+ const yard=grounds(q,p)
  if(covered(q,yard,walk,null,skip))return 'occupied'
  if(bad(q.x,q.z,hypot(p.a,p.b)))return 'reserved'
- for(const {port,yards} of old)if(abs(q.x-port.landX)<520&&abs(q.z-port.landZ)<520){
+ for(const {port,yards,gates} of old)if(abs(q.x-port.landX)<520&&abs(q.z-port.landZ)<520){
   if(yards.some(y=>!apart(yard,y,.5)||!apart(walk,y,.5)))return 'garden'
+  // A wall can miss the pen while its rear garden still cuts across
+  // the opening. Include the full clearing behind the house as well.
+  if(gates.length){
+   const back=q.tier>=2?2:4,front=q.court?7.1:min(q.set,3),shift=(front-back)/2
+   const plot={...p,x:p.x+p.s*shift,z:p.z+p.c*shift,a:p.a+.7,b:p.b+(back+front)/2}
+   if(gates.some(g=>!apart(plot,g,.4)||!apart(walk,g,.6)))return 'gate'
+  }
  }
  if(spans(yard.x,yard.z,20).some(s=>touches(yard,s)))return 'street'
  let lo=Infinity,hi=-Infinity,last
@@ -185,12 +205,16 @@ for(const [n,x,z,yaw,w,d,u,v,set] of civic){
  if(!civicIds.has(id)||reason)throw Error('Civic plan '+id+' '+reason)
 }
 const courts={}
-if(!anchor)for(const q of harbourCourts){
+function courtAddress(q){
  const tag='court/'+q.x+'/'+q.z
  q.seed=hash(tag)
  q.id='L'+sheetKey(band(q.x),band(q.z))+'.'+(q.seed*65536+(hash('lot/'+tag)&65535))
+}
+for(const q of anchor?marketRows:[...marketRows,...harbourCourts]){
+ courtAddress(q)
  const city=districtAt(q.x,q.z)?.city
  const result=survey(q)||city
+ if(marketRows.includes(q)&&result!=='crown')throw Error('Market door '+q.id+' '+result)
  courts[result]=(courts[result]||0)+1
 }
 console.log('Courts',courts)
@@ -351,10 +375,32 @@ streetRuns(true,false,true)
 streetRuns(true,true)
 console.log('Fronts',buildings.length)
 backCourts()
-streetRuns(false)
 prepareCountry(buildings,chart)
+const dryLots=bankSurvey()
+// Fit the approaches to the old quays last. A new court cannot take
+// the place of a street front, a back house or a relocated mill.
+for(const q of harbourJoins){
+ if(anchor&&districtAt(q.x,q.z)?.city!=='crown')continue
+ courtAddress(q)
+ const reason=crossesWater(q)?'bank':survey(q)
+ if(reason)throw Error('Harbour approach '+q.id+' '+reason)
+ dryLots.push(q)
+}
+// The retaining gardens were fitted after the houses. Their extra tree
+// clearance must not feed back into the survey, but a bank cannot cross a
+// house, yard or approach. Use the same test as a circular building claim.
+for(const {x,z,w} of harbourBanks){
+ const block=streets.get(bin(grid(x),grid(z)))
+ const hit=block?.find(({q})=>lotTouches(q,x,z,w/2))
+ if(hit)throw Error('Retaining wall crosses '+hit.q.id)
+}
+streetRuns(false)
 const folder='public/lake/lots',tiles=new Map(),ids=new Set(),tiers=[0,0,0,0]
-for(const q of buildings){
+// Keep a full arena, including the approach of any house outside it.
+// Filter after fitting the streets so adjacent addresses stay put.
+const hunts=Object.values(dens).filter(h=>h.gift&&Number.isFinite(h.x+h.z))
+for(const q of dryLots){
+ if(hunts.some(h=>lotTouches(q,h.x,h.z,h.r)))continue
  const sill=surveySill(chart,q)
  const foot=lotWorld(q,0,q.d/2+1.4)
  if(sill-chart.height(foot.x,foot.z)>3){
@@ -363,7 +409,6 @@ for(const q of buildings){
  }
  if(ids.has(q.id))throw Error('Duplicate survey id '+q.id)
  ids.add(q.id)
- if(q.tier<2)dressCountry(q)
  tiers[q.tier]++
  const i=band(q.x),j=band(q.z),key=sheetKey(i,j)
  if(!tiles.has(key))tiles.set(key,{i,j,rows:[]})
@@ -371,21 +416,29 @@ for(const q of buildings){
  row.push(q.court||null,sill)
  tiles.get(key).rows.push(row)
 }
-mkdirSync(folder,{recursive:true})
+const check=process.argv.includes('--check')
+function publish(name,data){
+ if(!check)writeFileSync(name,data)
+ else if(!readFileSync(name).equals(Buffer.from(data)))throw Error('Survey differs at '+name)
+}
+if(!check)mkdirSync(folder,{recursive:true})
 const list=[],files=[]
 let bytes=0
 for(const {i,j,rows} of [...tiles.values()].sort((a,b)=>a.j-b.j||a.i-b.i)){
  const chunks=[]
  for(let k=0;k<rows.length;k+=96)chunks.push(JSON.stringify(rows.slice(k,k+96)).slice(1,-1))
  const name=i+'_'+j+'.bin',data=gzipSync('['+chunks.join(',\n')+']',{level:9})
- writeFileSync(folder+'/'+name,data)
+ publish(folder+'/'+name,data)
  list.push([i,j]);files.push(name)
  bytes+=data.length
 }
-for(const f of readdirSync(folder))if(/^-?\d+_-?\d+\.bin$/.test(f)&&!files.includes(f))unlinkSync(folder+'/'+f)
+for(const f of readdirSync(folder))if(/^-?\d+_-?\d+\.bin$/.test(f)&&!files.includes(f)){
+ if(check)throw Error('Stale sheet '+f)
+ unlinkSync(folder+'/'+f)
+}
 const format=['number','x','z','yaw','width','depth','floors','kind','people','seed','tier','roadX','roadZ','setback','court','sill']
-writeFileSync(folder+'/sheets.json',JSON.stringify({format,files})+'\n')
-writeFileSync('shared/lotIndex.js','// Generated by tools/lots.mjs\nexport const lotSheets='+JSON.stringify(list)+'\n')
+publish(folder+'/sheets.json',JSON.stringify({format,files})+'\n')
+publish('shared/lotIndex.js','// Generated by tools/lots.mjs\nexport const lotSheets='+JSON.stringify(list)+'\n')
 console.log('Lots',ids.size,tiers,'sheets',tiles.size,'bytes',bytes)
 
 // Look down the sides of existing houses, in their own frame. Use the
@@ -463,4 +516,94 @@ function backCourts(){
   if(!found){a.p=first;b.p=next}
  }
  console.log('Back courts',buildings.filter(q=>q.court).length)
+}
+
+// A metre-wide stream slips between centre and corner samples. Check
+// the entire closed plan on a half-metre grid, allowing the half-diagonal
+// of a sample square beyond the bank. Keep the atlas's quiet clearings.
+function crossesWater(q){
+ const region=chart.country
+ const {x,z,w,d}=q,c=cos(q.yaw),s=sin(q.yaw),length=d+(q.court?7.1:0)
+ if(region.nearWater(x,z)>hypot(w/2,length-d/2)+1)return false
+ const nx=ceil(w*2),nz=ceil(length*2)
+ for(let i=0;i<=nx;i++)for(let j=0;j<=nz;j++){
+  const u=w*(i/nx-.5),v=length*j/nz-d/2
+  const X=x+c*u+s*v,Z=z-s*u+c*v
+  if(region.nearWater(X,Z)<.38&&region.wild(X,Z)>=.5||chart.still(X,Z)!=null)return true
+ }
+ return false
+}
+// First try the same side of the road, then the other streets of this
+// ward. Keep the original house number, use and floors.
+function* alternatives(q){
+ const origin=toRoad(q.road.x,q.road.z,.02)
+ if(!origin)return
+ const side=Math.sign(origin.tz*sin(q.yaw)-origin.tx*cos(q.yaw))
+ for(const distance of [0,1,2,3,4,5,6,8,10,12,15,18,22,26,32,38,46,55,65,78,90]){
+  for(const delta of distance?[distance,-distance]:[0]){
+   const f=seat(origin.road,origin.at+delta,side)
+   if(f)yield f
+  }
+ }
+ const nearby=[],reach=420
+ for(const s of spans(q.x,q.z,reach)){
+  if(!s.on||s.bridge)continue
+  for(let d=.6;d<s.long;d+=1.2){
+   const f=seat(s.road,s.at+d,1)
+   if(!f)continue
+   const gap=hypot(q.x-f.x,q.z-f.z)
+   if(gap<reach)nearby.push({...f,gap})
+  }
+ }
+ for(const f of nearby.sort((a,b)=>a.gap-b.gap)){
+  yield f
+  yield {...f,side:-1}
+ }
+}
+// The wheel, race and tail water must fit without clearing any other
+// yard. Test against the new plan, never the published sheets.
+function runs(q){
+ return millBank(chart,q,wheelSite(chart,q),(land,x,z,r)=>{
+  if(garden(q,x,z,r)||bad(x,z,r)||reservedGround(land,x,z,r))return false
+  return !streets.get(bin(grid(x),grid(z)))?.some(b=>garden(b.q,x,z,r))
+ })
+}
+function onBank(q){
+ const ward=districtAt(q.x,q.z)
+ for(const f of alternatives(q)){
+  for(const [w,d] of [[q.w,q.d],[cm(max(5,.78*q.w)),cm(max(7,.8*q.d))],[5,7]]){
+   for(const set of q.court?[q.set]:[q.set,2.7,5,8,13,18,24,32]){
+    const a=make(q,f,w,d,set,q.id)
+    if(sheet(a)!==sheet(q)||a.tier!==q.tier||districtAt(a.x,a.z)?.city!==ward?.city)continue
+    const next={...q,x:a.x,z:a.z,yaw:a.yaw,w,d,road:a.road,set}
+    const p=house(next),yard=grounds(next,p),walk=path(next,p)
+    if(survey(next,true)||crossesWater(next))continue
+    const foot=lotWorld(next,0,d/2+1.4)
+    next.sill=surveySill(chart,next)
+    if(next.sill-chart.height(foot.x,foot.z)>3)continue
+    if(q.kind==='mill'&&!runs(next))continue
+    covered(next,yard,walk,{p:yard,walk,q:next})
+    return next
+   }
+  }
+ }
+}
+function bankSurvey(){
+ const wet=new Set(buildings.filter(crossesWater))
+ // Vacate the original sites first, including their approaches. New
+ // candidates must clear every dry neighbour and every successful move.
+ for(const [k,list] of streets)if(list.some(o=>wet.has(o.q)))streets.set(k,list.filter(o=>!wet.has(o.q)))
+ const dry=[]
+ let moved=0
+ for(const q of buildings){
+  if(q.tier<2)dressCountry(q)
+  if(!wet.has(q)){dry.push(q);continue}
+  const near=onBank(q)
+  if(!near)throw Error('No dry position for '+q.id+' '+q.kind)
+  dry.push(near)
+  moved++
+  console.log('Moved to bank',q.id,q.kind)
+ }
+ console.log('Water survey',{moved})
+ return dry
 }

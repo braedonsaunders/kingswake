@@ -35,6 +35,8 @@ export function createAngling(g,{send,note,pose,chart,clear}){
  function enter(viewYaw){
   const sea=sailing()
   if(!g.p||model.active||(!sea&&g.mode!=='play'))return
+  if(!g.p.angling.rod)return note('Ask Wren at the fish rack to help make a rod.')
+  if(g.w.shanty.phase==='raid')return
   const law=g.p.justice
   if(law?.until>g.w.time||law?.pursuit||law?.warning&&armedTool(g.p.tool))return note('Settle things with the watch before you fish.')
   if(g.swim)return note('Stand on the bank to fish')

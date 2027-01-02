@@ -143,7 +143,7 @@ const pound={
  paths:[[0,18,0,0,1.3],[0,0,-7,-4,1]],
  beasts:[],
  people:[
-  {id:'tam',name:'Tam Orchard',sex:'m',age:19,craft:'net boy, sold once',
+  {id:'tam',name:'Tam Orchard',fromShanty:true,sex:'m',age:19,craft:'net boy, sold once',
    looks:'one arm in a sling made of somebody’s flag',temper:'talkative',
    day:[[6,'fire','keeps warm'],[21,'icehouse','sleeps with a chair against the door']],home:'icehouse',
    lines:{

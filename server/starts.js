@@ -1,3 +1,4 @@
+import {newItem} from '../shared/kit.js'
 import {barOf} from './keepers.js'
 import {poolPoint,crossingLight} from '../shared/stillPool.js'
 import {giveTrophies} from './workshop.js'
@@ -78,9 +79,9 @@ function card(group,id,title,line,minutes,options={}){
  starts.set(id,{id,group,title,line,minutes,picture:id,gold:options.opening?0:80,...options})
 }
 const beginning='The beginning',winter='Winter on the lake'
-card(beginning,'spring','Shanty Bay in spring','Chapter one. The ice is out. Walk up the pier to your front door.',15,{opening:true,month:5,day:5})
-card(beginning,'july','Shanty Bay in July','Chapter one. Walk up the pier and find the chalk mark on your door.',15,{opening:true})
-card(beginning,'january','Shanty Bay in January','Chapter one. Follow the snowy pier to your front door.',15,{opening:true,month:1})
+card(beginning,'spring','Shanty Bay in spring','Chapter one. The ice is out. Find Wren by the fish rack and make a rod.',15,{opening:true,time:680,month:5,day:5})
+card(beginning,'july','Shanty Bay in July','Chapter one. Help Wren and Marrow put a canoe on the water.',15,{opening:true,time:680})
+card(beginning,'january','Shanty Bay in January','Chapter one. Find Wren and fish the open lead by canoe.',15,{opening:true,time:680,month:1})
 card(beginning,'bonfire',firstTitle,'Chapter two. Press B, then click to place a bonfire. Wait by the fire for a visitor.',5,{month:1,time:1180,chapter:grove,place:bonfire})
 card(winter,'ice','Deep winter','Press K to fish here. Your Runner Skiff is outside.',10,{month:1,time:680,chapter:'thorn.oars',place:camp})
 card(winter,'iron-yard','Over the rail','Press O on the Ironclad. Hoist the Dwarven Steam-Sledge, then lower it onto the ice.',10,{month:1,day:7,time:680,chapter:'thorn.oars',place:iceYard})
@@ -180,9 +181,10 @@ function bonfire(world,p,i){
  }
  watchFire(world,p)
 }
+const farmShore={x:-31745,z:2258}
 card('Animals','flock','Six bells home','Backslash calls the dog. Walk behind the six sheep to guide them through the gate.',5,{month:1,time:680,chapter:'thorn.oars',place(world,p,i){
  p.tool='hands'
- const x=-31232,z=2471,v=world.w.province
+ const x=farmShore.x-14,z=farmShore.z,v=world.w.province
  equip(p,3,'fur')
  p.goods.grain=5
  if(!i){
@@ -259,7 +261,7 @@ card('Animals','bridle','At the bridle','Name a horse, tend its coat and ride. M
 
 card('Animals','nest','Eggs for breakfast','Gather eggs at the lean-to by the fire. Scatter grain and watch the hens come running.',5,{month:7,time:320,chapter:'thorn.oars',place(world,p,i){
  p.tool='hands'
- const x=-31218,z=2471,{w}=world,v=w.province
+ const {x,z}=farmShore,{w}=world,v=w.province
  p.goods.grain=4
  if(!i){
   stand(world,p,x,z+6)
@@ -413,6 +415,9 @@ function story(world,p,until){
   finish(world,p,j)
  }
  const {done}=p.jobs
+ p.angling.rod=true
+ p.gear.sword=1
+ newItem(p,'sword')
  if(done['shanty.cut'])Object.assign(p,{awakened:true,will:100,spell:'light',focus:'hand'})
  if(done['corkwater.line']){
   const s=siteById.get('corkwater')
@@ -1194,6 +1199,7 @@ export function placePlayer(world,p,i,point){
 export function buildStart(point,people,emit){
  const world=new World(null,emit),{w}=world
  w.time=point.time??480
+ if(!point.opening)w.shanty={phase:'after',at:w.time}
  w.yearStart=yearStartFor(w.time,point.month||7,point.day||9)
  checkIce(world)
  for(const [i,{key,name,look}] of people.entries()){

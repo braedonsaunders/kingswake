@@ -57,7 +57,7 @@ test('solo pause preserves momentum, ends for a partner and never persists acros
  assert.ok(load.w.time>stopped)
 })
 test('empty hands clear guard and aim and never consume or move a belt assignment',()=>{
- const p={tool:'sword',gear:{},guard:true,aim:true}
+ const p={tool:'sword',gear:{sword:1},guard:true,aim:true}
  initKit(p)
  const belt=p.belt.slice()
  assert.ok(holdTool(p,'hands'))

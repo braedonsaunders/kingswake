@@ -13,7 +13,9 @@ import {weathered} from './wildRocks.js'
 import {paint,stroke,tau,stalks} from './wildPlants.js'
 import {track} from '../shared/roads.js'
 import {inCroft} from '../shared/countryFields.js'
-import {lotCleared} from '../shared/lots.js'
+import {parcel} from '../shared/workCourts.js'
+import {courtMap} from '../shared/courtMap.js'
+import {lotCleared,lotsNear,lotExcluded} from '../shared/lots.js'
 import {grassByPath} from './trodden.js'
 import {lowGrowth,litter,mapleLitter} from './woodlandLitter.js'
 import {swell,windWaves} from './webgpu/lakeWaves.js'
@@ -343,6 +345,32 @@ function tuftGeometry(stems,sprays,tile,lo,hi,shape){
  return geo
 }
 
+// Cut the hay short between the village's public buildings. Query the
+// sheet once for a page of grass, never once per blade.
+function villageLawn(tile){
+ const lawns=[],stones=[]
+ for(const l of lotsNear(tile.x,tile.z,tile.span*.72+76)){
+  if(courtMap[l.id])for(const code of courtMap[l.id]){
+   const p=parcel(l,code)
+   const path=l.tier===3&&p.kind==='orchard'
+   if(!p.paved&&!path||abs(p.x-tile.x)>tile.span*.5+10||abs(p.z-tile.z)>tile.span*.5+10||lotExcluded(p.x,p.z,p.size+2.5))continue
+   const dz=path?p.size+1.38:0
+   stones.push({x:p.x-dz*l.sinYaw,z:p.z-dz*l.cosYaw,r:p.size+2.44,d:path?1.28:p.size+2.28,s:l.sinYaw,c:l.cosYaw})
+  }
+  if(l.tier!==1||l.kind!=='chapel'&&l.kind!=='smithy')continue
+  const chapel=l.kind==='chapel',d=l.d/2+min(l.set*.42,13)
+  lawns.push({x:l.x+sin(l.yaw)*d,z:l.z+cos(l.yaw)*d,r:chapel?26:16})
+ }
+ if(lawns.length||stones.length)return (x,z)=>{
+  for(const p of stones){
+   const a=x-p.x,b=z-p.z
+   if(abs(a*p.c-b*p.s)<p.r&&abs(a*p.s+b*p.c)<p.d)return -1
+  }
+  for(const p of lawns)if((x-p.x)**2+(z-p.z)**2<p.r*p.r)return 1
+  return 0
+ }
+}
+
 export function understory(chart,quality,clock,copse,patches){
  // Generate the same native cover before and after a tile is unloaded.
  // Excavation and foundations mask it separately in clearPlants().
@@ -371,6 +399,7 @@ export function understory(chart,quality,clock,copse,patches){
   patches.warm(bank,material)
  }
  function* meadow(tile){
+  const lawn=villageLawn(tile)
   const stems=[],sprays=[],rnd=streetRandom(seedAt(tile.i,tile.j+91)),step=wide/rare
   if(!country||rows(tile.x,tile.z))return
   let lo=Infinity,hi=-Infinity
@@ -378,7 +407,7 @@ export function understory(chart,quality,clock,copse,patches){
    if(o%32===0)yield
    const i=o*STRIDE%(rare*rare)
    const x=tile.i*wide+(i%rare+rnd())*step,z=tile.j*wide+(floor(i/rare)+rnd())*step,a=rnd()*6.28318,pick=rnd(),size=rnd(),roll=rnd()
-   if(native.fast(x,z)<-2||inBlock(x,z)||reserved(native,x,z,0,true))continue
+   if(native.fast(x,z)<-2||inBlock(x,z)||lawn?.(x,z)||reserved(native,x,z,0,true))continue
    const y=native.height(x,z);if(y<-1.2||!undergrowth(country,x,z,y,false,pick,size,roll)||wall(x,z,y))continue
    // The broad meadow is seeded independently. Leave flowers to
    // the permanent thickets and the denser belt inside them.
@@ -411,6 +440,7 @@ export function understory(chart,quality,clock,copse,patches){
   return n>2
  }
  function* thickets(tile){
+  const lawn=villageLawn(tile)
   const stems=[],sprays=[]
   const rnd=streetRandom(seedAt(tile.i,tile.j+17))
   // Standing corn needs a closer stand than bushes do.
@@ -421,7 +451,7 @@ export function understory(chart,quality,clock,copse,patches){
    const i=o*STRIDE%(n*n)
    const x=tile.i*tile.span+(i%n+rnd())*step
    const z=tile.j*tile.span+(floor(i/n)+rnd())*step
-   if(native.fast(x,z)<-3.4||inBlock(x,z))continue
+   if(native.fast(x,z)<-3.4||inBlock(x,z)||lawn?.(x,z))continue
    if(country){
     const y=native.height(x,z),a=rnd()*6.28318,pick=rnd(),size=rnd(),roll=rnd()
     if(y<-1.4||!undergrowth(country,x,z,y,true,pick,size,roll)||reserved(native,x,z,0,true)||wall(x,z,y))continue
@@ -518,6 +548,7 @@ export function understory(chart,quality,clock,copse,patches){
  const sheer=(x,y,z)=>abs(native.height(x+.45,z)-y)+abs(native.height(x,z+.45)-y)>.5
  const rows=(x,z)=>country&&country.mix(x,z)[5]>.5
  function* seed(tile){
+  const lawn=tile.lawn=villageLawn(tile)
   const stems=[],sprays=[],stones=[],leaves=[],pads=[],wash=[],shingle=[],flags=[]
   const rnd=streetRandom(seedAt(tile.i,tile.j))
   let lo=Infinity,hi=-Infinity
@@ -546,7 +577,9 @@ export function understory(chart,quality,clock,copse,patches){
     const a=rnd()*6.28318,pick=rnd(),scale=rnd(),roll=rnd(),m=country.mix(x,z),pool=country.still(x,z),dry=y-(pool??0)
     // Trodden ground and short grass in town. Keep the beds and fruit
     // trees laid out by each household, with no wild scrub over them.
-    const tier=dry>.2&&inBlock(x,z)
+    const cover=lawn?.(x,z)
+    if(cover<0)continue
+    const tier=dry>.2&&(inBlock(x,z)||cover)
     if(tier){
      if(pick<(tier===3?.14:.37)){
       const h=.09+.14*scale
@@ -777,7 +810,7 @@ export function chips(stage,chart,quality,stone,clock,water){
     if(d>flagReach**2||excluded({x:X,z:Z})||chart.map?.has(square(X,Z))&&abs(chart.height(X,Z)-Y)>.045)continue
     // Frost flags stay on bare ledges, away from the cart verge and
     // fields which the household has cleared by hand.
-    if(track(X,Z,2+s)||lotCleared(X,Z,s)||inCroft(chart,X,Z,s,true))continue
+    if(t.lawn?.(X,Z)<0||track(X,Z,2+s)||lotCleared(X,Z,s)||inCroft(chart,X,Z,s,true))continue
     const k=1-smoothstep(d,(flagReach*.7)**2,flagReach**2),h=min(.2,.05+.085*s)*(.6+.6*abs(sin(a*5)))
     temp.position.set(X,Y+h*.3-s*(1-k)*.4,Z)
     temp.up.set(-t.flags[i+5],1,-t.flags[i+6]).normalize()

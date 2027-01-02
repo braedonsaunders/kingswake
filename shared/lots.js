@@ -15,7 +15,7 @@ export let lotRevision=0
 
 // Squared distance to the closed rectangular plan in its own frame.
 export function lotDistance2(lot,x,z){
- const a=x-lot.x,b=z-lot.z,c=cos(lot.yaw),s=sin(lot.yaw)
+ const a=x-lot.x,b=z-lot.z,c=lot.cosYaw??cos(lot.yaw),s=lot.sinYaw??sin(lot.yaw)
  return sq(max(0,abs(c*a-s*b)-lot.w/2))+sq(max(0,abs(s*a+c*b)-lot.d/2))
 }
 function index(map,q,x,z,u,v,pad){
@@ -26,8 +26,21 @@ function index(map,q,x,z,u,v,pad){
    else map.set(k,[q])
   }
 }
-function garden(q,x,z,r){
- const a=x-q.x,b=z-q.z,c=cos(q.yaw),s=sin(q.yaw)
+// A tree asks about every yard in its bucket. Index the rotated yard
+// and the narrow path to the road, without a house-sized margin around
+// the far end of every path. Both use the same orientation as the door.
+function indexYard(map,q){
+ const c=q.cosYaw,s=q.sinYaw,X=q.w/2+.7,Z=q.d/2
+ const back=Z+(q.tier>=2?2:4),front=Z+(q.court?7.1:min(q.set,3))
+ const end=(q.road.x-q.x)*s+(q.road.z-q.z)*c+.02
+ const dx=abs(c)*X,dz=abs(s)*X
+ const left=min(-s*back,s*front)-dx,right=max(-s*back,s*front)+dx
+ const low=min(-c*back,c*front)-dz,high=max(-c*back,c*front)+dz
+ index(map,q,q.x+min(left,s*end-1.2*abs(c)),q.z+min(low,c*end-1.2*abs(s)),
+  q.x+max(right,s*end+1.2*abs(c)),q.z+max(high,c*end+1.2*abs(s)),.001)
+}
+export function garden(q,x,z,r){
+ const a=x-q.x,b=z-q.z,c=q.cosYaw??cos(q.yaw),s=q.sinYaw??sin(q.yaw)
  const u=abs(c*a-s*b),v=s*a+c*b
  return u<=q.w/2+.7+r&&v>=-q.d/2-(q.tier>=2?2:4)-r&&v<=q.d/2+(q.court?7.1:min(q.set,3))+r||
   u<=1.2+r&&v>=q.d/2-r&&v<=(q.road.x-q.x)*s+(q.road.z-q.z)*c+r+.02
@@ -59,8 +72,8 @@ export function setLotExclusions(circles,scope=gameScope()){
  }
  lotRevision++
 }
-function intersects(q,x,z,r){
- const a=x-q.x,b=z-q.z,c=cos(q.yaw),s=sin(q.yaw)
+export function lotTouches(q,x,z,r){
+ const a=x-q.x,b=z-q.z,c=q.cosYaw??cos(q.yaw),s=q.sinYaw??sin(q.yaw)
  const u=abs(c*a-s*b),v=s*a+c*b,front=q.d/2
  const back=front+(q.tier>=2?2:4)
  const end=(q.road.x-q.x)*s+(q.road.z-q.z)*c
@@ -75,7 +88,7 @@ function hidden(q,state){
  check:for(let i=cell(min(q.x,q.road.x));i<=cell(max(q.x,q.road.x));i++)
   for(let j=cell(min(q.z,q.road.z));j<=cell(max(q.z,q.road.z));j++){
    const list=state.cuts.get(key(i,j))
-   if(list)for(const p of list)if(intersects(q,p.x,p.z,p.r)){
+   if(list)for(const p of list)if(lotTouches(q,p.x,p.z,p.r)){
     hidden=true
     break check
    }
@@ -94,12 +107,12 @@ export function* lotSheetSteps(id,bytes,lazy=false){
   if(stop<0)stop=text.length-1
   const rows=JSON.parse('['+text.slice(start,stop)+']')
   for(const [n,x,z,yaw,w,d,floors,kind,people,seed,tier,u,v,set,court,sill] of rows){
-   const q={id:'L'+id+'.'+n,x,z,yaw,w,d,floors,kind,people,seed,tier,road:{x:u,z:v},set,sill}
+   const q={id:'L'+id+'.'+n,x,z,yaw,w,d,floors,kind,people,seed,tier,road:{x:u,z:v},set,sill,cosYaw:cos(yaw),sinYaw:sin(yaw)}
    if(court)q.court=court
    dressLot(q)
    byId.set(q.id,q)
    index(near,q,x,z,x,z,10)
-   index(yards,q,x,z,u,v,17)
+   indexYard(yards,q)
   }
   start=stop+2
   if(start<text.length-1)yield
@@ -134,12 +147,15 @@ export function lotById(id){
 }
 const band=x=>floor(x/sheetSide)
 function at(x,z,r,clearing){
- const halo=r+(clearing?lotHalo:10),cuts=lotCuts()
+ // garden expands both local axes by r. Its corner can reach sqrt(2) r
+ // along a world axis. The distance tests use circular padding.
+ const pad=clearing===garden?r*Math.SQRT2:r
+ const halo=pad+(clearing?lotHalo:10),cuts=lotCuts()
  for(let j=band(z-halo);j<=band(z+halo);j++)for(let i=band(x-halo);i<=band(x+halo);i++){
   const tile=sheet(sheetKey(i,j))
   if(!tile)continue
   const map=clearing?tile.yards:tile.near
-  for(let b=cell(z-r);b<=cell(z+r);b++)for(let a=cell(x-r);a<=cell(x+r);a++){
+  for(let b=cell(z-pad);b<=cell(z+pad);b++)for(let a=cell(x-pad);a<=cell(x+pad);a++){
    const bucket=map.get(key(a,b))
    if(bucket)for(const q of bucket)if((clearing?clearing(q,x,z,r):lotDistance2(q,x,z)<=r*r)&&!hidden(q,cuts))return q
   }
@@ -147,10 +163,28 @@ function at(x,z,r,clearing){
  return null
 }
 export const lotAt=(x,z,pad=0)=>at(x,z,pad,false)
+// How many of the four quarters around a point have a house within reach.
+export function lotsAround(x,z,r){
+ const cuts=lotCuts(),halo=r+10
+ let sides=0
+ for(let j=band(z-halo);j<=band(z+halo);j++)for(let i=band(x-halo);i<=band(x+halo);i++){
+  const tile=sheet(sheetKey(i,j))
+  if(!tile)continue
+  for(let b=cell(z-r);b<=cell(z+r);b++)for(let a=cell(x-r);a<=cell(x+r);a++){
+   const bucket=tile.near.get(key(a,b))
+   if(bucket)for(const q of bucket){
+    const side=1<<(q.x<x?1:0)+(q.z<z?2:0)
+    if(!(sides&side)&&lotDistance2(q,x,z)<=r*r&&!hidden(q,cuts))sides|=side
+   }
+   if(sides===15)return 4
+  }
+ }
+ return (sides&1)+(sides>>1&1)+(sides>>2&1)+(sides>>3&1)
+}
 export const lotCleared=(x,z,pad=0)=>!!at(x,z,pad,garden)
 // Use the same circular distance when siting a new work as when hiding
 // a lot at load. In particular the long passage counts, even at its end.
-export const lotIntersects=(x,z,r=0)=>!!at(x,z,r,intersects)
+export const lotIntersects=(x,z,r=0)=>!!at(x,z,r,lotTouches)
 export function lotsNear(x,z,r){
  const out=[],cuts=lotCuts(),halo=r+10
  for(let j=band(z-halo);j<=band(z+halo);j++)for(let i=band(x-halo);i<=band(x+halo);i++){

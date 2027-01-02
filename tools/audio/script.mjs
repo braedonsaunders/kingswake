@@ -853,6 +853,7 @@ const pending={
  'place.brigade.guide':'sung route bag',
  'place.lavase.captain':'read',
 }
+for(const p of villages.find(v=>v.id==='shanty-bay').people)if(p.taken)pending['near.settle.shanty-bay.'+p.id]='hello again'
 const battleLines=[]
 for(const [i,q] of quarrels.entries())for(const [key,calls] of [[i,q.calls],['ice'+i,iceCalls[i]]]){
  for(const [j,[,side,text]] of calls.entries())battleLines.push([key,j+1,q.columns[side][0],text])
@@ -947,6 +948,7 @@ const elders=new Set(villages.flatMap(v=>(v.people||[]).filter(p=>p.age>=58).map
 // These takes stay in the catalogue for old versions. Only the new text
 // is offered to players. Keep the old file names out of the recording queue.
 const firstWind=new Map([
+ ['passage.shanty.morning.offer','“You picked a good night to go fishing.” Annis does not get up. “The light came through first. Black as the inside of the stove. Then the lake broke its back. Where the wall had been since my grandmother’s day there was water. Their boats were in the bay before the dust was down. They took twenty-three of us. Me they left. Not worth the rope, I heard one say.”'],
  ['hunt.gale.page','Six yards of sail. Wire. Three fingers. On the high rock of the Gull Islands I sewed his wing shut against the wind. He took my boat for his trouble.\n\nWatch the needles. Get behind rock when they stir. Loose downwind at my stitches. That will keep him on foot.'],
  ['passage.wasi-shingle-mill.one-wing.0','First evening. A hand’s depth of flies at every lamp.\n\nSecond evening. The great one climbed the ash north of here at sundown. Three lines of light ran with the wind. I stood between two. My coat hangs there yet.'],
  ['hello.orc-m2.windcall-1','I’ve a brother rows for his living. I told him about your fair wind. He went quiet for once.'],
@@ -1069,7 +1071,10 @@ export function script(){
  for(const v of [...visits,fireVisit])add('passage.rook.'+v.place,reading(v),v.last?{quote:wizard}:wizard)
  const readings={
   'wasi-shingle-mill.one-wing':{0:n,1:n},
-  'shanty.morning':{offer:'Annis Holt',0:n,1:'Pip Marlow',2:'Annis Holt',after:'Annis Holt'},
+  'shanty.line':{offer:'Wren Marlow',0:'Wren Marlow',1:n,2:n,after:'Wren Marlow'},
+  'shanty.canoe':{offer:'Marrow',0:'Marrow',1:'Betsy Tally',2:'Tom Tally',3:n,4:n,5:n,after:'Marrow'},
+  'shanty.watch':{offer:'Wren Marlow',0:n,after:n},
+  'shanty.morning':{offer:'Annis Holt',0:n,1:'Pip Marlow',2:'Annis Holt',3:'Annis Holt',4:n,after:'Annis Holt'},
   'shanty.cut':{offer:'Annis Holt',1:n,2:'Dorn Flint',3:n,after:'Dorn Flint'},
   'corkwater.line':{offer:'Sella Firth',0:'Sella Firth',1:'Nev Firth',2:'Nev Firth',3:'Ida Bell',4:'Jory Bell',5:'Sella Firth',after:[n,'Nev Firth',n,'Sella Firth']},
   'haddo.light':{offer:'Bee Bell',0:'Bee Bell',1:n,after:n},

@@ -34,7 +34,7 @@ try{
  }
  const a=await start('Hazel')
  assert.ok((await state(a)).player.shipless)
- assert.ok((await state(a)).player.gear.skiff)
+ assert.ok(!(await state(a)).player.gear.skiff)
  await a.keyboard.press('i')
  await a.waitForTimeout(700)
  assert.equal((await state(a)).mode,'dialog')
@@ -43,10 +43,10 @@ try{
  await b.waitForFunction(()=>window.render_game_to_text&&JSON.parse(window.render_game_to_text()).players.length===2)
  const one=await state(a),two=await state(b)
  assert.notEqual(one.player.id,two.player.id)
- assert.ok(two.player.shipless&&two.player.gear.skiff)
+ assert.ok(two.player.shipless&&!two.player.gear.skiff)
  assert.ok(Math.hypot(one.travel.x-two.travel.x,one.travel.z-two.travel.z)>1)
  assert.deepEqual(errors,[])
- console.log('Two new accounts, each with a canoe and a place on the landing.')
+ console.log('Two new accounts, both on foot on the landing.')
 }finally{
  await browser?.close()
  server.kill('SIGTERM');await gone

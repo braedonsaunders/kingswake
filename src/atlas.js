@@ -73,7 +73,7 @@ export function loadAtlas(startX,startZ){
    // A dev server has no list of solid things yet. Draw each place as one comes to it.
    if(import.meta.env?.DEV)await (await import('../tools/solidBake.mjs')).bakeLazily(chart)
    return surveySheets(Object.assign(chart,{
-    paper:chartPaper({files:['/lake/shore.bin','/lake/land.bin','/lake/narrows.bin']}),
+    paper:chartPaper({files:['/lake/shore.bin','/lake/land.bin','/lake/narrows.bin','/lake/crags/-16_2.bin']}),
     hasAt:()=>true,
     ensureAt:()=>Promise.resolve(),
     prefetchNear:()=>{},

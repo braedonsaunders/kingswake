@@ -116,7 +116,7 @@ test('forge recipes, commissioning, meals and perks enforce prerequisites and pa
  for(const k of ['steel','order','coat','glass','drill'])craft(game,a,k)
  act(game,a,'talent',{key:'logger'})
  assert.deepEqual(a.goods,stock)
- assert.deepEqual(a.gear,{})
+ assert.deepEqual(a.gear,{sword:1})
  assert.deepEqual(a.perks,{})
  a.hp=45;a.food=34
  craft(game,a,'meal')
@@ -142,10 +142,10 @@ test('forge recipes, commissioning, meals and perks enforce prerequisites and pa
  craft(game,b,'steel')
  assert.ok(!b.gear.steel)
  craft(game,b,'order')
- assert.deepEqual(b.gear,{drill:true,axe:true,bow:true,coat:true,glass:true,steel:true})
+ assert.deepEqual(b.gear,{sword:1,drill:true,axe:true,bow:true,coat:true,glass:true,steel:true})
  a.skills.mining=3
  craft(game,a,'steel')
- assert.deepEqual(a.gear,{steel:true})
+ assert.deepEqual(a.gear,{sword:1,steel:true})
  const paid={...b.goods},own={...a.goods}
  for(const k in before)assert.equal(paid[k],before[k]-made.slice(0,6).reduce((n,m)=>n+(crafts[m].cost[k]||0),0),k)
  for(const k of made)craft(game,b,k)

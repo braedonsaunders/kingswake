@@ -7,7 +7,7 @@ import {streetRandom} from '../../../shared/streets.js'
 import {shores,ports} from '../../../shared/harbors.js'
 import {lotTrade} from '../../../shared/lotShops.js'
 import {lotPlan} from '../../../shared/lotPlan.js'
-const {min,max,imul}=Math
+const {min,imul}=Math
 export function dice(seed,n){
  let k=seed+imul(n,0x9e3779b9)|0
  k=imul(k^(k>>>16),0x7feb352d)

@@ -3,7 +3,8 @@ import test from 'node:test'
 import {World} from './sailors.js'
 import {district} from '../shared/streets.js'
 import {roadAt,spans,track} from '../shared/roads.js'
-import {anchorWard,anchorCivic,anchorSeats,anchorOpen,wardSolid} from '../shared/anchorWards.js'
+import {anchorWard,anchorCivic,anchorSeats,anchorOpen,wardReserved,wardSolid} from '../shared/anchorWards.js'
+import {harbourBanks} from '../shared/harbourBanks.js'
 import {movedYards} from '../shared/movedYards.js'
 
 test('Ten ward seats stand at real forks with clear ground for the well',()=>{
@@ -115,4 +116,43 @@ test('The keeper can stand behind a solid counter and see a customer over it',()
   assert.ok(blocked(.8,.88,0))
   for(let d=-.45;d<=1.7;d+=.1)assert.ok(!blocked(d,1.36,0))
  }
+})
+
+test('Courts have packed earth from the gutter to the whole yard, including from the air',async()=>{
+ const {lotsNear}=await import('../shared/lots.js')
+ const {lotWorld}=await import('../shared/lotPlan.js')
+ const {roadMap}=await import('../src/roads.js')
+ const m=roadMap(),tex=m.uniforms.roadbed.value,{data,width}=tex.image
+ const x=33888,z=-8980
+ const courts=lotsNear(x,z,72).filter(q=>q.court&&q.city==='crown')
+ assert.ok(courts.length)
+ m.update(x,z)
+ const at=(q,u,v,far=false)=>{
+  const p=lotWorld(q,u,q.d/2+v),step=far?.2:2
+  const i=Math.floor((p.x-x)*step+width/2),j=Math.floor((p.z-z)*step+width/2)
+  return 4*(i+(j+(far?width:0))*width)
+ }
+ for(const q of courts){
+  const centre=at(q,0,3.5)
+  assert.equal(data[centre],255)
+  assert.equal(data[centre+2],0)
+  assert.ok(data[at(q,0,3.5,true)+3]>100)
+  for(let v=1;v<=6;v++)for(const u of [1-q.w/2,0,q.w/2-1])assert.equal(data[at(q,u,v)],255,q.id)
+  for(let v=7;v<q.set;v+=.5)assert.equal(data[at(q,0,v)],255,q.id)
+ }
+ tex.dispose()
+})
+
+test('The survey can skip bank ledges while their walls stay solid in play',()=>{
+ const banks=harbourBanks.filter(b=>b.city==='crown')
+ assert.ok(banks.length)
+ const flat={height:()=>0}
+ for(const {x,z} of banks){
+  assert.ok(anchorOpen(x,z))
+  assert.ok(wardReserved(x,z))
+  assert.ok(wardSolid(x,0,z,0,flat))
+  assert.ok(!wardReserved(x,z,0,false))
+  assert.ok(!anchorOpen(x,z,0,false))
+ }
+ for(const {x,z} of anchorCivic)assert.ok(anchorOpen(x,z,0,false))
 })

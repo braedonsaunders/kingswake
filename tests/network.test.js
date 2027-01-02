@@ -183,7 +183,7 @@ test('two peers transfer harvests, plans and cuts, then reconnect independently 
     assert.equal(players.find(p=>p.id!==id).skills.mining,1)
   }
 
-  await server.settle({Pine:at(X,Z),Ash:at(X+1.5,Z)})
+  await server.settle({Pine:at(X,Z,{gear:{sword:1}}),Ash:at(X+1.5,Z)})
   a=await server.enter('Pine')
   b=await server.enter('Ash')
   a.send('expedition',{op:'plan',kind:'cottage',x:X-15,z:Z,r:0})
@@ -374,7 +374,9 @@ test('who was there all along and who comes now see the same lake',async t=>{
   const server=await lake(t)
   let a=await server.enter('Ash'),b=await server.enter('Birch')
   await a.close();await b.close()
-  await server.settle({Ash:at(X,Z),Birch:at(X+3,Z)})
+  // Within view of Cedar’s landing, so all three receive full player records.
+  const {x,z}=mine(a.welcome).travel
+  await server.settle({Ash:at(x-120,z),Birch:at(x-117,z)})
   a=await server.enter('Ash');b=await server.enter('Birch')
   const me=mine(a.welcome)
   for(let i=0;i<12;i++){

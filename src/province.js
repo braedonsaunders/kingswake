@@ -76,6 +76,7 @@ import {makeNovember} from './november.js'
 import {makeGalleys} from './galleys.js'
 import {buildGalley,fleetSamples} from './galley.js'
 import {makeWarren} from './bayWatch.js'
+import {raidCamera} from './shantyRaid.js'
 import {makeSkies} from './skies.js'
 import {dens} from '../shared/greatBeasts.js'
 import {fogAt,bank,lean} from '../shared/fog.js'
@@ -101,6 +102,8 @@ import {woodland} from './woodland.js'
 import {stillWater} from './stillwater.js'
 import {whitewater} from './whitewater.js'
 import {makeLots} from './lots/index.js'
+import {streetWorks} from './lots/streetWorks.js'
+import {country} from './lots/country.js'
 import {makePorts} from './ports.js'
 import {makeHolds} from './holdFolk.js'
 import {dimPlans} from './foundation.js'
@@ -160,7 +163,7 @@ export async function prepareScenery(renderer,chart,g,quality,{x,y,z,yaw}){
    yield
    ready.lamp=lampsFor(scene)
    ready.towns=makePorts(scene,chart,quality,renderer)
-   ready.lots=makeLots({scene,chart,renderer,quality,g,palette:ready.towns.palette})
+   ready.lots=makeLots({scene,chart,renderer,quality,g,works:{streets:streetWorks,country},palette:ready.towns.palette})
    yield
    ready.compose=optics(renderer,camera,sea.uniforms,quality)
    ready.graph=renderer.graph
@@ -345,7 +348,7 @@ export async function province(renderer,chart,g,api,ready){
  await nextTask()
  const forests=ready?.forests||await assemble(woodland(scene,chart,quality,renderer,sea.uniforms))
  const towns=ready?.towns||makePorts(scene,chart,quality,renderer);g.towns=towns
- const lots=g.lots=ready?.lots||makeLots({scene,chart,renderer,quality,g,palette:towns.palette})
+ const lots=g.lots=ready?.lots||makeLots({scene,chart,renderer,quality,g,works:{streets:streetWorks,country},palette:towns.palette})
  if(ready)ready.lots=lots
  // Doors and inn windows arrive together on the last stretch into
  // town, even from inland. Keep their layouts between towns. Moored
@@ -974,7 +977,7 @@ export async function province(renderer,chart,g,api,ready){
   // The opening flies away from the pier. Keep the player's own view
   // until the neighbours have passed through it with their pipelines ready.
   const late=renderer.late
-  const arrival=rowing||late?.people?0:g.opening?.camera(camera,makeBird)||0
+  const arrival=rowing||late?.people?0:g.opening?.camera(camera,makeBird)||raidCamera(g,camera)||0
   const mine=!arrival&&!g.soar?.on&&!q.deck&&!q.row&&(g.mode!=='survey'||g.survey.first)&&mineEye(chart,camera,q)
   camera.updateProjectionMatrix()
   const starting=render(dt,{mine,arrival,tender:!!rowing,rower:rowing?.seat,dark:g.opening?.night,x:q.x,z:q.z,yaw:q.yaw,wind:windAt(g.w.time).yaw,speed:0,ashore:true,firstLanding,oars:rowing||(q.row?g.skiffs.under():null)})

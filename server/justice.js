@@ -204,7 +204,7 @@ export function jurisdiction(w,q,margin=0){
  const d=townAt(w.atlas,q.x,q.z)
  if(d&&distance(q,byRoad.get('road-'+d.port.id))>=48){
   const {x,z}=d.local(q.x,q.z)
-  if((margin||d.reserved(q.x,q.z))&&z<=d.tip+5+margin&&z>=d.high-20-margin&&abs(x)<=max(d.q,d.r)+8+margin)return d
+  if((margin||d.reserved(q.x,q.z))&&z<=d.tip+5+margin&&z>=d.watchBack-margin&&abs(x)<=max(d.q,d.r)+8+margin)return d
  }
  if(d?.reserved(q.x,q.z))return null
  const place=placeAt(q.x,q.z,margin)
@@ -976,7 +976,7 @@ export function prepareJustice(w){
  for(const [id,post] of posts){
   const {d,people,guards}=post
   if(!people.length)continue
-  if(dogs[id])walkDog(d,v.justice,now,people)
+  if(!d.precinct&&dogs[id])walkDog(d,v.justice,now,people)
   const contact=shots.some(s=>!s.source.wild&&s.spell?.spell!=='light'&&people.some(p=>p.id===s.source.id))||
    cuts.some(c=>c.at<=now&&people.some(p=>p.id===c.p.id))
   const list=post.targets=guards.filter(g=>g.hp>0)
@@ -1144,8 +1144,10 @@ export function finishJustice(w){
    const {at,kind}=post.alarm
    if(kind!=='bell')post.rally={x:at.x,y:at.y,z:at.z,until:now+30}
    if(!(post.quietCrowd>now)){
-    if(dogs[post.d.port.id])walkDog(post.d,law,now,post.people,null,at)
-    if(!post.d.precinct)scatter(post,at,kind,now)
+    if(!post.d.precinct){
+     if(dogs[post.d.port.id])walkDog(post.d,law,now,post.people,null,at)
+     scatter(post,at,kind,now)
+    }
     shut(w,post.d,at,now)
     post.quietCrowd=now+1.5
    }

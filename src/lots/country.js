@@ -1,8 +1,11 @@
+import {profile} from './kits/profile.js'
+import {green} from './countryGreen.js'
+import {stages,stageHeight,ferryLots,stageSlip} from '../../shared/countryFerries.js'
 // Country work follows A's lot sheets. Only the fields and verge furniture
 // live here. Houses, rooms, families and shops remain on the common plan.
 import * as T from 'three'
 import {lotExcluded,lotRevision,lotsNear} from '../../shared/lots.js'
-import {lotLocal,lotWorld} from '../../shared/lotPlan.js'
+import {lotBase,lotWorld} from '../../shared/lotPlan.js'
 import {bridges} from '../../shared/roads.js'
 import {nearbyGrove} from '../../shared/grove.js'
 import {calendar} from '../../shared/season.js'
@@ -15,8 +18,9 @@ import {fruitBark} from './countryTrees.js'
 import {arrange,farmScene} from './countryYards.js'
 import {model} from './countryCraft.js'
 
-const {PI,atan2,abs,hypot,sin,cos,min,max,floor}=Math
+const {PI,atan2,abs,hypot,sin,cos,min,floor}=Math
 const reach=222
+const turning=new Set(['wheel','froth','sails'])
 const farForms=new Set(['snake','stook','oats','cock','trunk'])
 const distance=(a,b)=>hypot(a.x-b.x,a.z-b.z)
 const approaches=bridges.filter(b=>b.long>=18&&!b.fork).map(b=>
@@ -78,8 +82,7 @@ function* cropland(chart,land,lot,put){
  }
 }
 
-// Wear the working places down into the ground. The water end of the
-// ferry walk clears reeds, without changing the bank or adding a pier.
+// Wear the working places into the ground without changing the bank.
 function frontage(worn,l,p){
  const door=lotWorld(l,0,l.d/2+1)
  worn.spots.push({...door,r:1.3})
@@ -111,6 +114,14 @@ function* survey(chart,land,eye,put,yards,worn){
   }
   yield
  }
+ for(const p of stages){
+  if(distance(p,eye)>reach||lotExcluded(p.x,p.z,10))continue
+  put('stage',{...p,y:stageHeight})
+  const {x,z}=p.shelter
+  put('shelter',{x,z,y:chart.height(x,z),yaw:p.yaw})
+  worn.spots.push({...p,r:2.2},{x,z,r:2.26})
+  worn.lines.push({a:p.road,b:p,width:.96,wear:.98},{a:p,b:p.shelter,width:.65,wear:.88})
+ }
  const lots=lotsNear(eye.x,eye.z,reach).filter(l=>l.tier<2&&['farm','mill','boathouse','inn','smithy','chapel'].includes(l.kind))
  lots.sort((a,b)=>distance(eye,a)-distance(eye,b))
  for(const l of lots){
@@ -125,12 +136,35 @@ function* survey(chart,land,eye,put,yards,worn){
   else if(l.kind==='mill'){
    const p=millBank(land,l,wheelSite(land,l))
    if(p){
-    put('axle',p);put('wheel',p)
-    // A short shaft runs straight into the mill wall. At a distant
-    // wheel the gearing is out in the stream on its own trestle.
-    const {x,z}=lotLocal(l,p.x,p.z),r=hypot(x,z)
-    const length=r*(1-min(l.w/(2*abs(x)),l.d/(2*abs(z))))+.08
-    if(length>1.4&&length<7&&p.y>land.height(l.x,l.z)+.16)put('shaft',{...p,length})
+    const {length,...hub}=p
+    put('shaft',p)
+    put('axle',hub)
+    put('wheel',{...hub,length:1},1.53)
+    const head={...hub,yaw:p.yaw+(p.flow<0?PI:0)}
+    put('race',head);put('froth',head)
+   }else{
+    // The end of a hipped or sideways roof cannot carry the spindle.
+    // Brace it below the eaves, beyond the overhang and above the door.
+    const {eave}=profile(l),y=lotBase(land,l)+eave+1.31
+    const scale=min(l.w/16,(eave-1.24)/7.6,.84)
+    const hub={...lotWorld(l,0,l.d/2+1.81),yaw:l.yaw,y}
+    put('windshaft',hub)
+    put('sails',hub,scale)
+   }
+   // Load grain off the front path, never in the open doorway.
+   loading:for(const v of [4,7,10,13])for(const f of [-1,1]){
+    const q=lotWorld(l,f*(l.w/2+2.8),l.d/2+v)
+    const y=chart.height(q.x,q.z)
+    if(y<.45||!freeBank(land,q.x,q.z,2.42,lotExcluded)||nearbyGrove(land,q.x,q.z,2.5).length)continue
+    const sacks=lotWorld({...q,yaw:l.yaw},-f*1.85,.5),sy=chart.height(sacks.x,sacks.z)
+    if(abs(y-sy)>.34||[2,-2,4].some(t=>{
+     const pt=lotWorld({...q,yaw:l.yaw},0,t)
+     return abs(chart.height(pt.x,pt.z)-y)>.25||!freeBank(land,pt.x,pt.z,1,lotExcluded)
+    }))continue
+    put('grainCart',{...q,y,yaw:l.yaw},.85)
+    put('sacks',{...sacks,y:sy,yaw:l.yaw})
+    worn.spots.push({...q,r:3})
+    break loading
    }
    frontage(worn,l,p)
   }else if(l.kind==='inn'){
@@ -138,11 +172,15 @@ function* survey(chart,land,eye,put,yards,worn){
    if(p)put('inn',p)
    frontage(worn,l,p)
   }else if(l.kind==='boathouse'){
+   if(ferryLots.has(l.id)){frontage(worn,l);continue}
    const p=ferrySite(land,l,(x,z,yaw,y)=>freeBank(land,x,z,1.95,lotExcluded)&&
     [-1,1].every(f=>abs(land.height(x+f*1.1*cos(yaw),z-f*1.1*sin(yaw))-y)<.75))
    if(p)put('landing',p)
    frontage(worn,l,p)
-  }else frontage(worn,l)
+  }else{
+   frontage(worn,l)
+   if(l.kind==='chapel'&&l.tier===1)yield* green(chart,l,put,worn)
+  }
   yield
  }
 }
@@ -157,6 +195,24 @@ export function country({scene,chart,quality}){
  const near=quality==='low'?23:42
  const temp=new T.Object3D()
  const farms=farmScene(root,chart)
+ // A painter belongs to the boat at its slip, never to one under way.
+ const ropes=new T.LineSegments(new T.BufferGeometry(),new T.LineBasicMaterial({color:0x85603d}))
+ const ends=new T.BufferAttribute(new Float32Array(12*stages.length),3)
+ ropes.geometry.setAttribute('position',ends)
+ ropes.frustumCulled=false;ropes.visible=false;root.add(ropes)
+ function moor(eye,g){
+  let n=0
+  for(const p of stages){
+   if(distance(eye,p)>62||g.w.province?.skiffs?.[p.key]||!stageSlip(chart,p.key))continue
+   const f=Math.sign(p.sideways)
+   for(const d of [-1,1]){
+    const a=lotWorld(p,f*1.09,d<0?3.72:7.94),b=lotWorld(p,p.sideways-.48*f,p.along+1.47*d)
+    ends.setXYZ(n++,a.x,.77,a.z);ends.setXYZ(n++,b.x,.35,b.z)
+   }
+  }
+  ropes.visible=n>0
+  if(n){ropes.geometry.setDrawRange(0,n);ends.needsUpdate=true}
+ }
  let yards=[]
  let palette,work,anchor,revision,season,last,live=[],wheels=[],dirty=true
  function pool(name){
@@ -207,14 +263,23 @@ export function country({scene,chart,quality}){
    yield* model(name,models)
    yield
   }
-  if(worn.spots.length)plans.push(worn)
+  if(worn.spots.length){
+   // The wear map follows the nearest farm. Keep the common and ferry
+   // paths in it as the traveller comes within sight of the yard.
+   for(const plan of plans){
+    plan.spots.push(...worn.spots)
+    plan.lines.push(...worn.lines)
+   }
+   plans.push(worn)
+  }
   yards=plans
-  live=items.filter(o=>o.name!=='wheel')
-  wheels=items.filter(o=>o.name==='wheel')
+  live=items.filter(o=>!turning.has(o.name))
+  wheels=items.filter(o=>turning.has(o.name))
   dirty=true
  }
  function update(camera,g,dt=0){
   const eye=camera.position
+  moor(eye,g)
   const moved=changed()
   if(!anchor||distance(anchor,eye)>42||revision!==lotRevision||moved?.(eye.x-260,eye.z-260,520)){
    anchor={x:eye.x,z:eye.z};revision=lotRevision
@@ -241,6 +306,7 @@ export function country({scene,chart,quality}){
      if(month>=5&&month<=10)place('leaves'+far,p,size,roll)
      continue
     }
+    if(name==='posies'&&(month<4||month>10))continue
     if(name==='oats'&&(now==='Winter'||now==='Autumn'))continue
     if(name==='stook'&&now!=='Autumn'||name==='cock'&&now==='Winter')continue
     place(name+(farForms.has(name)?far:''),p,size,roll,0,name==='oats'&&now==='Spring'?.55:1)
@@ -249,16 +315,31 @@ export function country({scene,chart,quality}){
      if(!far&&month===9)place('fruit',p,size,roll)
     }
    }
-   for(const [name,{meshes}] of pools)if(name!=='wheel')flush(meshes)
+   for(const [name,{meshes}] of pools)if(!turning.has(name))flush(meshes)
   }
-  const wheel=pools.get('wheel')
-  if(wheel)for(const m of wheel.meshes)m.count=0
-  for(const {p} of wheels)if(distance(p,eye)<=reach-32)
-   place('wheel',p,1,0,now==='Winter'?0:g.w.time*.51)
-  if(pools.has('wheel'))flush(pools.get('wheel').meshes)
+  for(const name of turning)for(const m of pools.get(name)?.meshes||[])m.count=0
+  for(const item of wheels){
+   const {name,p,size}=item,d=distance(p,eye)
+   if(d>reach-32)continue
+   const t=g.w.time,wind=name==='sails',stopped=!wind&&now==='Winter'
+   if(name==='froth'){
+    if(!stopped&&d<near)place(name,{...p,...lotWorld(p,0,.42*(t*2%1))},1,0)
+    continue
+   }
+   const angle=stopped?0:t*(wind?.28:-.51*p.flow)
+   place(name,p,size,wind?angle:0,wind?0:angle)
+   const beat=floor(abs(angle)*8/PI)
+   if(!stopped&&d<42&&item.beat!==beat&&item.beat!=null){
+    if(!wind)g.sound?.emit?.('splash',{at:p,v:.23,rate:.82+.08*sin(beat),r:32})
+    if(beat%4===0)g.sound?.emit?.('creak',{at:p,v:.36,rate:.76,r:42})
+   }
+   item.beat=beat
+  }
+  for(const name of turning)if(pools.has(name))flush(pools.get(name).meshes)
  }
  function dispose(){
   farms.dispose()
+  ropes.geometry.dispose();ropes.material.dispose()
   root.removeFromParent()
   for(const {meshes} of pools.values())for(const m of meshes)m.dispose()
   for(const parts of models.values())for(const [,geometry] of parts)geometry.dispose()

@@ -2,6 +2,9 @@
 // read in either direction from lake time, including after a conversation.
 import {lotWorld,lotPlan,lotBase} from './lotPlan.js'
 import {placesIn} from './settle/interiors.js'
+import {courtMap} from './courtMap.js'
+import {courtPath,parcel,courtStride} from './workCourts.js'
+import {lotCuts,lotExcluded} from './lots.js'
 import {openShop} from './shops.js'
 
 const {abs,atan2,cos,floor,hypot,max,min,PI,sin}=Math
@@ -102,6 +105,28 @@ function choresAt(list,lot,p,start,end,job,side,task){
  else trip(list,start,end,job,points,lot.yaw+side*.85,task,farm?['pail','bucket']:walk,walk,1.1,46)
 }
 
+function courtShift(lot,p){
+ if(p.member===1)return
+ for(const key of courtMap[lot.id]||[]){
+  if(key<courtStride)continue
+  const c=parcel(lot,key)
+  if((c.kind==='game')!==!!p.kid||lotExcluded(c.x,c.z,c.size+2.5))continue
+  const path=courtPath(lot,c)
+  if(lotCuts()?.cuts.size){
+   let a=foot(lot,p),blocked=false
+   for(const b of path){
+    const n=Math.ceil(distance(a,b))
+    for(let i=0;i<=n;i++)if(lotExcluded(a.x+(b.x-a.x)*i/n,a.z+(b.z-a.z)*i/n,.72)){blocked=true;break}
+    a=b
+   }
+   if(blocked)continue
+  }
+  const task=p.kid?['wave']:c.kind==='cart'?['mend']:c.kind==='dye'?['lift']:
+   c.kind==='stable'?['sweep','broom']:['tend']
+  return {path,task}
+ }
+}
+
 // Travel to real neighbours when there are any. A distant croft still
 // has its own work on the long approach, never a walk across the forest.
 export function dayRounds(p,lot,visits){
@@ -110,7 +135,10 @@ export function dayRounds(p,lot,visits){
  const night=child?1350+s%70:1525+s%144
  const load=parcels[(s>>>12)%parcels.length],task=chores[(s>>>5)%chores.length]
  const farm=lot.kind==='farm',errand=visits.work
+ const shift=courtShift(lot,p)
  function work(start,end,afternoon){
+  if(shift&&(afternoon||!(s&32)))return trip(list,start,end,'work',
+   [door(lot,p),foot(lot,p),...shift.path],lot.yaw+PI,shift.task,child?run:walk,walk,child?2:1.24,86)
   if(errand&&!farm&&(afternoon||!(s&64))){
    const {points,to}=errand
    const action=child?['wave']:s&32?['lift']:s&8?['hear']:['knock']

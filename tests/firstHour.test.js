@@ -64,6 +64,7 @@ test('a private invitation shares the witnesses, one camp and the fire, without 
  const {tickJobs,onJobClearKill}=await import('../server/jobs.js')
  const {sameCompany}=await import('../shared/jobs.js')
  const lines=[],world=new World(null,m=>{if(m.op==='listen')lines.push(m)})
+ world.w.shanty.phase='after'
  world.openingParty=true
  const a=world.add('a','Rowan')
  world.active.delete(a.id)
@@ -92,6 +93,10 @@ test('a private invitation shares the witnesses, one camp and the fire, without 
  }
  a.goods.wood=12
  step(a)
+ for(const o of [a,b]){
+  for(let i=0;i<2;i++){stand(o,morning);step(o)}
+  assert.equal(o.gear.sword,1)
+ }
  for(const p of [a,b]){
   assert.equal(p.jobs.track,cut)
   stand(p,cut)

@@ -97,7 +97,7 @@ import {armour,isArmour} from '../shared/armour.js'
 import {distance,plans,crafts,talents} from '../shared/rules.js'
 
 const fresh=()=>({
- w:{time:0,serial:0,yearStart:yearStartFor(0),clans:[],workshop:{known:{},made:{}},
+ w:{time:0,shanty:{phase:'before',at:0},serial:0,yearStart:yearStartFor(0),clans:[],workshop:{known:{},made:{}},
   province:{builds:[],logs:{},felled:{},damage:{},piles:[],vehicles:{}}},
  people:{},said:[],earth:[],deliveries:{},galleyTracks:{}
 })
@@ -124,10 +124,10 @@ export class World{
   this.deliveries=saved.deliveries
   this.galleyTracks=saved.galleyTracks
   initMarches(this)
-  bridgeClock(this.w)
+  initPlaces(this);bridgeClock(this.w)
   this.checkThaw=true;checkIce(this)
   initAngling(this,starting)
-  initPlaces(this);initJobs(this,starting)
+  initJobs(this,starting)
   initRaces(this,saved.ghosts);initArchery(this);initThieves(this);initBarter(this);initWaterMeetings(this)
  }
  // Tests want to hear about it when something breaks. A lake with people on it

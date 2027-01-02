@@ -18,8 +18,9 @@ import {movingToLocal} from '../shared/movingSites.js'
 import {iceState} from '../shared/ice.js'
 
 const crew=['Rowan','Iris'].map(name=>({name,key:name.toLowerCase()}))
-function open(id){
- const point=starts.get(id),world=buildStart(point,crew)
+function open(id,after=false){
+ const point=starts.get(id),world=buildStart(point,after?[]:crew)
+ if(after)world.w.shanty.phase='after'
  const [p,guest]=crew.map(({key,name})=>world.add(key,name))
  const jobs=createJobs({p,w:world.w,walker:p.travel},{chart:()=>world.atlas})
  return {world,p,guest,point,jobs}
@@ -81,7 +82,7 @@ test('Kitto is where the market keeper spends this watch',()=>{
  const {target}=jobs.guide().spot
  for(const player of [p,guest])assert.ok(range(player.travel,target)<2)
 })
-test('May opens on the same landing as July with two canoes and open water',()=>{
+test('May opens on the same landing as July before boatbuilding with open water',()=>{
  const spring=open('spring'),summer=open('july')
  const {world,point}=spring
  assert.ok(point.opening)
@@ -91,15 +92,15 @@ test('May opens on the same landing as July with two canoes and open water',()=>
  assert.ok(!iceState(world.atlas))
  for(const slot of ['p','guest']){
   const p=spring[slot],july=summer[slot]
-  assert.ok(p.shipless&&p.gear.skiff)
-  assert.equal(p.jobs.track,'shanty.morning')
+  assert.ok(p.shipless&&!p.gear.skiff&&!p.gear.sword&&!p.angling.rod)
+  assert.equal(p.jobs.track,'shanty.line')
   assert.deepEqual(p.travel,july.travel)
   assert.deepEqual(p.worn,july.worn)
   assert.deepEqual(p.gear,july.gear)
  }
 })
 test('both readers can inspect the chalk ring over a friend’s shoulder and turn away to trade',()=>{
- const {world,p,guest,jobs}=open('spring'),{target}=jobs.guide().spot
+ const {world,p,guest,jobs}=open('spring',true),{target}=jobs.guide().spot
  for(const [i,reader] of [p,guest].entries()){
   const q=reader.travel
   q.x=target.x;q.z=target.z+1+i*.7;q.yaw=bearing(q,target)

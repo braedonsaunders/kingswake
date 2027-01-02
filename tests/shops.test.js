@@ -288,8 +288,8 @@ test('a traveller can pay for every weapon and ammunition bundle, and for buildi
  game.w.time=700
  game.w.workshop.blackPowder=true
  give(p,{gold:1800})
- // Their starter tools are already in a chest.
- p.issued={}
+ // Their tools and first blade are already in a chest.
+ p.issued={};delete p.gear.sword
  const port=game.atlas.ports.find(t=>t.id==='crown'),town=district(game.atlas,port)
  for(const kind of ['gun','hardware']){
   const lot=town.shops.find(l=>l.shop.kind===kind),shop=lot.shop,b=books(game.w,shop)

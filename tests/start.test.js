@@ -1,4 +1,5 @@
 // The beginning: burned Shanty Bay, a canoe, and the story up to the first ship.
+import {mornings} from '../shared/shanty.js'
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {siteById,toWorld} from '../shared/sites.js'
@@ -16,7 +17,7 @@ import {found} from '../server/holds.js'
 import {dug} from '../shared/fairways.js'
 import {tickJobs,onJobHuntKill,onJobClearKill} from '../server/jobs.js'
 const fresh=saved=>{
- const heard=[],world=new World(saved,m=>heard.push(m));world.w.time=640
+ const heard=[],world=new World(saved,m=>heard.push(m));world.w.time=640;world.w.shanty.phase='after'
  const last=p=>heard.filter(m=>m.type==='notice'&&m.only===p.id).at(-1)?.text
  const stand=(p,q)=>{p.travel={x:q.x,z:q.z,y:world.atlas.height(q.x,q.z),yaw:0,pitch:0,steps:0}}
  // Walks a job to its end, always with the first answer.
@@ -38,7 +39,7 @@ const fresh=saved=>{
  }
  return {world,w:world.w,heard,last,stand,play}
 }
-test('a newcomer stands on the landing with a canoe of their own, and so does the next one',()=>{
+test('a late newcomer stands on the landing with a canoe of their own, and so does the next one',()=>{
  const s=fresh(),a=s.world.add('a','Rowan'),b=s.world.add('b','Iris'),all=s.w.province.skiffs,bay=placeById(startPlace)
  for(const p of [a,b]){
   assert.ok(p.shipless&&p.travel&&!p.travel.swim);assert.ok(distance(p.travel,bay)<60);assert.ok(p.travel.y>.25)
@@ -53,7 +54,8 @@ test('a newcomer stands on the landing with a canoe of their own, and so does th
  s.world.action(a,{type:'skiff',op:'take',id:ownId(a)});assert.equal(a.travel.row,ownId(a))
 })
 test('the story starts by itself for newcomers',()=>{
- const s=fresh(),p=s.world.add('a','Rowan');assert.equal(p.jobs.track,storyStart().id)
+ const s=fresh();s.w.shanty.phase='before'
+ const p=s.world.add('a','Rowan');assert.equal(p.jobs.track,storyStart().id)
  s.world.remove(p);p.jobs.track='town-bowls';p.jobs.open['town-bowls']={s:0,b:[]};delete p.shipless
  const q=s.world.add('a','Rowan');assert.ok(q.jobs.open[storyStart().id]);assert.equal(q.jobs.track,'town-bowls','it pushed aside what they were doing')
 })
@@ -64,9 +66,9 @@ test('nobody sails, and nobody takes their ship, before Osric has sold it',()=>{
 test('the story can be played from the burned house to its last page, and a ship comes early',()=>{
  const s=fresh(),p=s.world.add('a','Rowan'),seen=[]
  let early=0
- for(let id=storyStart().id;id;){if(p.shipless)early++;seen.push(id);assert.ok(p.jobs.open[id],id+' did not open by itself');s.play(p,id);assert.ok(p.jobs.done[id],id+' is stuck');id=allJobs().find(j=>j.id===id).next}
+ for(let id='shanty.morning';id;){if(p.shipless)early++;seen.push(id);assert.ok(p.jobs.open[id],id+' did not open by itself');s.play(p,id);assert.ok(p.jobs.done[id],id+' is stuck');id=allJobs().find(j=>j.id===id).next}
  assert.equal(early,3,'the row-skiff comes before the auction');assert.ok(!p.shipless)
- assert.deepEqual(seen.sort(),allJobs().filter(j=>j.main).map(j=>j.id).sort())
+ assert.deepEqual([...seen,...mornings].sort(),allJobs().filter(j=>j.main).map(j=>j.id).sort())
 })
 test('a fire of one’s own finishes Osric’s errand, whoever of the clan lit it',()=>{
  const s=fresh(),p=s.world.add('a','Rowan');p.jobs.open={'still.smoke':{s:0,b:[],n:0}}
@@ -91,13 +93,15 @@ test('the real Big Cut is the way out, and nobody digs there',()=>{
  for(let x=-35600;x<-35410;x+=6)for(let z=4830;z<4925;z+=6)assert.equal(chart.height(x,z),chart.raw(x,z))
  assert.ok(!dug.some(d=>Math.hypot(d.x+35465,d.z-4899)<400))
 })
-test('a shared fire opens the Cut for both, one camp survives a departure, and each bids separately',()=>{
+test('a shared fire and two personal cutlasses open the Cut, one camp survives a departure, and each bids separately',()=>{
  const s=fresh(),a=s.world.add('a','Rowan'),b=s.world.add('b','Iris'),c=s.world.add('c','Grey')
  a.kin=[b.id,c.id];b.kin=[a.id];c.kin=[a.id]
  for(const p of [a,b])p.jobs.open['shanty.morning'].s=2
  const target=id=>stepTarget(readJob(id,a.jobs),s.w.time,s.w,a.id)
  for(const p of [a,b,c])s.stand(p,target('shanty.morning'))
  s.play(a,'shanty.morning')
+ assert.equal(b.jobs.open['shanty.morning'].s,3)
+ s.play(b,'shanty.morning')
  assert.equal(b.jobs.track,'shanty.cut')
  assert.ok(b.jobs.open['shanty.cut'])
  assert.equal(c.jobs.open['shanty.morning'].s,0)

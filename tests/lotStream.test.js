@@ -16,7 +16,10 @@ function fixture(rows,stage){
  const source={lotRevision:0,loadedLots:()=>rows,lotDistance2}
  const material=new T.MeshStandardMaterial()
  const palette=new Proxy({},{get:()=>material})
- const kit={...kits,shell(m,...rest){
+ const kit={...kits,light(m,lot,opts){
+  if(lot.court)chart.courtWinter=opts.winter
+  kits.light(m,lot,opts)
+ },shell(m,...rest){
   chart.lastFloor=m.y;chart.winter=rest[1].winter
   kits.shell(m,...rest)
  }}
@@ -112,16 +115,50 @@ test('scenery preparation finishes before the GPU is ready, including a high sta
  lots.dispose()
 })
 
-test('only the street kit changes with snow cover',()=>{
- const {g,chart,lots,settle}=fixture([house,{...house,x:300},{...house,x:1200}])
+test('only street kits and middle-distance courtyards change with snow cover',()=>{
+ const {g,chart,lots,settle}=fixture([house,{...house,x:300},{...house,x:408,court:'garden'},{...house,x:1200,court:'garden'}])
  const before=settle().built
  assert.equal(chart.winter,false)
+ assert.equal(chart.courtWinter,false)
  g.w={time:680,yearStart:yearStartFor(680,1,7)}
- assert.equal(settle().built,before+1)
- assert.equal(chart.winter,true)
- assert.equal(settle().built,before+1)
- g.w.yearStart=yearStartFor(680,7,7)
  assert.equal(settle().built,before+2)
+ assert.equal(chart.winter,true)
+ assert.equal(chart.courtWinter,true)
+ assert.equal(settle().built,before+2)
+ g.w.yearStart=yearStartFor(680,7,7)
+ assert.equal(settle().built,before+4)
  assert.equal(chart.winter,false)
+ assert.equal(chart.courtWinter,false)
  lots.dispose()
+})
+
+test('one upload fence for a whole street swaps in stages without losing its skyline',()=>{
+ let ready=false
+ const live=new Set()
+ function place(){
+  const h={visible:true,get ready(){return ready},show(on){h.visible=on},remove(){live.delete(h)}}
+  live.add(h)
+  return h
+ }
+ const rows=Array.from({length:81},(_,i)=>({...house,id:'L1.'+i,x:(i%9-4)*40+2,z:(Math.floor(i/9)-4)*40+2}))
+ const {lots,render,source,settle}=fixture(rows,{add:place,crowd:place})
+ try{
+  const camera={position:{x:2,y:150,z:2}}
+  for(const step of lots.prepare(camera,{})){}
+  assert.equal(lots.stats().far,rows.length)
+  ready=true
+  render(2,2,150)
+  assert.ok(lots.stats().far>0)
+  for(let i=0;i<500;i++){
+   const s=lots.stats()
+   assert.equal(s.light+s.far,rows.length)
+   assert.ok([...live].some(h=>h.visible))
+   if(!s.pending)break
+   render(2,2,150)
+  }
+  assert.equal(lots.stats().light,rows.length)
+  rows.length=0;source.lotRevision++
+  assert.equal(settle().blocks,0)
+  assert.equal(live.size,0)
+ }finally{lots.dispose()}
 })

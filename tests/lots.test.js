@@ -5,12 +5,18 @@ import {gunzipSync} from 'node:zlib'
 import {gameScope} from '../server/gameScope.js'
 import {sheetKey,sheetSide} from '../shared/lidar.js'
 import {lotSheetSteps,lotSheets,loadedLots,addLotSheet,dropLotSheet,lotAt,lotById,lotsNear,lotCleared,lotIntersects,lotExcluded,setLotExclusions,wardAt,lotRevision} from '../shared/lots.js'
-import {harbourCourts} from '../shared/harbourCourts.js'
+import {wheelSite} from '../shared/countryPlaces.js'
+import {millBank} from '../shared/countryFields.js'
+import {marketRows} from '../tools/marketRows.js'
+import {harbourJoins} from '../tools/harbourJoins.js'
+import {harbourCourts} from '../tools/harbourCourtList.js'
 import {surveySill,lotWorld} from '../shared/lotPlan.js'
 import {isPeople} from '../shared/peoples.js'
 import {reserveAt} from '../shared/reserves.js'
 import {track,spans} from '../shared/roads.js'
 import {siteAt} from '../shared/sites.js'
+import {dens} from '../shared/greatBeasts.js'
+import {gate} from '../shared/pens.js'
 import {district} from '../shared/streets.js'
 import {groveCell,nearbyGrove} from '../shared/grove.js'
 import {loadAtlas} from '../server/atlas.js'
@@ -45,6 +51,19 @@ test('a rotated lot and a long path cross the sheet edge without repeating a res
  assert.ok(lotRevision>rev)
  assert.ok(![...loadedLots()].includes(q))
 })
+test('a padded yard can reach diagonally across a bucket edge while a circular claim misses',t=>{
+ // Put the outer corner just short of a 32 m bucket boundary.
+ const x=-10*sheetSide+128-12.7*Math.SQRT1_2-.02,z=7*sheetSide+100
+ const q={x,z,yaw:Math.PI/4},road=lotWorld(q,0,9)
+ const bytes=new TextEncoder().encode(JSON.stringify([[3,x,z,q.yaw,6,12,2,'house','human',1,1,road.x,road.z,3]]))
+ addLotSheet(key,bytes)
+ t.after(()=>dropLotSheet(key))
+ const corner=lotWorld(q,3.7+.95,9+.95)
+ assert.ok(lotCleared(corner.x,corner.z,1))
+ assert.ok(!lotCleared(corner.x,corner.z,.9))
+ assert.ok(!lotIntersects(corner.x,corner.z,1))
+ assert.ok(lotIntersects(corner.x,corner.z,1.35))
+})
 test('a claim takes the entire plan out of one game, including its path, without touching the other',t=>{
  const q=put(t),a=gameScope(),b=gameScope()
  a(()=>{
@@ -64,7 +83,8 @@ test('a claim takes the entire plan out of one game, including its path, without
  })
 })
 test('all packed lots have stable addresses, a real street or harbour court and open doorways',()=>{
- const addresses=new Set(),courts=new Set(harbourCourts.map(l=>l.x+' '+l.z))
+ const byFootway=harbourJoins.filter(p=>Math.abs(Math.hypot(p.x-p.road.x,p.z-p.road.z)-p.d/2-p.set)<.02)
+ const addresses=new Set(),courts=new Set([...marketRows,...harbourCourts,...byFootway].map(l=>l.x+' '+l.z))
  const kinds=new Set('house row shop inn hall smithy workshop warehouse barn farm mill stable chapel school bath market tower gate boathouse shed'.split(' '))
  const courtsAllowed=new Set([null,'green','orchard','yard','vegetables'])
  const directory=JSON.parse(readFileSync('public/lake/lots/sheets.json'))
@@ -110,6 +130,21 @@ test('all packed lots have stable addresses, a real street or harbour court and 
  }
  assert.ok(addresses.size>40000)
  assert.equal(lotsNear(0,0,60000).length,addresses.size)
+})
+test('great hunts and stockyard gates stay clear of new houses, gardens and paths',()=>{
+ const a=loadAtlas()
+ for(const h of Object.values(dens))if(h.gift&&Number.isFinite(h.x+h.z))
+  assert.ok(!lotIntersects(h.x,h.z,h.r),h.name)
+ for(const p of a.ports){
+  const d=district(a,p)
+  for(const b of d.pens)for(let j=5.5;j<=8;j+=.5){
+   const q=gate(b,j)
+   for(let i=-2;i<=2;i+=.5){
+    const x=q.x+Math.cos(b.a)*i,z=q.z-Math.sin(b.a)*i
+    assert.ok(!lotCleared(x,z,.25)&&!d.blocked(x,z),b.id)
+   }
+  }
+ }
 })
 test('the original cottage gardens stay open and the two boulders beside doors leave room for a walker',()=>{
  const a=loadAtlas()
@@ -166,5 +201,53 @@ test('the stored sill includes whole and half metre peaks, with a walkable rise 
  for(const q of lotsNear(0,0,60000)){
   const a=lotWorld(q,0,q.d/2+1.4)
   assert.ok(q.sill-t.height(a.x,a.z)<=3,q.id)
+ }
+})
+
+test('all ten market fronts open onto the edges of the paved square',()=>{
+ const keys=new Set()
+ for(const planned of marketRows){
+  const q=lotAt(planned.x,planned.z)
+  assert.ok(q)
+  assert.deepEqual(q.road,planned.road)
+  assert.ok(q.set>=2.5)
+  keys.add(q.id)
+ }
+ assert.equal(keys.size,10)
+})
+
+test('all surveyed harbour joins survive the fit around existing buildings',()=>{
+ const ids=new Set()
+ for(const p of harbourJoins){
+  const q=lotAt(p.x,p.z)
+  assert.ok(q)
+  assert.deepEqual([q.x,q.z,q.road],[p.x,p.z,p.road])
+  ids.add(q.id)
+ }
+ assert.equal(ids.size,harbourJoins.length)
+})
+
+test('even narrow brooks stay clear of the whole building and its inner court',()=>{
+ const chart=loadAtlas()
+ for(const q of lotsNear(0,0,60000)){
+  const length=q.d+(q.court?7.1:0)
+  if(chart.country.nearWater(q.x,q.z)>Math.hypot(q.w/2,length-q.d/2)+2)continue
+  const nx=Math.ceil(3*q.w),nz=Math.ceil(3*length)
+  for(let i=0;i<=nx;i++)for(let j=0;j<=nz;j++){
+   const {x,z}=lotWorld(q,q.w*(i/nx-.5),length*j/nz-q.d/2)
+   assert.equal(chart.still(x,z),null,q.id)
+  }
+ }
+})
+
+test('the two relocated brook mills still drive their wheels in open water',()=>{
+ const chart=loadAtlas()
+ for(const id of ['L-386.125740427930602','L-383.13858156426717']){
+  const q=lotById(id)
+  assert.equal(q.kind,'mill')
+  const bank=millBank(chart,q,wheelSite(chart,q))
+  assert.ok(bank,id)
+  const water=chart.still(bank.x,bank.z)
+  assert.ok(water!=null&&chart.height(bank.x,bank.z)<water,id)
  }
 })

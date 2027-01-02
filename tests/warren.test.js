@@ -78,6 +78,7 @@ test('a companion’s landing and loose goods cannot fill a second sailor’s bo
  const l=new World(),p=l.add('p','Rowan'),q=l.add('q','Reed')
  l.w.time=720;l.w.yearStart=yearStartFor(l.w.time,7,10);l.anglerRandom=seeded(791)
  for(const a of [p,q]){
+  a.angling.rod=true
   a.jobs.open={[line]:{s:5,n:0,b:[1]}};a.jobs.track=line
   a.kin=[a===p?q.id:p.id];a.goods.willow=2;a.goods.fish=1
  }
@@ -113,6 +114,7 @@ test('the full line, including a shallow canoe detour, checks the flying cloth g
 
 for(const month of [7,1])for(const n of [1,2])test((month===7?'July':'January')+' from the first fire to the far side · '+n+' aboard',()=>{
  const notices=[],l=new World(null,m=>notices.push(m)),{w,atlas}=l
+ w.shanty.phase='after'
  w.time=720;w.yearStart=yearStartFor(w.time,month,9)
  iceClock(atlas,w,plot)
  const party=Array.from({length:n},(_,i)=>l.add('new'+i,i?'Reed':'Rowan')),p=party[0]
@@ -204,7 +206,7 @@ test('the grove clears the crew still signed on, even a hand at a different step
   }else doStep(l,p,id)
  }
  assert.ok(p.jobs.done[id]&&q.jobs.warren&&!visitor.jobs.warren)
- assert.ok(!q.jobs.done[id]&&q.jobs.open['shanty.morning'])
+ assert.ok(!q.jobs.done[id]&&q.jobs.open['shanty.line'])
  delete q.mate;q.ship=q.own;delete q.own
  l.remove(q)
  assert.equal(new World(JSON.parse(JSON.stringify(l.save()))).add('hand','Bee').jobs.warren,true)

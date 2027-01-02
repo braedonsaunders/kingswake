@@ -7,7 +7,8 @@ import {from} from '../shared/plan.js'
 
 test('the raid leaves eleven homes, two survivors and a clear beach',()=>{
  const bay=settleSites.find(s=>s.id==='shanty-bay')
- assert.deepEqual(folkOf(bay.settle).map(p=>p.id),['annis','pip'])
+ assert.deepEqual(bay.survivors.map(p=>p.id),['annis','pip'])
+ assert.equal(folkOf(bay.settle).length,25)
  assert.equal(bay.settle.buildings.filter(b=>['house','cabin'].includes(b.type)).length,11)
  for(const o of bay.solids){
   const r=o.r||Math.hypot(o.w,o.d)/2

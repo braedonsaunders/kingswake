@@ -10,7 +10,7 @@ const row=(n,fn)=>Array.from({length:n+1},(_,i)=>fn(i/n))
 
 // A skin of overlapping whole sheets over thin cedar sheathing. Everything
 // including the water in the bottom is measured on these same ribs.
-export function birch(b){
+export function birch(b,rib=()=>b){
  const half=hull.L/2,floor=.1
  const base=t=>-hull.draft+.31*t**6,top=t=>.49+.52*t**6
  const width=t=>hull.B*.47*max(0,1-abs(t)**2.45)**.74
@@ -44,7 +44,7 @@ export function birch(b){
     b.tube('oak',root,[at(f,t-.019,v,.007),at(f,t,v+.012,.034),at(f,t+.019,v+.022,.007)],.006,4)
    }
   }
-  for(let i=-13;i<=13;i++)b.tube('oak',i%3?0xb48659:cedar,row(12,v=>at(f,i/15,v,-.029)),.022,5)
+  for(let i=-13;i<=13;i++)rib(i).tube('oak',i%3?0xb48659:cedar,row(12,v=>at(f,i/15,v,-.029)),.022,5)
   for(const k of [-.034,.006])b.tube('oak',cedar,row(40,u=>at(f,2*u-1,1,k)),.026,7)
   for(let i=-17;i<=17;i++)for(let j=0;j<3;j++){
    const t=i/18+j*.005

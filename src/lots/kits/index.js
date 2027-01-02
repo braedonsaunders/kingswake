@@ -5,11 +5,11 @@ import {sides,soot,honey} from '../../portsMason.js'
 import {leaves,stud} from '../../portsIronwork.js'
 import {profile} from './profile.js'
 import {projections} from './fronts.js'
-import {yard} from './yards.js'
+import {yardSteps} from './yards.js'
 
 export {profile}
 export {light} from './light.js'
-export {room} from './room.js'
+export {room,roomSteps} from './room.js'
 const {PI,min,max,ceil}=Math
 
 // The original port houses have a sealed underside beneath their upper
@@ -30,6 +30,23 @@ function stairFrame(m,plan){
  return frame
 }
 
+// A ditch can pass under the middle of a wall and miss all four corners.
+// Sample at most half a metre apart, leaving stone below grade between
+// samples. Each run includes its first corner and ends before the next.
+export function foundation({w,d},height){
+ const X=w/2,Z=d/2,n=ceil(2*w),k=ceil(2*d)
+ let low=-.03
+ for(let i=0;i<n;i++){
+  const x=w*i/n-X
+  low=min(low,height(x,Z),height(-x,-Z))
+ }
+ for(let i=0;i<k;i++){
+  const z=d*i/k-Z
+  low=min(low,height(-X,z),height(X,-z))
+ }
+ return low-.42
+}
+
 // Like the harbour, the mason closes the ground floor below the carpentry.
 // Keep the face behind the people's logs and plaster, flush at the jambs.
 function base(m,lot,p,plan,height){
@@ -37,8 +54,7 @@ function base(m,lot,p,plan,height){
  const {style,rock}=p.l
  const stone=p.race==='dwarf'||p.race==='human'&&p.l.rich&&lot.tier>=2
  const mat=stone?'granite':'oak',col=stone?rock:style.wood
- let foot=-.45
- for(const x of sides)for(const z of sides)foot=min(foot,height(x*w/2,z*d/2)-.42)
+ const foot=foundation(lot,height)
  m.box('granite',rock,0,foot,0,w,-foot-.035,d,.54)
  for(let i=0;i<4;i++){
   const L=i%2?d:w,z=(i%2?w:d)/2,a=m.at(0,0,0,i*PI/2)
@@ -84,16 +100,25 @@ function base(m,lot,p,plan,height){
  return foot
 }
 
-export function shell(m,lot,opts={}){
+export function shell(m,lot,opts){
+ const steps=shellSteps(m,lot,opts)
+ while(!steps.next().done){}
+}
+export function* shellSteps(m,lot,opts={}){
  const p=profile(lot),plan=lotPlan(lot),frame=m.at(0,0,0)
- frame.style=p.l.style
+ frame.style=opts.winter?{...p.l.style,winter:true}:p.l.style
  const bottom=base(frame,lot,p,plan,opts.height||(()=>-.12))
  const own=builders(p.race),b=plan.stairs?stairFrame(frame,plan):frame
  const house={w:lot.w,d:lot.d,floors:lot.floors,y:0,base:bottom,seed:p.seed,use:p.use,
   inside:{door:plan.door,ceiling:plan.h},shop:p.trade?{kind:p.trade}:null}
- for(const stage of [0,1,2])own.house(b,house,p.l,stage)
+ for(const stage of [0,1,2]){
+  yield
+  own.house(b,house,p.l,stage)
+ }
+ yield
  projections(frame,lot,p)
- yard(frame,lot,p,opts.height||(()=>-.12))
+ yield
+ yield* yardSteps(frame,lot,p,opts.height||(()=>-.12))
 }
 
 // Draw only until the furnishings arrive. A little warm light in a
