@@ -117,7 +117,36 @@ export function wearFarm(h){
  walk([[-11.5,13.6],[-6,12.5],[.6,5.2]],.55,.92);walk([[-6,12.5],[-2.6,3],[-4.5,-10.6]],.5,.88);walk([[-3.4,0],[-14.5,-7.2]],.45,.86);walk([[.6,5],[9,-1]],.55,.9)
  trodden.treadAt.value.set(home.x,home.z,1/W,1);map.needsUpdate=true;index()
 }
-export function overgrowFarm(){if(owner.startsWith('farm'))overgrow()}
+export function overgrowFarm(){if(owner.startsWith('farm')&&!owner.startsWith('farm:'))overgrow()}
+
+// A surveyed croft shares the same one-metre wear map and grass mask
+// as the older yards. Neither a town nor a player's hold can be displaced.
+export function wearCroft(yard){
+ if(!yard){if(owner.startsWith('farm:'))overgrow();return}
+ if(owner&&(!owner.startsWith('farm:')||home?.yard===yard))return
+ owner='farm:'+yard.id
+ const {x,z,yaw,set}=yard.lot,mid=set*.35
+ home={x:Math.round(x+Math.sin(yaw)*mid),z:Math.round(z+Math.cos(yaw)*mid),s:1,yard}
+ data.fill(0)
+ function spot(x,z,r,power,fade){
+  const u=x-home.x+R,v=z-home.z+R,n=Math.ceil(r+fade)
+  for(let j=max(1,floor(v)-n);j<=min(W-2,v+n);j++)for(let i=max(1,floor(u)-n);i<=min(W-2,u+n);i++){
+   const k=j*W+i
+   data[k]=max(data[k],floor(255*power*smooth(1-(hypot(i-u,j-v)-r)/fade)))
+  }
+ }
+ for(const {a,b,width,wear} of yard.lines){
+  const dx=b.x-a.x,dz=b.z-a.z,d=hypot(dx,dz),n=Math.ceil(d*2)
+  for(let i=0;i<=n&&d;i++){
+   const t=i/n,offset=.16*Math.sin(t*7)*Math.sin(t*Math.PI)/d
+   spot(a.x+dx*t+dz*offset,a.z+dz*t-dx*offset,width,wear,width<.3?.68:1.35)
+  }
+ }
+ for(const p of yard.spots)spot(p.x,p.z,p.r,1,2.17)
+ trodden.treadAt.value.set(home.x,home.z,1/W,1)
+ map.needsUpdate=true
+ index()
+}
 // How bare it is at a point, from 0 to 1.
 function bareAt(x,z){
  if(!home)return 0
