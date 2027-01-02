@@ -87,8 +87,12 @@
 }
 #hud:has(.watch-status.confronted:not([hidden])) :is(#prompt:not(:has(.holdup)),#marker){visibility:hidden}
 .watch-guard.parry {--signal:#8de5ca;background:#0c322bf0;color:#dcfff4}
-@media(max-width:760px),(max-height:560px){
- body:has(#hud:not([hidden]) .watch-status.confronted:not([hidden])) #notices {top:max(24%,108px)}
+/* Keep a long warning clear of the surrender button when the charge wraps. */
+.watch-status.confronted:not(.afloat) {anchor-name:--charge}
+body:has(#hud:not([hidden]) .watch-status.confronted:not([hidden],.afloat)) #notices {
+ top:max(17%,178px);
+ top:max(17%,anchor(--charge bottom,172px) + 6px);
+ transition:none
 }
 .watch-status.afloat {
  position:fixed;

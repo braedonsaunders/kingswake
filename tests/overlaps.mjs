@@ -8,6 +8,7 @@ let lake
 const v=await voyage('overlaps',({world,p,w})=>{
  lake=world
  const q=world.add('iris','Iris'),y=world.atlas.height(at.x,at.z);w.time=700
+ q.awakened=true;q.will=100
  for(const [who,x] of [[p,1.9],[q,-1.9]]){who.shipless=false;who.travel={x:at.x+x,z:at.z,y,yaw:x>0?-Math.PI/2:Math.PI/2,pitch:-.1,steps:0};who.district='';who.tool='hands'}
  w.clans=[]
 },{quality:'high'})
@@ -29,6 +30,7 @@ try{
  await a.evaluate(()=>kwSend('sign',{k:'wave'}))
  assert.ok(await until(async()=>/waves/.test((await box(b,'#company'))?.text||''),3000))
  await wait(480);await snap(b,'0-captions')
+ assert.ok(await box(b,'#vitals .will'))
  const column=await Promise.all(['#company','#exchange','#party','#heard','#vitals'].map(s=>box(b,s)))
  assert.ok(column.every(Boolean))
  for(let i=1;i<column.length;i++)assert.ok(apart(column[i-1],column[i]),JSON.stringify(column))
