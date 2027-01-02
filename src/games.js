@@ -1,4 +1,5 @@
-import {startGroups} from './startGroups.js'
+import {pad} from './pad.js'
+import {startGroups,padStart} from './startGroups.js'
 import {crowns} from '../shared/purse.js'
 import {asset} from './asset.js'
 import {inside} from './zoom.js'
@@ -41,14 +42,25 @@ export function gamePage({modal,btn,escaped,show,exit,play,current}){
   const removed=data.deleted.map(g=>btn('Restore '+escaped(g.name)+'<span class="desc">Until '+age(g.until)+'</span>','game-restore-'+g.id)).join('')
   page('Games',btn('New game','game-new','action')+'<div class="game-grid">'+data.games.map(card).join('')+'</div>'+(removed?'<h3>Recently deleted</h3>'+removed:''),'.action',true)
  }
+ function instructions(){
+  if(section!=='pick')return
+  const lines=new Map(data.cards.map(c=>[c.id,c.line]))
+  for(const el of $('dialog').querySelectorAll('.game-instructions')){
+   const id=el.parentElement.dataset.do.slice('game-pick-'.length)
+   const line=lines.get(id)
+   el.textContent=pad.on?padStart(line):line
+  }
+ }
+ pad.onchange(instructions)
  function pick(){
   section='pick'
   const groups=startGroups(data.cards)
   const tab=(name,n,i)=>`<button type="button" aria-pressed="${i===category}" data-do="game-section-${i}">${name} <small>${n}</small></button>`
   const tabs=groups.map(([name,cards],i)=>tab(name,cards.length,i)).join('')+tab('Everything',data.cards.length,-1)
-  const card=c=>`<button class="game-card" data-do="game-pick-${c.id}">${picture(c)}<strong>${c.title}</strong><small>${c.minutes} min · ${crowns(c.gold)}</small><span>${c.line}</span></button>`
+  const card=c=>`<button class="game-card" data-do="game-pick-${c.id}">${picture(c)}<strong>${c.title}</strong><small>${c.minutes} min · ${crowns(c.gold)}</small><span class="game-instructions"></span></button>`
   const rows=groups.filter((_,i)=>category===-1||category===i).map(([group,cards])=>`<h3>${group}</h3><div class="game-grid">${cards.map(card).join('')}</div>`).join('')
   page('New game',btn('Back to games','game-list')+'<nav class="game-sections" aria-label="Starting points">'+tabs+'</nav>'+rows,'.game-card',true)
+  instructions()
  }
  function details(c){
   choice=c;section='details'

@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import {starts} from '../server/starts.js'
-import {startGroups} from '../src/startGroups.js'
+import {startGroups,padStart} from '../src/startGroups.js'
 
 test('the picker keeps each starting point once and the opening chapters first',()=>{
  const cards=[...starts.values()],groups=startGroups(cards)
@@ -11,4 +11,16 @@ test('the picker keeps each starting point once and the opening chapters first',
  assert.deepEqual(all.slice(0,3),['july','january','bonfire'])
  assert.deepEqual(all.sort(),cards.map(c=>c.id).sort())
  assert.ok(startGroups([{group:'New harbour'}])[0][1].length===1)
+})
+
+test('card and outing directions use the controls at the destination',()=>{
+ const line=id=>padStart(starts.get(id).line)
+ for(const [id,expected] of Object.entries({
+  ice:/Hold Y.*Fish/,flock:/Call dog/,bridle:/Call horse/,stalls:/X at the plank/,
+  jolly:/tap X/,customs:/Hold Y.*Orders/,'six-stars':/LS forward.*Stern/,
+  master:/Hold LB.*tap RB.*X.*release LB.*holding RB/i,shore:/D-pad left/,bonfire:/D-pad down/
+ }))assert.match(line(id),expected)
+ for(const {id} of starts.values())assert.doesNotMatch(line(id),/\b(?:Minus|Backslash|Tab|Esc)\b|(?:[Pp]ress|with) (?:[WJKF]|\/)(?: |\.)/,id)
+ assert.equal(line('chapter6'),starts.get('chapter6').line)
+ assert.equal(padStart('Sail alongside your wanted friend.'),'Sail alongside your wanted friend.')
 })

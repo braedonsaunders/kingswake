@@ -11,3 +11,28 @@ export function startGroups(cards){
  }
  return [...groups].filter(([,list])=>list.length)
 }
+
+// These describe play at a destination. The Games page itself is a menu,
+// where the very same keys stand for different buttons (e.g. J closes it).
+export function padStart(line){
+ return line
+  .replace('Press B to light','D-pad down to light')
+  .replace('Press K','Hold Y, choose Fish')
+  .replace('Backslash calls the dog','Hold Y and choose Call dog')
+  .replace('Minus calls it back','Hold Y and choose Call horse')
+  .replace('E at the plank','X at the plank')
+  .replace('Raise sail with W','Push LS forward to raise sail')
+  .replace('Use Z for smoke','Hold Y and choose Stern for smoke')
+  .replace('Press Esc','Press Menu')
+  .replace('Press Tab for Orders','Hold Y, choose Orders')
+  .replace('Press F at anchor','At anchor, tap X')
+  .replace('Press J for the Lake Book','Use D-pad left for the Lake Book')
+  .replace('Both press J','Both use D-pad left')
+  .replace('Dive with X','Keep B held to dive')
+  .replace('Crouch before','Keep B held to crouch before')
+  .replace('Press /','Hold RB').replace('press /','hold RB')
+  .replace(' with / or hold RB',' by holding RB')
+  .replace('Hold R or LB','Hold LB')
+  .replace('Scroll or tap RB','Tap RB')
+  .replace('Choose your focus, release','Tap X for focus, tilt LS, release LB')
+}
