@@ -32,12 +32,12 @@ import {roadThreat} from '../shared/marches.js'
 import {machines,ahead} from '../shared/transport.js'
 import {ensurePlaceById} from './dialogueStream.js'
 
-import {allJobs,ready,resolvePerson,optionBlock,emptyJobs,getPlaces,offersOf,setTowns,jobById,readJob,stepCost,stepTarget,locateJob,stepTask,guideLine,personMark,personSpot,bundleText,hasCost,missingText,parcelOf,escortOf,metres,jobKinds,sameCompany} from '../shared/jobs.js'
+import {allJobs,openingQuestions,ready,resolvePerson,optionBlock,emptyJobs,getPlaces,offersOf,setTowns,jobById,readJob,stepCost,stepTarget,locateJob,stepTask,guideLine,personMark,personSpot,bundleText,hasCost,missingText,parcelOf,escortOf,metres,jobKinds,sameCompany} from '../shared/jobs.js'
 
 const {sin,cos,atan2,hypot,abs,max}=Math
 
 export function createJobs(g,api){
- const blank=emptyJobs()
+ const blank=emptyJobs(),asked=new Set()
  const state=()=>g.p?.jobs||blank
  const player=()=>g.walker?{...g.p,travel:g.walker}:g.p
  const choiceBlock=(entry,o)=>optionBlock(g.w,player(),entry,o)
@@ -208,6 +208,7 @@ export function createJobs(g,api){
    pick:c=>{
     if(c.more){more();return true}
     if(!c.accept)return false
+    if(openingQuestions.has(job.id))asked.add(job.id)
     const rev=sendOp(job.id,'accept')
     waitChange(rev,b=>{
      const next=readJob(job.id,b)
@@ -323,6 +324,11 @@ export function createJobs(g,api){
   if(id==='still.witness'&&!entry.index&&p.jobs.done['corkwater.line']?.b?.[0]===1)
    text=markedLink+text
   mark.talk.nodes.first={text:text||stepTask(entry,p,w),leave:'Leave',choices}
+  if(!entry.index&&step.do==='ask'&&openingQuestions.has(id)&&!asked.has(id)){
+   const nodes=mark.talk.nodes
+   nodes.answer=nodes.first
+   nodes.first={text:job.offer,leave:'Leave',choices:[{say:job.ask,to:'answer',step:true},...choices.slice(1)]}
+  }
   if(id==='corkwater.line'&&!entry.index){
    // The same testimony is available inside the errand and on every visit.
    const nodes=mark.talk.nodes
@@ -334,6 +340,7 @@ export function createJobs(g,api){
   }
   mark.pick=c=>{
    if(c.more){more();return true}
+   if(c.to==='answer')asked.add(id)
    if(!c.doStep)return false
    const rev=sendOp(id,'step',step.work==='supper'?{cook:true}:{})
    // Another hand can have moved this same control with the prompt

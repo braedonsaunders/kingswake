@@ -14,6 +14,7 @@ import {postDecks} from '../shared/seaDecks.js'
 import {floatingPoint} from '../shared/floatingDeck.js'
 import {walkable,nearbyGround} from '../shared/lakeside.js'
 import {benchWork,placeWork,workAtChoice,workPose} from '../src/oarWork.js'
+import {createJobs} from '../src/jobs.js'
 import {makeHandiwork} from '../src/handiwork.js'
 
 const crew=[{key:'one',name:'Pip'},{key:'two',name:'Sal'}]
@@ -448,4 +449,23 @@ for(const month of [1,7])test('The piece stays in sight while each player decide
   root.traverse(o=>o.geometry?.dispose())
   assert.equal(e.step.do,'choose')
  }
+})
+
+for(const card of ['chapter3','glass','stair','chapter6'])test(card+' opens with the question before the reply',async()=>{
+ const {world,w,a}=start(7,card)
+ const id=a.jobs.track,e=readJob(id,a.jobs),[place,person]=e.step.who.split('.')
+ let mark
+ const jobs=createJobs({w,p:a,walker:a.travel},{chart:()=>world.atlas,converse:(site,m)=>{mark=m}})
+ const talk=jobs.conversations(place,person).find(o=>o.job.id===id)
+ await talk.run()
+ const {first,answer}=mark.talk.nodes
+ assert.equal(first.text,e.job.offer)
+ assert.equal(first.choices[0].say,e.job.ask)
+ assert.equal(first.choices[0].to,'answer')
+ assert.equal(answer.text,e.step.text)
+ assert.equal(mark.pick(first.choices[0]),false)
+ assert.equal(a.jobs.open[id].s,0)
+ await talk.run()
+ assert.equal(mark.talk.nodes.first.text,e.step.text)
+ assert.doesNotMatch(jobs.guide().text,/For .*silver/)
 })

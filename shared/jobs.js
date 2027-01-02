@@ -85,6 +85,12 @@ export function addPlaces(places=[],opts={level:false}){
   }
  }
 }
+// These jobs open in the journal before the first meeting. The first
+// line on file is an answer, so let the player ask the question in person.
+export const openingQuestions=new Set([
+ 'thorn.oars','lamp.glass','kiln.tally','white.stair','stair.roll','stair.tow',
+ 'mill.file','pine.lock','gale.quiet','crown.keys','vane.chart','spire.glass'
+])
 export const getPlaces=()=>list
 export const placeById=id=>byPlace.get(id)||null
 export const jobById=id=>byJob.get(id)||null
@@ -659,7 +665,7 @@ export function guideLine(entry,p,w,live,town){
  const door=town&&spot.who&&!p.travel?.aboard&&roomDoor(town,p.travel,spot.target)
  const dist=door&&spot.range<12?'Through the door':here?'Here':Number.isFinite(spot.range)?metres(spot.range):''
  // Nobody looks for the people they have lost for six rations.
- const pay=entry.job.main?'':bundleText(entry.reward)
+ const pay=entry.job.main||entry.job.personal?'':bundleText(entry.reward)
  const room=spot.target?.room
  const place=spot.range>120&&spot.area&&!task.includes(spot.area)?spot.area:room&&!task.includes(room)?room:''
  const parts=[task,place,dist,pay?'For '+pay:''].filter(Boolean)
