@@ -4,7 +4,7 @@ import {groveTops} from './groveTops.js'
 import {exposure} from './seasonView.js'
 import * as T from 'three/webgpu'
 import {Fn,uniform,uniformArray,varyingProperty,positionGeometry,positionWorld,cameraPosition,vec2,vec3,vec4,int,float,mix,smoothstep,step,texture} from 'three/tsl'
-import {field,groveCell,pineCover,reserved,seedAt,spacing} from '../shared/grove.js'
+import {field,groveCell,pineCover,inBlock,reserved,seedAt,spacing} from '../shared/grove.js'
 import {surveyCut,moving,stipple,sway} from './webgpu/land.js'
 import {standAt} from '../shared/forestStand.js'
 import {sunDir,haze,cloudShade,cloudLight,day,noise} from './webgpu/lightField.js'
@@ -277,7 +277,7 @@ export function horizon(chart,map,detail,quality,clock,patches){
     const coarse=chart.fast(x,z)
     if(coarse<.15||coarse>5.5&&(seed&3)===0)continue
     const y=chart.height(x,z)
-    if(y<.59||reserved(chart,x,z,cell*.46))continue
+    if(y<.59||inBlock(x,z)||reserved(chart,x,z,cell*.46))continue
     if(boxes?.some(b=>contains(b,x,z)))continue
     const patch=field(x*.006,z*.006),shade=.68+field(x*.011+9,z*.013)*.46
     const country=chart.country
