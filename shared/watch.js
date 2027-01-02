@@ -51,8 +51,8 @@ export const gale={id:'gale.quiet',personal:true,requires:['pine.lock'],giver:'w
  {do:'ask',who:'gale-roost.whirra',text:'“The Bellows sends a bird up from Flintlock, counts till the bell goes, then shoots that far. Let them out at the fort if you like. I’ve caught the stragglers on the lee line here. You take their bells off. I’ll do the listening.”',log:'Hush the Bellows’ ranging birds on the lee line at Gale-Roost.',
  won:{flag:'bellows',text:'“With the Bellows gone I can put a bird up again. But how are you supposed to hear anything with that awful clanging? Get those bells off the lee line.”'}},
  birds,choose(birds,'The smallest one tries again','“They’re expecting somebody,” says Whirra. “I think I know who.”',
- answer('Give the knock for clear.','clear','The six knocks come again. There’s only one small one at the end now. Whirra lowers his wing and you see he’s knocking too. Iris Quill has their blankets on the quay at High-Anchor.'),
- answer('Wait for the last one.','wait','Once more. The little one gets it right first time. Whirra takes the striker out of the biggest bell. “We’ll give them a quiet night.” Ask Iris Quill at High-Anchor where the blankets went.'))],
+ answer('Give the knock for clear.','clear','The six knocks come again. There’s only one small one at the end now. Whirra lowers his wing and you see he’s knocking too. At High-Anchor, ask Clemency Vale for the key. Iris Quill has their blankets.'),
+ answer('Wait for the last one.','wait','Once more. The little one gets it right first time. Whirra takes the striker out of the biggest bell. “We’ll give them a quiet night.” Ask Clemency Vale at High-Anchor about the boom. Then ask Iris Quill where the blankets went.'))],
  reward:{gold:24,cloth:4},after:'The little one knows the answer.'}
 
 export const thumb={work:'thumb',x:33117.447,z:-8446.975,yaw:3.37881,floor:1.29,r:1.24,reach:1.15,

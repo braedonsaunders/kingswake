@@ -146,10 +146,27 @@ export function createJobs(g,api){
   },50)
  }
 
+ // The line spoken at the end may point further east than the next stop.
+ // Follow this player's pin, including a lead taken before the main road.
+ function nextSpeaker(id){
+  const b=state(),from=jobById(id)
+  if(!from?.main&&!from?.personal)return ''
+  // The tow casts off without a conversation. Its completion message can
+  // arrive before the journal does, while the old pin is still in place.
+  const next=b.track===id?from.onward:b.track
+  if(!next||b.done[next])return ''
+  const job=jobById(next)
+  if(!job?.main&&!job?.personal)return ''
+  const step=b.open[next]?readJob(next,b)?.step:job.steps[0]
+  if(step?.do!=='ask')return ''
+  const at=stepTarget({job,step},g.w.time,g.w,g.p.id)
+  return at?.name?'Next · '+at.name+(at.area?' at '+at.area:''):''
+ }
+
  function talkDone(site,mark,entry,after,reward){
   const text=after||entry.after||'Thank you for the help.'
   const gain=bundleText(reward||entry.reward)
-  const tail=[entry.id==='still.colours'&&entry.logs.at(-1),gain&&'Received  ·  '+gain].filter(Boolean).join('  ·  ')
+  const tail=[nextSpeaker(entry.id),entry.id==='still.colours'&&entry.logs.at(-1),gain&&'Received  ·  '+gain].filter(Boolean).join('  ·  ')
   const narration=entry.job.guest||entry.job.order==='tidecallers'
   api.converse(site,{...mark,talk:{exact:!narration&&mark.talk?.exact,voice:narration?undefined:mark.talk?.voice,name:mark.talk?.name||entry.job.title,title:entry.job.title,tale:entry.job.title,
    nodes:{first:{text,tail,leave:'Continue',choices:[]}}}})
@@ -498,7 +515,7 @@ export function createJobs(g,api){
   }
   if(m.op==='done'&&g.mode!=='dialog'){
    const gain=bundleText(m.reward),lesson=m.id==='still.colours'&&jobById(m.id).steps.at(-1).log
-   g.places?.say?.(m.title,m.after||'Job complete.',{kind:'Completed',reading:true,time:7,note:lesson||(gain?'Received '+gain:'')})
+   g.places?.say?.(m.title,m.after||'Job complete.',{kind:'Completed',reading:true,time:7,note:lesson||nextSpeaker(m.id)||(gain?'Received '+gain:'')})
   }
  }
 

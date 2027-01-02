@@ -144,6 +144,7 @@ for(const month of [1,7])test('Both ends of the same tow, month '+month,()=>{
  const id='stair.tow'
  for(const p of [a,b]){
   p.jobs.open={'white.stair':{s:0,n:0,b:[]}}
+  p.jobs.track='white.stair'
   for(const page of ['white.stair','stair.roll']){
    assert.ok(p.jobs.open[page],page)
    for(let i=0;p.jobs.open[page]&&i<6;i++){
@@ -172,6 +173,7 @@ for(const month of [1,7])test('Both ends of the same tow, month '+month,()=>{
  }
  for(const p of [a,b]){
   assert.equal(p.jobs.done[id]?.castOff,w.time)
+  assert.equal(p.jobs.track,'mill.file')
   assert.ok(p.jobs.open['pine.lock'])
  }
 })
@@ -491,4 +493,37 @@ test('The gun port clears the quay. At the mill, look at the wheel to work, turn
   q.yaw+=Math.PI
   assert.ok(!jobs.offer()?.urgent)
  }
+})
+
+test('Last pages name the next speaker on the pinned road, even during cast-off',()=>{
+ const {world,w,a}=start()
+ const b=a.jobs
+ let note
+ const jobs=createJobs({w,p:a,places:{say:(title,text,o)=>{note=o.note}}},{chart:()=>world.atlas})
+ function finish(id){
+  note=''
+  jobs.event({op:'done',id})
+  return note
+ }
+ for(const [id,next,who] of [
+  ['cairn.brothers','thorn.oars',/Lord Thorn at Tusk Water/],
+  ['elm.chain','lamp.glass',/Els Catlow at Stone Keel/],
+  ['kiln.bricks','ash.nail',/Old Kitto at Ashen Spit/],
+  ['box.lead','white.stair',/Uruul/],
+  ['white.stair','stair.roll',/Sal Hake/],
+  ['stair.tow','mill.file',/Nora Kestrel at Kestrel Mill/],
+  ['reed.post','pine.lock',/Hart Oxley at Valnairia/],
+  ['gale.quiet','crown.keys',/Clemency Vale at High-Anchor/]
+ ]){
+  b.open={[next]:{s:0,n:0,b:[]}}
+  b.done={[id]:1}
+  b.track=next
+  assert.match(finish(id),who)
+ }
+ b.track='stair.tow'
+ b.open={[b.track]:{s:5,n:0,b:[]}}
+ b.done={}
+ assert.match(finish('stair.tow'),/Nora Kestrel at Kestrel Mill/)
+ b.track=''
+ assert.equal(finish('night.watch'),'')
 })
