@@ -3,6 +3,7 @@
 import assert from 'node:assert/strict'
 import {voyage,wait} from './harness.mjs'
 import {bearing,range,wrap} from '../shared/navy.js'
+import {siteById} from '../shared/sites.js'
 import {orders} from '../shared/orders.js'
 process.env.VITE_DIAG='1'
 const n=Number(process.argv[2]),id=orders.cutwardens.quests[n-1],stage=n===1?0:1
@@ -14,7 +15,7 @@ const v=await voyage('bell-'+n,({p,w,at,ashore})=>{
  p.jobs.track=id
  p.jobs.open[id]={s:stage,b:[],n:0}
  p.district=''
- if(n===1){at('second-bell',0,-20);p.travel.yaw=-Math.PI/3}
+ if(n===1){at('second-bell',0,-20);p.travel.yaw=-siteById.get('second-bell').yaw}
  if(n===3){ashore(-28034,815);p.district=''}
  if(n===4){
   p.travel=null;p.atYard=false

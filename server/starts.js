@@ -488,7 +488,10 @@ function lesson(world,p,i,{order,index,tier}){
  }else if(id==='shoal.loft'){
   const site=siteById.get(step.at),q=toWorld(site,i%2?-4:4,31-Math.floor(i/2)*1.4)
   stand(world,p,q.x,q.z,siteFloor(q.x,q.z,4),bearing(q,at))
- }else if(id==='bell.coats')stand(world,p,at.x+i*2,at.z+12)
+ }else if(id==='bell.coats'){
+  const q=toWorld(siteById.get(step.at),i%2?-1:1,-27+Math.floor(i/2)*1.25)
+  stand(world,p,q.x,q.z,undefined,bearing(q,at))
+ }
  else if(id==='bell.lamps'){
   const d=district(world.atlas,world.atlas.ports.find(o=>o.id==='lamp'))
   nearby(world,p,i,{...at,y:d.level(0,-65)})
@@ -521,7 +524,7 @@ function lesson(world,p,i,{order,index,tier}){
  if(id==='tide.stair')p.spell='sound'
 }
 const firstMoves={
- 'bell.coats':'Drive off the two men above the deep landing.',
+ 'bell.coats':'Drive off the two men above the east landing on Burritt Island.',
  'bell.slack':'Speak to Til at the rope ferry.',
  'bell.lamps':'Light your lantern and climb the steps at Stone Keel.',
  'shoal.alderman':'Crouch behind the drying nets.',

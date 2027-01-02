@@ -1,5 +1,6 @@
 export const order={
  id:'cutwardens',name:'Cutwardens',colour:'#efb666',mark:'sword',house:'Second Bell',
+ directions:'Second Bell stands at the south end of Burritt Island. Take the east landing for Two Coats. The long slip faces west.',
  line:'Get the boat through. Get the last soul off the beach. Find out who opened the Cut.',
  ranks:[
   {name:'Spare Hand',need:0,gives:'A bunk by the drying stove'},
@@ -30,7 +31,7 @@ const act=[
    {do:'clear',at:fort,x:0,z:-39,r:9,n:2,roster:['bandit','corsair'],who:'the two men above the deep landing',log:'One had a watch coat on inside out.'},
    {do:'reach',at:fort,x:-5,z:-74,r:3,depth:.5,
     ice:{do:'find',at:fort,x:0,z:-74,r:3,label:'Pull the two sleeves through the ice from the landing',log:'Two left sleeves sewn together. Thimble tied herself to a second swimmer.'},
-    label:'Swim under the overturned boat west of the pier. Duck below the gunwale.',log:'Thimble’s got an arm through each of two left sleeves. The coats hold a second head above water.'},
+    label:'Swim under the overturned boat north of the east pier. Duck below the gunwale.',log:'Thimble’s got an arm through each of two left sleeves. The coats hold a second head above water.'},
    choose(coats,'Two of them! Vak. Hold his neck. She’s sewn their coats together. Which do you want me to take?',
     {say:'Take the man. I’ll tow the boat in with Thimble.',end:'tow',log:'The cutter came in whole. Brass needs a long night by the stove.'},
     {say:'Cut the seam. We carry them both straight to the fire.',end:'warm',log:'Brass could speak before his coat was dry. He said they had already rung us safe.'}),
@@ -49,7 +50,7 @@ const act=[
   offer:'Two boards out of plumb. My lookout says they’re quite straight. Up the east light with you. Take a sight. Then go and put a brace on the one that’s wrong.',
   ask:'Lend me the brace.',
   steps:[
-   {do:'reach',at:fort,x:20,z:22,r:2,above:6,label:'Climb the east light beside the long slip',give:{wood:1},log:'From the platform the two boards line up perfectly. From a boat they never could.'},
+   {do:'reach',at:fort,x:20,z:22,r:2,above:6,label:'Climb the lookout south of the long slip',give:{wood:1},log:'The sight is plumb. It must be the boards. Look for them at Range-Boards Point in the West Arm.'},
    {do:'clear',x:-28034,z:791,r:13,n:3,grade:3,roster:['archer','outrider','archer'],who:'the bowmen and their runner at Range-Boards Point',log:'The runner dropped a pot of wet white lead.'},
    {do:'mend',at:'range-boards-point',x:0,z:0,r:5,good:{wood:1},label:'Brace the foot of the range board',text:'A fresh cross on the back. A second one high above it. Seen from above, the marks point straight at the Cut.',log:'Somebody painted a bearing for a ship in the sky.'},
    ask(ladle,'White lead? Mind you wash before supper. Gets in under the nails.','Ladle knew what the paint was before I told him.')],
@@ -60,11 +61,11 @@ const act=[
   steps:[
    {do:'reach',x:-26753,z:3261,r:4,depth:1.35,
     ice:{do:'find',x:-26753,z:3241,r:4,label:'Haul the mooring line up the south bank of Submerged Crib Isle',log:'The line comes up through the ice. A bell tongue with cloth bound round one side.'},
-    label:'Dive to the hook off the south lip of Submerged Crib Isle',log:'A bell tongue. Cloth round one side to deaden the return stroke.'},
+    label:'Dive off the south lip of Submerged Crib Isle in West Bay',log:'A bell tongue. Cloth round one side to deaden the return stroke.'},
    {do:'clear',x:-26753,z:3375,r:190,ship:'schooner',ambush:true,
     ice:{do:'clear',x:-26753,z:3220,r:12,n:4,grade:2,roster:['corsair','bandit','archer','corsair'],who:'the crew of the icebound Hook Knife',log:'They had a long pole with a cutting blade on the end.'},
     who:'the Hook Knife',label:'Take the helm south of the crib. Board or sink the Hook Knife.',log:'The Hook Knife carried a cutting blade on a long pole.'},
-   {do:'reach',at:fort,x:0,z:90,r:46,within:600,label:'Run home to the long slip at Second Bell',log:'A hammer rang in the yard. One stroke. The whole watch came running.'},
+   {do:'reach',at:fort,x:0,z:90,r:46,within:5400,label:'Head east to the long slip on Burritt Island’s west shore',log:'A hammer rang in the yard. One stroke. The whole watch came running.'},
    choose(coats,'See where it’s worn? One side’s had a hard life. Other side’s still got the maker’s spit on it.',
     {say:'Hang it in the yard. Let the crew learn the sound.',end:'yard',log:'The yard bell can now give a single clear note.'},
     {say:'Rivet it to my shield. I’ll carry the call.',end:'shield',log:'My shield can call a rescue boat.'}),
@@ -186,7 +187,7 @@ const sola='lamp.local',giles='elm.local',isle='watch-store',bess=isle+'.bess',r
 const shore=(x,z,who,roster)=>({...camp(x,z,who,roster,4),at:fort,r:10})
 const gateGuard=camp(-22455,2271,'the boom guard on the beach',['musketeer','vanguard','corsair'],4)
 const launch=raid(-22455,2510,'heron','the blue launch','Board the blue launch. The hands are locked below.',gateGuard,{prize:true,ambush:true})
-const chair=sight(20,22,'Climb back to the chair in the east light','Through the sights the two drill holes are one.',{at:fort,r:2,above:6})
+const chair=sight(20,22,'Climb back to the chair south of the long slip','Through the sights the two drill holes are one.',{at:fort,r:2,above:6})
 const station=(at,x,z,label,step)=>({...step,at,x,z,r:3,label})
 act.push(
  {id:'bell.lamps',title:'Downwind of the Lamps',kind:'mystery',giver:sola,
@@ -228,11 +229,11 @@ act.push(
   offer:'They’ve put all the fast men in the first boat. Always do. My brother’s got one oar and a shovel. Draw them off him, will you? He’s had enough of that net.',
   ask:'I’ll take the stern. Give him my spare oar.',
   steps:[
-   raid(-23650,2120,'brig','the Needle','Bring a Fleet escort west of the island. Draw the Needle off the last boat.',
+   raid(11720,-5310,'brig','the Needle','Bring a Fleet escort east to the waters west of Burritt Island. Draw the Needle off the last boat.',
     camp(-22456,2195,'the runners on the north bank',['outrider','bandit','outrider'],4),{convoy:true,ambush:true}),
-   remember(sight(-25270,1300,'Lead the pursuit under the yard bell’s call','One stroke from Second Bell. A boat in watch colours turns across our wake.',{r:175}),'bell.tongue','shield',
-    sight(-23690,2050,'Answer the last boat with the striker on your shield','One stroke against the shield. Another boat is already pulling hard for us.',{r:170})),
-   raid(-25550,1190,'brig','the Long Hook','Keep a Fleet escort close. Fight the Long Hook on the homeward leg.',
+   remember(sight(12450,-5370,'Lead the pursuit under the yard bell’s call','One stroke from Second Bell. A boat in watch colours turns across our wake.',{r:175}),'bell.tongue','shield',
+    sight(11800,-5320,'Answer the last boat with the striker on your shield','One stroke against the shield. Another boat is already pulling hard for us.',{r:170})),
+   raid(12750,-5450,'brig','the Long Hook','Keep a Fleet escort close. Fight the Long Hook on the homeward leg.',
     shore(0,43,'the hook men at the ice edge',['mauler','corsair','archer']),{convoy:true,ambush:true}),
    sight(0,89,'Bring the tow alongside at Second Bell','Ladle is in the bows with the line round his waist.',{r:35,at:fort}),
    choose(ladle,'One end to you. One round me. Where do you want me?',
@@ -279,10 +280,10 @@ act.push(
   ask:'I’ll take the new hand out.',
   steps:[
    {...ask(rivet,'Two pegs. Knock them in against each other. Take a light. He’ll be hard to see in the dark.','Rivet supplied the fixings.'),give:{peg:2}},
-   {do:'mend',at:fort,x:0,z:24,r:4,good:{peg:2},label:'Peg the answering bell to the south gate',text:'The new bell sings a little higher than the old one.',log:'Two bells, a court apart.'},
+   {do:'mend',at:fort,x:0,z:24,r:4,good:{peg:2},label:'Peg the answering bell to the long slip gate',text:'The new bell sings a little higher than the old one.',log:'Two bells, a court apart.'},
    sight(0,81,'After dark, light your lantern on the long slip','The swimmer is waving us away. There’s a dog on his shoulders.',{light:'night',at:fort}),
    {...water(4,88,.5,'Take the dog first. Duck under his paws.','The dog climbs the ladder without help. The man needs both hands.',find(fort,0,88,'Lift the dog up through the ice','Four paws on the boards. Two hands on the bottom rung.','The dog went first.')),at:fort},
-   sight(0,22,'Ring once at the south gate','One note. The dog sits down.',{at:fort,relay:true}),
+   sight(0,22,'Ring once at the long slip gate','One note. The dog sits down.',{at:fort,relay:true}),
    sight(0,-23,'Answer at the landing gate within a minute','A lower note comes back. The very last swimmer is home.',{at:fort,within:60,relay:true}),
    choose(coats,'We got him. Dog too. Who keeps the other rope?',
     {say:'The families ashore. They’ll know who’s missing.',end:'shore',log:'The shore families wait for every boat.'},
