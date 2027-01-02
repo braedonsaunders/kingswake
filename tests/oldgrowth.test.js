@@ -7,8 +7,8 @@ import {cover,coverAt} from '../shared/realWoods.js'
 const atlas=loadAtlas(),c=atlas.country
 const trees=(x,z,r)=>nearbyGrove(atlas,x,z,r).filter(n=>n.type==='tree')
 
-test('the slopes behind High-Anchor have the same wood underfoot and on the horizon',()=>{
- for(const [x,z] of [[33100,-9600],[34600,-9700]]){
+test('the hills past High-Anchor have the same wood underfoot and on the horizon',()=>{
+ for(const [x,z] of [[35400,-11400],[36000,-10200]]){
   const stand=trees(x,z,50)
   assert.ok(stand.length>75&&stand.length<170)
   assert.ok(new Set(stand.map(t=>t.form)).size>=4)

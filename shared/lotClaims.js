@@ -2,7 +2,7 @@ import {gameScope} from './gameScope.js'
 import {setLotExclusions,lotIntersects} from './lots.js'
 import {wardReserved} from './anchorWards.js'
 import {reach} from './stores.js'
-import {size} from './rules.js'
+import {plans,size} from './rules.js'
 
 // The plan is fixed at placement. A new door, paint, inventory or hold
 // census mustn't drop the whole city's meshes. Earth pages can fill holes
@@ -15,7 +15,7 @@ export function lotClaims(v,earth,earthPage=false){
   builds.length===old.builds.length&&holds.length===old.holds.length&&
   builds.every((b,i)=>old.builds[i]===b.id)&&holds.every((h,i)=>old.holds[i]===h.id))return
  const circles=[]
- for(const b of builds)circles.push({x:b.x,z:b.z,r:60+Math.hypot(...size(b))/2})
+ for(const b of builds)if(plans[b.kind])circles.push({x:b.x,z:b.z,r:60+Math.hypot(...size(b))/2})
  for(const h of holds)circles.push({x:h.x,z:h.z,r:60+reach})
  for(const e of earth)if(e&&!e.chamber)circles.push({x:e.x,z:e.z,r:e.r})
  setLotExclusions(circles)

@@ -15,7 +15,6 @@ import {solid,stageSet} from '../webgpu/stageGoods.js'
 
 const side=40,half=side/2,key=(i,j)=>i+j*65536
 const {floor,hypot,max}=Math
-const extras=import.meta.env?import.meta.glob(['./streetWorks.js','./country.js'],{eager:true}):{}
 const now=()=>performance.now()
 
 // As in ports, keep the stock shelves alive for late arrivals from the
@@ -47,12 +46,12 @@ function finish(m,block,stage,quality,palette){
   }}
 }
 
-export function makeLots({scene,chart,renderer,quality,g,source=survey,kit=kits,
+export function makeLots({scene,chart,renderer,quality,g,source=survey,kit=kits,works={},
  stage=renderer?.gpu?sceneStage(scene,renderer):null,palette=pigments().palette}){
  const root=new T.Group(),lamp=new T.PointLight(0xffb562,0,10)
  root.name='Wards';scene.add(root,lamp)
- const streets=extras['./streetWorks.js']?.streetWorks({scene,chart,renderer,quality,g})
- const country=extras['./country.js']?.country({scene,chart,renderer,quality,g})
+ const streets=works.streets?.({scene,chart,renderer,quality})
+ const country=works.country?.({scene,chart,quality})
  const land=chart.source||chart,came=newGround(land.country,200,1200)
  // The distant plaster sees the sky from all sides. As dusk falls,
  // return the shade under the missing jetties. Only the glass glows.

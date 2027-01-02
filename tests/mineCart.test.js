@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {World} from './sailors.js'
-import {industryTown,run} from './industryTown.mjs'
+import {industryTown,ridgeTown,run} from './industryTown.mjs'
 import {tidings,heed} from '../shared/tidings.js'
 import {mineRoute,wallSample,minerAt} from '../shared/mineWorks.js'
 import {deposit} from '../shared/resources.js'
@@ -10,7 +10,7 @@ import {nearestLadder,mount} from '../shared/ladders.js'
 function pit(){
  const events=[],world=new World(null,m=>events.push(m)),p=world.add('one','Owner')
  const {h,mine,d,order}=industryTown(world,p,true),{atlas}=world,v=world.w.province
- const x=-39540,z=-238,y=-80,top={x:x-1.5,z}
+ const x=ridgeTown[0]-30,z=ridgeTown[1]-4,y=-80,top={x:x-1.5,z}
  function dig(e){world.earth.push(e);atlas.apply(e)}
  for(let i=y;i<atlas.source.height(x,z);i+=2)dig({x,y:i+1,z,lo:i,hi:i+2.55,box:1,r:Math.SQRT2})
  for(let i=1;i<=27;i++)dig({x:x+i,y:y+1,z,lo:y,hi:y+2.9,r:1.5})
