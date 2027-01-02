@@ -14,7 +14,7 @@ function part(events){
 const captain=part(['hail','taunt','taunt2','hurt','beaten','away','again'])
 const challenge=part(['hail','call','beaten','away','fire','last','stand'])
 export const skipper={
- flint:challenge('Abel Flint','The Warden',
+ flint:challenge('Abel Flint','First mate · The Keel-Ripper',
   '[across the water] I gave my word to bring them both home. That was before I knew whom they carried.',
   '[sharp command] Bailiff! Take my port tow. Keep the wounded below.',
   '[winded, conceding] Give the cogs the road. Let the wounded see home.',

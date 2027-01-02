@@ -141,6 +141,9 @@ for(let i=0;i<eye.count;i++){
 }
 ball.setAttribute('color',new T.Float32BufferAttribute(iris,3))
 const strap=c=>{let m=dyes.get(c);if(!m){m=leather.clone();m.color.set(c);dyes.set(c,m)}return m}
+export function timberHound(size){
+ return makeDog({name:'Timber-hound',coat:'#a96433',points:'#241e1c',saddle:1,chest:.78,socks:.27,face:.22,tip:.3,collar:'#a32923',seed:4,size})
+}
 export function makeDog(c){
  const flop=c.ears!=='up',p=kennel(flop),b=makeBeast('wolf',{scale:(c.size||1)*.74,seed:c.seed||0,pace:manners.dog}),{bones,mesh,group}=b,material=dogCoat(c)
  mesh.material=material;group.name='Dog · '+c.name
@@ -155,14 +158,14 @@ export function makeDog(c){
   dispose(){ring.geometry.dispose();tag.geometry.dispose();material.dispose();b.dispose()},
   // want: sit, lie, joy (0..1), lean (into a hand), graze, look, up
   update(t,dt,speed=0,want={},d=0){
-   const posed=update(t,dt,speed,{graze:want.graze,look:want.look,up:want.up,flinch:want.flinch,fall:want.fall,part:want.part,side:want.side,alert:want.alert},d)
+   const posed=update(t,dt,speed,{graze:want.graze,look:want.look,up:want.up,flinch:want.flinch,fall:want.fall,part:want.part,side:want.side,alert:want.alert,move:want.move,wind:want.wind,swing:want.swing,run:want.run},d)
    mesh.geometry=p.levels[d<9?0:d<34?1:2];mesh.visible=p.ready&&beast('wolf').ready;band.visible=mesh.visible&&d<40;for(const e of eyes){e.visible=mesh.visible&&d<18;e.scale.y=.0095*(1-.85*max(lean_(),blink(t)))}
    if(posed===false)return
    ease('sit',want.sit,4,dt);ease('lie',want.lie,2.6,dt);ease('doze',want.doze,3,dt);ease('joy',want.joy,3.4,dt);ease('lean',want.lean,4,dt);ease('bow',want.bow,6,dt)
    const {sit,lie,joy,lean}=mood,down=max(sit*(1-lie),0),flat=lie,B=bones,reach=.646
    // Over the back while there is anything to be pleased about.
    wag+=dt*(3.2+joy*12)
-   const up=(1-flat)*(.41+.59*joy)*(1-.25*down),swing=(.12+.46*joy)*sin(wag)*(1-.5*flat)
+   const up=(1-(want.fall||0))*(1-flat)*(.41+.59*joy)*(1-.25*down),swing=(.12+.46*joy)*sin(wag)*(1-.5*flat)
    B.tail0.rotation.set(-1.52*up,swing*(1-up*.3),swing*.9*up,'YXZ');B.tail1.rotation.set(-.83*up,swing*.7,swing*.5*up)
    B.hips.rotation.y+=.05*sin(wag)*joy*(1-flat);B.hips.rotation.z+=.035*sin(wag)*joy*(1-flat)
    if(down>.01){

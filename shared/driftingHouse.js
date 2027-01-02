@@ -3,7 +3,7 @@ import {registerMovingSite} from './movingSites.js'
 
 // A short scope on a long anchor cable. One clock for the lake, even if
 // the passenger coming aboard and the one at the tiller have different books.
-export const moorings=[{x:-14650,z:-1985},{x:-6500,z:-6600},{x:3200,z:-1685}]
+export const moorings=[{x:26480,z:9590},{x:26800,z:9580},{x:26930,z:9180}]
 export const house='drifting-house'
 export const patchAway=(g,key)=>key===house+'.patch'&&(g.p?.jobs?.done?.['red.decline']?.e==='dead'||g.duellingPatch)
 const deck={B:10,L:23,heave:.43,tilt:.33}

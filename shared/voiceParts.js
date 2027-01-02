@@ -124,7 +124,7 @@ export const voiceParts={
  'gral-lead7':["Hroom"],
  'gral-lead8':["Uruul"],
  'gral-lead9':["Ludo Pym"],
- 'gral-m1':["Fred West","Will Marsh","Benji Tate","Wilfred Thibodeau","Benoit Pelletier","Gordon Pelton","Marek Zielinski"],
+ 'gral-m1':["Captain Urvek","Fred West","Will Marsh","Benji Tate","Wilfred Thibodeau","Benoit Pelletier","Gordon Pelton","Marek Zielinski"],
  'gral-m2':["Underbeam","Owen Dean","Petrus Lindholm","Angus MacLeod","Loam"],
  'gral-m3':["Émery Desjardins","Ole Nystrom"],
  'gral-m4':["John Boyd","Tom Nail","Baptiste Morin","Kalevi Nieminen","Toby Marceau","Boyd Henderson","Owen Pritchard","Moruk"],

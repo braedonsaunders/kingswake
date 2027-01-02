@@ -18,10 +18,15 @@ import {seeded} from '../shared/rules.js'
 const site=siteById.get(pool)
 test('All five keepers stay inside the washhouse and clear of the basin on their rounds',()=>{
  new World()
- for(const who of site.settle.people)for(let t=0;t<2400;t+=.5){
-  const {x,y,z}=personAt(site,who,t)
-  assert.equal(y,0)
-  assert.ok(Math.abs(x)<11.75&&Math.abs(z)<8.75&&Math.hypot(x,z)>2.6,`${who.id} at ${t} walked to ${x}, ${z}`)
+ for(const who of site.settle.people){
+  const stops=new Set()
+  for(let t=0;t<2400;t+=.5){
+   const {x,y,z,moving}=personAt(site,who,t)
+   if(!moving)stops.add(x+','+z)
+   assert.equal(y,0)
+   assert.ok(Math.abs(x)<11.75&&Math.abs(z)<8.75&&Math.hypot(x,z)>2.6,`${who.id} at ${t} walked to ${x}, ${z}`)
+  }
+  assert.ok(stops.size>=3,who.id)
  }
 })
 function stand(w,p,[x,z]){

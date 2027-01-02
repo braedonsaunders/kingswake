@@ -1,3 +1,4 @@
+import {musterTeam} from './warAnimals.js'
 import {challengeAt} from './encounters.js'
 import {refuge} from '../shared/encounters.js'
 import {fly} from './wingbeat.js'
@@ -37,8 +38,12 @@ export function keepWatch(game,players,{duel,approach,move}){
    if(refuge(world,at))continue
    e=sentry(w,s,{...at,y:game.t.height(at.x,at.z)},group)
    e.home=at
+   delete state.back
+   delete state.paws
+   state.driver=e.id
   }
   if(e.hp<=0){state.back=now+2400;continue}
+  if(nearby.some(q=>distance(s,q)<155))musterTeam(game,s,state,[e],nearby)
   const home={...e.home,y:game.t.height(e.home.x,e.home.z)}
   if(e.flight||e.hp===e.full&&nearby.length&&!nearby.some(q=>distance(s,q)<58)&&!(e.stun>now)&&distance(e,home)<1){
    const land=!nearby.length||nearby.some(q=>distance(s,q)<48)||e.hp<e.full

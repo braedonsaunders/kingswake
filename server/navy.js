@@ -1,4 +1,4 @@
-import {loseHands,strikingPower,shareLoot,mess} from './shipHands.js'
+import {loseHands,strikingPower,shareLoot,mess,handCall} from './shipHands.js'
 import {shores} from '../shared/harbors.js'
 import {customs} from './customs.js'
 import {frozen,quarter} from './warrants.js'
@@ -81,7 +81,7 @@ import {fleetPayFrom} from './banking.js'
 import {give as credit,pay as debit,reward as award,exchange,captain,prize as splitPrize} from './goods.js'
 import {emptyGoods} from './goods.js'
 import {crowns} from '../shared/purse.js'
-import {fitWatch,watchRate,maxWaypoints,sinkingTime,hulls,ammo,special,missing,priceOf,boardable,boardCheck,flagship,grapple,clashTime,crossing,beach,bearing,clamp,damp,defaults,design,direction,drive,estimate,fittings,knownKey,loadTime,maxDock,muzzle,nearest,offset,orders,draught,channel,plot,burst,loft,volley,pi,range,sailing,specs,supply,tiedToPort,travelCredit,traverse,vessel,warpMax,wrap,beamOf} from '../shared/navy.js'
+import {fitWatch,repairRate,maxWaypoints,sinkingTime,hulls,ammo,special,missing,priceOf,boardable,boardCheck,flagship,grapple,clashTime,crossing,beach,bearing,clamp,damp,defaults,design,direction,drive,estimate,fittings,knownKey,loadTime,maxDock,muzzle,nearest,offset,orders,draught,channel,plot,burst,loft,volley,pi,range,sailing,specs,supply,tiedToPort,travelCredit,traverse,vessel,warpMax,wrap,beamOf} from '../shared/navy.js'
 import {distanceKm,isPort} from '../shared/harbors.js'
 import {harbours,harbour,mooring,isOwn,dockTarget,pierside} from '../shared/harbours.js'
 import {inTurn} from './fairway.js'
@@ -445,6 +445,7 @@ function berth(world,s,port,crew=[]){
   s.bill=null
  }
  const owner=captain(world,s);credit(owner,{gold:reward})
+ handCall(world,s,port)
  if(port.id==='elm')customs(world,owner,s,true)
  delete s.search
  const restock=restockAlongside(world,owner,s,port)
@@ -696,8 +697,8 @@ function clash(world,s,choice){
    return msg(world,s,e.skipper+' holds the deck. Board to face the captain.','toll')
   }
   if(flagship(e)&&!e.headless){
-   e.crew=5;e.men=4;b.how='';b.duel=true
-   return msg(world,s,'Flint and four guards hold the deck. Board to face him.','toll')
+   e.crew=5;e.men=4;b.how='';b.duel='Captain Urvek'
+   return msg(world,s,'Urvek and four guards hold the deck. Board to face him.','toll')
   }
   b.clear=true
   // They bring the chest along with the ship.
@@ -865,7 +866,7 @@ export function navyAction(world,p,a){
   // While somebody is over there with a sword, nothing else happens.
   if(s.board.foot)return
   if(a.op==='marines'&&!s.board.clear&&!s.board.how){
-   if(s.board.duel)return msg(world,s,'Board to face '+(s.board.duel===true?'Captain Flint':s.board.duel)+'.')
+   if(s.board.duel)return msg(world,s,'Board to face '+s.board.duel+'.')
    if(s.crew<2)return msg(world,s,'There is nobody to send  ·  You will have to go yourself')
    return sendOver(world,s)
   }
@@ -2157,15 +2158,15 @@ function upkeep(w,s,ships){
   s.hp-=dt*1.8;if(s.id>0)note(slate(w,s),'fire','hull',dt*1.8)
  }
  if(s.repair>0){
-  const work=Math.min(s.repair,dt*watchRate(s,h)*(s.stations?.mend?2:1))
+  const work=Math.min(s.repair,dt*repairRate(s,h)*(s.stations?.mend?2:1))
   s.repair=Math.max(0,s.repair-work)
   s.hp=Math.min(h.hp,s.hp+h.hp*.05*work)
   s.rig=Math.min(100,s.rig+6*work)
  }else if(s.order==='pump'){
   const hand=s.id>0&&s.rune&&rankOf(w.active.get(s.id),'wakewrights')>=5
   if(hand||w.w.time-(s.hitAt||0)>6){
-   s.hp=Math.min(h.hp,s.hp+(hand?1.5:.75)*dt*watchRate(s,h))
-   s.rig=Math.min(100,s.rig+dt*watchRate(s,h))
+   s.hp=Math.min(h.hp,s.hp+(hand?1.5:.75)*dt*repairRate(s,h))
+   s.rig=Math.min(100,s.rig+dt*repairRate(s,h))
   }
  }
  rigDamage(s,w.w.time)

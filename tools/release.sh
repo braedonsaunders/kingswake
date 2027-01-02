@@ -106,6 +106,8 @@ golive(){
   kill -0 $pid 2>/dev/null && stop 'the old server did not stop'
  fi
  cp -Rp $home/data $backup/final || stop 'the save could not be copied'
+ # A change to the saved lake itself is made once, here, by a file the release is given.
+ [[ -z ${KINGSWAKE_CONVERT:-} ]] || SAVES=$home/data node $KINGSWAKE_CONVERT || stop 'the save could not be changed'
  bb terminal create --thread $BB_THREAD_ID --title Kingswake --command "cd $next && KINGSWAKE_DATA=$home/data KINGSWAKE_RELEASE=$stamp PORT=$port node server/index.js" || stop 'no terminal, and the server is down'
  for n in {1..40}; do [[ $(header x-kingswake) == $stamp ]] && break; sleep .5; done
  [[ $(header x-kingswake) == $stamp ]] || stop "the new server does not answer. The save is in $backup"

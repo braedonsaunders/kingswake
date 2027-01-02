@@ -313,6 +313,12 @@ test('Validator accepts a clean village and rejects every fault category',()=>{
  const clean=sampleVillage()
  assert.deepEqual(validatePlaces([{region:'west',place:clean}],{atlas}),[])
 
+ // Piled buildings need a deck under the whole footprint even in open water.
+ const piled=sampleVillage({piled:true,decks:[{x:0,z:-8,w:1,d:1,y:6}]})
+ piled.buildings[0].y=6
+ const gaps=validatePlaces([{region:'west',place:piled}],{atlas})
+ assert.ok(gaps.some(l=>l.includes('building[store]')&&l.includes('deck')))
+
  // Bad id, size, on
  const badMeta=sampleVillage({id:'Bad_ID',size:'city',on:'sky',x:5000})
  const fMeta=validatePlaces([{region:'west',place:badMeta}],{atlas})

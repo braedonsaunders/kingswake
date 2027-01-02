@@ -2,6 +2,8 @@ function denParts(e){
  const t=({vesksnapper:6,marshdrake:6,rushes:7,galebreaker:7,sedgemaw:12,hollowking:15,underice:9,ironjaw:9,quarrywarden:13,icewight:14,drowned:14,frostking:15})[e.den]
  return t?bundle(t):{}
 }
+import {escort,hurtTeam,blocked} from './warAnimals.js'
+import {teams} from '../shared/warAnimals.js'
 import {takeCover} from './bankCover.js'
 import {forage,pursuer} from './forage.js'
 import {listen,standStill} from './animalSenses.js'
@@ -55,7 +57,7 @@ function miss(game,e){
  game.emit({type:'combat',kind:'miss',enemy:e.id,beast:true,at:{x:e.x,y:e.y+.8,z:e.z}})
 }
 export function bolt(e,p,now){
- if(e.den&&!e.index)return
+ if(e.team||e.den&&!e.index)return
  calm(e)
  e.flee=now+(e.hurt>now?7.5:e.placeAnimal?6.5:4.5)
  e.awayX=p.x;e.awayZ=p.z
@@ -129,6 +131,7 @@ export function hitAnimal(game,e,p,n,knife=false){
  const {w}=game,now=w.time,s=animalSpec(e.kind)
  if(e.submerged||e.hp<=0||w.taken[e.id]>now)return
  e.flash=now+.26;e.hp=max(0,e.hp-n);wounded(e,p.id)
+ if(e.team)hurtTeam(game,e,p)
  if(e.hp&&!s.warn)e.hurt=now+lame
  if(dens[e.den]?.mark){
   e.angry=now+45;e.enemy=p.id
@@ -163,6 +166,7 @@ export function hitAnimal(game,e,p,n,knife=false){
   }
   onJobHuntKill(game.world,p,e)
  }
+ if(e.team)return
  if(e.den){
   if(e.kind==='pineweaver'&&!e.hp){
    e.y=game.t.height(e.x,e.z)
@@ -210,7 +214,7 @@ export function survey(game,players){
  surveyDens(game,players)
  const nearbySites=wakePlaceSites(game,walking,p=>reach(p)+30)
  for(const [id,e] of Object.entries(hunt.animals)){
-  if(e.den||e.jobSpawn||e.testing&&e.hp>0&&walking.some(p=>distance(p,e)<115))continue
+  if(e.team||e.den||e.jobSpawn||e.testing&&e.hp>0&&walking.some(p=>distance(p,e)<115))continue
   if(e.placeAnimal){
    if(e.hp<=0?now>e.fell+1.4:!walking.some(p=>distance(p,e)<reach(p)+(e.hurt>now?90:48))||!nearbySites.has(placeMeta.get(e)?.site.id)&&!(e.flee>now)&&!(e.hurt>now)){
     delete hunt.animals[id];delete w.tracks[id]
@@ -244,9 +248,10 @@ function stride(game,e,yaw,amount,straight=false){
  const side=e.index%2?1:-1
  for(const turn of straight?[0]:[0,.55,-.55,1.12,-1.12,1.63,-1.63]){
   const a=yaw+turn*side,x=e.x+sin(a)*amount,z=e.z-cos(a)*amount,y=h.ice?iceHeight:h.water?-.44:perchHeight(t,h,x,z)
+  if(e.team&&blocked(game,h,{x,y,z}))continue
   if(h.hollow&&distance({x,z},h)>h.r)continue
-  if(h.ice?!bearingIce(t,x,z):h.water?t.height(x,z)>(e.den==='sedgemaw'&&e.stage===2?.17:-.65)||refuge(game.world,{x,z},true):abs(y-e.y)>.66&&!(e.move==='pendulum'&&straight)||!clear(game,h,x,z,e.den||e.jobSpawn||e.testing))continue
-  if(e.den&&(granite(w,x,z,r,y)||timber(w,x,z,r)||!roomForAnimal(game.buildsAt?.(x,z)||w.builds,x,z)))continue
+  if(h.ice?!bearingIce(t,x,z):h.water?t.height(x,z)>(e.den==='sedgemaw'&&e.stage===2?.17:-.65)||refuge(game.world,{x,z},true):abs(y-e.y)>.66&&!(e.move==='pendulum'&&straight)||!clear(game,h,x,z,e.team||e.den||e.jobSpawn||e.testing))continue
+  if((e.team||e.den)&&(granite(w,x,z,r,y)||timber(w,x,z,r)||!roomForAnimal(game.buildsAt?.(x,z)||w.builds,x,z)))continue
   if(nodes.some(o=>!(e.kind==='longcarry'&&o.type==='rock'&&o.height<.55)&&!w.felled[o.id]&&abs(o.x-x)<2&&abs(o.z-z)<2&&abs(o.y-y)<1.8&&hypot(o.x-x,o.z-z)<r+(o.type==='pine'?.24:.67)*o.s))continue
   if(!straight&&[...game.active.values()].some(o=>living(o)&&distance(o,{x,z})<r+.63&&distance(o,e)>distance(o,{x,z})))continue
   if(!straight&&Object.values(game.hunt.animals).some(o=>o!==e&&o.hp>0&&distance(o,{x,z})<r+.48&&distance(o,e)>distance(o,{x,z})))continue
@@ -390,13 +395,18 @@ function press(game,e,p,refs,pack){
   const back=d<3?2.22:d>4.7?.36:1.4
   return stride(game,e,a+(e.index%2?back:-back),min(.26,d*.07))
  }
+ // The first wolf commits. Its two littermates run opposite flanks
+ // and take turns as each animal recovers from a leap.
+ if(e.team==='pack'&&e.index&&d>4.5&&d<12&&pack.some(o=>o.group===e.group&&o.hp>0&&o.index<e.index&&o.next<=now)){
+  return stride(game,e,a+(e.index===1?1:-1),.5)
+ }
  if(now<e.next){
   if(wolf)stride(game,e,a+(e.index%2?2.3:-2.3),.19)
   return
  }
- const move=e.kind==='rattlesnake'?'fang':wolf?'leap':e.kind==='moose'?'charge':d>3?'rush':e.beat%2?'maul':'swipe'
+ const move=teams[e.team]?.move??(e.kind==='rattlesnake'?'fang':wolf?'leap':e.kind==='moose'?'charge':d>3?'rush':e.beat%2?'maul':'swipe')
  const m=attacks[move]
- if(d>(wolf?4.6:e.kind==='moose'?8.7:m.speed?7:m.reach-.16)||!refs.visible(game,e,p)){
+ if(d>(e.team&&m.pose==='leap'?3.7:wolf?4.6:e.kind==='moose'?8.7:m.speed?7:m.reach-.16)||!refs.visible(game,e,p)){
   if(e.kind==='rattlesnake')return
   return stride(game,e,a,min(s.run*.1,d*.25))
  }
@@ -477,6 +487,7 @@ function fleeLog(e,h,foe){
 }
 function respond(game,e,players,refs,pack,leaders){
  if(e.rooted>game.w.time){e.speed=0;calm(e);return}
+ if(e.team)return escort(game,e,players,refs,pack,{stride,press,strike,calm})
  if(e.den)return keepGround(game,e,players,refs,pack,{stride,strike,calm,finish})
  if(e.placeAnimal)return respondPlace(game,e,players)
  const {hunt,w}=game,now=w.time,s=animalSpec(e.kind),h=hunt.herds.get(e.id)
@@ -614,7 +625,7 @@ export function tickHunt(game,players,refs){
  for(const e of pack){
   const home=dens[e.den]
   const eyes=home===dens.longcarry&&e.target?players.filter(p=>p.hp>0&&!p.down&&!p.row&&!p.deck&&!p.aboard&&!(p.safe>w.time)):home?.water?unwatched.filter(p=>(!e.meeting||e.crew.includes(p.id))&&p.hp>0&&!p.down&&!p.deck&&!p.aboard&&!(p.safe>w.time)):
-   home?.gift||home?.mark||e.placeAnimal?walkers:waterside(e.kind)?unwatched:unwarded
+   home?.gift||home?.mark||e.team||e.placeAnimal?walkers:waterside(e.kind)?unwatched:unwarded
   respond(game,e,eyes,refs,pack,leaders)
   const full=e.maxHp||animalSpec(e.kind)?.hp||1
   if(hunt.animals[e.id]&&(e.dip||e.stalk||e.feeding>w.time||e.jobSpawn||e.testing||e.target||e.flush||e.placeAway||e.listen>w.time||e.flee>w.time||e.hp<full))w.tracks[e.id]=e

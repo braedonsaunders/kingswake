@@ -193,6 +193,21 @@ test('cutters leave the last meal, the hold and sleeping sailors alone',()=>{
   assert.equal(b.goods.fish,how==='last'?1:how==='cut'?3:4)
  }
 })
+test('the pike and the sturgeon both release on a fixed line with time to turn',()=>{
+ for(const seq of [0,1]){
+  const {world,start,tick,current,b,w}=crossing(-40,1700,2)
+  world.waterMeetings.seq=seq
+  assert.equal(start().pike,!seq)
+  tick(123)
+  const {mark,strike}=current(),hp=b.hp
+  assert.ok(strike>w.time+3)
+  b.x+=8
+  tick(41)
+  assert.equal(current().mark.x,mark.x)
+  assert.equal(b.hp,hp)
+  assert.equal(current().state,'leave')
+ }
+})
 test('the drover holds the mark, a brace or a turn saves the deck, and hooks use the ordinary deck fight',()=>{
  for(const how of ['turn','brace','fight','loss','still']){
   const {world,start,tick,current,p,w,b}=crossing(-40)

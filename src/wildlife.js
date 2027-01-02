@@ -1,6 +1,9 @@
+import {teams} from '../shared/warAnimals.js'
 import {fieldCalls} from './fieldCalls.js'
 import {fieldcraft} from '../shared/fieldcraft.js'
 import {marshLife} from './marshLife.js'
+import {timberHound} from './dog.js'
+import {dressPatrol,watchBird} from './workingBeasts.js'
 import {watchMill} from './millwright.js'
 import {watchNet} from './lastHaul.js'
 import {wingHunt,hatchTime} from '../shared/wingHunts.js'
@@ -106,7 +109,7 @@ function followers(root,g,chart,country){
 }
 
 // These beasts finish their fall in place without a separate carcass.
-const fallsInPlace=kind=>dens[kind]?.deep||dens[kind]?.hollow
+const fallsInPlace=(kind,team)=>team==='hound'||team==='charger'||dens[kind]?.deep||dens[kind]?.hollow
 
 // Puts the nearest animals on the ground and lets them notice you.
 export function makeWildlife(scene,chart,g,quality,palette){
@@ -185,14 +188,15 @@ export function makeWildlife(scene,chart,g,quality,palette){
  }
  function enter(h,k){
   let body
-  if(birds[h.kind]){
+  if(!h.team&&birds[h.kind]){
    const fowl=h.fishing?makeFisher(h,{palette,g}):h.kind==='heron'?makeHeron(h,{chart,g,splash}):makeEagle(h,{chart,g,palette,splash})
    root.add(fowl.group);return {body:fowl,fowl,h,k,ox:0,oz:0,scare:0}
   }
   const kind=h.kind==='deer'?k?'doe':'buck':h.kind,scale=h.scale??beastScale(h,k)
-  body=winter.fighter(kind)||makeBeast(kind,{crowns:g.crowns,seed:h.seed*10+k,scale,index:k,prey:k===0&&h.prey,close:quality!=='low'})
+  body=teams[h.team]?.air?watchBird(h.team,scale):h.team==='hound'?timberHound(scale):winter.fighter(kind)||makeBeast(kind,{crowns:g.crowns,seed:h.seed*10+k,scale,index:k,prey:k===0&&h.prey,close:quality!=='low'})
   if(!body)return null
   if(dens[kind]?.deep)dressDeep(body,palette)
+  if(h.team)body.tack=dressPatrol(body,h.team)
   if(!h.passenger){body.group.shotBones=body.bones;body.group.shotId=h.id+'/'+k;body.group.shotAs={kind:h.kind,scale}}
   root.add(body.group)
   return {body,h,k,scale:body.group.scale.x,ox:0,oz:0,vx:0,vz:0,scare:0,yaw:null,pitch:0,y:null}
@@ -213,7 +217,7 @@ export function makeWildlife(scene,chart,g,quality,palette){
   const alert=e.listen>clock,aim=!!(alert||e.target||e.flee>clock||e.flush),lag=1-Math.exp(-dt*(e.running?32:16))
   const at=g.w.province.tracks?.[G.shotId]===e?actorStep(a,e,g.w,G.shotId):e
   const {x,z}=at,d=hypot(x-q.x,z-q.z),deep=dens[e.den]?.deep,wet=deep||floats(h.kind)||dens[h.kind]?.water,aloft=e.phase==='fly'||e.phase==='land'
-  const level=deep?e.y-(e.fell?max(0,clock-e.fell)**2*2.7:0):e.dip||h.sky||h.kind==='galebreaker'||h.kind==='borrower'||wingHunt(h.kind)?at.y??e.y:h.kind==='pineweaver'||dens[e.den]?.ice||e.flush||e.passage||h.trunk||h.perch?e.y:wet?0:perchHeight(chart,h,x,z)
+  const level=deep?e.y-(e.fell?max(0,clock-e.fell)**2*2.7:0):e.dip||h.sky||e.team&&aloft||h.kind==='galebreaker'||h.kind==='borrower'||wingHunt(h.kind)?at.y??e.y:h.kind==='pineweaver'||dens[e.den]?.ice||e.flush||e.passage||h.trunk||h.perch?e.y:wet?0:perchHeight(chart,h,x,z)
   const wave=wet&&!aloft?g.seaWave?.(x,z,clock)||0:0
   // Keep the back at the waterline. Only a rising strike carries the
   // shoulders through. A grounded pike rolls onto its flank instead.
@@ -309,6 +313,7 @@ export function makeWildlife(scene,chart,g,quality,palette){
    run:e.running?fraction((clock-e.running+.1)/.28):pounce,flinch,fall,part:hit?.part,
    tired:deep&&fall?fall:e.open>clock?fraction((e.open-clock)*2):0,alert:warning||alert?1:0,forage:aim?0:e.forage||0
   },d,e)
+  body.tack?.(d)
   if(e.den)callWood(g,a,e,q)
   if((e.kind==='galebreaker'||e.kind==='borrower')&&d<46){
    if(aloft&&!a.flying)g.sound?.near('wings',{x,y,z},q)
@@ -334,7 +339,7 @@ export function makeWildlife(scene,chart,g,quality,palette){
   }
   a.scare=0;a.ox=a.oz=a.vx=a.vz=0
   a.at={x,y:a.y,z,d,speed:e.speed,height:bodyHeight(e)}
-  if(!e.den&&!e.submerged&&e.hp>0&&a.y>-.5&&e.phase!=='below'&&body.mesh.visible&&G.visible)spot(h,k,x,a.y,z,d,camera,dt,snow)
+  if(!e.team&&!e.den&&!e.submerged&&e.hp>0&&a.y>-.5&&e.phase!=='below'&&body.mesh.visible&&G.visible)spot(h,k,x,a.y,z,d,camera,dt,snow)
  }
  const painted=new Map(),stories=new Map()
  function markTrees(q,v){
@@ -478,11 +483,11 @@ export function makeWildlife(scene,chart,g,quality,palette){
     // A boat can follow a diving loon over several cell boundaries.
     for(const id in tracks){
      const e=tracks[id]
-     if(g.mode==='loading'&&dens[e.den]?.ice||keep.has(id)||e.hp<=0&&!(live.has(id)&&fallsInPlace(e.den)))continue
+     if(g.mode==='loading'&&dens[e.den]?.ice||keep.has(id)||e.hp<=0&&!(live.has(id)&&fallsInPlace(e.den,e.team)))continue
      if(dens[e.den]?.deep&&isCurtain())continue
-     if((e.den||e.jobSpawn||e.testing)&&hypot(e.x-q.x,e.z-q.z)<(id===galeTrack?3210:far+40)){
+     if((e.team||e.den||e.jobSpawn||e.testing)&&hypot(e.x-q.x,e.z-q.z)<(id===galeTrack?3210:far+40)){
       keep.add(id)
-      if(!live.has(id)){const k=e.index||0,a=enter({id:e.group,den:e.den,scale:e.scale,kind:e.kind,x:e.x,z:e.z,r:30,n:k+1,seed:k+1},k);if(a){a.prints=[{x:e.x,z:e.z,yaw:e.yaw||0}];a.side=1;live.set(id,a)}}
+      if(!live.has(id)){const k=e.index||0,a=enter({id:e.group,team:e.team,den:e.den,scale:e.scale,kind:e.kind,x:e.x,z:e.z,r:30,n:k+1,seed:k+1},k);if(a){a.prints=[{x:e.x,z:e.z,yaw:e.yaw||0}];a.side=1;live.set(id,a)}}
       continue
      }
      if(!floats(e.kind)||hypot(e.x-q.x,e.z-q.z)>(zoom?815:465))continue
@@ -522,7 +527,7 @@ export function makeWildlife(scene,chart,g,quality,palette){
      tracked(a,{...flight,id,kind:'galebreaker',den:'galebreaker',hp:peak.quarry.hp,beast:true,scale:1},clock,dt,q,camera,snow)
      continue
     }
-    if(a.h.den&&!tracks[id]||tracks[id]?.fell!=null&&!fallsInPlace(a.h.kind)){drop(id,a);continue}
+    if((a.h.den||a.h.team)&&!tracks[id]||tracks[id]?.fell!=null&&!fallsInPlace(a.h.kind,a.h.team)){drop(id,a);continue}
     if(!a.fowl&&tracks[id]){tracked(a,tracks[id],clock,dt,q,camera,snow);continue}
     if(taken[id]>w){drop(id,a);continue}
     const {h,k,body}=a,p=tracks[id]||roam(chart,h,k,clock),kind=creatures[h.kind]

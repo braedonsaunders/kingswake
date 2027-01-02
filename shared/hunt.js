@@ -1,6 +1,7 @@
 // Animals that can be hunted. Livestock belongs to the farms.
 // Body dimensions in metres (half width, half length and back height).
 // Antlers, tails and the gap under a belly don't take a shot.
+import {watchBlows} from './warAnimals.js'
 import {ANIMAL_KINDS} from './animals.js'
 import {dens,greatBlows} from './greatBeasts.js'
 const bird=(r,l,h,hp=9)=>({hp,body:[r,l,h],head:[l,h,.078],run:4,meat:1})
@@ -35,7 +36,7 @@ export const animalSpec=kind=>quarry[kind]||dens[kind]?.quarry||ANIMAL_KINDS[kin
 export const beastScale=(h,k)=>(k===h.n&&h.brood?h.brood[2]:1)*(h.kind==='bear'?1.18:h.kind==='wolf'?1.1:h.kind==='skunk'?1.15:k&&h.kind==='moose'?.86:1)*(.94+.12*((h.seed*37+k*.31)%1))
 export const attacks={
  fang:{wind:.83,lock:.48,reach:1.46,damage:4,rest:2.7,label:'Fangs',sound:'hiss'},
- ...greatBlows,
+ ...greatBlows,...watchBlows,
  swipe: {wind:.83,lock:.35,reach:2.45,damage:21,rest:1.1,label:'Swipe',sound:'huff'},
  maul:  {wind:1.36,lock:.53,reach:2.72,damage:39,rest:1.72,label:'Slam',sound:'bear',heavy:true},
  leap:  {wind:.88,lock:.41,reach:1.52,damage:15,rest:1.45,label:'Pounce',sound:'huff',speed:8},

@@ -25,7 +25,9 @@ export {berth} from './shipCompany.js'
 import {away} from './figures.js'
 import {peoples} from '../shared/peoples.js'
 import {colours as flagsOfLake,flying} from '../shared/colours.js'
-import {crowCloth,crowRents,crowSpar} from './blackWake.js'
+import {salvageCloth} from './salvageYard.js'
+import {rime,winterCloth,splitHem} from './lampYard.js'
+import {crowCloth,crowSpar} from './blackWake.js'
 import {heraldry,visualTrim,sailPlan} from './navyLoft.js'
 import {deckFittings,shipCabin,companionway} from './shipCabin.js'
 import {cabinOf} from '../shared/cabins.js'
@@ -499,8 +501,8 @@ function* standing(b,fine,s,k,made){
    for(const line of stays)b.cord(line,.016,tarred,6)
    continue
   }
-  b.tube('oak',oiled,[[0,foot-.1,z],mix([0,foot,z],neck,.5),neck],f=>r*(1.45-.55*f*f),16)
-  b.tube('oak',honey,[[0,height*.655,lean(height*.655)-r*1.6],[0,height*.8,lean(height*.8)-r*1.5],[0,height*.985,lean(height*.985)-r*1.4]],f=>r*(.84-.42*f),12)
+  b.tube('oak',s.hunt==='queen'||s.hunt==='warden'?0x45332c:oiled,[[0,foot-.1,z],mix([0,foot,z],neck,.5),neck],f=>r*(1.45-.55*f*f),16)
+  b.tube('oak',s.hunt==='queen'||s.hunt==='warden'?0x534034:honey,[[0,height*.655,lean(height*.655)-r*1.6],[0,height*.8,lean(height*.8)-r*1.5],[0,height*.985,lean(height*.985)-r*1.4]],f=>r*(.84-.42*f),12)
   // Partners at the deck, iron hoops and woolding, cap and truck.
   const collar=r*partners(s.hull)
   b.round(s.hull==='swift'?'brass':'oak',s.hull==='swift'?brass:dark,0,foot-.02,z,collar,.13,collar*.9,14)
@@ -515,7 +517,7 @@ function* standing(b,fine,s,k,made){
   // A fighting top high above the yard.
   if((k.kind==='war'&&height>16||k.enemy)&&made[i].cut!=='lateen'){
    const y=height*.915,w=clamp(height*.055,.62,1.15),crown=s.hunt==='queen'?b.at(0,0,lean(y)-z-r*1.4):b
-   lathe(crown,'oak',oiled,0,y,z,[[r*1.3,-.35],[w*.78,-.02],[w,0],[w,.07],[w*.98,.08]],20)
+   lathe(crown,'oak',s.hunt==='queen'||s.hunt==='warden'?0x443125:oiled,0,y,z,[[r*1.3,-.35],[w*.78,-.02],[w,0],[w,.07],[w*.98,.08]],20)
    lathe(crown,'deck',honey,0,y,z,[[w,.075],[.05,.08]],20)
    for(let i=0;i<14;i++){const a=i*tau/14;crown.beam('oak',paint,[sin(a)*w*.96,y+.05,z+cos(a)*w*.96],[sin(a)*w*1.08,y+.68,z+cos(a)*w*1.08],w*.44,.03)}
    for(const [h,q] of [[.12,.99],[.68,1.09]])crown.tube(h>.5?'oak':'gilt',h>.5?dark:trim,Array.from({length:21},(_,i)=>[sin(i*tau/20)*w*q,y+h,z+cos(i*tau/20)*w*q]),.032,7)
@@ -571,6 +573,7 @@ function* standing(b,fine,s,k,made){
    // Backstay.
    const bz=s.hull==='mackinaw'&&z>0?c[2]:min(half*quarter-2.36,c[2]+.34),q=min(.97,bz/half),back=[side*(width(q)-.02),sheer(q)+wall(q)+.02,min(bz,half*.97)]
    b.cord([back,top],gauge*.85,tarred,5)
+   if(s.pale)rime(fine,back,top,24)
    b.put('block',...add(back,norm(add(top,back,-1)),.05),0,.8,null,0,side*.14)
   }
   const next=made[i+1]
@@ -717,7 +720,9 @@ function* sew(s,badge,size){
  let seed=547;const r=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296)
  g.fillStyle=canvas;g.fillRect(0,0,n,n);g.fillStyle='rgba(250,246,236,.34)';g.fillRect(0,0,n,n)
  const crow=s.hunt==='queen'
- if(crow)crowCloth(g,badge)
+ if(crow){g.fillStyle='#191b22';g.fillRect(0,0,n,n);g.fillStyle='#7e2923';g.fillRect(0,0,21,n)}
+ else if(s.pale)winterCloth(g,badge,r)
+ else if(s.hunt==='warden')salvageCloth(g,badge,s.post)
  else stitch(g,s,paint,trim,canvas,badge)
  // A doubled hem and contrasting sailmaker's marks on the foot.
  if(!crow&&bolt?.tier){
@@ -735,13 +740,13 @@ function* sew(s,badge,size){
  for(let i=0;i<8;i++){g.fillStyle=i%2?`rgba(120,84,44,${.03+r()*.07})`:`rgba(255,250,232,${.03+r()*.09})`;g.fillRect(i*64,0,64,n)}
  // Theirs are sewn from two people's sheets, turn about.
  if(s.fit.paint==='pie')for(let i=0;i<8;i+=2){g.fillStyle='#23272d';g.fillRect(i*64,0,64,n)}
- if(s.fit.paint==='warden'){
+ if(s.fit.paint==='warden'&&s.hunt!=='warden'){
   for(const x of [32,456]){
    g.fillStyle=trim;g.fillRect(x,0,24,n)
    g.fillStyle='#872c29';g.fillRect(x+5,0,14,n)
   }
  }
- if(badge&&!crow){
+ if(badge&&!crow&&!s.pale&&s.hunt!=='warden'){
   if(s.fit.paint==='pie'){g.fillStyle='#e6e0cf';g.beginPath();g.ellipse(n*.5,n*.49,176,222,0,0,7);g.fill();g.strokeStyle='#15181d';g.lineWidth=7;g.stroke()}
   g.save();g.globalAlpha=.9;g.translate(n*.5,n*.495);g.scale(.77,1.09)
   if(s.raidFit)device(g,s.raidFit,dye(s.raidTrim,'#eeb444'),dye(s.colour,'#651814'))
@@ -797,11 +802,12 @@ function* sew(s,badge,size){
  g.fillStyle='rgba(70,46,24,.24)';for(const [x,y,w,h] of [[0,0,n,10],[0,n-12,n,12],[0,0,9,n],[n-9,0,9,n]])g.fillRect(x,y,w,h)
  g.fillStyle='rgb(136,106,68)';for(const [x,y,w,h] of [[0,0,2.8,n],[n-2.8,0,2.8,n],[0,n-2.8,n,2.8]])g.fillRect(x,y,w,h)
  g.fillStyle='rgba(70,48,26,.45)';for(let i=0;i<n;i+=3){g.fillRect(0,i,2.8,.8);g.fillRect(n-2.8,i,2.8,.8);g.fillRect(i,n-2.8,.8,2.8)}
- for(let i=0;i<2;i++){
+ if(!crow&&!s.pale)for(let i=0;i<2;i++){
   const x=70+r()*320,y=250+r()*150,w=26+r()*20
-  g.save();g.translate(x,y);g.rotate((r()-.5)*.08);g.fillStyle=crow?'rgba(127,38,31,.75)':'rgba(236,222,188,.5)';g.fillRect(0,0,w,w*.8);g.strokeStyle='rgba(60,36,18,.6)';g.lineWidth=1;g.setLineDash([3,2]);g.strokeRect(1.5,1.5,w-3,w*.8-3);g.restore()
+  g.save();g.translate(x,y);g.rotate((r()-.5)*.08);g.fillStyle='rgba(236,222,188,.5)';g.fillRect(0,0,w,w*.8);g.strokeStyle='rgba(60,36,18,.6)';g.lineWidth=1;g.setLineDash([3,2]);g.strokeRect(1.5,1.5,w-3,w*.8-3);g.restore()
  }
- if(crow)crowRents(g,r)
+ if(crow)crowCloth(g,badge,r)
+ if(s.pale)splitHem(g,r)
  const map=new T.CanvasTexture(c)
  map.colorSpace=T.SRGBColorSpace;map.anisotropy=8
  return map
@@ -810,7 +816,7 @@ export function canvasFor(s,badge,size,map=cloth(s,badge,size)){
  const normalMap=weaveMap()
  const m=new T.MeshLambertMaterial({name:'Ship · canvas',map,normalMap,alphaTest:.47,side:T.DoubleSide,color:0xfff9ed})
  m.normalScale.setScalar(.59)
- m.emissive.setHex(0xffeed2);m.emissiveMap=map;m.emissiveIntensity=0
+ m.emissive.setHex(s.pale?0x92dffa:0xffeed2);m.emissiveMap=map;m.emissiveIntensity=0
  // Sun behind a sail shows through it.
  m.defines={...m.defines,KW_LEAF:1,KW_CLOTH:1}
  const veil=m.userData.veil={value:0}
@@ -849,13 +855,15 @@ function tatter(map,stage,seed,burnt=false){
 }
 // One sail or flag. Its corners are where the ropes lead: everything between
 // them bellies out, ripples along the free edge and shakes when it is slack.
-export function sailcloth(parent,material,kind,width,height,detail){
- const n=detail?22:10,m=detail?16:7,geo=new T.PlaneGeometry(1,1,n,m),mesh=new T.Mesh(geo,material)
+export function sailcloth(parent,material,kind,width,height,detail,panel=-1){
+ const n=kind==='rime'?44:detail?22:10,m=detail?16:7,geo=new T.PlaneGeometry(1,1,n,m),mesh=new T.Mesh(geo,material)
  mesh.name=kind==='flag'?'Pennant':kind
  geo.boundingSphere=new T.Sphere(new T.Vector3(),hypot(width,height)+.4)
  mesh.castShadow=mesh.receiveShadow=true
  parent.add(mesh)
- const pos=geo.attributes.position,uv=geo.attributes.uv
+ const pos=geo.attributes.position,uv=panel<0?geo.attributes.uv:geo.attributes.uv.clone()
+ // A tile changes where we sample the bolt, never where a rope ends.
+ if(panel>=0)for(let i=0;i<uv.count;i++)geo.attributes.uv.setXY(i,(panel%2+.003+.994*uv.getX(i))/2,(1-floor(panel/2)+.003+.994*uv.getY(i))/2)
  pos.setUsage(T.DynamicDrawUsage);geo.attributes.normal.setUsage(T.DynamicDrawUsage)
  // Use the previous baked cloth on moving frames and zero local motion
  // when a distant sail keeps its shape for several frames.
@@ -880,6 +888,10 @@ export function sailcloth(parent,material,kind,width,height,detail){
     x=width*u*open
     y=-height*v*(1-.63*u)-width*(1-open)*u*.88+sin(u*4-t*5)*flutter-height*.18*u
     z=sin(u*9-t*8)*flutter*1.64
+   }else if(kind==='rime'){
+    z=width*u
+    x=v*(side*(.23+.58*wave)+.14*sin(u*18+v*4-t*1.3)+.032*sin(32*u+t*.82))
+    y=width*.462*u-height*v*(.78+.14*sin(13*u)+.06*cos(9*u))+rip
    }else if(kind==='wing'){
     // The foot broadens aft. Reef against the raked luff.
     y=-height*u
@@ -955,7 +967,7 @@ function* rigging(root,b,s,k,made,badge,plain,detail,tie,own){
  root.add(fore)
  const flag=(at,material,w,h,parent=root)=>{
   const g=new T.Group();g.position.set(...at);parent.add(g)
-  flags.push({flag:g,cloth:sailcloth(g,coloursOfWar||material,'flag',w,h,detail)})
+  flags.push({flag:g,cloth:sailcloth(g,coloursOfWar||material,'flag',w,h,detail,s.hunt==='queen'&&material===plain?flags.length:-1)})
  }
  const v=new T.Vector3(),q=new T.Vector3(),corner=new T.Vector3()
  for(const [index,{z,height,r,width:wide,cut:rig,head,fall}] of made.entries()){
@@ -980,11 +992,12 @@ function* rigging(root,b,s,k,made,badge,plain,detail,tie,own){
   group.position.set(0,Y,z+(k.rake||0)*(Y-k.H)-r*(late?0:1.7));parent.add(group)
   const l=wing?[0,0,0]:late?[0,0,W*-.71]:[-W*.5,rig==='lug'?-S*.18-.02:0,0],e=wing?[0,-S,-W*.28]:late?[0,-S*.49,W*.33]:[W*.5,0,0]
   const b=new Mason(),thick=r*.82
-  b.tube('oak',oiled,[l,mix(l,e,.25),mix(l,e,.5),mix(l,e,.75),e],t=>thick*(1-.5*abs(2*t-1)**1.6),12)
+  b.tube('oak',s.hunt==='queen'||s.hunt==='warden'?0x4e3c31:oiled,[l,mix(l,e,.25),mix(l,e,.5),mix(l,e,.75),e],t=>thick*(1-.5*abs(2*t-1)**1.6),12)
   for(const [end,o] of [[l,.02],[e,.98]])b.tube('plain',iron,[mix(l,e,o-.006),mix(l,e,o+.006)],thick*.66,10)
   yield
   // The furled part of the sail lies along the yard under its gaskets.
   const roll=new Mason(),d=norm(add(e,l,-1)),bulge=t=>(.5+.5*min(1,min(t,1-t)*9))*(.9+.1*sin(t*W*5.1)+.07*sin(t*W*11.7))
+  if(s.pale)rime(b,l,e,22)
   const lines=Math.round(W/.8)
   const long=hypot(...add(e,l,-1)),on=t=>[(t-.5)*long,0,0]
   roll.tube('canvas',s.hunt==='queen'?0x252128:liveries[s.fit.paint][3],Array.from({length:29},(_,i)=>on(.03+.94*i/28)),t=>bulge(t),12)
@@ -1002,7 +1015,9 @@ function* rigging(root,b,s,k,made,badge,plain,detail,tie,own){
   const bundle=roll.finish(palette);bundle.name='Furled';for(const ch of bundle.children)freezeLocal(ch);group.add(bundle)
   bundle.quaternion.setFromUnitVectors(new T.Vector3(1,0,0),new T.Vector3(...d))
   const middle=mix(l,e,.5)
-  const sail=sailcloth(group,height===tallest&&(!level||s.hunt!=='queen')?badge:plain,rig,W,S,detail)
+  const marked=height===tallest&&(!level||s.hunt!=='queen')
+  const panel=s.hunt==='queen'&&!marked?(index===0?level:index+1):-1
+  const sail=sailcloth(group,marked?badge:plain,rig,W,S,detail,panel)
   if(!late)sail.mesh.position.z=-thick*.7
   sail.mesh.matrixAutoUpdate=false;sail.mesh.updateMatrix()
   // Sheets from both clews to the rail, or to the yard below.
@@ -1049,6 +1064,11 @@ function* rigging(root,b,s,k,made,badge,plain,detail,tie,own){
    }
   })
   }
+ }
+ if(s.pale){
+  const veil=sailcloth(root,plain,'rime',7.37,4.19,true)
+  veil.mesh.position.set(0,9.42,half*.78+2.28)
+  parts.push((t,o,g,a,side)=>veil.draw(t,1,g,side))
  }
  // The ensign on its staff over the stern, batched with the hull.
  // In a lull the fly drops farther than the hoist. Keep it above
@@ -2380,7 +2400,7 @@ function* construction(root,own,sheets,s,detail,lamps){
    fitDeck(s,far,t,dt);room.update(s,dt,far,t);lower?.update(s,far)
    plate.name(s.name)
    lift?.(s,t,dt)
-   for(const m of sheets)m.emissiveIntensity=.21*day*smoothstep(far,125,410)
+   for(const m of sheets)m.emissiveIntensity=s.pale?.22*(1-day):.21*day*smoothstep(far,125,410)
    if(!tent&&(s.freezeWatch||s.winterCamp))tent=deckTent(root,k,palette,sheets[0],lamps)
    if(tent&&!s.winterCamp)sheets[0].emissive.setHex(0xffeed2)
    tent?.(s,t,day)

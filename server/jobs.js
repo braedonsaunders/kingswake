@@ -32,7 +32,7 @@ import {putFighter} from './muster.js'
 export {putFighter}
 import {fighters} from '../shared/combat.js'
 import {companyHealth,remembered} from '../shared/greatBeasts.js'
-import {quarry,beastScale} from '../shared/hunt.js'
+import {quarry,beastScale,animalSpec} from '../shared/hunt.js'
 import {creatures} from '../shared/wildlife.js'
 import {floats} from '../shared/flush.js'
 import {machines,seats,travelSeat,ahead} from '../shared/transport.js'
@@ -270,7 +270,7 @@ export function putAnimal(world,herd,spot,k,source){
  const {kind,id:group}=herd,id=group+'/'+k,{hunt}=world.marches
  const e={
   id,group,index:k,beast:true,kind,name:creatures[kind]?.name||kind,
-  hp:quarry[kind].hp,scale:beastScale(herd,k),...spot,yaw:(k*1.3)%(2*PI),
+  hp:animalSpec(kind).hp,scale:beastScale(herd,k),...spot,yaw:(k*1.3)%(2*PI),
   speed:0,beat:0,next:0,...source
  }
  hunt.herds.set(id,herd)
@@ -1146,6 +1146,11 @@ export function tickJobs(world){
    const entry=readJob(id,book)
    const step=entry?.step
    if(!step)continue
+   // Let the normal recovery clear the body even with both travellers still here.
+   if(shipless(p)&&entry.job.main&&p.travel&&w.province.casualties&&['ask','bring','choose','carry'].includes(step.do)){
+    const mark=stepTarget(entry,w.time,w,p.id),key=mark?.personKey,c=w.province.casualties[key]
+    if(c?.back>w.time&&distance(p.travel,mark)<25&&!escorted(w,key))c.back=Math.min(c.back,c.at+8)
+   }
    if(id==='sunday.weight'&&rec.s===5&&p.travel&&hypot(p.travel.x-slip.x+8.2,p.travel.z-slip.z-84)<9){
     const state=w.province.sites.state
     if(!(state['long-slip.witness']?.until>w.time+3))state['long-slip.witness']={who:rec.b[0]?'kee':'doss',until:w.time+10}

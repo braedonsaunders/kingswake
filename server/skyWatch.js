@@ -204,6 +204,7 @@ export function below(world,v,st,willing){
   side:v.isShip?specs(p.ship).B/2+2:2.7,ship:v.isShip}
  if(raid){
   m.hostile=standing< -20&&v.isShip
+  m.pike=!!(st.seq%2)
   m.stringer=v.isShip&&p.ship.goods?.fish>1
   m.yaw+=2.24
   for(let i=0;i<=12;i++)if(!clear(world,meetingAt(m,t+i)))return false
@@ -251,20 +252,23 @@ export function followBelow(world,st,m,t){
   tellAll(world,people,(cut?'The anchor line parts. ':'')+(sack?'One fish gone from the stringer.':'The hooks come up empty.'),'splash')
   return leave(st,m,t)
  }
- if(m.state==='knock'){
+ if(m.state==='knock'||t>=m.strike){
   // The drover will not send a fish across a protected strip or a reef.
   const nose=offset(at,1.84,-13.08)
-  for(let i=1;i<9;i++){
-   const q={x:nose.x+(v.x-nose.x)*i/9,z:nose.z+(v.z-nose.z)*i/9}
+  const end=m.mark||v
+  for(let i=0;i<=9;i++){
+   const q={x:nose.x+(end.x-nose.x)*i/9,z:nose.z+(end.z-nose.z)*i/9}
    if(!openLake(world,q,8)||world.atlas.height(q.x,q.z)>-2)return leave(st,m,t)
   }
-  tellAll(world,people,'The drover gives the signal. Turn aside or brace!','bell-ship')
+ }
+ if(m.state==='knock'){
+  tellAll(world,people,(m.pike?'The pike slips its traces.':'The drover looses the sturgeon.')+' Turn aside or brace!','bell-ship')
   st.live.set(m.id,{...m,state:'ram',mark:{x:v.x,z:v.z},strike:t+3.8});st.dirty=true
  }else if(t>=m.strike){
   if(distance(v,m.mark)<4.2&&!(v.brace>7)&&v.hp>0){
    keelHit(world,v,m.mark,9);v.heaveAt=t
    overTheSide(world,v,people)
-  }else tellAll(world,people,'The sturgeon slides past.','splash')
+  }else tellAll(world,people,m.pike?'The pike dives under the keel.':'The sturgeon slides past.','splash')
   leave(st,m,t)
  }
 }

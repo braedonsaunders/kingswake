@@ -4,7 +4,7 @@ import {musterPoint} from '../shared/clanWars.js'
 import {crossWire,sheltered} from './tideWork.js'
 import {coolCut,feedStone} from './stitches.js'
 import {summitWind} from '../shared/grove.js'
-import {launchSpell,spellHit,enemyCast,spellStop} from './magic.js'
+import {launchSpell,spellBystander,spellHit,enemyCast,spellStop} from './magic.js'
 import {flight} from '../shared/spells.js'
 import {powerAt,regionTier,enemyPower} from '../shared/ladder.js'
 import {refuge} from '../shared/encounters.js'
@@ -15,6 +15,7 @@ import {announce,bladeLength,bladeNear,lunge} from './blade.js'
 import {boatTargets,swimAshore} from './getaway.js'
 import {enlist,taken,passage,reoccupy} from './factions.js'
 import {factionAt} from '../shared/factions.js'
+import {warnSpell} from './citizens.js'
 import {roadTargets,hitRoad,fright} from './wayfarers.js'
 import {obstacle} from '../shared/cover.js'
 import {incoming} from '../shared/exchange.js'
@@ -46,11 +47,12 @@ import {cutsPainter} from './longCarry.js'
 import {cutSilk} from './hollows.js'
 import {decoy} from './borrowedStep.js'
 import {hideDamage} from './greatBeasts.js'
+import {teams} from '../shared/warAnimals.js'
 import {hitAnimal,scatter,survey,tickHunt,leaveHunt} from './hunt.js'
 import {animalSpec,bodyHeight} from '../shared/hunt.js'
 import {guns,isGun,bayonet,rounds,spare,loadTime} from '../shared/arms.js'
 import {blows,choice,windUp,replyTime} from '../shared/combat.js'
-import {arc,bowVelocity,looseArrow,bowRange,campObstacle,campPoint,chainWindow,costs,fighters,focusTime,gravity,mastery,shelter} from '../shared/combat.js'
+import {cylinder,arc,bowVelocity,looseArrow,bowRange,campObstacle,campPoint,chainWindow,costs,fighters,focusTime,gravity,mastery,shelter} from '../shared/combat.js'
 import {campTask,coverSpots} from '../shared/campLife.js'
 import {waypoint} from '../shared/bell.js'
 import {outlawTick,ignite,cutRope,alarm,checkMorale,freePrisoner,spikeGun,tripChute} from './outlaws.js'
@@ -181,9 +183,11 @@ export function impact(game,e,p,n,kind,at,force=0,gun,origin=p){
   }
   if(e.casting&&n>0)delete e.casting
   if(e.roadParty){
+   const warning=at?.spell&&n>0&&warnSpell(game.world,game.world.active.get(p.id),e)
+   if(warning)n=min(2,e.hp-1)
    const wound=reaction(e,p,at,n,kind,game.w.time,!!gun)
    if(gun)Object.assign(wound,ballImpact(e,origin,at,n,wound.part,gun))
-   hitRoad(game.world,e,p,n,wound,kind)
+   hitRoad(game.world,e,p,n,wound,kind,warning)
    emit(game,kind,{id:p.id,enemy:e.id,at,n,gun,wound,fatal:e.hp<=0})
    return
   }
@@ -220,6 +224,7 @@ export function impact(game,e,p,n,kind,at,force=0,gun,origin=p){
     force*=wound.hard?.82:.25
   }else if(!e.contact&&(!e.danger||head||e.open>game.w.time))recoil(e,wound,game.w.time)
   if(e.beast){
+    if(teams[e.team]?.iron&&!(e.open>game.w.time)&&kind!=='smash'&&p.tool!=='maul')n=Math.max(1,Math.round(n*(kind==='pierce'?.34:.67)))
     if(kind==='pierce'&&bowLike(p.tool)&&!e.target&&!(e.flee>game.w.time)&&n>=35)n+=14
     if(at.mend&&e.den==='galebreaker'&&!e.pinned){
       e.pinned=true
@@ -552,27 +557,6 @@ function intercept(a,b,target){
   const sail=cylinder(a,b,at,air?.82:.57,.73,air?.45:.81,air?3.12:2.69,target.yaw)
   return sail&&(!first||sail.u<first.u)?{...sail,mend:true}:first
 }
-function cylinder(a,b,target,width,length,low,high,yaw){
-  const c0=cos(yaw),s0=sin(yaw),x=b.x-a.x,z=b.z-a.z,dy=b.y-a.y
-  const dx=(x*c0+z*s0)/width,dz=(z*c0-x*s0)/length
-  const u=target.x-a.x,v=target.z-a.z
-  const rx=(u*c0+v*s0)/width,rz=(v*c0-u*s0)/length,rr=1
-  const c=dx*dx+dz*dz,projection=rx*dx+rz*dz
-  const h=projection*projection-c*(rx*rx+rz*rz-rr*rr)
-  if(h<0)return null
-  let lo=0,hi=1
-  if(c>.00001){
-    lo=max(lo,(projection-Math.sqrt(h))/c)
-    hi=min(hi,(projection+Math.sqrt(h))/c)
-  }else if(hypot(rx,rz)>rr)return null
-  const bottom=target.y+low-a.y,top=target.y+high-a.y
-  if(abs(dy)>.00001){
-    lo=max(lo,(dy>0?bottom:top)/dy)
-    hi=min(hi,(dy>0?top:bottom)/dy)
-  }else if(bottom>0||top<0)return null
-  if(hi<lo)return null
-  return {u:lo,x:a.x+x*lo,y:a.y+dy*lo,z:a.z+z*lo}
-}
 // A held shot keeps its own damage and kind, never a client-supplied
 // spell or target. Let walls and the wind take precedence over the catch.
 function catchNote(game,q,shot,at){
@@ -607,6 +591,7 @@ function advance(game,shot){
   const targets=source.coverGroup?game.w.enemies.filter(e=>e.group===source.coverGroup&&!e.surrendered):
     shot.spell?.spell==='light'?[]:source.wild?standing(game):opponents(game,source)
   for(const t of targets){
+    if(shot.spread&&spellBystander(game,source,t))continue
     if(shot.spell&&(t.spar||!source.wild&&(game.active.has(t.id)||t.contact&&game.world.watch.contacts.get(t.id)?.t.friend)))continue
     if(t.hp<=0||source.wild&&!source.group?.startsWith?.('raid:')&&shelter(w,t))continue
     if(source.wild&&!shot.spell&&!shot.turned&&t.sideWind>w.time&&!t.swim&&!t.deck&&!t.row){
@@ -977,7 +962,7 @@ function planAttack(game,e,p,d,clear){
     return null
   }
   if(now<e.swung+.42)return null
-  e.guard=(e.covering>now&&!(e.open>now))||(e.flint||e.kind==='vanguard'||e.kind==='duelist'||e.kind==='captain'&&e.beat%2||e.kind==='outrider'&&e.beat%3===2)&&clear&&d<6&&(e.flint||now>=e.next-.48)&&!(e.open>now)
+  e.guard=(e.covering>now&&!(e.open>now))||(e.flagCaptain||e.kind==='vanguard'||e.kind==='duelist'||e.kind==='captain'&&e.beat%2||e.kind==='outrider'&&e.beat%3===2)&&clear&&d<6&&(e.flagCaptain||now>=e.next-.48)&&!(e.open>now)
   return {reach,occupied,ranged:archer||e.kind==='musketeer'}
 }
 function aimAt(e,p){

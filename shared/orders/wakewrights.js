@@ -1,7 +1,8 @@
-import {iceRigs,pine,punt,redBoat,sundayJobs,ironFace,testBoat} from '../longSlip.js'
+import {slip,iceRigs,pine,punt,redBoat,sundayJobs,ironFace,testBoat} from '../longSlip.js'
 import {portFinds} from '../dives.js'
 export const order={
  id:'wakewrights',name:'Wakewrights',colour:'#dfcba2',mark:'hammer',house:'The Long Slip',
+ directions:'Look for the twin cranes on the southeast Goose Island. Come from the south and land on the east quay. Kee has the red skiff.',
  line:'Lift a keel from a wreck. Take the lines off a prize ship. Build something the lake has never seen.',
  ranks:[
   {name:'Apprentice',need:0,gives:'A bench in the loft'},
@@ -294,7 +295,7 @@ act.push(
   ask:'What am I looking for?',steps:[
    trace('warden','trail','Take the timber lighter in tow behind Flint’s convoy','Two armed cogs. A man in a good coat lying flat on the logs.',
     guard(...iceRigs.warden,'the ambush on the wages sled')),
-   trace('warden','yoke','Within a minute, slow below 4 m/s on the Warden’s quarter and slip the tow','The light end swings clear. I mark the angle on the tiller.',
+   trace('warden','yoke','Within a minute, slow below 4 m/s on the Keel-Ripper’s quarter and slip the tow','The light end swings clear. I mark the angle on the tiller.',
     rig(...iceRigs.warden,'Uncouple the wages sled and trace the towing fork','A long arm on the empty side. The last sled runs free.','warden')),
    aboard(-3,4,'Hang the short end inboard and take up the tow','The lighter comes alongside. Each barrel of silver is a different weight.'),
    decide(may,'He wanted the lift for pulling down gates. He’s quite taken with the barrel rig now. Says it would do for his quarry. I owe him thirty pounds.',
@@ -321,7 +322,7 @@ act.push(
   offer:'They’re after the drum. They’ve set fire to the boom to bring us out. Show the black side of the lamp. The little boats will turn back.',
   ask:'Who stays on the gate?',steps:[
    post(-21.8,93,'Turn the hooded lamp towards the fleet','Every bow turns away. Then the boats come back two abreast.'),
-   {...wreckers(2331,3555,'the drum thieves on the west bank',4),log:'A second length of rope on every boat. They came back to tow.'},
+   {...wreckers(slip.x-33,slip.z-32,'the drum thieves on the west bank',4),log:'A second length of rope on every boat. They came back to tow.'},
    season(post(-21.25,88,'Unshackle the burning boom from the west quay','The sawmill drifts towards the end of the gate.'),
     post(-21.25,88,'Chop the boom free and haul the mill on its shoes','The saw skids run up against the gate.')),
    post(-21.25,81,'Pump a full wash down the burning line','Steam hides the last two boats. Both ropes pull tight.'),

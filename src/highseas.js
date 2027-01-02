@@ -98,7 +98,7 @@ export async function highSeas(scene,chart,quality='balanced',renderer){
   const elapsed=t-previous,passed=dt
   previous=t
   dt=elapsed>=0&&elapsed<=2?elapsed:0
-  rafts(camera,ice.update(dt,g.w,camera,air,lie))
+  rafts(camera,ice.update(dt,g.w,camera,air,lie),g.w.fleet?.enemies)
   material.remember(camera.position,dt)
   u.time.value=t%256
   const {x,y,z}=camera.position

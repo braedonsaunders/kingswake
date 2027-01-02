@@ -1,32 +1,59 @@
+import {bump,PRI} from './streamQueue.js'
+import {dressHorse} from './rides.js'
 import {beast,statue} from './beasts.js'
 import {Mason} from './portsMason.js'
 import {yard} from './shipwright.js'
-import {makeBird} from './wildfowl.js'
+import {highBird,makeBird} from './wildfowl.js'
 
 const {sin,cos,PI}=Math
 const leather=0x593227,iron=0x53616b,brass=0xcf9539
 const straps=new Map()
 function fittings(kind){
  if(straps.has(kind))return straps.get(kind)
- const b=new Mason(),stag=kind==='buck',lames=[]
+ const b=new Mason(),stag=kind==='buck',lames=[],red=kind==='horse'||kind==='elk'
  // Overlapping scales on a padded collar. Leave the point of the
  // shoulder free as the foreleg comes up under the outside edge.
  const section=(u,i)=>{
-  const a=u*PI/10,r=.434-i*.009
-  return [r*sin(a),.24-i*.147,-.48*cos(a)+i*.014]
+  const a=u*PI/10,r=.443+.024*sin(i*.79)-.006*i
+  return [r*sin(a),.24-i*.147+.078*(1-cos(a))-.052*cos(a*3)*i/5,-(.452+.023*sin(i*.72))*cos(a)+i*.008]
  }
- if(!stag){
+ if(kind==='wolverine'||kind==='wolf'){
+  // Rolled blue hide and a line of copper studs above the forelegs.
+  for(let i=0;i<20;i++){
+   const at=(i,v)=>[.17*sin(i*PI/10),.142*cos(i*PI/10)-.009,-.079+v*.09-.034*cos(i*PI/10)]
+   b.face('oak',0x274157,at(i,1),at(i+1,1),at(i+1,0),at(i,0))
+   for(const v of [0,1])b.tube('gilt',brass,[at(i,v),at(i+1,v)],.007,5)
+   if(i%2===0){
+    const [x,y,z]=at(i,.5)
+    b.tube('gilt',brass,[[x*.98,y*.98,z],[x*1.06,y*1.07,z]],.012,7)
+   }
+  }
+ }else if(!stag){
+  // Turned lip and a brass sun on the captain's red leather. The boss
+  // belongs to the centre lame so it follows the shoulder, not the head.
+  if(red){
+   for(let i=0;i<18;i++){
+    const a=i*PI/9
+    b.tube('gilt',brass,[[.072*sin(a),.035+.072*cos(a),-.518],[.143*sin(a),.035+.143*cos(a),-.49]],i%2?.009:.015,5)
+   }
+   b.tube('gilt',brass,[[0,.035,-.463],[0,.035,-.532]],.083,20)
+   b.tube('oak',0x8c2021,[[0,.035,-.528],[0,.035,-.543]],.053,16)
+   b.tube('gilt',brass,[[0,.035,-.542],[0,.035,-.563]],.024,10)
+  }
   for(let i=0;i<5;i++){
    for(let j=-7;j<7;j++){
-    b.face('oak',(i+j)%2?iron:0x434b53,section(j,i),section(j+1,i),section(j+1,i+1.2),section(j,i+1.2))
+    const c=red&&i<3?0x902f24:(i+j)%2?iron:0x434b53
+    const panel=[section(j,i),section(j+1,i),section(j+1,i+1.2),section(j,i+1.2)]
+    b.face('oak',c,...panel)
+    b.face('oak',leather,...panel.reverse())
    }
    b.tube('gilt',i%2?iron:brass,Array.from({length:15},(_,k)=>section(k-7,i)),.018,6)
   }
   // Each overlapping strip hangs from two brass pins, free to rise
   // on its own side as the foreleg comes forward.
   for(const s of [-1,1])for(let j=0;j<4;j++){
-   const strip=new Mason(),c=j%2?iron:0x364754
-   const plate=(u,v)=>[s*(.455-.028*v-.046*u*u-j*.014),-.185*v-.062*u*u,.393*u]
+   const strip=new Mason(),c=red&&j%2?0x932819:j%2?iron:0x364754
+   const plate=(u,v)=>[s*(.484-.013*v-.036*u*u-j*.01),-.18*v+.06*u*u-.038*cos(u*3)*v,.365*u]
    for(let i=-6;i<6;i++){
     const u=i/6,w=u+1/6,corners=[plate(u,0),plate(w,0),plate(w,1),plate(u,1)]
     strip.face('oak',c,...(s===1?corners:corners.reverse()))
@@ -41,7 +68,7 @@ function fittings(kind){
    l.position.set(0,.126-.125*j,.067-.023*j)
    lames.push(l)
   }
-  for(const s of [-1,1])b.tube('oak',leather,[[s*.38,.2,-.1],[s*.38,-.12,.38],[s*.36,-.14,.98]],.045,7)
+  for(const s of [-1,1])b.tube('oak',leather,[[s*.29,.21,-.08],[s*.403,-.09,.33],[s*.395,-.075,.58],[s*.31,.09,.74],[s*.21,.11,.75]],.037,7)
  }else{
   for(let j=-8;j<8;j++){
    const v=(i,z)=>[.254*sin(i*.205),.239*cos(i*.205)-.03,z]
@@ -57,11 +84,17 @@ function fittings(kind){
  return g
 }
 export function prepareTeams(){
- for(const k of ['buck','moose','warbear','barrowhound','marshdrake','sedgemaw','vesksnapper','hooded','ravenfly'])beast(k)
- fittings('buck');fittings('moose');prepareSeat()
+ for(const k of ['elk','wolverine','buck','moose','warbear','barrowhound','marshdrake','sedgemaw','vesksnapper','hooded','ravenfly','eaglefly','eagleperch'])beast(k)
+ for(const k of ['buck','moose','horse','elk','wolverine','wolf'])fittings(k)
+ jesses()
+ prepareSeat()
 }
 export function fitTeam(animal,root){
  const stag=animal.kind==='buck',gear=fittings(animal.kind).clone()
+ if(animal.kind==='wolf'){gear.position.set(.002,.052,-.11);gear.scale.set(1.05,1.26,.98)}
+ if(animal.kind==='horse'){gear.scale.set(.88,.85,1.04);gear.position.y=.077;gear.rotation.x=-.12}
+ if(animal.kind==='moose'&&!root){gear.scale.set(1.17,1,1.26);gear.position.z=-.032}
+ if(animal.kind==='elk')gear.scale.set(.91,.81,1.1)
  animal.bones.chest.add(gear)
  const lames=gear.children.filter(l=>l.name==='lame')
  const show=d=>{
@@ -75,7 +108,7 @@ export function fitTeam(animal,root){
   }
   return gear.visible!==before
  }
- if(stag){
+ if(stag&&root){
   const hawk=statue('hooded',.54,{near:13,far:36})
   root.add(hawk)
   show.perch=(person,t)=>{
@@ -87,6 +120,59 @@ export function fitTeam(animal,root){
   }
  }
  return show
+}
+
+export function dressPatrol(animal,team){
+ const saddle=team==='charger'&&dressHorse(animal,true)
+ if(!['charger','bull','hart','claw','scout','pack'].includes(team))return
+ const plates=fitTeam(animal)
+ return d=>{
+  const changed=plates(d)
+  return saddle&&saddle(d)||changed
+ }
+}
+
+// Two short leather jesses, each looped through its own brass swivel.
+let ties
+function jesses(){
+ if(ties)return ties
+ const b=new Mason()
+ for(const s of [-1,1]){
+  const x=.046*s
+  b.tube('oak',leather,[[x,0,.048],[x,-.069,.077],[x,-.095,.094]],.013,6)
+  b.tube('brass',brass,Array.from({length:11},(_,i)=>[x,-.105+.017*cos(i*PI/5),.101+.017*sin(i*PI/5)]),.0042,5)
+  b.tube('oak',0x983c22,[[x,-.116,.108],[x*1.1,-.14,.17],[x*1.4,-.148,.208],[x*1.7,-.13,.265+s*.025]],.008,5)
+ }
+ ties=b.finish(yard())
+ return ties
+}
+// Bank on the long wing, fold the hand at the wrist and show the
+// breast as the feet come forward. Share both feather maps and poses.
+export function watchBird(team,scale){
+ const hawk=team==='hawk',falcon=team==='falcon'
+ const bird=falcon?highBird('peregrine',scale,1):makeBird(hawk?'eagle':team,{scale})
+ bump('beast:'+bird.form.fly,PRI.FIRST)
+ if(hawk){
+  bird.air.scale.set(.81,.58,.52)
+  bird.air.material.color.setHex(0xf6f9ff)
+ }
+ if(team==='eagle')bird.air.material.color.setHex(0xc58b46)
+ const straps=jesses().clone()
+ straps.scale.setScalar(hawk||team==='eagle'?1.41:.84)
+ bird.air.add(straps)
+ bird.pose.air=true
+ return {group:bird.group,bones:bird.bones,dispose:bird.dispose,
+  update(t,dt,speed,{wind=0,swing=0}={},d){
+   const fold=Math.max(0,sin((wind-.37)*5))*Math.min(1,wind*3)
+   straps.visible=d<32
+   straps.rotation.x=.08*sin(11*t)+.4*fold-.32*swing
+   bird.pose.power=(1-fold)*(.49+.42*sin(t*2.8))
+   bird.pose.tuck=fold*.91
+   bird.air.rotation.x=-fold*.72+swing*.42
+   bird.air.rotation.z=.32*(1-wind)
+   if(falcon)bird.update(t,dt,speed,{beat:bird.pose.power,tuck:bird.pose.tuck},d)
+   else bird.draw(dt,d)
+  }}
 }
 
 // A runner leaves the cliff with a sealed quill, banks back to the

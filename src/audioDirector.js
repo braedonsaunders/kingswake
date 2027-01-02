@@ -97,7 +97,8 @@ export class Director{
  // ---- Beds and mood ------------------------------------------------------
  look(g,ocean){
   const s=this.sound,now=performance.now()/1000,plan={},spots={}
-  if(g?.mode==='loading'||g?.opening?.active)return {plan:{shore:.62,birds:.07},spots,mood:'menu',level:1,outdoors:true}
+  if(g?.opening?.active)return {plan:{shore:.84,birds:.012},spots,mood:'menu',level:.44,outdoors:true}
+  if(g?.mode==='loading')return {plan:{shore:.62,birds:.07},spots,mood:'menu',level:1,outdoors:true}
   if(!g){
    if(this.was)this.reset()
    Object.assign(plan,{shore:.4,birds:.06})

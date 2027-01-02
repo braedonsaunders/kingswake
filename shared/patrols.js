@@ -16,7 +16,7 @@ export const hunts=[
  ['gold','Grubb’s Payroll','barge',18399,4966,27257,8536,3.2,115,'Grubb pays his crews in silver. Two escorts guard the pay barge off Valnairia.'],
  ['toll','Martha Gate','schooner',36616,3447,37255,3433,5,65,'A longship blocks the narrows west of Lothalen. Run past her guns or take her.'],
  ['queen','The Black Wake','frigate',-22500,828,-19600,495,8,150,'Hail Hester Crow in West Bay before dusk. Duck under the slack chain. Her swivels can clear a deck.'],
- ['warden','The Warden','twodeck',15100,-4500,23400,-4500,6,245,'Hail Captain Abel Flint at noon on the northern track. Cut the two tows, then rake the open ends.']
+ ['warden','The Keel-Ripper','twodeck',25091,-2448,33871,-2448,6,245,'Hail the Keel-Ripper off Drowned Reach at noon. Cut the two tows, then rake the open ends.']
 ].map(([id,name,hull,x,z,X,Z,speed,bounty,story],i)=>{
  const r={id,name,hull,...course(x,z,X,Z),speed,bounty,story,phase:(i+1)*367}
  if(id==='night')r.winter={...r,...pale,pale:true,name:'The Pale Lantern',story:'Wick sails over the ice towards Callander. Hail her after dusk. Her lamp parts fog.'}
