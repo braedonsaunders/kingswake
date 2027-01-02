@@ -199,3 +199,42 @@ test('a start near a watch moves its animals ahead of distant scenery before pla
   await Promise.all(jobs)
  }finally{setCurtain(false)}
 })
+
+test('close armour stays inside the original draw and triangle counts without moving the seat',async()=>{
+ const {fitTeam,watchBird}=await import('../src/workingBeasts.js')
+ const {beast,unpack,makeBeast}=await import('../src/beasts.js')
+ const {default:cast}=await import('../src/wildCast.js')
+ const {readFileSync}=await import('node:fs')
+ function budget(group,calls,faces){
+  let n=0,count=0
+  group.traverseVisible(o=>{
+   if(!o.geometry?.index)return
+   count++
+   n+=o.geometry.index.count/3
+  })
+  assert.ok(n>0&&n<=faces,n+' triangles')
+  assert.ok(count<=calls,count+' draws')
+ }
+ for(const [kind,faces] of [['horse',2848],['moose',2576],['buck',472]]){
+  const mount=makeBeast(kind),chest=mount.bones.chest,seat=mount.bones.hips.position.clone()
+  const show=fitTeam(mount)
+  show(3)
+  budget(chest.children.at(-1),kind==='buck'?2:10,faces)
+  show(78)
+  assert.equal(chest.children.at(-1).visible,false)
+  assert.deepEqual(mount.bones.hips.position,seat)
+  mount.dispose()
+ }
+ const skin=beast('eaglefly'),raw=readFileSync(new URL('../public/wild/eaglefly.bin',import.meta.url))
+ unpack(raw.buffer.slice(raw.byteOffset,raw.byteOffset+raw.byteLength),cast.eaglefly,skin.levels)
+ skin.ready=true
+ const bird=watchBird('eagle',teams.eagle.scale),wing=bird.group.children.find(o=>o.material?.name==='Bird · eaglefly')
+ bird.update(1,.01,4,{},3)
+ budget(wing,3,5507)
+ assert.notEqual(wing.geometry,skin.levels[0])
+ assert.equal(wing.geometry.attributes.position,skin.levels[0].attributes.position)
+ bird.update(2,.01,4,{},40)
+ assert.equal(wing.geometry,skin.levels[1])
+ budget(wing,1,cast.eaglefly.lods[1][1]/3)
+ bird.dispose()
+})
