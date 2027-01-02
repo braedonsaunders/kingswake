@@ -2,7 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import {readFileSync,readdirSync} from 'node:fs'
 import {parts,share,afloat} from './walks.js'
-import {echoById} from '../shared/echoes.js'
+import {echoById,awake} from '../shared/echoes.js'
 import {World} from './sailors.js'
 import {loadAtlas} from '../server/atlas.js'
 import {sites,siteById,markAt} from '../shared/sites.js'
@@ -156,7 +156,9 @@ test('people talk on the first quay and in the inns, and never repeat themselves
  for(let i=0;i<50;i++){Object.assign(p.travel,{...at,y:inn.y+.1});w.w.time+=500;pass(w,2)}
  const ids=said().map(e=>e.id),old=ids.filter(k=>k[0]==='~')
  assert.equal(new Set(ids).size,ids.length);assert.equal(ids.length-old.length,sites.filter(s=>s.rumour).length)
- assert.ok(old.length>3&&ids.slice(1,3).some(k=>k[0]==='~'),'the other lake comes up early');assert.ok(old.every(k=>{const e=echoById.get(k.slice(1));return Math.hypot(e.sx-at.x,e.sz-at.z)<9000}))
+ assert.ok(old.length>3&&ids.slice(1,3).some(k=>k[0]==='~'),'the first inn points out a vision early')
+ const distance=e=>Math.hypot(e.sx-at.x,e.sz-at.z),limit=Math.max(9000,awake.map(distance).sort((a,b)=>a-b)[3])
+ assert.ok(old.every(k=>distance(echoById.get(k.slice(1)))<=limit))
  assert.ok(said().every(e=>e.only===p.id))
 })
 

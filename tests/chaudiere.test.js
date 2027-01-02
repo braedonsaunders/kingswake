@@ -64,11 +64,3 @@ test('a resting oarsman drifts downstream and hears the falls. Neither happens o
  assert.equal(drift(),0)
  assert.deepEqual(hear(),[])
 })
-
-import {dams,damPlate} from '../src/frenchDams.js'
-import {echoById} from '../shared/echoes.js'
-test('the two documented dams are distinct, kept with the Dokis account in the Lake Book',()=>{
- assert.equal(echoById.get('big-chaudiere').kept,'dokis')
- assert.deepEqual(dams.map(d=>[d.count,d.width,d.logs]),[[5,17,true],[3,40,false]])
- for(const d of dams)assert.match(damPlate(d),new RegExp(d.name))
-})

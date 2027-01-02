@@ -887,6 +887,7 @@ for(const [speaker,entries] of Object.entries(pendingReplies())){
 const issued=new Set(),recordings=JSON.parse(readFileSync(new URL('../../public/sound/voice/index.json',import.meta.url))).lines
 export const unspoken={test(id){
  if(issued.has(id))return false
+ if(id.startsWith('echo.'))return true
  if(/^drop\.\w+\.newSail$/.test(id))return true
  if(id.startsWith('watch.parole.')||id.startsWith('watch.mess.'))return true
  if(/^(ask\.powder|hello\.folk-\d)/.test(id))return true
@@ -1055,7 +1056,7 @@ export function script(){
  add('thief.stocks',cut.empty,n)
  for(const [who,set] of Object.entries(calls))for(const [k,lines] of Object.entries(set))lines.forEach(([text,how],i)=>add('shoot.'+who.toLowerCase()+'.'+k+'-'+(i+1),text,who,who,text,how))
   // A settler keeps one voice, so everything they may say exists in each of four.
- // The other lake: he tells it, and she adds what he left out.
+ // The two human tellers share each memory.
  const said=t=>spoken(t).replace(/J\.R\. /g,'J. R. ').replace(/\bNo\. /g,'Number ').replace(/\bDr\. /g,'Doctor ')
  for(const e of awake){add('echo.'+e.id,e.text,'Old teller','',said(e.text));if(e.more)add('echo.'+e.id+'-more',e.more,'Old teller’s wife','',said(e.more))}
  people(cast,add,tell,spoken)

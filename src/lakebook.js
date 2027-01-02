@@ -5,7 +5,6 @@ import {oddPage,found} from './wonders/book.js'
 import {bySettlement,towns,skyline} from './chartSettlements.js'
 import {caveById} from '../shared/caves/index.js'
 import {placeKinds,badgeSign} from './placeIcons.js'
-import {frenchDams} from './frenchDams.js'
 import {resources,survey} from './resourceChart.js'
 import './lakemap.css'
 import {pad,cap,words} from './pad.js'
@@ -28,7 +27,8 @@ import {dogs} from '../shared/dogs.js'
 import {culprits} from '../shared/pillory.js'
 import {cards} from '../shared/cards.js'
 import {rivals} from '../shared/rivals.js'
-import {echoes,awake,echoById,eras,listeners,hearsay} from '../shared/echoes.js'
+import {echoes,awake,echoById,eras,listeners,hearsay,echoCount} from '../shared/echoes.js'
+import {lineKey} from './soundbank.js'
 import {ensureEchoText,ensureSiteText} from './dialogueStream.js'
 import {mapTools,distanceLabel} from './navyChart.js'
 import {companies,factions} from '../shared/factions.js'
@@ -64,14 +64,6 @@ const region=p=>regions.find(([,test])=>test(p))[0]
 const say=s=>s.replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]))
 const heading=(a,b)=>['north','north-east','east','south-east','south','south-west','west','north-west'][Math.round(((Math.atan2(b.x-a.x,a.z-b.z)*180/Math.PI+360)%360)/45)%8]
 
-// Why some of the true stories have no stone.
-const reasons={
- dokis:'It happened on the land of Dokis First Nation. It is told in this book, and nowhere on this lake is it acted out.',
- nipissing:'It belongs to Nipissing First Nation. It is told in this book, and nowhere on this lake is it acted out.',
- quiet:'People were lost or hurt here, and their families are still around the lake. So it is only told.',
- far:'It happened a little off the edge of this chart.',
- told:'This is what people say about the Manitou Islands, and what is known. It is told here so that nobody mixes it up with what we made up.'
-}
 // Somewhere to start looking from: within a stone's throw of a thing nobody
 // has found yet, and never on top of it.
 const hunt=(x,z)=>{const a=(x*.731+z*.417)%6.283,r=62+Math.abs((x*13.7+z*7.3)%38);return {x:x+r*Math.sin(a),z:z+r*Math.cos(a),vague:true}}
@@ -167,7 +159,7 @@ export function makeLakebook(g,{send,modal,resume,note,chart}){
   }
   if(tab==='echoes'){
    const met=p.echoes||[]
-   return Object.entries(eras).map(([k,era])=>{const all=echoes.filter(e=>e.era===k),open=all.filter(e=>!e.kept);return `<h3 style="color:#${era.tint.toString(16)}">${era.name} · ${open.filter(e=>met.includes(e.id)).length} / ${open.length}</h3>`+all.map(e=>e.kept?row({name:e.name,key:'e.'+e.id},true,'Only told'):met.includes(e.id)?row({name:e.name,key:'e.'+e.id},true,e.year):row({name:'Near '+nearby(e).name,key:'e.'+e.id},false,(p.heard||[]).includes('~'+e.id)?'Told of · '+e.year:e.year)).join('')}).join('')
+   return Object.entries(eras).map(([k,era])=>{const all=echoes.filter(e=>e.era===k),open=all.filter(e=>!e.kept);return `<h3 style="color:#${era.tint.toString(16)}">${era.name} · ${open.filter(e=>met.includes(e.id)).length} / ${open.length}</h3>`+all.map(e=>e.kept?row({name:e.name,key:'e.'+e.id},true,'Only told'):met.includes(e.id)?row({name:e.name,key:'e.'+e.id},true,e.when):row({name:'Near '+nearby(e).name,key:'e.'+e.id},false,(p.heard||[]).includes('~'+e.id)?'Told of · '+e.when:e.when)).join('')}).join('')
   }
   if(tab==='beasts'){
    const met=p.beasts||[],all=Object.entries(creatures)
@@ -204,10 +196,10 @@ export function makeLakebook(g,{send,modal,resume,note,chart}){
  }
  // Every part of the book counts its own things.
  function counts(){
-  const p=g.p,n=(p.echoes||[]).length,heard=listeners.find(r=>r.n>n),ear=[...listeners].reverse().find(r=>r.n<=n),known=(p.places||[]).length,next=nextRank(known),prev=[...ranks].reverse().find(r=>r.n<=known)
+  const p=g.p,n=echoCount(p),heard=listeners.find(r=>r.n>n),ear=[...listeners].reverse().find(r=>r.n<=n),known=(p.places||[]).length,next=nextRank(known),prev=[...ranks].reverse().find(r=>r.n<=known)
   return {
    places:[known,places.length,'waters named',prev?prev.title:'New to the lake','Sail to a water and its name is yours.',next&&next.n-known+' more to '+next.title],
-   echoes:[n,awake.length,'echoes heard',ear?ear.title:'The Other Lake','Veil-Sight opens for a minute at a split stone or a lamp on open water. The shore is ours. The age belongs to the other side of the veil. Its history is true.',heard&&heard.n-n+' more to '+heard.title],
+   echoes:[n,awake.length,'echoes heard',ear?ear.title:'Human memories','The old tellers pass down what happened here on Lake Nipissing. Touch a split stone or draw alongside a lamp on the water to see the story through the veil.',heard&&heard.n-n+' more to '+heard.title],
    wonders:[(p.sights||[]).filter(id=>sites.find(s=>s.id===id&&!s.way&&!s.secret)).length,sites.filter(s=>!s.way&&!s.secret).length,'landmarks seen','Landmarks','Rumours in the inns point at the stretch of shore. The rest is walking.'],
    beasts:[(p.beasts||[]).length,Object.keys(creatures).length,'creatures seen','Creatures','Get close enough for a good look and stand still. The spyglass counts from much further off.'],
    keeps:[(p.keeps||[]).length,Object.keys(keeps).length,'keepsakes','Keepsakes','What people gave you, and what you should perhaps have left where it was.'],
@@ -271,13 +263,22 @@ export function makeLakebook(g,{send,modal,resume,note,chart}){
  const calls=id=>'<div class="lb-times"><small>Packets from here</small>'+callsAt(id,g.w.time,g.w.province?.galley||{},3).map(c=>`<span><i style="background:${hex(c.ship.round.sash)}"></i><b>${c.ship.name} for ${townName(c.to)}</b>${c.at<=g.w.time?'at the pier now':soonest(c.at-g.w.time)}</span>`).join('')+'</div>'
  const liner=id=>{const s=g.galleys?.list.find(l=>l.s.id===id)?.at;return s?s.port?'At '+townName(s.port)+'. Leaving '+soonest(s.left)+'.':'Next stop '+townName(s.to)+', '+soonest(s.eta)+'.':''}
  // Everything there is to say about one thing. bare: only to look at.
+ function readings(e){
+  return e&&!e.kept?[e.text,e.more].filter(t=>t&&g.sound?.voiceList?.lines[lineKey(t)]?.length):[]
+ }
+ function replay(e){
+  const a=readings(e)
+  if(!a.length)return ''
+  const label=a.length===2||!e.more?'Hear it again':a[0]===e.text?'Hear the opening':'Hear the ending'
+  return `<div class="row"><button class="secondary small" data-lb="hear">${label}</button></div>`
+ }
  function told(o,inline,bare){
   const known=g.p.places||[],been=o.place&&known.includes(o.id)||o.site&&visited(g.p,o)
   const at=o.x===undefined?'':`<small>${o.kindName||''} · ${far(o)} ${heading(self(),o)} of you</small>`,pin=sameMark(g.p.waypoint,o)
   const text=o.quay?(g.p.ship?.known?.includes(o.id)?'You have been here.':'You have not been here yet.'):o.track==='galley'?liner(o.id):o.race?o.note:o.place?been?o.note||'You have been here.':'You have not been here yet.':o.site?been?o.line:g.p.heard?.includes(o.id)?o.land?'Marked from directions on the road.':o.rumour||o.line:'You have not been here yet.':o.text||''
   const guide=o.quay?market(o.id,g.p):o.id==='frenchriver'?'For the falls, look for Chaudière Rapids on the French River.':o.id==='chaudiererapids'?'Fast water over rock shelves. Approach on foot from the upper bank.':''
   const next=o.id==='frenchriver'?['p.chaudiererapids','Find the rapids']:o.id==='chaudiererapids'?['bank','Find the upper bank']:null
-  return (inline?'':`<strong>${say(o.name)}</strong>`)+at+(text?`<em>${text}</em>`:'')+(guide?`<em>${guide}</em>`:'')+(next&&!bare?`<div class="row"><button class="secondary small" data-lb="see/${next[0]}">${next[1]}</button></div>`:'')+(o.quay?calls(o.id):'')+(o.html||'')+(bare?'':(o.echo&&!o.echo.kept?'<div class="row"><button class="secondary small" data-lb="hear">Hear it again</button></div>':'')+
+  return (inline?'':`<strong>${say(o.name)}</strong>`)+at+(text?`<em>${text}</em>`:'')+(guide?`<em>${guide}</em>`:'')+(next&&!bare?`<div class="row"><button class="secondary small" data-lb="see/${next[0]}">${next[1]}</button></div>`:'')+(o.quay?calls(o.id):'')+(o.html||'')+(bare?'':replay(o.echo)+
    (o.x===undefined?'':`<div class="row"><button class="secondary small" autofocus data-lb="pin">${pin?'Clear waypoint':'Set waypoint'}</button>${o.resource?'<button class="secondary small" data-lb="uses">Uses</button>':g.walker&&!g.walker.deck?'<button class="secondary small" data-lb="ships">Send for a ship</button>':''}${o.faint?'':(g.navPaused?'<button class="secondary small" data-lb="sail">Plot a course</button>':'')+'<button class="secondary small" data-lb="fly">'+(g.soar.on?'Fly here':'Fly over it')+'</button>'+(g.players.length>1?'<button class="secondary small" data-lb="show">Show the others</button>':'')}</div>`))
  }
  function search(value){
@@ -442,7 +443,7 @@ export function makeLakebook(g,{send,modal,resume,note,chart}){
   }
   if(kind==='e'){
    const e=echoById.get(id),been=e.kept||g.p.echoes?.includes(id),told=g.reveal||g.p.heard?.includes('~'+id),q=e.kept?null:been||told?{x:e.sx,z:e.sz}:hunt(e.sx,e.sz)
-   chosen=been?{id,name:e.name,echo:e,...(q||{}),kindName:'Veil-Sight · '+e.year,text:e.text+(e.more?'<br><br>'+e.more:''),html:(id==='big-chaudiere'?frenchDams():'')+`<small>${e.kept?e.year+'. '+reasons[e.kept]:'<details><summary>Where this is written down</summary>'+e.from.join(', ')+'</details>'}</small>`}:{id,name:told?e.stand==='water'?'A lamp on the water':'A split stone':'Not heard yet',...q,faint:!told,kindName:'Veil-Sight · '+e.year,text:told?'“'+hearsay(e)+'”':e.stand==='water'?'There should be a lamp on the water, somewhere near '+nearby(e).name+'.':'There should be a split stone with light in it, somewhere near '+nearby(e).name+'.'}
+   chosen=been?{id,name:e.name,echo:e,...(q||{}),kindName:'Veil-Sight · '+e.when,text:e.text+(e.more?'<br><br>'+e.more:''),html:e.kept?'<small>From the rapids beyond this chart. A reading only.</small>':''}:{id,name:told?e.stand==='water'?'A lamp on the water':'A split stone':'Not heard yet',...q,faint:!told,kindName:'Veil-Sight · '+e.when,text:told?'“'+hearsay(e)+'”':e.stand==='water'?'There should be a lamp on the water, somewhere near '+nearby(e).name+'.':'There should be a split stone with light in it, somewhere near '+nearby(e).name+'.'}
   }
   if(kind==='r'){const r=raceById.get(id);chosen={id,name:r.name,x:r.gates[0][0],z:r.gates[0][1],race:true,place:true,kindName:r.where,note:r.line+' '+'Gold '+clock(r.cups[0])+'. Silver '+clock(r.cups[1])+'. Bronze '+clock(r.cups[2])+'.'}}
   if(kind==='t'){const q=stolenById[id],port=chart().ports.find(o=>o.id===q.port),home=g.p.returned?.includes(id);chosen={id,name:q.name,x:port.x,z:port.z,place:true,race:true,kindName:port.name,note:home?q.thanks:q.text+' It belongs in '+port.name+'.'}}
@@ -483,7 +484,14 @@ export function makeLakebook(g,{send,modal,resume,note,chart}){
  function pick(key,center=true){
   chosen=read(key);peek=null;last=''
   if(chosen?.sheet&&g.p.kin?.length)send('treasure',{op:'unfold',id:chosen.sheet.id})
-  if(key[0]==='e'){const e=echoById.get(key.slice(2));if(e?._h&&!e._loaded)ensureEchoText(e).then(()=>{if(chosen?.key===key){chosen=read(key);last=''}}).catch(()=>{})}
+  if(key[0]==='e'){
+   const e=echoById.get(key.slice(2))
+   if(e)ensureEchoText(e).then(()=>{
+    if(chosen?.key!==key)return
+    chosen=read(key);last=''
+    if(chosen?.echo&&!e.kept)return g.sound?.ensureVoiceLines?.([e.text,e.more]).then(()=>{if(chosen?.key===key)last=''})
+   }).catch(()=>{})
+  }
   else if(key[0]==='s'){const s=sites.find(o=>o.id===key.slice(2));if(s?.settle?._h&&!s.settle._loaded)ensureSiteText(s).then(()=>{if(chosen?.key===key){chosen=read(key);last=''}}).catch(()=>{})}
   if(center&&chosen?.x!==undefined&&tools){
    // Show the doorstep up close. Return to a useful scale when
@@ -586,7 +594,7 @@ export function makeLakebook(g,{send,modal,resume,note,chart}){
     else if(chosen?.key===k&&chosen.x===undefined)chosen=null
     else pick(k)
    }
-   if(op==='hear'){const e=chosen.echo;g.sound?.hushGroup?.('echo');for(const text of [e.text,e.more])if(text)g.sound?.say(text,{rank:4,subtitle:false,wait:30,group:'echo'})}
+   if(op==='hear'){const e=chosen.echo;g.sound?.hushGroup?.('echo');for(const text of readings(e))g.sound?.say(text,{rank:4,subtitle:false,wait:30,group:'echo'})}
    if(op==='in'||op==='out'){glide=null;tools.zoom(canvas.clientWidth/2,canvas.clientHeight/2,op==='in'?1.7:1/1.7)}
    if(op==='uses'&&chosen?.resource)return g.inventory.inspect(chosen)
    if(op==='ships')return g.fleet.open()

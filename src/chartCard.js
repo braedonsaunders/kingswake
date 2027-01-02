@@ -41,5 +41,5 @@ export function besideMark(el,canvas,view,q,free,keep=false){
 // What the buttons do just now, along the bottom.
 export const chartKeys=list=>list.filter(Boolean).map(([k,t])=>'<span>'+(pad.on?k.split(' ').map(cap).join(''):k?'<kbd>'+k+'</kbd>':'')+t+'</span>').join('')
 // The parts of the lake book, down the left edge of either chart.
-export const parts={places:'Places',wonders:'Landmarks',echoes:'Veil-Sight',beasts:'Creatures',skies:'Skies',maps:'Treasure maps',keeps:'Keepsakes',races:'Contests',cards:'Cards',friends:'Friends',resources:'Resources',legend:'Map symbols'},order=Object.keys(parts)
+export const parts={places:'Places',wonders:'Landmarks',echoes:'Human memories',beasts:'Creatures',skies:'Skies',maps:'Treasure maps',keeps:'Keepsakes',races:'Contests',cards:'Cards',friends:'Friends',resources:'Resources',legend:'Map symbols'},order=Object.keys(parts)
 export const rail=(count=()=>'',attr=k=>'data-lb="tab/'+k+'"')=>`<div class="lb-rail" role="navigation" aria-label="Collections">${order.map(k=>`<button ${attr(k)} aria-label="${parts[k]}">${icon(k==='resources'?'pick':k)}<b>${count(k)}</b><em>${parts[k]}</em></button>`).join('')}</div><a class="road-credit" target="_blank" rel="noopener" href="/lake/roads/notice.html">Ontario · © OpenStreetMap contributors</a>`

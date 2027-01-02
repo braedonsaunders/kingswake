@@ -1,6 +1,7 @@
 import {WALTZ_SPAN,WALTZ_BEAT,waltzRise} from '../shared/waltz.js'
 import {reactFigure} from './reactFigure.js'
-import {normalViewGeometry,positionView,positionLocal,varying,vec3,mix,smoothstep,reference,diffuseColor,uniform} from 'three/tsl'
+import {normalViewGeometry,positionView,positionLocal,varying,vec3,mix,smoothstep,diffuseColor,uniform} from 'three/tsl'
+import {inputs} from './webgpu/water.js'
 import {absent,child,reactionAt} from '../shared/citizens.js'
 import {isNight} from '../shared/talk.js'
 import {hasRound,siteFolkAt,ringAt} from '../shared/siteRounds.js'
@@ -68,6 +69,8 @@ let own
 // Somebody who is only partly here. The edges hold longest and the feet not at all.
 export function shade(from,u){
  const m=from.userData.remake()
+ // Bind the same typed colour and fade as the buildings around the teller.
+ const vision=u&&inputs(u,'tint k power')
  Object.assign(m,{transparent:true,opacity:.9,name:'Shade'})
  const rim=normalViewGeometry.dot(positionView.normalize()).abs().oneMinus()
  // Borrowed Step has the same outline as a shade. Its core absorbs light.
@@ -75,13 +78,13 @@ export function shade(from,u){
  m.kw={...m.kw,key:u?'vision':'shade',
   cut:({alpha})=>{
    const a=alpha.mul(rim.mul(.7).add(.42),smoothstep(.02,.75,varying(positionLocal.y)))
-   return u?a.mul(smoothstep(.3,.9,reference('value','float',u.k))):
+   return u?a.mul(smoothstep(.3,.9,vision.k)):
     mix(a,alpha.mul(rim.pow2().mul(-.66).add(.97),smoothstep(-.06,.32,varying(positionLocal.y))),shadow)
   },
   output:({colour})=>{
    const c=colour.dot(vec3(.33)).mul(vec3(.62,.85,1.12)).add(vec3(.05,.12,.2).mul(diffuseColor.rgb,3))
    const light=c.mul(rim.mul(rim,2.6).add(.9)).add(vec3(.03,.08,.15))
-   return u?mix(light,reference('value','vec3',u.tint).mul(light.dot(vec3(.4))),.55).mul(reference('value','float',u.power),1.5):
+   return u?diffuseColor.rgb.mul(.65).add(vision.tint.mul(.14,rim.add(.8)),light.mul(.48)).mul(vision.power,1.45):
     mix(light,vec3(.003,.003,.007).add(vec3(.042,.064,.084).mul(rim.pow(4))),shadow)
   }}
  m.userData.own=true

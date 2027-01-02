@@ -15,9 +15,9 @@ import {isNight} from '../shared/talk.js'
 const {sin,cos,abs,min,max,hypot,exp,atan2,PI}=Math
 const ease=t=>t<=0?0:t>=1?1:t*t*(3-2*t)
 // Some of what they sound like is on this lake already.
-const beds={'echo-fire':'bonfire','echo-blaze':'steamer','echo-deep':'deep','echo-torrent':'falls','echo-wind':'canopy'}
+const beds={'echo-fire':'bonfire','echo-blaze':'bonfire','echo-deep':'deep','echo-torrent':'falls','echo-wind':'canopy'}
 
-// There is another lake, the one on the road map, and in some places it comes
+// The old stories told in human homes come
 // through: a split stone with light in it, or a lamp on the water where nobody
 // has moored one. Touch it and the years behind it stand up in front of you.
 export function makeEchoes(scene,chart,g,palette,quality,{send,wave,dusk,hush}){
@@ -27,7 +27,7 @@ export function makeEchoes(scene,chart,g,palette,quality,{send,wave,dusk,hush}){
  const veil=new T.Mesh(new T.PlaneGeometry(2,2),darken())
  veil.frustumCulled=false;veil.renderOrder=890;veil.visible=false;scene.add(veil)
  const el=document.createElement('div');el.id='echo';el.setAttribute('role','status');el.innerHTML='<div class="when"><small></small><b></b></div><p></p>';document.body.append(el)
- const [when,line]=el.children,[year,title]=when.children
+ const [when,line]=el.children,[whenText,title]=when.children
 
  // --- the stone, and the lamp
  // The light in the crack: white where it comes from, and its own colour outside.
@@ -61,7 +61,7 @@ export function makeEchoes(scene,chart,g,palette,quality,{send,wave,dusk,hush}){
  function show(e){
   if(shows.has(e.id)||!stage)return shows.get(e.id)
   const from=performance.now(),v=stage.makeVision(scene,chart,g,{...e,tint:eras[e.era].tint},palette,quality);let o
-  try{o=stage.stages[e.id](v.kit,stage)||{}}catch(err){console.error('Echo '+e.id,err);v.dispose();shows.set(e.id,{e,dead:true});return}
+  try{o=stage.stages[e.id](v.kit)||{}}catch(err){console.error('Echo '+e.id,err);v.dispose();shows.set(e.id,{e,dead:true});return}
   shows.set(e.id,{e,v,o,k:0,s:0,calm:0,cost:performance.now()-from});return shows.get(e.id)
  }
  function clear(q){q.v?.dispose();shows.delete(q.e.id)}
@@ -95,7 +95,7 @@ export function makeEchoes(scene,chart,g,palette,quality,{send,wave,dusk,hush}){
    const told=pieces(e);q.s=0;q.t0=g.clock;q.rest=false;q.lead=5.2
    playing={e,q,m,told,end:max(q.lead+told.time+4.5,q.o.time||26),at:-1,said:0,since:g.clock}
    const o=marks.get(e.id);if(o)o.flare=1
-   g.sound?.play('echo-wake',1);year.textContent='Veil-Sight  ·  '+e.year;title.textContent=e.name;el.style.setProperty('--tint','#'+new T.Color(eras[e.era].tint).lerp(new T.Color(1,1,1),.35).getHexString());line.textContent=''
+   g.sound?.play('echo-wake',1);whenText.textContent='Veil-Sight  ·  '+e.when;title.textContent=e.name;el.style.setProperty('--tint','#'+new T.Color(eras[e.era].tint).lerp(new T.Color(1,1,1),.35).getHexString());line.textContent=''
    el.className='on card';document.body.classList.add('echoing')
    if(!g.walker)g.gaze={x:e.x,z:e.z,until:g.clock+4}
    else face(e.x,e.z)
@@ -108,7 +108,7 @@ export function makeEchoes(scene,chart,g,palette,quality,{send,wave,dusk,hush}){
   const {m,e}=playing;playing=null;el.className='';document.body.classList.remove('echoing');g.gaze=null
   if(early)g.sound?.hushGroup?.('echo')
   if(m.first){
-   g.places?.say(m.n===1?'Veil-Sight':e.name,m.n===1?'For a minute the veil lifts. You see the true history of this shore in another age.':'',{kind:m.n===1?'An echo':'Now in your Lake Book',big:m.n===1,note:m.n+' of '+m.of+' echoes · +'+crowns(7),time:m.n===1?9:4.5})
+   g.places?.say(m.n===1?'Veil-Sight':e.name,m.n===1?'The veil lifts. A memory of this shore is yours to tell.':'',{kind:m.n===1?'An echo':'Now in your Lake Book',big:m.n===1,note:m.n+' of '+m.of+' echoes · +'+crowns(7),time:m.n===1?9:4.5})
    if(m.rank)g.places?.say(m.rank,'People have started asking what you saw beyond the veil.',{big:true,kind:'Listening',note:'+'+crowns(m.gold),time:6})
   }
  }
@@ -123,7 +123,7 @@ export function makeEchoes(scene,chart,g,palette,quality,{send,wave,dusk,hush}){
   if(i===p.told.list.length-1&&s>p.q.lead+p.told.time+1.6)line.classList.remove('up')
   if(s>p.end)finish()
  }
- // Keep the other age out of ordinary travel. A stone the player has
+ // Keep the visions out of ordinary travel. A stone the player has
  // already heard can open again by moonlight.
  const load=()=>loading??=import('./echoStage.js').then(m=>stage=m).finally(()=>loading=null)
 

@@ -25,7 +25,8 @@ test('streamPlugin strips the prose into per-place hashed shards and round-trips
  // Verify echoes size reduction
  const rawEchoes=JSON.stringify(fullEchoes).length
  const slimEchoes=JSON.stringify(data.echoSlim).length
- assert.ok(rawEchoes-slimEchoes>40_000,`expected >40KB saved in echoes, got ${rawEchoes-slimEchoes}`)
+ assert.ok(slimEchoes<rawEchoes*.6,`${slimEchoes} of ${rawEchoes} left in visions`)
+ for(const e of data.echoSlim)assert.ok(!e.text&&!e.more&&e._h,e.id)
 
  // Verify a slim settlement starts _slim (never opens empty) and hydrates to exact original talk/finds/jobs
  const origPlace=fullPlaces.find(p=>p.people?.length&&p.finds?.length&&p.jobs?.length)

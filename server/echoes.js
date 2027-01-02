@@ -1,5 +1,5 @@
 import {give as credit} from './goods.js'
-import {echoById,awake,reach,listeners,throughVeil} from '../shared/echoes.js'
+import {echoById,awake,reach,listeners,throughVeil,echoCount} from '../shared/echoes.js'
 import {tell} from './places.js'
 
 // Somebody put a hand on the stone. Whoever is standing near sees what they see,
@@ -23,6 +23,6 @@ export function echoAction(world,p,a){
    credit(o,{gold:7+(rank?.gold||0)+(rank?.marks||0)})
    tell(world,o)
   }
-  world.emit({type:'echo',only:o.id,id:e.id,by:o===p?0:p.id,first,n:o.echoes.length,of:awake.length,...(rank?{rank:rank.title,gold:rank.gold+rank.marks}:{})})
+  world.emit({type:'echo',only:o.id,id:e.id,by:o===p?0:p.id,first,n:echoCount(o),of:awake.length,...(rank?{rank:rank.title,gold:rank.gold+rank.marks}:{})})
  }
 }

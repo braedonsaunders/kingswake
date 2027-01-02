@@ -1,6 +1,6 @@
-// The other lake, in a real browser: walk up to a stone and touch it, then look
+// Human memories, in a real browser: walk up to a stone and touch it, then look
 // at every scene there is.
-// OUT=… ONLY=champlain-1615,burritt-sails HOUR=300 AT=9,22 node tests/echoes.mjs
+// OUT=… ONLY=jackladder,northern-belle HOUR=300 AT=9,22 node tests/echoes.mjs
 // WALK=id plays one from the first glimpse to the end, with keys.
 import {voyage,wait} from './harness.mjs'
 import {awake,echoById} from '../shared/echoes.js'
@@ -15,7 +15,12 @@ const before=page=>page.route('**/src/echoes.js*',async r=>{
    stage??=await import('./echoStage.js')
    const q=show(echoById.get(id))
    if(!q?.v)throw Error('Cannot stage '+id)
+   begin({id,first:false})
    return q.cost
+  },
+  seek(t){
+   const q=playing.q
+   q.s=t;q.k=dream=1;playing.since=g.clock-t
   },
   stop(){if(playing)finish(true);for(const q of shows.values())clear(q)},
   update,at,verb,use,begin,`)
@@ -42,11 +47,12 @@ try{
  }else{
   await wait(3500);await page.keyboard.press('F4');await wait(900);await page.addStyleTag({content:'#soar,#hud,.hud,#top,#landfall,#echo,#navy,#toolbar{visibility:hidden!important}'})
   for(const e of list){
-   const h=e.stand==='water'?2.6:1.75,back=e.stand==='water'?6:2.6,x=e.sx+sin(e.yaw)*back,z=e.sz+cos(e.yaw)*back
+   const h=e.stand==='water'?4:2.6,back=e.stand==='water'?2:1.4,x=e.sx+sin(e.yaw)*back,z=e.sz+cos(e.yaw)*back
    await page.evaluate(([x,y,z,yaw,pitch,h])=>{const k=window.kw;Object.assign(k.walker,{x,y:Math.max(y-1.67,k.shore.height(x,z)+h-1.67),z,yaw,pitch})},[x,(e.stand==='water'?0:e.sy)+h,z,-e.yaw,+(process.env.PITCH||.03),h])
    await wait(1900)
    const cost=await page.evaluate(id=>kw.echoes.stage(id),e.id)
-   for(const t of times){await page.evaluate(([id,t])=>{const q=window.kw.echoes.shows.get(id);q.s=t;q.k=1},[e.id,t]);await wait(1300);await snap(e.id+(times.length>1?'-'+t:''))}
+   await page.waitForFunction(id=>window.kw.echoes.state().playing===id,e.id,{timeout:15000})
+   for(const t of times){await page.evaluate(t=>window.kw.echoes.seek(t),t);await wait(1300);await snap(e.id+(times.length>1?'-'+t:''))}
    const r=await page.evaluate(()=>[KWR.info.render.drawCalls,KWR.info.render.triangles]);console.log(e.id,'built in',Math.round(cost||-1),'ms',r.join(' '))
    await page.evaluate(()=>window.kw.echoes.stop())
   }

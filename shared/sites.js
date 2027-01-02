@@ -49,7 +49,7 @@ export const siteById=new Map(sites.map(s=>[s.id,s]))
 export const toWorld=(s,x,z)=>({x:s.x+s.c*x+s.n*z,z:s.z-s.n*x+s.c*z})
 export const toLocal=(s,x,z)=>{const dx=x-s.x,dz=z-s.z;return {x:s.c*dx-s.n*dz,z:s.n*dx+s.c*dz}}
 
-// Where the other lake comes through there is only a stone. The trees stand back
+// A vision needs only a stone or a lamp. The trees stand back
 // from what it shows, and nobody builds on it.
 const echoed=awake.map(e=>({id:'echo.'+e.id,echo:e,x:e.x,z:e.z,y:0,c:cos(e.yaw),n:sin(e.yaw),r:max(e.off+9,min(e.half*1.05+3,38)+4),floors:[],marks:[],shape:[],
  solids:e.stand==='water'?[]:[{x:0,z:e.off,r:.52,y:e.sy-1,top:e.sy+1.5}],

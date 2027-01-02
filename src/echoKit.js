@@ -54,8 +54,8 @@ function scatter(mesh,n,rng){
 export function makeVision(scene,chart,g,e,palette,quality){
  const root=new T.Group();root.name='Echo · '+e.name;root.position.set(e.x,e.y,e.z);root.rotation.y=e.yaw;root.visible=false;scene.add(root)
  const u={k:{value:0},t:{value:0},power:{value:1},top:{value:8},haze:{value:0},idle:{value:0},burn:{value:0},screen:{value:800},tint:{value:new T.Color(e.tint)}}
- const solid=ghostly(u),lit=ghostly(u,{lit:true}),dust=mote(u),extra=[],own=[solid,lit],moves=[],folk=[],beasts=[],fires=[],glows=[],canvases=[],loose=[]
- const paintOf=(solid,lit)=>new Proxy({},{get:(_,k)=>k==='lit'||k==='fire'?lit:solid}),paint=paintOf(solid,lit),first={solid,lit,dust,paint},rng=seeded(e.index*977+5),many={low:.35,balanced:.7,high:1}[quality]||.7
+ const solid=ghostly(u),lit=ghostly(u,{lit:true}),dust=mote(u),extra=[],own=[solid,lit],moves=[],folk=[],beasts=[],fires=[],glows=[],canvases=[]
+ const paint=new Proxy({},{get:(_,k)=>k==='lit'||k==='fire'?lit:solid}),rng=seeded(e.index*977+5),many={low:.35,balanced:.7,high:1}[quality]||.7
  const c=cos(e.yaw),s=sin(e.yaw),toWorld=(x,z)=>({x:e.x+c*x+s*z,z:e.z-s*x+c*z})
  const veiled=(m,mat)=>{
   // One mesh for the depth, one to be seen.
@@ -69,8 +69,7 @@ export function makeVision(scene,chart,g,e,palette,quality){
   ground:(x,z)=>{const p=toWorld(x,z);return chart.height(p.x,p.z)-e.y},
   local:(x,z)=>({x:c*(x-e.x)-s*(z-e.z),z:s*(x-e.x)+c*(z-e.z)}),
   // Draws into a mason and hangs the result in the vision. motes: how thick the light is.
-  part(draw,{x=0,y=0,z=0,a=0,motes=1,to=root,swim=0,see}={},stuff=first){
-   const {solid,lit,dust,paint}=stuff
+  part(draw,{x=0,y=0,z=0,a=0,motes=1,to=root,swim=0,see}={}){
    const b=new Mason();draw(b)
    const o=b.finish(paint);o.position.set(x,y,z);o.rotation.y=a;o.rotation.order='YXZ';to.add(o)
    const skin=swim||see?ghostly(u,{swim,see}):null;if(skin)own.push(skin)
@@ -84,11 +83,6 @@ export function makeVision(scene,chart,g,e,palette,quality){
    }
    return o
   },
-  // A piece that comes and goes on its own account: the same kit, with a k of its own.
-  apart(){
-   const own2={...u,k:{value:0}},solid=ghostly(own2),lit=ghostly(own2,{lit:true}),dust=mote(own2),stuff={solid,lit,dust,paint:paintOf(solid,lit)};own.push(solid,lit);loose.push(dust)
-   return {...kit,k:own2.k,part:(draw,o)=>kit.part(draw,o,stuff)}
-  },
   // The same thing many times over. place(i) gives x,y,z,turn,scale.
   crowd(draw,n,place,{to=root}={}){
    const b=new Mason();draw(b)
@@ -100,7 +94,7 @@ export function makeVision(scene,chart,g,e,palette,quality){
    }
    return {meshes:out,put(i,x,y,z,a=0,k=1,pitch=0,roll=0){p.position.set(x,y,z);p.rotation.set(pitch,a,roll);p.scale.setScalar(k);p.updateMatrix();for(const q of out){q.setMatrixAt(i,p.matrix);q.instanceMatrix.needsUpdate=true}}}
   },
-  people(list){const f=makeFolk(kit,list.map((o,i)=>({id:'p'+i,far:160,turns:false,...o,ghost:u})));folk.push(f);for(const q of f.all){q.body.renderOrder=901;if(q.veil)q.veil.renderOrder=900}return f},
+  people(list){const f=makeFolk(kit,list.map((o,i)=>({id:'p'+i,people:'human',far:160,turns:false,...o,ghost:u})));folk.push(f);for(const q of f.all){q.body.renderOrder=901;if(q.veil)q.veil.renderOrder=900}return f},
   beast(kind,o={}){
    const m=makeBeast(kind,o),skin=ghostly(u,{plain:true});own.push(skin)
    m.mesh.material=skin;m.mesh.renderOrder=901;m.mesh.castShadow=m.mesh.receiveShadow=false
@@ -116,7 +110,8 @@ export function makeVision(scene,chart,g,e,palette,quality){
   },
   ribbon(points,w,o){const m=ribbon(u,points,w,o);root.add(m);extra.push(m);return m},
   lamp(x,y,z,{hex=0xffb45a,size=1.6,to=root,power=1}={}){const m=glowball(hex,size);m.position.set(x,y,z);m.renderOrder=905;to.add(m);glows.push({m,power});return m},
-  fire(list,{to=root,kind='fire'}={}){const m=inferno(list,'echo-'+kind);m.frustumCulled=false;m.renderOrder=905;to.add(m);fires.push(m);return m},
+  // Each fire has its own power curve. Sharing one uniform put out the Belle’s first two fires.
+  fire(list,{to=root}={}){const m=inferno(list,'echo-'+e.id+'-'+fires.length);m.frustumCulled=false;m.renderOrder=905;to.add(m);fires.push(m);return m},
   // Lettering, for a sign or the side of something.
   letters(text,w,h,{ink='#f6ead0',ground=null,font='600 {}px "Barlow Condensed",sans-serif',size=.72,to=root,x=0,y=0,z=0,a=0,draw,glow=1}={}){
    const q=document.createElement('canvas'),W=q.width=min(1024,round(160*w/h)),H=q.height=round(W*h/w),t=q.getContext('2d')
@@ -161,14 +156,14 @@ export function makeVision(scene,chart,g,e,palette,quality){
    for(const f of folk)f.dispose();for(const m of beasts)m.dispose()
    root.traverse(o=>{if(o.isGoods||o.isSkinnedMesh)return;o.geometry?.dispose();if(extra.includes(o))o.material.dispose()})
    for(const m of own){m.dispose();m.veil?.dispose()}
-   for(const {m} of glows)m.material.dispose();for(const m of canvases)m.dispose();dust.dispose();for(const m of loose)m.dispose();root.removeFromParent()
+   for(const {m} of glows)m.material.dispose();for(const m of canvases)m.dispose();dust.dispose();root.removeFromParent()
   }
  }
 }
 const round=Math.round
 export {band,lathe,norm,tau}
 
-// --- things that turn up in more than one year
+// --- things that turn up in more than one story
 export const WOOD=0xa8865c,DARK=0x54402c,PALE=0xd9c49a
 const BARK=0xc9a672
 export const SOOT=0x2c2926,STEEL=0x8f989c,RED=0xa8402c,CREAM=0xece2c6,GREEN=0x3f6b4c,ROOF=0x6f675b,BRICK=0xa35c40,GLASS=0xffcf8a,SNOW=0xdfeaf2,CLOTH=0xb8ac94,NAVY=0x35506b
@@ -183,6 +178,10 @@ export function soul(b,x,y,z,a=0,{pose='stand',tone=CLOTH,hat=0,skirt=false,h=1.
   m.tube('g',dark,[h0,k0,f0],t=>(.085-.03*t)*q,6)
  }
  m.tube('g',tone,[up(-.06),up(.3),up(.72),up(1),up(1.09)],t=>[.14,.155,.185,.13,.05][round(t*4)]*q,8)
+ // A belted tunic and a folded shoulder cape read against the snow.
+ m.tube('g',tone,[up(-.31),up(.08)],t=>(.19-.04*t)*q,8)
+ m.tube('g',DARK,[up(.06),up(.16)],.168*q,9)
+ m.tube('g',hat===2?RED:DARK,[up(.76),up(1.03)],t=>(.235-.09*t)*q,9)
  const s=up(.93),arm=(f,e,w)=>m.tube('g',tone,[[f*.19*q,s[1],s[2]],[e[0]*f,s[1]+e[1],s[2]+e[2]],[w[0]*f,s[1]+w[1],s[2]+w[2]]].map(p=>p),t=>(.058-.018*t)*q,6)
  const arms={stand:[[.27,-.28,.0],[.25,-.52,.09]],point:null,push:[[.24,-.22,.24],[.2,-.12,.5]],haul:[[.24,-.2,.26],[.1,-.14,.52]],kneel:[[.27,-.2,.17],[.15,-.26,.4]],sit:[[.25,-.27,.08],[.16,-.4,.34]],cheer:[[.34,.12,.02],[.3,.42,.04]],bend:[[.22,-.3,.12],[.14,-.56,.2]],carry:[[.26,.06,.06],[.14,.3,.02]],wave:null}[pose]||[[.27,-.28,0],[.25,-.52,.09]]
  for(const f of [-1,1])f>0&&(pose==='wave'||pose==='point')?arm(f,pose==='wave'?[.36,.1,.02]:[.26,-.06,.26],pose==='wave'?[.34,.4,.06]:[.22,.02,.56]):arm(f,...arms)
@@ -226,7 +225,6 @@ export function house(b,x,y,z,w,d,h,{a=0,rise=w*.0+d*.42,wall=CREAM,roof=ROOF,lo
 }
 export function barrel(b,x,y,z,s=1){lathe(b,'g',0x96724a,x,y,z,[[.25*s,0],[.32*s,.28*s],[.33*s,.44*s],[.32*s,.6*s],[.25*s,.88*s],[0,.88*s]],11);for(const q of [.2,.68])lathe(b,'g',SOOT,x,y+q*s,z,[[.315*s,0],[.335*s,.02],[.315*s,.06*s]],11)}
 export function crate(b,x,y,z,s=.7,a=0){const m=b.at(x,y,z,a);m.box('g',PALE,0,0,0,s,s*.7,s*.8);for(const f of [-1,1]){m.box('g',WOOD,f*s*.42,0,s*.41,s*.1,s*.7,.03);m.box('g',WOOD,0,f>0?s*.58:0,s*.41,s,s*.12,.035)}}
-export function logpile(b,x,y,z,L,rows,wide,a=PI/2,r=.24){const m=b.at(x,y,z,a);for(let j=0;j<rows;j++)for(let i=0;i<wide-j;i++){const u=(i-(wide-j-1)/2)*r*2.05,v=r+j*r*1.78,k=.86+.28*abs(sin(i*7+j*3));m.tube('g',i%3?0xa98256:0x8b6a47,[[u,v,-L/2+.2*sin(i*5)],[u,v,L/2+.2*sin(i*3+j)]],r*k,8);m.round('g',PALE,u,v,L/2+.2*sin(i*3+j),r*k*.96,.001,r*k*.96,8)}}
 // A horse in harness, near enough. Walks when somebody moves its legs.
 export function horse(kit,{to,x=0,z=0,y=0,a=0,colour=0x7a5638,speed=1.6}={}){
  const o=kit.empty(x,y,z,a,to)

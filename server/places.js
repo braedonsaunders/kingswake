@@ -153,8 +153,8 @@ function overhear(world,p,q){
    return world.emit({type:'outlaw',key:'news',only:p.id,news,inn:true})
   }
  }
- const near=sites.filter(s=>s.rumour&&!known(s.id)).map(s=>[Math.hypot(s.x-q.x,s.z-q.z),s]).sort((a,b)=>a[0]-b[0]),old=first?null:nextEcho(p,q,9000)
- // The other lake comes up as often as this one does, if any of it is close.
+ const near=sites.filter(s=>s.rumour&&!known(s.id)).map(s=>[Math.hypot(s.x-q.x,s.z-q.z),s]).sort((a,b)=>a[0]-b[0]),old=first?null:nextEcho(p,q,9000,inside?4:0)
+ // Travellers in the inns know the nearest four, even on the sparsely settled west shore.
  if(old&&(!near[0]||p.heard.filter(k=>k[0]==='~').length*2<=p.heard.length||old[0]<near[0][0]*.5)){
   world.cool.set('talk'+p.id,w.time+240);p.heard.push('~'+old[1].id);tell(world,p)
   return world.emit({type:'rumour',only:p.id,id:'~'+old[1].id,inn:!!inside})
