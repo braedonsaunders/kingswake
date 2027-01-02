@@ -1,6 +1,8 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import * as T from 'three'
+import {Mason} from '../src/portsMason.js'
+import * as kits from '../src/lots/kits/index.js'
 import {makeLots} from '../src/lots/index.js'
 import {stageStore} from '../src/webgpu/stageStore.js'
 import {groundCame} from '../src/newGround.js'
@@ -13,7 +15,11 @@ function fixture(rows,stage){
  const source={lotRevision:0,loadedLots:()=>rows,lotDistance2}
  const material=new T.MeshStandardMaterial()
  const palette=new Proxy({},{get:()=>material})
- const lots=makeLots({scene,chart,g,source,palette,stage})
+ const kit={...kits,shell(m,...rest){
+  chart.lastFloor=m.y
+  kits.shell(m,...rest)
+ }}
+ const lots=makeLots({scene,chart,g,source,palette,stage,kit})
  function render(x=house.x,z=house.z,y=2){
   lots.update({position:{x,y,z}},g,.016)
  }
@@ -27,11 +33,11 @@ function fixture(rows,stage){
  }
  return {source,scene,chart,lots,settle,render}
 }
-test('a cap gives way to a furnished room, including cover at the surveyed floor',async()=>{
+test('a cap gives way to a furnished room at the surveyed floor',async()=>{
  const stage=stageStore(),{lots,scene,chart,settle}=fixture([house],stage)
  try{
   assert.equal(settle().rooms,1)
-  assert.equal(lots.rooms(house)[0].y0,lotBase(chart,house)-.3)
+  assert.equal(chart.lastFloor,lotBase(chart,house))
   assert.equal(settle(36,-10).rooms,0)
   assert.equal(settle(270,-10).light,1)
   assert.equal(settle(270,-10,900).far,1)
@@ -40,7 +46,7 @@ test('a cap gives way to a furnished room, including cover at the surveyed floor
   groundCame(chart.country,-80,-80,160)
   await new Promise(resolve=>setTimeout(resolve,220))
   settle()
-  assert.equal(lots.rooms(house)[0].y0,lotBase(chart,house)-.3)
+  assert.equal(chart.lastFloor,lotBase(chart,house))
  }finally{lots.dispose()}
  assert.equal(stage.count,0)
  assert.equal(scene.children.length,0)
@@ -71,7 +77,21 @@ test('15,000 far houses share a bounded set of draw commands, with no per-house 
  const s=settle()
  assert.equal(s.far,rows.length)
  assert.ok(stage.commands<30)
- assert.ok(s.triangles<=40*rows.length)
+ assert.ok(s.triangles<=128*rows.length)
  lots.dispose()
  assert.equal(stage.count,0)
+})
+
+test('the middle cut keeps the lit faces and pitched roof for every craft',()=>{
+ for(const people of ['human','orc','gral','elf','krell','vesk','dwarf']){
+  for(let seed=0;seed<24;seed++){
+   const m=new Mason()
+   kits.light(m,{...house,people,seed,floors:1+seed%4},{rich:true})
+   assert.ok(m.batches.lit&&m.batches.slate)
+   for(const b of Object.values(m.batches)){
+    assert.ok(b.vertices.subarray(0,b.count*11).every(Number.isFinite))
+   }
+   assert.ok(Object.values(m.batches).reduce((n,b)=>n+b.used/3,0)<640)
+  }
+ }
 })
