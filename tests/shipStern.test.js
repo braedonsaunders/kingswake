@@ -54,3 +54,9 @@ test('The Bailiff carries fairleads and the Turnkey carries the floats',()=>{
  const [a,b]=[1,2].map(post=>checkWatch({hull:'brig',hunt:'warden',post,fit:{}}))
  assert.ok(b>a)
 })
+
+test('Every raiding company carries its grapnels outside the walking deck',()=>{
+ for(const hull of ['swift','mackinaw','heron','scow','trader','gunscow','brig','schooner']){
+  for(let company=0;company<5;company++)checkWatch({hull,company,id:-7,fit:{}})
+ }
+})

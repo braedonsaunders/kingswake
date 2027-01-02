@@ -145,6 +145,44 @@ export function lanternCap(b,s,x,y,z,f){
  for(const [h,a,c] of [[.036,.082,paint],[.15,.161,iron],[.491,.207,iron],[.53,.2,trim]])m.facets('plain',c,0,h*f,0,a*f,.032*f,a*f,6)
 }
 
+// Ship ownership, rather than the paint of the hull, decides the colours.
+// The Rag Fair, Magpies, merchants and crews sailing for the player keep
+// their own canvas. Named hunts have their own loft.
+export function watchColours(s){
+ if(!(s.id<0)||s.hunt||s.raidFit||s.merchant||s.haven||s.escort||s.pale||s.pie!=null||s.fit.paint==='pie')return
+ if(s.company>=0&&s.company<5&&Number.isInteger(s.company))return raidingCloth
+}
+
+// Broad lengths of stolen sail, with the old patches picked out in
+// tarred thread. A pale jackal watches over the crossed boarding knives.
+function raidingCloth(g,badge,s){
+ const log=['#863927','#891f24','#60242d','#4d2732','#953324'][s.company]
+ g.save()
+ g.fillStyle=log;g.fillRect(0,0,512,512)
+ g.fillStyle='#231e27';g.fill(new Path2D('M0 0H116L0 512ZM512 0H396L512 512Z'))
+ g.strokeStyle='#d99d55';g.lineWidth=6;g.stroke(new Path2D('M124 0L8 512M388 0L504 512'))
+ g.fillStyle='#b77648';g.fillRect(0,474,512,21)
+ g.lineWidth=3;g.setLineDash([7,5])
+ for(const [x,y,w,h,c] of [[12,48,62,96,'#8b472b'],[379,342,84,87,'#506157'],[55,398,67,83,'#b77a45'],[304,5,73,72,'#674029']]){
+  g.save();g.translate(x,y);g.rotate(.155*sin(x+s.id))
+  g.fillStyle=c;g.fillRect(0,0,w,h)
+  g.strokeStyle='#e7b871';g.strokeRect(4,4,w-8,h-8);g.restore()
+ }
+ if(badge){
+  g.translate(256,256);g.fillStyle='#ffdc90'
+  for(const side of sides){
+   g.save();g.scale(side,1)
+   g.fill(new Path2D('M-124 148L-136 134 -77 92 -95 71 -82 64 -63 81Q134 -57 132 -96Q149 -23 -41 103L-27 124 -39 132 -60 111Z'))
+   g.restore()
+  }
+  g.fillStyle='#f6d394'
+  g.fill(new Path2D('M-107 -174L-36 -109Q0 -120 36 -109L107 -174 89 -69 119 -40 78 -46 12 40H-12L-78 -46 -119 -40 -89 -69Z'))
+  g.fillStyle='#271c22'
+  g.fill(new Path2D('M-73 -78L-14 -62 -21 -44ZM73 -78L14 -62 21 -44ZM-17 6H17L0 26Z'))
+ }
+ g.restore()
+}
+
 // Dye and patch the same bolts used by the reefing and battle damage passes.
 export function stitch(g,s,paint,trim,canvas,badge){
  const id=s.fit.paint,style=s.fit.sail==='yard'?({human:'bands',elf:'chevron',dwarf:'check',orc:'bands'})[id]:s.fit.sail

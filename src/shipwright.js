@@ -44,7 +44,7 @@ import {mix,add,cross,norm,hash,band,moulding,lathe,slab,ringed,rail,wale,bead,s
 export * from './timbers.js'
 import {deckLoads,sweepSeats,sweepBay,machinery,quarterStores,form,stowage,lowerDeck,bowsprit,spars,shrouds,windlass,partners} from '../shared/hullDeck.js'
 import {fittings,sinkingTime,pi,clamp,damp,liveries,gunAt,sailing,apparentWind,windAt,wrap} from '../shared/navy.js'
-import {profile,carving,silverTears,rails,lanternCap,stitch} from './shipCarving.js'
+import {profile,carving,silverTears,rails,lanternCap,stitch,watchColours} from './shipCarving.js'
 import {steamworks,openHold} from './workboats.js'
 
 // The ships of the lake. Everything is measured from one set of lines: strakes
@@ -799,7 +799,7 @@ function* sew(s,badge,size){
  const [,paint,trim,base]=liveries[s.fit.paint],c=document.createElement('canvas'),n=512
  const bolt=fittings.cloth[s.fit.cloth]
  const court=s.hunt==='assize',customs=s.hunt==='gold'||s.hunt==='toll'
- const signature=patrols[s.hunt]?.cloth||s.hunt==='needle'&&galeCloth||s.hunt==='bellows'&&roostCloth||s.hunt==='raid'&&bankCloth
+ const signature=patrols[s.hunt]?.cloth||s.hunt==='needle'&&galeCloth||s.hunt==='bellows'&&roostCloth||s.hunt==='raid'&&bankCloth||watchColours(s)
  const marked=signature||court||customs||s.hunt==='warden'||s.hunt==='tongs'
  const canvas=court?'#421420':bolt?.tier?'#'+bolt.colour.toString(16).padStart(6,'0'):base
  c.width=c.height=size
@@ -808,7 +808,7 @@ function* sew(s,badge,size){
  g.fillStyle=canvas;g.fillRect(0,0,n,n);g.fillStyle='rgba(250,246,236,.34)';g.fillRect(0,0,n,n)
  const crow=s.hunt==='queen'
  if(crow){g.fillStyle='#191b22';g.fillRect(0,0,n,n);g.fillStyle='#7e2923';g.fillRect(0,0,21,n)}
- else if(signature)signature(g,badge)
+ else if(signature)signature(g,badge,s)
  else if(customs)customsCloth(g,s.hunt,badge)
  else if(court)courtCloth(g,badge)
  else if(s.pale)winterCloth(g,badge,r)
@@ -829,17 +829,17 @@ function* sew(s,badge,size){
  }
  // The builder's device still shows through the tar. Cambric has
  // a pale selvedge and a finer lap than the eight broad flax panels.
- if(s.fit.cloth==='hemp'&&!s.hunt){
+ if(!signature&&s.fit.cloth==='hemp'&&!s.hunt){
   g.fillStyle='rgba(62,32,14,.44)';g.fillRect(0,0,n,n)
   g.fillStyle='#583722'
   for(const x of [7,n-21])g.fillRect(x,0,14,n)
- }else if(s.fit.cloth==='silk'&&!s.hunt){
+ }else if(!signature&&s.fit.cloth==='silk'&&!s.hunt){
   g.fillStyle='rgba(255,252,230,.29)';g.fillRect(0,0,n,n)
   g.fillStyle='#fff9dc'
   for(const x of [9,25,n-30,n-14])g.fillRect(x,0,5,n)
   for(let x=32;x<n;x+=64)g.fillRect(x,0,1,n)
  }
- if(s.fit.rig==='lateen'&&!s.hunt){
+ if(!signature&&s.fit.rig==='lateen'&&!s.hunt){
   g.fillStyle=trim
   for(let i=0;i<3;i++)g.fillRect(0,12+i*11,n,6)
  }

@@ -1,3 +1,4 @@
+import {watchColours} from './shipCarving.js'
 import {carriage,throwingGear} from './catapult.js'
 import * as T from 'three'
 import {Mason,sides,tau,iron,brass} from './portsMason.js'
@@ -293,6 +294,7 @@ export function train(guns,s,aim,dt){
 }
 
 export function watchStores(b,k,s){
+ if(!k.oared&&watchColours(s))for(const e of sides)boarders(b,k,e)
  if(s.hunt==='gold'&&s.post)payBoxes(b,k,s.post)
  if(s.hunt==='warden'&&s.post)towStores(b,k,s.post)
 }
@@ -346,5 +348,23 @@ function towStores(b,k,post){
    }
    m.cord(ringed([0,1.185,0],[0,0,1],.079,0,1),.019,tar,6)
   }
+ }
+}
+
+// Hooks, their loose falls and a patched roll tucked under the thole.
+function boarders(b,k,e){
+ const m=brackets(b,k,e,1.13,.68)
+ for(const u of sides){
+  const x=u*.39
+  m.beam('oak',tar,[x,0,0],[x,1.17,-.19],.077)
+  m.tube('brass',bronze,[[x,.88,-.143],[x,1.08,-.176]],.064,8)
+  for(const side of sides)m.tube('brass',iron,[[x,1.035,-.174],[x,1.23,-.19],[x+.127*side,1.31,-.199],[x+.21*side,1.242,-.199],[x+.211*side,1.136,-.179]],t=>.039*(1-t*t)+.004,7)
+  for(let j=0;j<4;j++)m.cord(ringed([x,.491+j*.036,-.085],[0,1,-.16],.057,0,1),.019,0xc79056,5)
+  m.cord([[x,.51,-.03],[x,.395,.173],[x*.61,.34,.227],[x*.53,.083,.156]],.018,0xc79056,5)
+ }
+ m.tube('oak',0x9e2924,[[-.322,.187,0],[.322,.187,0]],.173,12)
+ for(const u of sides){
+  m.round('oak',0x5e211b,.323*u,.187,0,.028,.172,.172,10)
+  for(let i=0;i<2;i++)m.cord(ringed([u*(.197+i*.033),.187,0],[1,0,0],.181,0,1),.015,0xe4bf79,6)
  }
 }
