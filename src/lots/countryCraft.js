@@ -5,7 +5,7 @@ import {Mason,oak,brass,iron,honey,tau,sides} from '../portsMason.js'
 import {apple} from '../wonders/woodland.js'
 import {shapes,singles,wagon} from '../farmYard.js'
 import {sailFrame} from '../portsCivic.js'
-import {millRace,froth,flour,runningWheel,ferryMark,aleStake} from './countryBanks.js'
+import {ferryStage,ferryRoof,millRace,froth,flour,runningWheel,ferryMark,aleStake} from './countryBanks.js'
 import {hash} from '../timbers.js'
 
 const {sin,cos,PI}=Math
@@ -130,6 +130,8 @@ export function* model(name,models){
   case 'oats':case 'oatsFar':oats(m,name==='oatsFar');break
   case 'gate':gate(m);break
   case 'keeper':keeper(m);break
+  case 'stage':ferryStage(m);bell(m.at(.43,2.4,1.45));break
+  case 'shelter':ferryRoof(m);break
   case 'landing':landing(m);ferryMark(m);break
   case 'inn':aleStake(m);break
   case 'axle':axle(m);break

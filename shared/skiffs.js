@@ -1,3 +1,4 @@
+import {stages,stageSlip} from './countryFerries.js'
 import {hull,reachable} from './skiffHull.js'
 export {hull,reachable}
 import {loanBoats,berth} from './longSlip.js'
@@ -248,6 +249,7 @@ function laneClear(chart,lake,berth,b,far=38){
 // lane out past the paddle galley's berth and everybody else's boat.
 const slips=new WeakMap()
 export function slipOf(chart,id){
+ if(id?.startsWith?.('crossing-'))return stageSlip(chart,id)
  if(loanBoats.includes(id)){
   const [key,x,z,a]=berth(id),s=siteById.get(key)
   return {id,...toWorld(s,x,z),yaw:a-s.yaw,y:0}
@@ -300,6 +302,7 @@ export const whereIs=(chart,land,id)=>land.damageAtSea?.['r'+id]?.sunk!=null?nul
 export function near(chart,land,q,range){
  const out=[],seen=new Set(),add=(id,s)=>{if(!s||seen.has(id)||land.damageAtSea?.['r'+id]?.sunk!=null)return;seen.add(id);const d=distance(s,q);if(d<range)out.push({id,s,d})}
  for(const id in land.skiffs||{})add(id,land.skiffs[id])
+ for(const p of stages)if(abs(p.skiff.x-q.x)<range&&!seen.has(p.key))add(p.key,stageSlip(chart,p.key))
  const port=chart.nearest(q.x,q.z);if(port&&!seen.has(port.id))add(port.id,slipOf(chart,port.id))
  const cc=caveNear(q.x,q.z);if(cc)for(const b of cc.boats||[]){const id='cave:'+cc.id+':'+b.id;if(!seen.has(id))add(id,caveBoatSlip(id))}
  const reg=siteById.get('bathtub-regatta');if(reg&&distance(reg,q)<range+40)for(const [id] of REGATTA_SLIPS)if(!seen.has(id))add(id,regattaSlip(id))

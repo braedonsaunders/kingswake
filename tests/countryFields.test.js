@@ -19,7 +19,7 @@ test('an impassable strip splits a field and a narrow fringe stays wild',()=>{
 
 test('the split rails, crops and waterworks have finite, indexed geometry',()=>{
  const models=new Map()
- for(const k of ['snake','stook','cock','trunk','oats','oatsFar','keeper','landing','race','froth','sails','sacks','grainCart','wheel','axle','shaft','inn','gate','stones','skep','plough','stone5']){
+ for(const k of ['snake','stook','cock','trunk','oats','oatsFar','keeper','stage','shelter','landing','race','froth','sails','sacks','grainCart','wheel','axle','shaft','inn','gate','stones','skep','plough','stone5']){
   for(const _ of model(k,models)){}
  }
  for(const [k,parts] of models)for(const [,g] of parts){
@@ -107,7 +107,7 @@ test('the inn stays on the verge, the ferry bell on the bank and the wheel in th
  const eye={position:{x:-3059,z:-12451}}
  try{
   for(let i=0;i<80;i++)c.update(eye,{w:{time:600}})
-  for(const name of ['inn','landing','wheel']){
+  for(const name of ['inn','stage','wheel']){
    const mesh=scene.children[0].children.find(o=>o.name==='Country · '+name&&o.count>0)
    assert.ok(mesh,name)
    const m=new T.Matrix4()

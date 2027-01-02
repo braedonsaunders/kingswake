@@ -1,3 +1,4 @@
+import {stages,stageHeight,ferryLots,stageSlip} from '../../shared/countryFerries.js'
 // Country work follows A's lot sheets. Only the fields and verge furniture
 // live here. Houses, rooms, families and shops remain on the common plan.
 import * as T from 'three'
@@ -79,8 +80,7 @@ function* cropland(chart,land,lot,put){
  }
 }
 
-// Wear the working places down into the ground. The water end of the
-// ferry walk clears reeds, without changing the bank or adding a pier.
+// Wear the working places into the ground without changing the bank.
 function frontage(worn,l,p){
  const door=lotWorld(l,0,l.d/2+1)
  worn.spots.push({...door,r:1.3})
@@ -111,6 +111,14 @@ function* survey(chart,land,eye,put,yards,worn){
    break
   }
   yield
+ }
+ for(const p of stages){
+  if(distance(p,eye)>reach||lotExcluded(p.x,p.z,10))continue
+  put('stage',{...p,y:stageHeight})
+  const {x,z}=p.shelter
+  put('shelter',{x,z,y:chart.height(x,z),yaw:p.yaw})
+  worn.spots.push({...p,r:2.2},{x,z,r:2.26})
+  worn.lines.push({a:p.road,b:p,width:.96,wear:.98},{a:p,b:p.shelter,width:.65,wear:.88})
  }
  const lots=lotsNear(eye.x,eye.z,reach).filter(l=>l.tier<2&&['farm','mill','boathouse','inn','smithy','chapel'].includes(l.kind))
  lots.sort((a,b)=>distance(eye,a)-distance(eye,b))
@@ -158,6 +166,7 @@ function* survey(chart,land,eye,put,yards,worn){
    if(p)put('inn',p)
    frontage(worn,l,p)
   }else if(l.kind==='boathouse'){
+   if(ferryLots.has(l.id)){frontage(worn,l);continue}
    const p=ferrySite(land,l,(x,z,yaw,y)=>freeBank(land,x,z,1.95,lotExcluded)&&
     [-1,1].every(f=>abs(land.height(x+f*1.1*cos(yaw),z-f*1.1*sin(yaw))-y)<.75))
    if(p)put('landing',p)
@@ -177,6 +186,24 @@ export function country({scene,chart,quality}){
  const near=quality==='low'?23:42
  const temp=new T.Object3D()
  const farms=farmScene(root,chart)
+ // A painter belongs to the boat at its slip, never to one under way.
+ const ropes=new T.LineSegments(new T.BufferGeometry(),new T.LineBasicMaterial({color:0x85603d}))
+ const ends=new T.BufferAttribute(new Float32Array(12*stages.length),3)
+ ropes.geometry.setAttribute('position',ends)
+ ropes.frustumCulled=false;ropes.visible=false;root.add(ropes)
+ function moor(eye,g){
+  let n=0
+  for(const p of stages){
+   if(distance(eye,p)>62||g.w.province?.skiffs?.[p.key]||!stageSlip(chart,p.key))continue
+   const f=Math.sign(p.sideways)
+   for(const d of [-1,1]){
+    const a=lotWorld(p,f*1.09,d<0?3.72:7.94),b=lotWorld(p,p.sideways-.48*f,p.along+1.47*d)
+    ends.setXYZ(n++,a.x,.77,a.z);ends.setXYZ(n++,b.x,.35,b.z)
+   }
+  }
+  ropes.visible=n>0
+  if(n){ropes.geometry.setDrawRange(0,n);ends.needsUpdate=true}
+ }
  let yards=[]
  let palette,work,anchor,revision,season,last,live=[],wheels=[],dirty=true
  function pool(name){
@@ -235,6 +262,7 @@ export function country({scene,chart,quality}){
  }
  function update(camera,g,dt=0){
   const eye=camera.position
+  moor(eye,g)
   const moved=changed()
   if(!anchor||distance(anchor,eye)>42||revision!==lotRevision||moved?.(eye.x-260,eye.z-260,520)){
    anchor={x:eye.x,z:eye.z};revision=lotRevision
@@ -293,6 +321,7 @@ export function country({scene,chart,quality}){
  }
  function dispose(){
   farms.dispose()
+  ropes.geometry.dispose();ropes.material.dispose()
   root.removeFromParent()
   for(const {meshes} of pools.values())for(const m of meshes)m.dispose()
   for(const parts of models.values())for(const [,geometry] of parts)geometry.dispose()
