@@ -60,7 +60,7 @@ export function washing(b,line,L,rng){
 }
 // A bed of dug earth from u0 to u1: heaped up with a spade, not cut with a rule.
 const heap=[[-.44,-.06],[-.33,.05],[-.15,.13],[.03,.155],[.2,.115],[.35,.04],[.45,-.06]]
-function bed(b,u0,y0,u1,y1,v,seed,first,last){
+export function bed(b,u0,y0,u1,y1,v,seed,first,last){
  let old
  const wob=(i,j)=>sin(i*2.3+j*1.7+seed%31*5.1)*.5+sin(i*5.9-j*3.1)*.5
  for(let i=0;i<=4;i++){
@@ -81,7 +81,7 @@ function billet(b,x,y,z,a,r,L,rng){
  for(let i=0;i<m;i++){const [z0,y0]=q[i],[z1,y1]=q[(i+1)%q.length],split=n===3&&(i===0||i===3);b.face('oak',split?end:tint,[x+o,y0,z0],[x+o,y1,z1],[x+o-L,y1,z1],[x+o-L,y0,z0],split?.8:.7)}
  for(const [X,f] of [[x+o,1],[x+o-L,-1]]){const at=q.slice(0,m).map(([Z,Y])=>b.vertex('plain',end,[X,Y,Z],[f,0,0],0,0,.8));for(let i=1;i<m-1;i++)f>0?b.link('plain',at[0],at[i+1],at[i]):b.link('plain',at[0],at[i],at[i+1])}
 }
-function woodpile(b,x,z0,z1,g,rng){
+export function woodpile(b,x,z0,z1,g,rng){
  const L=.42,r=.085,n=ceil((z1-z0)/(r*1.95)),rows=5+(rng()*3|0)
  for(const z of [z0-.1,z1+.1])b.beam('oak',oak,[x-L*.6,g(x,z)-.35,z],[x-L*.6,g(x,z)+rows*r*1.62+.18,z],.07)
  for(let j=0;j<rows;j++)for(let i=0;i<n-(j===rows-1?2+(rng()*4|0):0);i++){const z=z0+r+(i+(j%2)*.4)*r*1.95;if(z>z1)continue;billet(b,x,g(x-L/2,z)+r*.7+j*r*1.62,z,rng()*6.3,r*(.92+.3*rng()),L*(.92+.14*rng()),rng)}
