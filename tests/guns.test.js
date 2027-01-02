@@ -165,6 +165,6 @@ test('gun parts, ammo explain in plain words what they are for, what guns they f
   assert.match(text,/gunsmith/i,k+' names where to do it')
  }
  assert.match(gunGoodsDesc.gunparts,/bench/i)
- assert.match(gunGoodsDesc.gunparts,/dwarven forge/i)
+ assert.match(gunGoodsDesc.gunparts,/Tern Brasscap.*Narrow Port/i)
  assert.match(gunGoodsDesc.ammo,/one round of ammo per shot/i)
 })

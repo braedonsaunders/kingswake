@@ -296,7 +296,7 @@ function stand(world,p,x,z,y=world.atlas.height(x,z),yaw=0){
 function iceYard(world,p,i){
  const {w}=world,v=w.province
  equip(p,3,'fur')
- p.tool='hands';p.workshop={forgeCoal:3}
+ p.tool='hands';p.workshop={}
  // A late invitation might arrive after the captain has changed ships,
  // or even after the spring thaw. Never launch a second fleet.
  const lead=Object.values(world.people).find(o=>o!==p)
@@ -321,8 +321,11 @@ function iceYard(world,p,i){
   world.action(p,{type:'transport',op:'launch',tier})
   const rig=v.vehicles[w.serial]
   if(rig?.kind!==kind)throw Error('No clear ice for '+kind)
-  if(kind==='steam'){
+  if(spec.engine){
    rig.fuel=180
+   ;(v.trunks??={})[rig.id]={goods:{forgeCoal:9,wood:1,ore:1},lay:[],locked:true}
+  }
+  if(kind==='steam'){
    Object.assign(p.travel,ahead(rig,0,2.5))
    world.action(p,{type:'transport',op:'hitch',id:rig.id})
    if(!rig.hut)throw Error('No clear ice for the expedition hut')
@@ -928,6 +931,7 @@ function company(world,p,i,{hull,id}){
   muster(ship).captain??=recruit(ship,'captain',n,[s,...p.ships])
   Object.assign(ship,{active:true,waiting:false,x:s.x+(n<2?60:127),z:s.z+(n%2?25:-25),yaw:s.yaw,grace:s.grace,ambush:s.ambush,escort:p.id,signal:'Follow'})
   if(!p.ships.includes(ship))p.ships.push(ship)
+  if(!s.owned.includes(kind))s.owned.push(kind)
  }
 }
 for(const [id,hull,title,line] of [

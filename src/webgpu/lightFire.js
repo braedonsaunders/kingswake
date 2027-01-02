@@ -110,7 +110,7 @@ function rise(t,range,look,dye){
     const stack=smoothstep(.56,1,site.w)
     const soot=smoothstep(0,.68,a).mul(.58).add(.22).mul(stack.mul(.62).oneMinus())
     dye.assign(smokeLight(q.dot(sun).add(.5),through).mul(soot).add(vec3(.52,.16,.036).mul(habit.w,a.mul(-18).exp())))
-    If(habit.w.lessThan(0),()=>dye.assign(vec3(.39,.66,.81)))
+    If(habit.w.lessThan(0),()=>{dye.assign(vec3(.39,.66,.81))})
    }
   }).Else(()=>{w.mulAssign(t.mul(8.3).sin().mul(.035).add(.97,t.mul(13.1).sin().mul(.03)))})
   offset.assign(vec3(q.mul(w),0))

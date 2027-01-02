@@ -190,7 +190,7 @@ export function makeNavy(scene,g,chart,{send,note,ashore,wave,pause}){
     return
    }
    case 'shelf':
-    return g.aside(()=>g.counter.open(()=>yardStock(ship(),draft,tab,k,yardStockFor(g.p).gold,i=>{
+    return g.aside(()=>g.counter.open(()=>yardStock(ship(),draft,tab,k,yardStockFor(g.p).gold,g.w.workshop,g.p.jobs,i=>{
      if(i.id.startsWith('shot/'))handle(i.id)
      else{g.counter.close();handle('fit/'+i.id)}
     })))
@@ -703,8 +703,8 @@ export function makeNavy(scene,g,chart,{send,note,ashore,wave,pause}){
  function editName(e){
   if(e.target===get('name')){
    draft.name=e.target.value.trim()
-   set('invoice',invoice(ship(),draft,yardStockFor(g.p),g.w.workshop,port(departure)))
-   set('launch',launch(ship(),draft,departure,havens(),lock,(g.p.fleetFund||g.p).gold,g.w.workshop))
+   set('invoice',invoice(ship(),draft,yardStockFor(g.p),g.w.workshop,port(departure),g.p.jobs))
+   set('launch',launch(ship(),draft,departure,havens(),lock,(g.p.fleetFund||g.p).gold,g.w.workshop,g.p.jobs))
   }
  }
  let spun=0

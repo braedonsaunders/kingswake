@@ -8,7 +8,7 @@ import {counterReply} from '../shared/orcCounter.js'
 import {waypointAction} from './waypoint.js'
 import {wagonSite} from './dealers.js'
 import {shopPoint,upgrade,forgePrice,greatCaptain,takesOrders} from '../shared/shops.js'
-import {rounds as loaded,isGun} from '../shared/arms.js'
+import {rounds as loaded,isGun,powderLesson} from '../shared/arms.js'
 import {DAY} from '../shared/holds.js'
 import {raiseAlarm,fireBack} from './justice.js'
 import {rounds,streetTime} from '../shared/rounds.js'
@@ -133,10 +133,6 @@ export function shopAction(world,p,a){
  if(rob)return holdUp(world,p,town,s,target,keeper,reply)
  const visits=p.shopVisits??={},key=s.id+seller.role,n=visits[key]||0
  if(a.op==='hello'){
-  if(['lamp.gun','cairn.gun'].includes(s.id)&&!w.workshop.blackPowder){
-   w.workshop.blackPowder=true
-   world.msg('Learned dwarven black powder. Make guns at a gunsmith’s bench.','success',p.id)
-  }
   visits[key]=Math.min(999,n+1)
   return reply(p.justice?.level?4:!n?0:w.time%2400>=1180?2:n>1?3:1)
  }
@@ -190,7 +186,7 @@ export function shopAction(world,p,a){
   p.worn=tryOn(p,o).worn
   return reply(5,'Worn')
  }
- if(isGun(k)&&!w.workshop.blackPowder)return world.msg('Learn black powder at Hammer Point or Stone Keel.','',p.id)
+ if(isGun(k)&&!w.workshop.blackPowder)return world.msg(powderLesson,'',p.id)
  const stock=remaining(w,s,o)
  if(stock<=0)return world.msg('Sold out until tomorrow.','',p.id)
  if(equipment&&hasGear(p,k)&&!upgrade(p,o)&&!(k==='axe'&&!p.gear.axe))return world.msg('You have one already.','',p.id)

@@ -254,7 +254,7 @@ function trot(world,s,m,c,h,big,stones){
  const turn=clamp(c.turn||0,-1,1),speed=abs(s.u),road=world.road(s.x,s.z),ice=world.iced(s.x,s.z,s.y)
  let go=clamp(c.go||0,-1,1),brake=clamp(+c.brake||0,0,1)
  if(go<0&&s.u>.5){brake=max(brake,-go);go=0}
- const pace=go<=0?0:c.slow?2.4*min(1,max(.65,go*2.2)):go*m.pace*(c.fast?1:.42)
+ const pace=go<=0?0:c.slow?2.4*min(1,max(.65,go*2.2)):go*m.pace*(s.pace??1)*(c.fast?1:.42)
  const aim=brake?0:go<0?go*1.7:pace*(road?1:.93)*(ice?.7:1)
  const rate=(brake?7.5:aim>s.u?4.4-2.2*speed/m.pace:go?3.6:2.6)*(ice?.55:1)
  if(!s.air)s.u+=clamp(aim-s.u,-rate*h,rate*h)

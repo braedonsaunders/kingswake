@@ -464,6 +464,8 @@ function completeJob(world,p,id,book,rec,flat,job,companions){
  followOn(world,p,job,tracked)
 }
 function followOn(world,p,job,tracked){
+ if(job.id==='oak.stone')world.msg('Moss gives you Timber Ice-Yacht plans. Open Workshop to see what you need.','page',p.id)
+ if(job.id==='still.boat')world.msg('Runner Skiff plans received. Build by a bonfire in Workshop.','page',p.id)
  if(job.id===keelJob)launchBrig(world,p,p.jobs.done[keelJob].e)
  if(job.order==='tidecallers')for(const a of Object.values(later))if(job.id===a.job)world.msg(a.name+' learned · '+a.hint,'page',p.id)
  if(job.id==='tide.plait')apprentice(world,p)

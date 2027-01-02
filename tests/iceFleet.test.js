@@ -1,3 +1,6 @@
+import {workRunners} from '../server/iceRig.js'
+import {tickTransport} from '../server/transport.js'
+import {crawl,bunker,worn,rigLimit} from '../shared/iceFleet.js'
 import {recipes} from '../shared/workshop.js'
 import {warmAt} from '../shared/conditions.js'
 import test from 'node:test'
@@ -78,12 +81,12 @@ test('Cutter slides under helm, bites on release and has only one bow swivel',()
  assert.ok(z-s.z>58&&z-s.z<83)
 })
 
-test('A cold boiler cannot drive. Timber and charcoal give heat and thrust into the wind',()=>{
+test('A cold boiler crawls. Timber and saved charcoal raise steam in a minute',()=>{
  const {game,ground,w,p,v,stand,action}=lake('steam')
  stand(ahead(v,0,2.4));action('take',{id:v.id})
  const s=park(ground,v),wind={yaw:Math.PI,speed:16}
  const step=()=>sailStep(ground,s,{go:1},.05,wind)
- step();assert.equal(s.u,0)
+ step();assert.ok(s.u>0&&s.u<crawl)
  action('move',{...report(v.id,s),v:7});assert.equal(v.v,0)
  p.goods.wood=1;action('stoke')
  assert.equal(p.goods.wood,0);assert.equal(v.fuel,60)
@@ -91,8 +94,10 @@ test('A cold boiler cannot drive. Timber and charcoal give heat and thrust into 
  assert.equal(v.fuel,240);assert.equal(p.workshop.forgeCoal,0)
  p.goods.ammo=1;action('arm');action('swivel',{yaw:0})
  assert.equal(w.fleet.shots[0].kind,'round');assert.equal(p.goods.ammo,0)
+ assert.equal(v.boilAt,w.time+60)
+ w.time+=60;ground.sky.time=w.time
  for(let i=0;i<8;i++)step()
- action('move',report(v.id,s));assert.ok(v.v>1&&v.fuel<240)
+ action('move',report(v.id,s));tickTransport(game);assert.ok(v.v>1&&v.fuel<240)
  assert.equal(game.w.province.vehicles[v.id],v)
 })
 
@@ -103,8 +108,9 @@ test('The relic drives two independent swivels and three furnished bays on a sin
  action('take',{id:v.id})
  for(let i=0;i<3;i++)action('swivel',{yaw:0})
  assert.deepEqual(w.fleet.shots.map(o=>o.i),[0,1])
+ v.fuel=180
  const s=park(ground,v)
- for(let i=0;i<280;i++)sailStep(ground,s,{go:1},.05,{yaw:Math.PI,speed:17})
+ for(let i=0;i<360;i++)sailStep(ground,s,{go:1},.05,{yaw:Math.PI,speed:17})
  assert.equal(s.u,rigSpeed(15,true))
 })
 
@@ -116,7 +122,7 @@ test('Every rig, house and kiln load keeps its own workshop output, separate fro
  assert.equal(recipes.mixcharcoal[4],'charcoal')
  assert.equal(recipes.forgeCoal[0],'kiln')
 })
-test('The banked fire warms the whole crew and a cold boiler cannot propel the rig',()=>{
+test('The banked fire warms the whole crew before the boiler can turn the wheels',()=>{
  const {game,p,v,w,action,stand}=lake('steam')
  stand(ahead(v,0,2.4));action('take',{id:v.id})
  const q=game.add('fern','Fern')
@@ -127,5 +133,139 @@ test('The banked fire warms the whole crew and a cold boiler cannot propel the r
  p.goods.wood=1;action('stoke')
  assert.ok(warmAt(w,q,game.atlas))
  action('move',{...v,x:v.x+1,v:2})
- assert.ok(v.fuel<60)
+ assert.equal(v.v,0)
+ assert.equal(v.fuel,60)
+ w.time+=60;action('move',{...v,x:v.x+.15,v:1.5});tickTransport(game)
+ assert.equal(v.fuel,59.9)
+})
+
+for(const kind of ['steam','dread'])test(kind+' takes a mixed rack, boils for a minute and drives for thirty',()=>{
+ const {game,w,p,v,stand,action,ground}=lake(kind)
+ const hold={goods:{wood:4,forgeCoal:9,ore:1},lay:[],locked:true}
+ ;(w.province.trunks??={})[v.id]=hold
+ stand(ahead(v,0,3));action('take',{id:v.id})
+ const guest=game.add('iris','Iris')
+ guest.travel={...ahead(v,0,-3),y:v.y,yaw:0}
+ game.action(guest,{type:'transport',op:'passenger',id:v.id})
+ assert.ok(guest.travel.passenger)
+ game.action(guest,{type:'transport',op:'stoke'})
+ assert.equal(v.fuel,0)
+ action('stoke');action('stoke')
+ assert.equal(v.fuel,bunker)
+ assert.deepEqual(hold.goods,{wood:1,forgeCoal:0,ore:1})
+ assert.equal(v.boilAt,w.time+60)
+ const cold=park(ground,v)
+ for(let i=0;i<120;i++)sailStep(ground,cold,{go:1},.05,{yaw:Math.PI,speed:20})
+ assert.equal(cold.u,crawl)
+ w.time+=59.9;v.v=1
+ workRunners(game,p,v);assert.equal(v.fuel,bunker)
+ assert.equal(rigLimit(v,w.time,true),crawl)
+ w.time=v.boilAt;v.v=0
+ for(let i=0;i<200;i++)workRunners(game,p,v)
+ assert.equal(v.fuel,bunker)
+ v.v=1
+ for(let i=0;i<17999;i++)workRunners(game,p,v)
+ assert.equal(v.fuel,.1)
+ workRunners(game,p,v)
+ assert.equal(v.fuel,0)
+ assert.equal(rigLimit(v,w.time,false),crawl)
+ assert.equal(v.boilerUse,1800)
+ v.v=0
+ action('stoke');assert.equal(v.fuel,60);assert.equal(v.boilAt,w.time+60)
+ assert.equal(hold.goods.wood,0)
+})
+
+test('only the stationary crew can overhaul and both rack and pack pay once',()=>{
+ const {game,w,v,p,action,stand}=lake('steam')
+ v.fuel=80;v.v=7;v.runnerUse=3599.9;v.boilerUse=3401
+ workRunners(game,p,v)
+ assert.ok(worn(v))
+ const normal=rigSpeed(v.tier,false)
+ assert.equal(rigLimit(v,w.time,false),normal*.85)
+ const hold={goods:{ore:1},lay:[]}
+ ;(w.province.trunks??={})[v.id]=hold
+ stand(ahead(v,0,2.3))
+ const fix=()=>action('overhaul',{id:v.id})
+ p.goods.wood=2;fix();assert.ok(worn(v))
+ v.v=0
+ const stranger=game.add('iris','Iris')
+ stranger.travel={...p.travel};stranger.goods.wood=stranger.goods.ore=1
+ game.action(stranger,{type:'transport',op:'overhaul',id:v.id})
+ assert.ok(worn(v))
+ p.goods.wood=0;fix()
+ assert.ok(worn(v));assert.equal(hold.goods.ore,1)
+ p.goods.wood=2;fix();fix()
+ assert.equal(hold.goods.ore,0);assert.equal(p.goods.wood,1)
+ assert.equal(v.runnerUse+v.boilerUse,0)
+ assert.equal(rigLimit(v,w.time,false),normal)
+})
+
+test('no free push under sail, powered rigs keep their pace, and every tow costs 15–20 percent',()=>{
+ for(let n=1;n<=15;n++){
+  const loss=1-rigSpeed(n,true)/rigSpeed(n,false)
+  assert.ok(loss>=.15&&loss<=.2)
+ }
+ for(const k of Object.keys(rigs)){
+  const {ground,v}=lake(k),s=park(ground,v)
+  if(rigs[k].engine)v.fuel=600
+  for(let i=0;i<180;i++){
+   ground.sky.time=300+i*17
+   sailStep(ground,s,{go:1},.1,{yaw:Math.PI,speed:i%2?0:25})
+   s.x=v.x;s.z=v.z
+  }
+  assert.equal(s.u,rigs[k].engine?rigSpeed(v.tier,false):0)
+ }
+})
+
+test('kiln charcoal is cargo, and a partly raised boiler and worn runners survive reload',()=>{
+ const {game,p,w,v,stand,action}=lake('steam')
+ const site={id:++w.serial,kind:'cabin',done:true,x:-18390,z:2275,y:0,owner:p.id}
+ const kiln={id:++w.serial,kind:'kiln',x:site.x,z:site.z-1}
+ site.furniture=[kiln];w.province.builds.push(site)
+ stand({x:site.x,y:0,z:site.z})
+ p.goods.wood=2;w.workshop.known.fire=true
+ game.action(p,{type:'workshop',op:'craft',base:site.id,id:kiln.id,kind:'forgeCoal'})
+ assert.equal(p.goods.wood,0);assert.equal(p.goods.forgeCoal,1)
+ stand(ahead(v,0,2.4));action('take',{id:v.id});action('stoke')
+ assert.equal(v.fuel,180);assert.equal(p.goods.forgeCoal,0)
+ v.runnerUse=3600;v.boilerUse=3100
+ w.time+=15
+ const g=new World(JSON.parse(JSON.stringify(game.save())))
+ const copy=g.w.province.vehicles[v.id]
+ assert.equal(copy.boilAt-g.w.time,45)
+ assert.equal(copy.fuel,180);assert.equal(copy.boilerUse,3100)
+ assert.ok(worn(copy))
+ assert.equal(rigLimit(copy,g.w.time,false),crawl)
+ assert.equal(rigLimit(copy,copy.boilAt,false),rigSpeed(copy.tier,false)*.85)
+})
+
+test('at the last coal, accept coasting but reject more acceleration and stored distance',()=>{
+ const {game,w,p,v,action,stand}=lake('steam')
+ stand(ahead(v,0,2.4));action('take',{id:v.id})
+ v.fuel=.1;v.v=8
+ workRunners(game,p,v)
+ assert.equal(v.fuel,0)
+ const move=speed=>action('move',{...v,z:v.z-.6,v:speed})
+ const start=v.z
+ move(8);assert.equal(v.z,start)
+ move(7.8);assert.equal(v.v,7.8)
+ action('move',{...v,v:7.87});assert.equal(v.v,7.8)
+ move(crawl);assert.equal(v.v,crawl)
+ const z=v.z
+ w.time+=100
+ for(let n=0;n<40;n++)move(crawl)
+ assert.ok(z-v.z>0&&z-v.z<4)
+})
+
+test('a drift slows the sails while both powered rigs keep moving at full speed',()=>{
+ for(const kind of Object.keys(rigs)){
+  const {v,ground}=lake(kind),s=park(ground,v),max=rigSpeed(v.tier,false)
+  if(rigs[kind].engine)v.fuel=100
+  const wind={speed:14,yaw:kind==='runner'?0:Math.PI/2}
+  // Same patch of deep snow, fair weather and full sail for each rig.
+  s.x=-22980;s.z=850;s.u=max
+  sailStep(ground,s,{go:1},.05,wind)
+  assert.equal(s.surface,'drift',kind)
+  assert.equal(s.u===max,!!rigs[kind].engine,kind)
+ }
 })

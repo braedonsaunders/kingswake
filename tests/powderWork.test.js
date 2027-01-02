@@ -29,7 +29,8 @@ function go(world,p,id,choice=0){
 }
 
 test('a new lake needs the lesson, existing rights and individual machinery survive',()=>{
- const world=new World(),p=world.add('r','Ruth'),d={hull:'brig'}
+ const world=new World(),p=world.add('r','Ruth'),d={hull:'trader'}
+ p.ship.port='powder'
  assert.match(commissionError(world,p,d),/Rusk/)
  assert.equal(buildLock(world.w.workshop,p.ship,{hull:'swift'}),'')
  const save=structuredClone(world.save())
@@ -37,7 +38,8 @@ test('a new lake needs the lesson, existing rights and individual machinery surv
  const old=new World(save),a=old.add('r','Ruth')
  assert.equal(commissionError(old,a,d),'')
  assert.match(buildLock(old.w.workshop,a.ship,{hull:'tug'}),/Research/)
- p.ship.owned.push('schooner')
+ p.ship.port='west'
+ p.ship.owned.push('trader')
  assert.equal(commissionError(world,p,d),'')
  assert.match(buildLock(world.w.workshop,p.ship,{hull:'tug'}),/Research/)
 })
@@ -141,6 +143,8 @@ test('two apprentices make their own proofs, keep their fleets and reload both n
  go(world,a,id,0);go(world,b,id,1)
  assert.equal(a.ship,ship);assert.equal(a.ship.goods.wood,3)
  assert.ok(powderLearned(world.w.workshop))
+ assert.match(commissionError(world,a,{hull:'schooner'}),/Narrow Port/)
+ a.ship.port='elm'
  assert.equal(commissionError(world,a,{hull:'schooner'}),'')
  const copy=new World(structuredClone(world.save()))
  for(const [key,name] of [['r','First Shilling'],['k','Bubbles']]){

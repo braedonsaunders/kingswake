@@ -1,3 +1,5 @@
+import {frozenFields} from '../shared/season.js'
+import {ration,wellFed,sheltered} from '../shared/winterStock.js'
 import {henRun} from '../shared/campHens.js'
 import {leanTo} from './campHens.js'
 import {stationHand} from './stationHand.js'
@@ -10,9 +12,9 @@ import {yardsNear,counter} from '../shared/livestock.js'
 import {seeded} from '../shared/rules.js'
 import {createYardHerd,stepYardHerd,holdingFeed} from '../shared/yardHerd.js'
 import {outfit} from './wardrobe.js'
-import {workModel} from './holdWorks.js'
+import {leeWall,workModel} from './holdWorks.js'
 import {penBirds} from './penBirds.js'
-import {stock} from './props.js'
+import {piece,stock} from './props.js'
 import {makeBeast} from './beasts.js'
 
 const {sin,cos,hypot,min,max,abs,PI,atan2}=Math
@@ -137,7 +139,24 @@ function yard(scene,chart,g,throng,b){
   localFeed.x=fx;localFeed.z=fz
   return localFeed
  }
- function update(dt,t,eye,d,state){
+ let wall,rack,rations=0
+ function winterYard(pen){
+  if(pen.lee&&!wall){
+   wall=leeWall(ground);root.add(wall);wall.updateWorldMatrix(true,true)
+  }
+  const amount=Math.ceil((pen.rack||0)/40)
+  if(amount===rations)return
+  rations=amount
+  if(rack){rack.release();rack.removeFromParent();rack=null}
+  if(!amount)return
+  const y=ground(3.67,4.06)+.39
+  const bundles=[]
+  for(let i=0;i<amount;i++)bundles.push(piece(ration[kind].hay?'hay':'grain',3.67+(i-1)*.68,y,4.06,.12*i,.72))
+  rack=stock(bundles);root.add(rack);rack.updateWorldMatrix(true,true)
+ }
+ function update(dt,t,eye,d,pen){
+  const state=pen.herd
+  if(!site&&!roost)winterYard(pen)
   const n=b.run?0:site?numbers[kind]:state?.n||0,young=state?.young&&t-state.young<2400
   if(!root.visible)root.visible=true
   if(n!==animals.length||young!==root.userData.young){populate(n,young);root.userData.young=young}
@@ -164,6 +183,9 @@ function yard(scene,chart,g,throng,b){
   stepOpts.night=night
   const seed=roost?.update(state,g.w.time)
   stepOpts.feeder=night?null:seed||findFeeder()
+  const cold=!site&&!roost&&frozenFields(g.w)
+  stepOpts.chilly=cold&&(!wellFed(pen,g.w.time)||!sheltered(pen))
+  stepOpts.shelter=cold&&!stepOpts.feeder
   stepOpts.peck=!!seed
   stepYardHerd(herd,dt,t,stepOpts)
   if((kind==='henHouse'||kind==='sheepfold')&&!night&&d<14&&t>scratch){
@@ -196,7 +218,7 @@ function yard(scene,chart,g,throng,b){
   if(birds)birds.show(n)
  }
  return {root,animals,herd,update,hide(){root.matrixWorldAutoUpdate=false;if(birds)birds.show(0);keeper?.hide();for(const q of animals)q.body.group.visible=false},show(){for(const q of animals)q.body.group.visible=true},
-  dispose(){roost?.dispose();if(birds)birds.dispose();while(animals.length)remove();keeper?.leave();sign?.geometry.dispose();sign?.material.map.dispose();sign?.material.dispose();goods?.release();fixtures?.traverse(o=>o.geometry?.dispose());root.removeFromParent()}}
+  dispose(){rack?.release();wall?.traverse(o=>o.geometry?.dispose());roost?.dispose();if(birds)birds.dispose();while(animals.length)remove();keeper?.leave();sign?.geometry.dispose();sign?.material.map.dispose();sign?.material.dispose();goods?.release();fixtures?.traverse(o=>o.geometry?.dispose());root.removeFromParent()}}
 }
 export function makeLivestock(scene,chart,g,throng){
  const live=new Map()
@@ -227,7 +249,7 @@ export function makeLivestock(scene,chart,g,throng){
    const d=hypot(f.b.x-q.x,f.b.z-q.z)
    if(d>120){f.elapsed=0;if(!f.hidden)f.yard.hide();f.hidden=true;continue}
    if(f.hidden)f.yard.show()
-   f.hidden=false;f.yard.update(min(f.elapsed,.25),clock,q,d,f.b.herd);f.elapsed=0
+   f.hidden=false;f.yard.update(min(f.elapsed,.25),clock,q,d,f.b);f.elapsed=0
    if(performance.now()>=until)break
   }
  }

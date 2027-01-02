@@ -26,7 +26,7 @@ export const warmAt=(w,p,t)=>{
  const q=p.travel;if(!q)return !p.ship?.active||p.atYard||p.ship.boundUntil>w.time
  if(q.swim)return false
  const v=w.province,ride=v.vehicles?.[q.ride]
- if(ride?.kind==='dread'||ride?.kind==='steam'&&ride.fuel>0)return true
+ if((ride?.kind==='dread'||ride?.kind==='steam')&&ride.fuel>0)return true
  if(v.icebound&&!p.preview){
   const at=aboard(v,q)
   if(at&&living(at.b)&&at.z<1.45&&at.z> -5.2)return true

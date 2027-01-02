@@ -1,3 +1,4 @@
+import {fitLegends} from '../shared/legendParts.js'
 import {crowns} from '../shared/purse.js'
 import {recoverBoat} from './skiffs.js'
 import {huntById} from '../shared/patrols.js'
@@ -137,6 +138,7 @@ export function build(p,d,port){
 // hull keeps its original hold. Former design presets get empty holds once.
 export function register(world,p,legacy){
  const s=p.own||p.ship
+ fitLegends(p)
  if(!s||p.ships)return
  p.ships=[];s.uid=serial(p)
  const port=portOf(world,s.port)||world.atlas.ports[0]
@@ -206,6 +208,7 @@ function changeShip(world,p,other,s=p.ship){
  const {id,owned,known,plans,rev}=s
  for(const k of Object.keys(s))delete s[k]
  Object.assign(s,other,{id,owned,known,plans,rev:rev+1})
+ fitLegends(p,stored)
  if(!known.includes(s.port))known.push(s.port)
  for(const k of ['owned','known','plans'])delete stored[k]
  p.ships=p.ships.filter(o=>o!==other);p.ships.push(stored)
@@ -215,7 +218,7 @@ export function commissionError(world,p,d){
  const s=p.ship,other=p.ships?.find(o=>o.hull===d.hull)
  if(s.eta||s.waiting)return 'Bring your ship to a pier before refitting.'
  if(s.hull===d.hull)return ''
- const lock=buildLock(world.w.workshop,s,d)
+ const lock=buildLock(world.w.workshop,s,d,p.jobs)
  if(lock&&!other)return lock
  if(busy(world,p))return 'Ask the other crew members to go ashore first.'
  if(other&&(other.escort||other.limp||other.eta||other.port!==s.port||other.waiting&&!other.rented||damage(world,other)?.sunk!=null))return 'Use Ships to find '+other.name+' or send for her.'
