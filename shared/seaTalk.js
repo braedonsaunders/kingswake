@@ -22,7 +22,7 @@ export const skipper={
   '[to the hands] Turnkey, take the strain! Leave the first one to me.',
   '[urgent shout] Both lines gone. Clear the lower ports!',
   '[low, face to face] A word’s a funny thing. You can keep it and still be wrong.'),
- tooth:challenge('Brass Tooth','The Iron Ox',
+ tooth:challenge('Brass Tooth','The Forge-Breaker',
   '[across the water] That ice is my road. Every mile cost me a tooth.',
   '[sharp command] Down by the head. Let them count the bubbles.',
   '[winded, conceding] Take the lane before it binds. You’ve a hundred heartbeats.',
@@ -30,7 +30,7 @@ export const skipper={
   '[to the hands] Port vent’s gone. Blow through the horns.',
   '[urgent shout] Run both boilers dry! We’ll come up under them!',
   '[low, face to face] Take the horns if you must. I made the little one myself.'),
- reed:challenge('Reed','The Bellows',
+ reed:challenge('Reed','Bird keeper · The Pinion-Roost',
   '[across the water] Give back our nesting cliffs. Your fort stands on a hundred broken eggs.',
   '[sharp command] Follow her shadow. Drop one there.',
   '[winded, conceding] Listen. She’s calling the little ones out.',
@@ -70,7 +70,7 @@ export const skipper={
   '[to the hands] Bring up the scales. We’ll weigh the evidence in iron.',
   '[urgent shout] Turn the stern away! The debt books are in there!',
   '[low, face to face] The last name in the book is mine.'),
- pike:challenge('Jacob Pike','Pike’s Pardon',
+ pike:challenge('Jacob Pike','The Iron-Ledger',
   '[across the water] I earned that flag twice. Once in the war, once getting away from it.',
   '[sharp command] Copy their hoist! Quick, before the merchant sees!',
   '[winded, conceding] Leave me the boat with the patched sail. I’ve six men still on the run.',
@@ -143,7 +143,7 @@ export const skipper={
   '[short of breath] Any chance you’re taking men on?',
   '[calling back] I’ll send a boat for you on payday!',
   '[grinning shout] Did you come for the job?'),
- ox:captain('qc-darren','The Iron Ox',
+ ox:captain('qc-darren','The Forge-Breaker',
   '[bellowing] Grubb wants a straight road. You’re on it!',
   '[shouting to the engine room] Give me every pound she’s got!',
   '[laughing, loud] I can see right into your cabin!',
@@ -151,7 +151,7 @@ export const skipper={
   '[urgent, shouting] Cut the steam! Tabarnak, she’s going!',
   '[loud, rueful] Takes a long run to get up speed!',
   '[shouting eagerly] Stay there! I lined you up all winter!'),
- bellows:captain('Hollis Row','The Bellows',
+ bellows:captain('Hollis Row','The Pinion-Roost',
   '[calling, patient] Hold that course. I’m taking your measure.',
   '[loud and deliberate] A wee bit more to the left, if you please!',
   '[shouting] Look up! You’ll see the maker’s mark!',
@@ -194,13 +194,13 @@ export const drop={
   '[breathless] Did you see a little green boat come in?',
   '[calling] Who’s going west with room for one?',
   '[happy] Hey, you made it back! How was the crossing?',
-  '[earnest] If the Ox comes straight at you, turn across her.',
+  '[earnest] If the Forge-Breaker comes straight at you, turn across her.',
   '[irritated] Osti, give me room to squeeze by!'),
  salt:regular('Old Kitto','The old salt',
   '[cheerful] Here’s to your health. How is it?',
   '[low] Six weeks on a raft cured me of lumber.',
   '[kind] Your hands look better. Keep the grease on them.',
-  '[firm] Get in close under the Bellows. Inside a hundred yards.',
+  '[firm] Get in close under the Pinion-Roost. Inside a hundred yards.',
   '[dry] Any deeper in your cups and you’ll need a pilot.'),
  smuggler:regular('qc-pierre','The smuggler',
   '[low] Shut the door. Ah, they’ve taken it off.',
@@ -300,7 +300,7 @@ export const drop={
   '[shouting] Câlisse, you nearly took the rail off!')
 }
 // New directions need their own clips. Keep the subtitle until recorded.
-export const seaLineId=(place,id,key)=>place+'.'+id+'.'+(place==='drop'&&key==='tip'&&['soup','flush','lute','dance'].includes(id)?'newSail':key)
+export const seaLineId=(place,id,key)=>place+'.'+id+'.'+(place==='drop'&&key==='tip'&&['soup','flush','lute','dance','runner','salt'].includes(id)?'newSail':key)
 export function seaScript(add){
  for(const [place,cast] of [['captain',skipper],['drop',drop]]){
   for(const [id,{who,lines}] of Object.entries(cast))
