@@ -105,3 +105,19 @@ test('neither Redwake player is searched while reading the first instruction',()
   assert.ok(!r.held&&!r.warn)
  }
 })
+
+test('the first hatchling and the Borrower are in sight when they wake',()=>{
+ for(const id of ['lasthatch','borrower']){
+  const {world,p,guest}=open(id)
+  for(let n=0;n<4;n++)world.tick()
+  const beast=world.marches.hunt.animals['den:'+id+'/0']
+  for(const {travel:q} of [p,guest])assert.ok(Math.cos(q.yaw-bearing(q,beast))>.98,id)
+ }
+})
+test('Nora stays in reach while both players read the journal',()=>{
+ const {world,p,guest,jobs}=open('chapter6')
+ for(let n=0;n<=10;n++){
+  for(const person of [p,guest])assert.ok(range(person.travel,jobs.guide().spot.target)<3)
+  world.w.time++
+ }
+})
