@@ -4,7 +4,7 @@ import {strips,tube} from './woodlandTrees.js'
 import {barkMoss as moss} from './webgpu/places.js'
 import {worked} from './webgpu/lightPlain.js'
 import {field,nearbyGrove} from '../shared/grove.js'
-import {SPAN,rng,plot,talus,fall,breaks,heelDepth,eachShelf,thrown,lies} from '../shared/forestThings.js'
+import {forgetFeatures,SPAN,rng,plot,talus,fall,breaks,heelDepth,eachShelf,thrown,lies} from '../shared/forestThings.js'
 import {narrows} from '../shared/rockPlanes.js'
 import {cliffFaces} from './cliffMesh.js'
 import {bankStone} from './webgpu/landGround.js'
@@ -452,11 +452,6 @@ export function forestFeatures(stage,chart,quality,stone,banks,gpu){
  }
 
  update.dispose=cliffs.dispose
- update.renew=under=>{
-  for(const key of cache.keys()){
-   const j=Math.round(key/65536),i=key-j*65536
-   if(under(i*SPAN,j*SPAN,SPAN))cache.delete(key)
-  }
- }
+ update.renew=under=>forgetFeatures(source,cache,under)
  return update
 }

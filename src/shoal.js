@@ -1,3 +1,4 @@
+import {newGround} from './newGround.js'
 import {pad} from './pad.js'
 import {gigNear} from '../shared/tradeGoods.js'
 import {makeFolk} from './folk.js'
@@ -245,6 +246,7 @@ function yellowBoat(root,g,gig,chart){
 // Only the active stretch of the job owns geometry. Retire it on step
 // change, abandonment, streaming out, or loss of the lake.
 export function shoalMarks(scene,chart,g,palette){
+ const came=newGround((chart.source||chart).country,150,600)
  const root=new T.Group()
  scene.add(root)
  const hint=document.createElement('div')
@@ -275,7 +277,7 @@ export function shoalMarks(scene,chart,g,palette){
  function show({e,target}){
   const k=e.step.trick,r=e.record,q=g.walker||g.p.ship,w=g.w,t=w.time
   const id=[e.id,e.index,e.step.gaff,target.wreck,e.step.frozen,k,r.cut,r.impound,r.lostGlass,r.stripped,r.forfeit,target.ring,['stern','rope','lace'].includes(k)&&lee(w).s.hull].join()
-  if(id!==key){
+  if(came()?.(target.x-120,target.z-120,240)||id!==key){
    clear();key=id
    if(e.job.order==='wakewrights')frame=slipScene({g,e,target,chart,draw:fn=>build(root,palette,fn),pin,buoy})
    else if(e.job.order==='redwake')frame=procession({root,g,e,chart,draw:fn=>build(root,palette,fn),pin,buoy})

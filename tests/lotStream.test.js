@@ -7,6 +7,7 @@ import {makeLots} from '../src/lots/index.js'
 import {stageStore} from '../src/webgpu/stageStore.js'
 import {groundCame} from '../src/newGround.js'
 import {lotDistance2} from '../shared/lots.js'
+import {yearStartFor} from '../shared/season.js'
 import {lotBase} from '../shared/lotPlan.js'
 
 const house={id:'L1.0',kind:'inn',people:'human',tier:3,x:2,z:-10,w:8,d:10,yaw:.34,floors:2,seed:9,set:3}
@@ -15,8 +16,11 @@ function fixture(rows,stage){
  const source={lotRevision:0,loadedLots:()=>rows,lotDistance2}
  const material=new T.MeshStandardMaterial()
  const palette=new Proxy({},{get:()=>material})
- const kit={...kits,shell(m,...rest){
-  chart.lastFloor=m.y
+ const kit={...kits,light(m,lot,opts){
+  if(lot.court)chart.courtWinter=opts.winter
+  kits.light(m,lot,opts)
+ },shell(m,...rest){
+  chart.lastFloor=m.y;chart.winter=rest[1].winter
   kits.shell(m,...rest)
  }}
  const lots=makeLots({scene,chart,g,source,palette,stage,kit})
@@ -31,7 +35,7 @@ function fixture(rows,stage){
   }
   assert.fail('Still streaming')
  }
- return {source,scene,chart,lots,settle,render}
+ return {source,scene,chart,lots,settle,render,g}
 }
 test('a cap gives way to a furnished room at the surveyed floor',async()=>{
  const stage=stageStore(),{lots,scene,chart,settle}=fixture([house],stage)
@@ -108,5 +112,22 @@ test('scenery preparation finishes before the GPU is ready, including a high sta
  assert.equal(lots.stats().pending,2)
  ready=true
  assert.equal(settle(2,-10,126).light,2)
+ lots.dispose()
+})
+
+test('only street kits and middle-distance courtyards change with snow cover',()=>{
+ const {g,chart,lots,settle}=fixture([house,{...house,x:300},{...house,x:408,court:'garden'},{...house,x:1200,court:'garden'}])
+ const before=settle().built
+ assert.equal(chart.winter,false)
+ assert.equal(chart.courtWinter,false)
+ g.w={time:680,yearStart:yearStartFor(680,1,7)}
+ assert.equal(settle().built,before+2)
+ assert.equal(chart.winter,true)
+ assert.equal(chart.courtWinter,true)
+ assert.equal(settle().built,before+2)
+ g.w.yearStart=yearStartFor(680,7,7)
+ assert.equal(settle().built,before+4)
+ assert.equal(chart.winter,false)
+ assert.equal(chart.courtWinter,false)
  lots.dispose()
 })

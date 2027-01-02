@@ -86,7 +86,7 @@ function base(m,lot,p,plan,height){
 
 export function shell(m,lot,opts={}){
  const p=profile(lot),plan=lotPlan(lot),frame=m.at(0,0,0)
- frame.style=p.l.style
+ frame.style=opts.winter?{...p.l.style,winter:true}:p.l.style
  const bottom=base(frame,lot,p,plan,opts.height||(()=>-.12))
  const own=builders(p.race),b=plan.stairs?stairFrame(frame,plan):frame
  const house={w:lot.w,d:lot.d,floors:lot.floors,y:0,base:bottom,seed:p.seed,use:p.use,

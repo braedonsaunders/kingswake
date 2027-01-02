@@ -1,9 +1,11 @@
 // A block changes hands only when the replacement has finished uploading.
 // A new survey or a player's claim can arrive during any of the steps.
 import * as T from 'three'
+import {seasonAt} from '../../shared/season.js'
 import * as survey from '../../shared/lots.js'
 import {lotPlan,lotWorld,lotBase} from '../../shared/lotPlan.js'
 import * as kits from './kits/index.js'
+import {woodsmoke} from './smoke.js'
 import {skyline} from './horizon.js'
 import {newGround} from '../newGround.js'
 import {Mason,pigments} from '../portsMason.js'
@@ -48,16 +50,21 @@ function finish(m,block,stage,quality,palette){
 export function makeLots({scene,chart,renderer,quality,g,source=survey,kit=kits,
  stage=renderer?.gpu?sceneStage(scene,renderer):null,palette=pigments().palette}){
  const root=new T.Group(),lamp=new T.PointLight(0xffb562,0,10)
- root.name='Wards';root.add(lamp);scene.add(root)
+ root.name='Wards';scene.add(root,lamp)
  const streets=extras['./streetWorks.js']?.streetWorks({scene,chart,renderer,quality,g})
  const country=extras['./country.js']?.country({scene,chart,renderer,quality,g})
  const land=chart.source||chart,came=newGround(land.country,200,1200)
- const far=skyline(stage,palette,kit.profile)
+ // The distant plaster sees the sky from all sides. As dusk falls,
+ // return the shade under the missing jetties. Only the glass glows.
+ const plaster=palette.plain.clone(),distancePalette=Object.create(palette)
+ distancePalette.plain=plaster
+ const far=skyline(stage,distancePalette,kit.profile),smoke=woodsmoke(root,kit.profile)
  const blocks=new Map(),changes=[],close=new Set(),uploading=new Set(),queues=Array.from({length:24},()=>[])
- let revision=-1,scan,work,eye,lastX=Infinity,lastZ=Infinity,lastY=Infinity
+ let winter=false,revision=-1,scan,work,eye,lastX=Infinity,lastZ=Infinity,lastY=Infinity
  let ms=0,peak=0,built=0,peakPart
  const counts={far:0,light:0,shell:0,triangles:0}
  function count(v,sign){
+  smoke.change(v,sign)
   counts[v.level]+=sign*v.rows.length
   counts.triangles+=sign*v.body.triangles
  }
@@ -119,7 +126,7 @@ export function makeLots({scene,chart,renderer,quality,g,source=survey,kit=kits,
  }
  function draw(m,b,row,fn,lights,inside=false){
   const {lot,y}=row,a=m.at(lot.x-b.x,y,lot.z-b.z,lot.yaw)
-  fn(a,lot,{lights,inside,rich:true,height(x,z){
+  fn(a,lot,{lights,inside,winter,rich:true,height(x,z){
    const p=lotWorld(lot,x,z)
    return land.height(p.x,p.z)-y
   }})
@@ -146,14 +153,10 @@ export function makeLots({scene,chart,renderer,quality,g,source=survey,kit=kits,
      }
     }else if(level==='light'){
      draw(m,b,row,kit.light,lights)
-     if(lot.seed%11===0){
-      const c=kit.profile(lot).chimney
-      if(c)m.at(lot.x-b.x,y,lot.z-b.z,lot.yaw).effect('smoke',c.x,c.y,c.z,.42,0)
-     }
     }
     yield
    }
-   body=m?finish(m,b,stage,quality,palette):far.build(rows)
+   body=m?finish(m,b,stage,quality,level==='light'?distancePalette:palette):far.build(rows)
    const next={body,level,rows,doors,lights}
    if(!b.view&&level==='far'){
     // No hand-off to wait for. The stage shows these instances as
@@ -210,7 +213,7 @@ export function makeLots({scene,chart,renderer,quality,g,source=survey,kit=kits,
     else if(near&&!d.pending&&(!open||open.r>r))open={b,d,r}
    }
   }
-  if(target){
+  if(target&&root.visible){
    lamp.position.set(target.x,target.l.y,target.z);lamp.color.set(target.l.colour)
    lamp.intensity=target.power*(1-T.MathUtils.smoothstep(best,6,11))
   }else lamp.intensity=0
@@ -262,6 +265,17 @@ export function makeLots({scene,chart,renderer,quality,g,source=survey,kit=kits,
   if(revision!==source.lotRevision){
    revision=source.lotRevision;scan=index()
   }
+  const snow=!!g.w&&seasonAt(g.w).snow>.1
+  if(snow!==winter){
+   winter=snow
+   // The middle cut includes washing and fruit only in courts.
+   // Queued jobs read the new season when they reach the mason.
+   for(const b of blocks.values()){
+    if(b.ticket||b.want==='far')continue
+    if(b.want==='light'&&!b.lots.some(q=>q.court))continue
+    cancel(b);b.dirty=true;b.want=null;request(b)
+   }
+  }
   const changed=came()
   if(changed)changes.push(reseat(changed))
   if(hypot(lastX-x,lastZ-z,lastY-y)>6){
@@ -270,7 +284,10 @@ export function makeLots({scene,chart,renderer,quality,g,source=survey,kit=kits,
    lastX=x;lastY=y;lastZ=z
   }
   const moved=now()
-  if(!preparing){install();visit(g)}
+  if(!preparing){
+   plaster.color.setScalar(.32+.68*T.MathUtils.smoothstep(g.day??1,.08,.64))
+   install();visit(g);smoke.update(eye)
+  }
   const installed=now()
   while(scan&&now()<end)if(scan.next().done)scan=null
   while(changes.length&&now()<(start+end)/2)if(changes[0].next().done)changes.shift()
@@ -291,7 +308,8 @@ export function makeLots({scene,chart,renderer,quality,g,source=survey,kit=kits,
   }while(scan||work||queues.some(q=>q.length)||revision!==source.lotRevision)
  }
  function update(camera,g,dt){
-  stream(camera,g)
+  if(root.visible)stream(camera,g)
+  else ms=lamp.intensity=0
   streets?.update(camera,g,dt)
   country?.update(camera,g,dt)
  }
@@ -307,6 +325,7 @@ export function makeLots({scene,chart,renderer,quality,g,source=survey,kit=kits,
  function dispose(){
   for(const b of blocks.values()){cancel(b);release(b.view)}
   blocks.clear();close.clear();root.removeFromParent();far.dispose()
+  smoke.dispose();plaster.dispose();lamp.removeFromParent()
   streets?.dispose();country?.dispose()
  }
  const api={update,prepare,dispose,stats}

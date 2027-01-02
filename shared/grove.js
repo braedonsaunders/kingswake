@@ -72,7 +72,7 @@ const reservations=new WeakMap()
 const [sx,sz,yaw]=dens.mouth,ac=Math.cos(yaw),as=Math.sin(yaw)
 const [gx,gz,heading]=dens.depot,gc=Math.cos(heading),gs=Math.sin(heading)
 export function reserved(chart,x,z,pad=0,low=false){
- return (pad>=5&&inBlock(x,z))||lotCleared(x,z,pad)||leaveOpen(x,z,pad)||reservedGround(chart,x,z,pad,low)
+ return lotCleared(x,z,pad)||leaveOpen(x,z,pad)||reservedGround(chart,x,z,pad,low)
 }
 export function reservedGround(chart,x,z,pad=0,low=false,walk=false){
  // Keep the walk between the two jambs clear down to the landing.
@@ -317,9 +317,12 @@ function standing(chart,i,j,tile,within){
 }
 // A ward may extend into wild country. Thin only occupied blocks, so the
 // forest returns between settlements and when a street is excluded.
-function inBlock(x,z){
+export function inBlock(x,z){
  const ward=districtAt(x,z)
- return ward&&lotAt(x,z,64)?ward.tier:0
+ if(!ward)return 0
+ // On the roadless heads the courts are separate clearings among trees.
+ const head=ward.city==='white'||ward.city==='ash'||ward.city==='rook'||ward.city==='tarn'
+ return lotAt(x,z,head?9:64)?ward.tier:0
 }
 function keepTree(n){
  const tier=inBlock(n.x,n.z)

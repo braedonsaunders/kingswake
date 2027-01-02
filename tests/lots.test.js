@@ -4,7 +4,7 @@ import {readFileSync} from 'node:fs'
 import {gunzipSync} from 'node:zlib'
 import {gameScope} from '../server/gameScope.js'
 import {sheetKey,sheetSide} from '../shared/lidar.js'
-import {lotSheetSteps,lotSheets,loadedLots,addLotSheet,dropLotSheet,lotAt,lotById,lotsNear,lotCleared,lotExcluded,setLotExclusions,wardAt,lotRevision} from '../shared/lots.js'
+import {lotSheetSteps,lotSheets,loadedLots,addLotSheet,dropLotSheet,lotAt,lotById,lotsNear,lotCleared,lotIntersects,lotExcluded,setLotExclusions,wardAt,lotRevision} from '../shared/lots.js'
 import {harbourCourts} from '../shared/harbourCourts.js'
 import {surveySill,lotWorld} from '../shared/lotPlan.js'
 import {isPeople} from '../shared/peoples.js'
@@ -35,6 +35,10 @@ test('a rotated lot and a long path cross the sheet edge without repeating a res
  assert.ok(lotCleared(x-9,z))
  assert.ok(lotCleared(x+82,z))
  assert.ok(!lotCleared(x+82,z+3))
+ assert.ok(lotIntersects(x+82,z+61,60))
+ assert.ok(!lotIntersects(x+82,z+62,60))
+ assert.ok(lotIntersects(x+97,z+5,5))
+ assert.ok(!lotIntersects(x+98,z+5,5))
  assert.ok([...loadedLots()].includes(q))
  const rev=lotRevision
  dropLotSheet(key)
@@ -61,12 +65,19 @@ test('a claim takes the entire plan out of one game, including its path, without
 })
 test('all packed lots have stable addresses, a real street or harbour court and open doorways',()=>{
  const addresses=new Set(),courts=new Set(harbourCourts.map(l=>l.x+' '+l.z))
+ const kinds=new Set('house row shop inn hall smithy workshop warehouse barn farm mill stable chapel school bath market tower gate boathouse shed'.split(' '))
+ const courtsAllowed=new Set([null,'green','orchard','yard','vegetables'])
  const directory=JSON.parse(readFileSync('public/lake/lots/sheets.json'))
  assert.deepEqual(directory.files,lotSheets.map(([i,j])=>i+'_'+j+'.bin'))
  for(const [i,j] of lotSheets){
   const rows=JSON.parse(gunzipSync(readFileSync('public/lake/lots/'+i+'_'+j+'.bin')))
   const key=sheetKey(i,j)
-  for(const [n,x,z] of rows){
+  for(const row of rows){
+   // No free text in a public sheet. Validate the bytes before any ward
+   // assignment can replace a label from the original survey.
+   assert.equal(row.length,16)
+   assert.ok(row.every((v,i)=>i===7?kinds.has(v):i===8?isPeople(v):i===14?courtsAllowed.has(v):Number.isFinite(v)))
+   const [n,x,z]=row
    const id='L'+key+'.'+n,q=lotById(id)
    assert.equal(Math.floor(x/sheetSide),i)
    assert.equal(Math.floor(z/sheetSide),j)

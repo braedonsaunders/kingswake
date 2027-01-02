@@ -1,3 +1,5 @@
+import {dispose} from './boatwright.js'
+import {newGround} from './newGround.js'
 import {Mason} from './portsMason.js'
 import {boulder} from './backwoods.js'
 import {makeBeast} from './beasts.js'
@@ -144,6 +146,7 @@ function processionWay(chart,palette){
 // Share the ordinary skin, smoke pool and harbour materials. Prepare one
 // span per frame while still several hundred metres outside the wood.
 export function hollowSigns(root,chart,g,palette){
+ const came=newGround((chart.source||chart).country,180,700)
  const webs=[],lines=[],echoes=[],prints=[],snares=[],silks=[]
  let way,fresh,needles,shoot,silk,envelope,ring,breath=0,last,step=0,ice
  const add=o=>{o.visible=false;root.add(o);return o}
@@ -159,6 +162,13 @@ export function hollowSigns(root,chart,g,palette){
   return m.finish(palette)
  }
  return (q,v,t,dt)=>{
+  const under=came()
+  if(under){
+   const hit=h=>under(h.x-210,h.z-210,420)
+   if(hit(dens.pineweaver))while(webs.length)dispose(webs.pop())
+   if(way&&hit(dens.hollowking)){dispose(way);way=null}
+   for(const o of prints)if(o)o.position.y=chart.height(o.position.x,o.position.z)+.1
+  }
   const near=h=>hypot(q.x-h.x,q.z-h.z)
   const weaver=v.tracks?.['den:pineweaver/0'],king=v.tracks?.['den:hollowking/0']
   const pine=near(dens.pineweaver),east=near(dens.hollowking)

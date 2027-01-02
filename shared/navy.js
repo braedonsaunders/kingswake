@@ -367,10 +367,14 @@ export function drive(s,h,flow,helm,dt){
  const push=(s.fouled>0?.15:1)*flow.top*s.canvas+(row>0?row*3.4*k/(1+Math.max(v,0)*.15):row*astern(h,k))
  // Stopping is a matter of anchors and oars. Getting going is a matter of
  // weight: canvas can only pull so hard, however much of it there is.
- const accel=anchor?(s.board||Math.abs(v)<1.2?2.4*k+.7:anchorDrag(k)+.72*(1-clamp((Math.abs(v)-1.2)/3,0,1))):row<0?1.3*k+.75:s.burst?.6*k+.2:push>v?.3*k+.08:.42*k+.13
+ const accel=anchor?(s.board||Math.abs(v)<1.2?2.4*k+.7:anchorDrag(k)+.72*(1-clamp((Math.abs(v)-1.2)/3,0,1))):row<0?1.3*k+.75:s.burst?.6*k+.2:push>v?.3*k+(playerWatch(s)&&!s.pilotage?.14:.08):.42*k+.13
  const drag=1/(1+.42*Math.abs(s.turn)+.03*Math.abs(s.sway))
  const to=damp(v,anchor?0:push*drag,accel,dt)
- s.speed=v>=0&&to>v?Math.min(to,v+(s.burst?2.4:1.3)*k*dt*(h.plant==='tug'?1.65:1)):to
+ // A heavy hull still gathers way in seconds, not minutes. Steam pulls
+ // hardest from a standstill. So do the prize ships. Other crews,
+ // and a skipper taking her off a pier, handle her gently.
+ const own=(playerWatch(s)||!!s.ruse)&&!s.pilotage,pull=(own?Math.max(1.3*k,1+.42*k)*(s.burst?1.85:1):(s.burst?2.4:1.3)*k)*(h.plant==='tug'?1.65:own&&h.steam?1.35:1)
+ s.speed=v>=0&&to>v?Math.min(to,v+pull*dt):to
  // The stern steps out on a hard turn and comes back as she straightens.
  const drift=wheel?.34-.22*clamp((flow.wind.speed-8)/10,0,1):.5
  s.sway=damp(s.sway,anchor?0:side*drift-v*s.turn*.4,2.7*k+.2,dt)

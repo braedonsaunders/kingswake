@@ -42,7 +42,8 @@ test('every port gives every hull a clear run in four winds',{timeout:120000},t=
     continue
    }
    const at=w.time+lasts(plan)
-   for(let i=1;i<=1200;i++){
+   // Ships gather way faster than they did, so this is as far as two minutes used to be.
+   for(let i=1;i<=1100;i++){
     Object.assign(s,drive(s,h,sailing(s,at+i/10,h),0,.1))
     assert.ok(atlas.height(s.x,s.z)<-need,what+' after '+i/10+' s')
    }

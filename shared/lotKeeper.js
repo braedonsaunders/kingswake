@@ -24,8 +24,10 @@ export function lotKeeper(lot){
 // number, including after another awning goes up between two of them.
 const traders=['human','dwarf','human','orc','elf','human','gral','human','vesk','krell','human']
 export function stallKeeper(o){
- const key='anchor-market.booth'+o.trader,seed=Math.imul(o.trader+31,0x9e3779b1)>>>0
- const people=traders[o.trader%traders.length]
+ const key=(o.market||'anchor-market')+'.booth'+o.trader
+ const salt=o.market?Math.imul(Math.round(o.x),7919)^Math.round(o.z):0
+ const seed=Math.imul(o.trader+31+salt,0x9e3779b1)>>>0
+ const people=o.people||traders[o.trader%traders.length]
  const p=lotKeeper({id:key,people,kind:'market',seed})
  p.voice=defaultVoice({...p,id:key})
  return {...p,key}

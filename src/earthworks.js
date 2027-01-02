@@ -1,3 +1,4 @@
+import {newGround} from './newGround.js'
 import {earthGuide} from './earthGuide.js'
 import * as T from 'three/webgpu'
 import {heading} from '../shared/rules.js'
@@ -79,7 +80,9 @@ export function mineEye(chart,camera,q){
 // surface. Bound each possible opening, including cuts on a slope, then
 // test the cone from the eye to that opening against intervening rock.
 export function mineView(chart){
- const openings=new WeakMap(),look=new T.Frustum(),projection=new T.Matrix4(),point=new T.Vector3()
+ const came=newGround((chart.source||chart).country,100,500)
+ let openings=new WeakMap()
+ const look=new T.Frustum(),projection=new T.Matrix4(),point=new T.Vector3()
  let key,version,doors=[]
  const exit=e=>{
   if(openings.has(e))return openings.get(e)
@@ -96,6 +99,7 @@ export function mineView(chart){
  }
  return camera=>{
   const p=camera.position,k=square(p.x,p.z)
+  if(came()){openings=new WeakMap();key=null}
   if(key!==k||version!==chart.version){
    key=k;version=chart.version;doors=[]
    const seen=new Set()

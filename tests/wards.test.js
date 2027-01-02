@@ -1,6 +1,8 @@
+import {World} from '../server/world.js'
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {loadAtlas} from '../server/atlas.js'
+import {walkable} from '../shared/lakeside.js'
 import {district,roomDoor} from '../shared/streets.js'
 import {stairTurn} from '../shared/wards.js'
 import {quarter} from '../shared/peoples.js'
@@ -128,4 +130,25 @@ test('the High-Anchor back ways reach the open rooms, work places and guard must
   const n=p.d/2+.84
   assert.ok(reach(p.x+sin(p.a)*n,p.z+cos(p.a)*n),p.type+' '+p.x+' '+p.z)
  }
+})
+
+test('the night route to the Still Water inn clears the lip of the quay before turning towards the stairs',()=>{
+ const d=towns.find(t=>t.port.id==='west'),inn=d.lots.find(l=>l.room)
+ const guest=d.world(inn.x,inn.z),world=new World()
+ let q=d.world(-16.41,-7.39)
+ for(let i=0;i<6;i++){
+  const to=roomDoor(d,q,guest)
+  if(!to){
+   assert.ok(hypot(q.x-guest.x,q.z-guest.z)<inn.d/2+1)
+   return
+  }
+  assert.equal(to.name,i<3?'Corner':'Door')
+  const n=Math.ceil(hypot(q.x-to.x,q.z-to.z)*10)
+  for(let j=n;j;j--){
+   const x=q.x+(to.x-q.x)/j,z=q.z+(to.z-q.z)/j
+   assert.ok(walkable(world.atlas,{...q,y:d.ground(q.x,q.z)},x,z,world.w.province),'blocked on leg '+i+' at '+JSON.stringify(d.local(x,z)))
+   q={x,z}
+  }
+ }
+ assert.fail('did not reach the door')
 })

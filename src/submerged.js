@@ -1,3 +1,4 @@
+import {newGround} from './newGround.js'
 import {vec2,vec3} from 'three/tsl'
 import {matrix,moving} from './webgpu/land.js'
 import * as T from 'three/webgpu'
@@ -78,12 +79,13 @@ function lakeBottom(scene,terrain,clock){
   group.add(mesh)
  }
  const pose=new T.Object3D(),colour=new T.Color()
+ const came=newGround((terrain.source||terrain).country)
  let col,row,revision
  return (eye,wet)=>{
   group.visible=wet
   if(!wet)return
   const x=floor(eye.x/4),z=floor(eye.z/4)
-  if(x===col&&z===row&&terrain.version===revision)return
+  if(!came()?.(eye.x-16,eye.z-16,32)&&x===col&&z===row&&terrain.version===revision)return
   col=x;row=z;revision=terrain.version
   grass.count=stones.count=0
   for(let a=x-3;a<=x+3;a++)for(let b=z-3;b<=z+3;b++){

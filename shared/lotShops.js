@@ -1,6 +1,7 @@
 import {lotAt,wardAt,lotExcluded} from './lots.js'
 import {lotCounter,lotLocal,lotBase,lotPlan} from './lotPlan.js'
-import {anchorCivic,marketOrigin} from './anchorWards.js'
+import {otherCivic} from './otherWards.js'
+import {anchorCivic} from './anchorWards.js'
 import {lotKeeper,stallKeeper} from './lotKeeper.js'
 import {householdClerk} from './shopTalk.js'
 import {sign,shopStock} from './shops.js'
@@ -35,7 +36,14 @@ export function lotTrade(lot){
 
 // Same cycle as the market frames. Match the food on the slab and the
 // goods in the baskets. At night the traders take their change home.
-const booths=anchorCivic.filter(o=>o.kind==='stall')
+const squares=new Map(),cell=n=>Math.floor(n/32),block=(i,j)=>i+j*4096
+for(const o of [...anchorCivic,...otherCivic])if(o.kind==='stall'){
+ for(let i=cell(o.x-4);i<=cell(o.x+4);i++)for(let j=cell(o.z-4);j<=cell(o.z+4);j++){
+  const key=block(i,j)
+  if(!squares.has(key))squares.set(key,[])
+  squares.get(key).push(o)
+ }
+}
 const goods=['general','baker','market','healer','cloth','chandler','market','general']
 const shopsByLot=new WeakMap()
 function shelves(s,port){
@@ -69,7 +77,8 @@ export function lotShop(lot){
 }
 export function lotShopAt(chart,q,porch=0){
  if(!q)return
- if(Math.abs(q.x-marketOrigin.x)<28&&Math.abs(q.z-marketOrigin.z)<28){
+ const booths=squares.get(block(cell(q.x),cell(q.z)))
+ if(booths){
   let best=Infinity,here
   for(const o of booths){
    const {x,z}=lotLocal(o,q.x,q.z)

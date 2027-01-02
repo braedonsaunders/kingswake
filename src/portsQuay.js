@@ -238,7 +238,7 @@ export function deck(b,p,stage,town){
   }
   if(stairs){
    const n=max(1,ceil(Math.abs(h)/.165)),step=d/n,rand=streetRandom(town.seed+p.front*709)
-   const drain=town.port.id==='powder'&&p.front===-5&&cartway(p,town)
+   const drain=town.port.id==='powder'&&p.x===0&&p.front===-5&&cartway(p,town)
    // The stair climbs square to the terrace. Two runs of granite take
    // the cart wheels on the diagonal of the street through Stone Keel.
    if(p.footX!=null&&town.port.id==='lamp'){

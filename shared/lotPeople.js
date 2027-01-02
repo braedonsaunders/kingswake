@@ -75,7 +75,7 @@ function neighbours(home,cache){
   function choose(options){
    for(let i=0;i<options.length;i++){
     const index=((p.seed>>>7)+i)%options.length,to=options[index]
-    const points=streetPath(home,to,(p.seed%7)*.09,track)
+    const points=streetPath(home,to,(p.seed%7)*.09,track,p)
     if(!points)continue
     const seat=appointment(to,home,cache)
     if(seat==null)continue

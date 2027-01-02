@@ -17,7 +17,7 @@ import {distance} from './rules.js'
 import {compass} from './wildSigns.js'
 import {ours,clanOf} from './clans.js'
 import {places as settlePlaces,settleSites} from './settle/index.js'
-import {personAt} from './settle/kit.js'
+import {personAt,buildingSpec} from './settle/kit.js'
 import {castMember} from './cast.js'
 import {shores} from './harbors.js'
 import {district,roomDoor} from './streets.js'
@@ -588,9 +588,9 @@ export function locateJob(entry,p,time=0,w=null){
   ?min(distance(q,hold),distance(q,target)):distance(q,target)
  const onBoat=(!p?.travel&&entry.step?.afloat||target.kind==='reach'||target.kind==='reachRetry')&&p?.ship?.active
  const here=(!!p?.travel&&(!p.travel.swim||entry.step?.wet||entry.step?.trick==='bid')||onBoat)&&range<=target.r
- // The fight counts across the whole clearing. On the far bank of the
- // Cut, keep pointing to the camp until the tents are close at hand.
- const camp=entry.id==='shanty.cut'&&target.kind==='clear'&&range>8&&range<=120?
+ // A fight counts across the whole clearing. Keep pointing through
+ // the trees until the tents or the ice house are close at hand.
+ const camp=(entry.id==='shanty.cut'||entry.id==='drift.things')&&target.kind==='clear'&&range>8&&range<=120?
   'Camp '+metres(range)+' '+compass(target.x-q.x,target.z-q.z):''
  return {target,range,here,area:target.area||'',name:target.name||'',who:target.who,personKey:target.personKey,camp}
 }
@@ -659,17 +659,28 @@ export function stepTask(entry,p,w){
   default:return job.title
  }
 }
-// The compass points back to the boat until the paddle is in hand.
-// After forty metres the canoe can be put in again from shallow water.
-export function cutPassage(q,boat,key,w){
+// Aim into the bends. A straight bearing on the camp takes the canoe
+// into the north bank twice, especially hard to read in snow at dusk.
+const bends=[[-35966,4774],[-35877,4850],[-35860,4868],[-35824,4866],[-35764,4853],
+ [-35700,4853],[-35676,4866],[-35544,4861],[-35525,4869],[-35508,4880],[-35479,4894],[-35450,4908],[-35406,4918]]
+export function cutPassage(q,boat,key,w,home=false){
  if(!q||q.aboard||q.deck||q.gang)return
- const cut=bySite.get('big-cut')
- if(!cut||distance(q,cut)>165)return
- const way=calendar(w).season==='Winter'?'east along the dark water':'east'
- const goal=way+' to Corkwater’s long pier'
+ const from=bySite.get(home?'shanty-bay':'big-cut')
+ const winter=calendar(w).season==='Winter'
+ if(home&&q.row){
+  if(q.x<from.x-90||q.x> -35430||Math.abs(q.z-from.z)>220)return
+  const [x,z]=bends.find(([x])=>x>q.x+10)
+  if(Math.abs(q.z-z)>110)return
+  const name=q.x< -35525?'The Big Cut':'The narrows'
+  const text=name+' · '+(q.x>=-35525?'Keep to the middle':winter?'Follow the dark water east':'Follow the channel east')
+  return {text,target:{x,z,y:.5,name},person:false}
+ }
+ if(!from||distance(q,from)>(home?100:165))return
+ const way=winter?'east along the dark water':'east'
+ const goal=way+(home?' to the Big Cut':' to Corkwater’s long pier')
  if(q.row)return {text:'Paddle '+goal+' · Find Sella'}
  const d=boat?distance(q,boat):Infinity
- if(d<40){
+ if(d<(home?90:40)){
   const dir=d>3?' '+compass(boat.x-q.x,boat.z-q.z):''
   return {text:'Canoe · '+metres(d)+dir+' · '+key+' to board · Paddle '+goal,
    target:{x:boat.x,z:boat.z,y:(boat.y||0)+.8,name:'Canoe'},person:false}
@@ -677,6 +688,35 @@ export function cutPassage(q,boat,key,w){
  return {text:'At the shallows, '+key+' to launch your canoe · Paddle '+goal}
 }
 
+// The straight line from the landing ends in Rush’s cabin. Turn inland
+// between the two drying racks, then pass the well on the house side.
+function homeward(q){
+ if(!q||q.row||q.swim)return
+ const place=byPlace.get('shanty-bay'),a=place.yaw,dx=q.x-place.x,dz=q.z-place.z
+ const x=dx*cos(a)-dz*sin(a),z=dx*sin(a)+dz*cos(a)
+ if(x< -10||x>12||z<6||z>54)return
+ const point=(u,v)=>({...placeWorld(place,u,v),name:'Path'})
+ if(z>44)return point(3.96,42.8)
+ if(z>30)return point(3.1,29)
+ if(z>18&&x> -2)return point(-3.6,25)
+ if(z>14)return point(-3.2,13)
+ if(x>1&&z>8)return point(2,16.5)
+}
+// A winter evening can put Sella at the window beside the door.
+// Aim at the porch first, then straight across the threshold.
+function corkDoor(q,target){
+ if(!q||q.row||!target?.room||!target.personKey?.startsWith('corkwater.'))return
+ const site=byPlace.get('corkwater'),b=site.buildings.find(b=>b.name===target.room)
+ if(!b)return
+ const sp=buildingSpec(b)
+ if(!sp.open||sp.pavilion)return
+ const at=placeWorld(site,b.x,b.z),a=site.yaw+(b.a||0),c=cos(a),s=sin(a)
+ const x=(q.x-at.x)*c-(q.z-at.z)*s,z=(q.x-at.x)*s+(q.z-at.z)*c
+ if(Math.abs(x)<sp.w/2&&z<sp.d/2-.65&&z> -sp.d/2)return
+ const aligned=Math.abs(x)<sp.door*.35&&z>0
+ const d=sp.d/2+(aligned?-1.1:sp.porch+.85)
+ return {x:at.x+s*d,z:at.z+c*d,name:b.name}
+}
 export function guideLine(entry,p,w,live,town,talkKey){
  const spot=locateJob(entry,p,w?.time,w)
  if(entry.step?.rite==='yards'&&spot.range<=60){
@@ -697,22 +737,25 @@ export function guideLine(entry,p,w,live,town,talkKey){
   spot.here=!p.travel.swim&&spot.range<=spot.target.r
  }
  const here=spot.here&&(!spot.who||spot.range<=talkReach)&&!(p.travel?.row&&spot.target?.kind==='clear')
- const door=town&&spot.who&&!p.travel?.aboard&&roomDoor(town,p.travel,spot.target)
+ const door=town&&spot.who&&!p.travel?.aboard&&roomDoor(town,p.travel,spot.target)||corkDoor(p.travel,spot.target)
  // On foot, “Here” for a settlement speaker means E will actually talk to
  // that person. The chart and journal have no interaction prompt.
  let dist=here?'Here':metres(spot.range)
- if(here&&talkKey!==undefined&&spot.personKey&&!spot.target.hidden&&bySite.has(spot.personKey.split('.')[0])&&talkKey!==spot.personKey){
+ if(here&&talkKey!==undefined&&spot.personKey&&!spot.target.hidden&&talkKey!==spot.personKey&&
+   (bySite.has(spot.personKey.split('.')[0])||spot.personKey.startsWith('town.'))){
   const q=p.travel,dx=spot.target.x-q.x,dz=spot.target.z-q.z
   dist=dx*sin(q.yaw)-dz*cos(q.yaw)<0?'Turn around':metres(spot.range)+' '+compass(dx,dz)
  }
- if(door&&spot.range<12)dist='Through the door'
+ if(door?.name==='Corner')dist='Round the corner · '+metres(distance(p.travel,door))
+ else if(door&&spot.range<12)dist='Through the door'
  if(spot.camp)dist=spot.camp
  // Nobody looks for the people they have lost for six rations.
  const pay=entry.job.main||entry.job.personal?'':bundleText(entry.reward)
  const room=spot.target?.room
  const place=spot.range>120&&spot.area&&!task.includes(spot.area)?spot.area:room&&!task.includes(room)?room:''
- const parts=[task,place,dist,pay?'For '+pay:''].filter(Boolean)
- return {title:entry.job.title,text:parts.join(' · '),target:door||(spot.target&&!spot.target.anywhere?{x:spot.target.x,z:spot.target.z,name:spot.name}:null),person:!!spot.who,spot}
+ const firstDoor=entry.id==='shanty.morning'&&entry.index===0&&homeward(p.travel)
+ const parts=[firstDoor?'Keep left off the pier':null,task,place,dist,pay?'For '+pay:''].filter(Boolean)
+ return {title:entry.job.title,text:parts.join(' · '),target:firstDoor||door||(spot.target&&!spot.target.anywhere?{x:spot.target.x,z:spot.target.z,name:spot.name}:null),person:!!spot.who,spot}
 }
 
 // What mark sits over a person's head: active step target ('step') beats a new offer ('offer').
