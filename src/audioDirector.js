@@ -1,3 +1,4 @@
+import {hearFlock} from './stockSound.js'
 import {prizeWatch} from '../shared/seaPrizes.js'
 import {coldSnap} from '../shared/winter.js'
 import {speaks} from '../shared/strangers.js'
@@ -205,6 +206,7 @@ export class Director{
    }
   }
   const frost=seasonAt(g.w).snow
+  if(!submerged&&!tunnel)hearFlock(this,g.players,p,g.w.time,frost)
   const trees=afloat?.12:1;put('pines',(.09+.15*day)*(1-wet*.8)*open*trees);put('canopy',(.05+.4*storm+.12*rain)*(1-wet*.7)*open*trees)
   const thief=g.w.province?.tracks?.['den:borrower/0']
   const hush=!!coldSnap(g.w)||thief?.hp>0&&away(thief,p)<45||g.w.meetings?.some(m=>m.kind==='reeds'&&m.state!=='left'&&(m.x-p.x)**2+(m.z-p.z)**2<80**2)
