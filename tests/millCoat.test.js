@@ -3,6 +3,7 @@ import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
 import {Vector3} from 'three'
 import {beast,makeBeast,unpack} from '../src/beasts.js'
+import {keepModel} from '../src/modelCache.js'
 import {Mason} from '../src/portsMason.js'
 import {millCoat,pads,incisors} from '../src/millCoat.js'
 import cast from '../src/wildCast.js'
@@ -10,6 +11,8 @@ import cast from '../src/wildCast.js'
 const raw=readFileSync(new URL('../public/wild/beaver.bin',import.meta.url))
 const p=beast('beaver')
 unpack(raw.buffer.slice(raw.byteOffset,raw.byteOffset+raw.length),cast.beaver,p.levels)
+// The species index alone holds only a weak reference between tests.
+keepModel(p)
 p.ready=true
 const skin=p.levels[0]
 
