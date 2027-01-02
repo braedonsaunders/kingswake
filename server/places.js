@@ -1,5 +1,5 @@
-import {discover,learn,maxHealth} from '../shared/growth.js'
 import {spotting,practice} from '../shared/life.js'
+import {discover,learn,maxHealth} from '../shared/growth.js'
 import {tendHouse} from './redwake.js'
 import {pool,crossed} from '../shared/stillPool.js'
 import {hush,giveBack,findLost,knocked} from './manitou.js'
