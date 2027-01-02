@@ -1309,7 +1309,9 @@ export function makeNavy(scene,g,chart,{send,note,ashore,wave,pause}){
   ui.dataset.hints=g.options.controlHints
   const bound=g.p.waypoint||g.lakePin||!s.route.length&&g.jobs?.pin?.()
   const bend=bound&&(s.sail||s.pilot||Math.abs(s.speed)>1)&&bendHint(s,focus.course)
-  hudUI(set,s,depthAt(chart,s),g.w.time,flow,port,text,alert,focus.bank,tip,!!(close||aim||['left','right','deck'].some(k=>s.ready[k]>g.w.time)),bend?{...bound,tip:bend}:bound,g.p.hp,!!deck.pos,deck.job,freight,focus.berth)
+  // Sea starts share the same short-lived directions as the quest book.
+  const outing=!deck.pos&&!aim&&g.jobs?.outing?.()
+  hudUI(set,s,depthAt(chart,s),g.w.time,flow,port,text,alert,focus.bank,tip,!!(close||aim||['left','right','deck'].some(k=>s.ready[k]>g.w.time)),bend?{...bound,tip:bend}:bound,g.p.hp,!!deck.pos,deck.job,freight,focus.berth,outing?.text)
   if(deck.pos){
    const post=deck.label()
    if(post)set('use',post)

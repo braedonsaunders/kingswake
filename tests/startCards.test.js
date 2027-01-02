@@ -276,3 +276,14 @@ test('Martha hails both schooners and lays her guns on the crossing after the to
  assert.ok(world.w.time>=e.warned&&e.aimAt>world.w.time+1.2)
  assert.ok(hailed.has(e.chasing))
 })
+
+test('the first turn is visible on the pier, and the bonfire explains placement',()=>{
+ for(const [id,who] of [['powder','Rusk'],['proof','Tern']]){
+  const {jobs}=open(id)
+  assert.match(jobs.guide().text,new RegExp('Turn left.*Talk to '+who))
+ }
+ const {jobs,p}=open('bonfire')
+ assert.match(jobs.guide().text,/Press B, then click/)
+ p.goods.wood=0
+ assert.match(jobs.guide().text,/timber/)
+})
