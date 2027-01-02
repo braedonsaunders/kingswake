@@ -57,7 +57,7 @@ import {quickFood} from '../shared/consume.js'
 import {cabinOffer} from './cabinUse.js'
 import {inEngine,inRoom,ladderSide,shipLocal} from '../shared/cabins.js'
 import {gangway,atWheel,canBoard} from '../shared/gangway.js'
-import {canTrade} from '../shared/barter.js'
+import {offerTrades} from './barter.js'
 import {friendly,wayUp} from '../shared/crewmates.js'
 import {plank,toWorld} from '../shared/galleyDeck.js'
 import {swimSpeed,swimDepth,leaveWater,swimPrompt,wading} from './swimming.js'
@@ -421,11 +421,12 @@ export async function crossing(g,view,api){
   }
   syncCart(q)
   const siteLabel=o=>(typeof o.mark.label==='function'?o.mark.label(g):o.mark.label)+(o.mark.steps&&o.site.winds?` <span class="hint">facing ${o.site.winds[g.w.province.sites?.state[o.site.id+'.'+o.mark.id]||0]}</span>`:'')
+  const siteAction=o=>({talkKey:o.mark.talk?o.site.id+'.'+o.mark.id:null,text:siteLabel(o),go:()=>handle(o)})
   const ride=g.transport.offer(q)
   if(ride&&!ride.atHorse){
    if(q.ride&&!danger&&g.transport.canReach?.(q)){
     const spot=g.sites.at()
-    if(spot)return {saddle:true,focus:true,text:siteLabel(spot),go:()=>handle(spot)}
+    if(spot)return {saddle:true,focus:true,...siteAction(spot)}
    }
    return ride
   }
@@ -444,7 +445,7 @@ export async function crossing(g,view,api){
   const bag=lootOffer(g,chart,q)
   if(bag){
    const speaker=speakerBeforeLoot(g,q,danger)
-   return speaker?.site?{focus:true,text:siteLabel(speaker),go:()=>handle(speaker)}:speaker||bag
+   return speaker?.site?{focus:true,...siteAction(speaker)}:speaker||bag
   }
   if(q.deck)return g.galley.offer(q)
   const stock=g.pens?.carry(q);if(stock)return stock
@@ -474,7 +475,7 @@ export async function crossing(g,view,api){
    const aboard=hulls.beside(q)
    if(aboard&&!boatless(g.p))return boardingOffer('Climb aboard '+aboard.name)
    const wonder=g.sites.at()
-   if(wonder)return {text:siteLabel(wonder),go:()=>handle(wonder)}
+   if(wonder)return siteAction(wonder)
    const meet=g.meetings?.offer(q)
    if(meet)return meet
    const out=g.skiffs.offer(q);if(out&&!out.soft)return out
@@ -573,29 +574,14 @@ export async function crossing(g,view,api){
   if(sideJob)add(.98,sideJob.at,{focus:sideJob.focus,text:sideJob.text,go:sideJob.go})
   const load=g.haulage?.offer(q);if(load)add(.9,load.at,{focus:true,...load})
   const spot=g.sites.at()
-  if(spot&&(!spot.mark.talk||!screened(q,spot.at,g.w.province.sites)))add(spot.mark.force?1.9:spot.mark.talk?1.05:.95,spot.at,{focus:true,text:siteLabel(spot),go:()=>handle(spot)})
+  if(spot&&(!spot.mark.talk||!screened(q,spot.at,g.w.province.sites)))add(spot.mark.force?1.9:spot.mark.talk?1.05:.95,spot.at,{focus:true,...siteAction(spot)})
   const shopOffer=g.shops.offer()
   if(shopOffer)return shopOffer
   const sale=g.dealers.at();if(sale)add(.9,sale.at,{focus:true,...sale})
   const echo=g.echoes.at()
   if(echo)add(2.35,null,{focus:true,text:g.echoes.verb(echo),go:()=>g.echoes.use(echo)})
-  // Two newcomers start on the same plank. Trading with the person
-  // standing inside you would take the button away from Osric.
-  const person=!danger&&dry&&g.people.offer(q),who=person?.who,first=person?.first
-  if(!danger&&!q.swim&&!q.row&&g.barter){
-   const pending=g.barter.pending()
-   for(const o of g.players||[]){
-    if(o.id===g.p.id||!o.travel||!canTrade(o))continue
-    if((o.travel.deck?.id||null)!==(q.deck?.id||null))continue
-    const d=distance(o.travel,q),inc=pending?.other===o.id,both=d<=6&&g.jobs?.invited().find(k=>k.by===o.id)
-    if(both)add(1.4,o.travel,{focus:true,text:'Join '+o.name+' <em class="tale">'+both.title+'</em>',go:()=>g.jobs.join(both.id)})
-    // A friend on the other side of a door should not take the handle
-    // away from you. The same goes for a bed or chest under the sight.
-    if(fixture)continue
-    if(inc&&d<=12)add(2.6,o.travel,{text:'Accept trade with '+o.name,go:()=>g.barter.accept()})
-    else if(!first&&d<=5)add(1.15,o.travel,{focus:true,text:'Trade with '+o.name,go:()=>g.barter.open(o.id)})
-   }
-  }
+  const person=!danger&&dry&&g.people.offer(q),who=person?.who
+  if(!danger&&dry&&!q.row&&g.barter)offerTrades(g,q,add,fixture||person?.first,best?.talkKey)
   if(person?.priority>=1)add(person.priority,person.at,person)
   // The way out stays open whatever is coming down the street.
   // Only for somebody who has walked out to her, and never over the person
@@ -947,7 +933,8 @@ export async function crossing(g,view,api){
    malletCard={title:(bSite.block?'Foundation':plans[bSite.kind].name)+' · '+bSite.count+'/'+bSite.total,text:'<ol class="steps">'+needs.rows.map(r=>`<li class="${r.done?'done':r.short?'now':''}">${r.name} · ${r.progress}${r.short?`<small>Short ${r.shortage}</small>`:''}</li>`).join('')+'</ol>',target:bSite,action:act}
   }
   const begin=g.boarders.guide()||g.galley.guide()||g.raids.guide()||!danger&&g.farms.guide(),pin=!begin&&!seek&&(site||v.builds.find(b=>b.id===g.shorePin)||(g.hunt&&hunt)||g.lakePin)
-  const clue=!pin&&!danger&&g.jobs?.guide?.(town)
+  const now=offer(danger)
+  const clue=!pin&&!danger&&g.jobs?.guide?.(town,now?.talkKey??null)
   // The route to a distant speaker begins at the plank, then the wheel.
   if(clue?.spot?.range>500&&!p.ship.total&&!p.ship.active&&!boatless(p)&&!p.mate){
    const dock=g.dock(),onShip=q.aboard||q.gang
@@ -1051,7 +1038,7 @@ export async function crossing(g,view,api){
   if(b)prompt=(b.block?'Foundation':plans[b.kind].name)+' · '+b.count+'/'+b.total+(b.short?' · Needs '+b.short:' · Use mallet')
   if(site&&v.encounters?.[site.id]?.cleared)prompt=site.chest?'Recover the chest in the strongroom':'Recover the chest by the fire'
   if(danger)prompt=q.row||q.swim||armedTool(p.tool)?'':'<span class="warn">'+(pad.on?cap('RT')+' Draw your sword':'<kbd>Click</kbd> Draw your sword')+'</span>'
-  const now=offer(danger);g.offered=!!now?.go
+  g.offered=!!now?.go
   g.speaker=now?.who?.speaker
   // At a friend's ladder, stop pointing the swimmer back at the pier.
   const climbing=q.swim&&now?.climb&&!grip

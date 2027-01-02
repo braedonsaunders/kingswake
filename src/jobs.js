@@ -63,12 +63,12 @@ export function createJobs(g,api){
   if(!o||b.track!==o.track||g.w.time>=o.until||o.id==='litter'&&g.p.companion)return
   return {id:'~outing',kind:'Expedition',tag:'Starting point',title:o.title,text:pad.on?padStart(o.text):o.text}
  }
- function guide(town){
+ function guide(town,talkKey){
   const first=outing()
   if(first)return {...first,spot:{},target:null,person:false}
   const e=trackedEntry()
   if(!e)return null
-  const line=guideLine(e,player(),g.w,g.population?.live,town)
+  const line=guideLine(e,player(),g.w,g.population?.live,town,talkKey)
   if(line.target&&e.job.order==='redwake'&&line.target.name!=='Door'){
    // Keep the cue above the deck or water instead of the lake bed.
    line.target.y=line.spot.target?.y??Math.max(0,api.chart()?.height(line.target.x,line.target.z)??0)

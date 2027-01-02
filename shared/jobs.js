@@ -148,7 +148,13 @@ export function personSpot(p,person,time=0,estimate=false,w=null){
   const pose=site.crawler?.(w?.time??time,w)
   const at=pose?movingToWorld(loc.x,loc.z,pose):placeWorld(p,loc.x||0,loc.z||0)
   const y=pose?(loc.y||0)+movingWaveAt(loc.x,loc.z,pose):site._ground&&loc.y!=null?(site.y||0)+loc.y:undefined
-  return {...at,y,room:loc.indoors&&!loc.hidden&&p.buildings?.find(b=>b.id===loc.building)?.name,act:loc.act||'',hidden:!!loc.hidden,placeId:p.id,placeName:p.name,personId:person.id,name:person.name,key:p.id+'.'+person.id,person,place:p}
+  let room=loc.indoors&&!loc.hidden&&p.buildings?.find(b=>b.id===loc.building)?.name
+  if(p.id==='shanty-bay'&&person.id==='pip'&&!room){
+   if(loc.towardJetty==='landing')room='On the way to the landing'
+   else if(loc.jetty?.id==='landing')room='At the landing'
+   else if(loc.moving&&loc.building==='smokehouse')room='On the way to the smokehouse'
+  }
+  return {...at,y,room,act:loc.act||'',hidden:!!loc.hidden,placeId:p.id,placeName:p.name,personId:person.id,name:person.name,key:p.id+'.'+person.id,person,place:p}
  }
  const h=clockHour(time),day=person.day||[]
  let pick=day[day.length-1]||null
@@ -648,7 +654,7 @@ export function stepTask(entry,p,w){
   default:return job.title
  }
 }
-export function guideLine(entry,p,w,live,town){
+export function guideLine(entry,p,w,live,town,talkKey){
  const spot=locateJob(entry,p,w?.time,w)
  if(entry.step?.rite==='yards'&&spot.range<=60){
   const left=Math.max(0,Math.ceil(50-spot.range/.9144))
@@ -669,7 +675,15 @@ export function guideLine(entry,p,w,live,town){
  }
  const here=spot.here&&(!spot.who||spot.range<=talkReach)&&!(p.travel?.row&&spot.target?.kind==='clear')
  const door=town&&spot.who&&!p.travel?.aboard&&roomDoor(town,p.travel,spot.target)
- const dist=spot.camp||(door&&spot.range<12?'Through the door':here?'Here':metres(spot.range))
+ // On foot, “Here” for a settlement speaker means E will actually talk to
+ // that person. The chart and journal have no interaction prompt.
+ let dist=here?'Here':metres(spot.range)
+ if(here&&talkKey!==undefined&&spot.personKey&&!spot.target.hidden&&bySite.has(spot.personKey.split('.')[0])&&talkKey!==spot.personKey){
+  const q=p.travel,dx=spot.target.x-q.x,dz=spot.target.z-q.z
+  dist=dx*sin(q.yaw)-dz*cos(q.yaw)<0?'Turn around':metres(spot.range)+' '+compass(dx,dz)
+ }
+ if(door&&spot.range<12)dist='Through the door'
+ if(spot.camp)dist=spot.camp
  // Nobody looks for the people they have lost for six rations.
  const pay=entry.job.main||entry.job.personal?'':bundleText(entry.reward)
  const room=spot.target?.room

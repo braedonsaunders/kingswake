@@ -1,7 +1,27 @@
 import {crowns,amountOf,copper,pileOf} from '../shared/purse.js'
 // Keep the revision on the screen with the terms it represents. Agreement
 // must never cover a friend's change that has not reached this screen yet.
-import {itemName,bundleEmpty,bundleSummary,tradableKeys} from '../shared/barter.js'
+import {canTrade,itemName,bundleEmpty,bundleSummary,tradableKeys} from '../shared/barter.js'
+import {distance} from '../shared/rules.js'
+
+// Friends can stand on the same plank as the person we need. An invite
+// to share a job is still useful there, but trade can wait for a turn.
+export function offerTrades(g,q,add,busy,talkKey){
+ const pending=g.barter.pending()
+ for(const o of g.players||[]){
+  if(o.id===g.p.id||!o.travel||!canTrade(o))continue
+  if((o.travel.deck?.id||null)!==(q.deck?.id||null))continue
+  const d=distance(o.travel,q),inc=pending?.other===o.id,both=d<=6&&g.jobs?.invited().find(k=>k.by===o.id)
+  if(both)add(1.4,o.travel,{focus:true,text:'Join '+o.name+' <em class="tale">'+both.title+'</em>',go:()=>g.jobs.join(both.id)})
+  if(busy||d>(inc?12:5))continue
+  if(talkKey){
+   const [place,person]=talkKey.split('.')
+   if(g.jobs?.markOf(place,person)==='step')continue
+  }
+  if(inc)add(2.6,o.travel,{text:'Accept trade with '+o.name,go:()=>g.barter.accept()})
+  else add(1.15,o.travel,{focus:true,text:'Trade with '+o.name,go:()=>g.barter.open(o.id)})
+ }
+}
 
 const cap=s=>s?s[0].toUpperCase()+s.slice(1):''
 export function makeBarter(g,{resume,note,send}){

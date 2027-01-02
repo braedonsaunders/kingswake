@@ -1203,7 +1203,7 @@ function legAt(site,person,leg,time){
   const onWalk=site.settle?.gangways&&step.y!=null
   const raised=deck!=null||onWalk||!!spot.elevated&&!spot.building&&!spot.jetty&&!gangwayTo(site,spot)
   const wy=onWalk?step.y:deck?.y??(raised?spot.y:ground(step.x,step.z))
-  return {x:step.x,z:step.z,y:wy,elevated:raised,a:step.a,indoors:false,hidden:false,moving:true,building:spot.building,act:'walking',pose:undefined,tool:night?'lantern':null,go:leg.t,stop:min(leg.arrive,leg.until??leg.arrive)}
+  return {x:step.x,z:step.z,y:wy,elevated:raised,a:step.a,indoors:false,hidden:false,moving:true,building:spot.building,towardJetty:spot.jetty?.id,act:'walking',pose:undefined,tool:night?'lantern':null,go:leg.t,stop:min(leg.arrive,leg.until??leg.arrive)}
  }
  const turn=(leg.round??=roundOf(site,person,leg)||NONE)
  let home=leg.arrive
