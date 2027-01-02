@@ -1,3 +1,6 @@
+import {deedAt} from '../shared/lotDeeds.js'
+import {lotShopAt} from '../shared/lotShops.js'
+import {counterAt} from '../shared/shops.js'
 import {signHands,partCompany} from './shipHands.js'
 import {patrolTip} from './patrols.js'
 import {crowns} from '../shared/purse.js'
@@ -18,10 +21,52 @@ import {about,homes,step} from '../shared/doors.js'
 // Business at the bar. What it costs is taken here, and nowhere else.
 const {hypot,min,max,floor,round}=Math,DAY=2400
 export const barOf=town=>{const l=town.lots.find(l=>l.room);if(!l)return null;const {x,z}=town.world(l.x+l.room.host.x,l.z+l.room.host.z);return {x,z,y:l.y,lot:l}}
+// The same night clock serves a harbour inn, an upstairs room on a
+// trade street and a bed held by deed. No charge until the stay is valid.
+function turnIn(world,p,a,id,pay,fail,k){
+ const {w}=world
+ if(p.resting)return true
+ if(roadThreat(w,p.travel))return fail('Not with steel drawn on you')
+ const s=((w.time%DAY)+DAY)%DAY,to=a.till==='dusk'?1300:34,left=((to-s)%DAY+DAY)%DAY
+ if(left<120)return fail(a.till==='dusk'?'It is as good as dark already':'It is as good as morning already')
+ // Whoever has done the town a good turn sleeps once for nothing.
+ const guest=k&&p.jobs&&hospitality(p.jobs,k.id)
+ if(guest){(p.jobs.stays??=[]).push(k.id);p.jobs.rev++;p.food=100;world.msg('A night on the house · '+k.name+' would not hear of money','food',p.id)}
+ else if(!pay(prices.bed))return true
+ p.hp=100
+ p.resting='inn:'+id
+ const up=[...world.active.values()].filter(o=>!o.resting&&!world.still?.has(o.id))
+ if(up.length)world.msg(p.name+' has turned in. The night will pass when '+up.map(o=>o.name).join(' and ')+' does the same.','')
+ else{world.rest={till:w.time+left,hold:p.resting};world.emit({type:'rest',on:true,till:world.rest.till,from:w.time,hold:p.resting})}
+ return true
+}
 export function innAction(world,p,a){
  const {w}=world,q=p.travel,fail=text=>{world.msg(text,'',p.id);return true}
  if(a.op==='up'){delete p.resting;if(world.rest)wake(world,true);return true}
  if(!q||q.swim||p.flight||p.hp<=0||p.justice?.until>w.time)return
+ const pay=n=>{if(p.gold<n){fail('That is '+crowns(n)+'. You have '+crowns(p.gold));return false}debit(p,{gold:n});return true}
+ if(a.op==='deed'||a.op==='lodging'){
+  if(q.deck||q.row||q.ride||p.resting||p.down)return
+  if(p.justice?.level)return fail('Settle with the watch first.')
+  const home=deedAt(world.atlas,q)
+  if(home&&home.id===a.id){
+   const owner=w.deeds?.[home.id]?.owner
+   if(a.op==='deed'){
+    if(owner!=null)return fail('The deed is already signed.')
+    if(a.price!==home.price||roadThreat(w,q)||!pay(home.price))return
+    ;(w.deeds??={})[home.id]={owner:p.id,name:home.name,x:home.x,z:home.z}
+    world.msg('Deed signed  ·  Find your door under Places on the map.','coin',p.id)
+    return true
+   }
+   if(owner===p.id)return turnIn(world,p,a,home.id,()=>true,fail)
+   return
+  }
+  if(a.op!=='lodging')return
+  const here=lotShopAt(world.atlas,q)
+  if(!here?.s.inn||here.s.lot!==a.id||!counterAt(here.s,here.x,here.z))return
+  if(w.shops?.[here.s.id]?.until>w.time||absent(w,here.s.counters[0].key))return fail('No beds tonight.')
+  return turnIn(world,p,a,a.id,pay,fail)
+ }
  if(a.op==='sill')return sill(world,p,q,a)
  if(a.op==='tip')return tip(world,p,q)
  if(a.op==='pet')return pet(world,p,q)
@@ -33,7 +78,6 @@ export function innAction(world,p,a){
  if(Math.abs(at.x-l.x)>l.w/2||Math.abs(at.z-l.z)>l.d/2+.3||hypot(bar.x-q.x,bar.z-q.z)>(a.op==='meal'?15:6.5)||Math.abs(q.y-bar.y)>3)return fail('Come up to the bar')
  if(p.justice?.level)return fail('“Not in here,” says '+k.name+'. “Settle it with the watch first.”')
  const today=floor(w.time/DAY),book=p.inns??={},me=book[k.id]??={n:0},say=(op,o={})=>{world.emit({type:'inn',only:p.id,op,id:k.id,...o});return true}
- const pay=n=>{if(p.gold<n){fail('That is '+crowns(n)+'. You have '+crowns(p.gold));return false}debit(p,{gold:n});return true}
  if(a.op==='hello'){me.n=min(999,me.n+1);return true}
  if(a.op==='hands'){signHands(world,p);return true}
  if(a.op==='farewell'){partCompany(world,p,a,k.id);return true}
@@ -43,21 +87,7 @@ export function innAction(world,p,a){
   p.hp=100;p.food=100;p.fed=max(p.fed||0,w.time+wellFed);p.stamina=100
   return say('meal',{till:round(p.fed)})
  }
- if(a.op==='bed'){
-  if(roadThreat(w,q))return fail('Not with steel drawn on you')
-  const s=((w.time%DAY)+DAY)%DAY,to=a.till==='dusk'?1300:34,left=((to-s)%DAY+DAY)%DAY
-  if(left<120)return fail(a.till==='dusk'?'It is as good as dark already':'It is as good as morning already')
-  // Whoever has done the town a good turn sleeps once for nothing.
-  const guest=p.jobs&&hospitality(p.jobs,k.id)
-  if(guest){(p.jobs.stays??=[]).push(k.id);p.jobs.rev++;p.food=100;world.msg('A night on the house  ·  '+k.name+' would not hear of money','food',p.id)}
-  else if(!pay(prices.bed))return true
-  p.hp=100
-  const id='inn:'+k.id;p.resting=id
-  const up=[...world.active.values()].filter(o=>!o.resting&&!world.still?.has(o.id))
-  if(up.length)world.msg(p.name+' has turned in at the inn. The night will pass when '+up.map(o=>o.name).join(' and ')+' does the same.','')
-  else{world.rest={till:w.time+left,hold:id};world.emit({type:'rest',on:true,till:world.rest.till,from:w.time,hold:id})}
-  return true
- }
+ if(a.op==='bed')return turnIn(world,p,a,k.id,pay,fail,k)
  if(a.op==='news'){
   patrolTip(world,p,k.name)
   if(me.d===today&&me.t>=2)return say('dry')

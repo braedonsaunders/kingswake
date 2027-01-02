@@ -1,10 +1,10 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {anchorCivic,anchorSeats,hillMill} from '../shared/anchorWards.js'
-import {otherCivic} from '../shared/otherWards.js'
+import {otherCivic,otherHalls} from '../shared/otherWards.js'
 import {lotById} from '../shared/lots.js'
 import {Mason,pigments} from '../src/portsMason.js'
-import {drawCivic,landmark} from '../src/lots/civic.js'
+import {drawCivic,landmark,highMarket,chapel} from '../src/lots/civic.js'
 
 test('Ward fittings and silhouettes use the port materials at both distances',()=>{
  const {palette}=pigments()
@@ -25,10 +25,14 @@ test('Ward fittings and silhouettes use the port materials at both distances',()
   for(const stage of [0,1])drawCivic(b,o,stage)
   drawCivic(b,{...o,kind:'lamp',flag:true},1)
   check(b,name)
+  if(o.kind==='stall'){
+   check(b.fx.wares,name+' stock')
+   check(b.fx.covers,name+' oilcloth')
+  }
  }
- for(const id of [...anchorSeats.map(s=>s.hall),hillMill])for(const near of [false,true]){
+ for(const id of [...anchorSeats.map(s=>s.hall),hillMill,highMarket,chapel,...otherHalls])for(const near of [false,true]){
   const q=lotById(id),b=new Mason()
-  assert.ok(q?.seat||q?.kind==='mill',id)
+  assert.ok(q?.seat||q?.kind===(id===chapel?'chapel':id===highMarket?'market':'mill'),id)
   landmark(b,q,near)
   check(b,id)
  }

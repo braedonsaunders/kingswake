@@ -32,9 +32,9 @@ try{
   await game.snap(name)
  }
  if(hour===550)await picture('east',33900,-8800,0,-.54,165,15500)
- await picture('ridge',33880.5,-9467,-.03,.16,null,5900)
- await picture('mill',33857,-9449,-1.01,.39,null,2400)
+ await picture('high',33888.72,-8951,-.014,.23,null,4100)
  await picture('stair',start.x,start.z,.586,.02,null,6100)
- await picture('market',33167,-8714,Math.PI,.04,null,3300)
+ await picture('market',33180,-8706,Math.PI+.575,-.12,null,4900)
+ await picture('hall',33167,-8689,.31,.24,null,1450)
  assert.deepEqual(game.errors,[])
 }finally{await game.close()}
