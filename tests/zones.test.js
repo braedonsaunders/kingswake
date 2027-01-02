@@ -1,0 +1,130 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import {World} from './sailors.js'
+import {trees,setRank,choose,perk,maxStamina} from '../shared/growth.js'
+import {masterWindow,duelRules as r} from '../shared/duel.js'
+import {finishers} from '../shared/fighting.js'
+import {byRoad} from '../shared/marches.js'
+import {nearbyGrove} from '../shared/grove.js'
+import {stance,outlawOps} from '../server/combat.js'
+import {guardPose,meet} from '../server/sword.js'
+
+function learn(p,id){
+ for(const tree of trees)for(const row of tree.perks)if(row.options.some(o=>o.id===id)){
+  setRank(p,tree.id,100)
+  if(row.options.length>1)choose(p,id)
+  assert.ok(perk(p,id),id)
+  return
+ }
+ assert.fail(id)
+}
+const camp=byRoad.get('road-ash')
+function yard(tool='sword'){
+ const events=[],world=new World(null,m=>{if(m.type==='combat')events.push(m)})
+ const p=world.add('test','Red'),{w,marches:g}=world,{province:v}=w
+ const x=camp.x+9,z=camp.z+9,y=world.atlas.height(x,z)
+ w.time=10
+ for(const n of nearbyGrove(world.atlas.source,x,z,40))v.felled[n.id]=-1
+ Object.assign(v.encounters[camp.id],{spawned:true,looted:true,cleared:true})
+ p.travel={x,y,z,yaw:0,pitch:0,steps:0};p.district='';p.tool=tool
+ if(tool!=='hands')p.gear[tool]=1
+ const e={id:++w.serial,x,y,z:z-1.15,hp:999,angle:Math.PI,wind:0,next:999,zone:'top'}
+ v.enemies.push(e)
+ const tick=(n=1)=>{for(let i=0;i<n;i++)world.tick()}
+ const move=(move,zone)=>world.action(p,{type:'combat',move,zone})
+ tick()
+ const s=stance(g,p.travel)
+ return {world,w,g,p,s,e,tick,move,events}
+}
+const weapons={oneHanded:'sword',twoHanded:'greatsword',blade:'sword',dualWield:'sword',hammer:'maul',axe:'boardingaxe',unarmed:'hands'}
+for(const f of finishers)test(f.id+' takes learned, landed cuts in order',()=>{
+ for(const learned of [false,true]){
+  const {p,g,w,e,move,tick}=yard(weapons[f.tree])
+  if(learned)learn(p,f.id)
+  if(f.tree==='dualWield'){p.gear.knife=1;p.belt[5]='knife'}
+  for(const [i,zone] of f.zones.entries()){
+   const hp=e.hp
+   p.guard=f.tree==='dualWield'&&i===1
+   move(p.guard?'pair':'attack',zone)
+   do tick();while(g.cool.get(p.id)>w.time+.000001||g.combat.cuts.length)
+   assert.ok(e.hp<hp,zone)
+  }
+  assert.equal(p.finisher,learned?f.effect:undefined)
+  if(!learned)continue
+  if(f.effect==='disarm')assert.ok(e.disarmed>w.time)
+  if(f.effect==='down')assert.ok(e.knockedUntil>w.time)
+ }
+})
+test('the timing of one rising edge survives latency and jitter but cannot cover a second blow',()=>{
+ for(const delay of [.03,.08,.15])for(const jitter of [-.024,.024]){
+  const {w,g,p,e,s,tick}=yard(),q=p.travel,t=w.time+.3
+  const press=t-.065,arrive=press+delay+jitter
+  guardPose(p,{guard:false,zone:'top',pressSeen:w.time},w.time)
+  const receive=()=>guardPose(p,{guard:true,zone:'top',pressSeen:press},arrive)
+  if(arrive<=t)receive()
+  w.time=t
+  const hit=()=>outlawOps.defend(g,q,e,20,'cut')
+  hit()
+  if(arrive>t){assert.equal(g.combat.contacts.length,1);w.time=arrive;receive();tick()}
+  assert.equal(p.hp,100);assert.equal(e.hp,999-r.answer)
+  assert.ok(s.master)
+  assert.equal(hit(),'block')
+  assert.ok(p.stamina<100)
+ }
+})
+test('a late press cannot undo contact and an early one opens a reply, without cost',()=>{
+ const {p,e,w,g,s,tick}=yard(),q=p.travel
+ guardPose(p,{guard:false,pressSeen:w.time},w.time)
+ outlawOps.defend(g,q,e,20,'cut')
+ guardPose(p,{guard:true,zone:'top',pressSeen:w.time+.06},w.time+.07)
+ tick()
+ assert.ok(p.hp<100)
+ s.guardAt=w.time-.25;s.guardZone='top'
+ const before=p.stamina
+ assert.equal(meet(q,s,w.time,'cut',1,e),'parry')
+ assert.equal(p.stamina,before);assert.ok(!s.master&&s.riposte>w.time)
+})
+test('a committed feint changes only once, before release',()=>{
+ const {p,g,move,tick}=yard()
+ move('heavy','top')
+ const [c]=g.combat.cuts
+ move('feint','right')
+ assert.equal(c.zone,'top')
+ tick(4);move('feint','left');move('feint','low')
+ assert.equal(c.zone,'left');assert.equal(p.fromZone,'top')
+ tick(2);move('feint','right')
+ assert.equal(p.zone,'left')
+})
+test('wider guard and free reply come from the trained branches',()=>{
+ const {p,e,s,w,move}=yard()
+ const start=masterWindow(p)
+ learn(p,'shieldQuiet');const quiet=masterWindow(p)
+ learn(p,'bladePoint')
+ assert.ok(quiet>start&&masterWindow(p)>quiet&&masterWindow(p)<=r.masterCap)
+ learn(p,'freeReply')
+ s.guard=p.guard=true;s.guardAt=w.time-.24;s.guardZone=e.zone
+ assert.equal(meet(p,s,w.time,'cut',1,e),'parry')
+ p.stamina=1;move('attack','low')
+ assert.equal(p.stamina,1);assert.equal(p.replyAt,w.time)
+})
+test('a free stroke is spent once, on the right weight',()=>{
+ for(const heavy of [true,false]){
+  const {p,s,w,move,tick}=yard()
+  const key=heavy?'freeHeavy':'freeLight'
+  s[key]=w.time+5;move(heavy?'heavy':'attack','top')
+  assert.equal(p.stamina,100);assert.ok(!s[key])
+  tick(10);move(heavy?'heavy':'attack','right')
+  assert.ok(p.stamina<100)
+ }
+})
+test('shield lessons apply to real hooks, shoves, overheads and arrows',()=>{
+ for(const [id,move,result] of [['shieldCatch','hook','parry'],['shieldShove','shove','block'],['shieldStone','crush','block'],['shaftGuard','arrow','block']]){
+  const {p,s,w,e}=yard()
+  learn(p,'roundGuard');learn(p,id)
+  s.guard=p.guard=true;s.guardZone=e.zone
+  p.stamina=maxStamina(p)
+  if(id==='shieldCatch'){s.guardAt=w.time-.2;p.stamina=25}
+  assert.equal(meet(p,s,w.time,move,1,e),result,id)
+  if(move==='arrow'||move==='hook')assert.equal(p.stamina,maxStamina(p))
+ }
+})
