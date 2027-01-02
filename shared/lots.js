@@ -1,6 +1,7 @@
 // Each sheet owns its lots by centre. Query neighbouring sheets as well
 // where a footprint (or a longer farm path) can cross the boundary.
 import {sheetKey,sheetSide} from './lidar.js'
+import {setWardExclusions} from './anchorWards.js'
 import {gameScope} from './gameScope.js'
 import {lotSheets} from './lotIndex.js'
 import {districtAt,dressLot} from './lotDistricts.js'
@@ -29,59 +30,110 @@ function garden(q,x,z,r){
  const a=x-q.x,b=z-q.z,c=cos(q.yaw),s=sin(q.yaw)
  const u=abs(c*a-s*b),v=s*a+c*b
  return u<=q.w/2+.7+r&&v>=-q.d/2-(q.tier>=2?2:4)-r&&v<=q.d/2+min(q.set,3)+r||
-  u<=1.2+r&&v>=q.d/2-r&&v<=q.d/2+q.set+6+r
+  u<=1.2+r&&v>=q.d/2-r&&v<=(q.road.x-q.x)*s+(q.road.z-q.z)*c+r+.02
 }
 
 // Save-specific cuts live outside the immutable surveyed sheets. One server
 // can run many independent lakes over the same cache.
 const filters=new WeakMap(),browser={}
+export const lotCuts=()=>filters.get(gameScope()??browser)
+let notify
+export function onLotCuts(fn){notify=fn}
+export const lotHalo=192
+// Notify only the changed part of the page's current lake. A cut can also
+// expose or hide the garden at the opposite end of a long approach.
+function changed(a,b){
+ for(const [k,p] of a)if(!b.has(k))notify(p.x,p.z,p.r+lotHalo)
+}
 export function setLotExclusions(circles,scope=gameScope()){
- const cuts=new Map()
- for(const q of circles)index(cuts,q,q.x,q.z,q.x,q.z,q.r+11)
- filters.set(scope??browser,cuts)
+ const cuts=new Map(),zones=new Map()
+ for(const q of circles){
+  index(cuts,q,q.x,q.z,q.x,q.z,q.r+14)
+  zones.set(q.x+'/'+q.z+'/'+q.r,q)
+ }
+ const prior=filters.get(scope??browser)?.zones||new Map()
+ filters.set(scope??browser,{cuts,zones,hidden:new WeakMap()})
+ if(!scope&&notify){
+  changed(prior,zones)
+  changed(zones,prior)
+ }
  lotRevision++
 }
-function hidden(q,cuts){
- const list=cuts?.get(key(cell(q.x),cell(q.z)))
- if(list)for(const p of list)if(lotDistance2(q,p.x,p.z)<=p.r*p.r)return true
- return false
+function intersects(q,p){
+ const a=p.x-q.x,b=p.z-q.z,c=cos(q.yaw),s=sin(q.yaw)
+ const u=abs(c*a-s*b),v=s*a+c*b,front=q.d/2
+ const back=front+(q.tier>=2?2:4)
+ const end=(q.road.x-q.x)*s+(q.road.z-q.z)*c
+ return sq(max(0,u-q.w/2-.7))+sq(max(0,-back-v,v-front-min(3,q.set)))<=p.r*p.r||
+  sq(max(0,u-1.2))+sq(max(0,front-v,v-end))<=p.r*p.r
 }
-const exclusions=()=>filters.get(gameScope()??browser)
-export function addLotSheet(id,bytes){
- const rows=JSON.parse(new TextDecoder().decode(bytes))
+function hidden(q,state){
+ if(!state?.cuts.size)return false
+ let hidden=state.hidden.get(q)
+ if(hidden!==undefined)return hidden
+ hidden=false
+ check:for(let i=cell(min(q.x,q.road.x));i<=cell(max(q.x,q.road.x));i++)
+  for(let j=cell(min(q.z,q.road.z));j<=cell(max(q.z,q.road.z));j++){
+   const list=state.cuts.get(key(i,j))
+   if(list)for(const p of list)if(intersects(q,p)){
+    hidden=true
+    break check
+   }
+  }
+ state.hidden.set(q,hidden)
+ return hidden
+}
+// Baked JSON has a line break between batches. The loader yields while
+// building its private index and publishes the complete sheet in one step.
+export let groveRevision=0
+export function* lotSheetSteps(id,bytes,lazy=false){
+ const text=new TextDecoder().decode(bytes)
  const byId=new Map(),near=new Map(),yards=new Map()
- for(const [n,x,z,yaw,w,d,floors,kind,people,seed,tier,u,v,set] of rows){
-  const q={id:'L'+id+'.'+n,x,z,yaw,w,d,floors,kind,people,seed,tier,road:{x:u,z:v},set}
-  dressLot(q)
-  byId.set(q.id,q)
-  index(near,q,x,z,x,z,10)
-  index(yards,q,x,z,u,v,15)
+ for(let start=1;start<text.length-1;){
+  let stop=text.indexOf(',\n',start)
+  if(stop<0)stop=text.length-1
+  const rows=JSON.parse('['+text.slice(start,stop)+']')
+  for(const [n,x,z,yaw,w,d,floors,kind,people,seed,tier,u,v,set] of rows){
+   const q={id:'L'+id+'.'+n,x,z,yaw,w,d,floors,kind,people,seed,tier,road:{x:u,z:v},set}
+   dressLot(q)
+   byId.set(q.id,q)
+   index(near,q,x,z,x,z,10)
+   index(yards,q,x,z,u,v,15)
+  }
+  start=stop+2
+  if(start<text.length-1)yield
  }
  sheets.set(id,{byId,near,yards})
  lotRevision++
+ // The server reads the same immutable data again on cache misses.
+ if(!lazy)groveRevision++
+}
+export function addLotSheet(id,bytes,lazy=false){
+ const steps=lotSheetSteps(id,bytes,lazy)
+ while(!steps.next().done)continue
 }
 export function dropLotSheet(id){
- if(sheets.delete(id))lotRevision++
+ if(sheets.delete(id)){lotRevision++;groveRevision++}
 }
 function sheet(id){
  if(!local||sheets.has(id)||!names.has(id))return sheets.get(id)
  const file=new URL('../public/lake/lots/'+names.get(id)+'.bin',import.meta.url)
  const data=process.getBuiltinModule('fs').readFileSync(file)
  if(sheets.size>=96)sheets.delete(sheets.keys().next().value)
- addLotSheet(id,process.getBuiltinModule('zlib').gunzipSync(data))
+ addLotSheet(id,process.getBuiltinModule('zlib').gunzipSync(data),true)
  return sheets.get(id)
 }
 export function* loadedLots(){
- const cuts=exclusions()
- for(const tile of sheets.values())for(const q of tile.byId.values())if(!hidden(q,cuts))yield q
+ const cuts=lotCuts()
+ for(const tile of [...sheets.values()])for(const q of tile.byId.values())if(!hidden(q,cuts))yield q
 }
 export function lotById(id){
  const q=sheet(Number(id.slice(1,id.indexOf('.'))))?.byId.get(id)
- return q&&!hidden(q,exclusions())?q:null
+ return q&&!hidden(q,lotCuts())?q:null
 }
 const band=x=>floor(x/sheetSide)
 function at(x,z,r,clearing){
- const halo=r+(clearing?192:10),cuts=exclusions()
+ const halo=r+(clearing?lotHalo:10),cuts=lotCuts()
  for(let j=band(z-halo);j<=band(z+halo);j++)for(let i=band(x-halo);i<=band(x+halo);i++){
   const tile=sheet(sheetKey(i,j))
   if(!tile)continue
@@ -96,7 +148,7 @@ function at(x,z,r,clearing){
 export const lotAt=(x,z,pad=0)=>at(x,z,pad,false)
 export const lotCleared=(x,z,pad=0)=>!!at(x,z,pad,true)
 export function lotsNear(x,z,r){
- const out=[],cuts=exclusions(),halo=r+10
+ const out=[],cuts=lotCuts(),halo=r+10
  for(let j=band(z-halo);j<=band(z+halo);j++)for(let i=band(x-halo);i<=band(x+halo);i++){
   const tile=sheet(sheetKey(i,j))
   if(!tile)continue
@@ -124,7 +176,7 @@ export function wardAt(x,z){
 
 // A field edge, milestone or other independent prop in a saved clearing.
 export function lotExcluded(x,z,pad=0){
- const cuts=exclusions()
+ const cuts=lotCuts()?.cuts
  if(!cuts)return false
  for(let j=cell(z-pad);j<=cell(z+pad);j++)for(let i=cell(x-pad);i<=cell(x+pad);i++){
   const list=cuts.get(key(i,j))
@@ -132,3 +184,5 @@ export function lotExcluded(x,z,pad=0){
  }
  return false
 }
+
+setWardExclusions(lotExcluded)
