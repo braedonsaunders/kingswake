@@ -1,3 +1,5 @@
+import {dealPrice,original,questions} from '../shared/bargains.js'
+import {perk} from '../shared/growth.js'
 import {deedAt} from '../shared/lotDeeds.js'
 import {prices} from '../shared/keepers.js'
 import {lotShopAt} from '../shared/lotShops.js'
@@ -19,7 +21,7 @@ import {paintCards} from './wearCards.js'
 import {arms} from '../shared/weapons.js'
 import {hats} from '../shared/looks.js'
 import {armour,isArmour,armourTier,piecePower,wornOf} from '../shared/armour.js'
-import {threatened,clothesOf,ownsClothes,tryOn,shopAt,shopDay,openShop,cost,remaining,buyingPrice,counterAt,hours} from '../shared/shops.js'
+import {threatened,clothesOf,ownsClothes,tryOn,shopAt,shopDay,openShop,remaining,buyingPrice,counterAt,hours} from '../shared/shops.js'
 import {tackle} from './tackle.js'
 
 const {cos,sin,hypot}=Math
@@ -57,7 +59,7 @@ function stats(p,k,tier){
  return [row('Damage',Math.round(power(a)*powerAt(tier||1)),b.damage&&Math.round(power(b)*powerAt(tierOf(p,other)))),row('Range',a.range||a.reach,b.range||b.reach,' m'),a.reload?row(a.each?'Reload per round':'Reload',a.reload,b.reload,' s',true):row('Recovery',a.delay,b.delay,' s',true)]
 }
 function stock(g,s,o){
- if(o.chart||o.goods||o.horse||o.heal)return {id:o.k,name:o.name,art:o.heal?'tonic':o.chart?'compass':o.horse?'horse':'food',price:cost(s,o),limit:1,
+ if(o.chart||o.goods||o.horse||o.heal)return {id:o.k,name:o.name,art:o.heal?'tonic':o.chart?'compass':o.horse?'horse':'food',price:dealPrice(g.p,s,o),limit:1,
   stock:remaining(g.w,s,o),disabled:o.heal?(!g.w.province.jobs?.changes?.['deux-boot']?'Leaking':g.p.hp>=100?'Healthy':''):o.chart&&g.w.salvage?.[o.chart.id]?'Recovered':'',
   actions:{buy:o.heal?'Bathe':o.chart?'Mark':'Buy'},text:o.desc||bundleText(o.goods)}
  const p=g.p,k=o.k,suit=o.wear||o.hat,wear=suit||isArmour(k),fit=wear&&tryOn(p,o)
@@ -68,7 +70,7 @@ function stock(g,s,o){
  const look=fit&&{...fit,gear:{...p.gear,[k]:o.tier||p.gear[k]||1},tool:'hands',name:p.name,id:p.id}
  const art=o.wear?`<canvas data-w="${o.wear}"></canvas>`:o.hat?`<canvas data-h="${hats.indexOf(o.hat)}"></canvas>`:picture(k)
  return {id:k,tier:o.tier,grade:o.tier?tierLabels[o.tier]:undefined,name:o.name||title(k),art,lot:o.qty||1,have,role:o.role,onlySell:o.onlySell,repair,
-  price:repair?3:mine||o.onlySell?undefined:cost(s,o),sell:gear?undefined:buyingPrice(s,o),limit:gear?1:undefined,
+  price:repair?3:mine||o.onlySell?undefined:dealPrice(g.p,s,o),sell:gear?undefined:buyingPrice(s,o),limit:gear?1:undefined,
   stock:mine||o.onlySell?undefined:remaining(g.w,s,o),disabled:mine&&!wear&&!repair?'Owned':locked?'Narrow Port':'',
   actions:{buy:repair?'Repair':mine&&wear?'Wear':'Buy'},stats:stats(p,k,o.tier),text:locked?powderLesson:o.desc,
   model:!suit&&!o.tackle&&(isGun(k)||arms[k]||isArmour(k)||['bow','steel','sword'].includes(k))?k:null,fit:fit?{kind:'me',player:look}:null}
@@ -177,7 +179,13 @@ export function makeShops(g,{send,note}){
     if(!item)continue
     const key=shelf(s,o)
     if(!groups.has(key))groups.set(key,[])
+    const full=item.price&&!item.repair&&original(g.p,s,o)
+    if(full)item.text='Before bargaining · '+crowns(full)+(item.text?'   '+item.text:'')
     groups.get(key).push(item)
+    if(item.repair&&perk(g.p,'fairMending'))groups.get(key).push({
+     id:'mend.'+o.k,key:o.k,role:o.role,art:item.art,name:'Mend '+item.name,operation:'repairCloth',
+     price:0,badge:'1 cloth',limit:1,actions:{buy:'Mend'},disabled:g.p.goods.cloth?'':'Need cloth'
+    })
    }
    if(takesOrders(s))groups.set('Dwarven forge',[{
     id:'wagon',role:1,name:machines.wagon.name,price:forgePrice,limit:1,actions:{buy:'Order'},
@@ -193,6 +201,12 @@ export function makeShops(g,{send,note}){
     }))
     if(gifts.length)groups.set('Gifts',gifts)
    }
+   if(!s.bank&&perk(g.p,'askRoad')){
+    const items=Object.entries(questions).filter(([id])=>perk(g.p,id)).map(([id,name])=>({
+     id,name,operation:'ask',art:'compass',limit:1,price:0,badge:'Ask',actions:{buy:'Ask'}
+    }))
+    groups.set('Ask the keeper',items)
+   }
    const note=s.bank?bankEntries(groups,s,g.p,g.w):''
    const sections=[...groups].map(([name,items])=>({name,items}))
    const controls=[{label:'Talk to '+c.keeper.name,key:'View',code:'KeyT',run:()=>chat(s,c)}]
@@ -202,6 +216,11 @@ export function makeShops(g,{send,note}){
  }
  return {
   event(m){
+   if(m.directions){
+    if(g.counter.active&&shop?.id===m.id)line=m.directions
+    else note(m.directions)
+    return
+   }
    const said='“'+m.line+'”'+(m.text?'   '+m.text:'')
    const c=shop?.id===m.id&&shop.counters.find(x=>x.keeper.name===m.by)
    g.sound?.say(m.line,{voice:!shop?.lot&&m.line===c?.keeper.lines[0]?m.by:c?.keeper.voice||m.by,by:m.by,sex:c?.keeper?.sex,place:m.id?.split('.')[0],rank:3,subtitle:false})
@@ -269,7 +288,7 @@ export function makeShops(g,{send,note}){
       if(ownsClothes(g.p,o))return {text:'Wear '+o.name,go:()=>send('shop',{op:'buy',k:o.k,id:s.id})}
      }
      const have=o.tackle?ownedTackle(g.p,o.k):stowable(o.k)&&hasGear(g.p,o.k)&&!upgrade(g.p,o),left=remaining(g.w,s,o),name=(o.tier?tierLabels[o.tier]+' ':'')+(o.name||title(o.k))+(o.qty>1?' × '+o.qty:'')
-     const price=crowns(cost(s,o))
+     const price=crowns(dealPrice(g.p,s,o))
      if(have||!left)return {text:name+'  ·  '+price+'  ·  '+(have?'Owned':'Sold out'),go:()=>c&&enter(s,c)}
      return {text:'Buy '+name+'  ·  '+price,go:()=>send('shop',{op:'buy',k:o.k,id:s.id})}
     }
