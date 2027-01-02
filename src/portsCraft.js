@@ -196,6 +196,53 @@ function boatshop(b,p,f){
  }
 }
 
+// Finished pots cooling on the racks. The red unglazed foot appears
+// beneath all three glazes, and the pots are open down to the shoulder.
+function vessel(m,x,y,z,c,h,n){
+ const r=h*(n?.32:.45),neck=r*(n?.48:.73)
+ const b=m.at(x,y,z)
+ b.facets('stone',0xa3502f,0,0,0,r*.58,h*.12,r*.73,9)
+ b.facets('brass',c,0,h*.12,0,r*.73,h*.49,r,9,false)
+ b.facets('brass',lime,0,h*.61,0,r,h*.08,r*.95,9)
+ b.facets('brass',c,0,h*.69,0,r*.95,h*.23,neck,9,false)
+ b.facets('brass',c,0,h*.92,0,neck,.08*h,neck*1.17,9,false)
+ b.facets('oak',soot,0,h*.9,0,neck*.98,.06*h,neck,9)
+}
+function potters(b,p,f){
+ const glaze=[0x268985,0xce6d27,0xe2b45e]
+ if(p.use==='warehouse'||p.room){
+  if(f<0)line(b,p,(m,i,a)=>{
+   if(i%2)m.lamp(...a,1.6,{glow:2.7})
+   else{
+    const [x,y,z]=a
+    m.beam('oak',soot,a,[x,y-.83,z],.033)
+    m.facets('brass',glaze[i%3],x,y-.79,z,.33,.48,.14,8,false)
+    m.facets('brass',brass,x,y-.96,z,.093,.16,.11,6)
+   }
+  })
+  // The shop shows its largest ewer over the water on iron outriggers.
+  const x=-f*(p.w*.5-1.18),m=b.at(x,3.48,p.d/2)
+  for(const s of sides){
+   m.beam('oak',oak,[s*.54,-.66,.06],[s*.54,0,1.35],.17)
+   m.box('brass',iron,s*.54,-.18,.7,.18,.19,1.81)
+  }
+  m.box('oak',soot,0,0,.86,1.87,.16,1.64)
+  vessel(m,0,.16,.98,glaze[f<0?0:1],1.84,f>0)
+  bracket(m,f*1.54,1.32,1.45)
+ }else if(p.row||p.use==='hall'){
+  const m=p.row==='L1'?b.at(-p.w/2,0,0,-PI/2):p.row?b.at(0,0,-p.d/2,PI):b.at(0,0,p.d/2)
+  const y=p.use==='hall'?3.18:2.95
+  for(const s of sides){
+   m.box('oak',soot,2.06*s,y-.54,.1,.14,1.54,.58)
+   m.beam('oak',oak,[2.06*s,y-.51,.34],[2.06*s,y,.99],.122)
+  }
+  m.box('oak',honey,0,y,.68,4.65,.13,.98)
+  for(let j=-1;j<=1;j++)vessel(m,j*1.24,y+.13,.74,glaze[(j+3+f)%3],j%2?1.18:.93,j%2)
+  bracket(m,2.61*f,y+1.06,1.44)
+  if(p.row&&p.row.endsWith('1'))bracket(b.at(0,0,p.d/2),-f*3.1,3.37,1.85)
+ }
+}
+
 // Hung from the joists of the covered walk above the square.
 export function bridgeLights(m,y,r,forge){
  for(const f of sides){
@@ -214,6 +261,7 @@ export function marketLights(m,id,i){
  const drop=1.53+(i%3)*.22
  m.beam('oak',soot,[0,0,0],[0,-drop,0],.039)
  m.lamp(0,-drop,0,1.59,{glow:3.35})
+ if(id==='kiln')m.facets('brass',0xc6713b,0,-drop-.05,0,.42,.27,.08,8,false)
 }
 
 export function streetCraft(b,p,l){
@@ -221,6 +269,7 @@ export function streetCraft(b,p,l){
  switch(l.port.id){
   case 'ash':smiths(b,p,f);break
   case 'west':boatshop(b,p,f);break
+  case 'kiln':potters(b,p,f);break
   case 'rook':garrison(b,p,f);break
  }
 }

@@ -250,6 +250,14 @@ export function roadbed(b,p,town,stage){
      const burnt=[0x3b3433,0x6b4234,0x423637,0x864335][j%4]
      course(1.61,2.48,D-j*1.5,D-(j+1)*1.5,[-2.125,3.75],burnt)
     }
+   }else if(town.port.id==='kiln'&&p.type==='stairs'&&p.front===-5){
+    // A border of glazed seconds follows the bend behind the kilns.
+    course(-1.92,1.92,D,-D,pattern,tint)
+    for(let i=0;i<36;i++)for(const f of sides){
+     const x=2.2*f
+     const tile=[0x26746f,0xb1542b,0xe5b573,0xb1542b][i%4]
+     course(x-.28,x+.28,D-i*.5,D-(i+1)*.5,[2,2],tile)
+    }
    }else course(-2.48,2.48,D,-D,pattern,tint)
   }
  }
