@@ -1,3 +1,4 @@
+import {gralHull} from './fronts.js'
 // Six triangles for a distant gable. A paired roof keeps the valley,
 // and a leaning ridge keeps the same hand as the one at street level.
 export function roofRise(p,k){
@@ -6,6 +7,7 @@ export function roofRise(p,k){
 }
 
 export function cutRoof(m,lot,p,rich=false){
+ if(rich===true&&p.race==='gral')return gralHull(m,lot,p)
  const {eave:y,roofColor:c,front,pair,jet}=p
  const width=(front?lot.w:lot.d)+2*jet,run=(front?lot.d:lot.w)+2*jet
  const X=width/(pair?4:2),Z=run/2+.45
