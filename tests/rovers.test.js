@@ -763,3 +763,13 @@ test('the hook crews weather paired deck bows but still lose their rig to chain'
   assert.ok(e.hp>e.rating*.75&&boardable(e))
  }
 })
+
+test('Latch and Bar break off when the Lock falls in a regular fight',()=>{
+ const {g,s,e,fleet,run}=meet('gate','brig',false,8)
+ const wings=fleet.filter(o=>o.post)
+ assert.equal(wings.length,2)
+ defeat(g,e,s)
+ run(50)
+ assert.ok(wings.every(o=>o.retreat>g.w.time&&!o.aimAt&&!o.hookAt))
+ assert.equal(s.hp,s.rating)
+})
