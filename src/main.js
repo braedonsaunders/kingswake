@@ -1,4 +1,4 @@
-import {canGuard,duelRules,offhand} from '../shared/duel.js'
+import {canGuard,duelRules,offhand,strokeCost} from '../shared/duel.js'
 import {perk} from '../shared/growth.js'
 import {chooseZone,practiceReady,stroke,zoneInput,commitFeint} from './fencing.js'
 import {hiding} from './concealment.js'
@@ -1039,7 +1039,11 @@ function attack(fill=false,special=false,load=false){
  const reply=canGuard(k)&&!power&&g.replyUntil>g.clock
  const pair=!reply&&!power&&g.p.guard&&offhand(g.p)
  const bash=k==='sword'&&perk(g.p,'roundGuard')
- if(k==='sword'&&(g.p.stamina??100)<(power?costs.heavy:pair?duelRules.pair.cost:g.p.guard&&!reply?(bash?costs.bash:costs.shove):costs.light))return
+ if(canGuard(k)){
+  const push=g.p.guard&&!reply&&!power&&!pair
+  const need=push?(bash?costs.bash:costs.shove):strokeCost(g.p,power,pair,reply,g.w.time)
+  if((g.p.stamina??100)<need)return
+ }
  nextHit=g.clock+(pair?duelRules.pair.delay:k==='hands'?duelRules.hands[power?'power':'delay']:isGun(k)?.6:k==='bow'?.8:weaponDelay(k,power))
  pose()
  if(isThrown(k)||k==='spear'&&power&&g.p.guard){

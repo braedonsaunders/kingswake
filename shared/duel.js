@@ -22,6 +22,12 @@ export const duelRules={
  gap:1.62,plate:.56,joint:1.43,limb:.79,interrupt:.36,disarm:1.65,down:1.35,knockback:1.25,
 }
 const r=duelRules
+export function strokeCost(p,power,pair,reply,now,repeats=0,state=p){
+ if(state[power?'freeHeavy':'freeLight']>now||reply&&p.tool==='sword'&&perk(p,'freeReply'))return 0
+ const skill=rank(p,pair?'dualWield':gripTree(p.tool))-1
+ const base=power?r.heavy:pair?r.pair.cost:p.tool==='hands'?r.hands.cost:r.light
+ return (base*(p.tool==='maul'?1.34:p.tool==='knife'?.66:1)+repeats*r.repeat)*(1-skill*fightRates.breath)
+}
 export const perfectWindow=()=>r.perfect
 export function masterWindow(p){
  const edge=edgeTree(p.tool)

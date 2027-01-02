@@ -1445,6 +1445,7 @@ export function resetCombat(game,p){
     e.next=max(game.w.time+.75,e.next||0)
   }
   p.stamina??=maxStamina(p)
+  delete p.freeLight;delete p.freeHeavy
   delete p.bashAt;delete p.dodgeAt
   delete p.cutAt;delete p.chain;delete p.cutSide;delete p.replyAt;delete p.fakeAt
   p.reload=null;p.challenge=null;p.stagger=0;p.exposed=0

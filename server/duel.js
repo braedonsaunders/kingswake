@@ -1,9 +1,7 @@
 import {heavyPiece,wornOf} from '../shared/armour.js'
-import {duelRules as r,offhand,tempo,predictFinish,feintWindow,canSwitch,zones} from '../shared/duel.js'
-import {gripTree,fightRates} from '../shared/fighting.js'
+import {duelRules as r,offhand,tempo,strokeCost,predictFinish,feintWindow,canSwitch,zones} from '../shared/duel.js'
 import {arms,twoHands} from '../shared/weapons.js'
 import {stature} from '../shared/posture.js'
-import {rank,perk} from '../shared/growth.js'
 import {impactTime,swingTime} from '../shared/reach.js'
 import {headroom,clearsRail} from '../shared/deckJump.js'
 import {unwalled} from '../shared/galleyDeck.js'
@@ -16,18 +14,15 @@ export function commitCut(game,p,s,a,power,pointed,origin){
  if(pair&&(!hand||!p.guard))return
  const arm=pair?r.pair:k==='hands'?r.hands:arms[k]
  const reply=s.riposte>now&&!power&&!pointed
- const tree=pair?'dualWield':gripTree(k),skill=rank(p,tree)-1
  const zone=pointed?'low':zones.includes(a.zone)?a.zone:a.side===-1?'left':a.side===1?'right':s.lastZone==='right'?'left':'right'
  const fast=!reply&&now-s.last<r.chain&&now<=s.recover+r.repeatGrace
  const repeats=fast&&s.lastZone===zone?min(r.repeatMax,(s.repeats||0)+1):0
- const gift=power?'freeHeavy':'freeLight',free=s[gift]>now||reply&&k==='sword'&&perk(p,'freeReply')
- const base=power?r.heavy:pair?r.pair.cost:k==='hands'?r.hands.cost:r.light
- const cost=free?0:(base*(k==='maul'?1.34:k==='knife'?.66:1)+repeats*r.repeat)*(1-skill*fightRates.breath)
+ const cost=strokeCost(p,power,pair,reply,now,repeats,s)
  if(p.stamina<cost){
   if(repeats>1){p.stagger=now+r.breakTime;p.brokenUntil=now+r.open;s.step=p.chain=0}
   return
  }
- delete s[gift]
+ delete s[power?'freeHeavy':'freeLight']
  p.stamina-=cost;s.rest=now+r.rest
  s.riposte=0;s.repeats=repeats;s.lastZone=zone
  s.step=p.chain=reply?1:power?3:pointed?1:now-s.last<=r.chain?s.step%3+1:1

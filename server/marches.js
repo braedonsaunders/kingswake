@@ -255,4 +255,12 @@ export function tickMarches(world){
   w.enemies=w.enemies.filter(e=>!e.contact&&e.hp>0)
  }
  finishJustice(world)
+ // Make a free stroke available to local input even at zero breath.
+ // The stance on the server spends it exactly once.
+ for(const id of area.active.keys()){
+  const p=world.active.get(id),s=area.combat.stances.get(id)
+  if(!p||!s)continue
+  if(s.freeLight||p.freeLight)p.freeLight=s.freeLight>world.w.time?s.freeLight:0
+  if(s.freeHeavy||p.freeHeavy)p.freeHeavy=s.freeHeavy>world.w.time?s.freeHeavy:0
+ }
 }

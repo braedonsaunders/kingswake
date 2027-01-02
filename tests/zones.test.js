@@ -8,7 +8,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import {World} from './sailors.js'
 import {trees,setRank,choose,perk,maxStamina} from '../shared/growth.js'
-import {masterWindow,duelRules as r} from '../shared/duel.js'
+import {masterWindow,strokeCost,duelRules as r} from '../shared/duel.js'
 import {finishers} from '../shared/fighting.js'
 import {byRoad} from '../shared/marches.js'
 import {nearbyGrove} from '../shared/grove.js'
@@ -121,9 +121,12 @@ test('a free stroke is spent once, on the right weight',()=>{
  for(const heavy of [true,false]){
   const {p,s,w,move,tick}=yard()
   const key=heavy?'freeHeavy':'freeLight'
-  s[key]=w.time+5;move(heavy?'heavy':'attack','top')
+  s[key]=w.time+5;tick()
+  assert.equal(strokeCost(p,heavy,false,false,w.time),0)
+  move(heavy?'heavy':'attack','top')
   assert.equal(p.stamina,100);assert.ok(!s[key])
-  tick(10);move(heavy?'heavy':'attack','right')
+  tick(10);assert.ok(strokeCost(p,heavy,false,false,w.time)>0)
+  move(heavy?'heavy':'attack','right')
   assert.ok(p.stamina<100)
  }
 })
