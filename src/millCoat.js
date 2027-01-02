@@ -70,3 +70,44 @@ export async function millCoat(skin,next=requestAnimationFrame){
  geo.boundingSphere=skin.boundingSphere
  return geo
 }
+
+// Two curved chisels. Dark iron enamel rounds into the lighter worn
+// edge, and a little more has worn away on the broken tooth.
+export function incisors(m){
+ const {cos,sin,PI}=Math,count=24
+ const uDir=new Vector3(),vDir=new Vector3(),from=new Vector3()
+ for(const e of [-1,1]){
+  const length=e<0?.035:.052
+  const at=(t,a)=>{
+   const u=sin(a),v=cos(a),end=Math.max(0,(t-.84)/.16),bow=t*1.14
+   const width=.0147*(1-.14*t-.124*end*end)
+   const depth=.0116*(1-.24*t-.74*end*end)
+   const bevel=end*(.0038*v+.0016*u*e+.00042*cos(3*a))
+   return [
+    e*(.0144-.0013*t)+width*u*(1+.23*v*v),
+    -.038-length*t+bevel,
+    -.131-.017*sin(2.3*bow)+depth*v*(1+.22*u*u)
+   ]
+  }
+  let prev
+  for(let i=0;i<=20;i++){
+   const row=[],t=i/20
+   for(let j=0;j<count;j++){
+    const a=j*2*PI/count
+    const p=at(t,a)
+    const u=uDir.fromArray(at(t+.001,a)).sub(from.fromArray(at(t-.001,a)))
+    const v=vDir.fromArray(at(t,a+.001)).sub(from.fromArray(at(t,a-.001)))
+    const n=u.cross(v).normalize().toArray()
+    const c=i===20?0xffe3a7:i===19?0xf6bb69:i===18?0xda823d:0xd2702b
+    const shade=(.57+.44*sin(t*1.86))*(.97+.034*cos(9*a+t*.61))
+    row.push(m.vertex('plain',c,p,n,j/count,t,shade))
+   }
+   if(prev)for(let j=0;j<count;j++){
+    const k=(j+1)%count
+    m.link('plain',prev[j],row[j],row[k],prev[j],row[k],prev[k])
+   }
+   prev=row
+  }
+  for(let j=1;j<count-1;j++)m.link('plain',prev[0],prev[j+1],prev[j])
+ }
+}

@@ -148,7 +148,9 @@ export function combatWatch(){
   const brief=!!target&&clock<until
   let chasing=0
   for(const e of enemies){
-   if(e.chasing!==s.id||e.hp<=0)continue
+   if(e.hp<=0)continue
+   if(e.hookAt>time&&e.hooksFor===s.id)return {brief,alert:e.raidFit==='boarders'?'Boarders · Order marines or turn away':'Hooks out · Make smoke or turn away'}
+   if(e.chasing!==s.id)continue
    chasing++
    if(e.lowerAt>time)return {brief,alert:e.lowerAt-time<1?'Lower guns · Brace now':'Lower guns · Brace in '+Math.ceil(e.lowerAt-time)+'s'}
    if(e.aimAt>time)return {brief,alert:(e.aimShot||'Incoming shot')+' · Brace now'}

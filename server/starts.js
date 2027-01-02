@@ -517,10 +517,13 @@ function helm(world,p,hull){
  supply(s)
  return s
 }
-function offBow(world,s,point,i){
+function offBow(world,s,point,i,payroll){
  const h=specs(s)
  for(let n=0;n<36;n++){
-  const q=offset({...point,yaw:(point.yaw||0)+n*Math.PI/18},i%2?-38:38,204+Math.floor(i/2)*38)
+  // Approach the pay barge abreast of her escorts. From astern even
+  // full canvas on a brig won't catch her before the card ends.
+  const at={...point,yaw:(point.yaw||0)+n*Math.PI/18}
+  const q=payroll?offset(at,-240-Math.floor(i/2)*52,i%2?-105:-40):offset(at,i%2?-38:38,204+Math.floor(i/2)*38)
   q.yaw=bearing(q,point)
   if(!floatable(world.atlas,q,h)||[...world.active.values()].some(o=>o.ship!==s&&o.ship.active&&range(o.ship,q)<45))continue
   Object.assign(s,q);return
@@ -539,7 +542,7 @@ function duel(world,p,i,{captain:r,hull}){
   tickPatrols(world,[s])
  }
  const enemy=w.fleet.enemies.find(e=>e.hunt===r.id&&!e.post)
- offBow(world,s,enemy||point,i)
+ offBow(world,s,enemy||point,i,r.id==='gold')
  p.hunts??={}
  p.hunts[r.id]=true
  if(enemy)world.action(p,{type:'waypoint',op:'set',x:enemy.x,z:enemy.z,name:r.name,track:'hunt',id:r.id})
