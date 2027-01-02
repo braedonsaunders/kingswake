@@ -1,3 +1,5 @@
+import {onFoot,firmStep,bendLow,iceStop,jumpFromLow} from '../shared/life.js'
+import {perk} from '../shared/growth.js'
 import {orderEntry,hallEntry} from './orderEntry.js'
 import {watchPlace} from '../shared/watchPlaces.js'
 import {millOffer} from './millwright.js'
@@ -741,7 +743,7 @@ export async function crossing(g,view,api){
    // Hold the predicted landing until the lake names the deck or shore.
    const f=q.fall
    if(f.landed)return
-   const {slow}=burden(g.p),pace=(input.run&&slow<.5?8.1:footPace(q))*walkingFactor(g.p,g.w.time)*(1-slow*.5)/Math.max(1,Math.hypot(input.fwd,input.right))
+   const {slow}=burden(g.p),pace=(input.run&&slow<.5?8.1:footPace(q))*onFoot(g.p,q)*walkingFactor(g.p,g.w.time)*(1-slow*.5)/Math.max(1,Math.hypot(input.fwd,input.right))
    const c=Math.cos(q.yaw),s=Math.sin(q.yaw)
    steerFall(f,pace*(input.fwd*s+input.right*c),pace*(input.right*s-input.fwd*c),dt)
    wasJump=input.jump;g.leaping=f.vy
@@ -816,22 +818,23 @@ export async function crossing(g,view,api){
   // Jump at the edge of a dock and up you go.
   if(press&&(q.swim||q.wade>0||q.y<.55)&&!q.aboard&&!q.deck&&!q.row&&!g.haul&&pierLanding(townAt(chart,q.x,q.z),q,g.w.province,chart)){transfer('haul');return}
   if(rising&&!input.jump)rising=false
-  if(posture(q)&&press&&roomToRise(chart,g.w.province,q,0)){q.posture=0;rising=true}
+  if(posture(q)&&press&&roomToRise(chart,g.w.province,q,0)){q.posture=0;rising=true;if(jumpFromLow(g.p,rising))spring=g.clock+.13}
   else if(press&&!posture(q))spring=g.clock+.13
   if(posture(q)||rising)input={...input,run:!posture(q)&&input.run,jump:false}
   if(slow>=.5)input={...input,run:false}
   g.sprinting=!!(input.run&&Math.hypot(input.fwd,input.right)>.8&&!q.swim)
+  if(iceStop(g.p,g.skating,input))vx=vz=0
   g.skating=input.run&&input.fwd>0&&onSheet(chart,q)
   // A walking shepherd can stay behind a trotting flock. Running still
   // lets either keeper pass the sheep to turn them from the other side.
   const herding=g.players.some(o=>o.flock&&(o.id===g.p.id||g.p.kin?.includes(o.id))&&o.flock.heads.some(h=>Math.hypot(h.x-q.x,h.z-q.z)<11))
-  const pace=(q.swim?swimSpeed(g,q,input,dt):(g.skating?12.3:input.run?8.1:herding?Math.min(2.85,footPace(q)):footPace(q))*walkingFactor(g.p,g.w.time)*wading(q)*(q.deck||q.lift?1:1-.4*inBoughs(chart.source||chart,q,g.w.province?.felled)))*(1-slow*.5)
+  const pace=(q.swim?swimSpeed(g,q,input,dt):(g.skating?12.3:input.run?8.1:herding?Math.min(2.85,footPace(q)):footPace(q))*onFoot(g.p,q)*walkingFactor(g.p,g.w.time)* (firmStep(g.p,q)?1:wading(q))*(q.deck||q.lift||input.run&&perk(g.p,'brushRunner')?1:1-.4*inBoughs(chart.source||chart,q,g.w.province?.felled)))*(1-slow*.5)
   const rate=q.swim?6.4:g.skating?2.25:22
   const c=Math.cos(q.yaw),s=Math.sin(q.yaw),speed=pace/Math.max(1,Math.hypot(input.fwd,input.right))
   vx+=(speed*(input.fwd*s+input.right*c)-vx)*(1-Math.exp(-rate*dt))
   vz+=(speed*(input.right*s-input.fwd*c)-vz)*(1-Math.exp(-rate*dt))
   const gust=galeAt(g.w,q)
-  if(gust&&!q.swim&&!g.p.guard){
+  if(gust&&!q.swim&&!g.p.guard&&!bendLow(g.p,q)){
    const yaw=windAt(g.w.time).yaw
    vx+=Math.sin(yaw)*gust*24*dt
    vz-=Math.cos(yaw)*gust*24*dt
@@ -843,7 +846,7 @@ export async function crossing(g,view,api){
   const front=summitWind(g.w.province,chart,q,g.w.time)
   if(front&&!q.swim){
    // Add to the requested pace, independent of the display frame rate.
-   const push=windDrift(q.airTime,g.p.guard)*(1-Math.exp(-rate*dt))
+   const push=windDrift(q.airTime,g.p.guard||bendLow(g.p,q))*(1-Math.exp(-rate*dt))
    vx+=front.x*push;vz+=front.z*push
   }
   if(q.lift&&!q.aboard&&!q.deck&&!q.gang)bump(q,airRoom(chart,q,g.w.province))

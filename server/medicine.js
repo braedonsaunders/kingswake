@@ -1,3 +1,5 @@
+import {perk,learn} from '../shared/growth.js'
+import {lifeRate,practice} from '../shared/life.js'
 import {worked} from './westWaters.js'
 import {medicines,isMedicine,herbs} from '../shared/medicine.js'
 import {herbById,standing,arm,again,yieldOf} from '../shared/herbs.js'
@@ -15,6 +17,7 @@ export function treat(world,p,k,spend=()=>pay(p,{[k]:1})){
  if(kind&&(p.guards?.[kind]||0)>seconds-10&&!ill){fail('Already working');return true}
  if(!spend())return true
  cure(p,...(m.stops||[]))
+ if(k==='poultice'&&perk(p,'cleanCloth'))(p.guards??={}).bleeding=Math.max(p.guards.bleeding||0,lifeRate.seal)
  if(k==='tonic')p.stamina=Math.min(100,p.stamina+60)
  if(m.heal)p.heal={left:m.heal,rate:Math.max(m.rate,p.heal?.rate||0)}
  if(kind)(p.guards??={})[kind]=seconds
@@ -32,5 +35,6 @@ export function pickHerb(world,p,a){
  const book=v.picked??={};book[h.id]=Math.round(w.time+again)
  for(const id in book)if(book[id]<=w.time)delete book[id]
  world.emit({type:'pick',id:p.id,k:h.k,at:{x:h.x,y:h.y,z:h.z}})
- if(!p.seen?.[h.k]){(p.seen??={})[h.k]=1;world.msg(herbs[h.k].name+' · Used for '+uses(h.k),'page',p.id)}
+ learn(world,p,'survival',practice.plant,h.id)
+ if(!p.seen?.[h.k]||perk(p,'plantLore')){(p.seen??={})[h.k]=1;world.msg(herbs[h.k].name+' · Used for '+uses(h.k),'page',p.id)}
 }

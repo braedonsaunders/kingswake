@@ -1,3 +1,5 @@
+import {learn} from '../shared/growth.js'
+import {practice} from '../shared/life.js'
 import {patrolTip} from './patrols.js'
 import {district} from '../shared/streets.js'
 import {crowns} from '../shared/purse.js'
@@ -19,7 +21,7 @@ import {meet,timber,inArc} from './sword.js'
 import {streetTime} from '../shared/rounds.js'
 import {absent,child,women} from '../shared/citizens.js'
 import {muster,reinforce,ride} from './relief.js'
-import {track,waves,rankOf,ring,searchSpot,shotNear,pointTo} from './pursuit.js'
+import {passingWatch,track,waves,rankOf,ring,searchSpot,shotNear,pointTo} from './pursuit.js'
 import {reaction,recoil,interrupt} from './reactions.js'
 import {interruptEating} from './kit.js'
 import {paidOff,recordOffence,tickReputation,pauseWarrant,escalate} from './reputation.js'
@@ -110,6 +112,7 @@ function greet(w,p,key){
  if(d&&['docker','sailor','deckhand'].includes(t.as))patrolTip(w,p,t.name||'Quayside')
  const a=atan2(t.x-p.travel.x,t.z-p.travel.z)+(d?.yaw||0)
  if(prev?.until>now){prev.until=now+5;return}
+ learn(w,p,'speech',practice.talk,key)
  const resume=streetTime(law,key,now)
  // A frightened speaker can be several metres from their usual round.
  // Remember the position checked here for the duration of this conversation.
@@ -993,6 +996,7 @@ export function prepareJustice(w){
    if(inside&&inside!==d&&!(inside.precinct&&post.hunts.get(p.id)?.cold===false)){post.hunts.delete(p.id);continue}
    noticeWeapon(w,p,list,d,(a,b)=>clear(d,a,b))
    if(j?.level)track(w,post,p,inside,now)
+   else if(inside&&p.travel.posture&&!passingWatch(w,post,p,now))relax(w,p,now)
    else if(!inside){
     if(j){j.pursuit=false;j.searching=false;j.arrest=0;j.grab=null;relax(w,p,now)}
    }else if(armed(p))checkWeapon(w,p,post,now)

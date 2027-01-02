@@ -1,0 +1,8 @@
+#concealment{
+ position:fixed; top:18%; left:50%; transform:translateX(-50%);
+ padding:.35em 1.8em; color:#ede4c8; font-size:clamp(14px,1.08vw,32px);
+ background:linear-gradient(90deg,transparent,#171b1c98 18% 82%,transparent);
+ text-shadow:0 1px 3px #000; letter-spacing:.04em; pointer-events:none;
+}
+#concealment[data-state="Noticed"]{color:#ffda8e}
+#concealment[data-state="Seen"]{color:#ffaf90}

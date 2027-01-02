@@ -1,3 +1,5 @@
+import {learn,perk} from '../shared/growth.js'
+import {practice} from '../shared/life.js'
 import {collect} from './livestock.js'
 import {landOf} from '../shared/stores.js'
 import {frozenFields,lakeDay} from '../shared/season.js'
@@ -38,6 +40,7 @@ export function saddleAction(world,p,a){
  const winter=frozenFields(w),known=v.care&&p.mount===v.id
  if(!known&&!winter||v.nuzzle>t)return
  stop(v)
+ if(a.op!=='feedHorse'&&a.op!=='brushHorse')return
  const grain=a.op==='feedHorse',next=grain?'fedAt':'brushedAt'
  if(v[next]>t)return say(grain?(v.name||'Your horse')+' has had enough.':'The coat is smooth already.')
  if(grain&&a.rack!=null){
@@ -49,8 +52,9 @@ export function saddleAction(world,p,a){
  }else if(grain&&!pay(p,{grain:1}))return say('Bring a handful of grain.')
  if(winter){
   if(grain)v.meal=t+lakeDay
-  if(warmStable(w,p,v))v.warm=t+lakeDay
+  if(warmStable(w,p,v)||!grain&&perk(p,'stableHand'))v.warm=t+lakeDay
  }
+ learn(world,p,'survival',practice.care,next+v.id)
  v[next]=t+(grain?180:85)
  if(known)v.care=min(100,v.care+(grain?15:10))
  v.nuzzle=t+3.2;v.grazing=grain

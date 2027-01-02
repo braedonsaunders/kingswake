@@ -1,3 +1,4 @@
+import {hiding} from './concealment.js'
 import {lotClaims} from '../shared/lotClaims.js'
 import {knocking} from '../shared/waterMeetings.js'
 import {firstFire} from '../shared/firstFire.js'
@@ -1666,6 +1667,7 @@ function tick(dt){
  g.wounds.tick(dt)
  if(g.waking||g.wounds.busy()){g.aim=guard=mouseDown=g.dodgeKey=false;g.p.guard=false;g.swing=0;return}
  keepEating()
+ hiding(g)
  g.cook.tick(guard||pads.out.guard)
  if(detained()){
   holdTool(g.p,'hands');g.aim=guard=mouseDown=g.dodgeKey=false
@@ -2055,6 +2057,7 @@ async function start(){
   if(['say','point','sign'].includes(m.type))g.company.hear(m)
   if(m.type==='swing')g.swings[m.id]=g.clock
   if(m.type==='struck')g.crowd?.struck(m)
+  if(m.type==='concealment')g.concealment=m.sign
   if(m.type==='dish'||m.type==='dose'||m.type==='roast'||m.type==='eat')g.cook.event(m)
   if(m.type==='field'&&g.walker){
    const k={throw:'swing',set:'tools',land:m.k==='smokepot'?'hiss':'thud',burst:'cannon',alarm:'bell-ship',spring:'chop'}[m.kind]

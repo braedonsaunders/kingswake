@@ -1,3 +1,6 @@
+import {learn} from '../shared/growth.js'
+import {practice} from '../shared/life.js'
+import {isMedicine} from '../shared/medicine.js'
 import {consumeLabel,portions} from '../shared/consume.js'
 import {cargoNames} from '../shared/goods.js'
 import {isMeal} from '../shared/meals.js'
@@ -120,6 +123,7 @@ export function kitAction(game,p,a){
   const block=needs(w,p,k)
   if(block)return fail(block)
   if(!makeSupply(w,p,item.cost,{[k]:item.batch}))return fail('Make room in your pack first.')
+  if(isMedicine(k)||k==='stew'||k==='trailbread')learn(game,p,'provisioning',practice.pack,k)
   newItem(p,k)
   game.msg(item.name+'  ×  '+item.batch,'build',p.id)
   return

@@ -1,3 +1,7 @@
+import {travelPractice} from './concealment.js'
+import {learn,rank,perk} from '../shared/growth.js'
+import {lifeRate} from '../shared/life.js'
+import {nearWarmFire} from '../shared/cookFire.js'
 import {hutAt} from '../shared/iceRig.js'
 import {carry} from './marches.js'
 import {awake} from '../shared/greatBeasts.js'
@@ -29,6 +33,7 @@ export function cure(p,...kinds){
 export function tickConditions(game,p,sec,clock){
  const w=game.w,q=p.travel
  if(p.hp<=0||p.down){if(p.ills)p.ills={};delete p.heal;return}
+ travelPractice(game,p,clock,sec)
  if(!game.still?.has(p.id))for(const k in p.guards||{})if(!((p.guards[k]=two(p.guards[k]-sec))>0))delete p.guards[k]
  for(const k in p.ills||{}){
   const ill=ILLS[k];if(!ill){delete p.ills[k];continue}
@@ -52,13 +57,15 @@ export function tickConditions(game,p,sec,clock){
  const warm=lined||!at||!!snap&&p.wrapped===snap.id||winterProof(p)||p.flight||p.soar||p.resting||awake(p,'stoneskin',w.time)||awake(p,'winterblood',w.time)||warmAt(w,p,game.atlas)||!!deck&&(inRoom(p.ship,deck)||inEngine(p.ship,deck))
  const greased=guarded(p,'wet')
  if(warm&&now)p.chill=0
- if(!warm&&!greased&&w.yearStart!=null&&seasonAt(w).snow>.25&&(q?.swim||q?.wade>.45)){
+ if(warm&&p.wet&&perk(p,'dryTinder')&&nearWarmFire(w.province,q))p.wet=0
+ if(warm&&now>=COLD)learn(game,p,'survival',45,'returnToWarmth')
+ if(!warm&&!greased&&w.yearStart!=null&&seasonAt(w).snow>.25&&(q?.swim||q?.wade>.45&&!perk(p,'reedBed'))){
   if(!p.wet&&q.swim){
    game.msg('Soaked. Swim back to the lip. A fire will dry you.','splutter',p.id)
    p.chill=Math.max(now,42)
   }
   p.wet=q.swim?66:Math.max(p.wet||0,32)
- }else if(p.wet)p.wet=max(0,p.wet-sec*(warm&&(!hutAt(w.province,q)||hutAt(w.province,q).heated)?7:1))
+ }else if(p.wet)p.wet=max(0,p.wet-sec*(1+lifeRate.dry*(rank(p,'survival')-1))*(warm&&(!hutAt(w.province,q)||hutAt(w.province,q).heated)?7:1))
  if(!snap)delete p.wrapped
  if(!snap||snap.warning||warm){delete p.exposure;delete clock.lastWarning}
  if(snap){
