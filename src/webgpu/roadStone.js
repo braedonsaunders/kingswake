@@ -32,11 +32,11 @@ function flags(p,origin,scatter){
  return {gap,seed}
 }
 
-export function pave({near,origin,range,stone,off,mid,broad,needles,grit,rut,rimMud,soilC,soilN,soilR,bond}){
+export function pave({near,origin,range,stone,off,mid,broad,needles,grit,rut,rimMud,soilC,soilN,soilR,bond,laid=float(0)}){
  // Integer multiples of the 64 m floating origin keep each slab fixed
  // under the feet even at the two ends of the lake.
  const size=bond?.size||vec2(1.875,2.4375)
- const fit=bond?.fit||float(0)
+ const fit=bond?.fit||laid.mul(.68)
  // Signed course sizes describe a diagonal bond and a close split.
  // Transform the origin too, so changing camera cells never moves a seam.
  const project=p=>bond?mix(p,vec2(p.x.add(p.y),p.y.sub(p.x)),bond.turn).mul(size):p.mul(size)
@@ -52,9 +52,9 @@ export function pave({near,origin,range,stone,off,mid,broad,needles,grit,rut,rim
  // surviving flags give way one by one to the gravel beneath them.
  // The steps and paved decks have a continuous facing. Only a road
  // laid on soil can expose earth where a whole stone has gone missing.
- const shoulder=smoothstep(2.52,4,off.add(needles.g.sub(.5).mul(.55))).toVar()
+ const shoulder=smoothstep(2.52,4,off.add(needles.g.sub(.5).mul(.55))).mul(laid.oneMinus()).toVar()
  const intact=bond?float(1):smoothstep(.752,.843,
-  mid.r.mul(.58).add(broad.g.mul(.22),needles.a.mul(.21),wear.mul(.21),grit.r.mul(.044),shoulder.mul(.46))).oneMinus().toVar()
+  mid.r.mul(.58).add(broad.g.mul(.22),needles.a.mul(.21),wear.mul(.21),grit.r.mul(.044),shoulder.mul(.46))).oneMinus().max(laid).toVar()
  const close=smoothstep(27,68,range).oneMinus().toVar()
  const lay=stone.mul(intact,close).toVar()
  // Dark western gneiss, ochre inland stone and the pink granite of the east.

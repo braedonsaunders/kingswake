@@ -100,7 +100,7 @@ test('The square and both tiers have stone on the road texture, gutters outside 
  const section=[]
  for(let i=-8;i<=8;i++)section.push(data[read(gate.x+i*.5*Math.cos(gate.yaw),gate.z-i*.5*Math.sin(gate.yaw))+3])
  assert.equal(section[8],255)
- for(const edge of [section.slice(0,8),section.slice(9)])assert.ok(edge.includes(0)&&edge.some(q=>q>0&&q<245))
+ for(const edge of [section.slice(0,8),section.slice(9)])assert.ok(edge.some(q=>q<=24)&&edge.some(q=>q>24&&q<245))
  tex.dispose()
 })
 

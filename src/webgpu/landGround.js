@@ -370,6 +370,7 @@ export function shoreMaterial(pit,roads,sky,tiles){
   const fringe=cart.x.mul(cart.x.oneMinus(),3.6)
   const way=smoothstep(.045,.94,cart.x.add(wear.mul(fringe))).mul(uncut).toVar()
   const stone=smoothstep(.15,.78,cart.z).mul(way).toVar()
+  const laid=smoothstep(.02,.085,cart.w).mul(stone).toVar()
   const trackway=smoothstep(.025,.4,cart.w).mul(smoothstep(.01,.12,cart.z).oneMinus()).toVar()
   const type=cart.y.mul(255).sub(127).toVar()
   const gravel=type.greaterThan(0).toVar()
@@ -422,7 +423,7 @@ export function shoreMaterial(pit,roads,sky,tiles){
   // each wheelway. Only the level hollows keep water after rain.
   If(off.greaterThan(3).and(off.lessThan(4.7)).and(range.lessThan(68)).and(bank.y.greaterThan(1.5)),()=>{
    const ditch=abs(off.sub(select(gravel,4.1,3.65)).add(mid.r.sub(.5).mul(.18)))
-   const wet=smoothstep(.08,.4,rutWet).mul(roadNear).mul(uncut).mul(smoothstep(.88,.99,landN.y))
+   const wet=smoothstep(.08,.4,rutWet).mul(roadNear,laid.oneMinus()).mul(uncut).mul(smoothstep(.88,.99,landN.y))
    const pool=wet.mul(smoothstep(.12,.39,ditch).oneMinus()).mul(smoothstep(.21,.51,mid.g))
    puddle.assign(max(puddle,pool))
    rimMud.assign(max(rimMud,wet.mul(smoothstep(.15,.52,ditch).oneMinus())))
@@ -628,10 +629,10 @@ export function shoreMaterial(pit,roads,sky,tiles){
    If(stone.greaterThan(.001),()=>{
     // A shallow channel and a raised stone edge run along both sides.
     // The distance is measured from the verge even on a narrow lane.
-    const course=cart.w.add(grit.a.sub(.5).mul(.034))
+    const course=cart.w.mul(255).sub(24).div(231).add(grit.a.sub(.5).mul(.034))
     const lip=smoothstep(.04,.13,course).mul(smoothstep(.17,.26,course).oneMinus())
     const gutter=smoothstep(.18,.33,course).mul(smoothstep(.4,.55,course).oneMinus(),stone,close).toVar()
-    pave({near,origin,range,stone,off,mid,broad,needles,grit,rut,rimMud,soilC,soilN,soilR})
+    pave({near,origin,range,stone,laid,off,mid,broad,needles,grit,rut,rimMud,soilC,soilN,soilR})
     h.addAssign(lip.mul(.058,stone).sub(gutter.mul(.065)))
     soilC.mulAssign(add(1,lip.mul(.32,stone,close)).sub(gutter.mul(add(.37,rutWet.mul(.2)))))
     soilR.assign(mix(soilR,.24,gutter.mul(rutWet)))

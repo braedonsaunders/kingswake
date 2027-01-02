@@ -1,10 +1,11 @@
 // Draw from the same plans as the forts, squares and causeways at the lake.
 // No terrain is raised to meet a wall. Each short bay has a buried foot.
 import {shores} from '../../shared/harbors.js'
-import {crew} from '../peoples/index.js'
+import {crew,builders} from '../peoples/index.js'
 import {standard,copper} from '../peoples/dwarfStone.js'
 import {prop} from '../portsQuay.js'
-import {sides,oak} from '../portsMason.js'
+import {banner,roof,flag} from '../portsStreet.js'
+import {sides,oak,soot,brass} from '../portsMason.js'
 import {profile} from './kits/profile.js'
 import {belfry} from './kits/belfry.js'
 
@@ -43,24 +44,82 @@ export function drawCivic(b,o,stage){
  }else if(kind==='well'){
   if(!stage)b.round('stone',l.rock,0,-.84,0,1.6,.86,1.61,16)
   else prop(b,{type:'well',seed},l,1)
+ }else if(kind==='cart'){
+  if(!stage)prop(b.at(0,0,-.73),{type:'cart',seed},l,1)
  }else if(kind==='stall'){
   const p={type:'stall',trader:o.trader,seed,a:o.yaw}
+  const cloth=[l.style.cloth,0xc29a62,0x5b7b74,0x994931,0xc4b595,0x576b82][o.trader%6]
+  const stall=city==='crown'?{...l,style:{...l.style,cloth}}:l
   if(!stage){
    b.box('oak',oak,0,-.37,.87,3.4,.47,.54)
-   prop(b,p,l,1)
-  }else prop(b,p,l,2)
+   prop(b,p,stall,1)
+  }else prop(b,p,stall,2)
  }else if(kind==='lamp'){
   b.box('stone',l.rock,0,-.54,0,.62,.55,.62)
   prop(b,{type:'lamp',standard:true,flag:o.flag,shade:seed%2,x:-1,z:0,seed},l,1)
  }
 }
 
+// Two existing public buildings stand on opposite sides of the high street.
+export const highMarket='L-242.181552469219535',chapel='L-242.232124933380754'
+
+// Above the ridge, a buttressed stone stage carries the bell. Keep the
+// familiar flared roof, open hanging chamber and pennant at both distances.
+function wardTower(m,q,near,l,ridge,eave){
+ const lift=q.seat==='Anchor Market'?14:8+q.seed%5
+ const r=Math.min(2,q.w*.31,q.d*.29),h=lift+ridge-eave-.2
+ const a=m.at(0,eave,q.d*.12)
+ a.box('granite',l.rock,0,0,0,2*r,h,2*r)
+ for(const y of [h-5.2,h-.52])a.box('stone',l.rock,0,y,0,r*2.26,.42,r*2.26)
+ for(let i=0;i<4;i++){
+  const side=a.at(0,0,0,i*Math.PI/2).at(0,0,r)
+  side.box('stone',l.rock,r-.12,0,.1,.5,h,.53)
+  for(const f of sides){
+   side.box('oak',soot,.4*f,h-4.12,.03,.56,2.65,.09)
+   side.box('lit',0xefbd71,.4*f,h-4,.09,.34,2.4,.05)
+  }
+  if(near)banner(side,0,h-5.16,.27,1.6,3.87,q.colour)
+ }
+ belfry(m.at(0,lift,0),q,!near)
+}
+
+// A long, glazed trading floor with a hipped lead cap and corner vanes.
+function lantern(m,q,l,ridge,eave){
+ const w=q.w*.65,d=q.d*.78,y=ridge+6
+ m.box('granite',l.rock,0,eave,0,w,y-eave,d)
+ for(const v of [y-.5,y+4.2])m.box('oak',soot,0,v,0,w+.6,.55,d+.6)
+ for(let i=0;i<4;i++){
+  const n=i%2?8:4,a=m.at(0,y,0,i*Math.PI/2),span=i%2?d:w
+  const face=a.at(0,0,(i%2?w:d)/2)
+  for(let k=0;k<n;k++){
+   const x=span*((k+.5)/n-.5)
+   face.box('lit',0xe4b374,x,0,0,span/n,4.2,.14)
+   face.box('oak',soot,x-span/n/2,0,.06,.28,4.2,.28)
+   face.box('oak',l.style.rim,x,2.9,.08,span/n,.16,.18)
+   if(k%2)banner(face,x,-.42,.4,1.03,4.1,l.dye)
+  }
+ }
+ roof(m,y+4.7,w+1.38,d+1.32,5.7,l.roof,3.1)
+ for(const f of sides)flag(m,0,y+10.2,f*3,4.7,3.4,l.dye)
+ m.round('brass',brass,0,y+10,0,.54,2.55,.02,8)
+}
+
 // Mill and bell chambers rise from the actual ridge, so that changing the
 // body of a house cannot leave the tower floating or bury its clock.
 export function landmark(m,q,near){
- if(q.seat){belfry(m,q,!near);return}
  const {l,ridge,eave}=profile(q),y=ridge+5
  m.style=l.style
+ if(q.seat)return wardTower(m,q,near,l,ridge,eave)
+ if(q.id===highMarket)return lantern(m,q,l,ridge,eave)
+ if(q.id===chapel){
+  const {tower}=builders('human')
+  for(const f of sides){
+   const a=m.at(0,eave,q.d*.29*f)
+   const h=ridge-eave+(f>0?18:12)
+   for(let i=0;i<=(near?1:0);i++)tower(a,3.25,h,'spire',{...l,rich:true},i)
+  }
+  return
+ }
  m.facets('granite',l.rock,0,eave,0,2.93,y-eave+1.95,2.17,12)
  m.facets('slate',l.roof,0,y+1.94,0,2.84,3.66,.22,12)
  m.facets('brass',copper,0,y+5.47,0,.32,1.15,.03,8)

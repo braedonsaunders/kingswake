@@ -4,7 +4,7 @@
 import {soupRoom} from './quietAcre.js'
 import {fittings,knee,rushes,trestle} from '../peoples/fittings.js'
 import {peoples} from '../../shared/peoples.js'
-import {placesIn,cramped} from '../../shared/settle/interiors.js'
+import {placesIn,cramped,bunkEdge} from '../../shared/settle/interiors.js'
 import {sides,iron,brass,gilt,honey} from '../portsMason.js'
 import {hash,moulding,lathe} from '../timbers.js'
 import {fielded} from '../portsTrades.js'
@@ -1119,12 +1119,12 @@ function furnishChapel(kit,m,b,sp,ctx,il){
  }
 
  // 7. Moulded pews with shaped ends & slanted hymnal book racks (exact placesIn coords!)
- const rows=max(3,floor((d-3.2)/1.15)),pw=max(1.2,X-.7)
+ const rows=max(3,floor((d-3.2)/1.15)),span=max(1.2,X-.7)
  const bookCols=[0x5c2320,0x273b54,0x2c4a38,0x4a3324,0x6e3a28]
  for(let r=0;r<rows;r++){
   const pz=-Z+2.57+r*1.12
   for(const f of sides){
-   const px=f*(X*.52)
+   const cut=ctx.stairs&&f>0?.32:0,pw=span-cut,px=f*(X*.52)-cut/2
    contactShadow(m,px,pz,pw,.44,fy,.05,.18)
    if(m.style.id==='human'){
     // Seat plank + moulded front roll + panelled backrest + top rail
@@ -1498,8 +1498,8 @@ function furnishStore(kit,m,b,sp,ctx,il){
   if(has(topItem)&&topItem!=='barrel'&&topItem!=='crate')m.put(topItem,-X+.36,fy+.56,-Z+.52,-.3,.82)
  }
  // Front-right corner beside door (clear of door at x=0 and stove stools at X-1.5)
- putFloor(st.floor,X-.36,Z-.34,-.4,.94,2)
- if(has('grain'))m.put('grain',X-.86,fy,Z-.32,.25,.88)
+ putFloor(st.floor,ctx.stairs?-X+1.09:X-.36,Z-.34,-.4,.94,2)
+ if(has('grain'))m.put('grain',ctx.stairs?-X+1.61:X-.86,fy,Z-.32,.25,.88)
 
  // 6. Woven runner rug in front of the counter, framed print/chart, coat rack by door
  wovenRug(m,['rug','kilim','faded'][seed%3],0,fy,cz+.95,min(2.6,cw*.68),1.15,0)
@@ -1991,7 +1991,8 @@ function furnishHome(kit,m,b,sp,ctx,il){
   }else crest(t,.83,.44)
  }
  // 4. Woven dog bed warmed by the stove (snug against back wall, clear of stove stool!)
- dogBed(m,sx-1.15,-d/2+wallIn+.4,fy,seed)
+ if(ctx.stairs)dogBed(m,-X+1.01,bedZ+bl/2+.48,fy,seed)
+ else dogBed(m,sx-1.15,-d/2+wallIn+.4,fy,seed)
 
  // 5. Laid kitchen table on the right side (exact placesIn coords: X-.88, Z*.2)
  const tx=X-.88,tz=Z*.2,tw=roomy?.74:.64,tl=small?.95:d<5.5?1.03:1.38,ty=fy+.76
@@ -2345,7 +2346,7 @@ function furnishBunkhouse(kit,m,b,sp,ctx,il){
 
  // 1. 2-tier notched timber bunk beds along both walls matching exact placesIn own:true seats!
  for(const f of sides){
-  const bx=f*(X-.56),innerX=f*(X-.98)
+  const innerX=bunkEdge(sp,f),bx=sp.stairs?innerX+f*.42:f*(X-.56)
   for(let i=0;i<nb;i++){
    const bz=-Z+1.1+i*2.0,bl=1.86,bw=.96
    contactShadow(m,bx,bz,bw,bl,fy,.06)
@@ -2419,7 +2420,10 @@ function furnishBunkhouse(kit,m,b,sp,ctx,il){
  if(has('books'))backW.put('books',2.45,fy+1.5,.15,-.2,.85)
  // Corner packs/crates against back wall (clear of bunks and stands)
  if(has('backpack'))m.put('backpack',-2.2,fy,-Z+.38,.4,.96)
- if(has('crate')){contactShadow(m,2.2,-Z+.42,.62,.62,fy,.05);m.put('crate',2.2,fy,-Z+.42,.15,.92)}
+ if(has('crate')){
+  const x=ctx.stairs?-.98:2.2
+  contactShadow(m,x,-Z+.42,.62,.62,fy,.05);m.put('crate',x,fy,-Z+.42,.15,.92)
+ }
  // Woven camp aisle runner & twin coat racks flanking front door
  wovenRug(m,['faded','kilim','rug'][seed%3],0,fy,Z*.22,1.55,min(2.8,d*.42),0)
  hangCoats(m,sp,ctx,-w/2+1.2,fy,seed,4)
@@ -2886,17 +2890,17 @@ function furnishBarn(kit,m,b,sp,ctx,il){
 
  // 1. Timber stall partitions, hay mangers, feed troughs & golden straw bedding along both walls
  if(!vatHall)for(const f of sides){
-  const sx=f*(X-.95)
+  const cut=f>0&&ctx.stairs?.78:0,side=X-cut,sx=f*(X-.95-cut/2)
   for(const pz of [-Z+1.65,-.05,1.55]){
-   m.box('oak',0x6c4c2f,sx,fy,pz,1.9,1.28,.08,.82)
+   m.box('oak',0x6c4c2f,sx,fy,pz,1.9-cut,1.28,.08,.82)
    m.box('oak',walnut,f*(X-1.9),fy,pz,.13,1.42,.13,.8)
   }
   for(const sz of [-Z+.82,-.82,.75]){
-   m.box('oak',0x7a5738,f*(X-.28),fy+.68,sz,.44,.42,1.1,.84)
+   m.box('oak',0x7a5738,f*(side-.28),fy+.68,sz,.44,.42,1.1,.84)
    m.face('canvas',0x9a7f4a,[sx-.55,fy+.008,sz+.48],[sx+.55,fy+.008,sz+.48],[sx+.55,fy+.008,sz-.48],[sx-.55,fy+.008,sz-.48],.82)
-   if(has('hay'))m.put('hay',f*(X-.68),fy,sz,f*.35,1.12)
+   if(has('hay'))m.put('hay',f*(side-.68),fy,sz,f*.35,1.12)
   }
-  if(has('trough'))m.put('trough',f*(X-.88),fy,-Z+1.15,0,.92)
+  if(has('trough'))m.put('trough',f*(side-.88),fy,-Z+1.15,0,.92)
  }
 
  // 2. High timber hayloft deck tucked across the back bay (y = h-.38) loaded with hay + full-height loft ladder
