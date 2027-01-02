@@ -1,5 +1,7 @@
 import {firstFire,inWestBay,grove} from '../shared/firstFire.js'
 import {hasFlag,flying} from '../shared/colours.js'
+import {ours} from '../shared/flotilla.js'
+import {gangway} from '../shared/gangway.js'
 import {hulls} from '../shared/navy.js'
 import {makeEvening} from './duskWatch.js'
 import {padStart} from './startGroups.js'
@@ -71,8 +73,8 @@ export function createJobs(g,api){
  }
  // A plotted course to Sylhaven continues through two changes of task.
  // Keep the next action visible without taking the wheel away from the pilot.
- function crossingHint(){
-  const p=g.p,b=state(),s=p.ship
+ function crossingHint(s=g.p.ship){
+  const p=g.p,b=state()
   if(b.track!==grove||b.open[grove]?.s!==0||!s||p.mate)return
   const fire=firstFire(p)
   if(fire){
@@ -86,6 +88,36 @@ export function createJobs(g,api){
  }
  function passage(){
   return cutPassage(g.walker,g.w.province?.skiffs?.[ownId(g.p)],pad.on?buttonNames[pad.map.interact]:'E',g.w)
+ }
+ // The sloop can be on either pier, with the skiff still on the other.
+ // Cross on the strip of paving between the shops and the charter desk.
+ function westQuay(town,e,line){
+  const q=g.walker,p=g.p
+  if(town?.port.id!=='west'||!q||q.swim||q.row||q.gang||q.aboard||q.deck||p.mate)return
+  const fir=e.id===grove&&crossingHint(),out=e.id==='still.colours'&&line.afloat||fir
+  if(out){
+   const s=p.ship.hull==='skiff'?ours(g.w.province,p).find(o=>o.hull==='swift'&&o.port==='west'&&!o.active):p.ship
+   const dock=s?.port==='west'&&gangway(api.chart(),g.w.province,s)
+   if(!dock?.foot)return
+   line.plank=true
+   line.person=false
+   line.target=dock.foot
+   line.text='Go aboard '+s.name+' at the plank'+(fir?' · '+crossingHint(s):'')
+  }else if(e.id!=='still.colours'||!line.target)return
+  const a=town.local(q.x,q.z),b=town.local(line.target.x,line.target.z)
+  const side=town.piers.find(o=>o.x>0)?.x
+  if(!side)return
+  // Once on the correct pier the plank itself is in sight.
+  const from=a.z>5&&Math.abs(a.x-side)<3,to=b.z>8&&Math.abs(b.x-side)<3
+  let x
+  if(from&&!to)x=side
+  else if(to&&(a.z<2.9||a.z>5&&Math.abs(a.x)<4))x=1.5
+  else if(to&&Math.abs(a.x-side)>1)x=side
+  else if(!to&&a.z>2.5&&a.x>2.25&&b.x<5)x=1.5
+  if(x!==undefined){
+   line.target={...town.world(x,3.9),name:'Quay'}
+   line.person=false
+  }
  }
  function guide(town,talkKey,fighting=false){
   const first=outing()
@@ -137,6 +169,7 @@ export function createJobs(g,api){
     }
    }
   }
+  westQuay(town,e,line)
   // Until we clear the doorway, the next speaker may be straight through
   // a wall. Keep their real location on the chart.
   const hall=g.great?.on,inside=hall&&line.target&&g.great.inside()

@@ -2,6 +2,8 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {World} from './sailors.js'
+import {gangway} from '../shared/gangway.js'
+import {walkable} from '../shared/lakeside.js'
 import {district} from '../shared/streets.js'
 import {attend} from '../shared/attend.js'
 import {townKey} from '../shared/citizens.js'
@@ -176,4 +178,39 @@ test('the fir and the first fire stay legible on a through course to Sylhaven',(
  rec.fire={id:1,...p.travel}
  assert.equal(jobs.crossingHint(),undefined)
  assert.match(jobs.guide().text,/tent|Gather/)
+})
+
+test('the pot and the fir lead across the quay to the second plank even with the skiff selected',()=>{
+ const world=new World(),a=world.add('one','Marin'),p=world.add('two','Fern'),{w}=world
+ const dock=gangway(world.atlas,w.province,p.ship),town=dock.at.D
+ assert.ok(dock.at.centre>10)
+ const rec={s:1,n:0,b:[]}
+ p.jobs.track='still.colours'
+ p.jobs.open={'still.colours':rec}
+ const g={p,w},jobs=createJobs(g,{chart:()=>world.atlas})
+ function follow(to){
+  const q=g.walker
+  for(let i=0;i<1200;i++){
+   const {target}=jobs.guide(town,null)
+   const dx=target.x-q.x,dz=target.z-q.z,d=Math.hypot(dx,dz)
+   if(Math.hypot(to.x-q.x,to.z-q.z)<1)return
+   const x=q.x+dx*.1/d,z=q.z+dz*.1/d
+   assert.ok(town.ground(x,z)>.5&&walkable(world.atlas,q,x,z,w.province),'blocked at '+JSON.stringify(town.local(x,z)))
+   Object.assign(q,{x,z,y:town.ground(x,z)})
+  }
+  assert.fail('never arrived')
+ }
+ const at=(x,z)=>g.walker=p.travel={...town.world(x,z),y:town.level(x,z),yaw:0}
+ at(0,40)
+ follow(dock.foot)
+ rec.s=2
+ follow(town.world(1.5,3.9))
+ w.province.berths=[{...p.ship,owner:p.id}]
+ p.ship={...a.ship,hull:'skiff',name:'Thumb Knot'}
+ p.jobs.open={'oak.stone':{s:0,n:0,b:[]}}
+ p.jobs.track='oak.stone'
+ p.jobs.flags=['elf']
+ at(0,-6)
+ assert.match(jobs.guide(town,null).text,/Daybreak.*Elven fir/)
+ follow(dock.foot)
 })
