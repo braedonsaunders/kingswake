@@ -22,7 +22,7 @@ const game=await voyage('lotFrames',({p,w,ashore})=>{
    .replace('worlds.set(scene,stage)','window.measuredStage=stage;worlds.set(scene,stage)')
   await route.fulfill({response,body})
  })})
-const {page}=game
+const {page}=game,mode=process.env.YARDS?'yards':'drawing'
 try{
  await page.addStyleTag({content:'body > *:not(#game){visibility:hidden!important}'})
  await page.evaluate(()=>{
@@ -37,23 +37,31 @@ try{
  const count=Number(process.env.SAMPLES||(process.env.FLIGHT?56:12))
  const rows=[]
  for(const view of process.env.FLIGHT?['flight']:['street','east','flight']){
-  await page.evaluate(({view,x,z,floor})=>{
+  await page.evaluate(({view,x,z,floor,mode})=>{
+   window.toggleLots=kw.lots[mode]
    const fly=view==='flight'
    window.pose=k=>{
     const p=view==='east'?{x:33900,y:165,z:-8800,pitch:-.54,yaw:0}:
      {x:x-k*(fly?.9:.075),y:floor+(fly?60:1.66),z:z-k*(fly?45:6),pitch:fly?-.42:.08,yaw:.014}
     kw.night.pose=c=>{c.position.set(p.x,p.y,p.z);c.rotation.set(p.pitch,-p.yaw,0,'YXZ');return false}
    }
-   kw.lots.drawing(true);pose(0)
-  },{view,x,z,floor})
+   toggleLots(true);pose(0)
+  },{view,x,z,floor,mode})
   await wait(1050)
-  await page.waitForFunction(()=>!kw.lots.stats().pending&&!kw.lots.stats().indexing,null,{timeout:5000}).catch(()=>{})
+  const ready=()=>!kw.lots.stats().pending&&!kw.lots.stats().indexing
+  if(mode==='yards')await page.waitForFunction(ready,null,{timeout:18000})
+  else await page.waitForFunction(ready,null,{timeout:5000}).catch(()=>{})
   console.log(view,await page.evaluate(()=>[kw.lots.stats(),kw.fog?.inside,kw.weather,KWR.gpu.chip,KWR.backend.device.features.has('timestamp-query')]))
   await game.snap(view)
+  if(mode==='yards'){
+   await page.evaluate(()=>toggleLots(false))
+   await wait(420)
+   await game.snap(view+'-before')
+  }
   for(const on of [true,false,true,false]){
    const row=await page.evaluate(async({view,on,count})=>{
     const r=KWR,frame=()=>new Promise(requestAnimationFrame),samples=[],gpu=[]
-    pose(0);kw.lots.drawing(on)
+    pose(0);toggleLots(on)
     for(let i=0;i<3;i++)await frame()
     window.countStage=true
     for(let i=0;i<3;i++)await frame()

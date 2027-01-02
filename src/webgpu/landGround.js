@@ -9,6 +9,7 @@ import {engrave} from './inscription.js'
 import {runoff} from './lakeRock.js'
 import {cloudBand,cloudShade,radiance,sunDir} from './lightField.js'
 import {exposure,meadow} from '../seasonView.js'
+import {yardSoil} from '../lots/yardSoil.js'
 import {roadAt} from '../roads.js'
 import {pave,bedSlope} from './roadStone.js'
 import {soilStart,earthMaps,period,lights} from '../earth.js'
@@ -363,7 +364,12 @@ export function shoreMaterial(pit,roads,sky,tiles){
   left.subAssign(dug)
   // The road: packed earth with grass down the middle where only the horse
   // walks, two ruts, and water standing in the ruts where it is low.
+  const yard=yardSoil(near.xz,origin.xz).toVar()
   const cart=cartTrack.toVar()
+  const court=yard.b.mul(cart.x.oneMinus()).toVar()
+  cart.x.assign(cart.x.max(court))
+  cart.z.assign(cart.z.max(court))
+  cart.w.assign(cart.w.max(court.mul(.095)))
   // Wear back the shoulders in patches. Both ends of the blend
   // stay fixed so no gravel leaks into an untouched clearing.
   const wear=mid.r.sub(.5).mul(.94).add(needles.r.sub(.5).mul(.56),mid.g.sub(.5).mul(.46))
@@ -598,7 +604,7 @@ export function shoreMaterial(pit,roads,sky,tiles){
   })
   // Nothing that grows lies flat. Lumps and hollows of a few metres, lit
   // from where the sun stands, for all that is past the drawn blades.
-  const lumpy=smoothstep(26,80,range).mul(sub(1,smoothstep(500,1300,range))).mul(sub(1,steep)).mul(sub(1,beach)).mul(sub(1,bare)).mul(uncut).mul(sub(1,crop.mul(.8))).mul(sub(1,max(shelf,dome.mul(.55),mire.mul(.8)))).toVar()
+  const lumpy=yard.r.oneMinus().mul(smoothstep(26,80,range)).mul(sub(1,smoothstep(500,1300,range))).mul(sub(1,steep)).mul(sub(1,beach)).mul(sub(1,bare)).mul(uncut).mul(sub(1,crop.mul(.8))).mul(sub(1,max(shelf,dome.mul(.55),mire.mul(.8)))).toVar()
   If(lumpy.greaterThan(.01),()=>{
    const sunW=sunDir.toVar()
    const to=sunW.xz.div(max(.3,length(sunW.xz))).toVar()
@@ -608,6 +614,18 @@ export function shoreMaterial(pit,roads,sky,tiles){
    const swell=l0.r.sub(l1.r).mul(1.15).add(l0.b.sub(l1.b).mul(.7)).add(needles.r.sub(l2.r).mul(.55)).toVar()
    const hollow=smoothstep(.3,.62,l0.r.mul(.5).add(needles.r.mul(.3)).add(l0.b.mul(.2))).toVar()
    soilC.mulAssign(mix(1,clamp(add(1,swell.mul(min(3.4,div(1.5,max(.2,sunW.y))))),.25,1.9).mul(mix(.55,1.2,hollow)),lumpy))
+  })
+  // Past the last houses the grass still takes the distant canopy.
+  // Inside the block bring back worn greens, clay and turned beds before
+  // laying the lanes, snow and shadows over them.
+  If(yard.r.greaterThan(.001),()=>{
+   const cover=yard.r.mul(uncut,steep.oneMinus(),beach.oneMinus(),way.oneMinus())
+   const wear=yard.g.add(mid.b.sub(.5).mul(.27)).clamp()
+   const hay=mix(vec3(.065,.087,.03),vec3(.185,.166,.064),smoothstep(.32,.72,broad.r.mul(.62).add(vast.g.mul(.38))))
+   const clay=mix(vec3(.134,.084,.045),vec3(.28,.208,.125),smoothstep(.4,.65,broad.g))
+   const ground=mix(mix(hay,clay,wear),vec3(.071,.04,.019),yard.a)
+   const grain=add(.57,needles.g.mul(.48),mid.g.mul(.38))
+   soilC.assign(mix(soilC,ground.mul(grain),cover.mul(mix(.6,.98,smoothstep(6,32,range)))))
   })
   // From further off, and from the air, a pale line through the trees.
   const ribbon=roadFar.mul(uncut).toVar()

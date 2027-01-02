@@ -1,3 +1,4 @@
+import {yardClearance} from './backlots.js'
 import {inCroft} from './countryFields.js'
 // What stands on the clay plain: the farms along the roads, the rails between
 // the lots, and whatever is out in the fields. One lot looks after itself, its
@@ -212,11 +213,11 @@ export function lotHas(chart,i,j){
  if(!scopes)screenings.set(base,scopes=new WeakMap())
  const scope=gameScope()||chart,old=scopes.get(scope)
  if(old?.revision===lotRevision)return old.visible
- const rails=base.rails.filter(([x,z])=>!lotCleared(x,z,1.93))
+ const rails=base.rails.filter(([x,z])=>!lotCleared(x,z,1.93)&&!yardClearance(x,z,1.93))
  const things=base.things.map(t=>{
   if(!t.length)return t
   const r=girth[t[0]]*t[5]+.36
-  return lotCleared(t[1],t[2],r)||inCroft(chart,t[1],t[2],r,true)?null:t
+  return lotCleared(t[1],t[2],r)||yardClearance(t[1],t[2],r)||inCroft(chart,t[1],t[2],r,true)?null:t
  })
  const visible=old&&rails.length===old.visible.rails.length&&rails.every((r,n)=>old.visible.rails[n]===r)&&
   things.every((t,n)=>t?t===old.visible.things[n]:!old.visible.things[n].length)?
