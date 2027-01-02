@@ -126,6 +126,29 @@ test('Gral telegraph, scale to the watch and stand down when the crew leave',()=
  }
 })
 
+test('a sealed keel keeps the Gral out even when the ship is frozen over a trench',()=>{
+ const {world,w,at,step,stay,s,t}=watch('sovereign')
+ stay()
+ const mate=world.add('mate','Mate')
+ Object.assign(mate,{own:mate.ship,ship:s,mate:s.id,travel:null,atYard:false})
+ const height=t.height.bind(t)
+ t.height=(x,z)=>x===s.x&&z===s.z?-17:height(x,z)
+ const c=s.winterCamp
+ c.quiet=at+2
+ step(at+2)
+ assert.ok(!c.crack)
+ // A saved watch may already have a warning from before the fix.
+ c.crack={at:at+2,ids:[s.id,mate.id]}
+ step(at+10)
+ assert.ok(!c.crack&&!c.fighting)
+ assert.ok(!w.province.enemies.some(o=>o.keel===s.id))
+ let dusk=at-at%2400+3600
+ while((Math.floor(dusk/2400)+s.id)%4)dusk+=2400
+ step(dusk)
+ assert.ok(!c.knock&&!c.crack)
+ assert.equal(s.winterCamp,c)
+})
+
 test('two swords can clear all three watches over deep ice',()=>{
  const {world,s,w,t,step,stay,at,p}=watch('brig')
  stay()

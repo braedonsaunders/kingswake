@@ -342,7 +342,7 @@ export function iceBoarders(world,s,crew){
   delete c.fighting
   if(!c.next)delete c.wave
  }
- if(!crew.length||!world.active.has(s.id)||depth<9||c.tow||!keelGround(world,s)){
+ if(hulls[s.hull].sealed||!crew.length||!world.active.has(s.id)||depth<9||c.tow||!keelGround(world,s)){
   delete c.crack;delete c.next;delete c.wave
   return
  }
