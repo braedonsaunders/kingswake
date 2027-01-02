@@ -1,7 +1,8 @@
 import {giveTrophies} from './workshop.js'
 import {pullUp,portOf} from './navy.js'
 import {gang} from '../shared/icebound.js'
-import {toWorld as onKetch} from '../shared/galleyDeck.js'
+import {callsAt,galleyAt} from '../shared/galleys.js'
+import {plank,toWorld as onKetch} from '../shared/galleyDeck.js'
 import {fireSite,firstTitle,grove} from '../shared/firstFire.js'
 import {watchFire} from './firstFire.js'
 import {charts} from '../shared/treasure.js'
@@ -677,6 +678,17 @@ card('Fleet','quays','The morning cargo','Watch the crews unload at Narrow Port.
  }
 })
 
+const powderCall=callsAt('powder',0)[0]
+card('Fleet','plank','Fifty silver a head','Board the galley at Powder Quay. Visit the purser, then take the stairs to the saloon and the wheelhouse.',5,{
+ time:powderCall.at+7,chapter:'elm.chain',place(world,p,i){
+  const s=galleyAt(world.atlas,powderCall.ship,world.w.time)
+  if(s.port!=='powder')return starts.get('powder').place(world,p,i)
+  const q=onKetch(s,9+Math.floor(i/3),plank.z+(i%3-1)*1.2)
+  stand(world,p,q.x,q.z,s.head.top,s.yaw-Math.PI/2)
+  p.district=s.port
+ }
+})
+
 function shallows(world,p,i){
  const s=helm(world,p,'brig')
  Object.assign(s,{x:2448+42*(i%4),z:3612+42*Math.floor(i/4),yaw:0})
@@ -874,7 +886,7 @@ export function placePlayer(world,p,i,point){
  giveTrophies(p)
  // Standalone outings keep a real story to return to. Until then the
  // first page explains the activity the crew actually chose.
- if(point.group==='Animals'||['blockade','quays'].includes(point.id)||[shallows,duel,wanted,petition,lanterns,pier,camp,duty,treasure,bank,investments,metals,further,master].includes(point.place)){
+ if(point.group==='Animals'||['blockade','quays','plank'].includes(point.id)||[shallows,duel,wanted,petition,lanterns,pier,camp,duty,treasure,bank,investments,metals,further,master].includes(point.place)){
   const {id,title,line}=point
   let text=line
   if(i&&point.place===wanted)text='Sail alongside your wanted friend. You have a clean name.'
