@@ -1,3 +1,4 @@
+import {lotRooms} from '../shared/lotRules.js'
 import {lanternLit} from '../shared/legendParts.js'
 import {reek} from './reek.js'
 import {seasonAt} from '../shared/season.js'
@@ -368,7 +369,7 @@ export async function province(renderer,chart,g,api,ready){
  const beacons=ready?.beacons||signals(scene,chart,g),batteries=harbourWatch(scene,chart,g,towns.throng)
  await nextTask()
  const line=g.galleys=ready?.line||makeGalleys(scene,chart,g,towns.throng,quality,renderer)
- const indoors=eye=>[...(towns.rooms?.(eye)||[]),...sites.rooms(eye),...farms.rooms(eye),...line.rooms(eye),...shelters(g,eye)]
+ const indoors=eye=>[...(towns.rooms?.(eye)||[]),...sites.rooms(eye),...farms.rooms(eye),...lotRooms(chart,eye),...line.rooms(eye),...shelters(g,eye)]
  const dusk=sea.uniforms.dusk={value:0},echoes=g.echoes=makeEchoes(scene,chart,g,sites.palette,quality,{...api,wave:sea.wave,dusk,hush:forests.hush})
  await nextTask()
  const adapt=frameScale(quality,g.view)
