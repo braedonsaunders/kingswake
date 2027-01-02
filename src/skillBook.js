@@ -34,7 +34,7 @@ function index(p,t){
 function stats(p,w){
  const n=points(p)
  // Whoever has not yet said who they were finds it here, marked.
- return `<header><h2>Attributes</h2><span>${n?pointLine(n)+' to spend':'Gain '+pointLine(pace.points)+' each level'}</span>${offered(p,w)?'<button data-before><i>◆</i>Before all this · choose</button>':''}</header>
+ return `<header><h2>Attributes</h2>${offered(p,w)&&!n?'<button data-before><i>◆</i>Before all this · choose</button>':'<span>'+(n?pointLine(n)+' to spend':'Gain '+pointLine(pace.points)+' each level')+'</span>'+(offered(p,w)?'<button data-before><i>◆</i>Before all this · choose</button>':'')}</header>
  <div class="sk-stats">${attributes.map(a=>{
   const v=attr(p,a.id)
   return `<button data-stat="${a.id}"><b>${v}</b><span>${a.name}<small>${esc(effect(a.id,v))}</small></span>${n&&v<pace.limit?'<i>+</i>':''}</button>`

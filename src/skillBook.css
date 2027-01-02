@@ -92,6 +92,8 @@ body.ledger-on[data-leaf=skills] #dialog>.panel.wide:has(#skill-book){padding:0}
 body.ledger-on[data-leaf=skills] #dialog:not([hidden])~#notices{bottom:auto;top:calc(var(--bar) + 4px);max-width:49vw}
 body.pad.ledger-on #dialog #skill-book .sk-canopy .pad-at,#skill-book .sk-canopy button:focus-visible{outline:0!important;box-shadow:none!important}
 #skill-book .sk-canopy button:focus-visible span,#skill-book .sk-canopy .pad-at span{color:#fff7d4;background:#503f20;box-shadow:0 0 .45em .18em #503f20}
-#skill-book header button[data-before]{align-self:flex-start;margin-top:.35em;padding:.3em .8em;background:#70572d;border:1px solid #c4a264;color:var(--lit);font:500 .87em var(--small)}
+#skill-book header:has([data-before]){gap:.15em}
+#skill-book header:has(span+[data-before]) h2{font-size:1.05em}
+#skill-book header button[data-before]{align-self:flex-start;padding:.22em .8em;background:#70572d;border:1px solid #c4a264;color:var(--lit);font:500 .87em var(--small)}
 #skill-book header button[data-before] i{margin-right:.5em;font-style:normal;color:#88ebcf}
 #skill-book header button[data-before]:is(:hover,:focus-visible){outline:2px solid var(--gold);outline-offset:2px}

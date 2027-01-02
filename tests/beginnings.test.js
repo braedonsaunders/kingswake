@@ -121,3 +121,13 @@ test('Resolve shortens a stagger and brings breath back sooner after a blow',()=
  // Somebody without a book of their own feels it all.
  const e={};reel(e,10,1);assert.equal(e.stagger,11)
 })
+
+test('two players answer at the same time and neither touches the other',()=>{
+ const {world,p,send}=lake(),q=world.add('two','Two')
+ q.jobs.open={};q.jobs.done={'shanty.morning':1}
+ send(answer(suggestions[0]))
+ assert.ok(!q.growth.majors)
+ world.action(q,{type:'growth',...answer(suggestions[1])})
+ assert.deepEqual([p.growth.majors,q.growth.majors],[suggestions[0].majors,suggestions[1].majors])
+ assert.equal(rank(q,'oneHanded'),1);assert.equal(rank(p,'sailing'),1)
+})

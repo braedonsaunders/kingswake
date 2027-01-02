@@ -17,7 +17,7 @@ function choosing(p){
   `<button data-tree="${t.id}" aria-pressed="false">${image(t)}<span><strong>${t.name}</strong><small>${esc(about[t.id]||'')}</small></span>${rank(p,t.id)>=opening.rank?'<em>rank '+rank(p,t.id)+'</em>':'<em></em>'}</button>`).join('')).join('')}</div>`).join('')
  return `<header>
   <div><h3>Before all this</h3><p>${question}</p></div>
-  <nav><span>Ready answers, yours to change</span>${suggestions.map(s=>`<button data-ready="${s.id}">${s.name}</button>`).join('')}</nav>
+  <div class="bf-ready"><span>Ready answers, yours to change</span>${suggestions.map(s=>`<button data-ready="${s.id}">${s.name}</button>`).join('')}</div>
  </header>
  <section class="bf-attrs"><h4>What you are made of<b data-left></b></h4>${rows}</section>
  <section class="bf-trees"><h4>What your hands already know<b data-picked></b></h4><div>${book}</div></section>
@@ -30,7 +30,7 @@ function checking(p,d){
   <h3>Is this who you were?</h3>
   <div><ul class="bf-made">${stats}</ul><ul class="bf-known">${majors}</ul></div>
   <p>It is asked once and cannot be given again.</p>
-  <nav><button data-back>Change something</button><button data-done>Yes, that was me</button></nav>
+  <div class="bf-last"><button data-back>Change something</button><button data-done>Yes, that was me</button></div>
  </div>`
 }
 
@@ -155,8 +155,8 @@ export function makeBefore(g,{send,note,modal,resume,began}){
    if(!offered(g.p,g.w)||g.p.growth.before?.asked)return
    if(g.mode!=='play'||g.p.practice){if(--tries)asking=setTimeout(ask,1500);return}
    mark('asked')
-   g.converse({id:'shanty-bay'},{id:'annis',talk:{name:'Annis Holt',nodes:{first:{text:question,
-    choices:[{say:'Let me think.',begin:true},{say:'Ask me later.'}]}}},pick(c){if(c.begin)open();else resume();return true}},'first')
+   g.converse({id:'shanty-bay'},{id:'annis',talk:{name:'Annis Holt',nodes:{first:{text:question,leave:'Ask me later.',
+    choices:[{say:'Let me think.'}]}}},pick(){open();return true}},'first')
   }
   asking=setTimeout(ask,2200)
  }

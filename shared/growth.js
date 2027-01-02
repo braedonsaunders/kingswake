@@ -58,7 +58,7 @@ export function effect(key,value){
  const n=value-base,share=k=>short(100*per[k]*n)+'%'
  if(key==='health')return 100+per.health*n+' health'
  if(key==='stamina')return 100+per.stamina*n+' stamina'
- if(key==='magicka')return 100+per.will*n+' Will, returning '+share('willRegen')+' faster'
+ if(key==='magicka')return 100+per.will*n+' Will'+(n?', returning '+share('willRegen')+' faster':'')
  if(!n)return {speed:'The common pace on foot',strength:'Blows at their common weight',dexterity:'Common aim',
   perception:'Common sight',intelligence:'Common learning',charisma:'Common prices',resolve:'Cold and blows as they come'}[key]
  return {speed:share('speed')+' faster on foot',strength:'Blows '+share('strength')+' harder',
