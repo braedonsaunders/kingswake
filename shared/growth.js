@@ -70,11 +70,11 @@ export function perk(p,id){
  const o=byPerk.get(id)
  return !!o&&rank(p,o.tree)>=o.rank&&(!o.choice||choice(p,o.tree,o.rank)===id)
 }
-export function choose(p,id,change=false){
+export function choose(p,id,change=false,pay){
  const o=byPerk.get(id)
  if(!o?.choice||rank(p,o.tree)<o.rank)return false
  const key=o.tree+o.rank,was=p.growth.choices[key]
- if(!!was!==change||was===id)return false
+ if(!!was!==change||was===id||pay&&!pay())return false
  p.growth.choices[key]=id
  return true
 }
@@ -128,4 +128,21 @@ function award(world,p,tree,gain){
  const next=level(p)
  if(rise||next>before)world.emit?.({type:'growth',only:p.id,tree,rank:rise,level:next>before?next:0})
  return gain
+}
+
+export function validGrowth(p){
+ const g=p.growth,record=o=>o&&typeof o==='object'&&!Array.isArray(o)
+ if(!record(g)||!record(g.xp)||!record(g.choices)||!record(g.spent)||
+    !(g.total>=0&&g.total<=threshold(maxLevel,pace.character))||!Number.isFinite(g.total))return false
+ for(const [tree,xp] of Object.entries(g.xp)){
+  if(!byTree.has(tree)||!Number.isFinite(xp)||xp<0||xp>threshold(100,pace.practice))return false
+ }
+ for(const [key,n] of Object.entries(g.spent)){
+  if(!attributes.some(a=>a.id===key)||!Number.isInteger(n)||n<0||n>=pace.limit)return false
+ }
+ for(const [key,id] of Object.entries(g.choices)){
+  const o=byPerk.get(id)
+  if(!o?.choice||key!==o.tree+o.rank||!perk(p,id))return false
+ }
+ return points(p)>=0
 }

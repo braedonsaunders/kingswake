@@ -495,7 +495,7 @@ function releaseChute(game,p,c,state,impact){
   if(lu>-13&&lu<-2&&lv>1&&lv<18){
    e.stun=Math.max(e.stun||0,now+3.5)
    if(impact)impact(game,e,p,95,'smash',{x:e.x,y:e.y+1,z:e.z},1)
-   else if(p?.skills)game.strike(e,p,95)
+   else if(p?.growth)game.strike(e,p,95)
     else e.hp=Math.max(0,e.hp-95)
   }
  }

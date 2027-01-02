@@ -1,3 +1,4 @@
+import {discover,pace} from '../shared/growth.js'
 import {giveCanoe,morning,tickShanty} from './shanty.js'
 import {atShanty,mornings} from '../shared/shanty.js'
 import {shipless} from '../shared/start.js'
@@ -405,6 +406,7 @@ function shareResult(world,leader,id,bundle,flat,job,companions){
   if(ally.jobs.open[id]?.service)compact.service=true
   if(ally.jobs.open[id]?.routes)compact.routes=ally.jobs.open[id].routes
   ab.done[id]=Object.keys(compact).length?compact:1
+  discover(world,ally,pace.quest)
   if(id==='elm.chain')fleetLog(world,ally)
   delete ab.open[id]
   const tracked=ab.track===id
@@ -440,6 +442,7 @@ function completeJob(world,p,id,book,rec,flat,job,companions){
  if(rec.routes)compact.routes=rec.routes
  if(flat.end)compact.e=flat.end
  book.done[id]=Object.keys(compact).length?compact:1
+ discover(world,p,pace.quest)
  if(id==='elm.chain')fleetLog(world,p)
  delete book.open[id]
  const tracked=book.track===id

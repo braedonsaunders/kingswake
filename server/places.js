@@ -1,3 +1,4 @@
+import {discover} from '../shared/growth.js'
 import {tendHouse} from './redwake.js'
 import {pool,crossed} from '../shared/stillPool.js'
 import {hush,giveBack,findLost,knocked} from './manitou.js'
@@ -99,7 +100,7 @@ export function tickPlaces(world){
   if(p.travel&&belowRock(world.atlas,q))continue
   const at=placeAt(q.x,q.z)
   if(at&&!p.places.includes(at.id)){
-   p.places.push(at.id)
+   p.places.push(at.id);discover(world,p)
    const rank=ranks.find(r=>r.n===p.places.length)
    if(rank){
     credit(p,{gold:rank.gold})
@@ -117,10 +118,10 @@ export function tickPlaces(world){
   if(site?.knocker&&p.travel&&!p.flight)knockFirst(world,p,site)
   tickAdmirer(world,p)
   if(site?.id===pool&&!crossed(p))continue
-  if(site?.way){if(p.travel&&!p.flight&&!p.ways.includes(site.id)&&Math.hypot(site.x-q.x,site.z-q.z)<site.r+4){p.ways.push(site.id);tell(world,p);world.emit({type:'way',only:p.id,id:site.id})}continue}
+  if(site?.way){if(p.travel&&!p.flight&&!p.ways.includes(site.id)&&Math.hypot(site.x-q.x,site.z-q.z)<site.r+4){p.ways.push(site.id);discover(world,p);tell(world,p);world.emit({type:'way',only:p.id,id:site.id})}continue}
   if(site&&!p.flight&&!p.sights.includes(site.id)&&!site.secret){
    for(const o of [p,...beside(world,p,45)])if(!o.sights.includes(site.id)&&!o.flight){
-    o.sights.push(site.id)
+    o.sights.push(site.id);discover(world,o)
     tell(world,o)
     world.emit({type:'sight',only:o.id,id:site.id,n:o.sights.length})
    }

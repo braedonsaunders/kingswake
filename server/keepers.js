@@ -21,6 +21,16 @@ import {about,homes,step} from '../shared/doors.js'
 // Business at the bar. What it costs is taken here, and nowhere else.
 const {hypot,min,max,floor,round}=Math,DAY=2400
 export const barOf=town=>{const l=town.lots.find(l=>l.room);if(!l)return null;const {x,z}=town.world(l.x+l.room.host.x,l.z+l.room.host.z);return {x,z,y:l.y,lot:l}}
+// The trainer stands at the staffed bar. Check again when silver changes hands.
+export function trainerAt(world,p){
+ const q=p.travel
+ if(!q||p.down||p.soar||p.justice?.level||q.row||q.ride||q.deck)return
+ const d=townAt(world.atlas,q.x,q.z),bar=d&&barOf(d)
+ if(!bar||!(hypot(q.x-bar.x,q.z-bar.z)<=6.5&&Math.abs(q.y-bar.y)<=3))return
+ const at=d.local(q.x,q.z),l=bar.lot
+ if(Math.abs(at.x-l.x)>l.w/2||Math.abs(at.z-l.z)>l.d/2+.3)return
+ if(!absent(world.w,townKey(d.port.id,d.npc.length+d.paths.length+vendorsOf(d).findIndex(s=>s.host))))return keeperOf(d.port.id)?.name
+}
 // The same night clock serves a harbour inn, an upstairs room on a
 // trade street and a bed held by deed. No charge until the stay is valid.
 function turnIn(world,p,a,id,pay,fail,k){
