@@ -1238,6 +1238,7 @@ export function makePerson(kind, as, aboard, carries,carriedTier=1) {
   fabric ??= makeMaterial();
   const mesh = new THREE.SkinnedMesh(geometry, figure ? figure.material : fabric);
   if(figure)followActor(mesh,4)
+  if(figure&&(armed[kind]||role(kind).player))mesh.userData.fights=true
   mesh.name = kind+' body';
   mesh.castShadow = mesh.receiveShadow = true;
   // Include the raised blade and the full reach of a lunge in culling.
@@ -1589,6 +1590,8 @@ export function makePerson(kind, as, aboard, carries,carriedTier=1) {
     }
     const disarmed=actor.disarmed>now
     const sleeping=actor.act==='sleep',weaponsOff=disarmed||actor.unarmed||sleeping||actor.act==='surrender'||actor.act==='bound',quietAct=!actor.target&&!actor.wind&&['sleep','eat','cook','cards','clean','chop','water','quarrel','warm','surrender','bound'].includes(actor.act);
+    // Whoever holds a weapon has their fingers round it.
+    if(figure&&weapon&&!o.player&&!weaponsOff)grasp(flip?1:-1,1)
     const close=o.archer&&(actor.close||actor.move!=='arrow'&&(actor.wind||now-actor.swung<.76));
     if(previous&&time-bullet.at>.45)previous=null
     if(bullet&&time-bullet.at>1)bullet=null

@@ -126,3 +126,9 @@ test('wild swinging with any of them does not beat soldiers, light strokes or he
   assert.ok(middle.wins<=seeds*.5,`${weapon} middle ${plan}: ${middle.wins}/${seeds}`)
  }
 })
+
+test('a maul swung again and again is read: a raider gets out from under it or in beneath it',()=>{
+ const spam=trial('middle',foeSets.raider,'flail',40,{weapon:'maul'}),read=trial('middle',foeSets.raider,'read',40,{weapon:'maul'})
+ assert.ok(spam.wins>=12&&spam.wins<=28,`${spam.wins}/40 won by spamming`)
+ assert.ok(spam.hp<=70&&spam.time>=read.time*2,`${spam.hp}% left after ${spam.time} s, against ${read.time} s read`)
+})

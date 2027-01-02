@@ -9,13 +9,15 @@ import {answering} from './greetings.js'
 import {weathering} from './seasonView.js'
 import {streetPose} from '../shared/streetPose.js'
 import {flightAt,stopped} from '../shared/rounds.js'
-import {streetKey,absent,reactionAt,streetClock} from '../shared/citizens.js'
+import {streetKey,absent,sparring,reactionAt,streetClock} from '../shared/citizens.js'
 import {seeded} from '../shared/rules.js'
 import {streetPlan,whereabouts} from '../shared/streetLife.js'
 const DAY=2400
 import * as T from 'three'
 import {hourOf} from '../shared/attend.js'
-import {outfit,household,localDress,streetDress} from './wardrobe.js'
+import {outfit,household,localDress,streetDress,complete} from './wardrobe.js'
+import {present,dresses} from './figures.js'
+import {hatFor} from './hats.js'
 import {piece,stock,size,high} from './props.js'
 import {women,glow,strideOf} from './throng.js'
 import {burning} from './flames.js'
@@ -200,9 +202,11 @@ export function makeBustle(site,throng,share=1){
   for(const [n,h] of here.entries()){
    if(h.toy)h.toy.visible=false
    const {q,key}=h,duty=q.kind==='lamps'||q.kind==='wright',stamp=g?.w?.province?.successors?.[key]
-   if(g?.w&&!(g.clock<h.answer?.end)&&absent(g.w,key)){h.who.hide();h.held=null;h.seen=false;continue}
+   // A watchman may be asked out to spar, and is drawn there in these clothes.
+   if(q.as==='guard'&&!dresses.has(key)){const as=present(q.as),look=complete(as,stamp?outfit(q.as,seeded(stamp),q.look.people):q.look);dresses.set(key,{as,look:{...look,hat:hatFor(as,look,0)}})}
+   if(g?.w&&(sparring(g.w,key)||!(g.clock<h.answer?.end)&&absent(g.w,key))){h.who.hide();h.held=null;h.seen=false;continue}
    if(stamp&&stamp!==h.stamp){
-    h.who.leave();h.stamp=stamp;h.who=citizen(q,outfit(q.as,seeded(stamp),q.look.people));h.who.street=true
+    dresses.delete(key);h.who.leave();h.stamp=stamp;h.who=citizen(q,outfit(q.as,seeded(stamp),q.look.people));h.who.street=true
    }
    h.who.shotId=key
    h.held=stopped(g?.w?.province?.justice,key,time)

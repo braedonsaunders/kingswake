@@ -13,21 +13,26 @@ import {capFor,hatOf,fits,wearHat,hatFor,hatWeather} from './hats.js'
 // made of), all of it on the skeleton that the game's own movements were written
 // for. A figure is known by its material: that says who it is and what was cut.
 export {figured}
+// How the people who can be asked for a lesson are dressed, by their name in the
+// town: whoever steps out to spar is drawn in the clothes they had on.
+export const dresses=new Map()
 // Joints in centimetres, in the shape the animation already understands.
 export const frame=kind=>({...rigOf(kinds[kind].sex)})
 export const present=(kind,woman)=>figured(kind)?kind:woman?'goodwife':'sailor'
 export const dressFigures=renderer=>{bringCloth(renderer);bringHeads(renderer)}
-const keyOf=l=>[l.pinions,l.people,l.sex,l.face,l.hairStyle||'',l.beard||'',l.glasses||'',l.skin,l.style,l.wear,l.top,l.bottom,l.second,l.hair,l.fixed,l.tan,l.shape,l.girth,l.body&&JSON.stringify(l.body),l.hat?.name,l.hat?.tint,l.singed?1:0,l.glove].join('|')
+const keyOf=l=>[l.pinions,l.people,l.sex,l.face,l.hairStyle||'',l.beard||'',l.glasses||'',l.skin,l.style,l.wear,l.top,l.bottom,l.second,l.hair,l.fixed,l.tan,l.shape,l.girth,l.body&&JSON.stringify(l.body),l.hat?.name,l.hat?.tint,l.singed?1:0,l.glove,l.tied?1:0].join('|')
 // The same people from another vat. A number is a dye for whatever shows most,
 // and an outfit from the wardrobe says what everything looks like.
 // What one can see the inside of.
 const open=n=>wide.has(n)||garments[n].kind==='wrap'||garments[n].kind==='top'&&n!=='shirt'
 const rail=modelIndex()
+const sleeved=new Set(['gown','robe'])
 export function dyed(kind,look){
  const l=complete(kind,look),key=kind+keyOf(l);let m=rail.get(key)
  if(m)return m
  const spec=measure(kind,l)
  if(l.pinions)spec.pinions=true
+ if(l.tied)spec.tied=true
  const linen=spec.wear.some(n=>!['shirt','smock'].includes(n)&&['top','gown'].includes(garments[n].kind))
  const cut=tailored(spec),outfit=[spec.sex==='m'?'m':'w',...spec.wear];fetchCloth(outfit)
  const make=()=>{const q=fabric({face:spec.head,sex:spec.sex,hairStyle:spec.hairStyle,beard:spec.beard,dyes:l,tan:l.tan,singed:l.singed,glove:l.glove,name:kind});if(spec.wear.some(open)){q.side=q.shadowSide=T.DoubleSide};Object.assign(q.userData,{cut,kind,outfit,look:l,remake:make});if(l.hat)capFor(q,l.hat)
@@ -102,7 +107,10 @@ export const away=(x,y,z)=>Math.hypot(x-eye.x,y-eye.y,z-eye.z)
 // The shape for somebody at this distance. Until a new coat is finished they
 // keep the old one on.
 export function nearness(kind,mesh){
- const u=mesh.userData,cut=mesh.material.userData.cut
+ const u=mesh.userData,worn=mesh.material.userData
+ // Whoever fights has their wide sleeves tied back, whatever they have put on.
+ if(u.fights&&worn.look&&!worn.look.tied&&worn.outfit.some(n=>sleeved.has(n)))mesh.material=dyed(worn.kind,{...worn.look,tied:true})
+ const cut=mesh.material.userData.cut
  if(cut?.ready&&u.cut!==cut){u.cut=cut;const s=mesh.skeleton;s.boneInverses=s.bones.map((b,i)=>cut.inverses[i]||s.boneInverses[i])}
  const c=u.cut;if(!c)return none
  const people=peoples[mesh.material.userData.look?.people]

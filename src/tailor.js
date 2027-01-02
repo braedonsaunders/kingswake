@@ -202,7 +202,7 @@ export class Tailor{
   return g.rim=Uint8Array.from({length:m},(_,i)=>round(far[w[i]]/.04*255))
  }
  // The whole person. wear: garments from the innermost out; head: from heads/; bare: how much is left out for a crowd.
- make({sex='m',people,shape={},wear=[],head=null,hairHead=null,hairStyle=null,beard=null,crowd=false,farOnly=false}){
+ make({sex='m',people,shape={},wear=[],head=null,hairHead=null,hairStyle=null,beard=null,crowd=false,farOnly=false,tied=false}){
   const {b,n}=this,{a}=b,V=this.shape(sex,shape,head,people),lift=crowd?this.level(V,sex):null,N=new Float32Array(n*3),full=a.full
   for(let i=0;i<full.length;i+=3){const p=full[i]*3,q=full[i+1]*3,r=full[i+2]*3,x=V[q]-V[p],y=V[q+1]-V[p+1],z=V[q+2]-V[p+2],u=V[r]-V[p],v=V[r+1]-V[p+1],w=V[r+2]-V[p+2],nx=y*w-z*v,ny=z*u-x*w,nz=x*v-y*u;for(const k of [p,q,r]){N[k]+=nx;N[k+1]+=ny;N[k+2]+=nz}}
   for(let i=0;i<n*3;i+=3){const l=hypot(N[i],N[i+1],N[i+2])||1;N[i]/=l;N[i+1]/=l;N[i+2]/=l}
@@ -416,8 +416,24 @@ export class Tailor{
   const backing=detail?new Uint8Array(n):null
   // A garment moves with whatever it hangs from.
   const sum=new Float32Array(32),hipY=V[this.b.marks.thigh1[0]*3+1]+.02,kneeY=this.mark(V,'calf1')[1],LEFT=3,RIGHT=11
+  // Somebody with a weapon in hand has tied their wide sleeves back: the cloth is
+  // drawn in round the arm and goes where the arm goes. Says, for every point of a
+  // sleeve, how much of it goes with the upper arm.
+  const bind=(P,m,arm,by)=>{
+   const joint=['arm1','elbow1','hand1'].map(n=>this.mark(V,n)),wide=[.072,.058,.042],upper=new Float32Array(m).fill(-1)
+   for(let i=0;i<m;i++){
+    const j=i*3,side=Math.sign(P[j])||1,at=[abs(P[j]),P[j+1],P[j+2]];if(!(arm[i]>0)||at[0]<joint[0][0]-.04)continue
+    // Whatever has got past the elbow belongs to the forearm, however low it hangs.
+    const along=s=>{const a=joint[s],d=joint[s+1].map((v,k)=>v-a[k]),t=((at[0]-a[0])*d[0]+(at[1]-a[1])*d[1]+(at[2]-a[2])*d[2])/(d[0]*d[0]+d[1]*d[1]+d[2]*d[2]),u=max(0,min(1,t)),on=a.map((v,k)=>v+d[k]*u);return {s,t:u,past:t,on,far:hypot(at[0]-on[0],at[1]-on[1],at[2]-on[2])}}
+    const low=along(1),near=low.past>0?low:along(0)
+    const {s,t,on,far}=near,r=wide[s]+(wide[s+1]-wide[s])*t
+    if(far>r){const k=r/far;P[j]=side*(on[0]+(at[0]-on[0])*k);P[j+1]=on[1]+(at[1]-on[1])*k;P[j+2]=on[2]+(at[2]-on[2])*k}
+    if(far>r||!arms(by[i]))upper[i]=s?.5*(1-ss(0,.3,t)):1-.5*ss(.7,1,t)
+   }
+   return upper
+  }
   cut.forEach(({g,P,m,rank},c)=>{
-   const q=g.a,s=starts[c],rim=this.rim(g,P,m),arm=g.meta?.wide?this.sleeves(g,P,m,arms,broad-.075):null,GN=new Float32Array(m*3),t=q.t0,wl=q.weld
+   const q=g.a,s=starts[c],rim=this.rim(g,P,m),arm=g.meta?.wide?this.sleeves(g,P,m,arms,broad-.075):null,upper=tied&&arm?bind(P,m,arm,q.by):null,GN=new Float32Array(m*3),t=q.t0,wl=q.weld
    // Smooth the neckline before calculating normals. Move only the boundary
    // of the opening, leaving the points of the lapel and folds intact.
    if(!crowd){
@@ -460,7 +476,8 @@ export class Tailor{
     const e=s+i,k0=wl[i]*3,l=hypot(GN[k0],GN[k0+1],GN[k0+2])||1;for(let k=0;k<3;k++)pos[e*3+k]=P[i*3+k];face(e,GN[k0]/l,GN[k0+1]/l,GN[k0+2]/l);uv[e*2]=q.uv[i*2]/32767*4;uv[e*2+1]=q.uv[i*2+1]/32767*4;if(!q.hug)sole=min(sole,P[i*3+1])
     sum.fill(0);for(let j=0;j<3;j++){const v=q.on[i*3+j]*4,f=max(0,q.w[i*3+j]);for(let k=0;k<4;k++)sum[a.joint[v+k]]+=a.weight[v+k]*f}
     // A skirt is one piece of cloth: it goes from one leg to the other without a seam, whatever fold it is in.
-    if(arm?.[i]>0&&!arms(q.by[i])){sum.fill(0);sum[P[i*3]>0?15:7]=1}
+    const high=upper?.[i]??-1
+    if(arm?.[i]>0&&(high>=0||!arms(q.by[i]))){const left=P[i*3]>0;sum.fill(0);sum[left?15:7]=1-max(0,high);sum[left?14:6]=max(0,high)}
     if(g.meta?.wide&&P[i*3+1]<hipY&&!(arm[i]>0)){const y=P[i*3+1],soft=(a,b,v)=>{const t=min(1,max(0,(v-a)/(b-a)));return t*t*(3-2*t)},side=soft(-.13,.13,P[i*3]),leg=soft(hipY,hipY-.16,y),low=leg*soft(kneeY+.1,kneeY-.12,y);sum.fill(0);sum[0]=1-leg;sum[RIGHT]=(leg-low)*side;sum[RIGHT+1]=low*side;sum[LEFT]=(leg-low)*(1-side);sum[LEFT+1]=low*(1-side)}
     let tot=0;for(let k=0;k<4;k++){let h=0;for(let j=1;j<19;j++)if(sum[j]>sum[h])h=j;ji[e*4+k]=h;blend[k]=sum[h];tot+=sum[h];sum[h]=-1}
     let left=255;for(let k=3;k>0;k--){const v=round(blend[k]/tot*255);jw[e*4+k]=v;left-=v}jw[e*4]=left
