@@ -1,3 +1,4 @@
+import {warmSpeech} from '../shared/strangers.js'
 import {patchAway} from '../shared/driftingHouse.js'
 import {pool,crossed} from '../shared/stillPool.js'
 import {likeness} from './visages.js'
@@ -51,12 +52,13 @@ export function population(throng){
     if(q&&p.deckHull?.kind==='ship'&&p.name!==q.person.name){
      q.hand.shown=false;q.hand.leave();live.delete(key);q=null
     }
-    const o=worldPose(c,p,g.w,g.shore,q||pose,players,plan)
+    const o=worldPose(c,p,g.w,g.shore,q||pose,players,plan,eye)
     if(!o)continue
     if(!q){
+     if(p.home&&p.people)warmSpeech(p.people)
      const r=seeded(p.seed),kind=present(p.as,women.has(p.as))
      if(p.packet){r();r()}else if(c.deck)r()
-     const look=p.name?likeness(p.name,kind,p.dye,p.family,p.people):{...outfit(p.as,r,p.people),...p.look}
+     const look=p.name&&!p.generated?likeness(p.name,kind,p.dye,p.family,p.people):{...outfit(p.as,r,p.people),...p.look}
      if(p.role==='police'){look.top=0x253442;look.bottom=0x222936}
      if(p.role==='speech'){look.style=1;look.second=0x63352e}
      const hand=stationHand(throng,{as:p.as,look,size:p.size,hat:p.hat,detail:p.detail},null)
