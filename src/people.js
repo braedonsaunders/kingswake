@@ -1,5 +1,5 @@
 import {zoneOf,offhand,canGuard,duelRules} from '../shared/duel.js'
-import {tempo} from './fencing.js'
+import {contactOf} from './fencing.js'
 import {linePose,lead as lineSide} from './bladeMotion.js'
 import {showBite,binding} from './foundGear.js'
 import {fitted} from './webgpu/bowyer.js'
@@ -13,8 +13,7 @@ import {weaponHand} from './armsHands.js'
 import {weaponRoll} from './propGrips.js'
 import {isGun,bayonet} from '../shared/arms.js'
 import {wornOf,shieldOut} from '../shared/armour.js'
-import {fighters,replyTime} from '../shared/combat.js'
-import {impactTime} from '../shared/reach.js'
+import {fighters} from '../shared/combat.js'
 import {firearm} from './firearms.js'
 import * as THREE from 'three';
 import { portrait, coiffure } from './peopleFaces.js';
@@ -1641,8 +1640,8 @@ export function makePerson(kind, as, aboard, carries,carriedTier=1) {
       else attack=since>=0&&since<recovery?.53+.47*smoothstep(since,0,recovery):0;
       if(arch||stagger)attack=0;
     }else if(fencing&&(actor.cutAt!=null||master)){
-      const age=now-(master?actor.masterAt:actor.cutAt),hard=actor.heavyAt===actor.cutAt
-      const at=rip?replyTime:tempo(actor,paired)*(paired?duelRules.pair.contact:fists?duelRules.hands[hard?'heavy':'contact']:impactTime(actor.tool,hard))
+      const age=now-(master?actor.masterAt:actor.cutAt)
+      const at=contactOf(actor,paired,rip)
       const gather=at*.55;
       attack=age<at?.31*smoothstep(age,0,gather)+.22*smoothstep(age,gather,at):.53+.47*smoothstep(age-at,0,.36);
       if(!master&&actor.fakeAt>=actor.cutAt)attack=.28*(1-smoothstep(now-actor.fakeAt,0,.13));

@@ -4,7 +4,7 @@ import {makeHands} from '../src/hands.js'
 import {makePerson} from '../src/people.js'
 import {arms,melee} from '../shared/weapons.js'
 import {parryCue} from '../src/edgeFeel.js'
-import {commitFeint,chooseZone,opponent,stroke,zoneInput} from '../src/fencing.js'
+import {contactOf,commitFeint,chooseZone,opponent,stroke,zoneInput} from '../src/fencing.js'
 import {linePose} from '../src/bladeMotion.js'
 import {newGrowth,setRank} from '../shared/growth.js'
 import {zones} from '../shared/duel.js'
@@ -100,6 +100,8 @@ test('trained wrists shorten contact and recovery, Close watch can turn at the l
  setRank(p,'oneHanded',70)
  const quick=stroke('sword',false,false,false,p)
  assert.ok(quick.period<base.period&&quick.contact<base.contact)
+ assert.equal(contactOf({...p,cutAt:1}),quick.contact)
+ assert.equal(contactOf({...p,cutAt:1,pairAt:1}),stroke('sword',false,false,true,p).contact)
  const events=[]
  const turn=()=>{
   const c={...stroke('sword',false,false,true,p),zone:'right',start:1}

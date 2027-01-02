@@ -346,3 +346,16 @@ test('setting the stroke in a row-skiff calls for oars, even when the pilot goes
  assert.ok(!sound.heard('emit','sail')&&!sound.heard('emit','furl'))
  for(let i=0;i<=3;i++)assert.ok(!sound.heard('bark','bosun','sail'+i))
 })
+test('the watch tutor rings steel without the raiders calling for an attack',()=>{
+ const sound=ear(),d=new Director(sound),g=voyage()
+ sound.game=g
+ g.mode='play';g.helm=null;g.walker={x:0,y:3,z:0,yaw:0}
+ const trainer={id:22,trainer:1,kind:'outrider',x:1,y:3,z:0,target:1,wind:0,hp:100}
+ g.w.province.enemies=[trainer]
+ d.look(g)
+ trainer.wind=g.w.time+1
+ d.look(g)
+ d.blow({kind:'parry',master:true,id:1,enemy:22,at:trainer})
+ assert.ok(sound.heard('emit','parry')&&sound.heard('emit','draw-point'))
+ assert.ok(!sound.heard('bark','bandit'))
+})
