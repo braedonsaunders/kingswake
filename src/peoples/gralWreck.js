@@ -141,12 +141,16 @@ export function anchor(b,s){
 // Inverted hull. Stations pinch at the stems, but the keel keeps
 // going, rising clear of the planks at the bow. The missing strakes
 // at the stern leave the last frames bare.
-export function hull(b,w,d,h,c,stage,broken=false,cells=null){
+export function hullLines(w,d,h,cells=null){
  const half=w*.52,len=d*.53
- const at=(t,u,r=0)=>{
+ return (t,u,r=0)=>{
   const a=abs(u),beam=cells?1-.03*t**4:1-.06*t-.86*t**4
   return [(half*beam+r)*sin(u*1.57),h*((1-a**1.58)**.67*(1-.17*t*t)+.19*t**4+.07*t)+r*(1-a),len*t]
  }
+}
+
+export function hull(b,w,d,h,c,stage,broken=false,cells=null){
+ const len=d*.53,at=hullLines(w,d,h,cells)
  if(cells){
   cover(b,{...cells,col:c,skin:'oak'},(f,u,v,y)=>{
    const q=at(u,f*(1-v))

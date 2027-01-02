@@ -2,6 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import {belfry} from '../src/lots/kits/belfry.js'
 import {yard} from '../src/lots/kits/yards.js'
+import {cutRoof} from '../src/lots/kits/roof.js'
 import {projections} from '../src/lots/kits/fronts.js'
 import {lotTrade} from '../shared/lotShops.js'
 import {lotPlan} from '../shared/lotPlan.js'
@@ -120,4 +121,16 @@ test('front yards, rear plots and gates keep the centre of the path open on slop
    }
   }
  }
+})
+
+test('the three Gral roof cuts carry ribs at middle distance',()=>{
+ const hulls=new Set()
+ for(let seed=0;seed<64;seed++){
+  const lot={...sample,people:'gral',seed},p=profile(lot),m=new Mason()
+  cutRoof(m,lot,p,true)
+  assert.ok(m.batches.slate.used>=72&&m.batches.plain.used>=90)
+  assert.ok(triangles(m)<150)
+  hulls.add(triangles(m))
+ }
+ assert.equal(hulls.size,3)
 })
