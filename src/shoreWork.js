@@ -2,7 +2,6 @@
 // your hands, and stay as you left them. Coordinates are local metres.
 import {lathe,hash} from './timbers.js'
 import {iron,brass,sides,tau} from './portsMason.js'
-import {bough} from './foliage.js'
 
 const {cos,sin,PI,floor,hypot}=Math
 const oak=0x845438,pine=0xc59359,ash=0x5e4233,red=0xa73820,tar=0x332b25,cream=0xf3da9c,flax=0xcfbb94,blue=0x256275
@@ -47,7 +46,7 @@ function cask(b,x,y,z,r=.33,h=.84){
  for(const t of [.075,.24,.77,.925])b.round('plain',iron,x,y+t*h-.025,z,(.87+.29*Math.min(t,1-t))*r,.05)
 }
 const unit=(x,y,z)=>{const l=hypot(x,y,z)||1;return [x/l,y/l,z/l]}
-function sack(b,x,y,z,r=.28,h=.6){
+export function sack(b,x,y,z,r=.28,h=.6){
  const seed=hash(x,z)*9,m=b.at(x,y,z,seed),n=18
  const rings=[[.001,0],[.82,.015],[1.04,.13],[1,.34],[.93,.56],[.74,.71],[.42,.82],[.16,.87],[.2,.91],[.33,.97],[.001,.95]]
  const shades=[0xc8b38b,0xbfa77f,0xd3c09b,0xb49a74]
@@ -70,7 +69,7 @@ function sack(b,x,y,z,r=.28,h=.6){
  for(const v of [.865,.885])ring(m,r*.2*v*v*sin(seed*2),h*v,r*.2*v*v*cos(seed*2),r*.18,.013,ash)
  for(const v of [.3,.37])m.tube('plain',blue,path(30,t=>{const a=t*tau,lean=r*.2*v*v,R=r*(1.015-.06*(v-.3))*(1+.075*sin(a*3+seed+3))+.006;return [R*sin(a)+lean*sin(seed*2),h*v+h*.028*sin(a*2+seed*3),R*cos(a)*.86+lean*cos(seed*2)]}),.008)
 }
-function stool(b,x,y,z,a){
+export function stool(b,x,y,z,a){
  const m=b.at(x,y,z,a)
  for(const f of sides){
   for(const s of sides)beam(m,[f*.24,0,s*.24],[f*.18,.5,s*.18],.057,pine)
@@ -130,40 +129,8 @@ function sluice({part,spot}){
   stop.position.y=1.2-.285*k(0);gate.position.y=.95+.34*k(1);canoe.position.x=-.5+.954*k(1,1)
  }}
 }
-// One textured spray, lit with the rest of its crown.
-function leaves(b,from,to,wide,centre,shade){
- const d=[to[0]-from[0],to[1]-from[1],to[2]-from[2]],s=unit(d[2],.25*d[0],-d[0])
- let last
- for(let j=0;j<3;j++){
-  const t=j/2,pair=sides.map(e=>{
-   const p=[0,1,2].map(k=>from[k]+d[k]*t+s[k]*wide*.5*e)
-   p[1]+=wide*.22*t*(1-t)
-   return b.vertex('bough',0xd8efc4,p,unit(p[0]-centre[0],p[1]-centre[1]+.35,p[2]-centre[2]),...bough(10,.5+.5*e,t),shade*(.72+.28*t))
-  })
-  if(j)b.link('bough',last[0],last[1],pair[1],last[0],pair[1],pair[0])
-  last=pair
- }
-}
 function thorn({part,spot,plump}){
  part(b=>{
-  for(let i=0;i<7;i++){
-   const x=(i-3)*.93+.3*(hash(i,2)-.5),z=-1.75+.62*(hash(i,5)-.5),H=1.18+.72*hash(i)
-   const centre=[x,H,z],wide=.74+.24*hash(i,7),tall=H*.7
-   for(let n=0;n<3;n++){
-    const a=n*2.1+i,foot=[x+.09*cos(a),-.56,z+.09*sin(a)]
-    b.tube('bark',ash,[foot,[x+.13*cos(a),.22,z+.12*sin(a)],[x+.36*cos(a+.4),H*.68,z+.3*sin(a+.4)],[x+.5*cos(a+.7),H+.2,z+.42*sin(a+.7)]],t=>.062*(1-.74*t),7)
-   }
-   for(let j=0;j<64;j++){
-    const up=1-1.94*(j+.5)/64,flat=Math.sqrt(1-up*up),a=j*2.39996+i
-    const out=.74+.4*hash(i,j),d=[flat*cos(a)*wide*out,up*tall*out,flat*sin(a)*wide*.86*out]
-    const from=[x+d[0]*.52,H+d[1]*.52,z+d[2]*.52],to=[x+d[0],H+d[1],z+d[2]]
-    if(j%5===0)b.tube('bark',ash,[[x,H*.55,z],from,to],t=>.022-.017*t,5)
-    leaves(b,from,to,.44+.16*hash(j,i),centre,.86+.36*hash(i+3,j))
-    // White blossom in flat heads, and last autumn's haws in bunches.
-    if(j%2===0&&up>-.3)for(let n=0;n<9;n++)b.facets('plain',n%3?0xf1ecda:0xdfdbc8,to[0]*.88+from[0]*.12+.14*(hash(n,j)-.5),to[1]*.88+from[1]*.12+.03+.04*hash(j,n),to[2]*.88+from[2]*.12+.14*(hash(n+j,i)-.5),.022,.013,.013,5)
-    else if(j%7===1)for(let n=0;n<6;n++)b.facets('plain',n%2?0x8f2d20:0xa83b27,to[0]*.9+from[0]*.1+.08*(hash(n,j+1)-.5),to[1]*.9+from[1]*.1-.05*hash(j+1,n),to[2]*.9+from[2]*.1+.08*(hash(n+j,i+1)-.5),.016,.03,.012,6)
-   }
-  }
   for(const f of sides){
    post(b,.59*f,0,1.23)
    pin(b,.59*f,1.205,.11)
@@ -207,22 +174,9 @@ function bale({part,spot}){
  }}
 }
 function raft({part,spot}){
+ // The sixth chair, at the shore end of the raft in the scene round it.
  part(b=>{
-  for(let j=-6;j<=6;j++){
-   const x=j*.245
-   b.tube('bark',j%2?ash:oak,[[x,.062,-.16+hash(j)*.13],[x,-.19,-3.9-hash(j)]],.127,10)
-   b.tube('oak',pine,[[x,.062,-.153+hash(j)*.13],[x,.061,-.178+hash(j)*.13]],.108)
-  }
-  for(const z of [-.4,-1.9,-3.62]){
-   block(b,'oak',pine,0,.19+.059*z,z,3.36,.094,.158)
-   for(const f of sides)for(let i=0;i<4;i++)b.cord([[f*1.35,-.14,z-.18],[f*1.47,.246+.059*z,z-.069+i*.052],[f*1.24,.246+.059*z,z+.085-i*.01],[f*1.17,-.12,z+.19]],.012,flax)
-  }
-  for(let i=-1;i<=1;i++)stool(b,.88*i,.16,-2.02,.22*i)
-  for(const f of sides)stool(b,.93*f,.2,-.9,.4*f)
-  cask(b,-.88,.03,-3.3);sack(b,.82,.03,-3.3)
-  post(b,-1.64,-.2,1.04)
-  b.cord([[-1.64,.92,-.2],[-1.62,.36,-.91],[-1.4,.16,-1.91]],.026,flax)
-  lathe(b,'plain',0x93532c,0,.21,-.29,[[0,0],[.13,0],[.18,.17],[.139,.24],[.153,.266],[.112,.265],[.10,.065],[0,.06]])
+  lathe(b,'plain',0x93532c,0,0,-.29,[[0,0],[.13,0],[.18,.17],[.139,.24],[.153,.266],[.112,.265],[.10,.065],[0,.06]])
  })
  const chair=part(b=>{
   for(const f of sides){
@@ -231,11 +185,11 @@ function raft({part,spot}){
   }
   plank(b,0,.51,0,.53,.48);b.round('plain',tar,0,.55,0,.125,.005)
   block(b,'oak',pine,0,.84,-.23,.49,.115,.057)
- },0,.225,-.3)
- const loop=part(b=>b.cord([[-.24,0,0],[-.19,.19,0],[.15,.18,0],[.22,0,0]],.018,flax),0,.52,.01)
- spot(0,.7,.01,'Slip the hide loop');spot(0,1.05,-.53,'Tip up the small chair')
+ },0,0,-.3)
+ const loop=part(b=>b.cord([[-.24,0,0],[-.19,.19,0],[.15,.18,0],[.22,0,0]],.018,flax),0,.3,.01)
+ spot(0,.48,.01,'Slip the hide loop');spot(0,.83,-.53,'Tip up the small chair')
  return {hint:['Pull the loop towards you.','Tip the small chair back.'],result:'One pot. Very small.',move(n,k){
-  loop.position.y=.52-.36*k(0);chair.rotation.x=-.75*k(1);chair.position.y=.225+.14*k(1)
+  loop.position.y=.3-.27*k(0);chair.rotation.x=-.75*k(1);chair.position.y=.14*k(1)
  }}
 }
 function keg({part,spot}){
@@ -467,18 +421,8 @@ function wall({part,spot}){
  }}
 }
 function belle({part,spot}){
- part(b=>{
-  for(const f of sides){
-   post(b,1.08*f,-.46,1.16,.17)
-   for(let i=0;i<8;i++){
-    const x=f*(1.45-.048*i)
-    beam(b,[x,-1,-1.55-i*.42],[x+.4*f,.76-.12*i,-1.55-i*.42],.163,tar)
-   }
-   b.cord([[f*1.08,1.06,-.46],[f*1.25,.11,-.91],[f*1.85,.67,-1.55]],.031,ash)
-  }
-  for(let i=0;i<7;i++)plank(b,0,.17,-.18*i,2.23-.045*i,.17,i%2?tar:ash)
-  post(b,0,0,.91,.245);lantern(b,-.79,.22,-.21)
- })
+ // The mooring block, on its bollard at the pier head in the scene round it.
+ part(b=>post(b,0,0,.91,.245))
  const cleat=part(b=>{
   block(b,'oak',tar,0,0,0,.87,.23,.288)
   for(const f of sides)pin(b,f*.21,0,.15)

@@ -10,7 +10,7 @@ import {createJobs} from '../src/jobs.js'
 import {benchWork,workPose} from '../src/oarWork.js'
 import {lotAt} from '../shared/lots.js'
 import {reserveAt} from '../shared/reserves.js'
-import {siteById} from '../shared/sites.js'
+import {siteById,siteFloor} from '../shared/sites.js'
 import {speaker,resident} from '../shared/regard.js'
 import {castMember} from '../shared/cast.js'
 import {keeperOf} from '../shared/keepers.js'
@@ -91,7 +91,7 @@ for(const pair of [false,true])test('human memories, both endings of each job '+
    assert.equal(book.rev,rev,'cannot work from afar '+step.work)
    visit(e)
    const pose=workPose(e,w)
-   assert.ok(Math.abs(world.atlas.height(pose.x,pose.z)-pose.y)<.12,step.work)
+   assert.ok(Math.abs(Math.max(world.atlas.height(pose.x,pose.z),siteFloor(pose.x,pose.z,pose.y+.5))-pose.y)<.12,step.work)
    mark=null
    await ui.offer().go()
    assert.equal(mark.talk.nodes.first.text,step.text)

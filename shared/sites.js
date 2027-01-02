@@ -17,6 +17,7 @@ import {balloons} from './siteBalloons.js'
 import {fleche} from './siteArchery.js'
 import {awake} from './echoes.js'
 import {dug} from './fairways.js'
+import {shoreScenes} from './shoreScenes.js'
 import {reserveAt} from './reserves.js'
 import {toRoad,track} from './roads.js'
 import {wireSiteMarks} from './siteRounds.js'
@@ -96,7 +97,7 @@ for(const s of sites){
  if(s.settle&&!(s.dirt&&s.dirt.length))s.dirt=[[aim.x,aim.z,r0.x,r0.z,stop?.8:2.4]]
 }
 const cell=256,grid=new Map(),key=(i,j)=>i+j*4096
-for(const s of [...sites,...echoed,...dug]){
+for(const s of [...sites,...echoed,...dug,...shoreScenes]){
  // Land may be shaped further out than anyone can walk on the building.
  // The way in from the road is trodden and not levelled, and a slip is dug into the lake:
  // neither is settled ground, which would fill the shore in before a boathouse.
@@ -135,7 +136,7 @@ export function bigCutBank(x,z,pad=0){
 export const cutWarning='The Big Cut is protected. Dig on the slope east of camp.'
 export function siteAt(x,z,pad=0,big){
  let best
- for(const s of sitesNear(x,z)){if(s.drift||s.crawler||s.echo||s.dug||big&&s.way)continue;const d=hypot(s.x-x,s.z-z);if(d<s.r+pad&&(!best||s.r<best.r))best=s}
+ for(const s of sitesNear(x,z)){if(s.drift||s.crawler||s.echo||s.dug||s.shore||big&&s.way)continue;const d=hypot(s.x-x,s.z-z);if(d<s.r+pad&&(!best||s.r<best.r))best=s}
  return best
 }
 
@@ -375,7 +376,7 @@ export function siteLawn(x,z,list=sitesNear(x,z),verge=0){
 }
 // Ground that feet and hoofs have worn bare about a place, in strokes.
 export function* trodden(x,z,r){
- for(const s of sites)if(s.dirt&&hypot(s.x-x,s.z-z)<r*1.42+s.reach)for(const [x0,z0,x1,z1,w] of s.dirt){const a=toWorld(s,x0,z0),b=toWorld(s,x1,z1);yield [a.x,a.z,b.x-a.x,b.z-a.z,w]}
+ for(const s of [...sites,...shoreScenes])if(s.dirt&&hypot(s.x-x,s.z-z)<r*1.42+s.reach)for(const [x0,z0,x1,z1,w] of s.dirt){const a=toWorld(s,x0,z0),b=toWorld(s,x1,z1);yield [a.x,a.z,b.x-a.x,b.z-a.z,w]}
 }
 // A chart entry can change berths without moving the original survey.
 // A saved pin follows the same hull as a tracked conversation.
