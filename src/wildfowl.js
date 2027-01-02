@@ -103,6 +103,11 @@ export function makeBird(kind,{scale=1}={}){
  air.o.visible=false;group.add(air.o);group.scale.setScalar(scale)
  const pose={nod:0,turn:0,stride:0,beat:0,power:0,glide:.08,tuck:0,air:false}
  const heron=kind==='heron',bones=heron?markers(group,.4,1.13,.16,.72):markers(group,.24,.73,.14,.42)
+ // The falcon and owl still use the old fan, as do distant ravens.
+ // Switch the skin on the existing flight mesh so straps, pose and
+ // motion history stay attached through both transitions.
+ let corvid,black
+
  return {group,bones,up:up?.o,air:air.o,pose,form:w,
   draw(dt,d){
    const a=pose.air||!up
@@ -119,6 +124,17 @@ export function makeBird(kind,{scale=1}={}){
    if(!a){up.near(d);up.u.set(pose.nod,pose.turn,.42*sin(pose.stride)*(pose.go||0),cos(pose.stride)*(pose.go||0));return}
    air.near(d*.8);pose.beat+=dt*w.rate*(.75+.25*pose.power)
    if(kind==='raven'){
+    if(!corvid&&d<30)corvid=beast('corvid')
+    if(d<20&&corvid?.ready){
+     if(!black){
+      black=another(corvid)
+      black.kw=air.m.kw
+      black.userData=air.m.userData
+     }
+     air.o.geometry=corvid.levels[0]
+     air.o.material=black
+     air.o.visible=true
+    }else air.o.material=air.m
     // A short downbeat, then the primaries fold and trail back at the wrist.
     const phase=pose.beat+.26*sin(pose.beat),k=pose.power
     air.u.set(.065+k*(.14+.64*sin(phase)),k*(.63*sin(phase-1.21)-.11),k*.21*max(0,cos(phase)),0)
@@ -129,7 +145,7 @@ export function makeBird(kind,{scale=1}={}){
    air.u.set(mix(pose.glide,.5*s+.12,k),mix(-.1-pose.glide*.4,.62*late-.12,k),max(pose.tuck,rise*.42*k),0)
    air.o.position.y=-.07*s*k
   },
-  dispose(){up?.m.dispose();air.m.dispose()}
+  dispose(){up?.m.dispose();air.m.dispose();black?.dispose()}
  }
 }
 

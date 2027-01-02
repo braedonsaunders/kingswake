@@ -1,3 +1,4 @@
+import {beast} from './beasts.js'
 import {followActor} from './webgpu/livingBatches.js'
 import {attribute,positionPrevious,uniform,smoothstep,vec2,vec3} from 'three/tsl'
 import * as T from 'three'
@@ -6,20 +7,22 @@ import {single,whenReady,propGeometryView} from './props.js'
 // Walk towards the bill. The goose faces +x,+z in the scan, so the
 // diagonal across its two feet runs the other way. Share one draw.
 export function penBirds(root,kind,limit=36){
- const hen=kind==='hen',a=hen?1.36:2.19,x=Math.sin(a),z=-Math.cos(a)
+ const duck=kind==='duck',hen=kind==='hen',a=duck?0:hen?1.36:2.19,x=Math.sin(a),z=-Math.cos(a)
  const poses=new T.InstancedBufferAttribute(new Float32Array(limit*4),4)
- let mesh,previous,dead=false
- whenReady(()=>{
+ let mesh,previous,views,nearest=Infinity,dead=false
+ const packed=duck&&beast('yardDuck')
+ const ready=fn=>!duck?whenReady(fn):packed.ready?fn():packed.waiting.push(fn)
+ ready(()=>{
   if(dead)return
-  const bird=single(kind,{close:true}).children[0],geo=propGeometryView(bird.geometry)
-  geo.setAttribute('pose',poses)
+  const bird=duck?{geometry:packed.levels[0],material:packed.material}:single(kind,{close:true}).children[0]
+  views=(duck?packed.levels:[bird.geometry]).map(g=>propGeometryView(g))
   const mat=bird.material.clone()
   previous=poses.clone()
-  geo.setAttribute('previousPose',previous)
-  const axis=uniform(new T.Vector2(x,z)),centre=uniform(hen?new T.Vector2(.016,.049):new T.Vector2(.059,.075))
-  const size=uniform(hen?new T.Vector3(.4,.134,.052):new T.Vector3(.68,.24,.141))
+  for(const g of views){g.setAttribute('pose',poses);g.setAttribute('previousPose',previous)}
+  const axis=uniform(new T.Vector2(x,z)),centre=uniform(duck?new T.Vector2():hen?new T.Vector2(.016,.049):new T.Vector2(.059,.075))
+  const size=uniform(duck?new T.Vector3(.33,.103,.055):hen?new T.Vector3(.4,.134,.052):new T.Vector3(.68,.24,.141))
   mat.defines={...bird.material.defines}
-  mat.kw={...bird.material.kw,key:'fowl',place:({position:p})=>{
+  mat.kw={...bird.material.kw,key:duck?'yard duck':'fowl',place:({position:p})=>{
    const h=p.y.div(size.x),side=p.xz.sub(centre).dot(vec2(axis.y.negate(),axis.x)).sign()
    const step=pose=>{
     const foot=smoothstep(.11,.36,h).oneMinus().mul(pose.y),dip=smoothstep(.55,.96,h).mul(pose.w)
@@ -29,7 +32,7 @@ export function penBirds(root,kind,limit=36){
    positionPrevious.assign(step(attribute('previousPose','vec4')))
    return step(attribute('pose','vec4'))
   }}
-  mesh=new T.InstancedMesh(geo,mat,limit);mesh.count=0;mesh.visible=false;mesh.frustumCulled=false;mesh.receiveShadow=true
+  mesh=new T.InstancedMesh(views[0],mat,limit);mesh.count=0;mesh.visible=false;mesh.frustumCulled=false;mesh.receiveShadow=true
   followActor(mesh,7,{axis:axis.value,centre:centre.value,size:size.value})
   root.add(mesh)
  })
@@ -40,6 +43,7 @@ export function penBirds(root,kind,limit=36){
    let step=seed*12
    return {kind,group,dispose(){},update(t,dt,v,want,d,index){
     if(!mesh||index>=limit)return
+    if(duck)nearest=Math.min(nearest,d)
     // A planted foot travels back exactly the distance the bird
     // moves forward. The lifted foot returns over the other half.
     const stride=Math.min(1,v*2)
@@ -56,10 +60,11 @@ export function penBirds(root,kind,limit=36){
   },
   show(n){
    if(!mesh)return
+   if(duck){mesh.geometry=views[nearest<15?0:nearest<32?1:2];nearest=Infinity}
    mesh.count=Math.min(n,limit)
    mesh.visible=mesh.count>0
    if(mesh.visible)previous.needsUpdate=poses.needsUpdate=mesh.instanceMatrix.needsUpdate=true
   },
-  dispose(){dead=true;if(mesh){mesh.geometry.dispose();mesh.material.dispose();mesh.dispose()}}
+  dispose(){dead=true;if(mesh){mesh.removeFromParent();for(const g of views)g.dispose();mesh.material.dispose();mesh.dispose()}}
  }
 }

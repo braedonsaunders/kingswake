@@ -147,26 +147,88 @@ function flightFeathers(f,hen,near,swan,canada){
  if(!cache.has(key)){
   const b=new Mason(),main=hen?0x805637:0x796f63
   const span=[[.003,.014,-.048,.086],[.066,.023,-.061,.115],[.126,.023,-.057,.131],[.186,.01,-.068,.126],[.238,.004,-.092,.116],[.286,0,-.083,.107],[.351,-.006,-.037,.092],[.406,-.024,.048,.061]]
-  for(const up of [1,-1])for(let j=0;j<5;j++)band(b,'plain',span.length-1,(i,e)=>{
+  if(near){
+   // A cambered leading edge with rows of overlapping coverts above
+   // and below the wrist. All of the vanes share one wing buffer.
+   for(const up of [1,-1]){
+    for(let j=0;j<3;j++)band(b,'plain',span.length-2,(i,e)=>{
+     const [x,y,a,c]=span[i],u=(j+e)*.21
+     const tint=swan?0xeeeae1:canada?0x75695d:main
+     return [[f*x,y+up*sin(u*PI)*.013-.019*u,a+(c-a)*u],norm([f*.1,up,u-.41]),0,0,tint,.94-.14*u]
+    })
+    for(let layer=0;layer<2;layer++)for(let j=0;j<23;j++){
+     const t=j/22,v=Math.max(0,(t-.62)/.38),u=t*5.76,i=Math.floor(u),part=u-i
+     const [x,y,a,c]=span[i].map((n,k)=>n+(span[i+1][k]-n)*part)
+     const feather=swan?0xebe8df:canada?0x4a413a:t>.64?0x484340:up<0?cream:0x36436a
+     band(b,'plain',5,(l,e)=>{
+      const k=l*.2,reach=layer?.61:1,width=(e-.5)*[.024,.025,.026,.025,.021,.004][l]
+      const tip=(.022+.089*v)*k*reach
+      const X=x+tip+width*(1-.67*v)
+      const Z=a+(c-a)*(.12+.88*k*reach)+(.026-.067*v*v)*k*reach-width*v
+      const Y=y+up*(.011*sin(PI*(.12+.88*k*reach))+.004*layer)-.021*k*reach+.002*cos(j*3)
+      const colour=layer?(swan?0xf6f4ed:canada?0x756653:main):!swan&&!canada&&t<.61&&(l===4||l===2)?cream:feather
+      return [[f*X,Y,Z],norm([f*(.34*e-.09),up,k-.52]),0,0,colour,(e?.98:.74)*(.93+.07*sin(1.72*j))]
+     })
+    }
+   }
+  }else for(const up of [1,-1])for(let j=0;j<5;j++)band(b,'plain',span.length-1,(i,e)=>{
    const [x,y,a,c]=span[i],k=j+e,u=[0,.18,.49,.58,.87,1][k]
    const colour=canada?i>4?0x302c28:k===4?0x4d4136:up<0?0xb6a792:0x776653:swan?k===5?0xcac9c3:up<0?0xd6d5cf:0xefede7:i>4?0x494340:up<0?cream:k===4||k===3?0x2c446d:k===5||k===2?cream:main
    return [[f*x,y+up*sin(u*PI)*.014-.017*u,a+(c-a)*u],norm([f*.19*up,up,u-.34]),0,0,colour,1]
-  })
-  if(near)for(let i=0;i<9;i++)for(const up of [1,-1])band(b,'plain',2,(k,e)=>{
-   const u=i/8,t=k*.5,x=.25+.12*u+t*.06
-   const z=.065-.069*u+t*.06+(e-.5)*[.034,.024,.004][k]
-   return [[f*x,-.009-t*(.01+.013*u),z],norm([f*.22*up,up,.15]),0,0,swan?i%2?0xf7f7f3:0xdbdbd6:i%2?0x383638:0x514941]
   })
   cache.set(key,b.batches.plain.geometry())
  }
  return cache.get(key)
 }
-const sizes={canadaGoose:1.77,swan:2.44,merganser:1.17}
-export function little(kind,scale,k=0,detail=true){
+// Only stream a feather atlas inside the close ring. The shared hull and
+// two feather fans remain usable while the packed geometry is in flight.
+function plumage(kind,hen){
+ if(kind==='mallard')return hen?'henDuck':'drake'
+ if(kind==='merganser')return hen?'redheadDuck':'sawbill'
+ if(kind==='swan')return 'trumpeter'
+ if(kind==='canadaGoose')return 'honker'
+ if(kind==='loon')return 'diver'
+}
+// Follow the neck's centreline from the shoulder up to the skull.
+// The bill and eye travel rigidly, while the throat turns through the bend.
+export function stretchNeck(geo,swan){
+ if(geo.morphAttributes.position)return
+ const pos=geo.attributes.position,normal=geo.attributes.normal
+ const air=pos.clone(),tilt=normal.clone(),height=swan?.446:.377
+ const curve=x=>{const v=Math.min(1,Math.max(0,x));return v*v*(3-2*v)}
+ const rise=swan?1:.82
+ for(let i=0;i<pos.count;i++){
+  const y=pos.getY(i),z=pos.getZ(i)
+  if(y<.095||z>-.063)continue
+  const h=.06+(y-.06)/rise
+  const bend=curve((y-.095)/.073)*curve((-z-.063)/.054)
+  // Take oblique sections through the crook. A horizontal cut crosses
+  // both the throat and the chin, pinching them together when unfolded.
+  const s=y-z,low=height-.076+.144,high=height+.192
+  const u=Math.max(0,Math.min(1,(s-low)/(high-low))),release=u*u*(3-2*u)
+  // Hermite centreline. It enters vertically and exits along the bill.
+  const axis=.144+.023*curve((.35-h)/.13)
+  const centre=s<low?s-axis:height-.076*(1-release)+(high-low)*u*(1-u)**2
+  const dy=(y-centre)*(1+1.42*u*(1-u))
+  const neck=.126+.035*curve((h-.145)/.285)
+  const Y=neck+dy+release*(.161-neck)
+  const path=.161+.307+(y-(height-.048))*(swan?1.11:1.43)
+  const Z=-path+release*(z-.307+path)
+  air.setY(i,y+(Y-y)*bend);air.setZ(i,z+(Z-z)*bend)
+  const turn=1.52*bend*(1-release)
+  tilt.setY(i,normal.getY(i)*cos(turn)+normal.getZ(i)*sin(turn))
+  tilt.setZ(i,normal.getZ(i)*cos(turn)-normal.getY(i)*sin(turn))
+ }
+ geo.morphAttributes.position=[air];geo.morphAttributes.normal=[tilt]
+ geo.computeBoundingSphere()
+}
+const sizes={canadaGoose:1.25,swan:1.76,merganser:1.12}
+export function little(kind,scale,k=0,detail=true,load){
  const swan=kind==='swan',canada=kind==='canadaGoose',long=swan||canada
  const group=new T.Group(),hen=k%2!==0,wings=[]
  const mesh=new T.Mesh(afloat(kind,hen,false),coat)
- let close=false
+ const plumes=plumage(kind,hen)
+ let close=false,skin,packed=false
  if(kind!=='loon'&&(canada||flies(kind)))for(const f of [-1,1]){
   const wing=new T.Mesh(flightFeathers(f,hen,false,swan,canada),coat)
   wing.position.set(.087*f,.11,-.073)
@@ -176,22 +238,38 @@ export function little(kind,scale,k=0,detail=true){
  group.name=kind
  const bones=long?markers(group,.241,.434,.135,.064):kind==='loon'?markers(group,.27,.32,.17,.085):markers(group,.169,.217,.135,.064)
  return {group,mesh,bones,dispose(){},update(t,dt,speed,want,d){
+  if(detail&&plumes&&d<30&&!skin)skin=load(plumes)
   if(detail&&close!==(d<17)){
    close=d<17
-   mesh.geometry=afloat(kind,hen,close)
+   if(!packed)mesh.geometry=afloat(kind,hen,close)
    for(let i=0;i<wings.length;i++)wings[i].geometry=flightFeathers(i?1:-1,hen,close,swan,canada)
+  }
+  if(packed!==!!(close&&skin?.ready)){
+   packed=!packed
+   mesh.geometry=packed?skin.levels[0]:afloat(kind,hen,close)
+   mesh.material=packed?skin.material:coat
+   if(packed&&long)stretchNeck(mesh.geometry,swan)
+   mesh.scale.setScalar(packed&&kind==='loon'?1.41:1)
   }
   const flap=want.beat||0
   const flight=want.air?1:flap
   if(long){
    mesh.morphTargetInfluences[0]=flight
-   bones.head.position.z=-.241-.244*flight
+   bones.head.position.z=packed?-.213-.307*flight:-.241-.244*flight
   }
   const phase=t*(swan?14:canada?19:32)+k*1.82
   for(let i=0;i<wings.length;i++){
-   wings[i].visible=!!flap||d<95
+   wings[i].visible=packed?flight>.02:!!flap||d<95
    if(!wings[i].visible)continue
    const f=i?1:-1,beat=sin(phase),wing=wings[i]
+   if(packed){
+    wing.position.set(f*.057,.096,-.046)
+    wing.rotation.set(0,-f*(1.49*(1-flight)+.19*flight*Math.max(0,cos(phase))),f*(flap*1.08*beat-.08),'YXZ')
+    const span=canada?1.2:swan?1.21:kind==='merganser'?.77:.91
+    wing.scale.set(span*flight,1,flight)
+    continue
+   }
+   wing.position.set(.087*f,.11,-.073)
    wing.rotation.set(0,-f*(1.49*(1-flap)+.23*flap*Math.max(0,cos(phase))),f*(flap*1.08*beat-.08),'YXZ')
    wing.scale.set(.72+.28*flap,1,.31+.69*flap)
    if(swan){
@@ -202,7 +280,8 @@ export function little(kind,scale,k=0,detail=true){
   }
   mesh.rotation.x=.04*sin(t*2)-.79*(want.dive||0)+.32*(want.rise||0)
   mesh.position.y=.012*sin(t*2.1+k)
-  bones.head.position.y=(long?.434-.218*flight:kind==='loon'?.32:.217)+mesh.position.y
+  const crown=long?(packed?swan?.446:.377:.434):kind==='loon'?packed?.253:.32:kind==='merganser'?.177:.204
+  bones.head.position.y=crown-(long?(crown-(packed?.161:.216))*flight:0)+mesh.position.y
   if(want.fall){group.rotation.z=want.fall*1.57;group.position.y=want.fall*.07}
  }}
 }
