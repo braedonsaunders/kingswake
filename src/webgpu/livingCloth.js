@@ -301,9 +301,22 @@ function finish({reflectedLight:l,at,normal},s){
 }
 
 export const wardrobe=['sun','mane','hairMane','hairCut','beardAt','singe','glove']
+// The mirror has one sitter. Keep the graph and its bindings while the
+// tailor changes the cut. The cloth sheets are common to every outfit.
+export function fitting(get){
+ const own=get(),live={...own}
+ for(const key in own){
+  const value=own[key].value,read=()=>get()[key].value
+  if(key==='face'||key==='faceBump'||key==='hairMap')live[key]={node:uniformTexture(value).onObjectUpdate(read)}
+  else if(key==='vats')live[key]={node:uniformArray(value).onObjectUpdate(function(){this.array=read()})}
+  else if(!value.isTexture&&!Array.isArray(value))live[key]={get value(){return read()}}
+ }
+ return complexion(live)
+}
 export function complexion(own,headData=null,row=null,maps=null,sheet=null){
  const fine=!!own.vats,u={}
  for(const [key,item] of Object.entries(own)){
+  if(item.node){u[key]=item.node;continue}
   const v=item.value
   u[key]=v.isTexture?v:Array.isArray(v)?uniformArray(v):uniform(v).onObjectUpdate(()=>item.value)
  }

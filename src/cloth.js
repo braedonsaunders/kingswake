@@ -1,4 +1,4 @@
-import {complexion} from './webgpu/livingCloth.js'
+import {complexion,fitting} from './webgpu/livingCloth.js'
 import * as T from 'three'
 import {transcoder,layerView,queueUpload} from './surfaces.js'
 import {heads,garments,headNo} from './kinds.js'
@@ -284,6 +284,24 @@ export function fabric({face,sex=null,hairStyle=null,beard=null,dyes={},tan=0,si
  if(hf)m.userData.hair=hf
  m.kw=complexion(own)
  return m
+}
+
+// Only the mirror owns this material. Keep the original on the rail
+// for anybody who happens to be wearing the same outfit outside.
+export function fittingRoom(){
+ const sides=new Map()
+ return source=>{
+  let m=sides.get(source.side)
+  if(!m){
+   m=new T.MeshStandardMaterial({name:'Figure · mirror',side:source.side,shadowSide:source.shadowSide,alphaToCoverage:true})
+   m.defines={...source.defines}
+   m.userData=source.userData
+   m.kw=fitting(()=>m.userData.uniforms)
+   sides.set(source.side,m)
+  }
+  m.userData=source.userData
+  return m
+ }
 }
 
 // The clothes of a crowd: everybody's own vats, handed over with where they stand.
