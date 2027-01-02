@@ -9,7 +9,7 @@ import {crownAngles,crownWidth,crownWidth as widthOf,crownMid,crownLean} from '.
 import {plate,grassDye} from './foliage.js'
 import {stipple,live} from './webgpu/land.js'
 import {sunDir,day,cloudShade,haze,cloudAt} from './webgpu/lightField.js'
-import {seedAt,reserved} from '../shared/grove.js'
+import {seedAt,reserved,inBlock} from '../shared/grove.js'
 import {streetRandom} from '../shared/streets.js'
 import {undergrowth,plant as sprig,herbNames} from './undergrowth.js'
 
@@ -287,7 +287,7 @@ export function scrubland(scene,chart,quality,from,{corners,sunAt,shade},stage){
    const height=native.fast(x,z)
    if(height<-2||shaded&&height>4)continue
    const y=native.height(x,z)
-   if(y<-1.2||reserved(native,x,z,0,true))continue
+   if(y<-1.2||inBlock(x,z)||reserved(native,x,z,0,true))continue
    if(undergrowth(country,x,z,y,true,pick,size,roll))add(x,y,z,a,b)
    else if(!shade||b>.64*shade)lawn.push(x,y,z,a,b,pick,size,roll)
   }
