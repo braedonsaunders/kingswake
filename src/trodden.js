@@ -66,6 +66,11 @@ export function wearTown(d){
  }
  for(const [ax,az,bx,bz] of d.lanes){const l=hypot(bx-ax,bz-az),n=Math.ceil(l/.8)
   for(let i=0;i<=n;i++){const t=i/n,o=.55*Math.sin(t*l*.31+ax)*min(1,t*4,(1-t)*4),p=d.world(ax+(bx-ax)*t+(bz-az)/l*o,az+(bz-az)*t-(bx-ax)/l*o);spot(p.x,p.z,.38+.15*Math.cos(i*.33+az),1,1.37+s*.34)}}
+ // No scrub through the flags up to the grindstone.
+ if(d.port.id==='ash')for(let i=0;i<16;i++){
+  const p=d.world(25+.17*Math.max(0,i-9),-20-i*.78)
+  spot(p.x,p.z,.99,1,1.37)
+ }
  // Stray feet wear the ground as they cut in from either side of
  // the last tread. Thin patches run along the base of each kerb.
  for(const p of d.decks)if(p.type==='trail'&&!p.cross){

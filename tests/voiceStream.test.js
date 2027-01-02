@@ -241,7 +241,7 @@ test('missing recording at runtime falls back to another recorded line of the sa
 
   sound.quiet()
   // Unrecorded city shopkeeper falls back to matching accent/sex voice.
-  const ok3=await sound.say('Bienvenue chez Alice Leduc. / Welcome to my shop.',{voice:'Alice Leduc',by:'Alice Leduc',sex:'w',place:'deux'})
+  const ok3=await sound.say('Bienvenue chez Zélie Sanstrace. / Welcome to my shop.',{voice:'Zélie Sanstrace',by:'Zélie Sanstrace',sex:'w',place:'deux'})
   assert.equal(ok3,true)
   await new Promise(r=>setTimeout(r,30))
   assert.match(played.at(-1)?.who,/^qc-/)

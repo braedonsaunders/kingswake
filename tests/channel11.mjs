@@ -4,7 +4,7 @@ import assert from 'node:assert/strict'
 const v=await voyage('channel11',({p,w})=>{
  w.time=620;p.shipless=false;p.travel=null;p.atYard=false
  Object.assign(p.ship,{active:true,anchor:true,x:-21978,z:-526,yaw:Math.PI,sail:0,speed:0,canvas:0,grace:1e8,ambush:1e8})
-},{width:1280,height:720,options:{flying:false}})
+},{width:1280,height:720})
 const {page,key,snap}=v
 try{
  await key('KeyM');await wait(700)
@@ -21,17 +21,13 @@ try{
  const settings=page.locator('#dialog [data-do="settings"]')
  for(let n=0;n<3&&!await settings.isVisible();n++){await key('Escape');await wait(700)}
  await settings.click({timeout:4000})
- await page.locator('#flying').waitFor({timeout:3000})
  const month=page.locator('#preview')
- assert.equal(await month.isVisible(),false)
+ await month.waitFor({timeout:3000})
  const start=await page.evaluate(()=>kw.w.yearStart)
- await page.locator('#flying').check({timeout:4000})
  await month.selectOption('1',{timeout:4000})
  await page.waitForFunction(()=>kw.p.preview===1,null,{timeout:4000})
  await snap('settings')
  assert.equal(await page.evaluate(()=>Number(kw.p.preview)),1)
  assert.equal(await page.evaluate(()=>kw.w.yearStart),start)
- await page.locator('#flying').uncheck({timeout:4000})
- assert.equal(await month.isVisible(),false)
  assert.deepEqual(v.errors,[])
 }finally{await v.close()}

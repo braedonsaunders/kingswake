@@ -17,7 +17,7 @@ const page=await browser.newPage({viewport:{width:1280,height:760}})
 page.on('pageerror',e=>/WebSocket/.test(e.message)||errors.push(e.stack.slice(0,600)))
 page.on('console',m=>{if(m.type()==='error'&&!/vite|24678/.test(m.text()))errors.push(m.text().slice(0,300))})
 page.on('response',r=>{if(r.status()===404)errors.push('404 '+r.url())})
-await page.addInitScript(pulse);await page.addInitScript(()=>{localStorage.kwOptions??=JSON.stringify({quality:'low',mute:true,flying:true})})
+await page.addInitScript(pulse);await page.addInitScript(()=>{localStorage.kwOptions??=JSON.stringify({quality:'low',mute:true})})
 const state=()=>page.evaluate(()=>JSON.parse(window.render_game_to_text())),snap=n=>page.screenshot({path:out+'/'+n+'.jpg',quality:88})
 const key=async(k,ms=60)=>{await page.keyboard.down(k);await wait(ms);await page.keyboard.up(k)}
 async function until(test,t=30000){for(const end=Date.now()+t;Date.now()<end;await wait(90)){const s=await state();if(test(s))return s}throw Error('Timeout '+test+' '+JSON.stringify(await state()).slice(0,400))}

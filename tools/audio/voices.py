@@ -61,13 +61,14 @@ def paths(clip):
 
 def record(clip, voice, shout, again=False):
     sound, note = paths(clip)
-    words_ = clip['direct'] if shout else clip['direct'] + clip['text']  # a cry is written with its tags
+    aloud = clip['text'].replace(' / ', ' … ')  # the stroke between two languages is a breath, or it is read out
+    words_ = clip['direct'] if shout else clip['direct'] + aloud  # a cry is written with its tags
     old = json.loads(note.read_text()) if note.exists() else None
     how = accent.recipe(voice) if quebec(clip) else None
     if quebec(clip) and not how:  # no approved voice yet: the old take stays, and nothing is spent
         if old and sound.exists(): return old
         raise RuntimeError('a Québécois without an approved voice (quebec.json)')
-    say = lambda turn: accent.spoken(clip['text'], turn, accent.mood(clip['direct']), not shout) if how else words_
+    say = lambda turn: accent.spoken(aloud, turn, accent.mood(clip['direct']), not shout) if how else words_
     want = {'voice': voice, 'said': say(0)}
     if old and not again and all(old[k] == want[k] for k in want) and sound.exists():
         return old
