@@ -1,3 +1,5 @@
+import {lotAt} from './lots.js'
+import {lotBase,lotPlan} from './lotPlan.js'
 import {aboard,living} from './icebound.js'
 import {hutAt} from './iceRig.js'
 import {manages,holdAt} from './stores.js'
@@ -25,6 +27,11 @@ export function matter(p){
 export const warmAt=(w,p,t)=>{
  const q=p.travel;if(!q)return !p.ship?.active||p.atYard||p.ship.boundUntil>w.time
  if(q.swim)return false
+ const l=lotAt(q.x,q.z)
+ if(l&&lotPlan(l).enter){
+  const y=lotBase(t,l)
+  if(q.y>=y-.2&&q.y<y+l.floors*lotPlan(l).h)return true
+ }
  const v=w.province,ride=v.vehicles?.[q.ride]
  if((ride?.kind==='dread'||ride?.kind==='steam')&&ride.fuel>0)return true
  if(v.icebound&&!p.preview){
