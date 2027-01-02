@@ -1,6 +1,7 @@
 import {bridgeKeeper} from '../../shared/eventPeople.js'
 import {absent,reactionAt} from '../../shared/citizens.js'
 import {reactFigure} from '../reactFigure.js'
+import {lotRevision} from '../../shared/lots.js'
 import {verge} from '../../shared/roadVerge.js'
 import * as T from 'three/webgpu'
 import {Mason,sides} from '../portsMason.js'
@@ -417,15 +418,15 @@ function enamel(m,value,y,w,h,colour=0xffe9ab){
  }
 }
 // One opaque group per occupied patch. Its posts share the truss paint
-// batch. Only crossing a patch boundary changes the set of instances.
+// batch. A newly surveyed front path can take a post out of this batch.
 export function roadside(stage,chart,palette){
  const active=new Map()
- let u,v
+ let u,v,revision
  return ({x,z})=>{
   const i=Math.floor(x/256),j=Math.floor(z/256)
-  if(i===u&&j===v)return
-  u=i;v=j
-  for(const [key,o] of active)if(Math.abs(o.a-u)>1||Math.abs(o.b-v)>1){
+  if(i===u&&j===v&&revision===lotRevision)return
+  u=i;v=j;revision=lotRevision
+  for(const [key,o] of active)if(Math.abs(o.a-u)>1||Math.abs(o.b-v)>1||o.posts!==verge(chart,o.a,o.b)){
    o.h?.remove()
    o.mesh?.geometry.dispose()
    active.delete(key)
@@ -433,9 +434,9 @@ export function roadside(stage,chart,palette){
   for(let a=u-1;a<=u+1;a++)for(let b=v-1;b<=v+1;b++){
    const key=a+2048*b
    if(active.has(key))continue
-   const o={a,b},post=new Mason()
+   const o={a,b,posts:verge(chart,a,b)},post=new Mason()
    active.set(key,o)
-   for(const q of verge(chart,a,b)){
+   for(const q of o.posts){
     const m=post.at(q.x-a*256,q.y,q.z-b*256,q.a)
     m.box('plain',0x745439,0,-.23,0,.17,1.11,.17)
     m.box('plain',0xf5e6c1,0,.78,0,.18,.29,.18)
