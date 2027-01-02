@@ -5,7 +5,7 @@ import {finishers} from '../shared/fighting.js'
 import {zones,duelRules,canGuard,offhand,masterWindow,perfectWindow,strikeZone,zoneOf} from '../shared/duel.js'
 
 test('each finisher in the book unlocks a readable sequence for the correct hand and effect',()=>{
- assert.equal(finishers.length,15)
+ assert.equal(finishers.length,12)
  for(const {tree,id,zones:pattern,effect} of finishers){
   const p={growth:newGrowth()}
   const row=trees.find(t=>t.id===tree).perks.find(r=>r.options.some(o=>o.id===id))

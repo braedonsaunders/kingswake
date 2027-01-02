@@ -1,14 +1,16 @@
-import {trees,attributes,rank,attr,progress,perk,points,choice,trainer,changeCost,pace} from '../shared/growth.js'
+import {trees,attributes,rank,attr,progress,perk,points,choice,trainer,changeCost,pace,effect} from '../shared/growth.js'
+import {offered} from '../shared/beginnings.js'
 import {silver} from '../shared/purse.js'
 import {stations,engraving} from './skillTree.js'
 
 const art={
- oneHanded:'sword',twoHanded:'greatsword',dualWield:'both',blade:'longsword',axe:'waraxe',hammer:'maul',marksman:'bow',block:'heater',unarmed:'plates',
+ oneHanded:'sword',twoHanded:'greatsword',dualWield:'both',blade:'longsword',axe:'waraxe',hammer:'maul',marksman:'bow',block:'heater',
+ spellcraft:'runes',
  lightArmor:'jerkin',heavyArmor:'wardenBody',sneaking:'cloak',athletics:'hideBoots',restoration:'wand',combatMagic:'staff',
  speech:'mixedCoin',gathering:'pick',fishing:'whitefish',sailing:'yard-schooner',navigation:'lookingGlass',provisioning:'stew',survival:'deadfall',salvaging:'bar',crafting:'tools',shipwright:'yard-skiff'
 }
-const image=t=>`<img alt="" draggable="false" src="/art/gear/${art[t.id]}.webp">`
-const esc=s=>String(s).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;')
+export const image=t=>`<img alt="" draggable="false" src="/art/gear/${art[t.id]}.webp">`
+export const esc=s=>String(s).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;')
 const tree=id=>trees.find(t=>t.id===id)
 const ready=(p,t)=>t.perks.find(q=>q.options.length>1&&rank(p,t.id)>=q.rank&&!choice(p,t.id,q.rank))
 const next=(p,t)=>t.perks.find(q=>q.rank>rank(p,t.id))
@@ -29,12 +31,13 @@ function index(p,t){
   return title+`<button data-skill="${o.id}" aria-pressed="${o===t}">${image(o)}<span>${o.name}</span>${ready(p,o)?'<em aria-label="Choose a perk" title="Choose a perk">◆</em>':''}<b>${rank(p,o.id)}</b></button>`
  }).join('')}</div>`
 }
-function stats(p){
+function stats(p,w){
  const n=points(p)
- return `<header><h2>Attributes</h2><span>${n?pointLine(n)+' to spend':'Gain '+pointLine(pace.points)+' each level'}</span></header>
+ // Whoever has not yet said who they were finds it here, marked.
+ return `<header><h2>Attributes</h2>${offered(p,w)&&!n?'<button data-before><i>◆</i>Before all this · choose</button>':'<span>'+(n?pointLine(n)+' to spend':'Gain '+pointLine(pace.points)+' each level')+'</span>'+(offered(p,w)?'<button data-before><i>◆</i>Before all this · choose</button>':'')}</header>
  <div class="sk-stats">${attributes.map(a=>{
   const v=attr(p,a.id)
-  return `<button data-stat="${a.id}"><b>${v}</b><span>${a.name}<small>${esc(a.text)}</small></span>${n&&v<pace.limit?'<i>+</i>':''}</button>`
+  return `<button data-stat="${a.id}"><b>${v}</b><span>${a.name}<small>${esc(effect(a.id,v))}</small></span>${n&&v<pace.limit?'<i>+</i>':''}</button>`
  }).join('')}</div>`
 }
 export function canopy(p,t){
@@ -53,7 +56,7 @@ export function canopy(p,t){
 export function detail(p,t,id,stat){
  if(stat){
   const a=attributes.find(q=>q.id===stat),v=attr(p,stat),full=v>=pace.limit
-  return {name:a.name+' '+v,text:a.text+' per point.',state:full?'Highest value':points(p)?'Spend one point':'No points left',
+  return {name:a.name+' '+v,text:a.about+'. Now: '+effect(stat,v)+'.'+(full?'':' One more: '+effect(stat,v+1)+'.'),state:full?'Highest value':points(p)?'Spend one point':'No points left',
    ...(!full&&points(p)>0&&{label:'Raise to '+(v+1),action:{op:'attribute',key:stat}})}
  }
  const row=t.perks.find(q=>q.options.some(o=>o.id===id))
@@ -67,7 +70,7 @@ export function detail(p,t,id,stat){
  if(silver(p.gold)<changeCost)return {...d,state:'You need '+price+' to change'}
  return {...d,state:'Replace '+old+'  ·  '+inn,label:'Pay '+price,action:{op:'change',id}}
 }
-export function makeSkillBook(g,send){
+export function makeSkillBook(g,send,before){
  let root,t=trees[0],id='',stat='',sign='',review=false
  const find=s=>root.querySelector(s)
  const skill=()=>find('[data-skill="'+t.id+'"]')
@@ -78,7 +81,7 @@ export function makeSkillBook(g,send){
  // bars alone unless a rank or a decision has actually changed.
  const stamp=()=>{
   const p=g.p
-  return JSON.stringify([progress(p).rank,trees.map(o=>rank(p,o.id)),p.growth.spent,p.growth.choices,trainer(p),p.gold])
+  return JSON.stringify([progress(p).rank,trees.map(o=>rank(p,o.id)),p.growth.spent,p.growth.choices,trainer(p),p.gold,offered(p,g.w)])
  }
  const initial=()=>{
   const row=ready(g.p,t)||next(g.p,t)||t.perks.at(-1)
@@ -94,7 +97,7 @@ export function makeSkillBook(g,send){
  function show(){
   const old=find('.sk-list')?.scrollTop||0,top=find('.sk-stats')?.scrollTop||0
   sign=stamp();review=false
-  root.innerHTML=`<aside>${index(g.p,t)}</aside><article>${canopy(g.p,t)}<footer aria-live="polite"></footer></article><aside>${stats(g.p)}</aside>`
+  root.innerHTML=`<aside>${index(g.p,t)}</aside><article>${canopy(g.p,t)}<footer aria-live="polite"></footer></article><aside>${stats(g.p,g.w)}</aside>`
   find('.sk-list').scrollTop=old;find('.sk-stats').scrollTop=top
   read()
  }
@@ -119,6 +122,7 @@ export function makeSkillBook(g,send){
  function click(e){
   const el=e.target.closest('button')
   if(!el)return
+  if(el.hasAttribute('data-before'))return before()
   if(el.hasAttribute('data-spend')){
    const d=detail(g.p,t,id,stat)
    if(d?.action&&stamp()===sign){
@@ -159,7 +163,10 @@ export function makeSkillBook(g,send){
   if(review)back()
   const el=document.activeElement,at=el?.dataset||{}
   const shift=(list,by)=>list[Math.max(0,Math.min(list.length-1,list.indexOf(el)+by))]
-  if(at.stat)focus(x<0?node()||skill():shift([...root.querySelectorAll('[data-stat]')],y))
+  const top=find('[data-before]')
+  if(at.before!=null)focus(y>0?find('[data-stat]'):x<0?node()||skill():el)
+  else if(at.stat&&y<0&&top&&el===find('[data-stat]'))focus(top)
+  else if(at.stat)focus(x<0?node()||skill():shift([...root.querySelectorAll('[data-stat]')],y))
   else if(at.perk){
    const rows=t.perks,i=rows.findIndex(r=>r.options.some(o=>o.id===id)),j=rows[i].options.findIndex(o=>o.id===id)
    const to=x?rows[i].options[j+x]:rows[i-y]?.options[0]

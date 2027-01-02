@@ -108,9 +108,9 @@ test('foot speed, fording, branches, ice, wind, crouch jump and spotting',()=>{
  grow(p,'athletics',90,'brushRunner','stormBrace')
  assert.ok(moves().every(Boolean))
  assert.ok(!firmStep(p,{wade:.9})&&!skipBrush(p,false)&&!iceStop(p,true,{run:true})&&!bendLow(p,{}))
- p.growth.spent.speed=10;p.growth.spent.perception=11
+ p.growth.spent.speed=50;p.growth.spent.perception=25
  assert.equal(onFoot(p,q),1.1);assert.equal(onFoot(p,{row:1}),1)
- assert.equal(spotting(p),1.11)
+ assert.equal(spotting(p),1.1)
 })
 test('backstroke, floating, holding depth, a rising kick and a last sprint',()=>{
  const p=fresh(),g={p,clock:0,w:{time:2}},q={swim:true,x:0,z:0},input={right:0,fwd:-1}
@@ -237,8 +237,8 @@ test('the counter honours its quote and takes cloth only with the perk',()=>{
  w.workshop.blackPowder=true;give(p,{gold:500,cloth:2})
  const base=cost(s,o)
  assert.equal(dealPrice(p,s,o),base)
- p.growth.spent.charisma=10
- assert.equal(dealPrice(p,s,o),Math.round(.95*base))
+ p.growth.spent.charisma=40
+ assert.equal(dealPrice(p,s,o),Math.round(.94*base))
  assert.equal(original(p,s,o),0)
  grow(p,'speech',10)
  assert.equal(original(p,s,o),base)

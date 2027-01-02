@@ -1,4 +1,5 @@
-import {newGrowth,changeCost,choose,spendPoint,perk,maxHealth,maxStamina,maxWill} from '../shared/growth.js'
+import {newGrowth,changeCost,choose,spendPoint,beginAs,perk,maxHealth,maxStamina,maxWill} from '../shared/growth.js'
+import {offered,marks} from '../shared/beginnings.js'
 import {amountOf,fromSilver} from '../shared/purse.js'
 import {pay} from './goods.js'
 import {trainerAt} from './keepers.js'
@@ -18,14 +19,22 @@ export function startGrowth(p){
 
 export function growthAction(world,p,a){
  const fail=text=>world.msg(text,'',p.id)
- if(a.op==='attribute'){
+ // A raised maximum arrives full.
+ const raise=change=>{
   const hp=maxHealth(p),stamina=maxStamina(p),will=maxWill(p)
-  if(!spendPoint(p,a.key))return
+  if(!change())return false
   if(p.hp>0)p.hp+=maxHealth(p)-hp
   if(p.stamina!=null)p.stamina+=maxStamina(p)-stamina
   if(p.will!=null)p.will+=maxWill(p)-will
+  return true
+ }
+ if(a.op==='attribute')return raise(()=>spendPoint(p,a.key))
+ // Who they were before all this, and that they have been asked.
+ if(a.op==='before'){
+  if(marks.includes(a.mark))(p.growth.before??={})[a.mark]=true
   return
  }
+ if(a.op==='begin')return offered(p,world.w)&&raise(()=>beginAs(p,a.majors,a.give))
  if(a.op==='choose')return choose(p,a.id)
  if(a.op!=='change'||perk(p,a.id))return
  if(!trainerAt(world,p))return fail('Ask at the bar of a town inn.')

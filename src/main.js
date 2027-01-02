@@ -46,6 +46,8 @@ import {makeLine} from './line.js'
 import {makeMotion} from './remoteMotion.js'
 import {openTesting} from './testing.js'
 import {makeSkillBook,riseNote} from './skillBook.js'
+import {makeBefore} from './beforePage.js'
+import {offered} from '../shared/beginnings.js'
 import './skillBook.css'
 import {makeLedger} from './ledger.js'
 import {sayAt} from './throng.js'
@@ -794,6 +796,7 @@ function back(){
  }
  if(menuPage==='kitOut'&&g.equipment.back())return
  if(menuPage==='journal'&&tab==='Skills'&&g.skillBook.back())return
+ if(menuPage==='before'&&g.before.back())return
  if(menuPage==='pack'&&g.inventory.padBack())return
  if(menuPage==='bind'){pads.cancel();options()}
  else if(menuPage==='guide'&&guideFrom==='settings')options()
@@ -1546,6 +1549,7 @@ window.addEventListener('keydown',e=>{
  }
  if(g.mode==='nav'||g.mode==='workshop')return
  if(g.mode==='dialog'&&menuPage==='journal'&&tab==='Skills'&&g.skillBook.key(e)){e.preventDefault();return}
+ if(g.mode==='dialog'&&menuPage==='before'&&g.before.key(e)){e.preventDefault();return}
  if(g.counter.active&&g.counter.key(e))return
  if(e.target.matches('input,select')&&e.code!=='Escape')return
  if(g.earthTools.key(e.code)){e.preventDefault();return}
@@ -1583,8 +1587,9 @@ function standing(){
  pose();menuPage='standing'
  modal('Standing',standingPage(g.p))
 }
-g.skillBook=makeSkillBook(g,send)
-const ledger=makeLedger(g,{testing:()=>openTesting(g,send),page:()=>menuPage,tab:()=>tab,resume,pack,journal,standing,map:()=>openBook()})
+g.before=makeBefore(g,{send,note,modal,resume,began(){menuPage='before'}})
+g.skillBook=makeSkillBook(g,send,()=>g.before.open())
+const ledger=makeLedger(g,{testing:()=>openTesting(g,send),marked:()=>offered(g.p,g.w)&&!g.p.growth.before?.seen?'skills':'',page:()=>menuPage,tab:()=>tab,resume,pack,journal,standing,map:()=>openBook()})
 const soar=g.soar=later(()=>import('./soar.js').then(m=>m.makeSoar(g,{send,note,modal,btn,mode,lock,pause,resume,fullscreen,page:k=>menuPage=k,book:()=>openBook(),ocean:()=>ocean,sound:k=>sound.play(k,.6),
  release(){keys.clear();mouseDown=guard=false;g.aim=false}})),{values:['on','body','approach'],waits:['start','go','trigger'],rest:{ending:()=>'',preview:()=>'',choices:()=>({})}})
 let deferredQueued=false
@@ -1633,6 +1638,7 @@ function hud(){
  }
  if(g.mode!=='loading')g.inventory.tend()
  if(g.mode==='nav'||g.mode==='loading'||g.mode==='workshop')return
+ g.before.watch()
  waterHUD(g)
  g.quests.refresh()
  if(g.mode==='dialog'&&menuPage==='hold')return g.town.draw()
@@ -2089,7 +2095,7 @@ async function start(){
   if(m.type==='exchange'||m.type==='combat'&&m.id===g.p.id)g.wounds.record(m)
   if(m.type==='combat'&&m.id===g.p.id){
    if(m.kind==='lesson'&&(m.lesson==='done'||m.lesson==='leave')){
-    g.stowAt=g.clock+.52;g.replyUntil=0
+    g.stowAt=g.clock+.52;g.replyUntil=0;g.before.lessonEnded()
    }
    if(m.master&&m.kind==='parry'){
     g.cut={...stroke(g.p.tool,false,true,false,g.p),start:g.clock,master:true,zone:g.zone}

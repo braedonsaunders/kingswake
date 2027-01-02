@@ -208,11 +208,11 @@ export function haunt(a,lure){
   return id
  }
 }
-export function specimen(a,lure,accurate,rng,worked=false,luck=0,fortune=1){
+export function specimen(a,lure,accurate,rng,worked=false,luck=0){
  const options=feeding(a,lure)
  let roll=rng()*options.reduce((n,o)=>n+o.weight,0)
  const {id}=options.find(o=>(roll-=o.weight)<=0)||options[0]
- const s=species[id],trophy=rng()<((accurate?.052:.014)+(worked?.035:0))*(1+.02*(fortune-1))
+ const s=species[id],trophy=rng()<(accurate?.052:.014)+(worked?.035:0)
  const size=Math.min(1,luck+(trophy?.905+rng()*.095:.05+Math.pow(rng(),worked?1.18:1.75)*.81+(accurate?.035:0)))
  const cm=Math.round((s.min+size*(s.max-s.min))*10)/10
  const g=Math.round(gramsAt(s,cm)*(.91+rng()*.18))

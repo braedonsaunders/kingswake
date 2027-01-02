@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {existsSync} from 'node:fs'
-import {attributes,trees,choose,newGrowth,ranks,setRank,spendPoint,points,pace,changeCost} from '../shared/growth.js'
+import {attributes,trees,choose,newGrowth,ranks,setRank,spendPoint,points,pace,base,changeCost} from '../shared/growth.js'
 import {amountOf,fromSilver} from '../shared/purse.js'
 import {riseNote,canopy,detail} from '../src/skillBook.js'
 import {stations} from '../src/skillTree.js'
@@ -15,7 +15,7 @@ test('every name on the tree has a station, a picture for its skill and the righ
   assert.ok(existsSync('public'+page.match(/src="([^"]+)"/)[1]))
   assert.ok(page.includes('Next at rank '+ranks[0]))
   for(const [i,row] of rows.entries()){
-   assert.equal(row.length,[30,75].includes(ranks[i])?t.id==='combatMagic'?3:2:1)
+   assert.equal(row.length,[30,75].includes(ranks[i])?['combatMagic','athletics'].includes(t.id)?3:2:1)
    for(const o of row){
     assert.equal(o.rank,ranks[i])
     assert.ok(page.includes('data-perk="'+o.id+'"'))
@@ -59,7 +59,7 @@ test('points in the book stop at the shared cap and at an empty balance',()=>{
   assert.equal(points(p),0)
   assert.ok(!read().action)
   setRank(p,trees[0].id,100)
-  for(let n=1;n<pace.limit;n++){
+  for(let n=base;n<pace.limit;n++){
    assert.deepEqual(read().action,{op:'attribute',key:a.id})
    assert.ok(spendPoint(p,a.id))
   }

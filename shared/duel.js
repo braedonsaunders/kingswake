@@ -1,6 +1,6 @@
 // An incoming left is met on the left of the defender's screen. Keep
 // these names through wind-up, contact, replay and the fighting lesson.
-import {attr,perk,rank} from './growth.js'
+import {attr,base,per,perk,rank} from './growth.js'
 import {edgeTree,gripTree,fightRates,finishers} from './fighting.js'
 import {melee} from './weapons.js'
 
@@ -11,7 +11,7 @@ export const offhand=p=>p.tool==='sword'&&p.belt?.find(k=>(k==='knife'||k==='wan
 
 // Seconds on the lake clock, points of breath and relative force.
 export const duelRules={
- perfect:.32,master:.085,blade:.025,blockSkill:.00045,weaponSkill:.00025,dexterity:.0015,
+ perfect:.32,master:.085,blade:.025,blockSkill:.00045,weaponSkill:.00025,
  quiet:.018,point:.018,masterCap:.21,lag:.20,tick:.10,press:.65,
  reply:.84,replyTime:.095,chain:.97,feint:.16,wrist:.06,feintCost:4,
  pair:{contact:.12,delay:.31,cost:7},hands:{contact:.16,delay:.36,heavy:.36,power:.68,damage:10,cost:6},
@@ -32,7 +32,7 @@ export function masterWindow(p){
  const edge=edgeTree(p.tool)
  return Math.min(r.masterCap,r.master+(edge==='blade'?r.blade:0)+
   (rank(p,'block')-1)*r.blockSkill+(rank(p,edge||gripTree(p.tool))-1)*r.weaponSkill+
-  (attr(p,'dexterity')-1)*r.dexterity+(perk(p,'shieldQuiet')?r.quiet:0)+(perk(p,'bladePoint')&&edge==='blade'?r.point:0))
+  (attr(p,'dexterity')-base)*per.window+(perk(p,'shieldQuiet')?r.quiet:0)+(perk(p,'bladePoint')&&edge==='blade'?r.point:0))
 }
 
 // Fixed attacks, including the water and winter hunts. Side cuts which

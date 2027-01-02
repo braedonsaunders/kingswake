@@ -21,7 +21,8 @@ export function makeLedger(g,h){
  }
  function update(){
   if(leaf()==='testing'&&!g.p?.god)h.resume()
-  now=leaf();const s=now+'|'+(now?where().join():'')+pad.on
+  now=leaf();const due=now?h.marked?.()||'':''
+  const s=now+'|'+(now?where().join():'')+pad.on+due
   if(s===sign)return
   sign=s;bar.hidden=!now;document.body.dataset.leaf=now;document.body.classList.toggle('ledger-on',!!now)
   if(!now)return
@@ -29,7 +30,7 @@ export function makeLedger(g,h){
   if(now!=='map')last=now
   list=where()
   const k=(p,t)=>'<span class="turn">'+(pad.on?cap(p):'<kbd>'+t+'</kbd>')+'</span>'
-  bar.innerHTML=k('LB','Q')+list.map(id=>`<button data-leaf="${id}" aria-current="${id===now?'page':'false'}" class="${id===now?'active':''}">${all[id][0]}</button>`).join('')+k('RB','E')+`<button data-exit aria-label="Close" title="Close">${pad.on?cap('B'):'×'}</button>`
+  bar.innerHTML=k('LB','Q')+list.map(id=>`<button data-leaf="${id}" aria-current="${id===now?'page':'false'}" class="${id===now?'active':''}">${all[id][0]}${id===due?'<i class="due" aria-label="Something is waiting">◆</i>':''}</button>`).join('')+k('RB','E')+`<button data-exit aria-label="Close" title="Close">${pad.on?cap('B'):'×'}</button>`
  }
  const go=id=>{if(!where().includes(id))return;all[id][1]();g.sound.play('page',.6);update()}
  bar.addEventListener('click',e=>{if(e.target.closest('[data-exit]'))return h.resume();const b=e.target.closest('[data-leaf]');if(b)go(b.dataset.leaf)})

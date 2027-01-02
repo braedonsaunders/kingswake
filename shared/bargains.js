@@ -1,5 +1,5 @@
 import {cost,buyingPrice} from './shops.js'
-import {attr,rank,perk} from './growth.js'
+import {attr,base,per,rank,perk} from './growth.js'
 import {lifeRate} from './life.js'
 
 export const questions={
@@ -10,7 +10,7 @@ export const questions={
 }
 export function dealPrice(p,s,o){
  const full=cost(s,o)
- const discount=(rank(p,'speech')-1)*lifeRate.haggle+(attr(p,'charisma')-1)*lifeRate.charisma
+ const discount=(rank(p,'speech')-1)*lifeRate.haggle+(attr(p,'charisma')-base)*per.charisma
  return Math.min(full,Math.max(1,buyingPrice(s,o),Math.round(full*(1-discount))))
 }
 export function original(p,s,o){

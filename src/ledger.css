@@ -204,3 +204,4 @@ body.ledger-on[data-leaf=testing] #dialog:not([hidden])~#notices{top:calc(var(--
  body.ledger-on:has(#ledger [data-leaf=testing]){--bar:90px}
 }
 @media(max-width:360px){body.ledger-on #ledger{font-size:12px}}
+#ledger .due{margin-left:.5em;font-style:normal;font-size:.75em;color:#88ebcf;text-shadow:0 0 .6em #59ffc8}

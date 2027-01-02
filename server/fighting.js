@@ -46,7 +46,7 @@ export function landed(game,p,e,state,cut,stun){
   if(has('shieldKnee'))slow(e,t)
   return // An unopposed shove never trains defence.
  }
- train(game,p,e,tree,effort)
+ if(tree)train(game,p,e,tree,effort)
  if(edge)train(game,p,e,edge,effort)
  if(pair)train(game,p,e,'dualWield',effort)
  if(tree==='oneHanded'){
@@ -60,13 +60,11 @@ export function landed(game,p,e,state,cut,stun){
   if(cut.second&&has('fullTurn'))wind(p,costs.dodge)
   if(killed&&has('haulBack'))state.dodgeReady=t
   if(killed&&has('secondWindCut'))p.stamina=maxStamina(p)
- }else{
-  if(step===2&&has('fistWind'))slow(e,t)
-  if(high&&has('fistJaw'))spoil(e,t)
-  if(attacking&&has('fistWeave'))state.dodgeReady=t
-  if(counter&&has('fistRest'))p.stamina=maxStamina(p)
-  if(heavy&&has('fistKnuckle'))bleed(p,e,t)
  }
+ // Fists have no tree. The work of it counts a little towards the legs and back.
+ if(k==='hands')train(game,p,e,'athletics',effort*.35)
+ if(attacking&&has('bobWeave'))state.dodgeReady=t
+ if(counter&&has('shakeItOff'))wind(p,maxStamina(p)/2)
  if(pair){
   if(e.bleed?.until>t&&has('twinHeel'))slow(e,t)
   if(has('crossEdge'))bleed(p,e,t)

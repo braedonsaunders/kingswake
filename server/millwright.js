@@ -1,3 +1,4 @@
+import {reel} from '../shared/growth.js'
 import {distance} from '../shared/rules.js'
 import {bearingIce} from '../shared/ice.js'
 import {reserveAt} from '../shared/reserves.js'
@@ -26,7 +27,7 @@ export function watchMill(game,local,clear){
   let caught=false
   for(const q of local){
    if(!s.hands.includes(q.id)||distance(at,q)>2.65||game.combat.stances.get(q.id)?.evadeUntil>t||q.guard)continue
-   q.stagger=t+1.5
+   reel(q,t,1.5)
    world.msg('The spar knocks you back. Step clear when the wood splits.','wood',q.id)
    caught=true
   }

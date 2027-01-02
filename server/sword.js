@@ -1,5 +1,5 @@
 import {duelRules as r,perfectWindow,masterWindow,canGuard,offhand,zones,zoneOf,giantBlow} from '../shared/duel.js'
-import {maxStamina,perk} from '../shared/growth.js'
+import {maxStamina,perk,reel,hardy} from '../shared/growth.js'
 import {replyWindow} from '../shared/combat.js'
 import {blockShare,blockWidth,shieldOut,setOf} from '../shared/armour.js'
 
@@ -44,7 +44,7 @@ export function meet(p,s,now,move,front,e,contact=now){
  const hard=giant||move==='crush'||move==='shove'||move==='hook'
  const zone=e&&zoneOf(e),line=s.guardZone??p.zone
  const wrong=zone&&line&&zone!==line&&move!=='arrow'
- const cost=(giant?r.giant:hard?r.crush:r.block)*blockShare(p)*(offhand(p)?r.dualBlock:1)*(wrong?1.35:1)
+ const cost=(giant?r.giant:hard?r.crush:r.block)*blockShare(p)*(offhand(p)?r.dualBlock:1)*(wrong?1.35:1)*hardy(p)
  const elapsed=contact-s.guardAt
  if(!giant&&elapsed<=perfectWindow(p)+.001&&p.stamina>=r.block*blockShare(p)){
   s.guardAt=-10
@@ -57,9 +57,9 @@ export function meet(p,s,now,move,front,e,contact=now){
  const spent=p.stamina<=cost
  const hold=move==='crush'&&perk(p,'shieldStone')&&p.stamina>=maxStamina(p)||move==='shove'&&perk(p,'shieldShove')
  if(move==='arrow'&&shieldOut(p)&&perk(p,'shaftGuard'))return 'block'
- p.stamina=max(0,p.stamina-cost);s.rest=now+r.rest
+ p.stamina=max(0,p.stamina-cost);s.rest=now+r.rest*hardy(p);p.struck=now
  if(spent||hard&&!hold){
-  s.guard=p.guard=false;p.stagger=now+(spent?r.breakTime:.38)
+  s.guard=p.guard=false;reel(p,now,spent?r.breakTime:.38)
   if(spent)p.brokenUntil=now+r.open
   s.ready=now+.82;s.riposte=0
   return 'crack'
