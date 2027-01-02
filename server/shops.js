@@ -1,3 +1,6 @@
+import {lotShopAt} from '../shared/lotShops.js'
+import {lotScreened} from '../shared/lotRules.js'
+import {reportCrime} from './reputation.js'
 import {ventureAction,tickVentures} from './ventures.js'
 import {bankAction} from './banking.js'
 import {earn} from '../shared/regard.js'
@@ -10,7 +13,8 @@ import {wagonSite} from './dealers.js'
 import {shopPoint,upgrade,forgePrice,greatCaptain,takesOrders} from '../shared/shops.js'
 import {rounds as loaded,isGun,powderLesson} from '../shared/arms.js'
 import {DAY} from '../shared/holds.js'
-import {raiseAlarm,fireBack} from './justice.js'
+import {peopleNear,witnesses} from './citizens.js'
+import {jurisdiction,clear,raiseAlarm,fireBack} from './justice.js'
 import {rounds,streetTime} from '../shared/rounds.js'
 import {exchange,pay,barter,pack,good,move} from './goods.js'
 import {townAt} from '../shared/lakeside.js'
@@ -32,9 +36,10 @@ export function books(w,s){
 const bankIds=Object.keys(banks).map(place=>place+'.bank')
 const alarms=new WeakMap()
 const raised=p=>p.aim&&isGun(p.tool)&&hasGear(p,p.tool)&&loaded(p)&&!p.reload
-function holdUp(world,p,town,s,c,key,reply){
+function holdUp(world,p,town,s,c,key,reply,at){
  const {w}=world
- const t=raiseAlarm(world,p,town,key)
+ const t=s.lot?{...at,y:at.y-1,people:s.people}:raiseAlarm(world,p,town,key)
+ if(s.lot)reportCrime(world,p,t,'robbery',8)
  if(!t)return
  const book=books(w,s)
  book.until=w.time+DAY
@@ -46,8 +51,9 @@ function holdUp(world,p,town,s,c,key,reply){
   book.alarm.done=true
   const q=p.travel
   if(!q||world.active.get(p.id)!==p||p.hp<=0||p.down||absent(w,key)||!raised(p))return
-  if(threatened(shopAt(town,q),town,q)!==c)return
-  if(c.armed)return void fireBack(world,p,town,t)
+  const here=s.lot?lotShopAt(world.atlas,q):shopAt(town,q)
+  if(!here||here.s.id!==s.id||threatened(here,town,q)?.role!==c.role)return
+  if(c.armed)return void fireBack(world,p,s.lot?null:town,t)
   const gold=book.gold
   if(gold&&!move({coins:book,goods:{},limit:0},p,{gold}))return
   reply(11,gold?crowns(gold):'The till is empty.')
@@ -56,9 +62,22 @@ function holdUp(world,p,town,s,c,key,reply){
 export function shopAction(world,p,a){
  const {w}=world,q=p.travel
  if(!q||q.swim||q.deck||q.ride||p.flight||p.hp<=0||p.down||p.justice?.until>w.time)return
- const town=townAt(world.atlas,q.x,q.z),here=shopAt(town,q)
+ const town=townAt(world.atlas,q.x,q.z),here=shopAt(town,q)||lotShopAt(world.atlas,q)
  if(!here||here.s.id!==a.id||Math.abs(q.y-here.l.y)>.8)return
  const {s,x,z}=here
+ if(a.op==='pilfer'){
+  if(!s.lot||s.stall||shopHours(w.time)||!counterAt(s,x,z)||w.shops?.[s.id]?.until>w.time)return
+  const book=books(w,s)
+  if(book.raided===book.day||!book.gold)return world.msg('The change drawer is empty.','',p.id)
+  const gold=Math.min(book.gold,2)
+  if(!move({coins:book,goods:{},limit:0},p,{gold}))return
+  book.raided=book.day
+  const d=jurisdiction(world,q),near=peopleNear(world,q,26)
+  const seen=witnesses(world,p,q,d,[...near,...w.province.justice.guards],clear)
+  if(seen)reportCrime(world,p,{...q,people:s.people},'burglary',5,1)
+  world.msg('Stolen change  ·  '+crowns(gold)+(seen?'  ·  Spotted':''),'coin',p.id)
+  return
+ }
  if(!openShop(w,s))return world.msg('The shop is closed.','',p.id)
  const o=s.list.find(o=>o.k===a.k),c=counterAt(s,x,z)
  const shelf=a.op==='buy'&&s.displays.find(d=>d.k===a.k&&Math.hypot(x-d.x,z-d.z)<6.5)
@@ -70,7 +89,8 @@ export function shopAction(world,p,a){
  const keeper=seller.key??townKey(town.port.id,town.npc.length+town.paths.length+vendorsOf(town).findIndex(v=>v.keeper===seller.keeper))
  if(absent(w,keeper))return world.msg('The keeper is away.','',p.id)
  const point=shopPoint(here.l,seller.x,seller.z)
- const at={...town.world(point.x,point.z),y:here.l.y+1}
+ const at={...s.lot?point:town.world(point.x,point.z),y:here.l.y+1}
+ if(s.lot&&lotScreened(world.atlas,q,{...at,y:here.l.y}))return
  const ring=(sound='coin')=>world.emit({type:'shoreHit',local:true,sound,v:.66,at})
  const before=p.gold
  const reply=(line,text='')=>{
@@ -121,8 +141,8 @@ export function shopAction(world,p,a){
  if(a.op==='gift'){
   const gift=pouch(a.k)
   if(!gift||seller!==c||s.kind==='bank'||p.pouchGifts?.[s.id+c.role])return
-  const stalls=vendorsOf(town),i=stalls.findIndex(o=>o.keeper===c.keeper)
-  const people=household(town,stalls[i],town.npc.length+town.paths.length+i+109)
+  const stalls=s.lot?[]:vendorsOf(town),i=stalls.findIndex(o=>o.keeper===c.keeper)
+  const people=s.lot?s.people:household(town,stalls[i],town.npc.length+town.paths.length+i+109)
   if(p.standing?.[people]>=100)return world.msg('They already count you as kin. Keep it.','',p.id)
   if(!pay(p,{[a.k]:1}))return
   ;(p.pouchGifts??={})[s.id+c.role]=a.k
@@ -130,7 +150,7 @@ export function shopAction(world,p,a){
   world.emit({type:'pouch',at,k:a.k,gift:true})
   return world.msg(seller.keeper.name+' accepts the gift · '+peoples[people].many+' +'+gift.trust,'',p.id)
  }
- if(rob)return holdUp(world,p,town,s,target,keeper,reply)
+ if(rob)return holdUp(world,p,town,s,target,keeper,reply,at)
  const visits=p.shopVisits??={},key=s.id+seller.role,n=visits[key]||0
  if(a.op==='hello'){
   visits[key]=Math.min(999,n+1)

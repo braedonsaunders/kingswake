@@ -1,3 +1,4 @@
+import {lotShopAt} from '../shared/lotShops.js'
 import {bankEntries} from './bankBook.js'
 import {barKeys,looseMetals,metalCounter,metalPrices} from '../shared/banking.js'
 import {crowns,amountOf} from '../shared/purse.js'
@@ -16,7 +17,7 @@ import {paintCards} from './wearCards.js'
 import {arms} from '../shared/weapons.js'
 import {hats} from '../shared/looks.js'
 import {armour,isArmour,armourTier,piecePower,wornOf} from '../shared/armour.js'
-import {threatened,clothesOf,ownsClothes,tryOn,shopAt,openShop,cost,remaining,buyingPrice,counterAt,hours} from '../shared/shops.js'
+import {threatened,clothesOf,ownsClothes,tryOn,shopAt,shopDay,openShop,cost,remaining,buyingPrice,counterAt,hours} from '../shared/shops.js'
 import {tackle} from './tackle.js'
 
 const {cos,sin,hypot}=Math
@@ -104,6 +105,11 @@ function metalEntries(groups,s,p,w){
 export function makeShops(g,{send,note}){
  let shop,keeper,line
  function chat(s,c){
+  if(s.lot){
+   g.counter.close()
+   if(!g.people.talkTo(c.key))note('Come closer to '+c.keeper.name+'.')
+   return
+  }
   const d=g.townAt()
   if(!d||!d.shops.some(l=>l.shop===s))return
   const name=c.keeper.name
@@ -172,7 +178,7 @@ export function makeShops(g,{send,note}){
   event(m){
    const said='“'+m.line+'”'+(m.text?'   '+m.text:'')
    const c=shop?.id===m.id&&shop.counters.find(x=>x.keeper.name===m.by)
-   g.sound?.say(m.line,{voice:m.line===c?.keeper.lines[0]?m.by:c?.keeper.voice||m.by,by:m.by,sex:c?.keeper?.sex,place:m.id?.split('.')[0],rank:3,subtitle:false})
+   g.sound?.say(m.line,{voice:!shop?.lot&&m.line===c?.keeper.lines[0]?m.by:c?.keeper.voice||m.by,by:m.by,sex:c?.keeper?.sex,place:m.id?.split('.')[0],rank:3,subtitle:false})
    if(g.counter.active&&shop?.id===m.id){
     keeper=m.by
     const last=keepsakes(g.w,shop).at(-1)
@@ -181,7 +187,7 @@ export function makeShops(g,{send,note}){
    else note(m.by+'  ·  '+said)
   },
   offer(){
-   const q=g.walker,town=q&&g.townAt(),here=shopAt(town,q,1.8)
+   const q=g.walker,town=q&&g.townAt(),here=shopAt(town,q,1.8)||lotShopAt(g.shore,q,1.8)
    if(!here)return
    const {l,s,x,z}=here
    const book=g.w.shops?.[s.id]
@@ -189,8 +195,18 @@ export function makeShops(g,{send,note}){
     const a=book.alarm
     if(a?.by===g.p.id&&!a.done&&g.w.time-a.at<1.5)return {still:true,text:'<span class="holdup">Keep aiming for the till</span>',go:()=>{}}
     const left=Math.ceil((book.until-g.w.time)/100)
-    const text=s.name+'  ·  Closed after a hold-up  ·  '+left+(left===1?' hour':' hours')+' left'
+    const text=s.name+(book.fireUntil===book.until?'  ·  Under repair':'  ·  Closed after a hold-up')+'  ·  '+left+(left===1?' hour':' hours')+' left'
     return {soft:true,text,go:()=>note(text)}
+   }
+   if(!openShop(g.w,s)&&s.lot&&!s.stall&&counterAt(s,x,z)&&Math.abs(q.y-l.y)<=.8){
+    const empty=book?.raided===shopDay(g.w.time)||book?.gold===0
+    if(empty)return {soft:true,text:'Empty drawer  ·  '+hours,go:()=>note('Open '+hours)}
+    return {text:'Inspect the change drawer',go:()=>g.counter.open({
+     title:s.name,keeper:'Closed',line:'A loose latch. Anyone who sees you can call the watch.',
+     sections:[{name:'Change drawer',items:[{id:'pilfer',art:'gold',name:'Loose silver',limit:1,
+      text:'Stealing from the till is burglary. Close this page to leave the money.',actions:{buy:'Steal change'}}]}],
+     on:{buy(){g.counter.close();send('shop',{op:'pilfer',id:s.id})}}
+    })}
    }
    if(!openShop(g.w,s))return {soft:true,text:s.name+'  ·  Closed  ·  '+hours,go:()=>note('Open '+hours)}
    if(z>=l.d/2)return
@@ -200,7 +216,7 @@ export function makeShops(g,{send,note}){
     if(target&&rounds(g.p))return {text:'<span class="holdup">Hold up '+target.keeper.name+'</span>',go:()=>send('shop',{op:'rob',id:s.id})}
     return
    }
-   const c=counterAt(s,x,z),yaw=q.yaw-town.yaw+l.a
+   const c=counterAt(s,x,z),yaw=q.yaw-(s.lot?0:town.yaw)+l.a
    let best=.145,hit
    for(const d of s.displays){
     const dx=d.x-x,dz=d.z-z,r=dx*sin(yaw)-dz*cos(yaw)
