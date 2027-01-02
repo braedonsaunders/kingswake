@@ -1,4 +1,4 @@
-import {cutWay} from './shanty.js'
+import {cutWay,fishingMark} from './shanty.js'
 import {slip,outer} from './longSlip.js'
 import {seasonAt,dayOfYear} from './season.js'
 import {ways} from './galleyWays.js'
@@ -88,6 +88,7 @@ let trunk
 // The fishers keep short branches open from the winter packet route.
 // The first follows the shallow canoe passage through the unaltered Cut.
 const landingTracks=[
+ [cutWay[0],[fishingMark.x,fishingMark.z]],
  [...cutWay,[-35336,4912],[-35276,4902],[-35246,4880],[-35157,4966],[-35144,4947],[-35084,4887],[-34568,4643]],
  [[-35157,4966],[-35150,4927],[-35144,4887]],
  [[-34568,4643],[-34592,4478],[-34517,4478]],

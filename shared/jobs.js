@@ -684,7 +684,7 @@ export function cutPassage(q,boat,key,w,home=false){
   return {text,target:{x,z,y:.5,name},person:false}
  }
  if(!from||distance(q,from)>(home?100:165))return
- const way=winter?'east along the dark water':'east'
+ const way=(home?'north':'east')+(winter?' along the dark water':'')
  const goal=way+(home?' via Little Cut to the Big Cut':' to Corkwater’s long pier')
  if(q.row)return {text:'Paddle '+goal+' · Find Sella'}
  const d=boat?distance(q,boat):Infinity
