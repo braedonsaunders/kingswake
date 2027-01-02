@@ -56,8 +56,8 @@ export function weatheredBoards(c,p,cloth,gang,distance){
  const wood=mix(c,raw,wear.mul(edge.add(.085)).add(edge.mul(.21)))
  const lapped=wood.mul(seam.mul(-.62).add(1),tar.mul(-.79).add(1),run.mul(-.64).add(1))
  const tide=p.y.add(grain.y.sub(.5).mul(.32),streak.mul(.069))
- const weed=smoothstep(.035,.39,tide).oneMinus().mul(smoothstep(.21,.68,grain.x))
- return mix(mix(lapped,raw.mul(.72),plug),vec3(.075,.095,.032),weed.mul(.72))
+ const weed=smoothstep(.26,.54,tide).oneMinus().mul(smoothstep(.11,.69,grain.x).mul(.66).add(.34))
+ return mix(mix(lapped,raw.mul(.72),plug),vec3(.049,.065,.018),weed.mul(.91))
 }
 
 // Two ripples crossing in the sun throw narrow moving arcs up the

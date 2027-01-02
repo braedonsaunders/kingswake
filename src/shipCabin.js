@@ -1,3 +1,4 @@
+import {deadlight} from './shipStern.js'
 import {deckStalls} from './flocks.js'
 import {tackle} from './iceHoist.js'
 import {form,lowerDeck} from '../shared/hullDeck.js'
@@ -146,7 +147,7 @@ function entrance(root,b,c,palette){
 
 // The counter curves out between the fashion pieces. Each pane has a flat
 // face, so the lake and the wake remain visible right to the edge of the seat.
-function gallery(b,c){
+function gallery(b,c,people){
  const {f,wide,floor,ceiling,end,glass:{panes,paint}}=c
  const sill=Math.max(c.counter+.16,floor+.84),head=ceiling-.11
  const u=2*wide/panes,depth=x=>f.half+.025+.17*(1-(x/wide)**2)
@@ -166,6 +167,29 @@ function gallery(b,c){
   m.panel('glass',0xc8e6ef,0,0,0,w,h)
   m.box('oak',paint,0,c.counter-sill,0,w+.025,sill-c.counter,.18)
   m.box('oak',paint,0,h,0,w+.025,.215,.18)
+  if(people==='dwarf'){
+   deadlight(m,w,h)
+   continue
+  }
+  if(people==='orc'){
+   for(const y of [0,h])m.box('oak',walnut,0,y-.053,.074,w+.08,.11,.173)
+   for(const e of [-1,0,1]){
+    const a=e*w*.49
+    m.beam('oak',walnut,[a,0,.06],[a+.034,h,.06],.078,.161)
+    m.box('brass',gilt,a,-.025,.163,.045,.05,.047)
+   }
+   for(const y of [.28,.66])m.box('plain',0x362e29,0,h*y,.032,w,.036,.036)
+   continue
+  }
+  if(people==='elf'){
+   for(const e of [-1,1]){
+    const a=e*w*.47
+    m.tube('oak',maple,[[a,0,.053],[a,h*.49,.061],[a*.86,h*.74,.061],[a*.52,h*.89,.061],[0,h,.061]],.046,7)
+    m.beam('oak',walnut,[a,0,.051],[0,h*.57,.053],.024,.024)
+   }
+   m.box('oak',maple,0,-.056,.047,w,.071,.173)
+   continue
+  }
   for(const y of [0,h]){
    m.box('oak',cream,0,y-.036,0,w+.02,.073,.144)
    m.box('brass',gilt,0,y-.011,.082,w+.025,.023,.025)
@@ -1455,7 +1479,7 @@ export function* shipCabin(root,b,s,palette,lights=[]){
   }
  }
  yield
- gallery(b,c)
+ gallery(b,c,hulls[s.hull].people)
  // Lanterns on hooks under the beams, one each side, clear of anybody's head.
  const hung=s.hull==='liner'?[]:c.span>1.1?[[-.52,-.6],[.52,.55]]:[[-.5,0]]
  for(const [e,t] of hung){
