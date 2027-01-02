@@ -38,7 +38,7 @@ export function wheelSite(chart,lot){
  return {x:X,y,z:Z,yaw:Math.atan2(dx,dz)}
 }
 
-export function ferrySite(chart,lot){
+export function ferrySite(chart,lot,clear){
  if(chart.outline(lot.x,lot.z)>36)return null
  for(let r=8;r<=36;r+=4)for(let k=-5;k<=5;k++){
   const yaw=lot.yaw+PI+k*PI/8,s=sin(yaw),c=cos(yaw)
@@ -50,7 +50,7 @@ export function ferrySite(chart,lot){
    const X=x-t*s,Z=z-t*c
    if(chart.water(X,Z))continue
    const h=chart.height(X,Z)
-   if(h>.04&&h<1.15&&!reserveAt(X,Z)&&!track(X,Z,3))return {x:X,z:Z,yaw,y:h}
+   if(h>.04&&h<1.15&&!reserveAt(X,Z)&&!track(X,Z,3)&&(!clear||clear(X,Z,yaw,h)))return {x:X,z:Z,yaw,y:h}
    break
   }
  }

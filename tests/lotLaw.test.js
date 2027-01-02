@@ -5,13 +5,13 @@ import {onFire,tickField,landingHeight} from '../server/field.js'
 import {openShop} from '../shared/shops.js'
 import {books} from '../server/shops.js'
 import {lotsNear,wardAt} from '../shared/lots.js'
-import {lotBase,lotWorld} from '../shared/lotPlan.js'
+import {lotBase,lotWorld,lotPlan} from '../shared/lotPlan.js'
 import {lotShop} from '../shared/lotShops.js'
 import {lawAt} from '../shared/lawPlaces.js'
 import {jurisdiction,clear} from '../server/justice.js'
 
 const l=lotsNear(33800,-9150,4000).find(l=>Math.hypot(l.x-33800,l.z+9150)>800&&
- wardAt(l.x,l.z)?.city==='crown'&&lotShop(l)?.kind==='general'&&l.floors>=2)
+ wardAt(l.x,l.z)?.city==='crown'&&lotShop(l)?.kind==='general'&&lotPlan(l).stairs)
 const s=lotShop(l),[c]=s.counters
 function visit(g,p){
  p.travel={...lotWorld(l,c.x,c.z+1.5),y:lotBase(g.atlas,l),yaw:-l.yaw,pitch:0,steps:0}

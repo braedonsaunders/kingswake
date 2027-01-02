@@ -148,3 +148,37 @@ export function inCroft(chart,x,z,pad=0,yard=false){
  }
  return false
 }
+
+// Give the ends of the axle sound purchase. Search a little way up and
+// down the same brook if a near bank is too steep or a path intervenes.
+export function millBank(land,lot,site){
+ if(!site)return null
+ for(const offset of [0,2,-2,4,-4,7,-7,10,-10,13,-13]){
+  const u=site.x+offset*Math.cos(site.yaw),v=site.z-offset*Math.sin(site.yaw)
+  const b=land.country.brookNear(u,v)
+  if(!b||b.half<.65||b.d>2||b.steep>.18)continue
+  const yaw=atan2(b.x-lot.x,b.z-lot.z)
+  for(const back of [b.half-.48,.12,0]){
+   const x=b.x-back*Math.sin(yaw),z=b.z-back*Math.cos(yaw),y=land.still(x,z)
+   if(y==null||land.height(x,z)>y-.06||!freeBank(land,x,z,1.9,lotExcluded))continue
+   if([-1,1].some(f=>abs(land.height(x+f*.84*Math.sin(yaw),z+f*.84*Math.cos(yaw))-y)>1.95))continue
+   return {x,y:y+1.19,z,yaw:yaw-PI/2}
+  }
+ }
+ return null
+}
+
+export function innVerge(land,lot,clear){
+ const {x,z,yaw,w,d,set}=lot
+ for(const back of [4,6,9,12,15,18])for(const f of [-1,1]){
+  if(set<back+2)continue
+  const u=f*(w*.5+1.92),v=d*.5+set-back
+  const X=x+u*Math.cos(yaw)+v*Math.sin(yaw),Z=z-u*Math.sin(yaw)+v*Math.cos(yaw)
+  if(!freeBank(land,X,Z,1.84,lotExcluded)||inCroft(land,X,Z,2))continue
+  const y=land.height(X,Z)
+  if(y<.55||land.country.nearWater(X,Z)<2)continue
+  if([-1,1].some(f=>abs(land.height(X+f*1.45*Math.cos(yaw),Z-f*1.45*Math.sin(yaw))-y)>.26))continue
+  if(!clear||clear(X,Z))return {x:X,y,z:Z,yaw}
+ }
+ return null
+}
