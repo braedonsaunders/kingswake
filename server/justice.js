@@ -4,6 +4,7 @@ import {crowns} from '../shared/purse.js'
 import {siteById,reachMark} from '../shared/sites.js'
 import {house} from '../shared/driftingHouse.js'
 import {meeting} from '../shared/rook.js'
+import {rookReach} from '../shared/firstFire.js'
 import {bowLike} from '../shared/weapons.js'
 import {founders} from '../shared/peoples.js'
 import {band} from '../shared/regard.js'
@@ -91,7 +92,7 @@ function help(w,p,a){
 function greet(w,p,key){
  if(!active(w,p)||held(w,p)||typeof key!=='string')return
  if(key==='road.rook'){
-  const m=meeting(w.atlas,p,p.travel,4.2)
+  const m=meeting(w.atlas,p,p.travel,rookReach)
   if(m&&abs(p.travel.y-m.at.y)<1.6)(p.rook??=[]).push(m.visit.place)
   return
  }

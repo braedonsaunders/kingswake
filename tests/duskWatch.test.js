@@ -80,3 +80,14 @@ test('the wick takes precedence over trading with the other sitter when both ris
  wick.go()
  assert.ok(p.jobs.done[id]&&q.jobs.done[id])
 })
+
+test('a late visitor can join the watch without restarting the scene',()=>{
+ const {world,events,party:[p,q],press,tick}=start(2)
+ q.travel.x+=90
+ p.gifts={borrowedstep:{at:1}}
+ press(p);tick(66)
+ assert.ok(ridgeDusk(world,p))
+ q.travel.x-=90;press(q)
+ assert.ok(ridgeDusk(world,q))
+ assert.equal(events.filter(m=>m.phase==='sit').length,1)
+})

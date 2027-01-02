@@ -1,3 +1,4 @@
+import {fireDusk} from './duskWatch.js'
 import {manages} from '../shared/stores.js'
 import {fireVisit,firstFire,firstTitle,grove,inWestBay,tillDark} from '../shared/firstFire.js'
 
@@ -54,7 +55,7 @@ export function watchFire(world,p){
   return
  }
  if(f.guest&&p.rook?.includes(fireVisit.place))return finish(world,p,rec,f.id)
- if(f.guest||tillDark(w)||camp.doused>w.time||p.preview||p.resting||p.down||p.soar||world.still.has(p.id)||!nearby(p,camp,7))return
+ if(f.guest||tillDark(w)&&!fireDusk(world,p,f.id)||camp.doused>w.time||p.preview||p.resting||p.down||p.soar||world.still.has(p.id)||!nearby(p,camp,7))return
  f.guest=true
  p.jobs.rev++
  world.msg('A traveller holds his hands out to your fire. Talk to Eben Rook.','page',p.id)

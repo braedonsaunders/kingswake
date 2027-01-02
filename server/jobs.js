@@ -1,4 +1,4 @@
-import {waitAtLamp,tickEvening,ridgeDusk} from './duskWatch.js'
+import {waitAtDusk,tickEvening,ridgeDusk} from './duskWatch.js'
 import {markedLink,firstWitness} from '../shared/corkLine.js'
 import {keelJob,proofJob} from '../shared/powderWork.js'
 import {clearCradle,launch,proofClock,prove} from './powderWork.js'
@@ -767,7 +767,7 @@ export function jobAction(world,p,a){
  const book=p.jobs||emptyJobs()
  if(a.rev!==book.rev)return fail('Your journal has changed. Read the latest entry.')
  if(typeof id!=='string')return
- if(id==='haddo.light'&&(op==='waitDusk'||op==='stand'))return waitAtLamp(world,p,op==='stand')
+ if(op==='waitDusk'||op==='stand')return waitAtDusk(world,p,id,op==='stand')
  if(op==='joinOrder'||op==='atone'||op==='leaveOrder'){
   p.jobs=book
   if(op==='leaveOrder')return leave(world,p,id)

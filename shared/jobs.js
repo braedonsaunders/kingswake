@@ -318,6 +318,7 @@ export function readJob(id,book,atHand=false,w){
  if(id===grove&&!index&&record.fire){
   const step={do:'settle',fire:record.fire}
   const logs=[record.fire.id?'We lit a fire in West Bay. At night you can see it from the far bank.':'The mark is a suggestion. Find free ground in West Bay and use Build to place a bonfire with two timber.']
+  if(record.fire.id&&!record.fire.guest&&w)logs.push(fireTask(record.fire,null,w))
   return {id,job:{...job,title:firstTitle},done:null,record,step,index,total:1,reward:{},after:'',changes:null,logs}
  }
  const first=flat.list[index]
