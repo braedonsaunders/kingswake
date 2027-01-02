@@ -174,3 +174,32 @@ export function dragMarks(kit){
   stack.visible=supplied
  }
 }
+
+// A bundle of live willow by the well and the two pairs over the
+// bending form. Leave the work apron at the shed clear for the canoe.
+export function morningWork({b,ground}){
+ const at=(x,z,a=0)=>b.at(x,ground(x,z),z,a)
+ const well=at(-4.94,2.3)
+ well.put('fishbasket',0,0,0,.23,1.2)
+ for(let i=0;i<13;i++){
+  const a=i*2.4,h=1.06+.7*hash(i),r=.07+.07*hash(i,8)
+  const tip=(t,k=1)=>[r*sin(a)*k+.13*t*t,h*t,r*cos(a)*k]
+  well.tube('oak',i%2?0x866039:0x736038,[tip(0),tip(.39),tip(.7,1.28),tip(1,2.1)],t=>.019-.013*t,5)
+  well.tube('oak',0x736038,[tip(.7,1.28),tip(.93,2.6)],.005,4)
+ }
+ const bench=at(-23.6,24.64,.1)
+ for(const f of sides){
+  bench.box('oak',0x775439,f*.61,-.22,0,.16,.81,.65)
+  bench.box('oak',0x9b7651,0,.58,f*.18,2.1,.09,.34)
+ }
+ for(let i=0;i<4;i++){
+  const z=.156*(i-1.5),r=i<2?.68:.51
+  const pt=t=>[r*sin(t),.63+.38*(1-cos(t)),z]
+  for(let j=-6;j<6;j++)bench.beam('oak',i%2?0xe4b482:0xc88b5a,pt(j*.22),pt((j+1)*.22),.034,.114)
+  for(let j=0;j<(i<2?2:1);j++)bench.box('oak',coal,j*.05,.649,z,.012,.006,.104)
+ }
+ const pot=at(4.72,29.89)
+ pot.put('bucket',0,0,0,.2,1.26)
+ pot.facets('plain',0x211718,0,.29,0,.17,.035,.17,15)
+ pot.beam('oak',0x906f46,[0,.23,0],[.25,.68,0],.04,.067)
+}

@@ -2,6 +2,7 @@
 // across the bay and up to the landing. Never move the character or the clock.
 import {bump,PRI} from './streamQueue.js'
 import {lineKey,story} from './soundbank.js'
+import {atShanty} from '../shared/shanty.js'
 import {shipless,startFrame} from '../shared/start.js'
 
 const duration=19
@@ -173,6 +174,13 @@ export function makeOpening(g){
   return weight
  }
  function update(){
+  if(g.w?.shanty?.phase==='raid'&&g.p&&atShanty(g.p)){
+   if(active)finish()
+   if(g.angling?.active)g.angling.exit()
+   if(g.mode==='dialog'&&!dressing)g.resume()
+   if(quiet)wake()
+   return
+  }
   if(active&&g.mode!=='play')finish()
   if(!quiet||active||dressing)return
   const q=g.walker,p=g.p
