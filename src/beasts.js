@@ -672,6 +672,15 @@ export function makeBeast(kind,{scale=1,seed=0,index=0,palette,prey,pace,coat,cr
     const paw=move==='swipe',leap=move==='leap',rush=move==='charge'||move==='rush'
     // Coil, then reach from the shoulders. For a swipe the leading
     // foreleg clears the ground and crosses in front of the chest.
+    if(want.zone&&(load||hit)&&!paw){
+     const high=want.zone==='top'?1:want.zone==='low'?-1:0
+     const arc=high?0:side*(load*.43-hit*.59)
+     bones.chest.rotation.y+=arc*.52
+     bones.neck.rotation.y+=arc
+     bones.neck.rotation.x+=high*(.32*load-.24*hit)
+     bones.head.rotation.x+=high*(.14*load-.21*hit)
+     bones.hips.position.y-=reach*(high<0?.13:high>0?-.072:0)*load
+    }
     if(paw){
      bones.chest.rotation.y+=side*(load*.39-hit*.52)
      for(const q of legs)if(q.f==='f'&&q.s===side){

@@ -110,7 +110,7 @@ export function makePeople(g,{send,note}={}){
     return api.contact(p.place,role)
    }}
   }
-  if(p.role==='guard'&&practiceReady(g)&&!g.p.practice)return {text:'Talk to the watch  ·  Practice',open:()=>{
+  if(p.role==='guard'&&practiceReady(g)&&!g.p.practice)return {text:'Greet  ·  '+introduction(p).name+'  ·  Practice',open:()=>{
    const c=introduction(p)
    g.converse({id:p.place},{id:p.id,face:p.who,talk:{name:c.name,nodes:{first:{
     text:'Watch the shoulder. When it drops, meet the blade. We can try it here. Nobody gets hurt.',

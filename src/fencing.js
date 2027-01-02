@@ -1,4 +1,4 @@
-import {canGuard,duelRules,offhand,zoneOf,zones} from '../shared/duel.js'
+import {canGuard,duelRules,feintWindow,zoneOf,zones} from '../shared/duel.js'
 import {impactTime,swingTime} from '../shared/reach.js'
 
 // Read the gesture before sensitivity, camera inversion or a long frame can
@@ -30,10 +30,18 @@ export function chooseZone(g,z,send,pose){
  if(g.lesson)g.lesson.changed=true
  const c=g.cut,age=c&&g.clock-c.start
  if(g.swing&&c&&c.tool===g.p.tool&&!c.hit&&!c.missed&&!c.cancel&&!c.reply&&!c.pair&&!c.fromZone&&
-    c.zone!==z&&age>0&&age<c.contact){
-  c.fromZone=c.zone;c.zone=z;c.feintAt=g.clock
-  send('combat',{move:'feint',zone:z,seen:g.w.time})
+    age>=0&&age<c.contact){
+  c.pending=c.zone===z?null:z
+  if(c.pending)commitFeint(g,send)
  }else if(g.p.guard)pose()
+}
+export function commitFeint(g,send){
+ const c=g.cut,left=c.contact-(g.clock-c.start)
+ if(!g.swing||left<.04||c.hit||c.cancel||c.missed||c.tool!==g.p.tool){c.pending=null;return}
+ if(left>feintWindow(g.p))return
+ c.fromZone=c.zone;c.zone=c.pending;c.pending=null;c.feintAt=g.clock
+ send('combat',{move:'feint',zone:c.zone,seen:g.w.time})
+ g.sound?.play('draw-false',.58)
 }
 export function stroke(tool,power,reply,pair){
  const r=pair?duelRules.pair:tool==='hands'?duelRules.hands:null
@@ -100,7 +108,7 @@ export function lessonLine(game,pad){
  if(!p.practice)return
  const hit=pad?'RT':'left click',block=pad?'LT':'right click',aim=pad?'Flick the right stick':'Move the mouse'
  if(game.replyUntil>clock)return 'Strike now  ·  '+hit+' to riposte'
- if(offhand(p)&&lesson?.step==='reply')return 'Guard again. Strike as soon as you parry.'
- if(!lesson?.changed)return aim+'  ·  Up, left, right or down. The pale point is yours.'
+ if(lesson?.step==='reply')return 'Guard again. Strike as soon as you parry.'
+ if(!lesson?.changed&&clock-(lesson?.at??clock)<1.7)return aim+'  ·  Up, left, right or down. The pale point is yours.'
  return 'Meet the orange mark  ·  Tap '+block+' as the blade comes down'
 }

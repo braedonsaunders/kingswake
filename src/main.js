@@ -1,6 +1,6 @@
 import {canGuard,duelRules,offhand} from '../shared/duel.js'
 import {perk} from '../shared/growth.js'
-import {chooseZone,practiceReady,stroke,zoneInput} from './fencing.js'
+import {chooseZone,practiceReady,stroke,zoneInput,commitFeint} from './fencing.js'
 import {hiding} from './concealment.js'
 import {lotClaims} from '../shared/lotClaims.js'
 import {knocking} from '../shared/waterMeetings.js'
@@ -233,7 +233,7 @@ g.flick=zoneInput(z=>chooseZone(g,z,send,pose))
 g.practice=()=>{
  if(!practiceReady(g))return
  const ending=g.p.practice
- resume()
+ resume();send('still',{value:false})
  if(!ending){
   if(!canGuard(g.p.tool)||g.p.tool==='hands')select(owns(g.p,'sword')?'sword':'hands')
   pose()
@@ -1646,7 +1646,7 @@ function hud(){
 function releaseFight(){
  keys.clear();pad.clear();g.quick.cancel();g.earthTools.close();g.scope.set(false)
  g.aim=mouseDown=guard=laying=g.dodgeKey=g.p.guard=false
- g.zone='right';g.lesson=null;g.replyUntil=0
+ g.zone='right';g.lesson=null;g.stowAt=0;g.replyUntil=0
  g.swing=nextHit=0;g.cut=g.lunge=g.bite=g.gun.load=null
  holdTool(g.p,'hands')
 }
@@ -1700,6 +1700,8 @@ function tick(dt){
   turn((held('ArrowRight')-held('ArrowLeft'))*dt*2,(held('ArrowUp')-held('ArrowDown'))*dt*1.45)
   if(g.walker?.ride){g.transport.drive(input,dt,held);return}
   g.transport.hold()
+  if(g.stowAt&&g.clock>=g.stowAt){g.stowAt=0;if(!g.p.practice)stow(false)}
+  if(g.cut?.pending)commitFeint(g,send)
   if(g.p.stagger>g.w.time){g.swing=0;g.lunge=null;g.cut=null;if(g.gun)g.gun.load=null}
   const raised=!(g.p.stagger>g.w.time)&&!g.swim&&!g.walker?.rung&&!!(guard||c.guard)&&canGuard(g.p.tool)
   if(raised&&!g.p.guard)raiseGuard()
@@ -2079,6 +2081,9 @@ async function start(){
   }
   if(m.type==='exchange'||m.type==='combat'&&m.id===g.p.id)g.wounds.record(m)
   if(m.type==='combat'&&m.id===g.p.id){
+   if(m.kind==='lesson'&&(m.lesson==='done'||m.lesson==='leave')){
+    g.stowAt=g.clock+.52;g.replyUntil=0
+   }
    if(m.master&&m.kind==='parry'){
     g.cut={...stroke(g.p.tool,false,true,false),start:g.clock,master:true,zone:g.zone}
     g.swing=.001;g.power=false;nextHit=g.clock+g.cut.period
