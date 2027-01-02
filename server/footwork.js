@@ -33,7 +33,7 @@ export function meets(e,p,cut,now,facing,random=Math.random){
 // The guard comes up on the line, and the answer follows while the blade
 // that was stopped is still out of the way.
 export function answer(e,zone,now){
- e.guard=true;e.zone=zone;e.covering=now+.7
+ e.guard=true;e.zone=zone;e.parrying=e.covering=now+.7
  if(e.gentle)return
  e.answers=now+1.4
  e.next=Math.max(now+.12,Math.min(e.next??now,now+.18))
@@ -49,5 +49,5 @@ export function bladeShare(p,e,opening){
 }
 // Had the worst of an exchange: back out of reach and get their breath.
 export function giveGround(e,now,time){
- e.backoff=now+time;e.covering=now+time+.3
+ e.backoff=now+time;e.parrying=e.covering=now+time+.3
 }

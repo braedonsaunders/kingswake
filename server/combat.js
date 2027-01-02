@@ -752,7 +752,8 @@ function advance(game,shot){
     const head=!victim.beast&&hit.y-victim.y>eyes(victim)*(victim.danger?victim.size:1)-.16&&shot.damage>21
     const armored=['vanguard','captain'].includes(victim.kind)
     const piercing=shot.arrow==='bodkin'||victim.bleed?.until>w.time&&perk(source,'shaftBreak')
-    if(!piercing&&victim.guard&&dot(victim,pos,victim.angle)>0&&!head){
+    // A blade held up against a blade is no shield against what flies.
+    if(!piercing&&victim.guard&&!(victim.parrying>w.time)&&dot(victim,pos,victim.angle)>0&&!head){
       emit(game,'deflect',{id:source.id,enemy:victim.id,at:hit})
       return false
     }
