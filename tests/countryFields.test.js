@@ -19,7 +19,7 @@ test('an impassable strip splits a field and a narrow fringe stays wild',()=>{
 
 test('the split rails, crops and waterworks have finite, indexed geometry',()=>{
  const models=new Map()
- for(const k of ['snake','stook','cock','trunk','oats','oatsFar','keeper','stage','shelter','landing','race','froth','sails','sacks','grainCart','wheel','axle','shaft','inn','gate','stones','skep','plough','stone5']){
+ for(const k of ['snake','stook','cock','trunk','oats','oatsFar','keeper','pump','belfry','settle','posies','hearth','stage','shelter','landing','race','froth','sails','sacks','grainCart','wheel','axle','shaft','inn','gate','stones','skep','plough','stone5']){
   for(const _ of model(k,models)){}
  }
  for(const [k,parts] of models)for(const [,g] of parts){
@@ -144,4 +144,26 @@ test('the mill shaft reaches the building, the paddles dip and make sound only w
   assert.equal(sounds.length,0)
   assert.ok(!meshes.some(m=>m.name==='Country · froth'&&m.count))
  }finally{c.dispose()}
+})
+
+test('a parish green leaves the chapel and the smith’s walks clear, including after a player builds',async()=>{
+ const {green}=await import('../src/lots/countryGreen.js')
+ const chart=loadAtlas(),l=lotsNear(43561,-7421,10).find(o=>o.kind==='chapel')
+ const plan=()=>{
+  const parts={},worn={lines:[],spots:[]}
+  for(const _ of green(chart,l,(k,p)=>parts[k]=p,worn)){}
+  return {parts,worn}
+ }
+ const {parts,worn}=plan()
+ for(const k of ['pump','hearth','settle','shade']){
+  const p=parts[k]
+  assert.ok(p&&!lotCleared(p.x,p.z,1)&&!track(p.x,p.z,1),k)
+ }
+ assert.ok(parts.belfry.y>l.sill+4)
+ assert.ok(worn.lines.some(o=>o.b===l.road))
+ assert.ok(worn.spots.some(o=>o.x===parts.pump.x))
+ try{
+  setLotExclusions([{x:l.x,z:l.z,r:75}])
+  assert.ok(!plan().parts.pump)
+ }finally{setLotExclusions([])}
 })
