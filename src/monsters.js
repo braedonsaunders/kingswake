@@ -72,7 +72,7 @@ export function makeMonsters(scene,g,{send,note,wave,quality}){
   return {pose,root,beam:h.B,length:h.L}
  }
  const sound=(key,at,v=1,rate=1,delay=0,r)=>g.sound?.emit?.(key,{at,v,rate,delay,r})
- const roar=(at,v=1,delay=0)=>{sound('moose',at,v,.42,delay,600);sound('groan',at,v*.9,.5,delay+.15,300)}
+ const roar=(at,v=1,delay=0)=>{sound('deep-roar',at,v,.42,delay);sound('groan',at,v*.9,.5,delay+.15,300)}
  const spot=(s,x,y,z)=>{const q=toWorld(s,x,z);return {x:q.x,y,z:q.z}}
  function burst(at,size,n=1,spread=0){
   for(let i=0;i<n;i++)g.ripple?.(at.x+(random()-.5)*spread,at.z+(random()-.5)*spread,size*(.7+random()*.6),{wet:1})
