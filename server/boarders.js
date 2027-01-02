@@ -1,3 +1,4 @@
+import {loseHands,strikingPower} from './shipHands.js'
 import {seaPrizes} from '../shared/seaPrizes.js'
 import {crowns} from '../shared/purse.js'
 import {winterWild} from '../shared/winter.js'
@@ -175,7 +176,7 @@ export function thrownBack(world,p){
   home(world,p,'back')
   return tell(world,p,'They cut the lashings and slip away.','splash')
  }
- if(s)s.crew=max(1,s.crew-2)
+ if(s)loseHands(world,s,2,true)
  const lost=had-(s?s.crew:0)
  let rem=0
  if(e){const left=crewOf(world,e);e.men=max(1,left.filter(o=>o.kind!=='captain').length);e.headless=!left.some(o=>o.kind==='captain');rem=e.men+(e.headless?0:1);e.crew=max(1,min(e.crew,rem))}
@@ -279,7 +280,7 @@ function covering(world,s,e,b){
   if(d?.ship===s.id&&p.ship===s)friends.push({...toWorld(s,d.x,d.z),y:d.y})
  }
  for(const q of shipDeckPeople(w,s,players,w.fleet.enemies,{helms:world.helms}))friends.push(q.at)
- const sent=list.some(o=>!o.surrendered&&cover(world.marches,men[0],{...at,y:h.H+1.7},{x:o.x,y:o.y+1.12,z:o.z},11,{group:group(e),friends}))
+ const sent=list.some(o=>!o.surrendered&&cover(world.marches,men[0],{...at,y:h.H+1.7},{x:o.x,y:o.y+1.12,z:o.z},round(11*strikingPower(s)),{group:group(e),friends}))
  b.volley=w.time+(sent?max(3.6,8-s.crew*.18-(s.order==='steel'?1.5:0)):.3)
 }
 export function tickBoarders(world){

@@ -1,3 +1,4 @@
+import {loseHands} from './shipHands.js'
 import {warrantSight} from './warrants.js'
 import {seaPrizes} from '../shared/seaPrizes.js'
 import {crowns} from '../shared/purse.js'
@@ -460,7 +461,7 @@ function closeAction(world,e,s,step,d){
     age:0,v:74,life:d/74+.06,arc:loft('pot',d),dmg:65,radius:16})
    s.ready.left=Math.max(now+5,s.ready.left);s.ready.right=Math.max(now+5,s.ready.right)
   }
-  s.crew=Math.max(1,s.crew-(s.order==='steel'?1:3))
+  loseHands(world,s,s.order==='steel'?1:3,true)
   e.hookAt=0;e.again=now+13
   world.msg(s.order==='steel'?'Marines drove the boarders back!':'Hooks in the rigging! Fire at the rail!','bell',s.id)
  }

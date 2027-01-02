@@ -1,3 +1,4 @@
+import {musterHands} from './shipHands.js'
 import {fitLegends} from '../shared/legendParts.js'
 import {crowns} from '../shared/purse.js'
 import {recoverBoat} from './skiffs.js'
@@ -139,6 +140,7 @@ export function build(p,d,port){
 export function register(world,p,legacy){
  const s=p.own||p.ship
  fitLegends(p)
+ musterHands(s)
  if(!s||p.ships)return
  p.ships=[];s.uid=serial(p)
  const port=portOf(world,s.port)||world.atlas.ports[0]
@@ -209,6 +211,7 @@ function changeShip(world,p,other,s=p.ship){
  for(const k of Object.keys(s))delete s[k]
  Object.assign(s,other,{id,owned,known,plans,rev:rev+1})
  fitLegends(p,stored)
+ musterHands(s)
  if(!known.includes(s.port))known.push(s.port)
  for(const k of ['owned','known','plans'])delete stored[k]
  p.ships=p.ships.filter(o=>o!==other);p.ships.push(stored)
@@ -507,7 +510,7 @@ function orders(world,p,a){
   const h=specs(s)
   if(s.kits>=h.kits&&s.crew>=h.hands&&s.rig>=100&&s.hp>=h.hp)return say('Already seaworthy and fully supplied.')
   if(!pay(fleetPayFrom(p),{gold:5}))return say('The captain needs '+crowns(5)+' in the fleet fund.')
-  supply(s)
+  s.crew=h.hands;supply(s)
   return say(officer.name+' has hired hands, loaded repair kits and made '+s.name+' ready.')
  }
  if(a.op==='mend'&&s.limp&&!s.active){

@@ -1,3 +1,4 @@
+import {loseHands} from './shipHands.js'
 import {range,wrap,offset,bearing,flagship,boardable} from '../shared/navy.js'
 
 const {abs,cos,sin}=Math
@@ -32,7 +33,7 @@ export function screen(w,e,s,turn){
     if(!e.hookAt){e.hookAt=now+3;w.msg(e.name+' is throwing hooks. Get moving.','toll',s.id)}
     if(e.hookAt<=now){
      e.hookAt=now+6
-     s.crew=Math.max(1,s.crew-5)
+     loseHands(w,s,5,true)
      s.fouled=4
      w.w.fleet.events.push({id:e.id,n:++w.w.fleet.seq,kind:'grapple',t:now,x:e.x,z:e.z,ex:s.x,ez:s.z})
      w.msg('Boarders on deck. Pull away to break the hooks.','toll',s.id)
