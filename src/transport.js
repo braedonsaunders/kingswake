@@ -247,7 +247,7 @@ export function transport(g,ui){
    const lift=rigOf(v)?Math.abs(sin(bank))*rigOf(v).blade:0
    m.root.position.set(a.x,a.y+lift,a.z);m.root.rotation.set(a.pitch,-a.yaw,bank,'YXZ');m.yaw=a.yaw
    const moving=abs(see.v)>.05
-   if(player&&v.kind!=='walk'&&d<range&&(moving||v.kind==='wagon'||v.fuel>0||rigOf(v)?.core||see.throttle)){
+   if(player&&v.kind!=='walk'&&d<range&&(moving||v.kind==='wagon'||v.fuel>0||see.throttle)){
     const r=hypot(a.x-eye.x,a.y-eye.y,a.z-eye.z)
     if(r<range){heard=m;range=r}
    }
@@ -347,6 +347,6 @@ export function transport(g,ui){
   const v=riding()
   if(rigOf(v)?.mounts)send('transport',{op:'swivel',yaw:chase.aim})
  }
- const self={stroke:horses.stroke,rootOf:id=>drawn.get(id)?.root,stoke(){if(mine?.s.kind==='steam')send('transport',{op:'stoke'})},swivel,moving:false,trunk,hold,offer,stop,event,ran,canReach,aim:()=>chase.aim,service(){if(mine?.s.kind==='steam')return send('transport',{op:'arm'});if(g.walker?.passenger)return ride&&reins()&&send('transport',{op:'reins'})},view:()=>chase.swap(),drive,draw,camera,turn:chase.turn,get own(){return mine?.s}}
+ const self={stroke:horses.stroke,rootOf:id=>drawn.get(id)?.root,stoke(){if(rigOf(mine?.s)?.engine)send('transport',{op:'stoke'})},swivel,moving:false,trunk,hold,offer,stop,event,ran,canReach,aim:()=>chase.aim,service(){if(mine?.s.kind==='steam')return send('transport',{op:'arm'});if(g.walker?.passenger)return ride&&reins()&&send('transport',{op:'reins'})},view:()=>chase.swap(),drive,draw,camera,turn:chase.turn,get own(){return mine?.s}}
  return self
 }

@@ -1,7 +1,7 @@
 import {offset} from '../shared/navy.js'
 import {keepsakes,trophyKey} from '../shared/huntTrophies.js'
 import {townAt} from '../shared/lakeside.js'
-import {patterns,icePlans,rigs,planFor,hasPlan,rigOf,planSale,nearFire} from '../shared/iceFleet.js'
+import {patterns,icePlans,bunker,rigs,planFor,hasPlan,rigOf,planSale,nearFire} from '../shared/iceFleet.js'
 const icePatterns=patterns()
 import {hutFloors,insideHut} from '../shared/iceRig.js'
 import {valuables} from '../shared/goods.js'
@@ -40,6 +40,8 @@ function learnRig(p,k){
 export function initWorkshop(world){
  for(const v of Object.values(world.w.province.vehicles||{})){
   if(!rigOf(v))continue
+  // Ships commissioned with the old inexhaustible core start hot and full.
+  if(v.kind==='dread')v.fuel??=bunker
   const p=Object.values(world.people).find(o=>o.id===v.owner)
   if(p&&!hasPlan(p,v.kind)){
    learnRig(p,v.kind)
@@ -72,7 +74,8 @@ function produce(world,p,b,id,t=nextTier(p,id),binding=t){
  if(!pay(w,p,cost))return false
  const kit=p.workshop??={}
  const end=w.time+duration(b,n)
- if(Object.hasOwn(icePatterns,key))kit[key]=(kit[key]||0)+1
+ if(key==='forgeCoal')reward(world,p,{[key]:n})
+ else if(Object.hasOwn(icePatterns,key))kit[key]=(kit[key]||0)+1
  else if(has(valuables,key)||has(stock,key)||has(materials,key)||key==='gold'||has(gunGoods,key))reward(world,p,{[key]:n})
  else if(has(supplies,key)||isAmmo(key)){
   reward(world,p,{[key]:n})
