@@ -1,6 +1,6 @@
 import {wardSolid} from './anchorWards.js'
 import {lotAt,lotsNear} from './lots.js'
-import {lotBase,lotCounter,lotLocal,lotPlan,lotWorld} from './lotPlan.js'
+import {lotBase,lotCounter,lotLocal,lotPlan,lotWorld,stairGap} from './lotPlan.js'
 const {abs,min,max,hypot,floor,round}=Math
 const wall=.2
 const stairAt=(s,p)=>s&&abs(p.x-s.x)<s.w/2&&abs(p.z-s.z)<s.d/2
@@ -41,6 +41,10 @@ export function lotBlocked(chart,x,y,z,pad=.18,head=1.7){
  if(!enter)return true
  if(u>X-wall-pad||abs(p.z)>Z-wall-pad){
   return !(p.z>0&&u<door/2-pad&&top<lintel&&up>-.58)
+ }
+ if(stairs&&abs(p.x-X+1.5)<.065+pad){
+  const gap=stairGap(lot)
+  if(abs(abs(p.z)-gap.z)>gap.w/2-pad)return true
  }
  if(up<1.11){
   const c=lotCounter(lot)

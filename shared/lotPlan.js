@@ -48,3 +48,5 @@ export function lotCounter(lot){
  if(type==='smithy')return {x:x+.3,z:-Z+1.28,w:1.04,d:.57,reach:-.72}
  return null
 }
+
+export const stairGap=plan=>({z:min(plan.d/2-.81,2.87),w:1.3})
