@@ -38,7 +38,7 @@ export const skipper={
   '[to the hands] The first bird’s gone! Run the long tether out.',
   '[urgent shout] That’s the last of them. Aim by the sound of the oars.',
   '[low, face to face] Hush. There’s one more egg under that coat.'),
- kiln:challenge('Old Kiln','The Slow Match',
+ kiln:challenge('Old Kiln','The Red Tusk',
   '[across the water] The wreck burns with the ledger. Those debts would keep my children in irons.',
   '[sharp command] Tip the first pot to windward. Let the lake do the stirring.',
   '[winded, conceding] Keep your prize. Have you a dry shirt? The little one’s shaking.',
@@ -54,7 +54,7 @@ export const skipper={
   '[to the hands] Fire the chain. Haul when you see the white of the bow.',
   '[urgent shout] The drum’s running backwards! Hold her off!',
   '[low, face to face] That bell belonged to my husband’s boat. Ring it once for me.'),
- squall:challenge('Kit Squall','The Needle',
+ squall:challenge('Kit Squall','The Gale-Spire',
   '[across the water] I only want the sailmaker. She stitched my sister into a shroud and charged me for a sail.',
   '[sharp command] One stitch through the rudder. Draw tight.',
   '[winded, conceding] Let her go. She’s paid me back in knots.',
@@ -95,7 +95,7 @@ export const skipper={
   '[furious, to the two helmsmen] They’ve got the doors open! Crush them between you!',
   '[suddenly calm] Hear that banging? That’s my old crew. They’d like a word with me.'),
 
- needle:captain('Silke Redhand','The Needle',
+ needle:captain('Silke Redhand','The Gale-Spire',
   '[calling sweetly] Hold your purse out by the string. Saves a finger!',
   '[teasing] Which pocket do you pat when I say gold?',
   '[delighted shout] There! You looked straight at it!',
@@ -111,7 +111,7 @@ export const skipper={
   '[shouting, winded] I give! Câlisse, I give!',
   '[gleeful] See how fast she goes with all her canvas?',
   '[calling, delighted] Look who’s been to the tailor!'),
- match:captain('Ren Ash','The Slow Match',
+ match:captain('Ren Ash','The Red Tusk',
   '[loud, eager] Anyone over there got a light? Oh, here we are!',
   '[singling someone out] You with the bucket! Better get another!',
   '[calling faster] Count to three! I’ll start you off. Two!',
@@ -218,7 +218,7 @@ export const drop={
   '[bright] Sing if you know it!',
   '[musing] We used to have a bass. Got married.',
   '[teasing] Do you still come in a bar early?',
-  '[warning] The Needle can’t find you in smoke.',
+  '[warning] The Gale-Spire can’t find you in smoke.',
   '[pained] You’re in the right key for the next one.'),
  fiddle:regular('Will Tern','The fiddler',
   '[animated] Get in here! We need another pair of feet!',
@@ -236,7 +236,7 @@ export const drop={
   '[exuberant] Come on! The floor does half the work!',
   '[breathless] I dance better going uphill.',
   '[pleased] Same partner? Good. I know where your feet go.',
-  '[between breaths] Leave the Slow Match forty metres of dancing room.',
+  '[between breaths] Leave the Red Tusk forty metres of dancing room.',
   '[yelping] Câlisse, my toes!'),
  deal:regular('Jan Sedge','The dealer',
   '[evenly] You can watch if your hands stay where I can see them.',
@@ -300,7 +300,7 @@ export const drop={
   '[shouting] Câlisse, you nearly took the rail off!')
 }
 // New directions need their own clips. Keep the subtitle until recorded.
-export const seaLineId=(place,id,key)=>place+'.'+id+'.'+(place==='drop'&&key==='tip'&&['soup','flush'].includes(id)?'newSail':key)
+export const seaLineId=(place,id,key)=>place+'.'+id+'.'+(place==='drop'&&key==='tip'&&['soup','flush','lute','dance'].includes(id)?'newSail':key)
 export function seaScript(add){
  for(const [place,cast] of [['captain',skipper],['drop',drop]]){
   for(const [id,{who,lines}] of Object.entries(cast))

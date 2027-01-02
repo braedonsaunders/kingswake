@@ -81,3 +81,38 @@ export function courtYard(b,fine,k,root,palette,lights){
   }
  }
 }
+
+// Both witnesses fly the court's own standard. Only the main course
+// carries the great seal. The other sails carry the same gilt selvedge.
+export function courtCloth(g,seal){
+ g.save()
+ const gold='#dcba6a',ink='#1c111b'
+ g.fillStyle='#421420'
+ g.fillRect(0,0,512,512)
+ g.strokeStyle=g.fillStyle=gold
+ for(const [v,w] of [[14,7],[24,2]]){
+  g.lineWidth=w
+  g.strokeRect(v,v,512-2*v,512-2*v)
+ }
+ if(seal){
+  g.translate(256,0)
+  g.lineCap='round'
+  g.lineJoin='round'
+  const shape=d=>g.fill(new Path2D(d))
+  shape('M-71 82 L-37 107 -31 76 -12 104 0 56 12 104 31 76 37 107 71 82 50 144 -50 144Z')
+  shape('M-51 151 H51 V164 H-51Z M0 164 Q-19 208 -9 239 L-15 378 -49 409 H49 L15 378 9 239 Q19 208 0 164')
+  g.fillStyle=ink
+  shape('M0 114 L9 126 0 139 -9 126Z')
+  g.fillStyle=gold
+  for(const e of [-1,1]){
+   g.save();g.scale(e,1)
+   shape('M0 191 Q38 177 79 199 Q123 218 141 186 Q145 248 74 217 Q36 197 0 218')
+   g.lineWidth=5
+   g.stroke(new Path2D('M67 319 L124 213 181 319 M124 213 V319'))
+   shape('M58 317 H190 C171 375 77 375 58 317')
+   shape('M0 414 H58 L72 428 H0Z')
+   g.restore()
+  }
+ }
+ g.restore()
+}
