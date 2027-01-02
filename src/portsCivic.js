@@ -23,8 +23,7 @@ export function charter(site,palette){
  return group
 }
 
-export function millSails(site,palette){
- const b=new Mason()
+export function sailFrame(b,dye){
  b.box('oak',soot,0,-.31,-.76,.69,.62,1.8)
  for(let i=0;i<4;i++){
   const a=PI*.5*i
@@ -34,11 +33,15 @@ export function millSails(site,palette){
    const r=1.49+j*.64
    b.beam('oak',honey,pt(r,-.33),pt(r,1.36),.063)
    if(j===8)break
-   const c=j===7?site.l.dye:lime
+   const c=j===7?dye:lime
    b.face('canvas',c,pt(r,.04),pt(r+.61,.04),pt(r+.61,1.24),pt(r,1.24))
    b.face('canvas',c,pt(r,1.24),pt(r+.61,1.24),pt(r+.61,.04),pt(r,.04))
   }
  }
+}
+export function millSails(site,palette){
+ const b=new Mason()
+ sailFrame(b,site.l.dye)
  const mill=b.finish(palette),p=site.d.lots.find(p=>p.type==='monument')
  mill.position.set(-9,p.y+13,p.z+7.11)
  mill.name='Sylhaven • the timber mill'
