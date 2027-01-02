@@ -10,4 +10,5 @@ export const quayLanes={
  tarn:{yard:[25.39,-28.43,1.26,2.79],loads:[['fish',18,0],['basket',38,0],['rushes',21,0],['pail',53,0]]},
  kiln:{yard:[-25.25,-27.4,2.64,1.74],loads:[]},
  rook:{loads:[['crate',18,-0.36],['sack',39,0],['pail',54,0]]},
+ thorn:{loads:[['log',18,0.36],['sack',31,0],['basket',64,-0.36]]},
 }

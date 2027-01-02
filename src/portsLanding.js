@@ -223,12 +223,53 @@ function colours(b,d){
  }
 }
 
+// Stretched red hide and beaten copper around the bases of the horns.
+function tusk(m,f){
+ cap(m,1.49,brass)
+ const horn=(i,j)=>{
+  const t=i/13,a=j*PI*2/9,r=.41*(1-t)+.004
+  return [f*(1.32*t*t-.71*t)+r*sin(a),1.6+3.08*t,r*cos(a)]
+ }
+ for(let i=0;i<13;i++)for(let j=0;j<9;j++){
+  m.face('dressed',i<3?brass:lime,horn(i,j),horn(i,j+1),horn(i+1,j+1),horn(i+1,j))
+ }
+ for(const s of sides)m.beam('oak',soot,[s*.41,1.59,.1],[-s*.82,3.44,.41],.12)
+ m.box('plain',iron,0,2.44,.35,.24,.3,.68)
+ hide(m.at(0,2.59,.52),.81)
+}
+function hide(m,r){
+ for(let i=0;i<12;i++){
+  const a=i*PI/6,p=t=>[r*sin(t),r*cos(t),0]
+  m.face('canvas',i%3?0x932c1d:0x61332a,p(a),[0,0,.19],p(a+PI/6))
+  m.beam('brass',brass,p(a),p(a+PI/6),.083)
+ }
+ m.box('plain',iron,0,-.18,.16,.34,.36,.14)
+}
+function hideLane(b,d){
+ const m=b.at(0,d.court,0)
+ for(const z of [-27.66,-37.61]){
+  // Tension rail from the blind wall to the barracks eaves.
+  m.box('oak',soot,17.51,4.12,z,6.9,.26,.27)
+  for(const f of sides){
+   const x=17.45+f*1.09
+   m.beam('hemp',honey,[x,4.21,z],[x,3.31,z+.28],.053)
+   hide(m.at(x,3.35,z+.24),.72)
+  }
+ }
+ for(let i=0;i<12;i++){
+  const z=-23.42-i*1.48
+  m.box('oak',i%3?0x8c6447:0x68432a,17.47,.002,z,2.32,.023,.35)
+  for(const f of sides)m.box('plain',iron,17.47+f*.91,.023,z,.1,.01,.1)
+ }
+}
+
 const yards={
  ash:{colour:0x64402d,mark:smith,work:grind},
  west:{colour:0x6b7b72,mark:loft,work:washDay},
  tarn:{colour:0x975433,mark:racePaddles,work:sunFish},
  kiln:{colour:0x16847a,mark:glaze,work:drying},
  rook:{colour:0x484644,mark:castle,work:colours},
+ thorn:{colour:0x743f21,mark:tusk,work:hideLane},
 }
 
 export function quayside(b,p,d){
