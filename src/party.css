@@ -1,5 +1,6 @@
-/* Leave room below the names for all three sound captions. */
-:root{--heard-base:max(112px,7.6vh + 60px);--party-base:calc(max(clamp(168px,24vh,212px),var(--heard-base) + 84px) + var(--ills,0)*28px)}
+/* Resolve --ills on body, where the Will and ailment rows are counted.
+   The crew list and all three sound captions move up together. */
+body{--heard-base:max(112px,7.6vh + 60px);--party-base:calc(max(clamp(168px,24vh,212px),var(--heard-base) + 84px) + var(--ills,0)*28px)}
 #party{position:absolute;left:3%;bottom:var(--party-base);display:grid;gap:7px;pointer-events:none}
 #party>div{display:grid;grid-template-columns:minmax(74px,max-content) 92px max-content;gap:9px;align-items:center;font-size:14px;text-shadow:0 1px 3px #000,0 0 8px #000a}
 #party b{font:600 15px var(--title);color:#a9ecd9;letter-spacing:.03em;max-width:130px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}

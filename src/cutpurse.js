@@ -136,7 +136,7 @@ export function makeThieves(scene,chart,g,palette,{send=()=>{},modal=()=>{},resu
    if(e.sack)e.sack.visible=r.state==='run'||r.state==='down'
    if(r.state==='run'){
     if(!runner||hypot(r.x-(q?.x||0),r.z-(q?.z||0))<runner.d)runner={r,e,d:q?hypot(r.x-q.x,r.z-q.z):99}
-    if(t>e.drop&&r.walk>.4&&d<110){e.drop=t+.55+random()*.8;drops.push({x:p.x+(random()-.5)*.3,y:p.y+.9,z:p.z+(random()-.5)*.3,vy:1.2,floor:p.y+.012,t:0,a:random()*6,vx:(random()-.5)*1.2,vz:(random()-.5)*1.2});if(drops.length>40)drops.shift();if(d<26)g.sound?.near?.('coin',{x:p.x,y:p.y,z:p.z},q||eye)}
+    if(t>e.drop&&r.walk>.4&&d<110){e.drop=t+.55+random()*.8;drops.push({x:p.x+(random()-.5)*.3,y:p.y+.9,z:p.z+(random()-.5)*.3,vy:1.2,floor:p.y+.012,t:0,a:random()*6,vx:(random()-.5)*1.2,vz:(random()-.5)*1.2});if(drops.length>40)drops.shift()}
    }
   }
   // Taken away, or let go, while the last word is still being said: they stay for
@@ -149,7 +149,9 @@ export function makeThieves(scene,chart,g,palette,{send=()=>{},modal=()=>{},resu
    e.down*=1-min(1,dt*3.4);e.update(t,go?1:0,0,false,{id:7},now,null);if(e.down>.02)sitting(e,t,e.down)
   }
   let n=0;for(let i=drops.length-1;i>=0;i--){const c=drops[i];c.t+=dt;if(c.t>24){drops.splice(i,1);continue}
-   if(c.y>c.floor){c.vy-=9.8*dt;c.y=max(c.floor,c.y+c.vy*dt);c.x+=c.vx*dt;c.z+=c.vz*dt;if(c.y<=c.floor&&c.vy<-1){c.vy*=-.38;c.y=c.floor+.001;c.vx*=.6;c.vz*=.6}}
+   if(c.y>c.floor){c.vy-=9.8*dt;c.y=max(c.floor,c.y+c.vy*dt);c.x+=c.vx*dt;c.z+=c.vz*dt;if(c.y<=c.floor&&c.vy<-1){
+    if(!c.rang){c.rang=true;g.sound?.near?.('coin',c,q||eye,.4)}
+    c.vy*=-.38;c.y=c.floor+.001;c.vx*=.6;c.vz*=.6}}
    const flat=c.y<=c.floor+.004;o.position.set(c.x,c.y,c.z);o.rotation.set(flat?0:c.t*13+c.a,c.a,flat?.04:c.t*9);o.scale.setScalar(1.25*min(1,(24-c.t)*.8));o.updateMatrix();coins.setMatrixAt(n++,o.matrix)}
   coins.count=n;coins.visible=!!n;if(n)coins.instanceMatrix.needsUpdate=true
   api.running=runner&&runner.d<70?runner.r.who:null

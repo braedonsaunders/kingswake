@@ -6,7 +6,8 @@ import {arrows} from '../shared/weapons.js'
 import {chestSize,fits,nearby,shipLoad,holdLimit} from '../shared/goods.js'
 import {manages,holdAt} from '../shared/stores.js'
 import {townPlaces} from '../shared/townRoom.js'
-import {gunDivisions,gunDetail,watchSize,shipLife,orders,changeWatch,makeRoom,cabinWatch,companyLife} from '../shared/shipLife.js'
+import {gunDivisions,watchSize,crewKey} from '../shared/shipLife.js'
+import {shipDeckPeople} from '../shared/deckPeople.js'
 import {shipLocal} from '../shared/cabins.js'
 import {pay,store} from './goods.js'
 
@@ -43,14 +44,16 @@ export function returnKit(world,c,q){
 
 // The casualty book and the conversation both refer to this same worker.
 // Never copy an inventory onto the short-lived figure in a hit test.
-export function protectionAt(world,key,kind,gun){
+export function protectionAt(world,key,kind,gun,ship){
  const v=world.w.province,worker=key.startsWith('worker.'),[,id,i]=key.split('.')
- const q=worker?v.hearths?.[id]?.folk.find(q=>q.id===+i):v.outfits?.[key]
+ const sailor=ship&&key===crewKey(ship,i)
+ const q=sailor?ship.outfits?.[i]:worker?v.hearths?.[id]?.folk.find(q=>q.id===+i):v.outfits?.[key]
  if(!q?.kit)return
  const f=fighterKit(q)
  return {
   share:gun||['head','arrow','pierce','shot'].includes(kind)?f.shot:f.guard,
   fallen(){
+   if(sailor)return returnKit(world,{d:ship},q)
    const owner=!worker&&Object.values(world.people).find(p=>p.id===q.owner)
    const d=v.hearths?.[worker?id:q.home]||owner?.own||owner?.ship
    if(!d)return
@@ -72,22 +75,6 @@ export function recoverCrew(s){
   for(const o of Object.values(s.outfits[i].kit||{}))putBack(s,o)
   delete s.outfits[i]
  }
-}
-function handAt(s,t,i,feet){
- const o=orders(s,t),division=s.hull==='dreadnought'
- if(division&&i>=6){
-  const post=divisions[i-6]
-  if(!post.row||o.fight)return gunDetail(post,t,s,o)
-  return
- }
- // A hand may be changing watch, making way on a stair or below in the cabin.
- const n=Math.min(s.crew,watchSize(s))
- const watch=Array.from({length:n},(_,j)=>shipLife(s,t,j,o))
- cabinWatch(s,t,watch,o,[feet])
- changeWatch(s,t,watch,o)
- makeRoom(s.hull,watch,[feet],s)
- companyLife(s,t,watch,o)
- return watch[i]
 }
 // A named ally may be a long way from a store. Only a town they are
 // defending supplies ammunition. Until then they have what is in the gun.
@@ -132,12 +119,12 @@ function where(world,p,a){
  const visit=visits.get(p),same=a.op!=='open'&&visit&&visit.serial===a.serial&&visit.ship===a.ship&&visit.hold===a.hold&&visit.index===i
  if(a.ship!=null){
   const s=p.ship
-  if(!s||p.mate||s.id!==a.ship||!(number(s,i)<=s.crew)||s.hp<=0||s.lost)return
+  if(!s||p.mate||s.id!==a.ship||!(number(s,i)<=s.crew)||s.hp<=0||s.lost||absent(w,crewKey(s,i)))return
   const feet=p.travel?.aboard?shipLocal(s,p.travel):!p.travel&&world.helms.get(p.id)?.deck
   if(!feet)return
   if(!same||visit.hull!==s.hull||Math.hypot(feet.x-visit.x,feet.z-visit.z)>=1.5||w.time>visit.until){
-   const post=handAt(s,w.time,i,feet)
-   if(!post||post.hidden||!(Math.hypot(post.x-feet.x,post.z-feet.z,post.y-feet.y)<=reach))return
+   const post=shipDeckPeople(w,s,[...world.active.values()],w.fleet?.enemies,{helms:world.helms}).find(o=>o.seat===i)?.deck
+   if(!post||!(Math.hypot(post.x-feet.x,post.z-feet.z,post.y-feet.y)<=reach))return
    visits.set(p,{ship:a.ship,index:i,serial:a.serial,hull:s.hull,x:feet.x,z:feet.z,until:w.time+60})
   }
   sources.push({key:'hold',name:'Ship’s hold',owner:s})

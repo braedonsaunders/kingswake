@@ -125,7 +125,7 @@ splutter:b('splutter',.5,24,{late:1}),
  note0:b('note0',.56,320,{late:1,air:.35}),note1:b('note1',.56,320,{late:1,air:.35}),note2:b('note2',.56,320,{late:1,air:.35}),note3:b('note3',.56,320,{late:1,air:.35}),
  'krell-cry':b('eagle',.58,140,{late:1,air:.4}),'bone-chimes':b('bell-ship',.26,19,{late:1}),
  eagle:b('eagle',.34,520,{late:1,air:.4}),heron:b('heron',.5,260,{late:1,air:.4}),baa:b('baa',.36,120,{late:1,air:.3}),blow:b('blow',.42,120,{late:1,air:.3}),otter:b('otter',.36,90,{late:1,air:.3}),
- cluck:b('cluck',.3,26,{late:1}),squawk:b('squawk',.46,50,{late:1,air:.3}),cockcrow:b('cockcrow',.42,420,{late:1,air:.35}),moo:b('moo',.4,340,{late:1,air:.35}),
+ collar:b('bell-ship',.27,29,{late:1}),cluck:b('cluck',.3,26,{late:1}),squawk:b('squawk',.46,50,{late:1,air:.3}),cockcrow:b('cockcrow',.42,420,{late:1,air:.35}),moo:b('moo',.4,340,{late:1,air:.35}),
  chitter:b('chitter',.36,50,{late:1}),spray:b('spray',.5,40,{late:1}),plod:b('plod',.36,40,{late:1}),
  'isle-kettle':b('isle-kettle',.5,46,{late:1}),'isle-oldman':b('isle-oldman',.62,120,{late:1,air:.2}),'isle-fiddler':b('isle-fiddler',.5,70,{late:1}),'isle-miner':b('isle-miner',.62,90,{late:1}),'isle-caller':b('isle-caller',.42,60,{late:1}),
  'isle-howl':b('isle-howl',.6,1700,{late:1,air:.35}),'isle-breath':b('isle-breath',.42,60,{late:1}),'isle-squelch':b('isle-squelch',.34,14,{late:1}),'isle-name':b('isle-name',.6,14,{late:1}),
@@ -133,6 +133,8 @@ splutter:b('splutter',.5,24,{late:1}),
 }
 // What should be ready before it is needed.
 export const sets={
+ angling:['swing','plop','strike','reel','lock','fish','slap','bubbles','splash','catch','landed','snap'],
+ proof:['cannon-near','cannon-far','ball-splash','bell-town','knock'],
  spells:['match','hiss','metal','bone-chimes','lantern','cloth','rope'],
  foot:[...cries,'flesh','thump','step-grass','step-forest','step-wood','step-stone','step-gravel','page','swing'],
  fight:['draw-cut', 'draw-heavy', 'draw-point', 'draw-false', 'draw-shove', 'draw-pair', 'lock-cock', 'paper-charge', 'powder-pour', 'rod-seat', 'pistol-fire', 'musket-fire', 'scatter-fire', 'rifle-fire','gun-lever-open','gun-lever-close','gun-case-out','gun-case-land','gun-break','gun-shut','gun-drum-out','gun-drum-in','gun-spin','gun-block-open','gun-block-close','gun-gate','gun-shell','gun-hammer','gun-dry','gun-slide','repeater-fire','clash','parry','block','flesh','armor','swing-heavy','thump','collapse','bow-loose','arrow-wood','arrow-earth','arrow-flesh','arrow-by','last-blow','glint','sword-drop','heartbeat'],
@@ -259,4 +261,24 @@ export const openAir=(d,r)=>Math.min(1,Math.max(0,(d-14)/110)+(r>=300?.35:0))
 export function fade(d,r){
  const x=Math.min(1,Math.max(0,(r-d)/r))
  return {gain:x*x/(1+3*d/r),tone:Math.max(700,19000*Math.exp(-2.1*d/r))}
+}
+
+// The recorded beds have 100 ms of matching sound either side of the
+// splice. After mp3 decoding pick a quiet join in that margin without
+// changing the period or copying a second buffer.
+export function loopEdges(b,[a,z]){
+ const hz=b.sampleRate,x=Math.round(a*hz),end=Math.round(z*hz)
+ const margin=Math.min(Math.floor(.005*hz),x-1,b.length-end-1)
+ if(margin<1)return [a,z]
+ const data=Array.from({length:b.numberOfChannels},(_,i)=>b.getChannelData(i))
+ let offset=0,best=Infinity
+ for(let i=-margin;i<=margin;i++){
+  let error=0
+  for(const q of data){
+   const first=q[x+i],last=q[end+i-1]
+   error=Math.max(error,Math.abs(first-last)+.5*Math.abs(first-q[end+i])+.5*Math.abs(last-q[x+i-1]))
+  }
+  if(error<best){best=error;offset=i}
+ }
+ return [(x+offset)/hz,(end+offset)/hz]
 }

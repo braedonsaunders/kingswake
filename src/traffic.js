@@ -273,7 +273,7 @@ export function makeTraffic(scene,chart,g,throng,quality,u){
     l.d=hypot(s.x-ex,s.z-ez,ey-2)
     if(l.d<(low?440:680)+(l.rig?110:0)){
      l.rig??=workingShip(l,root,g.lamps)
-     const ready=l.rig.update(t,time,dt,g.seaWave,day)
+     const ready=l.rig.update(t,time,dt,g.seaWave,day,g.sound)
      l.manned=ready&&l.d<Math.max(fine,90)&&day>.25&&d0?.sunk==null
      if(ready){if(l.d<Math.max(fine,90))loading.push(l);continue}
     }else if(l.rig)strip(l)

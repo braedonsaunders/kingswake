@@ -10,7 +10,7 @@ const field=(work,x,z,floor,yaw,label,winter,text,log,extra)=>({
  do:'find',work,x,z,floor,yaw,label,winter,text,log,r:1.2,...extra
 })
 const decoy=field('decoy',16780.99,4115.18,1.29,.51592,'Fish the painted duck out of the reeds at the last pier','Hook the duck out of the saw cut at the last pier',
- 'Something clacks in the belly. A scrap of wet paper rolled round a nail. Can you send us two that don’t have paint on? A bit further down, in very small writing, Please. On the back, a bill for postage from Powder Quay in West Bay.',
+ 'Something clacks in the belly. A scrap of wet paper rolled round a nail. Can you send us two that don’t have paint on? A bit further down, in very small writing, Please. On the back, a bill for postage from Cross Wake in West Bay.',
  'A letter from inside the well. They want two plain ducks.')
 export const duck={id:'tarn.duck',personal:true,requires:['kiln.bricks'],kind:'mystery',giver:'tarn.local',title:'Two Without',
  offer:'“I have mislaid a duck. Yes, a wooden one. The other sort come back.” Lissk puts her chin on your shoulder to see better. “That’s her. Red neck.”',

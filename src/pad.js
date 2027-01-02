@@ -19,7 +19,7 @@ const stick=(x,y,curve)=>{
  const d=hypot(x,y),dead=.16;if(d<dead)return {x:0,y:0,d:0}
  const k=min(1,(d-dead)/(.97-dead)),m=k**curve;return {x:x/d*m,y:y/d*m,d:m}
 }
-let timer=null,fresh=false
+let timer=null,fresh=false,waitL=false,waitR=false
 function sample(){
  now=performance.now()
  const list=[...navigator.getGamepads?.()||[]].filter(c=>c&&c.connected!==false&&c.buttons.length>=6)
@@ -30,6 +30,7 @@ function sample(){
  const known=device
  device=list.find(c=>c.index===index)||list.find(c=>c.mapping==='standard')||list[0]||null
  if(!device){
+  waitL=waitR=false
   clearInterval(timer);timer=null
   b.fill(false);value.fill(0);spent.fill(true);pad.L=pad.R={x:0,y:0,d:0};if(pad.on)swap(false)
   return false
@@ -44,6 +45,8 @@ function sample(){
  }
  const w=pad.map.wheel,k=b[w]&&!stale[w]&&!spent[w]?min(1,(now-since[w])/holdFor):0;if(k!==ring){ring=k;document.documentElement.style.setProperty('--held',k.toFixed(2))}
  pad.L=stick(a[0],a[1],1.25);pad.R=stick(a[2],a[3],1.75)
+ if(waitL){waitL=pad.L.d>.1;pad.L=stick(0,0)}
+ if(waitR){waitR=pad.R.d>.1;pad.R=stick(0,0)}
  return busy
 }
 const id=k=>typeof k==='number'?k:pad.map[k]
@@ -56,10 +59,18 @@ export const pad={
  holding:k=>b[id(k)],
  down:k=>b[id(k)]&&!stale[id(k)],value:k=>stale[id(k)]?0:value[id(k)],
  // Gone down just now, and nobody has answered it yet.
- hit(k){const i=id(k);if(stale[i]||spent[i]||now-since[i]>260)return false;spent[i]=true;return true},
- tap(k,longest=holdFor){const i=id(k);if(now-tapped[i]>260||lastHeld[i]>=longest)return false;tapped[i]=-1e9;return true},
+ // A complete press can land between frames. Once released, its down edge
+ // and its tap describe the same action. A newer held press is independent.
+ hit(k){const i=id(k);if(stale[i]||spent[i]||now-since[i]>260)return false;spent[i]=true;if(!b[i])tapped[i]=-1e9;return true},
+ tap(k,longest=holdFor){const i=id(k);if(now-tapped[i]>260||lastHeld[i]>=longest)return false;tapped[i]=-1e9;if(!b[i])spent[i]=true;return true},
  held:k=>{const i=id(k);return b[i]&&!stale[i]&&!spent[i]?now-since[i]:0},
  take(k){spent[id(k)]=true},
+ // A wheel selection ends when the thumb comes back to centre. Until then
+ // that lean must not steer the ship, walk the player or move menu focus.
+ releaseWheel(){
+  waitL=pad.L.d>.1;waitR=pad.R.d>.1
+  pad.L=pad.R=stick(0,0)
+ },
  // Which of the sixteen went down, for the page where they are chosen.
  clear(){for(let i=0;i<b.length;i++){stale[i]=b[i];spent[i]=true;tapped[i]=-1e9}},
  any(){for(let i=0;i<16;i++)if(pad.hit(i))return i;return -1},
@@ -143,6 +154,7 @@ export function words(s){
  s=s.replace('Minus or the wheel to call','Hold Y and choose Call horse')
   .replace(/Backslash or the wheel to wait (?:or|and) come/,'Hold Y and choose Wait here or Call dog')
   .replace('Hold R or LB','Hold LB')
+  .replace(/(tap|hold) comma/gi,(_,how)=>(how===how.toLowerCase()?'open':'Open')+' the Y wheel and '+how.toLowerCase()+' RB')
  return s.replace(/^([A-Z])(?=\s+·)/,(m,k)=>{const n=lookup(k);return n?({Wheel:'Hold Y',L3:'Press LS',R3:'Press RS'}[n]||n):m}).replace(/((?:^|·)\s*|\b[Pp]ress |\b[Hh]old |\bwith )(Space|Shift|Tab|[A-Z0-9])(?=$|<|[.,]| +(?:to|for|and|or|there|anywhere|at|beside|near|close|again|there|in)\b)/g,(m,a,k)=>{const n=lookup(k);return n?a+({Up:'D-pad up',Down:'D-pad down',Left:'D-pad left',Right:'D-pad right',Wheel:'Y wheel',LS:'left stick',L3:'left stick',R3:'right stick'}[n]||n):m})
 }
 export const prompted=s=>words(s).replace(/\bHold to /,'Hold '+cap(buttonNames[pad.map.attack])+' to ').replace('WASD lean out','Lean out')

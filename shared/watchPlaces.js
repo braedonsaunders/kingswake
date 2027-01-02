@@ -21,6 +21,14 @@ export const narrows={x:37665,z:4450}
 export const archway={x:40070,z:4937.98,y:1.6,yaw:Math.PI}
 export const ironMooring={x:narrows.x+169,z:narrows.z-31}
 export const rookBoat={x:narrows.x+4,z:narrows.z+8}
+// The nearest port is Valnairia, well behind the player by this point.
+export function watchPlace(x,z){
+ if(x<34920)return ''
+ if(Math.hypot(x-archway.x,z-archway.z)<145)return 'Callander Bay'
+ if(Math.hypot(x-narrows.x,z-narrows.z)<185)return 'Callander Narrows'
+ if(Math.hypot(x-lowHouse.x,z-lowHouse.z)<90)return 'The turf house'
+ return ''
+}
 // Only stone is solid. Everybody can walk through the broken opening,
 // including someone reaching the island before they have found the story.
 export function archWall(x,z,y){

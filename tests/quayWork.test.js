@@ -66,7 +66,7 @@ test('All the scheduled galleys, packets, barges and traders clear the loading b
  for(const o of laneBoats(chart))for(let t=0;t<o.P;t++)check(whereAt(o,t,out),craft[o.k].L,craft[o.k].B)
 })
 
-test('The pilot sees a galley under way across the head of Powder Quay',()=>{
+test('The pilot sees a galley under way across the head of Cross Wake',()=>{
  const world=new World(),port=world.atlas.ports.find(p=>p.id==='powder')
  const ship=ships.find(o=>o.id==='winifred'),s=vessel(1,port,'swift')
  const at=world.w.time=1300,g=galleyAt(world.atlas,ship,at)

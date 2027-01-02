@@ -1,6 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {bloodSigns,showingBlood} from '../src/bloodSigns.js'
+import {pad} from '../src/pad.js'
 import {oldBlood} from '../src/greatBeasts.js'
 import {dens,gifts} from '../shared/greatBeasts.js'
 
@@ -43,4 +44,21 @@ test('the witness sees the same sign while the power lasts, with no gift of thei
   assert.equal(check(12),0)
   delete p.bloodCall;delete q.row;delete q.fall;delete q.sideWind
  }
+})
+
+test('the Y wheel sends one tap or sustains a gift until RB comes up',t=>{
+ const sends=[],g={p:{blood:'veilsight'},mode:'play',w:{time:1},clock:1}
+ const blood=oldBlood(g,(k,o)=>sends.push(o))
+ const previous=pad.on
+ let held=false
+ t.after(()=>{pad.on=previous})
+ t.mock.method(pad,'down',i=>i===5&&held)
+ pad.on=true
+ const tick=()=>{g.clock+=.25;blood.update(new Set())}
+ blood.usePad();tick();tick()
+ assert.deepEqual(sends,[{tap:true}])
+ g.p.blood='deepcurrent'
+ held=true;blood.usePad();tick();tick()
+ held=false;tick();tick()
+ assert.deepEqual(sends,[{tap:true},{hold:true},{hold:false}])
 })

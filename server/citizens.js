@@ -249,7 +249,7 @@ export function harm(world,p,t,n,d,list,clear,msg){
  const {w}=world,v=w.province,now=w.time,q=p.travel
  if(!q||!t.key||child(t)||absent(w,t.key)||!(n>0))return
  const fling=msg?.at?.fling,c=alarm(world,t,q,d,now,fling&&atan2(fling.x-fling.side*fling.z,fling.z+fling.side*fling.x))
- const protection=protectionAt(world,t.key,msg?.kind,msg?.gun)
+ const protection=protectionAt(world,t.key,msg?.kind,msg?.gun,t.ship)
  if(protection?.share){
   n=Math.max(1,Math.round(n*(1-protection.share)))
   if(msg)msg.n=n
@@ -325,6 +325,17 @@ export function tickCitizens(world,clear,findTown){
  mourn(world,w.time)
  if(!book)return
  for(const [key,c] of Object.entries(book)){
+  // Match the bandages on the bridge (four health a second). A second
+  // hand must be alive to help, and fires and fresh hits come first.
+  if(c.hp>0&&c.hp<c.full&&c.heal>w.time&&c.wound?.time<=w.time-5&&key.startsWith('crew.')){
+   const id=Number(key.split('.')[1])
+   const s=id>0&&[...world.active.values()].find(p=>p.ship?.id===id)?.ship
+   if(s?.crew>1&&s.hp>0&&!s.fire&&!(s.hitAt>w.time-5)){
+    c.hp=min(c.full,c.hp+4)
+    c.alarm=0
+    if(c.hp===c.full)delete c.wound
+   }
+  }
   if(c.missing){
    const b=v.bodies?.find(o=>o.id===c.missing),p=world.active.get(c.by)
    if(!b)delete c.missing

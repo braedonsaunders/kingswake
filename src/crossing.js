@@ -1,3 +1,4 @@
+import {watchPlace} from '../shared/watchPlaces.js'
 import {millOffer} from './millwright.js'
 import {lineOffer} from './lastHaul.js'
 import {offer as winterOffer} from '../shared/icebound.js'
@@ -280,7 +281,11 @@ export async function crossing(g,view,api){
   if(g.footsteps?.correct(m))return
   // Up a ladder or over a rail there is a way between the two places.
   const gone=boarding>g.clock&&!m.haul&&g.walker&&m.travel?Math.hypot(m.travel.x-g.walker.x,m.travel.z-g.walker.z):0
-  if(gone)g.climb={at:g.clock,secs:Math.min(2.3,.75+gone*.05),from:env.camera.position.clone(),turn:env.camera.quaternion.clone()}
+  // A rented launch crosses open water. Keep the ordinary climb for a
+  // swimmer at the ladder, even when the same ship has a launch.
+  const pier=gone&&g.p.ship?.rented&&!g.walker.swim&&!g.walker.row&&!m.travel.swim&&
+   !!g.walker.aboard!==!!m.travel.aboard&&g.dock()?.distant
+  if(gone&&!pier)g.climb={at:g.clock,secs:Math.min(2.3,.75+gone*.05),from:env.camera.position.clone(),turn:env.camera.quaternion.clone()}
   boarding=0
   if(m.travel?.rung?.e==='track'&&g.walker&&!g.walker.rung)cartBack=m.travel.rung.at>0
   if(m.travel?.rung&&g.walker&&!g.walker.rung){g.grip={from:env.camera.position.clone(),at:g.clock,secs:.5,held:true};g.sound.play('wood',.6)}
@@ -312,6 +317,7 @@ export async function crossing(g,view,api){
    }
    g.walker={...next,lift:0}
    vx=vz=jump=0
+   if(pier)g.tender.start(pier,null,!!next.aboard)
    if(entering){
     if(m.rowing)g.tender.start(g.walker)
     if(m.receipt){
@@ -416,7 +422,7 @@ export async function crossing(g,view,api){
   syncCart(q)
   const siteLabel=o=>(typeof o.mark.label==='function'?o.mark.label(g):o.mark.label)+(o.mark.steps&&o.site.winds?` <span class="hint">facing ${o.site.winds[g.w.province.sites?.state[o.site.id+'.'+o.mark.id]||0]}</span>`:'')
   const ride=g.transport.offer(q)
-  if(ride){
+  if(ride&&!ride.atHorse){
    if(q.ride&&!danger&&g.transport.canReach?.(q)){
     const spot=g.sites.at()
     if(spot)return {saddle:true,focus:true,text:siteLabel(spot),go:()=>handle(spot)}
@@ -521,6 +527,9 @@ export async function crossing(g,view,api){
   const dry=!q.swim,town=townAt(chart,q.x,q.z)
   const fixture=g.door()||g.workshop.interact()
   if(dry&&!q.deck){
+   // A parked horse used to claim E even when looking past its flank
+   // at the dog or the nest. Score all three against the same sightline.
+   if(ride?.atHorse)add(ride.still?.4:2.8,ride.atHorse,{focus:true,...ride})
    g.pens?.near(q,add)
    if(!danger)g.cook.offer(chart,q,add)
    if(!danger)g.herbs?.offer(q,add,send)
@@ -923,7 +932,7 @@ export async function crossing(g,view,api){
    arrivedHaddo=true
    g.places.say('Haddo Island',p.gifts?.borrowedstep?'The birds have their shadows back.':'At dusk the pines cast one shadow too many.',{spot:true,urgent:true})
   }
-  const name=q.floatPost?postDecks.get(q.floatPost).name:deck?g.galley.where(q):town?town.port.name:island?'Haddo Island':'The wilds  ·  '+point.name
+  const name=q.floatPost?postDecks.get(q.floatPost).name:deck?g.galley.where(q):town?town.port.name:island?'Haddo Island':watchPlace(q.x,q.z)||'The wilds  ·  '+point.name
   const hunt=byRoad.get(g.hunt)
   if(hunt&&v.encounters?.[hunt.id]?.looted)g.hunt=''
   const danger=roadThreat(w,q)
@@ -1041,7 +1050,7 @@ export async function crossing(g,view,api){
   const b=boating?null:underMallet(v.builds,q)
   if(b)prompt=(b.block?'Foundation':plans[b.kind].name)+' · '+b.count+'/'+b.total+(b.short?' · Needs '+b.short:' · Use mallet')
   if(site&&v.encounters?.[site.id]?.cleared)prompt=site.chest?'Recover the chest in the strongroom':'Recover the chest by the fire'
-  if(danger)prompt=armedTool(p.tool)?'':'<span class="warn">'+(pad.on?cap('RT')+' Draw your sword':'<kbd>Click</kbd> Draw your sword')+'</span>'
+  if(danger)prompt=q.row||q.swim||armedTool(p.tool)?'':'<span class="warn">'+(pad.on?cap('RT')+' Draw your sword':'<kbd>Click</kbd> Draw your sword')+'</span>'
   const now=offer(danger);g.offered=!!now?.go
   g.speaker=now?.who?.speaker
   // At a friend's ladder, stop pointing the swimmer back at the pier.

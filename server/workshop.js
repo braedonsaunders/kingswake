@@ -1,3 +1,4 @@
+import {offset} from '../shared/navy.js'
 import {keepsakes,trophyKey} from '../shared/huntTrophies.js'
 import {patterns} from '../shared/iceFleet.js'
 const icePatterns=patterns()
@@ -163,6 +164,10 @@ export function workshopAction(world,p,a){
  }
 
  if(ship?!b.span:!canBuild(w,p,b))return fail('You cannot change this building.')
+ function mountSound(f,sound){
+  const {x,z}=ship?offset(s,f.x,f.z):f
+  world.emit({type:'shoreHit',local:true,sound,v:.74,at:{x,y:b.y+(f.rise||0)+1,z}})
+ }
  // Moves and packing are conditional on the exact revision selected. Two
  // crew members editing the same room cannot overwrite each other's moves.
  if(a.op==='move'||a.op==='store'){
@@ -174,6 +179,7 @@ export function workshopAction(world,p,a){
    else p.stores[item.kind]=(p.stores[item.kind]||0)+1
    b.furniture.splice(b.furniture.indexOf(item),1)
    if(!ship&&b.kind!=='iceHut')resyncHold(world,bay||b)
+   if(furniture[item.kind].trophy)mountSound(item,'lift')
    return world.msg(furniture[item.kind].name+' returned to stores','page',p.id)
   }
  }else if(a.op!=='place')return
@@ -210,5 +216,6 @@ export function workshopAction(world,p,a){
   ;(level?(bay.upper??={})[level]??=[]:b.furniture??=[]).push({...f,id:++w.serial,rev:0})
  }
  if(!ship&&b.kind!=='iceHut')resyncHold(world,bay||b)
- world.msg(p.name+' placed '+design.name,'build')
+ if(design.trophy)mountSound(f,'knock')
+ world.msg(p.name+' placed '+design.name,design.trophy?'':'build')
 }

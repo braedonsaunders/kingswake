@@ -2,7 +2,9 @@ import {quarrels,iceCalls,replies} from '../../shared/clanWars.js'
 import {contacts as portJobs,quests as shoalJobs,leads as shoalLeads,order as shoalOrder} from '../../shared/orders/shoalwalkers.js'
 import {places as villages} from '../../shared/settle/index.js'
 import {orders,orderJobs} from '../../shared/orders.js'
-import {resolvePerson} from '../../shared/jobs.js'
+import {resolvePerson,openingQuestions,stepTask} from '../../shared/jobs.js'
+import {hands,powderJobs} from '../../shared/powderWork.js'
+import {partOf} from '../../shared/voiceParts.js'
 import {warren} from '../../shared/sluice.js'
 import {fireVisit} from '../../shared/firstFire.js'
 import {wizard,visits,reading} from '../../shared/rook.js'
@@ -1041,12 +1043,12 @@ export function script(){
  const readings={
   'wasi-shingle-mill.one-wing':{0:n,1:n},
   'shanty.morning':{offer:'Annis Holt',0:n,1:'Pip Marlow',2:'Annis Holt',after:'Annis Holt'},
-  'shanty.cut':{1:n,2:'Dorn Flint',3:n,after:'Dorn Flint'},
+  'shanty.cut':{offer:'Annis Holt',1:n,2:'Dorn Flint',3:n,after:'Dorn Flint'},
   'corkwater.line':{offer:'Sella Firth',0:'Sella Firth',1:'Nev Firth',2:'Nev Firth',3:'Ida Bell',4:'Jory Bell',5:'Sella Firth',after:[n,'Nev Firth',n,'Sella Firth']},
   'haddo.light':{offer:'Bee Bell',0:'Bee Bell',1:n,after:n},
   'still.colours':{offer:'Nell Hake',0:'Nell Hake',1:n,2:'Nell Hake',after:n},
-  'still.witness':{0:'Kit Gannet',1:'Nell Hake',2:n,after:n,link:'Kit Gannet'},
-  'still.boat':{offer:'Osric Grey',0:'Osric Grey'},
+  'still.witness':{offer:'Kit Gannet',0:'Kit Gannet',1:'Nell Hake',2:n,after:n,link:'Kit Gannet'},
+  'still.boat':{offer:'Osric Grey',0:'Osric Grey',after:'Osric Grey'},
   'oak.stone':{0:'Moss Pellar',after:'Moss Pellar',beforeRescue:'Moss Pellar'},
   'drift.things':{0:'Lew Hart',3:'Tam Orchard',after:'Tam Orchard',afterSail:'Tam Orchard',afterGrove:'Tam Orchard'},
   'bell.blood':{offer:'Fara Nine',after:'Fara Nine'},'cairn.brothers':{1:'Jan Sedge',after:'Jan Sedge'},
@@ -1063,11 +1065,45 @@ export function script(){
   if(!seen.has(lineKey(text)))add('passage.'+j.id+'.'+k,text,speaker===n||Array.isArray(speaker)?speaker:{quote:speaker})
  }
 
+ const auction=chapters.find(j=>j.id==='still.boat')
+ for(const opt of auction.steps[0].options)for(const reply of opt.then||[]){
+  if(reply.text&&!seen.has(lineKey(reply.text)))add('passage.still.boat.bid',reply.text,{quote:'Osric Grey'})
+ }
+
  // At the pier a saved reply belongs to the person who gave it.
  // The oarsman in the litter has no part elsewhere.
  cast['Injured oarsman']??=[null,null,'orc, tired, relieved to be listened to']
  cast['Rag Fair sailmaker']??=[null,'f','human sailmaker, economical, busy with needle and palm']
  cast.Wren??=[null,'f','young girl from Shanty Bay, tired, particular, very matter of fact']
+ // Cross Wake uses the passage cast and waits for the next takes.
+ // A greeting has a named voice in buildTalk. Job pages use plain text,
+ // even when the speaker changes halfway through a conversation.
+ for(const [role,o] of Object.entries(hands)){
+  const actor=partOf(o.name)||({vale:'clerk',nel:'cook'})[role]
+  cast[o.name]??=[cast[actor][0],cast[actor][1],'as '+actor,...cast[actor].slice(3)]
+  for(const [key,lines] of Object.entries(o.lines))for(const [i,text] of lines.entries())
+   add('passage.powder.'+role+'.'+key+i,text,o.name,o.name)
+ }
+ for(const job of powderJobs){
+  const line=(key,text,ref)=>{
+   if(text)add('passage.'+job.id+'.'+key,text,ref?resolvePerson(ref).name:n)
+  }
+  function steps(pages,prefix=''){
+   for(const [i,step] of pages.entries()){
+    const key=prefix+i
+    if(step.do==='carry'&&!step.text)line(key,stepTask({job,step}))
+    else line(key,step.text,step.who||step.to)
+    for(const [j,option] of (step.options||[]).entries()){
+     line(key+'-'+j+'-after',option.after)
+     if(option.then)steps(option.then,key+'-'+j+'-')
+    }
+   }
+  }
+  line('rumour',job.rumour)
+  line('offer',job.offer,job.giver)
+  steps(job.steps)
+  line('after',job.after)
+ }
  const voices={
   'spire.glass':'Keeya Longglide','night.door':'Wren','night.watch':'Wren',
   'rook.pay':wizard,'vane.chart':'Phineas Vane',
@@ -1092,9 +1128,10 @@ export function script(){
    for(const reply of option.then)line(option.end+'-reply',reply.text,residents.crown.market.name)
   }
   const pageStory=['rook.pay','vane.chart','spire.glass','night.door','night.watch'].includes(job.id)||job.personal||job.id.startsWith('stair.')
-  if(pageStory){
+  const roadside=job.id==='mill.file'||job.id==='vane.chart'
+  if(pageStory||openingQuestions.has(job.id)){
    if(job.id.startsWith('stair.')||job.id==='box.lead')line('after',job.after,n)
-   line('offer',job.offer,who,['carry.cradle','boompoint.pin'].includes(job.id)?who:'')
+   line('offer',job.offer,job.id==='white.stair'?residents.white.court.name:who,roadside||['carry.cradle','boompoint.pin'].includes(job.id)?who:'')
    line('lead',job.lead,who,['carry.cradle','boompoint.pin'].includes(job.id)?who:'')
   }
   for(const [i,page] of job.steps.entries()){
@@ -1112,7 +1149,7 @@ export function script(){
    }
    if(step.won)line(i+'-won',step.won.text,speaker)
    line(i+'-work',step.before,job.id==='salt.casks'?'Adel March':speaker)
-   const named=step.who==='kestrel-mill.nora'||step.who==='escaped-drummer-camp.phineas'
+   const named=roadside&&step.who
    line(i+'-read',step.text,job.id==='carry.cradle'&&i===2||job.id==='boompoint.pin'?n:speaker,named?who:'')
    for(const [end,t] of Object.entries(step.memory||{}))if(end!=='id')line(i+'-'+end,t+'\n\n'+step.text,speaker)
    for(const opt of step.options||[]){

@@ -13,13 +13,13 @@
 .qa-choice strong{color:#9edcec;font-weight:600}
 .qa-choice strong:empty{display:none}
 .qa-choice .qa-warn,.qa-short small{color:#ffbb8c}
-.qa-spell small{font-size:clamp(13px,1.8vh,17px);line-height:1.14;max-width:155%;white-space:normal;width:max-content;bottom:-13%;padding:3px 6px}
+.qa-spell small,.qa-gift small{font-size:clamp(13px,1.8vh,17px);line-height:1.14;max-width:155%;white-space:normal;width:max-content;bottom:-13%;padding:3px 6px}
 .qa-spell svg{width:64%;height:77%}
 .qa-choice span{font-size:clamp(15px,2.1vh,19px);line-height:1.15}
 .qa-keys{max-width:96vw;white-space:normal;width:max-content}
 @media(max-height:700px),(max-width:640px){
  .qa-choice{gap:3px;font-size:14px}
  .qa-choice small{letter-spacing:.6px}
- .qa-spell small{font-size:12px}
+ .qa-spell small,.qa-gift small{font-size:12px}
  .qa-keys{font-size:14px;top:calc(50% + var(--size)/2 + 25px)}
 }

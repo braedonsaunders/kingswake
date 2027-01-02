@@ -49,7 +49,7 @@ import {seenBy} from './season.js'
 import {fitsPier,floatable} from '../shared/flotilla.js'
 import {lowerBattery,lineHit,screen} from './warden.js'
 import {warrantOrders,invited,exposed,reinforce,callOut,challenged,smallFry,provoke,spared,resting,lookOver,giveUp,breakOff,turnAway,landed} from './rovers.js'
-import {tickPatrols,patrolOrders,pirateShot,huntPrize,rivals} from './patrols.js'
+import {tickPatrols,patrolOrders,pirateShot,huntPrize,rivals,waitingForCrew} from './patrols.js'
 import {ringFloor} from '../shared/greatBeasts.js'
 import {rankOf} from '../shared/orders.js'
 import {visitingBenches,powderLearned,rebuild} from '../shared/shipTrades.js'
@@ -1029,6 +1029,7 @@ function fire(world,s,bank,target,gunner,lower=false,challenge){
  if(!lower&&!deck&&kind!=='round'&&!s.mag[kind]){msg(world,s,'No '+ammo[kind].name.toLowerCase()+(kind==='hot'?'':' shot')+' left  ·  Round shot loaded');s.ammo=kind='round'}
  let aim=volley(s,bank,target,h)
  if(Math.abs(aim.angle)>traverse(bank)+.45)return
+ if(f.holdFire?.host===s.id)delete f.holdFire
  if(!lower&&!deck&&kind!=='round')s.mag[kind]--
  s.passage=false
  if(challenge)callOut(world,s,challenge,target)
@@ -1242,7 +1243,10 @@ function hit(w,v,attacker,damage,kind,x=v.x,z=v.z,ball){
  if(v.id<0&&attacker?.id>0&&kind!=='ram')provoke(w,v,attacker)
  const brace=v.brace>7||v.drumUntil>w.w.time?.38:1
  const line=flagship(v),closed=line&&v.hp>v.rating*.5
- const covered=(v.raidFit||v.contract?.convoy)&&v.hp>v.rating*.24
+ const shelteredCrew=v.raidFit||v.hunt==='toll'||v.contract?.convoy
+ // The toll crew duck the first deck bolts. Grape still sweeps
+ // their stations and they come up to the rail below half hull.
+ const covered=v.hunt==='toll'?kind!=='grape'&&v.hp>v.rating*.5:shelteredCrew&&v.hp>v.rating*.24
  // The ram's iron nose turns aside a head-on shot. Sail past her
  // charge for a clear flank. On the flagship the weak spot is aft.
  const facing=attacker&&v.raidFit?Math.cos(bearing(v,attacker)-v.yaw):0
@@ -1271,7 +1275,7 @@ function hit(w,v,attacker,damage,kind,x=v.x,z=v.z,ball){
  }
  // The lookout sees the first splash. The hands brace for the rest
  // of the volley, on the same nine-second clock as a player.
- if((v.raidFit||v.contract?.convoy)&&!v.brace&&ball&&attacker?.id>0)v.brace=9
+ if(shelteredCrew&&!v.brace&&ball&&attacker?.id>0)v.brace=9
  const loc=toShip(v,x,z)
  v.hitSide=loc.x>=0?1:-1;v.hitZ=+loc.z.toFixed(2)
  breach(v,x,z,ball,kind,n)
@@ -1653,7 +1657,7 @@ function engage(w,e,s,pie,ships){
   e.quiet=false
  }
  const preference=talent(e,'gunner',5)
- const captain=friend?{distance:hulls[e.hull].role==='war'?85:122,shot:preference==null?'round':preference?'grape':'chain'}:flagship(e)?e.phase==='rig'?{distance:169,shot:'chain'}:{distance:94,shot:'round'}:e.hunt==='warden'?{distance:144,shot:'round'}:e.raidFit==='dread'?{distance:177,shot:'round'}:e.raidFit?{distance:e.hunt==='gate'?191:96,shot:e.post===1?'chain':(e.hunt==='gate'||e.second)&&!e.post?'hot':'round'}:e.hunt==='queen'?(s.rig>60?{distance:137,shot:'chain'}:companies[2]):pie?wing:companies[e.company]||companies[1],broad=d<captain.distance+81
+ const captain=friend?{distance:hulls[e.hull].role==='war'?85:122,shot:preference==null?'round':preference?'grape':'chain'}:flagship(e)?e.phase==='rig'?{distance:169,shot:'chain'}:{distance:94,shot:'round'}:e.hunt==='warden'?{distance:144,shot:'round'}:e.raidFit==='dread'?{distance:177,shot:'round'}:e.raidFit?{distance:e.hunt==='gate'?191:96,shot:e.post===1?'chain':(e.hunt==='gate'||e.second)&&!e.post?'hot':'round'}:e.hunt==='toll'?{distance:161,shot:'chain'}:e.hunt==='queen'?(s.rig>60?{distance:137,shot:'chain'}:companies[2]):pie?wing:companies[e.company]||companies[1],broad=d<captain.distance+81
  const charge=captain.ram&&!s.board?.foot&&d<127&&Math.abs(rel)<.59&&e.rig>40&&now>(e.ramAt||0)+8
  let turn=broad&&!charge?rel-sign*(pi/2+clamp((captain.distance-d)*.011,-1.1,.8)):rel
  const escort=e.hunt==='warden'&&e.post&&screen(w,e,s,turn)
@@ -2287,6 +2291,10 @@ export function tickNavy(world){
   if(!f.foundering.length)delete f.foundering
  }
  const going=founder(world,now),players=combatants(world)
+ if(f.holdFire){
+  const host=players.find(s=>s.id===f.holdFire.host)
+  if(now>=f.holdFire.until||host&&!host.anchor&&host.speed>0&&f.enemies.some(e=>e.hp>0&&range(e,host)<120))delete f.holdFire
+ }
  const escorts=flotilla(world,players)
  const before=new Map()
  for(const e of f.enemies)e.chasing=0
@@ -2364,7 +2372,13 @@ export function tickNavy(world){
  const exposed=afloat.filter(s=>!refuge(world,s,true))
  const line=escorts.length?[...afloat,...escorts]:afloat
  const fight=escorts.length?[...exposed,...escorts.filter(s=>!refuge(world,s,true)&&!s.limp)]:exposed
- for(const e of f.enemies)skipper(world,e,e.lock?line:boardable(e)||e.shy>now?afloat:e.hunt||e.haven||e.pie!=null?exposed:fight)
+ for(const e of f.enemies){
+  if(waitingForCrew(f,e)){
+   e.speed=e.turn=e.sway=0
+   if(e.hunt!=='toll')continue
+  }
+  skipper(world,e,e.lock?line:boardable(e)||e.shy>now?afloat:e.hunt||e.haven||e.pie!=null?exposed:fight)
+ }
  steerTraffic(world,ships,dt)
  mines(world,ships)
  for(const s of ships)upkeep(world,s,ships)

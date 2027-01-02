@@ -1,3 +1,4 @@
+import {watchPlace} from './watchPlaces.js'
 import {sundayAt,deckY} from './longSlip.js'
 import {bearingIce,iceHeight} from './ice.js'
 import {grove,firstTitle,fireTarget,fireTask} from './firstFire.js'
@@ -12,6 +13,7 @@ import {resident} from './regard.js'
 import {peoples} from './peoples.js'
 import {cargoNames,carried} from './goods.js'
 import {distance} from './rules.js'
+import {compass} from './wildSigns.js'
 import {ours,clanOf} from './clans.js'
 import {places as settlePlaces,settleSites} from './settle/index.js'
 import {personAt} from './settle/kit.js'
@@ -85,6 +87,12 @@ export function addPlaces(places=[],opts={level:false}){
   }
  }
 }
+// These jobs open in the journal before the first meeting. The first
+// line on file is an answer, so let the player ask the question in person.
+export const openingQuestions=new Set([
+ 'thorn.oars','lamp.glass','kiln.tally','white.stair','stair.roll','stair.tow',
+ 'mill.file','pine.lock','gale.quiet','crown.keys','vane.chart','spire.glass'
+])
 export const getPlaces=()=>list
 export const placeById=id=>byPlace.get(id)||null
 export const jobById=id=>byJob.get(id)||null
@@ -188,7 +196,7 @@ export function stepWorldPos(job,step){
  // file contains the story. Name the ground the player is heading for.
  if(step.x!=null&&step.z!=null){
   const {x,z}=step,port=shores[job?._giver?.place]
-  let area='The wilds'
+  let area=watchPlace(x,z)||'The wilds'
   if(p&&hypot(x-p.x,z-p.z)<=max(120,p.r||0))area=p.name
   else if(port&&hypot(x-port.landX,z-port.landZ)<=300)area=port.name
   return {x,z,area}
@@ -570,7 +578,11 @@ export function locateJob(entry,p,time=0,w=null){
   ?min(distance(q,hold),distance(q,target)):distance(q,target)
  const onBoat=(!p?.travel&&entry.step?.afloat||target.kind==='reach'||target.kind==='reachRetry')&&p?.ship?.active
  const here=(!!p?.travel&&(!p.travel.swim||entry.step?.wet||entry.step?.trick==='bid')||onBoat)&&range<=target.r
- return {target,range,here,area:target.area||'',name:target.name||'',who:target.who,personKey:target.personKey}
+ // The fight counts across the whole clearing. On the far bank of the
+ // Cut, keep pointing to the camp until the tents are close at hand.
+ const camp=entry.id==='shanty.cut'&&target.kind==='clear'&&range>8&&range<=120?
+  'Camp '+metres(range)+' '+compass(target.x-q.x,target.z-q.z):''
+ return {target,range,here,area:target.area||'',name:target.name||'',who:target.who,personKey:target.personKey,camp}
 }
 
 export const metres=n=>!Number.isFinite(n)?'':n>999?(n/1000).toFixed(1)+' km':ceil(n)+' m'
@@ -657,9 +669,9 @@ export function guideLine(entry,p,w,live,town){
  }
  const here=spot.here&&(!spot.who||spot.range<=talkReach)&&!(p.travel?.row&&spot.target?.kind==='clear')
  const door=town&&spot.who&&!p.travel?.aboard&&roomDoor(town,p.travel,spot.target)
- const dist=door&&spot.range<12?'Through the door':here?'Here':Number.isFinite(spot.range)?metres(spot.range):''
+ const dist=spot.camp||(door&&spot.range<12?'Through the door':here?'Here':metres(spot.range))
  // Nobody looks for the people they have lost for six rations.
- const pay=entry.job.main?'':bundleText(entry.reward)
+ const pay=entry.job.main||entry.job.personal?'':bundleText(entry.reward)
  const room=spot.target?.room
  const place=spot.range>120&&spot.area&&!task.includes(spot.area)?spot.area:room&&!task.includes(room)?room:''
  const parts=[task,place,dist,pay?'For '+pay:''].filter(Boolean)

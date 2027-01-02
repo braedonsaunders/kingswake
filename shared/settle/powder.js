@@ -1,6 +1,6 @@
 // The neck of the wooded spit in West Bay. The long inlet to the north
 // opens west. Its south bank keeps the slip in the lee of the rock.
-export const powderName='Powder Quay'
+export const powderName='Cross Wake'
 export const powderPort={
  id:'powder',name:powderName,kind:'market',people:['human','orc','elf','dwarf','vesk','krell'],
  // Only the packet and galley use the outer section, clear of the mill apron.

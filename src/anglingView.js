@@ -1,3 +1,4 @@
+import {anglingSound} from './anglingSound.js'
 import {hutAt} from '../shared/iceRig.js'
 import {onRod} from './rodGrip.js'
 import {offset} from '../shared/navy.js'
@@ -167,7 +168,7 @@ function rig(parent,own){
  return {show,hide,top:end}
 }
 export function fishingView(focus){
- const root=new T.Group(),slots=[],huts=[]
+ const root=new T.Group(),slots=[],huts=[],hear=anglingSound()
  root.name='Anglers'
  let rod,net,mark,local,projected
  function draw(m,g,scene,camera,wave){
@@ -186,6 +187,7 @@ export function fishingView(focus){
   for(const p of g.players){
    const at=p.fishing?.rail
    const q=p.travel||(at&&p.ship?{...offset(p.ship,at.x,at.z),y:at.y,yaw:p.ship.yaw+at.yaw}:null)
+   hear(g.sound,p.id,p.id===g.p.id?m.rail||g.walker:q,p.fishing,p.angling?.catch,g.w.time)
    if(!p.fishing||p.id===g.p.id||!q||p.fishing.phase!=='wind'&&!Number.isFinite(p.fishing.x))continue
    if(Math.hypot(q.x-camera.position.x,q.z-camera.position.z)>80)continue
    const r=slots[count]??=rig(root,false)

@@ -101,7 +101,6 @@ export function makePenBook(g,{send,modal,resume,began}){
   modal(person.name,'<p class="keeper-line"></p><p>'+escape(m.text)+'</p><button class="action" id="leaveYard">Thank you</button>','Livestock')
   document.getElementById('leaveYard').onclick=resume
   speak(person,person.lines[m.op])
-  if(m.op==='sell'||m.op==='buy')g.sound.play(m.op==='buy'?'hay':'coin',.7)
  }
  function carry(q){
   const p=g.p,s=p.ship
@@ -120,7 +119,7 @@ export function makePenBook(g,{send,modal,resume,began}){
   if(f&&!q.swim&&!q.row&&!q.ride){
    for(const h of f.heads)if(Math.hypot(h.x-q.x,h.z-q.z)<4.1&&Math.abs(q.y-h.y)<2){
     const label=f.feed>g.w.time?'Stop leading':'Lead with one grain'
-    add(1.3,h,{focus:true,text:f.heads.length+' sheep  ·  '+label,go:()=>send('livestock',{op:'grain',head:h.id})})
+    add(2.65,h,{focus:true,text:f.heads.length+' sheep  ·  '+label,go:()=>send('livestock',{op:'grain',head:h.id})})
    }
   }
   for(const b of sellers(g.shore,q))if(isPen(b)&&within(q,b)&&!q.ride&&!absent(g.w,b.id+'.keeper')){

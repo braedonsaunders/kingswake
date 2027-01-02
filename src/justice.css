@@ -87,8 +87,12 @@
 }
 #hud:has(.watch-status.confronted:not([hidden])) :is(#prompt:not(:has(.holdup)),#marker){visibility:hidden}
 .watch-guard.parry {--signal:#8de5ca;background:#0c322bf0;color:#dcfff4}
-@media(max-width:760px),(max-height:560px){
- body:has(#hud:not([hidden]) .watch-status.confronted:not([hidden])) #notices {top:max(24%,108px)}
+/* Keep a long warning clear of the surrender button when the charge wraps. */
+.watch-status.confronted:not(.afloat) {anchor-name:--charge}
+body:has(#hud:not([hidden]) .watch-status.confronted:not([hidden],.afloat)) #notices {
+ top:max(17%,178px);
+ top:max(17%,anchor(--charge bottom,172px) + 6px);
+ transition:none
 }
 .watch-status.afloat {
  position:fixed;
@@ -115,6 +119,8 @@
  mask:radial-gradient(circle,transparent 46%,black 49%)
 }
 .watch-yield em {font-style:normal}
+/* A crewmate across the square can otherwise cover the fine. */
+#crew-tags:has(~ #hud > .watch-sentence:not([hidden])) {visibility:hidden}
 .watch-sentence {
  inset:0;z-index:8;display:grid;place-content:center;gap:8px;padding:6vw;
  pointer-events:none;text-align:center;color:#fff2da;background:#071216dc;

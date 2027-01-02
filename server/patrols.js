@@ -44,6 +44,8 @@ function sail(f,r,i,q,memory,returning){
  f.enemies.push(e)
  return e
 }
+// Keep the opening formation within hail, without stopping distant patrols.
+export const waitingForCrew=(f,e)=>f.holdFire&&range(f.holdFire,e)<900
 // Only ships in sight or about to enter it need a full crew and a gunnery simulation.
 // A loaded save must never put a new ship in the middle of somebody's view.
 export function tickPatrols(world,players,spawn){
@@ -112,6 +114,7 @@ export function tickPatrols(world,players,spawn){
   }
  }
  for(const e of f.enemies)if(!e.warrant&&e.hunt&&e.hp>0&&!e.lock){
+  if(waitingForCrew(f,e))continue
   if(e.battle){exchange(world,e,players,skirmish,sailStation);continue}
   const r=huntById.get(e.hunt)
   if(r.stops){
@@ -252,8 +255,14 @@ export function patrolOrders(world,e,targets,step,sheltered){
  if(boardable(e))return targets
  if(e.raidFit)return roverOrders(world,e,targets,step,sheltered)
  const {time}=world.w,r=huntById.get(e.hunt),h=specs(e)
- const s=nearest(e,targets.filter(q=>canHunt(world,q)&&range(e,q)<370&&!sheltered(world,q)&&!(e.hunt==='toll'&&q.tollUntil>time)&&challengeAt(world,q,'fleet:'+r.id,!!e.hitAt)))
- if(e.hunt==='toll'&&s&&!e.warned){world.msg('Martha Gate demands '+crowns(12)+'. Pay, turn back or fight.','toll',s.id);e.warned=time+6}
+ const nearby=targets.filter(q=>canHunt(world,q)&&range(e,q)<370&&!sheltered(world,q)&&!(e.hunt==='toll'&&q.tollUntil>time)&&challengeAt(world,q,'fleet:'+r.id,!!e.hitAt))
+ const s=nearest(e,nearby)
+ if(e.hunt==='toll'&&s&&!e.warned){
+  for(const q of nearby)world.msg('Martha Gate demands '+crowns(12)+'. Pay, turn back or fight.','toll',q.id)
+  e.warned=time+6
+ }
+ // Martha still offers passage to both helms while her guns are held.
+ if(waitingForCrew(world.w.fleet,e))return []
  const hurt=!flagship(e)&&e.hp<h.hp*.55,run=e.hunt==='night'||e.hunt==='gold'&&!e.post
  if(s&&(range(s,e)<(e.hunt==='night'?115:245)||e.hitAt||e.free)&&!(e.warned>time)){
   e.free=true;e.anchor=e.quiet=false

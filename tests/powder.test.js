@@ -9,7 +9,8 @@ import assert from 'node:assert/strict'
 import {buildStart,starts} from '../server/starts.js'
 import {survey} from '../server/citizens.js'
 import {district} from '../shared/streets.js'
-import {hulls} from '../shared/navy.js'
+import {hulls,specs} from '../shared/navy.js'
+import {rowCourse} from '../shared/tender.js'
 import {shores} from '../shared/harbors.js'
 import {dogOf} from '../shared/dogs.js'
 import {boardAt,notices} from '../shared/notices.js'
@@ -210,6 +211,12 @@ test('both captains can board from the pier and sail, even with one lying outsid
  assert.ok(dock(first.ship).foot)
  const s=second.ship
  assert.ok(s.waiting&&s.rented&&dock(s).distant)
+ const launch=rowCourse(lake.atlas,s,dock(s).distant,specs(s))
+ assert.ok(s.anchor&&launch)
+ for(let i=0;i<launch.run;i+=.5){
+  const q=launch.at(i)
+  assert.ok(lake.atlas.water(q.x,q.z)&&d.ground(q.x,q.z)<=0)
+ }
  // Same ship and position, different arrangements. A plain ladder does
  // not let a player board from the shore, even after a previous launch.
  const free={...s,rented:false}

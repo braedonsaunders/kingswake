@@ -156,7 +156,7 @@ test('each wave has a warning and a boat that can be intercepted',()=>{
   if(i){
    assert.deepEqual(d.raid.last,{side,tactic})
    assert.notDeepEqual(d.raid.last,previous)
-   assert.deepEqual(d.boat.p.slice(-2),[landing.x,landing.z])
+   assert.deepEqual(d.boat.p.slice(-2),[landing.x,landing.z].map(n=>Math.round(n*10)/10))
   }
   const at=boatAt(d.boat,w.time)
   assert.ok(struckRaid(world,null,{x:at.x,z:at.z}))

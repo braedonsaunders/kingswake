@@ -11,6 +11,8 @@ import {bearing,range,specs} from '../shared/navy.js'
 import {witness} from '../shared/millwright.js'
 import {haul} from '../shared/lastHaul.js'
 import {watchFire} from '../server/firstFire.js'
+import {calendar,seasonAt} from '../shared/season.js'
+import {iceState} from '../shared/ice.js'
 
 const crew=['Rowan','Iris'].map(name=>({name,key:name.toLowerCase()}))
 function open(id){
@@ -75,6 +77,37 @@ test('Kitto is where the market keeper spends this watch',()=>{
  const {jobs,p,guest}=open('chapter5')
  const {target}=jobs.guide().spot
  for(const player of [p,guest])assert.ok(range(player.travel,target)<2)
+})
+test('May opens on the same landing as July with two canoes and open water',()=>{
+ const spring=open('spring'),summer=open('july')
+ const {world,point}=spring
+ assert.ok(point.opening)
+ assert.deepEqual(calendar(world.w),{month:5,name:'May',day:5,season:'Spring'})
+ assert.equal(seasonAt(world.w).ice,0)
+ assert.equal(seasonAt(world.w).snow,0)
+ assert.ok(!iceState(world.atlas))
+ for(const slot of ['p','guest']){
+  const p=spring[slot],july=summer[slot]
+  assert.ok(p.shipless&&p.gear.skiff)
+  assert.equal(p.jobs.track,'shanty.morning')
+  assert.deepEqual(p.travel,july.travel)
+  assert.deepEqual(p.worn,july.worn)
+  assert.deepEqual(p.gear,july.gear)
+ }
+})
+test('both readers can inspect the chalk ring over a friend’s shoulder and turn away to trade',()=>{
+ const {world,p,guest,jobs}=open('spring'),{target}=jobs.guide().spot
+ for(const [i,reader] of [p,guest].entries()){
+  const q=reader.travel
+  q.x=target.x;q.z=target.z+1+i*.7;q.yaw=bearing(q,target)
+  q.y=world.atlas.height(q.x,q.z)
+ }
+ for(const reader of [p,guest]){
+  const ui=createJobs({p:reader,w:world.w,walker:reader.travel,players:[p,guest]},{chart:()=>world.atlas})
+  assert.ok(ui.offer()?.urgent)
+  reader.travel.yaw+=Math.PI/2
+  assert.ok(!ui.offer()?.urgent)
+ }
 })
 test('January starts with winter clothes and the same gear as July otherwise',()=>{
  const {p}=open('january')
@@ -230,4 +263,16 @@ test('both airships can lift at once',()=>{
   world.action(player,{type:'navy',op:'ballast'})
   assert.ok(player.ship.ballast)
  }
+})
+
+test('Martha hails both schooners and lays her guns on the crossing after the toll offer',()=>{
+ const {world,p,guest}=open('ship-toll'),hailed=new Set()
+ const e=world.w.fleet.enemies.find(o=>o.hunt==='toll')
+ const msg=world.msg.bind(world)
+ world.msg=(line,kind,id)=>{if(line.startsWith('Martha Gate demands'))hailed.add(id);msg(line,kind,id)}
+ for(const o of [p,guest])world.action(o,{type:'navy',op:'canvas',sail:3,rev:o.ship.rev})
+ for(let i=0;i<150&&!e.aimAt;i++)world.tick()
+ assert.deepEqual(hailed,new Set([p.ship.id,guest.ship.id]))
+ assert.ok(world.w.time>=e.warned&&e.aimAt>world.w.time+1.2)
+ assert.ok(hailed.has(e.chasing))
 })

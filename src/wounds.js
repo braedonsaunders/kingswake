@@ -1,3 +1,4 @@
+import {boatless} from '../shared/start.js'
 import {crowns} from '../shared/purse.js'
 // What it costs to be hit, and what happens when it costs too much. The edges of
 // the sight redden, the heart can be heard, and a beaten man goes down on his
@@ -9,18 +10,18 @@ const {min,max,sin,PI,random}=Math
 const step=(t,a,b)=>{const u=min(1,max(0,(t-a)/(b-a)));return u*u*(3-2*u)}
 const waking={
  fight:[
-  ['They left you for dead','Your crew had other ideas. You wake at {port} with a sore head and all your gear.'],
+  ['They left you for dead','Your crew had other ideas. You wake at {port} with a sore head and all your gear.',true],
   ['Down, but not finished','A fisherman found your boots sticking out of the ferns. The rest of you was attached.'],
-  ['The lake keeps its own','Two of the crew carried you to {port}. They have agreed not to say who dropped you.'],
+  ['The lake keeps its own','Two of the crew carried you to {port}. They have agreed not to say who dropped you.',true],
   ['Not today','Somebody at {port} knows how to stitch. Nothing was lost but the argument.']
  ],
  shot:[
   ['Stopped by lead','Somebody at {port} dug the ball out and bound the hole. Nothing was lost but the argument.'],
-  ['Caught in the smoke','Your crew hauled you back out of the line of fire. You wake at {port} with all your gear.']
+  ['Caught in the smoke','Your crew hauled you back out of the line of fire. You wake at {port} with all your gear.',true]
  ],
  arrow:[
   ['Pinned in the brush','Somebody at {port} pulled the shaft clean and stitched the cut. All your gear is beside you.'],
-  ['Out of the trees','Two of the crew carried you back to {port} with the arrow still in your coat.']
+  ['Out of the trees','Two of the crew carried you back to {port} with the arrow still in your coat.',true]
  ],
  beast:[
   ['Mauled, not finished','A fisherman found your boots sticking out of the ferns. The beast had moved on; you wake at {port}.'],
@@ -29,6 +30,12 @@ const waking={
  fall:[
   ['A long way down','You remember the sky, and then the quay at {port}. Your purse is still on your belt.']
  ]
+}
+// The last field means the rescue needs a crew. A lone canoeist
+// can still be found by a fisherman or wake up on the quay.
+export function rescueLines(cause,p){
+ const lines=waking[cause]||waking.fight
+ return boatless(p)?lines.filter(([, ,crew])=>!crew):lines
 }
 // However many of them are left, it is enough.
 let turn=0
@@ -60,7 +67,7 @@ export function makeWounds(g){
  function begin(m,done){
   // Already on the ground, with a friend who did not get there.
   t=lying?.95:0;land=done;from=lying?.from||(random()<.5?-1:1);lying=null
-  const pool=waking[m.cause]||waking.fight
+  const pool=rescueLines(m.cause,g.p)
   const [a,b]=m.boarders?['Thrown back',tossed(m.boarders.left)]:m.galley?['Put ashore','You wake on a mail sack at {port}, with a label tied to your button. It says NOT WANTED ON VOYAGE.'+(m.galley.back?' The Line has taken its '+crowns(m.galley.back)+' back.':'')]:pool[last=(last+1+(random()*3|0))%pool.length]
   dark.innerHTML='<div><h2></h2><p></p></div>'
   dark.firstChild.firstChild.textContent=a
