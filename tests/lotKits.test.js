@@ -1,5 +1,8 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
+import {belfry} from '../src/lots/kits/belfry.js'
+import {projections} from '../src/lots/kits/fronts.js'
+import {lotTrade} from '../shared/lotShops.js'
 import {lotPlan} from '../shared/lotPlan.js'
 import {peoples} from '../shared/peoples.js'
 import {profile,light,shell,cap,room} from '../src/lots/kits/index.js'
@@ -60,4 +63,36 @@ test('only an inn with a real stair loses the roped-off stair',()=>{
  assert.deepEqual(village.batches,alsoVillage.batches)
  assert.ok(!ward.batches.hemp)
  assert.deepEqual(village.goods,ward.goods)
+})
+
+test('ward bells above the ridge keep the same silhouette across the water',()=>{
+ const lot={...sample,kind:'hall',seat:'High Steps',colour:0x345341}
+ for(const far of [false,true]){
+  const m=new Mason()
+  belfry(m,lot,far)
+  const y=Math.max(...Object.values(m.batches).map(b=>b.maxY))
+  assert.ok(y-profile(lot).ridge>12)
+  assert.ok(m.batches.slate&&m.batches.oak)
+  if(far)assert.ok(triangles(m)<200)
+  else assert.ok(m.batches.brass&&m.batches.flag)
+ }
+})
+
+test('six built fronts and four roof cuts in every craft, with signs for the local business',()=>{
+ for(const people of races){
+  const lot={...sample,kind:'workshop',people,seed:62017}
+  const p=profile(lot)
+  assert.equal(p.trade,lotTrade(lot))
+  for(const [key,n] of [['form',6],['cover',4]]){
+   const sizes=new Set()
+   for(let i=0;i<n;i++){
+    const m=new Mason()
+    projections(m,lot,{...p,form:0,cover:0,[key]:i})
+    const {maxY,minY,maxZ}=m.batches.oak
+    sizes.add([maxY,minY,maxZ,triangles(m)].join('/'))
+    assert.ok(minY>2.35||people==='krell')
+   }
+   assert.equal(sizes.size,n,people+' '+key)
+  }
+ }
 })

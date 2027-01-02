@@ -5,6 +5,7 @@ import {fittings} from '../../peoples/fittings.js'
 import {peoples} from '../../../shared/peoples.js'
 import {streetRandom} from '../../../shared/streets.js'
 import {shores,ports} from '../../../shared/harbors.js'
+import {lotTrade} from '../../../shared/lotShops.js'
 import {lotPlan} from '../../../shared/lotPlan.js'
 const {min,max,imul}=Math
 export function dice(seed,n){
@@ -31,26 +32,32 @@ function livery(lot,race){
  }
  return colours.get(key)
 }
-const trades={workshop:'tanner',smithy:'hardware',shop:'market',market:'market',stable:'stable',mill:'baker',boathouse:'boats',school:'book',hall:'scales',chapel:'book'}
+const trades={stable:'stable',mill:'baker',boathouse:'boats',school:'book',hall:'scales',chapel:'book'}
 const profiles=new WeakMap()
 export function profile(lot){
  let got=profiles.get(lot)
  if(got)return got
  const {w,d,kind,floors,tier}=lot
  const race=lot.people==='shoal'?'vesk':Object.hasOwn(peoples,lot.people)?lot.people:'human'
- const l=livery(lot,race),plan=lotPlan(lot),form=dice(lot.seed,2)%6
+ const palette=livery(lot,race),plan=lotPlan(lot),form=dice(lot.seed,2)%6
+ const cover=dice(lot.seed,4)%4
  const inn=kind==='inn',barn=kind==='warehouse'||kind==='barn'
- const trade=trades[kind]
+ const trade=inn?null:lotTrade(lot)||trades[kind]
  const use=inn?'inn':barn?'warehouse':trade?'shop':tier<2?'outskirts':'home'
  // Pick the taller brackets of the existing house kit for occupied
  // upper floors. Leave the stair landings clear of the collar ties.
  let seed=dice(lot.seed,1)&0x7fffffff
  for(;;seed=(seed+457)>>>0){
   if(plan.stairs&&streetRandom(seed)()<.85)continue
+  if(race==='human'&&tier>=2&&seed%6!==0&&seed%6!==3&&dice(lot.seed,6)%4)continue
   if(race==='dwarf'&&seed%5===2)continue // no open drying terrace
   if(race==='gral'&&!barn&&![1,4,5].includes((seed>>>10)%6))continue
   break
  }
+ // Washed plaster takes its lime, ash and slate from the waterfront.
+ const tint=dice(lot.seed,5)
+ const l=race==='human'?{...palette,wash:[palette.wash,0xaaa899,0xbcb2a0,0x9d9b92,0xb4afa2][tint%5],
+  tile:[palette.tile,0x625951,0x524945,0x52585d][(tint>>>5)%4],roof:[palette.roof,0x434a46,0x514948,0x565b5d][(tint>>>3)%4]}:palette
  const rng=streetRandom(seed),fh=2.83+.44*rng()
  let eave=plan.h+(floors-1)*fh,rise,front=true,pair=false,peak=0,roof='gable'
  let wallColor=l.wash,roofColor=l.roof,chimney=null,jet=0
@@ -126,7 +133,7 @@ export function profile(lot){
   roof='hip'
   wallColor=l.dye
  }
- got={race,form,seed,l,use,trade,eave,ridge:eave+rise,roof,front,pair,peak,jet,wallColor,roofColor,chimney}
+ got={race,form,cover,seed,l,use,trade,eave,ridge:eave+rise,roof,front,pair,peak,jet,wallColor,roofColor,chimney}
  profiles.set(lot,got)
  return got
 }
