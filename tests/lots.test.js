@@ -6,6 +6,7 @@ import {gameScope} from '../server/gameScope.js'
 import {sheetKey,sheetSide} from '../shared/lidar.js'
 import {lotSheetSteps,lotSheets,loadedLots,addLotSheet,dropLotSheet,lotAt,lotById,lotsNear,lotCleared,lotExcluded,setLotExclusions,wardAt,lotRevision} from '../shared/lots.js'
 import {harbourCourts} from '../shared/harbourCourts.js'
+import {surveySill,lotWorld} from '../shared/lotPlan.js'
 import {isPeople} from '../shared/peoples.js'
 import {reserveAt} from '../shared/reserves.js'
 import {track,spans} from '../shared/roads.js'
@@ -71,6 +72,7 @@ test('all packed lots have stable addresses, a real street or harbour court and 
    assert.equal(Math.floor(z/sheetSide),j)
    assert.ok(!addresses.has(id)&&q&&q===lotAt(x,z),id)
    addresses.add(id)
+   assert.ok(Number.isFinite(q.sill),id)
    assert.ok(isPeople(q.people),id)
    assert.ok(q.w>=5&&q.w<=11&&q.d>=7&&q.d<=16&&q.set>=2.5,id)
    assert.ok(q.floors>=1&&q.floors<=(q.tier===3?4:3),id)
@@ -142,4 +144,16 @@ test('late plans remove cached trunks atomically, and a cut restores them only i
  })
  dropLotSheet(id)
  assert.ok(trunk())
+})
+
+test('the stored sill includes whole and half metre peaks, with a walkable rise at the steps',()=>{
+ const t=loadAtlas()
+ for(const id of ['L-385.244068434219186','L-451.255516345948392','L-451.104111671804183']){
+  const q=lotById(id)
+  assert.equal(q.sill,surveySill(t,q))
+ }
+ for(const q of lotsNear(0,0,60000)){
+  const a=lotWorld(q,0,q.d/2+1.4)
+  assert.ok(q.sill-t.height(a.x,a.z)<=3,q.id)
+ }
 })
