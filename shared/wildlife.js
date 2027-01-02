@@ -1,3 +1,4 @@
+import {skyKinds,skySites,onWing,flightLine} from './frostFlights.js'
 import {fishingSites,fishingPosition,eaglePosition} from './fishingBirds.js'
 import {isNight} from './talk.js'
 import {southForWinter,frozenFields} from './season.js'
@@ -16,6 +17,7 @@ import {marches,camps} from './marches.js'
 // can check that somebody really did see one.
 const {sin,cos,PI,hypot,floor,atan2,abs,min,max}=Math,tau=2*PI
 export const creatures={
+ ...skyKinds,
  swan:{name:'Trumpeter swan',n:[2,2],shy:26,wet:true,note:'Two white sails in the shallow bay. The nearer one stretches out its neck and both take off together.'},
  rattlesnake:{name:'Massasauga rattlesnake',n:[1,1],shy:4,note:'A dry buzz where the marsh meets warm rock. Back away and it settles. A charcoal draught clears the venom.'},
  marten:{name:'Pine marten',n:[1,1],shy:15,note:'A yellow bib flashes against a mossy log. At first light in winter a double row of little prints leads straight to breakfast.'},
@@ -110,7 +112,7 @@ export const roomForAnimal=(builds,x,z)=>!builds?.some(b=>{
  return inside(b,{x,z},.98)||overBoards(b,x,z)
 })
 export function habitat(chart,h,x,z){
- if(h.fishing||h.kind==='eagle'||h.trunk)return true
+ if(h.sky||h.fishing||h.kind==='eagle'||h.trunk)return true
  if(!fits[h.kind](chart.height(x,z)))return false
  const c=chart.source||chart
  if(reserved(c,x,z,.65)||yardAt(c,x,z,1))return false
@@ -272,7 +274,7 @@ function* openings(chart,i,j,out){
   out.push(h)
  }
 }
-// Independent addresses preserve every pre-existing trail and saved kill.
+// A separate survey stream keeps trail ids stable as animals roam.
 // Follow the upland contours and the verges of the same openings we surveyed.
 function gameTrails(chart,i,j,out){
  for(let k=0;k<6;k++){
@@ -289,8 +291,7 @@ function gameTrails(chart,i,j,out){
   out.push({id:i+'.'+j+'.trail'+k,x,z,kind,n:kind==='coyote'&&seed<.35?2:1,seed,woods:true,open:true,site:road?'trail':'ridge',activity:roll(i,j,salt+4)})
  }
 }
-// Look along a real wet margin or just inside cover. Walk back from
-// the old surveys so the new addresses never displace the older ones.
+// Look along a real wet margin or just inside cover, starting at the last survey point.
 function furRuns(chart,i,j,out){
  const used=new Set()
  for(let k=out.length-1;k>=0;k--){
@@ -369,6 +370,7 @@ function* settle(chart,i,j){
  gameTrails(chart,i,j,out)
  furRuns(chart,i,j,out)
  reedBanks(chart,i,j,out)
+ skySites(out,i,j,roll)
  return out
 }
 // A travelling camera may ask for just the finished cells and queue
@@ -461,6 +463,7 @@ export function perchHeight(chart,h,x,z){
 }
 // Member k of a herd at a time: where it is, which way it faces, how fast it goes.
 export function roam(chart,h,k,time){
+ if(h.sky)return flightLine(chart.source||chart,h,k,time)
  if(h.trunk){
   const tr=h.trunk,cyc=24+10*h.seed,t=((time+h.seed*400)%cyc+cyc)%cyc,u=t/cyc
   const base=tr.face??h.seed*tau
@@ -527,6 +530,7 @@ export function activeHerd(h,w){
  if((h.woods||h.open)&&venison.has(h.kind)&&h.activity>=.36&&frozenFields(w))return false
  const night=isNight(w.time),t=(w.time%2400+2400)%2400,edge=t<180||t>1150&&t<1530||t>2180
  const cold=frozenFields(w)
+ if(h.sky)return onWing(h,w,night,edge,t)
  if(h.kind==='rattlesnake')return !night&&!southForWinter(w)&&t>=250&&t<1110
  if(h.kind==='swan')return !southForWinter(w)&&(!night||edge)
  if(h.kind==='marten')return edge||!night&&h.activity<(cold?.93:.52)

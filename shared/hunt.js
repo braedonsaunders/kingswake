@@ -5,6 +5,7 @@ import {ANIMAL_KINDS} from './animals.js'
 import {dens,greatBlows} from './greatBeasts.js'
 const bird=(r,l,h,hp=9)=>({hp,body:[r,l,h],head:[l,h,.078],run:4,meat:1})
 export const quarry={
+ owl:bird(.13,.23,.13,14),peregrine:bird(.102,.194,.11,12),raven:bird(.121,.239,.125,11),canadaGoose:bird(.215,.39,.245,19),
  swan:bird(.29,.57,.36,22),
  rattlesnake:{hp:11,body:[.11,.35,.09],head:[.34,.11,.063],warn:4,stand:1.26,run:1.3,meat:1},
  marten:{hp:9,body:[.069,.18,.19],head:[.26,.22,.069],run:5.7,furs:2},

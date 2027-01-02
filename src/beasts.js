@@ -19,7 +19,7 @@ import {cragPose} from './crag.js'
 import {siegeIron} from './cinder.js'
 import {roost} from './sedge.js'
 import {fitWarSeat} from './workingBeasts.js'
-import {makeBird} from './wildfowl.js'
+import {makeBird,highBird} from './wildfowl.js'
 import {fisher} from './fishingBirds.js'
 import {upright,shepherd,rootWalk} from './oldWood.js'
 import {gaits} from './gaits.js'
@@ -303,6 +303,7 @@ function gaze(kind){
 }
 export function makeBeast(kind,{scale=1,seed=0,index=0,palette,prey,pace,coat,crowns,soles,close=detail}={}) {
  if(kind==='barkback')kind='quarrywarden'
+ if(kind==='raven'||kind==='owl'||kind==='peregrine')return highBird(kind,scale,seed)
  if(kind==='rattlesnake')return massasauga(scale,seed)
  if(kind==='goose'||kind==='gander')return makeGoose({kind,coat:coat||(kind==='gander'?'toulouse':'white'),scale,seed,close})
  if(kind==='eagle'||kind==='heron'){
@@ -417,7 +418,7 @@ export function makeBeast(kind,{scale=1,seed=0,index=0,palette,prey,pace,coat,cr
     }
    }}
  }
- addTrim(kind,bones)
+ const trim=addTrim(kind,bones)
  const saddle=kind==='warbear'&&fitWarSeat(bones)
  const eyes=close&&pupils[kind]&&gaze(kind)
  if(eyes)bones.head.add(eyes)
@@ -492,6 +493,7 @@ export function makeBeast(kind,{scale=1,seed=0,index=0,palette,prey,pace,coat,cr
   update(t,dt,speed=0,want={},d=0){
    mesh.geometry=p.levels[kind==='hollowking'?(d<29?0:d<94?1:2):d<14?0:d<55?1:2]
    mesh.visible=p.ready
+   if(trim)trim.visible=p.ready&&d<(kind==='elk'?95:kind==='lynx'?20:48)
    if(armour)armour.update(t,d,want)
    if(island)island.update(t,dt,d,speed>.3||want.wind||want.alert>.5)
    if(saddle)saddle.visible=d<68
