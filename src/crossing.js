@@ -935,7 +935,7 @@ export async function crossing(g,view,api){
   const now=offer(danger)
   const clue=!pin&&g.jobs?.guide?.(town,now?.talkKey??null,!!danger)
   // The route to a distant speaker begins at the plank, then the wheel.
-  if(clue?.spot?.range>500&&!p.ship.total&&!p.ship.active&&!boatless(p)&&!p.mate){
+  if(!clue?.plank&&(clue?.spot?.range>500&&!p.ship.total||clue?.afloat&&!q.row&&!q.swim)&&!p.ship.active&&!boatless(p)&&!p.mate){
    const dock=g.dock(),onShip=q.aboard||q.gang
    if(dock?.foot&&(onShip||distance(dock.foot,q)<30)){
     clue.person=false
