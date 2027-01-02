@@ -127,3 +127,25 @@ test('beside a plank Here means the wreck bidder has the prompt, not the boat',(
  assert.doesNotMatch(jobs.guide(null,null).text,/Here/)
  assert.match(jobs.guide(null,personKey).text,/Here/)
 })
+
+test('a cut at the last slaver misses Tam, but a deliberate cut still hurts him',()=>{
+ for(const aimed of [false,true]){
+  const world=new World(),p=world.add('one','Marin'),{w}=world,id='drift.things'
+  w.time=5291
+  p.jobs.open[id]={s:4,b:[1],n:0}
+  const tam=stepTarget(readJob(id,p.jobs),w.time,w,p.id)
+  p.jobs.open[id]={s:3,b:[1],n:3}
+  p.district=''
+  p.tool='sword'
+  p.travel={x:tam.x-.65,z:tam.z+1.05,y:tam.y,yaw:aimed?Math.atan2(.65,1.05):0,pitch:0,steps:0}
+  world.tick()
+  const slaver=w.province.enemies.find(e=>e.jobSpawn?.jobId===id)
+  Object.assign(slaver,{x:p.travel.x,z:p.travel.z-1.95,y:p.travel.y,stun:w.time+5})
+  const hp=slaver.hp
+  world.action(p,{type:'expedition',op:'attack'})
+  for(let i=0;i<4;i++)world.tick()
+  assert.equal(!!w.province.casualties?.['the-pound.tam']?.hit,aimed)
+  assert.equal(slaver.hp<hp,!aimed)
+  assert.equal(!!p.justice?.level,aimed)
+ }
+})
