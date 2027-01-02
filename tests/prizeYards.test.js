@@ -11,9 +11,11 @@ import {rookery,roostFlight} from '../src/pinionRoost.js'
 import {galeGear,runnerSpar,grownMast} from '../src/galeSpire.js'
 import {sailPlan} from '../src/navyLoft.js'
 
-function build(hull,hunt,gear){
+import {patrols} from '../src/prizeWorks.js'
+
+function build(hull,hunt,gear,post=0){
  const ship=vessel(-1,{id:'elm',x:0,z:0},hull)
- ship.hunt=hunt
+ ship.hunt=hunt;ship.post=post
  const b=new Mason(),fine=new Mason(),root=new Group(),lights=[],own=[]
  const palette=Object.fromEntries(['oak','brass','canvas','hemp','plain'].map(key=>[key,new MeshStandardMaterial()]))
  const update=gear(b,fine,lines(ship),ship,root,palette,lights,own)
@@ -131,4 +133,47 @@ test('the silk fills on the new tack without moving either end off the spar',asy
  assert.ok(slack<0&&belly()>-slack)
  spar()
  cut.mesh.geometry.dispose();mat.dispose()
+})
+
+test('The Lock carries both fire baskets, Latch and Bar a single one each',()=>{
+ for(const post of [0,1,2]){
+  const {ship,root,update}=build('gunscow','gate',patrols.gate.yard,post)
+  const [hooks,fire]=root.children
+  const sites=fire.geometry.getAttribute('site')
+  assert.equal(new Set(Array.from({length:sites.count},(_,i)=>sites.getX(i))).size,post?1:2)
+  if(post)assert.equal(Math.sign(sites.getX(0)),post===1?-1:1)
+  update(ship,1,20)
+  const angle=hooks.rotation.x
+  update(ship,2,20)
+  assert.notEqual(hooks.rotation.x,angle)
+  update(ship,3,120)
+  assert.ok(!hooks.visible&&fire.visible)
+  update(ship,4,400)
+  assert.ok(root.children.every(o=>!o.visible))
+ }
+})
+
+test('The Press Gang beats both drums outboard and stows the beaters at distance',()=>{
+ const {ship,root,update}=build('crown','press',patrols.press.yard)
+ const [a,b]=root.children
+ update(ship,1,20)
+ assert.ok(a.position.x<-5&&b.position.x>5)
+ assert.equal(a.rotation.z,-b.rotation.z)
+ const angle=a.rotation.z
+ update(ship,2,20)
+ assert.notEqual(a.rotation.z,angle)
+ update(ship,3,400)
+ assert.ok(root.children.every(o=>!o.visible))
+})
+
+test('The Snip draws up the chain weights for her shot and drops them again',()=>{
+ const {ship,root,update}=build('heron','snip',patrols.snip.yard)
+ const [shot]=root.children
+ ship.aimAt=3
+ update(ship,2,30)
+ assert.ok(shot.visible&&shot.rotation.x<-.5)
+ update(ship,4,30)
+ assert.ok(Math.abs(shot.rotation.x)<.2)
+ update(ship,5,400)
+ assert.ok(!shot.visible)
 })
