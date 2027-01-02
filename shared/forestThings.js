@@ -1,3 +1,5 @@
+import {yardClearance} from './backlots.js'
+import {lotCuts,groveRevision} from './lots.js'
 import {narrows,rockPlanes,toJoint} from './rockPlanes.js'
 import {shoreKind} from './shore.js'
 import {reserved,seedAt,nearbyGrove} from './grove.js'
@@ -17,7 +19,7 @@ export function plot(chart,ci,cj){
  if(source.fast(x,z)<-1||reserved(source,x,z,2))return null
  const y=source.height(x,z);if(y<.15)return null
  const pool=country.still(x,z);if(pool!==null&&pool-y>.12)return null
- const st=standAt(country,x,z,y);if(st.strength<.34)return null
+ const st=standAt(country,x,z,y);if(st.strength<.34||yardClearance(x,z,st.kind==='blowdown'?10:4))return null
  return {x,y,z,r0,r1,r2,r3,k:st.kind,s:st.strength,
   slope:hypot(source.height(x+2,z)-source.height(x-2,z),source.height(x,z+2)-source.height(x,z-2))/4}
 }
@@ -213,13 +215,19 @@ export const lies=q=>.72+(q.r3-.5)*1.25
 const known=new WeakMap(),none=[]
 // The rendered features and the walker's obstacles use the same cells.
 export function forgetFeatures(source,cache,under){
- for(const map of [cache,known.get(source)])if(map)for(const key of map.keys()){
+ for(const map of [cache,known.get(source)?.map])if(map)for(const key of map.keys()){
   const j=Math.round(key/65536),i=key-j*65536
   if(under(i*SPAN,j*SPAN,SPAN))map.delete(key)
  }
 }
 function solids(chart,ci,cj){
- const source=chart.source||chart;let map=known.get(source);if(!map)known.set(source,map=new Map())
+ const source=chart.source||chart,cuts=lotCuts()
+ let state=known.get(source)
+ if(state?.revision!==groveRevision||state.cuts!==cuts){
+  state={revision:groveRevision,cuts,map:new Map()}
+  known.set(source,state)
+ }
+ const {map}=state
  const key=ci+65536*cj;let l=map.get(key);if(l)return l
  const q=plot(chart,ci,cj);l=none
  if(q&&thrown(q)){const s=.85+.75*q.r0;l=[{type:'rock',id:'roots',x:q.x,y:q.y,z:q.z,radius:.5*s,height:1.1*s}]}
