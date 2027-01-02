@@ -102,3 +102,16 @@ test('The square and both tiers have stone on the road texture, gutters outside 
  for(const edge of [section.slice(0,8),section.slice(9)])assert.ok(edge.includes(0)&&edge.some(q=>q>0&&q<245))
  tex.dispose()
 })
+
+test('The keeper can stand behind a solid counter and see a customer over it',()=>{
+ const {atlas}=new World(),stalls=anchorCivic.filter(o=>o.kind==='stall')
+ assert.equal(stalls.length,24)
+ for(const o of stalls){
+  const y=atlas.height(o.x,o.z)
+  const blocked=(d,h,pad)=>wardSolid(o.x+d*Math.sin(o.yaw),y+h,o.z+d*Math.cos(o.yaw),pad,atlas)
+  assert.ok(!blocked(-.45,0,.3))
+  assert.ok(blocked(.8,0,.3))
+  assert.ok(blocked(.8,.88,0))
+  for(let d=-.45;d<=1.7;d+=.1)assert.ok(!blocked(d,1.36,0))
+ }
+})
