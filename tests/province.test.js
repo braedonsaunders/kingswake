@@ -280,6 +280,8 @@ test('road combat uses the shared kit, pays one chest to two arrivals, persists 
  p.tool='sword'
  w.tick()
  const e=v.enemies[0]
+ // He may well stop the first cut. This is about the cut that lands.
+ e.disarmed=1e12
  setup(p,e.x,e.z+1.4,0,0)
  const hp=e.hp
  act(w,p,'attack')
