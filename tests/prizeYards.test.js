@@ -165,3 +165,15 @@ test('The Press Gang beats both drums outboard and stows the beaters at distance
  update(ship,3,400)
  assert.ok(root.children.every(o=>!o.visible))
 })
+
+test('The Snip draws up the chain weights for her shot and drops them again',()=>{
+ const {ship,root,update}=build('heron','snip',patrols.snip.yard)
+ const [shot]=root.children
+ ship.aimAt=3
+ update(ship,2,30)
+ assert.ok(shot.visible&&shot.rotation.x<-.5)
+ update(ship,4,30)
+ assert.ok(Math.abs(shot.rotation.x)<.2)
+ update(ship,5,400)
+ assert.ok(!shot.visible)
+})

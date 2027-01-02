@@ -187,4 +187,78 @@ function pressCloth(g,badge){
  g.restore()
 }
 
-export const patrols={gate:{yard:lockGate,cloth:lockCloth},press:{yard:pressGang,cloth:pressCloth}}
+// The Snip. The two arms of the line cutter pivot on the same pin.
+// Only the small chain weights move, so the swept blades stay in the
+// regular hull batch all the way to the horizon.
+function snip(b,fine,k,s,root,palette){
+ const d=fine||b,drop=new Mason(),z=k.half*.874,y=k.floorY+2.56
+ for(const e of sides){
+  const x=e*(k.width(.874)+.22),m=b.at(x,y,z),a=d.at(x,y,z)
+  for(const side of sides){
+   const t=.874+side*.103
+   const step=k.outer(e,t,k.wall(t)-.36,.06)
+   strut(b,d,tar,step,[x,y,z],.158)
+   const ring=arc(20,t=>[side*.102,-1.49+.683*cos(t*tau),side*(.69+.45*sin(t*tau))])
+   m.tube('brass',brass,ring,.094,8)
+   const base=[side*.102,-.91,side*.49]
+   m.beam('brass',brass,base,[side*.102,.39,-side*.25],.201,.254)
+   const edge=t=>[side*.102,3.85*t,-side*t*(1.52+.5*t*t)]
+   const back=t=>add(edge(t),[0,.05,-side*(1-t)*(.42+.56*t)])
+   for(let i=0;i<12;i++){
+    const p=i/12,q=(i+1)/12
+    const face=[edge(p),edge(q),back(q),back(p)]
+    m.face('brass',0x537075,...face)
+    m.face('brass',0x537075,...face.reverse())
+   }
+   m.tube('brass',0xe7f1ed,arc(12,edge),t=>.086*(1-t)+.01,7)
+   m.tube('brass',iron,arc(12,back),t=>.1*(1-t*t)+.008,7)
+   for(const j of [1,2,3,4])a.round('brass',brass,...mix(edge(j/10),back(j/10),.63),.072,.056,.056,7)
+   const cleat=k.outer(e,t,k.wall(t),.05)
+   a.tube('oak',rope,[cleat,[x,y-1.49,z+side*.85],[x+side*.102,y-.94,z+side*.59]],.039,6)
+  }
+  m.tube('brass',brass,[[-.344,0,0],[.344,0,0]],.337,14)
+  for(const f of sides)m.round('brass',iron,f*.343,0,0,.093,.24,.24,13)
+  // The clerk of the rig keeps spare twine on a bronze pin by the ratlines.
+  const pin=k.outer(e,.666,k.wall(.666),.02),reel=d.at(...pin)
+  lathe(reel,'brass',brass,0,0,0,[[.114,-.14],[.102,.076],[.211,.109],[.223,.153],[.063,.17],[.063,.69],[.22,.72],[.205,.789],[0,.79]],13)
+  for(let i=0;i<13;i++)lathe(reel,'oak',i%4?red:bone,0,.17+.042*i,0,[[.176,0],[.191,.02],[.176,.042]],12)
+  strut(m,a,tar,[0,-.62,0],[e*.92,-.62,0],.122)
+  const chain=drop.at(x+e*.86,0,0)
+  links(chain,0,10,.068)
+  chain.round('brass',iron,0,-1.94,0,.251,.251,.251,11)
+  chain.tube('brass',brass,arc(15,t=>[.242*cos(t*tau),-1.94,.242*sin(t*tau)]),.032,6)
+ }
+ const shot=drop.finish(palette)
+ shot.position.set(0,y-.62,z);root.add(shot)
+ return (ship,t,far)=>{
+  shot.visible=far<110
+  if(shot.visible)shot.rotation.x=ship.aimAt>t?-.68:.147*sin(t*2.4)-root.rotation.x
+ }
+}
+
+function snipCloth(g,badge){
+ g.save()
+ g.fillStyle='#103c43';g.fillRect(0,0,512,512)
+ g.fillStyle='#bf5531';g.fill(new Path2D('M-8 346L530 96V160L-8 410Z'))
+ g.strokeStyle='#ffe5a7';g.lineWidth=5
+ g.setLineDash([12,9])
+ for(const y of [361,395])g.stroke(new Path2D('M-8 '+y+'l538 -250'))
+ if(badge){
+  g.translate(256,300)
+  g.fillStyle=g.strokeStyle;g.setLineDash([]);g.lineWidth=17
+  for(const e of sides){
+   g.save();g.scale(e,1)
+   g.beginPath();g.ellipse(55,83,38,52,-.39,0,tau);g.stroke()
+   g.fill(new Path2D('M24 62L54 42 -96 -224Q-130 -154 24 62Z'))
+   g.restore()
+  }
+  g.beginPath();g.arc(0,-22,10,0,tau);g.fillStyle='#253e42';g.fill()
+ }
+ g.restore()
+}
+
+export const patrols={
+ gate:{yard:lockGate,cloth:lockCloth},
+ press:{yard:pressGang,cloth:pressCloth},
+ snip:{yard:snip,cloth:snipCloth}
+}
