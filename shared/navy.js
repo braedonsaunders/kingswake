@@ -1,3 +1,4 @@
+import {tiers} from './ladder.js'
 import {rank,muster,quarterPrice} from './officers.js'
 import {weatherAt} from './skies.js'
 import {founders,settled} from './peoples.js'
@@ -86,10 +87,10 @@ export const hulls={
  crown:{name:'Man-o’-War',tier:7,role:'war',people:'human',mph:69,wood:15,metal:14,kind:'war',cost:1450,
   L:50,B:11.4,H:4.15,draft:2.46,turn:22,mass:198,hp:930,guns:11,lower:11,hands:52,cargo:6,tall:true,masts:[[-.275,34],[0,41],[.255,31]],cut:{bow:2.45,bluff:.55,tail:.22,sheer:.4,flat:.38,waist:1.34},
   desc:'A flagship with a high gallery and oak ribs two feet thick.'},
- packet:{name:'Runed Airship',tier:7,role:'cargo',people:'dwarf',mph:62,wood:15,metal:14,kind:'steam',cost:1580,
+ packet:{name:'Runed Airship',tier:7,role:'cargo',people:'dwarf',mph:62,wood:15,metal:15,kind:'steam',cost:1580,
   L:31,B:6.9,H:1.8,turn:25,mass:84,hp:610,guns:2,hands:16,cargo:30,draft:1.2,fore:-.2,steam:true,plant:'airship',guard:1.75,masts:[[-.33,13]],
   cut:{castle:.7,bow:2.6,tail:.24,sheer:.7,keel:.75},house:{at:.02,w:.23,d:.17},airship:true,need:'master',
-  desc:'Steam for her screws and runes for lift. Keep clear of storms.'},
+  desc:'Bring one Relic alloy for the lift rune at High-Anchor. Keep clear of storms.'},
 }
 for(const h of Object.values(hulls)){
  h.speed=h.mph*.44704
@@ -107,6 +108,12 @@ Object.defineProperty(hulls,'dreadnought',{value:{
  name:'Dreadnought',tier:7,people:'human',role:'war',type:'Three-decker',enemy:true,L:60,B:14.4,H:6.2,turn:13,mass:361,hp:1200,speed:12,guns:12,lower:24,hands:80,cargo:12,tall:true,
  masts:[[-.279,38],[0,46],[.261,35]],cut:{castle:2.65,bow:2.48,bluff:.55,tail:.216,sheer:.31,flat:.42,waist:1.37}
 }})
+// Old cuts remain available with their original prices and tradeoffs.
+const sailBolts=tiers.slice(1).map(({cloth},i)=>{
+ const tier=i+1,speed=Math.ceil(tier*.8),guard=tier*3
+ return [cloth.key,{...cloth,tier,name:'T'+tier+' · '+cloth.name,cost:2+tier*(tier+3),
+  drive:1+speed/100,damage:1-guard/100,desc:cloth.region+' · +'+speed+'% sail speed, '+guard+'% less rigging damage.'}]
+})
 export const fittings={
  rig:{
   lug:{name:'Lake rig',cost:0,desc:'Balanced sail plan. The short yards answer quickly to the helm.'},
@@ -114,8 +121,9 @@ export const fittings={
   square:{name:'Broad yards',cost:22,desc:'Broad squares. +23% running speed, slower to tack.'}},
  cloth:{
   linen:{name:'Flax canvas',cost:0,desc:'Strong, forgiving and easy to patch.'},
-  silk:{name:'Fine cambric',cost:12,desc:'+11% speed. Takes 50% more rigging damage.'},
-  hemp:{name:'Tarred hemp',cost:9,desc:'Halves rigging damage. Costs 4% speed.'}},
+  silk:{name:'Fine cambric',cost:12,drive:1.11,damage:1.5,desc:'+11% speed. Takes 50% more rigging damage.'},
+  hemp:{name:'Tarred hemp',cost:9,drive:.96,damage:.5,desc:'Halves rigging damage. Costs 4% speed.'},
+  ...Object.fromEntries(sailBolts)},
  frame:{
   cedar:{name:'Red cedar',cost:0,desc:'Light planking for a fast, clean entry.'},
   reedbark:{name:'Reed-bark plating',cost:0,desc:'+22% hull strength. Light as cedar.'},
@@ -207,7 +215,7 @@ export function specs(s){
  const skill=rank(s,'captain')
  // Converted working boats keep their fittings and their safe passing width.
  const guard=h.plant==='tug'&&s.oldDraft===.7?1.1:h.guard
- return {...h,guard,awning:h.plant==='tug'&&s.oldDraft===.65,mass,broadside:h.guns+(s.hull==='crown'&&powder?h.lower:0),iceSkill:skill,hp:s.id<0&&s.raidFit&&s.rating||Math.round(h.hp*(heavy?1.35:f.frame==='reedbark'?1.22:1)),speed:Math.max(h.speed,s.oldSpeed||0)*(1+skill*.008)*(h.steam?1:f.cloth==='silk'?1.11:f.cloth==='hemp'?.96:1)*(h.mass/mass)**.3,
+ return {...h,guard,awning:h.plant==='tug'&&s.oldDraft===.65,mass,broadside:h.guns+(s.hull==='crown'&&powder?h.lower:0),iceSkill:skill,hp:s.id<0&&s.raidFit&&s.rating||Math.round(h.hp*(heavy?1.35:f.frame==='reedbark'?1.22:1)),speed:Math.max(h.speed,s.oldSpeed||0)*(1+skill*.008)*(h.steam||h.oared&&fittings.cloth[f.cloth]?.tier?1:fittings.cloth[f.cloth]?.drive??1)*(h.mass/mass)**.3,
   draft:s.oldDraft||h.draft,turn:Math.max(s.oldTurn||0,h.turn*(1+skill*.015)*(h.steam?1:square?.87:late?1.14:1)*(h.mass/mass)**.42),hands:h.hands+(f.hold==='hammocks'?4:0),
   cargo:h.cargo+Math.ceil(rank(s,'quartermaster')/4)+(f.hold==='racks'?3:0),kits:f.hold==='shop'?3:f.hold==='locker'?1:2,
   stern:fittings.stern[f.stern||'fog'],deck,shot:h.plant==='tug'?fittings.deck.pot:powder?fittings.battery[f.battery]:siege[f.battery],gun:h.plant==='tug'&&powder?heavyBow:s.oldSpeed&&deck==='bolt'&&f.deck==='falcon'?windlass:fittings.deck[deck]}

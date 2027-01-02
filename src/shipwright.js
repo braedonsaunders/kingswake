@@ -31,7 +31,7 @@ import {cabinOf} from '../shared/cabins.js'
 import {mix,add,cross,norm,hash,band,moulding,lathe,slab,ringed,rail,wale,bead,scale} from './timbers.js'
 export * from './timbers.js'
 import {sweepSeats,sweepBay,machinery,quarterStores,form,stowage,lowerDeck,bowsprit,spars,shrouds,windlass,partners} from '../shared/hullDeck.js'
-import {sinkingTime,pi,clamp,damp,liveries,gunAt,sailing,apparentWind,windAt,wrap} from '../shared/navy.js'
+import {fittings,sinkingTime,pi,clamp,damp,liveries,gunAt,sailing,apparentWind,windAt,wrap} from '../shared/navy.js'
 import {profile,carving,silverTears,rails,lanternCap,stitch} from './shipCarving.js'
 import {steamworks,openHold} from './workboats.js'
 
@@ -698,12 +698,26 @@ function cloth(s,badge,size){
  return step.value
 }
 function* sew(s,badge,size){
- const [,paint,trim,canvas]=liveries[s.fit.paint],c=document.createElement('canvas'),n=512
+ const [,paint,trim,base]=liveries[s.fit.paint],c=document.createElement('canvas'),n=512
+ const bolt=fittings.cloth[s.fit.cloth]
+ const canvas=bolt?.tier?'#'+bolt.colour.toString(16).padStart(6,'0'):base
  c.width=c.height=size
  const g=c.getContext('2d');g.scale(size/n,size/n)
  let seed=547;const r=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296)
  g.fillStyle=canvas;g.fillRect(0,0,n,n);g.fillStyle='rgba(250,246,236,.34)';g.fillRect(0,0,n,n)
  stitch(g,s,paint,trim,canvas,badge)
+ // A doubled hem and contrasting sailmaker's marks on the foot.
+ if(bolt?.tier){
+  g.save()
+  g.globalAlpha=.87;g.fillStyle=canvas;g.fillRect(0,446,n,32)
+  g.fillStyle=trim
+  for(const y of [447,473])g.fillRect(0,y,n,3)
+  for(let x=27;x<n;x+=64)for(let i=0;i<bolt.tier;i++){
+   g.save();g.translate(x+i%5*6-9,454+Math.floor(i/5)*6)
+   g.rotate(Math.PI/4);g.fillRect(-2,-2,4,4);g.restore()
+  }
+  g.restore()
+ }
  // No two cloths of a sail were ever quite the same bolt.
  for(let i=0;i<8;i++){g.fillStyle=i%2?`rgba(120,84,44,${.03+r()*.07})`:`rgba(255,250,232,${.03+r()*.09})`;g.fillRect(i*64,0,64,n)}
  // Theirs are sewn from two people's sheets, turn about.

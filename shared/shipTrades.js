@@ -1,6 +1,6 @@
 import {shores} from './harbors.js'
 import {tiers} from './ladder.js'
-import {hulls} from './navy.js'
+import {hulls,fittings} from './navy.js'
 import {learned,tech} from './workshop.js'
 
 export const powderLearned=ws=>!!(ws?.known?.locks&&ws.blackPowder)
@@ -23,12 +23,27 @@ export function buildLock(ws,s,d,book){
  return s.port===port?'':'Order at '+city+'.'
 }
 
-export function timbers(h){
+// The yard supplies ordinary stock. The first lift rune needs one piece
+// from the sailor even when the yard supplies the rest of the plating.
+export function liftAlloy(s,d){
+ const h=hulls[d.hull]
+ if(h?.airship&&s.hull!==d.hull&&!s.owned.includes(d.hull)&&!s.plans?.[d.hull])return tiers[h.metal].metal
+}
+export function alloyNote(s,d,stock){
+ const alloy=liftAlloy(s,d)
+ return alloy&&!(stock?.[alloy.key]>=1)?'Bring 1 '+alloy.name+' from the far south-east to High-Anchor.':''
+}
+export function yardBill(s,d){
+ const alloy=liftAlloy(s,d)
+ return {gold:d.cost,...alloy&&{[alloy.key]:1}}
+}
+export function timbers(h,cloth){
  const rows=[]
  for(const [kind,n] of [['wood',Math.ceil(h.L*h.B/6)],['metal',Math.ceil(h.mass/(h.steam?4:9))]]){
   const tier=h[kind]
   if(tier)rows.push({...tiers[tier][kind],tier,n})
  }
+ if(!h.steam&&!h.oared&&cloth?.tier)rows.push({...tiers[cloth.tier].cloth,tier:cloth.tier,n:Math.ceil(h.L/4)})
  return rows
 }
 // A new hull can be ordered with the yard's stock or built round the
@@ -36,9 +51,9 @@ export function timbers(h){
 export function rebuild(s,d,stock){
  const h=hulls[d.hull]
  if(h.tier<=hulls[s.hull].tier||s.owned.includes(d.hull)||!h.cost)return null
- const rows=timbers(h),own=rows.every(o=>stock?.[o.key]>=o.n)
+ const rows=timbers(h,fittings.cloth[d.fit.cloth]),own=rows.every(o=>stock?.[o.key]>=o.n)
  const credit=Math.min(h.cost*.3,hulls[s.hull].cost*.5+5)
- return {gold:d.cost-Math.floor(credit+(own?h.cost*.5:0)),...own&&Object.fromEntries(rows.map(o=>[o.key,o.n]))}
+ return {...yardBill(s,d),gold:d.cost-Math.floor(credit+(own?h.cost*.5:0)),...own&&Object.fromEntries(rows.map(o=>[o.key,o.n]))}
 }
 
 // One tender per registered keel. The captain's current ship id moves

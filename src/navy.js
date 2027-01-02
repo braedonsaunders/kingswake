@@ -704,7 +704,7 @@ export function makeNavy(scene,g,chart,{send,note,ashore,wave,pause}){
   if(e.target===get('name')){
    draft.name=e.target.value.trim()
    set('invoice',invoice(ship(),draft,yardStockFor(g.p),g.w.workshop,port(departure),g.p.jobs))
-   set('launch',launch(ship(),draft,departure,havens(),lock,(g.p.fleetFund||g.p).gold,g.w.workshop,g.p.jobs))
+   set('launch',launch(ship(),draft,departure,havens(),lock,(g.p.fleetFund||g.p).gold,g.w.workshop,g.p.jobs,g.p.goods))
   }
  }
  let spun=0

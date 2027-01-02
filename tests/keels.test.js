@@ -268,3 +268,47 @@ test('A refit takes the quoted wood, metal and crowns once from the same pack',(
  assert.equal(s.hull,'trader');assert.equal(p.gold,500-own.gold)
  for(const row of timbers(hulls.trader))assert.equal(p.goods[row.key],1)
 })
+
+import {fittings} from '../shared/navy.js'
+import {tiers} from '../shared/ladder.js'
+test('All fifteen bolts can be fitted, paid for once and fitted again after saving',()=>{
+ const g=new World(),p=g.add('ash','Ash'),s=p.ship
+ p.travel=null;p.atYard=true;p.gold=5000
+ let last=0,damage=1
+ for(const {cloth} of tiers.slice(1)){
+  const bolt=fittings.cloth[cloth.key],design={hull:s.hull,name:s.name,fit:{...s.fit,cloth:cloth.key}}
+  assert.equal(timbers(hulls.trader,bolt).at(-1).key,cloth.key)
+  const before=p.gold
+  navyAction(g,p,{op:'refit',design,rev:s.rev})
+  assert.equal(s.fit.cloth,cloth.key)
+  assert.equal(before-p.gold,bolt.cost)
+  assert.equal(estimate(s,design).cost,0)
+  assert.ok(bolt.cost>last&&bolt.damage<damage)
+  last=bolt.cost;damage=bolt.damage
+ }
+ const again=new World(JSON.parse(JSON.stringify(g.save()))).people.ash.ship
+ assert.equal(again.fit.cloth,'cloth15')
+ assert.equal(estimate(again,{...again,fit:{...again.fit,cloth:'cloth2'}}).cost,0)
+ assert.equal(fittings.cloth.hemp.damage,.5)
+ assert.equal(fittings.cloth.silk.drive,1.11)
+})
+for(const replacing of [false,true])test('The first lift rune takes Relic alloy once, rebuilding '+replacing,()=>{
+ const g=new World(),p=g.add('ash','Ash'),s=p.ship
+ p.travel=null;p.atYard=true;p.gold=5000
+ s.port='crown';g.w.workshop.known.master=true;p.jobs.done['stair.tow']=1
+ const design={hull:'packet',fit:s.fit,name:'Heron'}
+ const order=()=>navyAction(g,p,{op:'refit',design,rev:s.rev,rebuild:replacing})
+ p.goods.metal14=30
+ order()
+ assert.notEqual(s.hull,'packet')
+ assert.equal(p.gold,5000)
+ p.goods.metal15=1
+ order()
+ assert.equal(s.hull,'packet')
+ assert.equal(p.goods.metal15||0,0)
+ assert.equal(p.goods.metal14,30)
+ const paid=p.gold
+ navyAction(g,p,{op:'refit',design,rev:s.rev})
+ assert.equal(p.gold,paid)
+ assert.equal(timbers(hulls.packet)[1].key,'metal15')
+})
