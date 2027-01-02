@@ -15,6 +15,19 @@ import {createJobs} from '../src/jobs.js'
 
 const world=new World(),{atlas,w}=world,site=siteById.get('corkwater')
 const deck=id=>site.floors.find(f=>f._prop?.id===id)
+test('Nev has already gone when the canoe comes alongside Sella’s pier',()=>{
+ const lake=new World(),p=lake.add('row','Rowan'),id='corkwater.line'
+ lake.w.time=1216
+ p.travel={x:-35155.6,z:4974.8,y:0,row:ownId(p)}
+ const net=toWorld(site,snag.x,snag.z)
+ const nev=()=>castPeople(lake,p.travel,145,true).filter(o=>o.key==='corkwater.nev')
+ for(const s of [0,1,2,3]){
+  p.jobs.open={[id]:{s,b:[]}}
+  const cast=nev()
+  assert.equal(cast.length,1)
+  assert.equal(distance(net,cast[0])<2,s<3)
+ }
+})
 test('The white float rides beside the canoe and the far end stays with Nev',()=>{
  const net={position:{...float},rotation:{y:0},scale:{}}
  const dx=snag.x-float.x,dz=snag.z-float.z
