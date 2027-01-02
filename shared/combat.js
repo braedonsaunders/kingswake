@@ -16,12 +16,6 @@ export const fighters = {
   outrider: {name:'Man-at-arms', hp:79, speed:3.25, damage:15, wind:.75, reach:2.35, recovery:1.35}
 }
 export const costs=rules
-export const mastery = [
-  {rank:2, name:'Buckler', effect:'Attack while guarding to bash and stagger'},
-  {rank:3, name:'Long measure', effect:'The third cut can hit two foes'},
-  {rank:6, name:'Keen eye', effect:'Steady shots pierce helmets'},
-  {rank:10, name:'Swordmaster', effect:'Parry counters strike twice as hard'}
-]
 export const parryWindow=rules.perfect
 export const replyWindow=rules.reply
 export const replyTime=rules.replyTime

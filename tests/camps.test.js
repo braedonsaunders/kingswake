@@ -15,7 +15,7 @@ function camp(away,id='road-rook'){
  return {w,p,c,foes,run}
 }
 test('Somebody new to the sword has time to breathe between four of them',()=>{
- const {w,p,c,foes,run}=camp(3),from=w.w.time;p.skills.fighting=0;p.gear.coat=false
+ const {w,p,c,foes,run}=camp(3),from=w.w.time;p.gear.coat=false
  let hits=0,last=p.hp;while(!p.down&&p.hp>0&&w.w.time-from<30){run(1);if(p.hp<last)hits++;last=p.hp;if(distance(p.travel,c)>12)break}
  assert.ok(foes.length>=3);assert.ok(w.w.time-from>7,'Down after '+(w.w.time-from).toFixed(1)+' s and '+hits+' hits')
 })

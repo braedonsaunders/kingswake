@@ -30,16 +30,16 @@ import {stepOf} from '../shared/rooms.js'
 import {holdAt,buildsOf,lodging} from '../shared/holds.js'
 import {doorway} from '../shared/foundation.js'
 import {onJobClearKill} from './jobs.js'
-import {beside,hitBy,wounded} from './together.js'
+import {beside,wounded} from './together.js'
 import {siteAt} from '../shared/sites.js'
 import {furniture} from '../shared/workshop.js'
 
 // Gear, injuries, timing and progression belong to the person. The pose is
 // where they stand on the lake, and that is what collides and takes hits.
-const linked=['id','look','name','belt','zone','fromZone','feintAt','pair','masterAt','finishAt','finisher','practice','clinchAt','grappleAt','disarmed','brokenUntil','knockedUntil','hp','guard','aim','tool','gear','condition','arrowKind','guards','skills','perks','stamina','keeps','bashAt','cutAt','cutSide','fakeAt','replyAt','dodgeAt','chain','workshop','loaded','reload','gunAt','shot','thrustAt','spar','challenge','stagger','exposed','heavyAt','worn','chill','ills','dishes','fed','tune','tuneEnd','goods','down','fellBy']
+const linked=['id','look','name','belt','zone','fromZone','feintAt','pair','masterAt','finishAt','finisher','practice','clinchAt','grappleAt','disarmed','brokenUntil','knockedUntil','hp','guard','aim','tool','gear','condition','arrowKind','guards','growth','stamina','keeps','bashAt','cutAt','cutSide','fakeAt','replyAt','dodgeAt','chain','workshop','loaded','reload','gunAt','shot','thrustAt','spar','challenge','stagger','exposed','heavyAt','worn','chill','ills','dishes','fed','tune','tuneEnd','goods','down','fellBy']
 function avatar(p){
  const q=p.travel
- if(!Object.hasOwn(q,'skills')){
+ if(!Object.hasOwn(q,'growth')){
   for(const k of linked)Object.defineProperty(q,k,{get:()=>p[k],set:value=>{p[k]=value},configurable:true})
  }
  return q
@@ -80,7 +80,6 @@ export function initMarches(world){
     if(e.handler)w.province.taken[e.group]=w.time+2400
     if(e.flight||e.shadow)e.y=atlas.water(e.x,e.z)?-.01:atlas.height(e.x,e.z)
     leaveLoot(world,e,e.taken?{[e.taken]:1}:undefined)
-    if(!q.ally)for(const id of new Set([q.id,...hitBy(e)])){const o=world.active.get(id);if(o)o.skills.fighting++}
     onJobClearKill(world,q,e)
    }
   },

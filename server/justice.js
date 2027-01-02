@@ -24,7 +24,7 @@ import {reaction,recoil,interrupt} from './reactions.js'
 import {interruptEating} from './kit.js'
 import {paidOff,recordOffence,tickReputation,pauseWarrant,escalate} from './reputation.js'
 import {leaveLoot} from './loot.js'
-import {soak} from '../shared/armour.js'
+import {soak,damageShare} from '../shared/armour.js'
 import {isGun} from '../shared/arms.js'
 import {isNight} from '../shared/talk.js'
 import {rankOf as orderRank} from '../shared/orders.js'
@@ -654,7 +654,7 @@ function duel(w,post,g,p,now){
  const hard=g.move==='crush'||g.move==='shove'
  // A cut into an exposed flank or an overextended attack bites deeper.
  const exposed=!shot&&(cos(q.yaw+facing(q,g))<0||now-s?.last<.48)
- const damage=Math.ceil((shot?14:hard?33:25)*rank.force*(exposed?1.25:1)*(block?.4:1)*soak(p,shot?'shot':hard?'blunt':'cut'))
+ const damage=Math.ceil((shot?14:hard?33:25)*rank.force*(exposed?1.25:1)*damageShare((block?.4:1)*soak(p,shot?'shot':hard?'blunt':'cut')))
  // A watchman's last hit subdues the offender. It never fires the death
  // or raid rescue path, moves their ship, or awards loot to anyone.
  const n=min(max(0,p.hp-1),damage)
