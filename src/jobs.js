@@ -417,7 +417,8 @@ export function createJobs(g,api){
   if(step.do==='ask'&&firstWitness(id))mark.listen=key=>{
    if(g.players?.length>1)sendOp(id,'listen',{page:key==='first'?'step':key})
   }
-  if(step.do==='find'&&step.work&&!worked&&g.handiwork){
+  const craft=step.do==='mend'&&activity(entry)&&hasCost(p,stepCost(step))
+  if((step.do==='find'&&step.work||craft)&&!worked&&g.handiwork){
    api.resume()
    g.handiwork.begin(entry,()=>{
     const next=readJob(id,state(),true,g.w)
