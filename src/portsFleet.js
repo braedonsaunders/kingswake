@@ -1,3 +1,4 @@
+import {bearingIce,iceState} from '../shared/ice.js'
 import {ride} from './webgpu/lakeMotion.js'
 import {founder} from '../shared/marine.js'
 import * as T from 'three'
@@ -9,6 +10,7 @@ import {lay} from './cordage.js'
 import {moorings} from '../shared/streets.js'
 import {rings} from '../shared/fronts.js'
 const {PI,sin,cos}=Math
+const fastInIce={pitch:0,roll:0,y:0}
 const fleetFrustum=new T.Frustum(),fleetProj=new T.Matrix4(),fleetEye=new T.Vector3()
 
 // The same boards on a moored hull and a boat drying ashore.
@@ -90,14 +92,14 @@ export function moor(site,palette,l){
    mesh.instanceMatrix.setUsage(T.DynamicDrawUsage)
    meshes.push(mesh);master.add(mesh);mesh.updateWorldMatrix(true,false);mesh.matrixAutoUpdate=false;mesh.matrixWorldAutoUpdate=false
   }
-  list.push({meshes,boats,keys:boats.map(q=>'p'+site.d.port.id+'.'+site.d.boats.indexOf(q)),goods:b.goods,loads:[]})
+  list.push({meshes,boats,stations:boats.map(q=>site.d.world(q.x,q.z)),keys:boats.map(q=>'p'+site.d.port.id+'.'+site.d.boats.indexOf(q)),goods:b.goods,loads:[]})
  }
  // The flag material is already a separate instance batch. Rotate just
  // the cloth about the mast at z = -.78, retaining the yawl's pitch and roll.
  const p=new T.Object3D(),stream=new T.Matrix4(),pivot=new T.Matrix4().makeTranslation(0,0,.78)
  let last=-1
  return {
-  update(t,eye,w,camera,sea){
+  update(t,eye,w,camera,sea,chart){
    const dist=Math.hypot(eye.x,eye.z)
    master.visible=dist<580
    if(!master.visible){master.matrixWorldAutoUpdate=false;last=-1;return}
@@ -115,16 +117,20 @@ export function moor(site,palette,l){
    const cast=dist<190
    rope.visible=inView&&Math.hypot(eye.x,eye.z-31)<128&&ends.size>0
    warp=0
-   for(const {meshes,boats,keys,goods,loads} of list){
+   const ice=chart&&iceState(chart)?.level
+   for(const {meshes,boats,stations,keys,goods,loads} of list){
     for(let i=0;i<boats.length;i++){
      const {x,z,phase,side,rig}=boats[i]
      const near=Math.hypot(eye.x-x,eye.z-z)<70
      if(!inView&&!near&&!loads[i])continue
-     const wave=t*1.88+phase
+     // Test the berth, never the moving bow. The hull and both warps
+     // hold still together until that plate opens again.
+     const fast=ice&&bearingIce(chart,stations[i].x,stations[i].z)
+     const wave=fast?phase:t*1.88+phase
      const yaw=.024*cos(wave*.46)+(side===1?PI:0)
      p.position.set(x+side*(.12+.07*cos(wave*.69)),.06,z+.094*sin(wave*.44))
      const at=site.d.world(p.position.x,p.position.z)
-     const motion=ride(sea,at.x,at.z,site.d.yaw-yaw,rig?7.66:4.84,rig?2.2:1.62)
+     const motion=fast?fastInIce:ride(sea,at.x,at.z,site.d.yaw-yaw,rig?7.66:4.84,rig?2.2:1.62)
      // The fender stops the inboard swing. Outboard, the two
      // warps pull tight in turn as a crest passes down the berth.
      const tug=Math.tanh(motion.roll*7+motion.y*3)
