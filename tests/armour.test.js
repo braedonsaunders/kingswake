@@ -99,3 +99,31 @@ test('remaining six forged sets have distinct shop homes and working full-set bo
  let rainy=0;for(let t=900;t<240e3;t+=2400){if(bite(t,{x:0,z:0})>bite(t,{x:0,z:0},true)){rainy=t;break}}
  assert.ok(rainy>0);assert.ok(coldFor(rainy,{x:0,z:0},kit('beacon'))<coldFor(rainy,{x:0,z:0},bare()))
 })
+
+import {workshopAction} from '../server/workshop.js'
+import {loadPenalty,heavyPiece} from '../shared/armour.js'
+test('Metal splints and the old wood bindings improve the same light pieces',()=>{
+ for(const k of armourKeys){
+  if(!armour[k].make||heavyPiece(k))continue
+  const n=armour[k].at==='body'?2:1
+  for(let i=1;i<=15;i++){
+   assert.deepEqual(costOf(bare(),k,i,i,true),{['metal'+i]:n,['cloth'+i]:1})
+   assert.deepEqual(costOf(bare(),k,i),{['cloth'+i]:n,['wood'+i]:1})
+  }
+ }
+ const g=new World(),p=g.add('f','Fern')
+ const b={id:90,x:0,y:1,z:0,r:0,done:true,kind:'cottage',furniture:[{id:21,kind:'tanner',x:0,z:0,r:0}]}
+ g.w.province.builds.push(b)
+ g.w.workshop.known.hides=true
+ p.travel={x:0,y:1,z:.8}
+ Object.assign(p.goods,{metal8:2,cloth7:1,wood7:2})
+ const act={op:'craft',kind:'jerkin',base:90,id:21,tier:8,binding:7,splints:true}
+ for(const change of [{binding:6},{splints:'true'},{kind:'targe'},{}])workshopAction(g,p,{...act,...change})
+ assert.equal(p.gear.jerkin,8)
+ assert.equal(p.goods.metal8,0)
+ assert.equal(p.goods.cloth7,0)
+ assert.equal(p.goods.wood7,2)
+ p.worn={body:'jerkin'}
+ assert.equal(loadPenalty(p),0)
+ assert.equal(wearing(p).warm,piecePower('jerkin',1).warm)
+})

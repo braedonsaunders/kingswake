@@ -25,7 +25,7 @@ import {mayBuild} from '../shared/stores.js'
 import {landOf,DAY} from '../shared/holds.js'
 import {buildName,roomMap} from '../shared/rooms.js'
 import {atStation,comfort,count,duration,furniture,learned,materials,missing,
- costOf,needOf,ownedTier,nextTier,tiered,partsOf,prerequisites,reach,storeysOf,recipes,tech,timed,usable,useError} from '../shared/workshop.js'
+ costOf,needOf,ownedTier,nextTier,tiered,partsOf,splintable,prerequisites,reach,storeysOf,recipes,tech,timed,usable,useError} from '../shared/workshop.js'
 import {BEST,tierLabels} from '../shared/armour.js'
 import {wares} from '../shared/market.js'
 import {studio,blank} from './workshopStudio.js'
@@ -82,13 +82,14 @@ export function createWorkshop(g,{send,note,pose,mode,resume,modal,planDeck,dial
   // What no bench makes has to be gone and got, so it says where.
   return list(keys.filter(k=>sources[k]),k=>button('source:'+k,'Make '+names[k]+' at '+partSource(k)+' ›','wk-link'))+list(keys.filter(k=>!sources[k]&&!wares[k]?.pattern&&wares[k]?.from),k=>`<p class="wk-from"><b>${called[k]}</b> ${wares[k].from}</p>`)
  }
- let choice,tier,binding
+ let choice,tier,binding,splints=false
  function selectors(k,has){
   const low=nextTier(g.p,recipe)
-  if(recipe!==choice||tier<low){choice=recipe;tier=binding=low}
+  if(recipe!==choice||tier<low){choice=recipe;tier=binding=low;splints=false}
   if(!tiered(k))return ''
   const m=tiers[tier],market=Object.keys(markets).find(id=>markets[id].includes(tier))
-  const [a,b]=partsOf(k)
+  const [a,b]=partsOf(k,splints)
+  const pattern=has<BEST&&splintable(k)?button('splints',splints?'Metal splints · Use wood instead':'Wood binding · Use metal instead','wk-secondary'):''
   const change=(op,t,title,min,max)=>'<div class="wk-part">'+button(op+':-1','−','',t<=min)+'<span>'+title+'</span>'+button(op+':1','+','',t>=max)+'</div>'
   const control=has===BEST||recipe==='elfbow'?'':change('tier',tier,tier+' · '+m[a].name,low,BEST)+change('binding',binding,binding+' · '+tiers[binding][b].name,Math.max(1,tier-1),Math.min(BEST,tier+1))
   const power=t=>{
@@ -99,7 +100,7 @@ export function createWorkshop(g,{send,note,pose,mode,resume,modal,planDeck,dial
    if(k==='wand'||k==='staff')return '×'+focusPower({tool:k,gear:{[k]:t}}).power.toFixed(2)+' spells'
    return Math.round((guns[k]?guns[k].damage*guns[k].pellets:arms[k]?.damage|| (k==='bow'?35:46))*powerAt(t))+' damage'
   }
-  return tag((has?'Yours · '+has+'   /   ':'')+tierLabels[tier])+'<strong class="wk-power">'+(has&&has<tier?power(has)+' → ':'')+power(tier)+'</strong>'+control+
+  return tag((has?'Yours · '+has+'   /   ':'')+tierLabels[tier])+'<strong class="wk-power">'+(has&&has<tier?power(has)+' → ':'')+power(tier)+'</strong>'+pattern+control+
    '<p class="wk-region">'+m.region+' · '+trails[tier]+' · Trade at '+shores[market].name+'</p>'
  }
  let ice='runner',grade=0
@@ -133,9 +134,9 @@ export function createWorkshop(g,{send,note,pose,mode,resume,modal,planDeck,dial
   current=f.id
   const opts=atStation(f.kind)
   if(!opts.includes(recipe))recipe=opts[0]
-  const [,,,,key,n,desc]=recipes[recipe],has=ownedTier(g.p,recipe),best=has>=BEST,controls=selectors(key,has),need=needOf(g.p,recipe,tier),cost=costOf(g.p,recipe,tier,binding)
+  const [,,,,key,n,desc]=recipes[recipe],has=ownedTier(g.p,recipe),best=has>=BEST,controls=selectors(key,has),need=needOf(g.p,recipe,tier),cost=costOf(g.p,recipe,tier,binding,splints)
   const countMade=ws().made[recipe]||0
-  const issue=planLock(g.p,recipe)||(!usable(b,f,q())?'Move within 2.45 m of this station':useError(g.w,g.p,b,recipe,tier,binding))
+  const issue=planLock(g.p,recipe)||(!usable(b,f,q())?'Move within 2.45 m of this station':useError(g.w,g.p,b,recipe,tier,binding,splints))
   const output=key==='gold'?crowns(n):timed(key)?clock(duration(b,n)):n>1?'× '+n:''
   const choices=list(stations,o=>button('station:'+o.id,image(o.kind)+furniture[o.kind].name,'wk-piece '+(o.id===f.id?'wk-on':'')))
   const patterns=list(opts,k=>{
@@ -243,7 +244,7 @@ export function createWorkshop(g,{send,note,pose,mode,resume,modal,planDeck,dial
  }
  function stamp(){
   const b=selected()
-  const issue=tab==='Craft'&&recipe&&b?useError(g.w,g.p,b,recipe,tier,binding):''
+  const issue=tab==='Craft'&&recipe&&b?useError(g.w,g.p,b,recipe,tier,binding,splints):''
   return JSON.stringify([baseId,buildings().map(j=>j.id),suppliesAt(g.w,g.p),g.p.stores,ws(),b?.furniture,b?.joinery,g.p.workshop,g.p.fed,issue,g.p.gear])
  }
  function sendAction(op,extra){
@@ -286,10 +287,11 @@ export function createWorkshop(g,{send,note,pose,mode,resume,modal,planDeck,dial
    baseId=found.j.id;selectStation(found.o);recipe=id
   }
   if(op==='recipe')recipe=key
+  if(op==='splints'){splints=!splints;binding=tier}
   if(op==='tier')binding=tier+=Number(key)
   if(op==='binding')binding+=Number(key)
   if(op==='study')sendAction('study',{kind:trade})
-  if(op==='craft'&&item)sendAction('craft',{id:item.id,kind:recipe,tier,binding})
+  if(op==='craft'&&item)sendAction('craft',{id:item.id,kind:recipe,tier,binding,splints})
   g.sound?.play('page',.45)
   render()
   if(['tab','trade','source','pattern','station','plans'].includes(op))for(const s of ['.wk-scroll','aside'])if($(s))$(s).scrollTop=0
@@ -427,5 +429,5 @@ export function createWorkshop(g,{send,note,pose,mode,resume,modal,planDeck,dial
   return {primary:cleanLabel(prim?.textContent)||'Choose'}
  }
  return {open,openBed,bedKey,interact,update,padInfo,thumb:k=>(art??=studio()).thumb(k),draw:drawFurniture(g),state:()=>!root.hidden?{
-  tab,base:baseId,trade,current,recipe,tier,binding,comfort:comfort(selected()),...ws(),parts:Object.fromEntries(Object.keys(materials).map(k=>[k,count(g.w,g.p,k)]))}:undefined}
+  tab,base:baseId,trade,current,recipe,tier,binding,splints,comfort:comfort(selected()),...ws(),parts:Object.fromEntries(Object.keys(materials).map(k=>[k,count(g.w,g.p,k)]))}:undefined}
 }

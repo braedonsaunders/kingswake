@@ -151,17 +151,21 @@ export const recipes={
 // from either neighbour. Never spend better stock without being asked.
 export const tiered=k=>isArmour(k)||isWeapon(k)||isGun(k)
 export const ownedTier=(p,id)=>{const k=recipes[id][4];return isArmour(k)?armourTier(p,k):tiered(k)?weaponTier(p,k):0}
-export function partsOf(k){
+// Light gear can be stiffened with splints or cut with a wood binding.
+// Both patterns improve the same piece, keeping its set and warmth.
+export const splintable=k=>isArmour(k)&&!!armour[k].make&&!heavyPiece(k)
+export function partsOf(k,splints=false){
+ if(splints===true&&splintable(k))return ['metal','cloth']
  if(k==='targe'||['bow','staff','wand','crossbow'].includes(k))return ['wood',k==='targe'||k==='bow'?'cloth':'metal']
  if(isArmour(k))return k==='heater'?['metal','wood']:heavyPiece(k)?['metal','cloth']:['cloth',k==='cloak'?'metal':'wood']
  return ['metal','wood']
 }
 export const nextTier=(p,id)=>id==='elfbow'?7:Math.min(BEST,Math.max(isGun(id)?8:1,ownedTier(p,id)+1))
-export function costOf(p,id,t=nextTier(p,id),binding=t){
+export function costOf(p,id,t=nextTier(p,id),binding=t,splints=false){
  const [,,,cost,k]=recipes[id]
  if(id==='elfbow'&&p.goods?.stave)return {stave:1,peg:2}
  if(!tiered(k)||id==='elfbow')return cost
- const [a,b]=partsOf(k)
+ const [a,b]=partsOf(k,splints)
  return {[a+t]:armour[k]?.at==='body'||isGun(k)?2:1,[b+binding]:1,...isGun(k)&&{gunparts:cost.gunparts}}
 }
 export const needOf=(p,id,t=nextTier(p,id))=>t>=11&&!isGun(id)?'master':recipes[id][2]
@@ -172,11 +176,12 @@ export const atStation=k=>Object.keys(recipes).filter(id=>recipes[id][0]===stati
 export const comfort=b=>Math.min(12,[...new Set(b?.furniture?.map(f=>f.kind))].reduce((n,k)=>n+furniture[k].comfort,0))
 export const timed=k=>['rest','edge','both','tools','fed'].includes(k)
 export const duration=(b,seconds)=>seconds+comfort(b)*15
-export function useError(w,p,b,id,t=nextTier(p,id),binding=t){
+export function useError(w,p,b,id,t=nextTier(p,id),binding=t,splints=false){
  const lock=planLock(p,id)
  if(lock)return lock
  if(id==='hawkfeather'&&!p.gifts?.windcall)return 'Win the Gale-Breaker’s feathers'
- const [,,,,key,n]=recipes[id],need=needOf(p,id,t),cost=costOf(p,id,t,binding)
+ const [,,,,key,n]=recipes[id],need=needOf(p,id,t),cost=costOf(p,id,t,binding,splints)
+ if(splints!==false&&(splints!==true||!splintable(key)))return 'Choose a light armour piece'
  if(isArmour(key)&&makes[armour[key].make]?.issued&&!armourTier(p,key))return makes[armour[key].make].source
  if(ownedTier(p,id)>=BEST||id==='elfbow'&&ownedTier(p,id)>=7)return 'This is as good as it gets'
  if(!Number.isInteger(t)||!Number.isInteger(binding)||t<nextTier(p,id)||t>BEST||binding<1||binding>BEST||Math.abs(t-binding)>1||id==='elfbow'&&t!==7)return 'Choose neighbouring tiers'
