@@ -204,7 +204,7 @@ export function jurisdiction(w,q,margin=0){
  const d=townAt(w.atlas,q.x,q.z)
  if(d&&distance(q,byRoad.get('road-'+d.port.id))>=48){
   const {x,z}=d.local(q.x,q.z)
-  if((margin||d.reserved(q.x,q.z))&&z<=d.tip+5+margin&&z>=d.high-20-margin&&abs(x)<=max(d.q,d.r)+8+margin)return d
+  if((margin||d.reserved(q.x,q.z))&&z<=d.tip+5+margin&&z>=d.watchBack-margin&&abs(x)<=max(d.q,d.r)+8+margin)return d
  }
  if(d?.reserved(q.x,q.z))return null
  const place=placeAt(q.x,q.z,margin)
