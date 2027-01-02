@@ -23,8 +23,8 @@ test('work around the main passage, guns, ice load, stairs and existing furnitur
    assert.ok(Math.abs(o.x)>.82)
    assert.equal(clearDeck(s,0,{kind:'table',...o},.42,.72),'')
   }
-  s.stalls={places}
-  assert.match(clearDeck(s,0,{...places[0],kind:'table'},.42,.72),/sheep/)
+  s.stalls={places,heads:[{kind:'sheep'}]}
+  assert.match(clearDeck(s,0,{...places[0],kind:'table'},.42,.72),/animals/)
  }
  assert.deepEqual(stallPlaces({hull:'swift'},2),[])
 })
@@ -79,4 +79,45 @@ test('wet boards take longer, and a ship that moves during unloading takes its f
   return ticks
  }
  assert.ok(duration(true)>duration(false))
+})
+
+for(const kind of ['cow','pig','hen'])test('board, save and bring the same '+kind+' pair ashore',()=>{
+ const {world,p,s,order,run}=start()
+ p.flock.heads=p.flock.heads.slice(0,2)
+ const ids=p.flock.heads.map(h=>{h.kind=kind;return h.id})
+ order('load');run(230)
+ assert.ok(s.stalls&&!s.stalls.moving)
+ const back=new World(JSON.parse(JSON.stringify(world.save()))),owner=back.add('rowan','Rowan')
+ const stalls=owner.ship.stalls
+ assert.deepEqual(stalls.places,s.stalls.places)
+ back.action(owner,{type:'livestock',op:'unload',uid:s.uid,rev:s.rev})
+ for(let i=0;i<230;i++){back.w.time+=.1;tickFlocks(back)}
+ assert.ok(!owner.ship.stalls)
+ assert.deepEqual(owner.flock.heads.map(h=>[h.kind,h.id]),ids.map(id=>[kind,id]))
+})
+
+test('each breed has a travelling body and stalls scaled to the deck clearance',async()=>{
+ const {Group}=await import('three')
+ const {deckStalls,makeFlocks}=await import('../src/flocks.js')
+ for(const kind of ['sheep','pig','cow','hen']){
+  const root=new Group(),show=deckStalls(root),s={hull:'longbarge'}
+  const places=stallPlaces(s,2,kind)
+  assert.equal(places.length,2)
+  const heads=places.map((q,id)=>({...q,id,kind,coat:.4,v:1,yaw:0}))
+  const g={players:[{id:1,flock:{heads}}],walker:heads[0],w:{time:320},scenery:new Group(),shore:{height:()=>0}}
+  const walk=makeFlocks(g)
+  walk(.1,false)
+  for(const h of heads)assert.ok(g.scenery.getObjectByName(kind+' · '+h.id))
+  g.players=[];walk(.1,false)
+  s.stalls={heads,places}
+  show(s,10,300,.1)
+  const scale=root.getObjectByName('Deck stalls').children[0].scale.x
+  assert.equal(scale,kind==='cow'?1.55:kind==='hen'?.68:1)
+  for(const h of heads){
+   assert.ok(root.getObjectByName(kind+' · '+h.id))
+   assert.match(clearDeck(s,0,{kind:'table',x:h.x+.5*scale,z:h.z},.01,.01),/animals/)
+  }
+  show({},0,301,.1)
+  assert.equal(root.children.length,0)
+ }
 })

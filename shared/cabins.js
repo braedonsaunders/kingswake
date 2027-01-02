@@ -1,3 +1,4 @@
+import {stallScale} from './pens.js'
 import {jollyId} from './shipTrades.js'
 import {angle,swing,gap} from './swing.js'
 import {roomKeys,lockers,extents,furnitureCollision,furniture,atStation,placementError,usable} from './workshop.js'
@@ -211,7 +212,7 @@ function occupied(c,ship,x,z){
  const base=cabinBase(ship),t=chartTable(c,base.furniture)
  return t&&abs(x-t.x)<t.w/2+.16+(abs(z-t.z+.23)<.49?t.chairs:0)&&abs(z-t.z)<t.d/2+.16||furnitureCollision(base,x,c.floor,z,.19)
 }
-const onFitting=(ship,x,z,y,l)=>!l&&ship.stalls?.places.some(o=>abs(x-o.x)<.56&&abs(z-o.z)<.92)||l%1===0&&furnitureCollision({y,furniture:l?ship.quarterFurniture:ship.deckFurniture},x,y,z,.19)
+const onFitting=(ship,x,z,y,l)=>!l&&ship.stalls?.places.some(o=>abs(x-o.x)<.56*stallScale(ship.stalls.heads[0].kind)&&abs(z-o.z)<.92*stallScale(ship.stalls.heads[0].kind))||l%1===0&&furnitureCollision({y,furniture:l?ship.quarterFurniture:ship.deckFurniture},x,y,z,.19)
 export function paceCabin(hull,q,dx,dz,open=false,ship){
  const c=cabinOf(hull),d=hullPlan(hull,ship),a=lowerDeck(hull)
  const occupiedDeck=ship&&(ship.stalls||ship.deckFurniture?.length||ship.quarterFurniture?.length)?

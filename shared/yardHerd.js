@@ -18,6 +18,8 @@ const speciesInfo={
  goose:{r:.26,walk:.7,trot:1.28}
 }
 
+export const stockRadius=kind=>speciesInfo[kind].r
+
 // Local pen geometry matching src/holdWorks.js rails(), troughs, shed and pond.
 function penLayout(kind,extra){
  const hen=kind==='henHouse',pond=kind==='goose'
