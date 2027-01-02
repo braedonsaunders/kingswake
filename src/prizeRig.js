@@ -1,3 +1,4 @@
+import {galeGear} from './galeSpire.js'
 import {rookery} from './pinionRoost.js'
 import {bankShip} from './ironLedger.js'
 import {customsGear} from './customsGear.js'
@@ -278,16 +279,7 @@ export function prizeRig(b,k,s,lights,root,palette,fine,own){
   }
  }
  if(s.hunt==='bellows'&&!s.post&&!s.warrant)return rookery(b,fine,k,s,root,palette,lights,own)
- if(s.hunt==='needle'){
-  const z=-half*.78,y=sheer(-.78)
-  for(const e of [-1,1])b.beam('oak',tar,[e*width(-.78),y,z],[0,12,z-14],.29)
-  b.beam('brass',brass,[0,y+2,z+1],[0,13,z-16],.24)
-  for(let i=0;i<7;i++){
-   const m=b.at(0,5.4+1.12*i,z-3.6-1.86*i)
-   m.tube('brass',iron,[[0,.2,0],[0,-2,0],[0,-2.6,-.51],[0,-2.61,-1.28],[0,-1.73,-1.27]],t=>.19-.16*t*t,8)
-   m.box('oak',red,0,-.15,0,.52,.46,.54)
-  }
- }
+ if(s.hunt==='needle'&&!s.post&&!s.warrant)return galeGear(b,fine,k,s,root,palette,lights,own)
  if(s.hunt==='queen')return crowGear(b,fine,k,root,palette,own)
  if(s.hunt==='raid'&&!s.post&&!s.warrant)return bankShip(b,fine,k,s,root,palette,lights,own)
  if(s.hunt==='assize'){

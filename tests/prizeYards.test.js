@@ -8,6 +8,8 @@ import {Mason} from '../src/portsMason.js'
 import {bankShip,bankCourse} from '../src/ironLedger.js'
 import {beast} from '../src/beasts.js'
 import {rookery,roostFlight} from '../src/pinionRoost.js'
+import {galeGear,runnerSpar,grownMast} from '../src/galeSpire.js'
+import {sailPlan} from '../src/navyLoft.js'
 
 function build(hull,hunt,gear){
  const ship=vessel(-1,{id:'elm',x:0,z:0},hull)
@@ -87,4 +89,46 @@ test('the four eagles flush in turn and clear the ledges on both tacks',t=>{
  update(ship,17,450)
  assert.ok(root.children.every(o=>!o.visible))
  for(const b of own)b.dispose()
+})
+
+test('the racer keeps its mast steps clear and loses the hooks when the spar is targeted',()=>{
+ const {ship,root,update}=build('heron','needle',galeGear)
+ const k=lines(ship)
+ for(const i of [0,1]){
+  const q=sailPlan(ship,k,i),height=q.height
+  runnerSpar(q,i)
+  assert.ok(q.height>height&&q.head-q.fall>k.floorY+2)
+  const b=new Mason()
+  grownMast(b,b,q,k.H,y=>q.z+.119*(y-k.H))
+  for(const g of Object.values(b.batches))assert.ok(g.vertices.subarray(0,g.count*11).every(Number.isFinite))
+ }
+ update(ship,1,40)
+ assert.ok(root.children[0].visible)
+ ship.ruse={stage:1}
+ update(ship,2,40)
+ assert.ok(!root.children[0].visible)
+})
+
+test('the silk fills on the new tack without moving either end off the spar',async()=>{
+ const {sailcloth}=await import('../src/shipwright.js')
+ const mat=new MeshStandardMaterial()
+ const cut=sailcloth(new Group(),mat,'silk',12,17,true)
+ const p=cut.mesh.geometry.attributes.position
+ const belly=()=>{
+  let reach=0
+  for(let i=0;i<p.count;i++)if(Math.abs(p.getX(i))>Math.abs(reach))reach=p.getX(i)
+  return reach
+ }
+ cut.draw(1,1,.1,-1)
+ const spar=()=>{
+  const tip=cut.mesh.geometry.parameters.widthSegments
+  assert.ok(p.getY(0)===0&&p.getZ(0)===0)
+  assert.ok(Math.abs(p.getX(tip))<.001&&p.getY(tip)===-17&&Math.abs(p.getZ(tip)+12*.28)<.001)
+ }
+ spar()
+ const slack=belly()
+ cut.draw(2,1,1,1)
+ assert.ok(slack<0&&belly()>-slack)
+ spar()
+ cut.mesh.geometry.dispose();mat.dispose()
 })

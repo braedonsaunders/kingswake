@@ -1,3 +1,4 @@
+import {galeCloth,runnerSpar,grownMast} from './galeSpire.js'
 import {roostCloth,prepareRoost} from './pinionRoost.js'
 import {bankCloth,bankCourse} from './ironLedger.js'
 import {quarters,sternRise} from './shipStern.js'
@@ -93,7 +94,7 @@ function* planking(b,s,k){
  const {H,B,half,width,sheer,wall,skinAt,outer,castle,guns,floorY,tall}=k
  const {glass,lights,counter}=cabinOf(s.hull),[,dye,trim]=liveries[s.fit.paint],{plain}=k,gilt=plain?'oak':'gilt'
  // Leave enough of the rubbed wood under lampblack to catch light.
- const coat=new T.Color(s.hunt==='bellows'?0x562e28:s.hunt==='queen'?0x201f24:s.raidFit&&Number.isInteger(s.colour)?s.colour:dye)
+ const coat=new T.Color(s.hunt==='needle'?0x20443f:s.hunt==='bellows'?0x562e28:s.hunt==='queen'?0x201f24:s.raidFit&&Number.isInteger(s.colour)?s.colour:dye)
  const paint=coat.lerp(new T.Color(0x8c6851),coat.r+coat.g+coat.b<.1?.125:.042).getHex()
  // Tar under the wales on the forge ships. The racers and
  // men of war pay for black lead all the way to the boot stripe.
@@ -573,6 +574,7 @@ function* standing(b,fine,s,k,made){
   b.tube('oak',s.hunt==='queen'||s.hunt==='warden'?0x45332c:oiled,Array.from({length:9},(_,j)=>mix([0,foot-.1,z],neck,j/8)),f=>r*(1.45-.55*f*f),14,
    ([x,y],d)=>.72+.22*min(1,d)+.14*sin(2*y+x*8))
   b.tube('oak',s.hunt==='queen'||s.hunt==='warden'?0x534034:honey,[[0,height*.655,lean(height*.655)-r*1.6],[0,height*.8,lean(height*.8)-r*1.5],[0,height*.985,lean(height*.985)-r*1.4]],f=>r*(.84-.42*f),12)
+  if(s.hunt==='needle')grownMast(b,fine,made[i],foot,lean)
   // Partners at the deck, iron hoops and woolding, cap and truck.
   const collar=r*partners(s.hull)
   b.round(s.hull==='swift'?'brass':'oak',s.hull==='swift'?brass:dark,0,foot-.02,z,collar,.13,collar*.9,14)
@@ -756,7 +758,7 @@ export function paintFlag(m,id){
  m.map.needsUpdate=true
 }
 function ensign(s){
- if(s.hunt==='assize'||s.hunt==='raid'||s.hunt==='bellows')return canvasFor(s,true,256)
+ if(s.hunt==='assize'||s.hunt==='raid'||s.hunt==='bellows'||s.hunt==='needle')return canvasFor(s,true,256)
  const m=canvasFor(s,false,256),c=m.map.image,g=c.getContext('2d')
  const paint=dye(s.colour,'#631821'),trim=dye(s.raidTrim,'#ecb54a')
  g.setTransform(.5,0,0,.5,0,0)
@@ -786,7 +788,7 @@ function* sew(s,badge,size){
  const [,paint,trim,base]=liveries[s.fit.paint],c=document.createElement('canvas'),n=512
  const bolt=fittings.cloth[s.fit.cloth]
  const court=s.hunt==='assize',customs=s.hunt==='gold'||s.hunt==='toll'
- const signature=s.hunt==='bellows'&&roostCloth||s.hunt==='raid'&&bankCloth
+ const signature=s.hunt==='needle'&&galeCloth||s.hunt==='bellows'&&roostCloth||s.hunt==='raid'&&bankCloth
  const marked=signature||court||customs||s.hunt==='warden'||s.hunt==='tongs'
  const canvas=court?'#421420':bolt?.tier?'#'+bolt.colour.toString(16).padStart(6,'0'):base
  c.width=c.height=size
@@ -988,6 +990,11 @@ export function sailcloth(parent,material,kind,width,height,detail,panel=-1){
     z=width*u
     x=v*(side*(.23+.58*wave)+.14*sin(u*18+v*4-t*1.3)+.032*sin(32*u+t*.82))
     y=width*.462*u-height*v*(.78+.14*sin(13*u)+.06*cos(9*u))+rip
+   }else if(kind==='silk'){
+    const arch=sin(pi*u)*v**2,flex=sin(v*pi)*(.093+.131*wave)
+    y=-height*u+.082*height*arch*open
+    z=width*(u*v*open-u*.28+.225*arch*open)
+    x=side*width*u*open*(flex+rip*v*(1.76-wave))
    }else if(kind==='wing'){
     // The foot broadens aft. Reef against the raked luff.
     y=-height*u
@@ -1113,7 +1120,7 @@ function* rigging(root,b,s,k,made,badge,plain,detail,tie,own){
   const middle=mix(l,e,.5)
   const marked=height===tallest&&(!level||s.hunt!=='queen'&&s.hunt!=='assize')
   const panel=s.hunt==='queen'&&!marked?(index===0?level:index+1):-1
-  const sail=sailcloth(group,marked?badge:plain,rig,W,S,detail,panel)
+  const sail=sailcloth(group,marked?badge:plain,s.hunt==='needle'&&wing?'silk':rig,W,S,detail,panel)
   if(!late)sail.mesh.position.z=-thick*.7
   sail.mesh.matrixAutoUpdate=false;sail.mesh.updateMatrix()
   // Sheets from both clews to the rail, or to the yard below.
@@ -1198,6 +1205,11 @@ function* rigging(root,b,s,k,made,badge,plain,detail,tie,own){
   for(const {flag,cloth} of flags){flag.rotation.y=heading;cloth.draw(t,.09+.91*sqrt(tension),clamp(air.speed/11,0,1),1)}
   open=k.h.steam?.02:docked?damp(open,s.examine?.095:1,5.75,dt):.073+(helm?.6:.927)*s.canvas
   if(s.hunt==='queen'&&!docked&&s.canvas>0)open=min(1,open*1.84)
+  if(s.hunt==='needle'&&!docked&&s.canvas>0){
+   // Silk opens quickly and picks up the sky as the leech tightens.
+   open=min(1,open*(1.4+.35*tension))
+   for(const m of [badge,plain])m.color.setRGB(1-.22*tension,.87+.11*tension,.69+.29*tension)
+  }
   const trimmed=docked?-.92:visualTrim(s,f)
   for(const run of parts)run(t,s.winterCamp?0:open,clamp(f.top/12,0,1),trimmed,side,dt,!s.active&&s.port||s.winterCamp,s.winterCamp)
  },{fore,lower:k=>{colours.position.y=tip[1]-.08-k*(staff-1.45);colours.position.z=tip[2]-k*(staff-1.45)*1.03/staff;colours.visible=colours.matrixWorldAutoUpdate=k<.985}})
@@ -2496,10 +2508,11 @@ function* construction(root,own,sheets,s,detail,lamps){
  yield
  const lower=companionway(root,b,s,palette,deck.deck)
  // The hull uses rake to choose its lee fins. Only the spars lean here.
- const rigLines=s.hunt==='queen'?{...k,rake:.112}:k
+ const rigLines=s.hunt==='queen'?{...k,rake:.112}:s.hunt==='needle'?{...k,rake:.119}:k
  const made=k.masts.map((m,i)=>{
   const q=sailPlan(s,k,i)
   if(s.hunt==='queen')crowSpar(q,i)
+  if(s.hunt==='needle')runnerSpar(q,i)
   if(q.width&&(!i||!spars(s.hull)[0].width))q.forestay=[[0,q.height*.97,q.z+(rigLines.rake||0)*(q.height*.97-k.H)-q.r*1.4],s.hull==='crown'||k.enemy?bowsprit(k.h).tip:[0,k.sheer(-1)+k.wall(-1),-k.half]]
   return q
  })
