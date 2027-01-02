@@ -29,8 +29,9 @@ export const wheel={
     mark()
    }
   }
-  if(pad.hit(1)){el.hidden=true;return null}
+  if(pad.hit(1)){pad.releaseWheel();el.hidden=true;return null}
   if(pad.down(button))return null
+  pad.releaseWheel()
   el.hidden=true;return at<0?null:choices?.[centre]||items[at]
  },
  shut(){el.hidden=true}
