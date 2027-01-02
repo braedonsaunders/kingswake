@@ -2,6 +2,8 @@ function denParts(e){
  const t=({vesksnapper:6,marshdrake:6,rushes:7,galebreaker:7,sedgemaw:12,hollowking:15,underice:9,ironjaw:9,quarrywarden:13,icewight:14,drowned:14,frostking:15})[e.den]
  return t?bundle(t):{}
 }
+import {listen,standStill} from './animalSenses.js'
+import {seasonAt} from '../shared/season.js'
 import {huntParts} from '../shared/materials.js'
 import {bundle} from '../shared/ladder.js'
 import {bearingIce,iceHeight} from '../shared/ice.js'
@@ -34,13 +36,6 @@ const duskOrDark=now=>{const t=(now%2400+2400)%2400;return isNight(now)||t<180||
 const siteBookOf=game=>game.w.sites||game.world?.w?.province?.sites
 const activePlayersOf=game=>game.world?.active?[...game.world.active.values()]:[]
 const placeMeta=new WeakMap()
-// Wind blows downwind along [sin(yaw), -cos(yaw)]. If the walker stands upwind
-// of the animal, their scent carries straight to it; downwind lets them creep closer.
-function windScent(e,p,now,d){
- if(d<2)return 1
- const w=windAt(now),dot=((e.x-p.x)*sin(w.yaw)-(e.z-p.z)*cos(w.yaw))/d
- return dot>.35?1.22:dot<-.35?.78:1
-}
 const crouchFactor=p=>[1,.68,.48][posture(p)]
 export function initHunt(game){
  // A trail position and a half-finished attack expire with the session.
@@ -405,22 +400,15 @@ function press(game,e,p,refs,pack){
  e.duration=m.wind+(m.speed?max(0,d-m.reach)/m.speed:0)
  e.wind=now+e.duration
 }
-function startled(game,e,h,players){
+function startled(game,e,h,players,refs){
  const {w,t,hunt}=game,now=w.time,wet=floats(e.kind)
  const at=roam(t,h,e.index,now)
- let near=Infinity,foe
- const consider=p=>{
-  const d=distance(e,p)
-  if(d<near){foe=p;near=d}
- }
- for(const p of players)consider(p)
- if(waterside(e.kind))for(const p of hunt.boats||[])consider(p)
  const crossing=passage(t,h,e.index,at,game.world.w,w.taken[e.id])
  if(!e.flush&&crossing){Object.assign(e,crossing);return}
  if(e.passage){delete e.passage;e.phase='rest';e.beat=0}
- const pace=foe?hunt.feet.get(foe.id)?.pace||0:0
- const shy=creatures[e.kind].shy*(foe&&!wet?quietClothes(foe)*crouchFactor(foe)*min(1.5,.62+pace*.14)*(foe.tool==='lantern'&&duskOrDark(now)?1.22:1):1)
- if(!e.flush&&!(e.settle>now)&&foe&&(near<shy||e.flee>now)){
+ const focus=!e.flush&&listen(game,e,players,refs,waterside(e.kind)&&hunt.boats)
+ if(!e.flush&&!(e.settle>now)&&(focus?.score>=1||e.flee>now)){
+  const foe=focus?.foe||{x:e.awayX,z:e.awayZ}
   const f=e.flush=flush(t,e,foe,now,(h.seed*11+e.index*.23+now*.017)%1)
   const end=roam(t,h,e.index,now+f.span)
   f.home={x:end.x,y:end.y??(wet?0:t.height(end.x,end.z)),z:end.z}
@@ -481,7 +469,7 @@ function respond(game,e,players,refs,pack,leaders){
  const ran=e.speed>1
  e.speed=e.rest=0;e.climb=0;e.forage=0
  if(h.sky||h.fishing||h.kind==='eagle'){Object.assign(e,roam(game.t,h,e.index,now));return}
- if(floats(e.kind)||flies(e.kind))return startled(game,e,h,players)
+ if(floats(e.kind)||flies(e.kind))return startled(game,e,h,players,refs)
  if(!clear(game,h,e.x,e.z,e.jobSpawn||e.testing)){delete hunt.animals[e.id];delete w.tracks[e.id];hunt.herds.delete(e.id);return}
  if(e.stun>now)return
  // A wild predator gives an occupied den a wide berth. Don't start
@@ -509,22 +497,15 @@ function respond(game,e,players,refs,pack,leaders){
   calm(e);e.next=now+2
   return
  }
- if(!s.warn&&foe){
-  const pace=hunt.feet.get(foe.id)?.pace||0
-  const quiet=quietClothes(foe)*crouchFactor(foe)*(foe.keeps?.includes('chord')?.45:1)*(foe.tuneEnd>now&&foe.tune!=='tune-reel'?.4:1)
-  const scent=windScent(e,foe,now,nearest)
-  const lamp=foe.tool==='lantern'&&duskOrDark(now)
-  const gap=creatures[e.kind].shy*quiet*scent*min(1.8,.46+pace*.145)*(lamp?1.15:1)
-  // A lantern at dusk or night briefly holds deer, hare and fox in a freeze before they bolt.
-  if(lamp&&nearest<min(26,gap*1.5)&&nearest>gap*.72&&!(e.flee>now)&&['deer','hare','fox'].includes(e.kind)){
-   e.listen=now+1.35;e.yaw=heading(e,foe)
-   return
-  }
-  if(nearest<gap&&nearest<70)bolt(e,foe,now)
-  else if(nearest<max(8,gap*1.7)&&!(e.flee>now)){
-   e.listen=now+.85
-   e.yaw=heading(e,foe)
-   return
+ if(!e.target&&!e.wind&&!(e.flee>now)){
+  const focus=listen(game,e,players,refs)
+  if(!s.warn&&focus){
+   foe=focus.foe;nearest=focus.d
+   if(standStill(e,focus,now))return
+   if(focus.score>=1)bolt(e,foe,now)
+   else{e.listen=now+.65;e.yaw=heading(e,foe);return}
+  }else if(s.warn&&focus&&nearest>s.warn){
+   e.listen=now+.65;e.yaw=heading(e,focus.foe);return
   }
  }
  if(e.flee>now){
@@ -562,6 +543,8 @@ function respond(game,e,players,refs,pack,leaders){
 }
 export function tickHunt(game,players,refs){
  const {hunt,w}=game
+ hunt.wind=windAt(w.time);hunt.dim=duskOrDark(w.time);hunt.dark=isNight(w.time)
+ hunt.snow=seasonAt(game.world.w).snow
  const walkers=players.filter(p=>living(p)&&!(p.safe>w.time))
  for(const p of walkers){
   const prev=hunt.feet.get(p.id),pace=prev?max((prev.pace||0)*.7,min(9,distance(prev,p)*10)):0

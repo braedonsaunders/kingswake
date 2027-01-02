@@ -1,3 +1,5 @@
+import {fieldCalls} from './fieldCalls.js'
+import {fieldcraft} from '../shared/fieldcraft.js'
 import {marshLife} from './marshLife.js'
 import {watchMill} from './millwright.js'
 import {watchNet} from './lastHaul.js'
@@ -38,7 +40,6 @@ import {seasonAt} from '../shared/season.js'
 
 const {sin,cos,hypot,atan2,min,max,abs,floor}=Math
 const wrap=a=>atan2(sin(a),cos(a))
-const voices={owl:'owl',raven:'raven',canadaGoose:'goose',peregrine:'eagle',swan:'goose',turtle:'plop',rattlesnake:'hiss',mink:'hiss',marten:'chitter',fisher:'fox',muskrat:'plop',elk:'moose',coyote:'wolf',lynx:'chitter',wolverine:'huff',loon:'loon',woodpecker:'woodpecker',chickadee:'songbird',squirrel:'squirrel',chipmunk:'chitter',mallard:'duck',merganser:'duck',grouse:'wings',hare:'step-grass',moose:'moose',deer:'step-forest',fox:'fox'}
 const birds={heron:550,eagle:700,osprey:400,cormorant:400}
 const _v=new T.Vector3(),_p=new T.Vector3(),_d=new T.Vector3()
 // The birds above the wake and in the furrows have no hunt tracks.
@@ -110,6 +111,7 @@ const fallsInPlace=kind=>dens[kind]?.deep||dens[kind]?.hollow
 // Puts the nearest animals on the ground and lets them notice you.
 export function makeWildlife(scene,chart,g,quality,palette){
  if(g.p?.travel)approachDens(g.p.travel)
+ const calls=fieldCalls(g)
  const live=new Map(),splash=(x,z,size)=>g.ripple?.(x,z,size),ground=(x,z)=>chart.height(x,z),limit=quality==='low'?12:26,seen=new Map()
  let frostCall=-1,nextScan=-1,scanned=false,near=[],builds=[],nextBleat=0,zoom=false
  g.crowns=new Set()
@@ -255,19 +257,11 @@ export function makeWildlife(scene,chart,g,quality,palette){
   if(wet&&e.speed>.18&&!aloft&&y>-.52&&d<70&&clock>=(a.wake||0)){
    splash(x,z,e.phase==='dash'?.64:.25);a.wake=clock+(e.phase==='dash'?.11:.65)
   }
-  if(!k&&d<(h.sky?118:42)&&clock>=(a.call??0)){
-   if(h.kind==='canadaGoose'&&d<100&&g.mode==='play'&&!(frostCall>clock)){
+  if(!k&&h.kind==='canadaGoose'&&d<100&&g.mode==='play'&&!(frostCall>clock)){
     g.note?.('Geese heading south. The shallows will freeze soon. Check the winter racks.')
     frostCall=clock+2400*19
-   }
-   const key=voices[h.kind]
-   if(key&&(!wet||!e.flush)){
-    const rate={owl:.94,raven:1.05,canadaGoose:.89,peregrine:1.51,swan:.64,turtle:1.27,rattlesnake:1.58,mink:1.36,marten:1.24,fisher:.76,muskrat:1.42,elk:1.52,coyote:1.43,lynx:.61,wolverine:.81}[h.kind]
-    if(rate&&g.sound?.emit)g.sound.emit(key,{at:{x,y:y+.42,z},v:.55,r:h.sky?148:48,rate})
-    else g.sound?.near(key,{x,y:y+.42,z},q,.78)
-   }
-   a.call=clock+18+23*h.seed
   }
+  calls(a,e,clock,q,x,y,z,d,snow)
   a.yaw=at.angle??e.yaw
   const u=sin(a.yaw)*.55,v=cos(a.yaw)*.55
   const targetPitch=h.sky?e.pitch||0:h.kind==='rattlesnake'?0:h.kind==='borrower'&&e.phase==='perch'&&level>ground(x,z)+.6?0:jaw?.205*heave:dens[e.den]?.ice||body.bones?.arm1?0:h.trunk?(e.climb<0?-1.35:1.32):wet||aloft||h.log||h.perch?0:max(-.5,min(.5,atan2(ground(x+u,z-v)-ground(x-u,z+v),1.1)))
@@ -327,7 +321,7 @@ export function makeWildlife(scene,chart,g,quality,palette){
   const cue=warning?e.warn:e.wind
   if(cue&&cue!==a.cue&&d<36){
    a.cue=cue
-   const key=warning?(bear?'huff':dens[e.kind]?.voice||voices[e.kind]||e.kind):move.sound
+   const key=warning?(bear?'huff':dens[e.kind]?.voice||fieldcraft[e.kind]?.alarm||e.kind):move.sound
    if(e.move!=='whitehart'&&(!warning||e.kind!=='wolf'||!k))g.sound?.near(key,{x,y:y+.9,z},q)
   }
   if(e.kind!=='hollowking'&&d<22&&e.running&&clock>(a.foot||0)){
@@ -336,9 +330,6 @@ export function makeWildlife(scene,chart,g,quality,palette){
   }
   if(d<22&&e.fell&&!a.thud&&e.kind!=='hollowking'){
    a.thud=true;g.sound?.near('thud',{x,y,z},q,min(1,bodyHeight(e)))
-  }
-  if(e.flee>clock&&e.kind==='deer'&&clock>(a.blow||0)&&!k){
-   a.blow=clock+9;g.sound?.near('blow',{x,y:y+1,z},q)
   }
   a.scare=0;a.ox=a.oz=a.vx=a.vz=0
   a.at={x,y:a.y,z,d,speed:e.speed,height:bodyHeight(e)}
@@ -557,6 +548,7 @@ export function makeWildlife(scene,chart,g,quality,palette){
     // The pebble hums to them. So does a lute, if it is not the reel.
     if(a.fowl){
      const e=a.fowl.tend(p,foe,gap,(kind.shy||12)*loud,clock,dt,q,ground);a.at=e
+     if(!e.hidden&&h.fishing)calls(a,e,clock,q,e.x,e.y,e.z,e.d,snow)
      if(!e.hidden)spot(h,k,e.x,e.y-.3,e.z,e.d,camera,dt,snow)
      continue
     }
