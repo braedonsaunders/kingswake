@@ -91,17 +91,42 @@ function lashing(b,x,y,z,r,turns=3){
  }
 }
 // A sheet hung between two points, bellied by the wind. Seen from both faces.
+// It answers where its surface is, so things can be sewn to it.
 function cloth(b,left,right,drop,colour,{belly=.3,rag=0,seed=1,cols=8,rows=5}={}){
- const at=(i,j)=>{
-  const u=i/cols,v=j/rows,p=along(left,right,u)
-  const torn=rag&&j===rows?rag*drop*hash(i,seed):0
-  return [p[0],p[1]-drop*v+torn-.12*sin(PI*u)*(1-v),p[2]+belly*sin(PI*u)*sin(PI*v*.9)]
+ const on=(u,v)=>{
+  const p=along(left,right,u),fold=.07*sin(u*13+seed)*sin(PI*v)
+  return [p[0],p[1]-drop*v-.12*sin(PI*u)*(1-v)+.14*drop*v*v*sin(PI*u)*.5,p[2]+belly*sin(PI*min(1,max(0,u*.92+.04)))*sin(PI*min(1,v*.86+.02))+fold]
  }
+ const at=(i,j)=>{const p=on(i/cols,j/rows);if(rag&&j===rows)p[1]+=rag*drop*hash(i,seed);return p}
  for(let i=0;i<cols;i++)for(let j=0;j<rows;j++){
   if(rag&&j>rows-3&&hash(i*7+seed,j)<rag*.45)continue
-  const q=[at(i,j+1),at(i+1,j+1),at(i+1,j),at(i,j)],shade=.9+.1*cos(i*1.9+seed)
+  const q=[at(i,j+1),at(i+1,j+1),at(i+1,j),at(i,j)],shade=.9+.1*cos(i*1.9*8/cols+seed)
   b.face('canvas',colour,...q,shade);b.face('canvas',colour,q[1],q[0],q[3],q[2],shade*.82)
  }
+ return on
+}
+// A piece of some other cloth let into a sail: no edge straight, no corner
+// square, and every side of it sewn down with long stitches.
+function patch(b,on,u,v,w,h,colour,seed){
+ const rim=[[0,0],[.5,-.08],[1,.04],[1.06,.55],[.95,1],[.48,1.07],[-.05,.94],[.04,.45]]
+  .map(([a,c],i)=>[u+w*(a+.16*(hash(seed,i)-.5)),v+h*(c+.16*(hash(i,seed)-.5))])
+ const mid=[u+w*.5,v+h*.5]
+ for(const off of [.035,-.035]){
+  const P=([a,c])=>{const p=on(a,c);p[2]+=off;return p}
+  for(let i=0;i<8;i++){
+   const p=rim[i],q=rim[(i+1)%8],half=[(p[0]+q[0])/2,(p[1]+q[1])/2]
+   for(const [m,n] of [[p,half],[half,q]])off>0?b.face('canvas',colour,P(mid),P(n),P(m),null,.93):b.face('canvas',colour,P(mid),P(m),P(n),null,.8)
+   for(let k=0;k<5;k++){
+    const t=(k+.5)/5,e=[p[0]+(q[0]-p[0])*t,p[1]+(q[1]-p[1])*t],l=Math.hypot(e[0]-mid[0],e[1]-mid[1])||1,d=[(e[0]-mid[0])/l*.022,(e[1]-mid[1])/l*.022]
+    const a=P([e[0]-d[0],e[1]-d[1]]),c=P([e[0]+d[0],e[1]+d[1]]);a[2]+=off*.4;c[2]+=off*.4
+    b.tube('plain',0x5b4631,[a,c],.009,3)
+   }
+  }
+ }
+}
+// The strips a sail is sewn up from.
+function seams(b,on,n){
+ for(let i=1;i<n;i++)for(const off of [.012,-.012])b.tube('plain',0x8a7656,Array.from({length:13},(_,j)=>{const p=on(i/n,j/12);p[2]+=off;return p}),.012,3)
 }
 // Cold ash and cinders lying flat on the ground.
 function cinders(b,ground,x,z,r,seed,n=60){
@@ -137,12 +162,10 @@ function raft(b,ground,lights){
  const mx=-.1,mz=-8.9
  log(b,[mx,deck-.5,mz],[mx+.05,6.6,mz-.12],.13,{top:.065,tint:pick(peeled,1),sides:11})
  log(b,[mx-1.9,5.45,mz+.02],[mx+1.95,5.75,mz-.1],.06,{tint:pick(grey,2)})
- cloth(b,[mx-1.75,5.43,mz+.12],[mx+1.8,5.7,mz+.02],3.15,linen,{belly:.55,seed:3,cols:10,rows:7})
- // Two patches from older clothes.
- for(const [u,v,col,w] of [[-.9,3.6,madder,.85],[.55,4.6,woad,.7]]){
-  const q=[[mx+u,v,mz+.66],[mx+u+w,v+.04,mz+.64],[mx+u+w-.05,v+w*.8,mz+.58],[mx+u+.03,v+w*.78,mz+.6]]
-  b.face('canvas',col,...q,.95);b.face('canvas',col,q[1],q[0],q[3],q[2],.75)
- }
+ const sail=cloth(b,[mx-1.75,5.43,mz+.12],[mx+1.8,5.7,mz+.02],3.15,linen,{belly:.95,seed:3,cols:14,rows:10})
+ seams(b,sail,6)
+ // Let in where older cloth gave out.
+ patch(b,sail,.13,.5,.23,.24,0xbfa67a,4);patch(b,sail,.62,.17,.18,.2,0xcbb184,9);patch(b,sail,.52,.68,.27,.17,0xa9946f,2)
  for(const f of sides){
   b.cord([[mx,6.5,mz-.1],[f*2.7,deck+.1,-7.8]],.017,flax)
   b.cord([[mx+f*1.75,5.5,mz+.06],[mx+f*2.1,3,mz+1],[f*2.6,deck+.12,-5.4]],.013,flax)
@@ -320,18 +343,95 @@ function lobPine(b,x,y,z,H,seed){
   leaves(b,from,to,1.4-.5*t,crown,.8+.35*hash(i,seed+3),12,0xcfe6c0)
  }
 }
-function thorn(b,ground){
- const at=(x,z,up=0)=>[x,ground(x,z)+up,z]
- // Skids laid into both waters so a loaded canoe would not scrape.
- for(const [a,c] of [[carry[1],carry[0]],[carry.at(-2),carry.at(-1)]]){
-  const yaw=Math.atan2(c[0]-a[0],c[1]-a[1]),dx=sin(yaw),dz=cos(yaw)
-  for(let i=0;i<6;i++){
-   const x=c[0]+dx*(i*.75-1.8),z=c[1]+dz*(i*.75-1.8),y=max(-ground.level-.06,ground(x,z))+.06
-   log(b,[x-dz*1.25,y,z+dx*1.25],[x+dz*1.25,y+.02,z-dx*1.25],.12,{m:'bark',tint:pick(bark,i),end:0xc9a779})
+// A crotch: a post with two arms spread to take a load.
+function crotch(b,ground,x,z,h,yaw,seed){
+ const y=ground(x,z),m=b.at(x,y,z,yaw)
+ log(m,[0,-.4,0],[0,h-.32,0],.13,{top:.11,m:'bark',tint:pick(bark,seed),end:null,sides:10})
+ for(const f of sides)log(m,[0,h-.38,0],[f*.34,h+.14,0],.08,{top:.06,m:'bark',tint:pick(bark,seed+2),end:0xc9a779,sides:8})
+ foot(b,ground,x,z,.3,seed,6)
+}
+// A voyageur's pack: a canvas bale in two leather straps with the broad
+// tumpline that went round the carrier's forehead.
+function pack(b,x,y,z,yaw,seed){
+ const m=b.at(x,y,z,yaw),w=.78+.16*hash(seed,1),h=.4+.1*hash(seed,2),d=.52
+ const col=pick([0xbfa77f,0xa89068,0xcbb48a,0x8f7b59],seed)
+ const sect=t=>{const q=t*tau,c=cos(q),n=sin(q),p=.55;return [Math.sign(c)*Math.abs(c)**p*d/2,h/2+Math.sign(n)*Math.abs(n)**p*h/2]}
+ const slab=(x0,x1,s0,s1)=>{
+  for(let i=0;i<16;i++){
+   const [a,c]=sect(i/16),[e,f]=sect((i+1)/16)
+   m.face('canvas',col,[x0,c*s0+h*(1-s0)/2,a*s0],[x0,f*s0+h*(1-s0)/2,e*s0],[x1,f*s1+h*(1-s1)/2,e*s1],[x1,c*s1+h*(1-s1)/2,a*s1],.84+.16*Math.max(0,sin((i+.5)/16*tau)))
   }
  }
+ const cuts=[[-w/2,.72],[-w/2+.09,.96],[-w/4,1.05],[0,.98],[w/4,1.06],[w/2-.09,.95],[w/2,.7]]
+ for(let i=1;i<cuts.length;i++)slab(cuts[i-1][0],cuts[i][0],cuts[i-1][1],cuts[i][1])
+ for(const f of sides){
+  const x=f*w/2,ring=Array.from({length:17},(_,i)=>{const [a,c]=sect(i/16);return [x*1,c*.72+h*.14,a*.72]})
+  for(let i=0;i<16;i++)f>0?m.face('canvas',col,[x,h/2,0],ring[i+1],ring[i],null,.72):m.face('canvas',col,[x,h/2,0],ring[i],ring[i+1],null,.72)
+  m.tube('plain',0x4a2f20,Array.from({length:17},(_,i)=>{const [a,c]=sect(i/16);return [f*w*.26,(c-h/2)*1.07+h/2,a*1.07]}),.028,5)
+  m.box('brass',0xa77844,f*w*.26,h*.62,d*.55,.07,.06,.03)
+ }
+ m.tube('plain',0x6d4a2e,[[-w*.26,h*1.03,0],[-w*.16,h+.17,.1],[0,h+.2,.14],[w*.16,h+.17,.1],[w*.26,h*1.03,0]],t=>.026+.035*sin(PI*t),6)
+}
+// A face turned to the sky, whichever way round its corners were named.
+function upward(b,m,colour,p,q,r,s,shade){
+ const ny=(q[2]-p[2])*(r[0]-p[0])-(q[0]-p[0])*(r[2]-p[2])
+ ny<0?b.face(m,colour,s,r,q,p,shade):b.face(m,colour,p,q,r,s,shade)
+}
+// The trail itself: earth trodden dark and low between two banks of turf that
+// the passing loads have pushed up.
+function rut(b,ground,line){
+ const pts=[]
+ for(let k=1;k<line.length;k++){
+  const [x0,z0]=line[k-1],[x1,z1]=line[k],L=hypot(x1-x0,z1-z0),n=Math.ceil(L/.42)
+  for(let i=k===1?0:1;i<=n;i++)pts.push([x0+(x1-x0)*i/n,z0+(z1-z0)*i/n])
+ }
+ const side=(i,off)=>{
+  const a=pts[max(0,i-2)],c=pts[min(pts.length-1,i+2)],L=hypot(c[0]-a[0],c[1]-a[1])||1
+  return [pts[i][0]+(c[1]-a[1])/L*off,pts[i][1]-(c[0]-a[0])/L*off]
+ }
+ const dry=([x,z])=>ground(x,z)>-ground.level+.02
+ // Every corner wanders, so no edge of it runs straight.
+ const at=(j,off,up,k)=>{const p=side(j,off+.34*(hash(j,k)-.5)+.1*sin(j*.7+k));return [p[0],ground(...p)+up*(.35+1.3*hash(k,j)),p[1]]}
+ for(let i=1;i<pts.length;i++){
+  if(!dry(pts[i])||!dry(pts[i-1]))continue
+  // The floor of it: lumpy, and darkest where the heels go.
+  const bed=j=>[-.62,-.22,.2,.62].map((off,k)=>at(j,off,k===0||k===3?.035:.02,k+1))
+  const u=bed(i-1),v=bed(i)
+  for(let k=0;k<3;k++)upward(b,'rock',[0x66503a,0x574230,0x6e5841][floor(hash(i*3+k,9)*3)],u[k],u[k+1],v[k+1],v[k],.82+.18*hash(i,k+2))
+  for(let k=0;k<5;k++){const p=side(i,1.3*(hash(i,k+20)-.5));b.facets('rock',hash(k,i)<.5?0x8a7c68:0x6d5f4e,p[0]+.2*(hash(i+k,3)-.5),ground(...p),p[1],.035+.07*hash(i,k+31),.04+.03*hash(k,i+5),.025,6)}
+  for(const f of sides){
+   const q=j=>[at(j,f*.62,.035,f<0?1:4),at(j,f*.92,.1,f+15),at(j,f*1.14,.16,f+17),at(j,f*1.6,0,f+19)]
+   const a=q(i-1),c=q(i)
+   upward(b,'rock',0x6b5038,a[0],a[1],c[1],c[0],.92)
+   upward(b,'rock',0x584530,a[1],a[2],c[2],c[1],.8+.2*hash(i,f+6))
+   if(hash(i,f+23)<.72)upward(b,'moss',hash(f+2,i)<.5?0x666a3e:0x77673f,a[2],a[3],c[3],c[2],.85+.3*hash(i,f+4))
+   for(let n=0;n<2;n++){const r=side(i,f*(.98+.55*hash(i+n,f+3)));tuft(b,r[0]+.3*(hash(n,i)-.5),ground(...r)+.02,r[1],.18+.3*hash(i,f+7+n),i+f+9+n)}
+   if(hash(i,f+11)<.12){const r=side(i,f*.95);boulder(b,r[0],ground(...r)+.08,r[1],.2+.34*hash(f+5,i),.18,.28,{seed:i+f+5,fine:1,moss:.4})}
+  }
+  // Roots the feet have laid bare.
+  if(i%13===5)b.tube('bark',0x5a4636,[at(i,-1.05,.14,3),at(i,-.35,.04,4),at(i,.2,.07,5),at(i,1.15,.14,6)],t=>.055-.028*t,6)
+ }
+}
+// Logs laid across the way down into the water, so a keel would not scrape.
+function skids(b,ground,a,c,seed){
+ const yaw=Math.atan2(c[0]-a[0],c[1]-a[1]),dx=sin(yaw),dz=cos(yaw)
+ for(let i=0;i<11;i++){
+  const s=i*.62-2.6,x=c[0]+dx*s,z=c[1]+dz*s,y=max(-ground.level-.04,ground(x,z))+.1
+  log(b,[x-dz*1.75,y+.02*hash(i,seed),z+dx*1.75],[x+dz*1.75,y,z-dx*1.75],.16,{m:'bark',tint:pick(bark,i),end:0xd6b488,sides:11})
+ }
+ // Two stringers down the sides hold them.
+ for(const f of sides){
+  const end=s=>{const x=c[0]+dx*s+f*dz*1.5,z=c[1]+dz*s-f*dx*1.5;return [x,max(-ground.level-.1,ground(x,z))+.04,z]}
+  log(b,end(-3),end(0),.1,{tint:pick(grey,f+seed)});log(b,end(0),end(3.8),.1,{tint:pick(grey,f+seed+1)})
+ }
+}
+
+function thorn(b,ground){
+ const B={L:7.4,B:1.4,D:.58}
+ skids(b,ground,carry[1],carry[0],2);skids(b,ground,carry.at(-2),carry.at(-1),7)
+ rut(b,ground,carry)
  // A blaze post at each end: a canoe cut in it and painted, and a red rag.
- for(const [x,z,face] of [[3.6,-17.6,.2],[-43,-18.6,1.9]]){
+ for(const [x,z,face] of [[1.2,-18.4,.2],[-43,-18.6,1.9]]){
   const y=ground(x,z),m=b.at(x,y,z,face)
   log(m,[0,-.5,0],[.06,5.6,.03],.19,{top:.11,tint:pick(peeled,2),sides:12})
   m.round('oak',0x3a2c22,.056,5.58,.03,.14,.2,.02,8)
@@ -341,43 +441,36 @@ function thorn(b,ground){
   m.beam('plain',tar,[-.34,2.34,.18],[.34,2.34,.18],.035,.02);m.beam('plain',0xf0e6cc,[-.4,2.45,.182],[.4,2.45,.182],.03,.02)
   cloth(m,[.12,5.25,.06],[2.1,4.9,.55],1.05,0xb4472f,{belly:.16,cols:7,rows:4,rag:.35,seed:5})
   m.cord([[.12,5.25,.06],[-.05,5.2,.17],[-.14,5.26,0],[.08,5.3,-.12],[.17,5.25,.06]],.018,flax)
-  for(let i=0;i<5;i++)boulder(b,x+.45*sin(i*1.3),y+.1,z+.45*cos(i*1.3),.5,.36,.45,{seed:i+2,fine:1,moss:.35})
-  foot(b,ground,x,z,.7,i32(x),9)
+  foot(b,ground,x,z,.5,i32(x),9)
  }
- for(const [x,z,k] of [[8.4,-15.6,2],[-46.5,-14.5,5]]){
-  lobPine(b,x,ground(x,z),z,17,k)
-  foot(b,ground,x,z,.55,k*9,11)
+ for(const [x,z,k] of [[9.6,-15.2,2],[-46.5,-14.5,5]]){lobPine(b,x,ground(x,z),z,17,k);foot(b,ground,x,z,.55,k*9,11)}
+ // The rack at the head of the carry: two canoes, one over the other, keels
+ // to the weather.
+ const R=[-7.2,-5.4],ry=ground(...R),rack=b.at(R[0],0,R[1],.12),posts=[-2.55,2.55]
+ for(const x of posts){
+  for(const s of sides)log(rack,[x,ry-.45,s*.86],[x,ry+2.95,s*.78],.15,{top:.12,m:'bark',tint:pick(bark,x+s+4),end:0xc9a779,sides:11})
+  for(const h of [.62,2.02])log(rack,[x,ry+h,-1.05],[x,ry+h,1.05],.11,{tint:pick(grey,x+h),sides:10})
+  for(const h of [.62,2.02])for(const s of sides)rack.cord([[x,ry+h+.12,s*.72],[x+.12,ry+h,s*.9],[x,ry+h-.12,s*.74]],.028,flax)
+  for(const s of sides)foot(b,ground,R[0]+x,R[1]+s*.86,.28,i32(x*3+s),6)
  }
- // The canoe rack, with one turned over on it out of the weather.
- const rack=b.at(-14,0,6.5),ry=ground(-14,6.5),bar=ry+1.5
- for(const f of sides){
-  const x=f*2.5
-  for(const s of sides)log(rack,[x,ground(-14+x,6.5+s*.62)-.35,s*.62],[x,bar+.2,-s*.1],.085,{m:'bark',tint:pick(bark,f+s+4),end:0xc9a779})
-  log(rack,[x,bar,-.9],[x,bar,.9],.075,{tint:pick(grey,f+2),sides:10})
-  rack.cord([[x,bar+.04,-.16],[x+.06,bar+.2,0],[x,bar+.04,.16]],.022,flax)
-  log(rack,[x,ry+.62,-.48],[-x*.2,ry+.62,-.48],.05,{tint:grey[1]})
- }
- canoe(turned(b.at(-14,0,6.5,PI/2),bar+.075+.62),{L:7.6,B:1.35,D:.56})
- for(const [x,a,lean] of [[-1.5,.1,-.25],[-1.1,-.2,-.31],[1.7,.25,-.28]]){
-  paddle(turnedLean(b,-14+x,ry+1.05,7.3,a,lean))
- }
- // Resting places: two forked posts and a pole to set a load on without stooping.
+ log(rack,[-3,ry+2.82,.8],[3,ry+2.86,.8],.08,{tint:grey[1]})
+ for(const h of [.62,2.02])canoe(turned(b.at(R[0],0,R[1],PI/2+.12),ry+h+.1+B.D),{...B,end:h<1?0x355a62:0x8f3a2b,mark:0xf0e6cc})
+ for(const [x,a,lean] of [[-1.7,.1,-.2],[-1.25,-.15,-.27],[1.5,.2,-.22],[1.95,0,-.3]])paddle(turnedLean(b,R[0]+x,ry+1.12,R[1]+1.35,a,lean))
+ // One set down in the middle of a carry, keel up on two crotches, as if the
+ // man under it had only stepped out to get his breath.
+ const C=[6.3,-4.6],cy=max(ground(C[0]-2,C[1]+1),ground(C[0]+2,C[1]-1)),yaw=PI/2+.42
+ for(const s of [-1.9,1.9]){const x=C[0]+sin(yaw)*s,z=C[1]+cos(yaw)*s;crotch(b,ground,x,z,cy-ground(x,z)+1.38,yaw,i32(s*5)+3)}
+ canoe(turned(b.at(C[0],0,C[1],yaw),cy+1.42+B.D),{...B,end:0x8f3a2b})
+ // Packs waiting to go on, and the ones already over.
+ for(const [x,z,a,k,up=0] of [[2.9,-1.9,.3,1],[3.75,-1.7,-.25,2],[3.3,-1.85,.1,3,.46],[4.4,-2.3,1.1,4],[-2.9,-3.1,1.4,5],[-2.6,-2.4,1.9,6],[-2.75,-2.75,1.6,7,.45],[5,-1.2,.6,8],[3.3,-16.4,.4,9],[4.2,-16.2,-.5,10],[3.7,-16.3,0,11,.45],[-38.6,-8.4,.8,12],[-39.3,-8.9,1.3,13]])pack(b,x,ground(x,z)+up-.02,z,a,k)
+ // Resting places: a forked post at each end and a pole to set a load on.
  for(const [i,[x,z]] of carryRests.entries()){
   const next=carry.reduce((best,p,j)=>hypot(p[0]-x,p[1]-z)<hypot(carry[best][0]-x,carry[best][1]-z)?j:best,0)
-  const a=carry[max(0,next-1)],c=carry[min(carry.length-1,next+1)],yaw=Math.atan2(c[0]-a[0],c[1]-a[1])
-  // Beside the trail, off to its right hand.
-  const ox=x+cos(yaw)*1.75,oz=z-sin(yaw)*1.75,y=ground(ox,oz),m=b.at(ox,y,oz,yaw)
-  for(const f of sides){
-   log(m,[0,-.5,f*.95],[0,1.02,f*.95],.1,{m:'bark',tint:pick(bark,i+f+2),end:null})
-   for(const s of sides)log(m,[0,.98,f*.95],[s*.17,1.35,f*.95],.055,{m:'bark',tint:pick(bark,i+s+5),end:0xc9a779})
-   foot(b,ground,ox+sin(yaw)*f*.95,oz+cos(yaw)*f*.95,.24,i*7+f,6)
-  }
-  log(m,[0,1.13,-1.3],[0,1.16,1.3],.075,{tint:pick(peeled,i)})
-  if(i!==1){sack(m,.34,0,-.45,.34,.8);sack(m,.5,0,.18,.28,.6)}
-  else{
-   m.put('crate',.45,0,.3,.4,1);m.put('barrel',-.4,0,-.35,0,.95)
-   m.cord([[0,1.24,-.2],[.3,.7,0],[.62,.05,.2],[.9,.04,-.3]],.028,0x8a6a48)
-  }
+  const a=carry[max(0,next-1)],c=carry[min(carry.length-1,next+1)],way=Math.atan2(c[0]-a[0],c[1]-a[1])
+  const ox=x+cos(way)*2,oz=z-sin(way)*2,y=ground(ox,oz)
+  for(const f of sides)crotch(b,ground,ox+sin(way)*f*.95,oz+cos(way)*f*.95,1.15,way+PI/2,i*7+f+9)
+  log(b,[ox-sin(way)*1.4,y+1.16,oz-cos(way)*1.4],[ox+sin(way)*1.4,y+1.19,oz+cos(way)*1.4],.08,{tint:pick(peeled,i)})
+  pack(b,ox+cos(way)*.5,y,oz-sin(way)*.5,way+1.4,i*3+20)
  }
  // The second rest had a fire: dried meat and haws, and the stones spat out.
  const fx=-19.6,fz=7.2,fy=ground(fx,fz)
@@ -386,34 +479,29 @@ function thorn(b,ground){
  for(let i=0;i<70;i++){const x=fx+.4+2*hash(i,41),z=fz-1+2*hash(i,42);b.facets('plain',i%4?0xb99a72:0x8f2d20,x,ground(x,z),z,.022,.022,.015,5)}
  b.put('basket',fx+1.2,ground(fx+1.2,fz-1),fz-1,0,1.1);b.put('jug',fx-1,ground(fx-1,fz+.4),fz+.4,0,1.3)
  // A load that broke at the crest and was never gathered up.
- sack(b,2.7,ground(2.7,1.6),1.6,.33,.7)
- const s=b.at(3.6,ground(3.6,1.1)+.17,1.1,.7)
+ sack(b,2.4,ground(2.4,1.8),1.8,.33,.7)
+ const s=b.at(3.3,ground(3.3,1.3)+.17,1.3,.7)
  s.tube('canvas',0xbfa77f,[[-.4,0,0],[-.1,.06,0],[.22,.02,0],[.45,-.08,.02]],t=>.22-.13*t,12)
- for(let i=0;i<90;i++){const x=3.8+1.5*hash(i,51)**1.6,z=1+1.1*(hash(i,52)-.5)*(1+hash(i,51));b.facets('plain',i%3?0xe8dcc0:0x8f2d20,x,ground(x,z)-.005,z,.03+.05*hash(i,53),.012,.02,6)}
- b.put('basket',4.4,ground(4.4,2.5)+.18,2.5,.5,1,null,1.45)
- // A second canoe, run up at the north landing.
- const cx=7.2,cz=-16.6
- canoe(b.at(cx,max(0,ground(cx,cz))-.06,cz,-.45),{L:6.4,B:1.25,D:.52,end:0x355a62})
- paddle(turnedLean(b,cx-1.1,ground(cx-1.1,cz+1)+1,cz+1,.3,.2))
- // The white trees along the bend.
- for(const [x,z,size,k] of [[-4.4,2.2,1,1],[-7.4,6.2,1.18,2],[-19.5,7,.95,3],[-25,-1.6,1.12,4],[3.2,1.4,.82,5],[-31,1,.9,6],[5.4,-5.6,1.05,7]]){
+ for(let i=0;i<90;i++){const x=3.5+1.5*hash(i,51)**1.6,z=1.2+1.1*(hash(i,52)-.5)*(1+hash(i,51));b.facets('plain',i%3?0xe8dcc0:0x8f2d20,x,ground(x,z)-.005,z,.03+.05*hash(i,53),.012,.02,6)}
+ // A second canoe, run up on the skids at the north landing.
+ const nx=5.2,nz=-18.6
+ canoe(b.at(nx,max(-ground.level,ground(nx,nz))+.14,nz,Math.atan2(carry[0][0]-carry[1][0],carry[0][1]-carry[1][1])),{L:6.6,B:1.25,D:.52,end:0x355a62})
+ // The white trees, behind.
+ for(const [x,z,size,k] of [[-13.5,-8.5,1.15,1],[-9,-11.5,1,2],[-3.5,-10,.9,6],[11.5,-6,1.05,3],[-19.5,10,.95,4],[-27,-3,1.12,5],[-31,9,.9,7]]){
   hawthorn(b,x,ground(x,z),z,size,k)
   foot(b,ground,x,z,.65,k*5,11)
  }
- // Cairns where the way bends, and the worn edges of it.
- for(const [x,z,h] of [[4.4,-9.4,1],[-10.6,.4,1.25],[-31,-7.4,1],[-1.8,-3.4,.7]]){
+ // Cairns where the way bends.
+ for(const [x,z,h] of [[5.6,-10.4,1.1],[-11.6,.4,1.25],[-31,-7.4,1]]){
   const y=ground(x,z)
   for(let i=0;i<5;i++){const w=.75*h*(1-.16*i);boulder(b,x+.05*(hash(i,x)-.5),y+(.09+.2*i)*h,z,w,.24*h,w*.85,{seed:i*3+floor(h*10),fine:1,moss:i?0:.4,a:i*2.1})}
   foot(b,ground,x,z,.55*h,floor(h*31),8)
  }
- for(let k=1;k<carry.length;k++){
-  const [x0,z0]=carry[k-1],[x1,z1]=carry[k],L=hypot(x1-x0,z1-z0),nx=(z1-z0)/L,nz=-(x1-x0)/L
-  for(let d=0;d<L;d+=.75){
-   const f=hash(k,d)<.5?-1:1,off=1.35+.9*hash(d,k),x=x0+(x1-x0)*d/L+nx*f*off,z=z0+(z1-z0)*d/L+nz*f*off,y=ground(x,z)
-   if(y<-ground.level+.04)continue
-   tuft(b,x,y-.04,z,.26+.4*hash(k+1,d),floor(d*7)+k)
-   if(hash(d+3,k)<.14)boulder(b,x+nx*f*.4,y+.05,z+nz*f*.4,.3+.5*hash(d,k+4),.24,.4,{seed:floor(d)+k,fine:1,moss:.35})
-  }
+ // Open ground round the head of the carry, grazed short.
+ for(let i=0;i<240;i++){
+  const x=-12+23*hash(i,71),z=-9+10*hash(i,72)
+  if(carry.some(([cx,cz])=>hypot(cx-x,cz-z)<2.4)||hypot(x,z)<1.6)continue
+  tuft(b,x,ground(x,z)-.06,z,.16+.2*hash(i,73),i)
  }
 }
 const i32=x=>Math.abs(Math.round(x))

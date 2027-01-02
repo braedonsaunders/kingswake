@@ -11,7 +11,7 @@ const bare=(line,r)=>strip(line,r).map(([x0,z0,x1,z1])=>({x0,z0,x1,z1,r,path:tru
 
 // The long carry runs from the north water over the crest to the west water.
 export const carry=[[5,-19],[3,-10],[0,-2.6],[-9,2.5],[-22,3],[-33,-4],[-40,-12],[-45,-19]]
-export const carryRests=[[1.8,-6.4],[-22,3],[-38,-9.5]]
+export const carryRests=[[-22,3],[-38,-9.5]]
 
 export const shoreScenes=[
  {
@@ -36,12 +36,16 @@ export const shoreScenes=[
   // rack, and the white trees that came up where the paddlers sat.
   id:'shore-scene.thorn',scene:'thorn',name:'The Long Carry',x:38513.57,z:-1340.4,y:1.55,yaw:-5.498,r:52,
   floors:[],
-  solids:[post(-11.5,6.4,.16,3),post(-16.5,6.6,.16,3),box(-14,6.5,5.6,1,2.4),post(3.6,-17.6,.2,6),post(-43,-18.6,.2,6),post(8.4,-15.6,.36,17),post(-46.5,-14.5,.36,17),
-   ...[[-4.4,2.2],[-7.4,6.2],[-19.5,7],[-25,-1.6],[3.2,1.4],[-31,1],[5.4,-5.6]].map(([x,z])=>post(x,z,.4,3))],
-  clear:[...open(carry,3),...bare(carry,1.7),...carryRests.map(([x,z])=>({x,z,r:4.5,lawn:true})),{x:-14,z:6,r:6.5,lawn:true},{x:-14,z:2,w:12,d:12},{x:-19.6,z:7,r:2.6},{x:0,z:0,r:2.4},
+  solids:[...[-2.55,2.55].flatMap(x=>[-.86,.86].map(z=>post(-7.2+x+.12*z,-5.4+z-.12*x,.17,3))),box(-7.2,-5.4,5.6,1.5,2.7,.12),
+   ...[-1.9,1.9].map(k=>post(6.3+Math.sin(Math.PI/2+.42)*k,-4.6+Math.cos(Math.PI/2+.42)*k,.18,2.4)),
+   box(3.4,-1.9,1.9,.9,1),box(-2.75,-2.75,1,1.2,1),post(1.2,-18.4,.2,6),post(-43,-18.6,.2,6),post(9.6,-15.2,.36,17),post(-46.5,-14.5,.36,17),
+   ...[[-13.5,-8.5],[-9,-11.5],[-3.5,-10],[11.5,-6],[-19.5,10],[-27,-3],[-31,9]].map(([x,z])=>post(x,z,.4,3))],
+  // The head of the carry is open ground: nothing stands between it and the water.
+  clear:[{x:-1,z:-3,w:25,d:14},{x0:1,z0:-6,x1:6,z1:-21,r:6.5},...open(carry,3),...bare(carry,1.7),...carryRests.map(([x,z])=>({x,z,r:4.5,lawn:true})),
+   {x:-19.6,z:7,r:2.6},
    // Both landings are open to the water, to be seen from it.
-   {x:5,z:-17,r:7,lawn:true},{x:-44,z:-19,r:7,lawn:true},{x0:4,z0:-18,x1:12,z1:-52,r:7,sight:true},{x0:-44,z0:-19,x1:-68,z1:-30,r:7,sight:true},
-   {x:0,z:0,r:5,lawn:true},{x0:0,z0:0,x1:14,z1:32,r:5,sight:true}],
+   {x:4,z:-17,r:8,lawn:true},{x:-44,z:-19,r:7,lawn:true},{x0:0,z0:-6,x1:12,z1:-56,r:10,sight:true},{x0:-44,z0:-19,x1:-68,z1:-30,r:7,sight:true},
+   {x0:0,z0:0,x1:14,z1:32,r:6,sight:true}],
   dirt:[...strip(carry,1.15),[0,-2.6,0,1.6,.9],[-9,2.5,-14,5,.9]],
  },
 ].map((s,i)=>({...s,build:'shorescene',shore:true,view:900,index:900+i,c:Math.cos(s.yaw),n:Math.sin(s.yaw),
