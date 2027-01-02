@@ -5,7 +5,9 @@ import {harbourCourts} from '../shared/harbourCourts.js'
 import {otherWardAt} from '../shared/otherWards.js'
 import {reserveAt} from '../shared/reserves.js'
 import {track} from '../shared/roads.js'
-import {lotDistance2} from '../shared/lots.js'
+import {lotDistance2,lotAt,lotsNear} from '../shared/lots.js'
+import {courtWalks} from '../shared/courtWalks.js'
+import {wardSolid} from '../shared/anchorWards.js'
 
 test('the ridge courts open onto dry ground with room to cross between houses',()=>{
  const a=loadAtlas(),counts={}
@@ -23,4 +25,26 @@ test('the ridge courts open onto dry ground with room to cross between houses',(
   }
  }
  for(const id of ['rook','white','tarn','ash'])assert.ok(counts[id]>=70,id)
+})
+
+test('court paving joins facing doors, stays on dry rock and ends with the last house',()=>{
+ const a=loadAtlas()
+ const ends=new Set(harbourCourts.map(p=>p.road.x+','+p.road.z))
+ for(const p of a.ports){
+  const {landX:x,landZ:z}=p
+  const actual=new Set()
+  for(const [X,Z,u,v,r] of courtWalks(x,z,455)){
+   const key=+(X+u/2).toFixed(2)+','+(+(Z+v/2).toFixed(2))
+   assert.ok(ends.has(key)&&!actual.has(key),p.id+' '+key)
+   actual.add(key)
+   for(let k=0;k<=10;k++){
+    const aX=X+k*u/10,aZ=Z+k*v/10,h=a.height(aX,aZ)
+    assert.ok(h>.2&&!track(aX,aZ)&&!lotAt(aX,aZ,r)&&!wardSolid(aX,h+1,aZ,r,a))
+   }
+  }
+  for(const q of lotsNear(x,z,445)){
+   const key=q.road.x+','+q.road.z
+   if(ends.has(key))assert.ok(actual.has(key),p.id+' '+key)
+  }
+ }
 })

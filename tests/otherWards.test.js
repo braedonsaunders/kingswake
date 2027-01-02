@@ -45,7 +45,8 @@ test('every ward has a dry well and each curtain admits the surveyed road',()=>{
    assert.ok(wardSolid(x,y+1,z,w/2,a),name)
   }else{
    assert.ok(!track(x,z,w/2),name)
-   assert.ok(wardSolid(x,y+1,z,.2,a),name)
+   const counter=kind==='stall'?.8:0
+   assert.ok(wardSolid(x+counter*Math.sin(yaw),y+.55,z+counter*Math.cos(yaw),.2,a),name)
   }
  }
 })

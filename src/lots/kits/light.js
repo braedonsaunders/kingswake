@@ -1,6 +1,6 @@
 import {projections} from './fronts.js'
 import {profile} from './profile.js'
-import {cutRoof} from './roof.js'
+import {cutRoof,roofRise} from './roof.js'
 import {heart,weathered} from '../../peoples/humanTimber.js'
 
 // A diagonal timber seen edge-on at street distances only needs its face.
@@ -10,13 +10,13 @@ function brace(a,x,y,u,v,z,width=.19){
 }
 
 function rake(m,lot,p){
- if(p.roof==='hip')return
+ if(p.roof==='hip'||p.race==='gral')return
  const {front,pair,peak,eave,jet}=p
  const X=((front?lot.w:lot.d)+2*jet)/(pair?4:2)
  const Z=((front?lot.d:lot.w)+2*jet)*.5
  for(const k of pair?[-1,1]:[0]){
   const b=m.at(front?k*X:0,eave,front?0:k*X,front?0:-Math.PI/2)
-  const h=(p.ridge-eave)*(pair&&p.race==='elf'?k>0?.84:.69:k>0?.82:1)
+  const h=roofRise(p,k)
   for(const f of [-1,1]){
    const a=b.at(0,0,f*Z,f<0?Math.PI:0)
    for(const s of [-1,1])brace(a,s*(X+.37),-.08,f*peak,h,.46,.28)
@@ -89,7 +89,7 @@ export function light(m,lot,{rich=false}={}){
    for(const f of [-1,1])a.panel('lit',0xc2cacc,f*W*.285,y+.92,Z+.06,Math.min(1.64,W*.17),1.35)
   }
  }
- cutRoof(m,lot,p)
+ cutRoof(m,lot,p,rich)
  if(rich)projections(m,lot,p,true)
  if(chimney){
   m.box('plain',0x796253,chimney.x,eave,chimney.z,.61,chimney.y-eave,.56,.48)

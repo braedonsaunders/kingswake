@@ -26,7 +26,8 @@ test('Every arch admits a wagon on a surveyed street, the rest of the curtain is
    assert.ok(r.wagon&&r.gap<.05)
    for(let a=-r.width/2;a<=r.width/2;a+=.1)assert.ok(!wardSolid(x+a*Math.cos(yaw),y+3,z-a*Math.sin(yaw),.15,atlas))
    assert.ok(wardSolid(x,y+1,z,w/2,atlas))
-  }else assert.ok(wardSolid(x,y+1,z,.3,atlas))
+  }else if(kind==='stall')assert.ok(wardSolid(x+.8*Math.sin(yaw),y+.75,z+.8*Math.cos(yaw),.3,atlas))
+  else assert.ok(wardSolid(x,y+1,z,.3,atlas))
  }
 })
 

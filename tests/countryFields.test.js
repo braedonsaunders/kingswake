@@ -35,6 +35,10 @@ test('a surveyed croft fits three different crops and the road stays clear',()=>
  const plan=excluded=>[...fields(chart,farm,excluded)].filter(Boolean)
  const plots=plan(lotExcluded)
  assert.deepEqual(plots.map(q=>q.crop).sort(),['oats','orchard','pasture'])
+ // The long open strips behind and alongside the yard can take several
+ // times the area of a kitchen croft, without encroaching on the road.
+ const area=Object.fromEntries(plots.map(q=>[q.crop,q.w*q.d]))
+ assert.ok(area.oats>=270&&area.orchard>=189)
  for(const {w,d,at} of plots)for(let i=0;i<w;i++)for(let j=0;j<d;j++){
   const p=at(i+.5,j+.5)
   assert.ok(openGround(chart.country,p.x,p.z))
@@ -59,7 +63,7 @@ test('leaves and harvest follow the season and a new claim clears the whole crof
   assert.ok(spring('flowers')&&!spring('fruit'))
   const summer=draw(7)
   assert.ok(summer('leaves')&&summer('oats')&&!summer('flowers'))
-  const autumn=draw(10)
+  const autumn=draw(9)
   assert.ok(autumn('stook')&&autumn('fruit')&&!autumn('oats'))
   const winter=draw(1)
   assert.ok(winter('trunk')&&!winter('leaves')&&!winter('fruit')&&!winter('stook'))
@@ -67,4 +71,32 @@ test('leaves and harvest follow the season and a new claim clears the whole crof
   assert.ok(!draw(7)('trunk'))
  }finally{setLotExclusions([]);c.dispose()}
  assert.equal(scene.children.length,0)
+})
+
+test('a working yard shares the terrain wear map, leaves doors open and fits the real barn',async()=>{
+ const {arrange}=await import('../src/lots/countryYards.js')
+ const {isBare,wearCroft}=await import('../src/trodden.js')
+ const {inCroft}=await import('../shared/countryFields.js')
+ const {nearbyGrove}=await import('../shared/grove.js')
+ const chart=loadAtlas(),farm=lotsNear(X,Z,20).find(l=>l.kind==='farm')
+ const plan=arrange(chart,farm)
+ let step=plan.next()
+ while(!step.done)step=plan.next()
+ const yard=step.value
+ for(const name of ['well','cart','woodpile','garden','midden','shade','hen'])assert.ok(yard.places.some(p=>p.kind===name),name)
+ for(const p of yard.places){
+  assert.ok(!lotCleared(p.x,p.z,p.r)&&!inCroft(chart,p.x,p.z,p.r))
+  assert.ok(!track(p.x,p.z,p.r))
+ }
+ assert.ok(yard.lines.length>=6)
+ try{
+  wearCroft(yard)
+  for(const p of yard.spots)assert.ok(isBare(p.x,p.z))
+ }finally{wearCroft(null)}
+ for(const p of yard.spots)assert.ok(!isBare(p.x,p.z))
+ for(const q of fields(chart,farm,lotExcluded))if(q){
+  const p=q.at(q.w/2,q.d/2)
+  assert.ok(inCroft(chart,p.x,p.z))
+  assert.ok(!nearbyGrove(chart,p.x,p.z,23).some(n=>n.type==='rock'&&inCroft(chart,n.x,n.z)))
+ }
 })

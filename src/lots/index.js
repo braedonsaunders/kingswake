@@ -63,7 +63,7 @@ export function makeLots({scene,chart,renderer,quality,g,source=survey,kit=kits,
  }
  function attach(piece){
   if(piece.group)root.add(piece.group)
-  piece.show(true)
+  piece.show(root.visible)
  }
  function release(view){
   if(!view)return
@@ -154,8 +154,18 @@ export function makeLots({scene,chart,renderer,quality,g,source=survey,kit=kits,
     yield
    }
    body=m?finish(m,b,stage,quality,palette):far.build(rows)
-   body.show(false)
-   b.next={body,level,rows,doors,lights};uploading.add(b);complete=true
+   const next={body,level,rows,doors,lights}
+   if(!b.view&&level==='far'){
+    // No hand-off to wait for. The stage shows these instances as
+    // soon as their shared model becomes resident.
+    if(body.group)root.add(body.group)
+    if(!root.visible)body.show(false)
+    b.view=next;b.dirty=false;next.live=true;count(next,1);built++
+   }else{
+    body.show(false)
+    b.next=next;uploading.add(b)
+   }
+   complete=true
   }finally{
    if(!complete){
     body?.remove()
@@ -194,7 +204,7 @@ export function makeLots({scene,chart,renderer,quality,g,source=survey,kit=kits,
     if(d.pending?.ready){d.room=d.pending;d.pending=null;d.cap.show(false);attach(d.room)}
     if(!near&&r>19){
      if(d.room||d.pending){
-      d.room?.remove();d.pending?.remove();d.room=d.pending=null;d.cap.show(true)
+      d.room?.remove();d.pending?.remove();d.room=d.pending=null;d.cap.show(root.visible)
      }
     }else if(d.room)lit(d.lights)
     else if(near&&!d.pending&&(!open||open.r>r))open={b,d,r}
@@ -245,7 +255,7 @@ export function makeLots({scene,chart,renderer,quality,g,source=survey,kit=kits,
   if(work.steps.next().done)work=null
   return true
  }
- function update(camera,g,dt){
+ function stream(camera,g,preparing=false){
   const start=now(),end=start+(g.shadowDue?1.1:2.2)
   eye=camera.position
   const {x,y,z}=eye
@@ -260,7 +270,7 @@ export function makeLots({scene,chart,renderer,quality,g,source=survey,kit=kits,
    lastX=x;lastY=y;lastZ=z
   }
   const moved=now()
-  install();visit(g)
+  if(!preparing){install();visit(g)}
   const installed=now()
   while(scan&&now()<end)if(scan.next().done)scan=null
   while(changes.length&&now()<(start+end)/2)if(changes[0].next().done)changes.shift()
@@ -271,6 +281,17 @@ export function makeLots({scene,chart,renderer,quality,g,source=survey,kit=kits,
   if(ms>peak){
    peak=ms;peakPart={move:moved-start,install:installed-moved,survey:surveyed-installed,build:done-surveyed}
   }
+ }
+ // Work alongside the existing loading picture while there is no
+ // frame to hold up. Never wait for a GPU fence in a loading task.
+ function* prepare(camera,g){
+  do{
+   stream(camera,g,true)
+   yield
+  }while(scan||work||queues.some(q=>q.length)||revision!==source.lotRevision)
+ }
+ function update(camera,g,dt){
+  stream(camera,g)
   streets?.update(camera,g,dt)
   country?.update(camera,g,dt)
  }
@@ -288,5 +309,15 @@ export function makeLots({scene,chart,renderer,quality,g,source=survey,kit=kits,
   blocks.clear();close.clear();root.removeFromParent();far.dispose()
   streets?.dispose();country?.dispose()
  }
- return {update,dispose,stats}
+ const api={update,prepare,dispose,stats}
+ // The frame harness alternates the same camera path with the lots
+ // hidden. Keep all stock, survey, street and weather state resident.
+ if(import.meta.env?.VITE_DIAG)api.drawing=on=>{
+  root.visible=on
+  for(const {view:v} of blocks.values())if(v){
+   v.body.show(on)
+   for(const d of v.doors)(d.room||d.cap).show(on)
+  }
+ }
+ return api
 }

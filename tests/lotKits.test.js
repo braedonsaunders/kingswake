@@ -1,6 +1,8 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {belfry} from '../src/lots/kits/belfry.js'
+import {yard} from '../src/lots/kits/yards.js'
+import {cutRoof} from '../src/lots/kits/roof.js'
 import {projections} from '../src/lots/kits/fronts.js'
 import {lotTrade} from '../shared/lotShops.js'
 import {lotPlan} from '../shared/lotPlan.js'
@@ -95,4 +97,40 @@ test('six built fronts and four roof cuts in every craft, with signs for the loc
    assert.equal(sizes.size,n,people+' '+key)
   }
  }
+})
+test('front yards, rear plots and gates keep the centre of the path open on sloping ground',()=>{
+ const kinds=['vegetables','orchard','green','yard']
+ for(const people of races)for(const court of kinds)for(const w of [5,11]){
+  const lot={...sample,people,court,w,set:27,seed:w===5?3:9},m=new Mason()
+  m.style=profile(lot).l.style
+  yard(m,lot,profile(lot),(x,z)=>-.4+.04*x-.06*z)
+  for(const g of m.goods){
+   const {elements:a}=g.matrix
+   assert.ok(Math.abs(a[12])>1.47)
+   assert.ok(a[14]>lot.d/2&&a[14]<lot.d/2+7.1)
+  }
+  assert.ok(m.batches.slate)
+  if(court==='green')assert.ok(m.batches.washing)
+  if(court==='vegetables')assert.ok(m.batches.rock)
+  if(court==='orchard')assert.ok(m.batches.bark)
+  for(const b of Object.values(m.batches)){
+   assert.ok(b.vertices.subarray(0,b.count*11).every(Number.isFinite))
+   for(let j=0;j<b.count;j++){
+    const [x,y,z]=b.vertices.subarray(j*11,j*11+3)
+    if(Math.abs(x)<1.2)assert.ok(y>-.4-.06*z+2.32,court+' '+people+' '+[x,y,z])
+   }
+  }
+ }
+})
+
+test('the three Gral roof cuts carry ribs at middle distance',()=>{
+ const hulls=new Set()
+ for(let seed=0;seed<64;seed++){
+  const lot={...sample,people:'gral',seed},p=profile(lot),m=new Mason()
+  cutRoof(m,lot,p,true)
+  assert.ok(m.batches.slate.used>=72&&m.batches.plain.used>=90)
+  assert.ok(triangles(m)<150)
+  hulls.add(triangles(m))
+ }
+ assert.equal(hulls.size,3)
 })
