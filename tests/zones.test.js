@@ -137,7 +137,7 @@ test('shield lessons apply to real hooks, shoves, overheads and arrows',()=>{
 test('same-line flailing spends breath much faster than a varied chain',()=>{
  const remaining=alternate=>{
   const {p,move,tick}=yard()
-  for(let i=0;i<5;i++){move('attack',alternate&&i%2?'left':'right');tick(4)}
+  for(let i=0;i<4;i++){move('attack',alternate&&i%2?'left':'right');tick(6)}
   return p.stamina
  }
  assert.ok(remaining(true)-remaining(false)>25)

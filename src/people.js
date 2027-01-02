@@ -1,5 +1,4 @@
-import {zoneOf,offhand,canGuard,duelRules} from '../shared/duel.js'
-import {tempo} from './fencing.js'
+import {zoneOf,offhand,canGuard,tempo,duelRules} from '../shared/duel.js'
 import {linePose,lead as lineSide} from './bladeMotion.js'
 import {showBite,binding} from './foundGear.js'
 import {fitted} from './webgpu/bowyer.js'

@@ -1,6 +1,4 @@
-import {canGuard,canSwitch,duelRules,feintWindow,zoneOf,zones} from '../shared/duel.js'
-import {rank} from '../shared/growth.js'
-import {gripTree,fightRates} from '../shared/fighting.js'
+import {canGuard,canSwitch,tempo,duelRules,feintWindow,zoneOf,zones} from '../shared/duel.js'
 import {impactTime,swingTime} from '../shared/reach.js'
 
 // Read the gesture before sensitivity, camera inversion or a long frame can
@@ -45,7 +43,6 @@ export function commitFeint(g,send){
  send('combat',{move:'feint',zone:c.zone,seen:g.w.time})
  g.sound?.play('draw-false',.58)
 }
-export const tempo=(p,pair)=>1-(rank(p,pair?'dualWield':gripTree(p.tool))-1)*fightRates.pace
 export function stroke(tool,power,reply,pair,p={tool}){
  const pace=tempo(p,pair)
  const r=pair?duelRules.pair:tool==='hands'?duelRules.hands:null

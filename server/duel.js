@@ -1,10 +1,10 @@
 import {heavyPiece,wornOf} from '../shared/armour.js'
-import {duelRules as r,offhand,feintWindow,canSwitch,zones} from '../shared/duel.js'
+import {duelRules as r,offhand,tempo,feintWindow,canSwitch,zones} from '../shared/duel.js'
 import {edgeTree,gripTree,finishers,fightRates} from '../shared/fighting.js'
 import {arms,twoHands} from '../shared/weapons.js'
 import {stature} from '../shared/posture.js'
 import {rank,perk} from '../shared/growth.js'
-import {impactTime} from '../shared/reach.js'
+import {impactTime,swingTime} from '../shared/reach.js'
 import {headroom,clearsRail} from '../shared/deckJump.js'
 import {unwalled} from '../shared/galleyDeck.js'
 import {hullPlan} from '../shared/hullDeck.js'
@@ -17,9 +17,9 @@ export function commitCut(game,p,s,a,power,pointed,origin){
  const arm=pair?r.pair:k==='hands'?r.hands:arms[k]
  const reply=s.riposte>now&&!power&&!pointed
  const tree=pair?'dualWield':gripTree(k),skill=rank(p,tree)-1
- const zone=pointed?'low':zones.includes(a.zone)?a.zone:a.side===-1?'left':a.side===1?'right':p.zone||'right'
- const fast=!reply&&now-s.last<r.chain&&now<=s.recover+.15
- const repeats=fast&&zones.includes(a.zone)&&s.lastZone===zone?min(r.repeatMax,(s.repeats||0)+1):0
+ const zone=pointed?'low':zones.includes(a.zone)?a.zone:a.side===-1?'left':a.side===1?'right':s.lastZone==='right'?'left':'right'
+ const fast=!reply&&now-s.last<r.chain&&now<=s.recover+r.repeatGrace
+ const repeats=fast&&s.lastZone===zone?min(r.repeatMax,(s.repeats||0)+1):0
  const gift=power?'freeHeavy':'freeLight',free=s[gift]>now||reply&&k==='sword'&&perk(p,'freeReply')
  const base=power?r.heavy:pair?r.pair.cost:k==='hands'?r.hands.cost:r.light
  const cost=free?0:(base*(k==='maul'?1.34:k==='knife'?.66:1)+repeats*r.repeat)*(1-skill*fightRates.breath)
@@ -37,12 +37,15 @@ export function commitCut(game,p,s,a,power,pointed,origin){
  if(reply)p.replyAt=now
  if(power)p.heavyAt=now
  if(pointed||zone==='low'){p.thrustAt=now;p.reload=null}
- const pace=1-skill*fightRates.pace
+ const pace=tempo(p,pair)
  const wait=(arm?(power?arm.power:arm.delay):power?.91:pointed?.71:.37)*pace
  const contact=reply?r.replyTime:(pair?r.pair.contact:k==='hands'?power?r.hands.heavy:r.hands.contact:impactTime(k,power))*pace
  s.last=p.cutAt=now
  s.committed=now+(power?contact+.1:min(.32,wait))
- game.cool.set(p.id,s.recover=now+wait)
+ // Account for the full visible stroke when detecting an immediate
+ // repeat, even when the server accepts the next packet a little early.
+ s.recover=now+(arm?wait:swingTime(k,power)*pace)
+ game.cool.set(p.id,now+wait)
  game.combat.cuts.push({p,weapon:k,step:s.step,pointed,power,origin,at:now+contact,reply,zone,pair,hand:pair?hand:null,repeats})
  return true
 }
