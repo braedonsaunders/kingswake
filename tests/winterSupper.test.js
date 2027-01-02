@@ -8,7 +8,7 @@ import {portions} from '../shared/consume.js'
 import {greatFish,mountKey} from '../shared/greatFish.js'
 import {furniture} from '../shared/workshop.js'
 import {greetings} from '../shared/strangers.js'
-import {haunt,spot,castLane,rank,seam,species,kept} from '../shared/angling.js'
+import {haunt,smeltRun,spot,castLane,rank,seam,species,kept} from '../shared/angling.js'
 import {iceHeight} from '../shared/ice.js'
 import {yearStartFor,frozenFields} from '../shared/season.js'
 import {activeHerd,herds} from '../shared/wildlife.js'
@@ -92,6 +92,7 @@ test('named fish have distinct surveyed haunts, fights and a replica after relea
   const lane=castLane(atlas,p.travel,3)
   assert.ok(lane&&!!lane.ice===!g.water,id)
   const a=spot(atlas,p.travel,lane,.5,w.time)
+  if(id==='smelt')assert.ok(smeltRun(spot(atlas,p.travel,lane,.5,w.time,w)))
   assert.equal(haunt(a,g.lure),id,id+' at '+a.depth)
   if(g.water)assert.notEqual(haunt({...a,fish:''},g.lure),id)
   if(g.light)assert.notEqual(haunt({...a,light:''},g.lure),id)

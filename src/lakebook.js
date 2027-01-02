@@ -42,6 +42,7 @@ const RAIL=76,DRAWER=404,TOP=56,BOTTOM=52
 let tick=0
 // Where to look, for whoever has not looked there yet.
 const tracks={
+ swan:['Two white sails','Quiet bays in spring'],rattlesnake:['A wavering line in the mud','Sunny marsh edges'],
  elk:['High antler rubs','Ridges at dusk'],coyote:['Two voices on the road','Verge after dark'],lynx:['Round prints without claws','Winter woods'],wolverine:['Five toes, broad pad','High forest in winter'],
  marten:['Yellow throat','Mossy log at dawn'],fisher:['In pursuit of prickles','Dusk under the trees'],mink:['White chin','Stony waterline at dusk'],muskrat:['Thin tail in the wake','Still bays before frost'],
  moose:['Big tracks in a wet bay','Water lilies'],bear:['A log turned over','Berry shores'],deer:['A white tail, going','Wood’s edge'],fox:['Something watching','Open shore'],wolf:['Singing, a long way off','High woods, night'],
