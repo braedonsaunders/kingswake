@@ -44,7 +44,7 @@ test('arms come aboard, a blade takes one off, and shot at the head finishes it'
  assert.equal(m.arms.length,8)
  const arm=m.arms[3]
  arm.hp=1
- const o=armPath(m,s,arm,w.time)[14]
+ const o=armPath(m,s,arm,w.time)[28]
  world.helms.set(p.id,{...world.helms.get(p.id),deck:{ship:s.id,x:o.x,y:o.y-1,z:o.z,yaw:0}})
  p.tool='sword'
  monsterAction(world,p,{op:'cut',yaw:0,tool:'sword'})

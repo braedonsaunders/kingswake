@@ -16,7 +16,7 @@ import {reward as award} from './goods.js'
 import {giveTrophies} from './workshop.js'
 
 const {min,max,hypot,round,random,abs,sin,cos,sign}=Math
-const dt=.1,offBeam=18,reach=2.5,regrow=45,breathe=24,swim=3.6
+const dt=.1,offBeam=23,reach=2.5,regrow=45,breathe=24,swim=3.6
 export function initMonsters(world){delete world.w.monster}
 const record=p=>p.monsters??={sea:0,rest:0,seen:{},slain:{},told:{}}
 const afloat=s=>s?.active&&s.hp>0&&!s.lost&&!s.wreck&&!s.lift
@@ -285,7 +285,7 @@ export function monsterShot(world,b){
   for(const a of m.arms){
    if(a.ship!==id||!alive(a))continue
    const path=armPath(m,s,a,now)
-   for(let i=3;i<path.length;i++){
+   for(let i=path.length>>3;i<path.length;i++){
     const o=path[i],r=radius(i/(path.length-1),a)+.75
     if((o.x-q.x)**2+(o.y-y)**2+(o.z-q.z)**2<r*r){hurtArm(world,m,a,b.dmg*grape,pid);return true}
    }
@@ -314,7 +314,7 @@ export function monsterAction(world,p,a){
  for(const arm of m.arms){
   if(arm.ship!==s.id||!alive(arm))continue
   const path=armPath(m,s,arm,now)
-  for(let i=4;i<path.length;i++){
+  for(let i=path.length>>3;i<path.length;i++){
    const o=path[i],dx=o.x-q.x,dz=o.z-q.z,d=hypot(dx,dz),gap=d-radius(i/(path.length-1),arm)
    if(gap<near&&o.y-q.y>-1&&o.y-q.y<3.4&&(gap<.7||(dx*fx+dz*fz)/d>.4)){best={arm,o};near=gap}
   }
