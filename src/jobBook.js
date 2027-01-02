@@ -80,7 +80,7 @@ export function createQuests(g,api){
   if(e.done){
    return head+'<div class="q-body">'+tag('Resolved')+(e.after?'<p>'+e.after+'</p>':'')+(pay?'<p class="q-gain">Received &nbsp; '+pay+'</p>':'')+logHtml+'</div>'
   }
-  const tracked=jb.track===e.id,spot=e.spot||{},dist=spot.here?'Here':Number.isFinite(spot.range)?J.metres(spot.range)+' away':''
+  const tracked=jb.track===e.id,spot=e.spot||{},dist=spot.camp||(spot.here?'Here':Number.isFinite(spot.range)?J.metres(spot.range)+' away':'')
   const loc=[spot.area,dist].filter(Boolean).join(' &nbsp; · &nbsp; ')
   const trackBtn=btn('jtrack '+e.id,pin()+(tracked?'Tracking':'Track'),'q-track',false,'aria-pressed="'+tracked+'"')
   let body='<div class="q-goal"><div>'+tag(loc)+'<h4>'+e.task+'</h4></div>'+trackBtn+'</div>'

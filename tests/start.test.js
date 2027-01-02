@@ -275,3 +275,20 @@ test('Pip’s room follows his day and the fire sends a newcomer for timber firs
  p.goods.wood=4
  assert.match(guideLine(fire,p,s.w).text,/fire for Annis/i)
 })
+
+test('the first camp keeps its bearing inside the fight radius but the fight still counts',()=>{
+ const s=fresh(),p=s.world.add('a','Rowan'),id='shanty.cut'
+ p.jobs.open[id]={s:0,b:[],n:2}
+ const e=readJob(id,p.jobs),target=stepTarget(e,s.w.time,s.w,p.id)
+ const from=(dx,dz)=>{
+  s.stand(p,{x:target.x+dx,z:target.z+dz})
+  return guideLine(e,p,s.w)
+ }
+ const ridge=from(-32,0)
+ assert.equal(ridge.spot.here,true)
+ assert.equal(ridge.spot.camp,'Camp 32 m east')
+ assert.match(ridge.text,/2\/3.*Camp 32 m east/)
+ assert.match(from(0,23).text,/Camp 23 m north/)
+ assert.match(from(0,1).text,/Here/)
+ assert.match(from(0,400).text,/Big Cut.*400 m/)
+})
