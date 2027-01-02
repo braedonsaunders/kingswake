@@ -1,7 +1,7 @@
 // The Kraken's body, told in the frame of the ship it has hold of: x across,
 // z along with the bow at -z, y above her waterline. Everything follows from
 // the meeting and the clock.
-import {form,spars} from './hullDeck.js'
+import {form,spars,hullPlan,lowerDeck} from './hullDeck.js'
 import {ease,toShip} from './monsters.js'
 
 const {sin,cos,min,max,hypot,PI,abs,sign}=Math
@@ -123,8 +123,35 @@ function held(m,s,arm,t){
  // The corners are at the rail and where it meets the mast. The coil is true.
  return ease3(path,mast?split+Math.round((last-split)*lead)+2:points)
 }
+// How long a hand it has hold of can be saved.
+export const dragTime=9
+// The open stair is no place to stand or to be dragged across.
+const hatch=(hull,x,z)=>{const d=lowerDeck(hull);return !!d&&abs(x-d.x)<.75&&(z-d.top)*d.dir>-.4&&(z-d.foot)*d.dir<.4}
+// Where the feet of the hand it has taken are, being drawn to that rail and
+// then up over it.
+function taken(m,s,t){
+ const arm=m.arms[m.drag.arm],mast=mastFor(s.hull,arm.lz),half=deckAt(s.hull,0,arm.lz).half
+ const k=max(0,min(1,(t-m.drag.t0)/dragTime)),over=ease((k-.88)/.12),middle=mast?mast.z:arm.lz,z=middle+([.6,1.8].some(u=>hatch(s.hull,arm.side*u,middle+1.3))?-1.3:1.3)
+ const x=arm.side*mix((mast?mast.r:0)+1,half-.25,ease(k/.88))+arm.side*over*1.6
+ return {x,y:deckAt(s.hull,0,z).y+over*(railWall(s.hull,z)+.5),z,over,side:arm.side}
+}
+const taking=(m,s,arm)=>m.drag?.arm===arm.id&&m.drag.ship===s.id&&arm.act==='hold'
+// It lets go of the mast and reaches down the deck for their ankles.
+function hauling(m,s,arm,t){
+ const {p}=root(m,s,arm,t),q=taken(m,s,t),d=deckAt(s.hull,0,q.z)
+ const rail={x:arm.side*(d.half+.3),y:d.y+railWall(s.hull,q.z)+.7,z:q.z+.2}
+ const path=toRail(p,d,arm.side,rail,over)
+ for(let i=over+1;i<points;i++){
+  const u=(i-over)/(points-1-over)
+  path.push({x:mix(rail.x,q.x,u),y:mix(rail.y,q.y+.2,ease(u*1.8))+.25*sin(u*PI),z:mix(rail.z,q.z,u)+.28*sin(u*7+t*6)*(1-u)})
+ }
+ // The last of it goes twice round their legs.
+ for(let i=points-7;i<points;i++){const k=(i-points+7)/6,a=k*4*PI;path[i]={x:q.x-arm.side*k*.55,y:q.y+.2+.24*cos(a),z:q.z+.24*sin(a)}}
+ return ease3(path,points-7)
+}
 // Where an arm lies on her wood: from how far along it, and what it hugs.
-export function gripOf(s,arm,t){
+export function gripOf(s,arm,t,m){
+ if(m&&taking(m,s,arm))return {from:over/(points-1),mast:null}
  if(arm.act==='hold'||arm.act==='grab'&&t-arm.t0>windup.grab*.8){
   const mast=mastFor(s.hull,arm.lz)
   return {from:split/(points-1),mast:mast&&{x:0,z:mast.z}}
@@ -153,7 +180,8 @@ export function armPath(m,s,arm,t){
  }else if(arm.act==='grab'){
   const k=ease(age/windup.grab)
   path=blend(idle(m,s,arm,t),held(m,s,arm,t),k);still=1-.85*k
- }else if(arm.act==='hold'){path=held(m,s,arm,t);still=.12}
+ }else if(taking(m,s,arm)){path=blend(held(m,s,arm,t),hauling(m,s,arm,t),ease((t-m.drag.t0)/.7));still=.06}
+ else if(arm.act==='hold'){path=held(m,s,arm,t);still=.12}
  else if(arm.act==='recoil')path=blend(held(m,s,arm,arm.t0),idle(m,s,arm,t),ease(age/1.2))
  else path=idle(m,s,arm,t)
  // A fresh arm comes up out of the deep.
@@ -166,3 +194,64 @@ export function armPath(m,s,arm,t){
  })
 }
 export const alive=arm=>arm.act!=='cut'
+
+// The nearest free place to stand, on her own planks.
+function place(spots,x,z,taken){
+ let best,near=Infinity
+ for(const p of spots){
+  const d=hypot(p.x-x,p.z-z)
+  if(d<near&&!taken.some(q=>hypot(q.x-p.x,q.z-p.z)<.7)){best=p;near=d}
+ }
+ return best
+}
+// The watch while it has hold of her: up from whatever they were doing, round
+// every arm that lies on the planks with their axes, the rest at that rail
+// facing it, and now and then one of them being hauled to the side. The gunners
+// stay at their guns while there is a head to shoot at.
+export function fray(m,s,t,watch,players=[]){
+ if(m?.kind!=='kraken'||m.phase!=='fight'&&m.phase!=='rise'||!(m.ship===s.id||m.with?.includes(s.id)))return
+ const gone=m.gone?.ship===s.id&&m.gone.until>t?m.gone.seat:-1
+ if(watch[gone])watch[gone]=false
+ const drag=m.drag?.ship===s.id&&watch[m.drag.seat]?m.drag:null,up=reared(m,t)>0
+ const spots=hullPlan(s.hull,s).spots.filter(p=>!p.l&&!hatch(s.hull,p.x,p.z)),used=[...players]
+ const home=q=>q.track?.path[0]||q
+ const free=new Set(watch.flatMap((q,i)=>q&&!(up&&q.track?.gunner)&&i!==drag?.seat?[i]:[]))
+ const put=(q,at,tx,tz,job)=>Object.assign(q,{x:at.x,y:at.y,z:at.z,yaw:Math.atan2(at.x-tx,at.z-tz),walk:0,job,height:0,cabin:false,below:false,hidden:false,hammock:false,place:null,lower:false})
+ // Whoever's station is nearest takes the place.
+ const send=(x,z,tx,tz,job)=>{
+  let who=-1,near=Infinity
+  for(const i of free){const d=hypot(home(watch[i]).x-x,home(watch[i]).z-z);if(d<near){near=d;who=i}}
+  const at=who>=0&&place(spots,x,z,used)
+  if(!at)return
+  free.delete(who);used.push(at);put(watch[who],at,tx,tz,job)
+ }
+ if(drag){
+  const at=taken(m,s,t)
+  // Flat on their back, feet first for the rail and head inboard.
+  put(watch[drag.seat],at,at.x+at.side,at.z,'dragged')
+  const head={x:at.x-at.side*1.7,z:at.z}
+  used.push(at,{x:at.x-at.side*.8,z:at.z},head)
+  send(head.x-at.side*.4,at.z+.9,head.x,at.z,'alarm')
+  for(const [u,e] of [[.4,-1],[1.1,1]])send(at.x-at.side*u,at.z+e*.9,at.x,at.z,'hack')
+ }
+ const holds=[],lashes=[]
+ for(const a of m.arms){
+  const grip=a.ship===s.id&&alive(a)&&!taking(m,s,a)&&gripOf(s,a,t)
+  if(grip)(a.act==='lash'?lashes:holds).push({a,grip})
+ }
+ for(const {a} of holds){
+  const mast=mastFor(s.hull,a.lz),z=mast?mast.z:a.lz,R=(mast?.r??.2)+radius(.7,a)+.8,out=a.side>0?0:PI
+  for(const turn of [PI*.6,-PI*.6,PI])send(cos(out+turn)*R,z+sin(out+turn)*R,0,z,'hack')
+ }
+ for(const {a} of lashes){
+  const half=deckAt(s.hull,0,a.lz).half,off=radius(.8,a)+.8
+  for(const [u,e] of [[.5,1],[0,-1]])send(a.side*half*u,a.lz+e*off,a.side*half*u,a.lz,'hack')
+ }
+ const side=sign(toShip(s,m.x,m.z).x)||m.side
+ for(const i of free){
+  const q=watch[i],z=home(q).z,half=deckAt(s.hull,0,z).half
+  const at=place(spots,side*(half-.9),z,used)
+  if(!at)continue
+  used.push(at);put(q,at,side*(half+7),z,'ward')
+ }
+}

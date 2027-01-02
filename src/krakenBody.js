@@ -328,7 +328,7 @@ export function makeKraken(scene,{quality,wave,wash}){
    // The back of the arm faces away from the body where it leaves it, and
    // rolls over to put its belly to whatever it lies against.
    up.subVectors(drawn.spine[0],centre).setY(0).normalize().addScaledVector(axis,.35)
-   const grip=gripOf(frame.pose,arm,t)
+   const grip=gripOf(frame.pose,arm,t,m)
    drawn.grip+=((grip?1:0)-drawn.grip)*(1-exp(-dt*7))
    if(grip)drawn.hug=grip
    const hug=drawn.hug,mast=hug?.mast&&toWorld(frame.pose,hug.mast.x,hug.mast.z)

@@ -253,6 +253,7 @@ export function makeMonsters(scene,g,{send,note,wave,quality}){
  }
  function event(e){
   if(e.op==='struck'){g.jolt?.(1.3);g.sound?.emit?.('thump',{v:1,rate:.6});note(e.text||'The arm knocks you off your feet.')}
+  else if(e.op==='overboard'){columns(e.at,2,1.2,.8);sound('splash',e.at,1,.8);g.ripple?.(e.at.x,e.at.z,2.4,{wet:1})}
   else if(e.op==='bite'){sound('flesh',e.at,1,.7);g.ripple?.(e.at.x,e.at.z,.7,{wet:.8})}
   else if(e.op==='gift')note(gifts[e.gift].name+' is yours.  ·  '+gifts[e.gift].line)
  }

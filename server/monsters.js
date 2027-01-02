@@ -4,7 +4,7 @@
 // down the way any other does. Only one is ever about, and with none about
 // this costs a look at the depth once a second.
 import {monsters,often,rest,firstWater,sighting,likely,nearTown,shoal,open,krakenHealth,armHealth,hullSize,toShip,toWorld} from '../shared/monsters.js'
-import {armPath,armCount,windup,slam,lie,lift,radius,headCentre,reared,body,deckAt,alive,headRadius} from '../shared/kraken.js'
+import {armPath,armCount,windup,slam,lie,lift,radius,headCentre,reared,body,deckAt,alive,headRadius,dragTime} from '../shared/kraken.js'
 import {specs,range,offset,wrap,fittings} from '../shared/navy.js'
 import {shipLocal} from '../shared/cabins.js'
 import {crewDeck} from '../shared/crewDeck.js'
@@ -14,6 +14,8 @@ import {owns} from '../shared/kit.js'
 import {helmsman} from './mates.js'
 import {reward as award} from './goods.js'
 import {giveTrophies} from './workshop.js'
+import {loseHands} from './shipHands.js'
+import {watchSize} from '../shared/shipLife.js'
 
 const {min,max,hypot,round,random,abs,sin,cos,sign}=Math
 const dt=.1,offBeam=23,reach=2.5,regrow=45,breathe=24,swim=3.6
@@ -81,6 +83,7 @@ function leave(world,m,text){
  const s=shipOf(world,m.ship)
  if(s&&text)tell(world,s,text,'anchor')
  if(m.phase==='signs')return done(world,m,rest/3)
+ delete m.drag
  Object.assign(m,{phase:'leave',at:world.w.time,dur:5})
  for(const a of m.arms)if(a.act==='hold'||a.act==='grab'){a.act='recoil';a.t0=world.w.time}
 }
@@ -110,7 +113,7 @@ function signs(world,m,s){
 }
 function engage(world,m,s){
  const now=world.w.time,full=krakenHealth(s)
- Object.assign(m,{phase:'fight',at:now,hp:full,max:full,next:now+1.5,grabAt:now+5,up:0,upAt:0,peek:now+26,cuts:0,since:0,beat:0,with:[s.id],
+ Object.assign(m,{phase:'fight',at:now,hp:full,max:full,next:now+1.5,grabAt:now+5,dragAt:now+14,up:0,upAt:0,peek:now+26,cuts:0,since:0,beat:0,with:[s.id],
   arms:Array.from({length:armCount},(_,id)=>{const hp=armHealth(s);return {id,hp,max:hp,ship:s.id,act:'idle',t0:now,lx:0,lz:0,side:m.side,thick:id%2?1:.86}})})
  tell(world,s,'Arms over the rail! Cut them away.','bell')
 }
@@ -147,6 +150,7 @@ function harm(world,m,n,pid){
  m.hp=max(0,m.hp-n)
  if(pid)m.hunters[pid]=1
  if(m.hp>0)return
+ delete m.drag
  Object.assign(m,{phase:'dying',at:world.w.time,dur:7,up:world.w.time+9,upAt:world.w.time-2})
  for(const a of m.arms)if(a.act!=='cut'){a.act=a.act==='hold'||a.act==='grab'?'recoil':'idle';a.back=false;a.t0=world.w.time}
  for(const id of m.with){const s=shipOf(world,id);if(s)tell(world,s,monsters[m.kind].name+' goes down.','success')}
@@ -181,6 +185,31 @@ function attack(world,m,s){
  Object.assign(a,{ship:s.id,act:grab?'grab':'lash',back:false,t0:now,side,lz:+lz.toFixed(2),lx:+(side*deckAt(s.hull,0,lz).half*.3).toFixed(2),hit:false})
  if(grab)m.grabAt=now+(grips?6.5:11)
  for(const p of people(world,s))world.emit({type:'monster',op:a.act,kind:m.kind,only:p.id,side,arm:a.id})
+}
+
+// An arm that has had hold a while takes one of the hands. Hurt that arm badly
+// enough before it has them at the side, or lose them.
+function haul(world,m,near){
+ const now=world.w.time,d=m.drag
+ if(!d){
+  if(now<m.dragAt)return
+  const a=m.arms.find(q=>q.act==='hold'&&now-q.t0>2),o=a&&near.find(q=>q.id===a.ship)
+  if(!o||o.crew<3)return
+  const seats=min(3,min(o.crew,watchSize(o))-1)
+  m.drag={ship:o.id,arm:a.id,seat:1+(random()*seats|0),t0:now,hp:a.hp};m.dragAt=now+45
+  return tell(world,o,'It has one of the hands! Cut that arm away!','bell')
+ }
+ const a=m.arms[d.arm],o=near.find(q=>q.id===d.ship)
+ if(o&&a.act==='hold'&&a.hp>d.hp-a.max*.3){
+  if(now-d.t0<dragTime)return
+  if(loseHands(world,o,1)){
+   tell(world,o,'A hand is over the side.','toll')
+   m.gone={ship:o.id,seat:d.seat,until:now+30}
+   const at=toWorld(o,a.side*specs(o).B/2,a.lz)
+   for(const p of people(world,o))world.emit({type:'monster',op:'overboard',kind:m.kind,only:p.id,at:{x:at.x,y:0,z:at.z}})
+  }
+ }else if(o)tell(world,o,'Got them! Back on their feet.','success')
+ delete m.drag
 }
 
 function fight(world,m,s){
@@ -232,6 +261,7 @@ function fight(world,m,s){
   if((a.act==='hold')&&(!o||range(o,m)>46)){a.act='recoil';a.t0=now}
   if(!o&&alive(a)&&a.act==='idle')a.ship=s.id
  }
+ haul(world,m,near)
  const left=m.arms.filter(alive).length
  // With arms lost it lifts its head to see what is doing this.
  if(left<=2){if(!(m.up>now+2)){m.upAt=m.up>now?m.upAt:now;m.up=now+6}}

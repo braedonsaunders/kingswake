@@ -3,7 +3,8 @@ import assert from 'node:assert/strict'
 import {World} from './sailors.js'
 import {summon,tickMonsters,monsterShot,monsterAction} from '../server/monsters.js'
 import {likely,krakenHealth,toWorld} from '../shared/monsters.js'
-import {armPath,headCentre} from '../shared/kraken.js'
+import {armPath,headCentre,fray,dragTime} from '../shared/kraken.js'
+import {shipLife} from '../shared/shipLife.js'
 
 const world=new World(null,()=>{}),{w}=world,p=world.add('one','Test'),s=p.ship
 // One of the real deeps by Iron Island.
@@ -70,4 +71,24 @@ test('left to itself it takes her strength and dooms a ship with none',()=>{
  run(120,()=>{s.speed=0})
  assert.equal(s.hp,0)
  assert.equal(s.doom.by,'kraken')
+})
+
+test('the hands fight the arms, and one taken is saved by cutting or else lost',()=>{
+ for(const save of [true,false]){
+  sail()
+  const m=fight()
+  Object.assign(s,{hp:265,crew:8})
+  for(let i=0;i<400&&!m.drag;i++)run(.1,()=>{s.hp=265;for(const a of m.arms)if(a.act==='hold')a.hp=a.max})
+  assert.ok(m.drag,'an arm with a hold takes somebody')
+  const watch=Array.from({length:6},(_,i)=>shipLife(s,w.time,i))
+  fray(m,s,w.time,watch)
+  assert.equal(watch[m.drag.seat].job,'dragged')
+  assert.ok(watch.some(q=>q&&q.job==='hack'),'the rest go for the arms')
+  const arm=m.arms[m.drag.arm],crew=s.crew
+  if(save)arm.hp=1
+  run(dragTime+1,()=>{s.hp=265;if(save&&m.drag){arm.hp=0;arm.act='cut';arm.t0=w.time}})
+  assert.ok(!m.drag)
+  assert.equal(s.crew,save?crew:crew-1)
+  delete w.monster
+ }
 })
