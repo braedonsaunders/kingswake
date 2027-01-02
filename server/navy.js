@@ -832,6 +832,10 @@ export function navyAction(world,p,a){
    if(!s.passage&&(danger(world,s,245)&&!s.shroud||s.fire>0))return msg(world,s,'Break contact and quench fires first')
    if(!s.passage){
     const why=passageBlock(world,s)
+    if(why===trafficBlock&&s.pilot&&!s.anchor&&s.sail){
+     s.passage=true;s.warp=1
+     return msg(world,s,'The pilot will speed up when the boats are clear.','canvas')
+    }
     if(why)return msg(world,s,why)
    }
    s.passage=!s.passage

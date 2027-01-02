@@ -1008,6 +1008,12 @@ test('a pilot holds normal speed past traffic and resumes the requested passage 
   if(!s.passage)assert.fail('passage cancelled '+w.w.time)
   if(trafficNear(w,s).some(q=>range(q,s)<145)){
    assert.equal(s.warp,1)
+   if(!slowed){
+    act(w,p,'passage')
+    assert.ok(!s.passage)
+    act(w,p,'passage')
+    assert.ok(s.passage&&s.warp===1)
+   }
    slowed=true
   }
   if(slowed&&s.warp>2){resumed=true;break}
