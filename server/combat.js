@@ -796,7 +796,7 @@ function defend(game,p,e,damage,move,from=e,pending){
   if(p.safe>game.w.time)return
   // Struck in the middle of your own swing: it lands deeper and stops you.
   const midSwing=!block&&footman(e)&&!e.gentle&&!e.sailor&&move!=='shot'&&move!=='arrow'&&(state.committed>now||now-state.last<.45)
-  if(midSwing){damage*=1.35;p.stagger=max(p.stagger||0,now+.38);for(const c of game.combat.cuts)if(c.p===p&&!c.gun)c.cancelled=true}
+  if(midSwing){damage*=1.7;p.stagger=max(p.stagger||0,now+.38);for(const c of game.combat.cuts)if(c.p===p&&!c.gun)c.cancelled=true}
   if(move==='crush'&&e.danger==='hammer'){p.stagger=now+.9;p.stamina=0;p.guard=false}
   const stone=(e.beast||move==='arrow')&&awake(game.world?.active?.get(p.id),'stoneskin',now)
   const protection=1-soak(p,e.beast?'bite':damageKind(move))

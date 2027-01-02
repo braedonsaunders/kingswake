@@ -6,17 +6,18 @@ import {blockedBy} from './outlaws.js'
 // existing yaw convention is clockwise. Distances are metres, times seconds.
 // guard: how often a blade on a line they were not watching is met. The line
 // struck at last time is always met. coat: the share of a hand blow that gets
-// through dress and training. tell: how long the blow they
+// through dress and training, and glance: how much less of it when it is not
+// into an opening. tell: how long the blow they
 // answer a block with can be seen coming.
 export const fighters = {
   duelist:  {name:'Duelist',dress:'lord',body:'outrider',hp:69,speed:3.8,damage:17,reach:2.43,guard:.75,coat:.28,tell:.4},
   mauler:   {name:'Breaker',dress:'smith',body:'captain',hp:129,speed:2.34,damage:21,reach:2.36,guard:.3,coat:.4,tell:.7},
   musketeer:{name:'Musketeer',dress:'guard',body:'outrider',gun:'musket',hp:56,speed:2.58,damage:12,reach:2.35,guard:.4,coat:.4,tell:.5},
   corsair:  {name:'Corsair',dress:'deckhand',body:'bandit',gun:'pistol',hp:72,speed:3.35,damage:17,reach:2.12,guard:.55,coat:.29,tell:.48},
-  bandit:   {name:'Cutthroat', hp:62, speed:3.15, damage:18, wind:.7, reach:2.25, recovery:1.25,guard:.5,coat:.2,tell:.5},
+  bandit:   {name:'Cutthroat', hp:62, speed:3.15, damage:18, wind:.7, reach:2.25, recovery:1.25,guard:.5,coat:.22,glance:.5,tell:.5},
   captain:  {name:'Bandit captain', hp:148, speed:2.6, damage:24, wind:.85, reach:2.55, recovery:1.1,guard:.7,coat:.27,tell:.44},
   archer:   {name:'Archer', hp:52, speed:2.8, damage:14, wind:1.35, reach:15, recovery:1.95,guard:.25,coat:.45,tell:.5},
-  vanguard: {name:'House knight', hp:120, speed:2.65, damage:22, wind:.8, reach:2.5, recovery:1.25,guard:.72,coat:.27,tell:.4},
+  vanguard: {name:'House knight', hp:120, speed:2.65, damage:22, wind:.8, reach:2.5, recovery:1.25,guard:.72,coat:.3,glance:.5,tell:.4},
   outrider: {name:'Man-at-arms', hp:79, speed:3.25, damage:20, wind:.75, reach:2.35, recovery:1.35,guard:.65,coat:.28,tell:.42}
 }
 export const costs=rules

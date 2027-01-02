@@ -67,7 +67,8 @@ function run(stage,kinds,plan,random,players,limit,gentle){
   world.tick()
  }
  const hands=crew.map(p=>({p,q:p.travel,seen:new Map(),line:'right',down:false}))
- const live=o=>o.hp>0&&!(o.flee>w.time)&&!o.fled&&!o.yield&&!o.surrendered
+ // The last of a pack runs off and does not come back.
+ const live=o=>o.hp>0&&!(o.flee>w.time)&&!o.fled&&!o.yield&&!o.surrendered&&!(o.beast&&!o.target&&distance(o,crew[0].travel)>30)
  const done=(won,t)=>({won,t,hp:Math.max(0,Math.round(100*crew.reduce((n,p)=>n+(gone.has(p.id)?0:p.hp/maxHealth(p)),0)/players)),left:foes.filter(live).length})
  for(let i=1;i<limit*10;i++){
   for(const h of hands)if(!h.down&&(gone.has(h.p.id)||h.p.down||h.p.travel!==h.q||h.p.hp<=0))h.down=true
@@ -144,7 +145,7 @@ function trial(stage,kinds,plan,seeds,options){
  const runs=Array.from({length:seeds},(_,i)=>fight(stage,kinds,plan,i+1,options))
  const wins=runs.filter(r=>r.won),losses=runs.filter(r=>!r.won)
  return {wins:wins.length,seeds,
-  time:median(wins.map(r=>r.t)),worst:Math.max(...wins.map(r=>r.t)),
+  time:median(wins.map(r=>r.t)),mean:wins.reduce((n,r)=>n+r.t,0)/wins.length,worst:Math.max(...wins.map(r=>r.t)),
   hp:median(wins.map(r=>r.hp)),fall:median(losses.map(r=>r.t))}
 }
 const foeSets={
@@ -163,3 +164,4 @@ if(process.argv[1]?.endsWith('zoneBalance.mjs')){
  if(!only||only==='first fight')for(const gentle of [true,false])
   console.log('first fight      ',gentle?'gentle  ':'ordinary','new ',text(trial('starter',firstFight,'new',seeds,{gentle})).padEnd(46),'wild',text(trial('starter',firstFight,'wild',seeds,{gentle})))
 }
+export {stages,fight,trial,foeSets,firstFight}

@@ -44,7 +44,7 @@ export function answer(e,zone,now){
 // A wolf that has chosen you is all fur and movement.
 export function bladeShare(p,e,opening){
  const coat=e.kind==='wolf'&&!e.den&&e.target===p.id?.18:!footman(e)?0:e.danger?e.sailor?1:.69:(lesser(e)||fighters[e.kind]).coat
- return !coat?1:opening||e.danger?coat:coat*.65
+ return !coat?1:opening||e.danger?coat:coat*(lesser(e)?.65:fighters[e.kind]?.glance??.65)
 }
 // Had the worst of an exchange: back out of reach and get their breath.
 export function giveGround(e,now,time){
