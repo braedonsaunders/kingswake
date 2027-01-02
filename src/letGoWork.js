@@ -5,7 +5,7 @@ const {PI,sin,cos}=Math,tar=0x342221,hemp=0xe0c194,red=0x952f22,oak=0x8a542f
 const line=(n,f)=>Array.from({length:n+1},(_,i)=>f(i/n))
 const loop=(x,y,z,r)=>line(28,t=>[x+r*cos(2*PI*t),y,z+r*sin(2*PI*t)])
 function port({part,spot,branch}){
- const hot=!branch
+ const hot=branch===0
  part(b=>{
   // Saw cuts, the splayed cheeks of the port and a lifted lid.
   for(const f of [-1,1]){

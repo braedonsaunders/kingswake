@@ -1,5 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
+import {openingQuestions} from '../shared/jobs.js'
 import {allJobs} from '../shared/settle/index.js'
 import {script} from '../tools/audio/script.mjs'
 import {lineKey} from '../src/soundbank.js'
@@ -30,6 +31,11 @@ test('The crossing and the night watch have readings on both paths, including th
   const job=at(id)
   job.steps.forEach(check)
   if(!job.steps.some(s=>s.options?.every(o=>o.after)))reading(job.after)
+ }
+ for(const id of openingQuestions){
+  const job=at(id)
+  assert.ok(job.ask&&job.offer&&job.steps[0].do==='ask',id)
+  reading(job.offer,{'mill.file':'Nora Kestrel','vane.chart':'Phineas Vane'}[id])
  }
  reading(at('pine.lock').steps[3].text,'','Hart Oxley')
  reading(at('reed.post').steps[1].options[0].after,'','Annis Holt')

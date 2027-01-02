@@ -230,7 +230,11 @@ export function barterAction(world,p,a){
   const noteB=`Traded ${bundleSummary(giveB)} for ${bundleSummary(giveA)} with ${pA.name}.`
   world.emit({type:'barter',op:'done',only:pA.id,trade:null,reason:noteA})
   world.emit({type:'barter',op:'done',only:pB.id,trade:null,reason:noteB})
-  world.msg(noteA,'coin',pA.id)
-  world.msg(noteB,'coin',pB.id)
+  // One exchange between two hands. The terms remain private.
+  const left=spot(pA),right=spot(pB)
+  const at={x:(left.x+right.x)/2,z:(left.z+right.z)/2,y:1+((left.y??1)+(right.y??1))/2}
+  world.emit({type:'shoreHit',local:true,sound:giveA.gold||giveB.gold?'coin':'cloth',v:.79,at})
+  world.msg(noteA,'',pA.id)
+  world.msg(noteB,'',pB.id)
  }
 }

@@ -30,6 +30,12 @@ export function drove(world,p,b,n,from=7.2){
   if(heads.length===n)return {heads,from:b.id}
  }
 }
+// Only the notice is addressed to the keeper. The animal is heard by
+// everyone within range, even from the far side of a gangplank.
+export function stockCall(world,q,sound='baa',v=.53){
+ const at={x:q.x,y:q.y+(sound==='cluck'?.37:.81),z:q.z}
+ world.emit({type:'shoreHit',local:true,sound,v,at})
+}
 export function lead(world,p,a){
  const f=p.flock,t=world.w.time
  if(!ready(p)||!f||!f.heads.some(d=>d.id===a.head&&dist(d,p.travel)<4.5&&abs(p.travel.y-d.y)<2.5))return
@@ -39,7 +45,8 @@ export function lead(world,p,a){
  }
  if(!pay(p,{grain:1}))return world.msg('Drive them from behind or carry grain to lead.','',p.id)
  f.feed=t+55
- world.msg('Shake the grain and walk ahead.  ·  55 seconds','feed',p.id)
+ stockCall(world,p.travel,'feed')
+ world.msg('Shake the grain and walk ahead.  ·  55 seconds','',p.id)
 }
 
 // Work at the edge of the flock, covering the side the keeper has left
@@ -142,7 +149,7 @@ export function tickFlocks(world){
    const {x,y,z}=ashore(world,h)
    Object.assign(h,{x,y,z,v:0});rescued=true
   }
-  if(rescued)world.msg('The flock has come ashore as the ice gave way.','baa',p.id)
+  if(rescued){stockCall(world,heads[0]);world.msg('The flock has come ashore as the ice gave way.','',p.id)}
   const c=centre(heads),keepers=[]
   for(const who of world.active.values())if(ours(p.id,who)&&ready(who)&&dist(who.travel,c)<32)
    keepers.push({q:who.travel,grain:holdingFeed(who)||who===p&&f.feed>w.time})
@@ -171,7 +178,8 @@ export function tickFlocks(world){
   }
   if(balk&&!(f.warn>w.time)){
    f.warn=w.time+9
-   world.msg('The lead sheep balks. Find firmer ice.','baa',p.id)
+   stockCall(world,heads.find(h=>h.balk>w.time)||heads[0])
+   world.msg('The lead sheep balks. Find firmer ice.','',p.id)
   }
  }
 }

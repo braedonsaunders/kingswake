@@ -8,7 +8,7 @@ import {placeKinds,badgeSign} from './placeIcons.js'
 import {frenchDams} from './frenchDams.js'
 import {resources,survey} from './resourceChart.js'
 import './lakemap.css'
-import {pad,cap} from './pad.js'
+import {pad,cap,words} from './pad.js'
 import {icon} from './icons.js'
 import {besideMark,chartKeys,parts,order,rail} from './chartCard.js'
 import {chartControls,mark,sameMark,placeCard} from './waypoint.js'
@@ -84,7 +84,7 @@ function furtherLessons(p){
   const line=learned(p,k)?a.hint:'Learn from '+orderJobs.find(j=>j.id===a.job).title
   return '<div class="lb-row"><b>'+spells[a.base].name+(a.tier===2?' II':' III')+' · '+a.name+'</b><span>'+line+'</span></div>'
  })
- return '<h3>The Still Pool</h3><p class="desc">Each Tidecaller lesson below leaves you a new way to cast. At Reader rank, hold R or LB at the basin to bind garnet to a blade, moose hide to a coat or silver ore to your figurehead.</p>'+lessons.join('')
+ return '<h3>The Still Pool</h3><p class="desc">Each Tidecaller lesson below leaves you a new way to cast. At Reader rank, '+(pad.on?'hold LB':'hold R or LB')+' at the basin to bind garnet to a blade, moose hide to a coat or silver ore to your figurehead.</p>'+lessons.join('')
 }
 
 export function makeLakebook(g,{send,modal,resume,note,chart}){
@@ -191,7 +191,7 @@ export function makeLakebook(g,{send,modal,resume,note,chart}){
     crew.map(o=>`<div class="lb-row"><b style="font-weight:400">${say(o.name)}</b><button class="secondary small" data-lb="ask/${o.id}">Ask for a game</button></div>`).join('')+
     `<h3>Around the lake · ${beat.length} / ${rivals.length} beaten</h3>`+rivals.map(r=>{const port=chart().ports.find(q=>q.id===r.id);return `<div class="lb-row ${beat.includes(r.id)?'been':''}"><b style="font-weight:400">${beat.includes(r.id)||r.id==='west'?r.name:'Somebody'}</b><span>${port.name}${beat.includes(r.id)?' · beaten':''}</span></div>`}).join('')
   }
-  const blood=(p.awakened?'<h3>Will</h3><p class="desc">Hold R or LB for spells. Choose a hand, wand or staff. Press / or hold RB to cast. Look down to keep a light close. Aim at a friend to mend them. After 75 casts a staff takes one hand.</p>'+furtherLessons(p):'')+(p.blood?'<h3>Will and the old blood</h3><p class="desc">Choose on the R wheel or press the semicolon key to cycle gifts. Rest, eat or sit by a fire to recover Will.</p>'+Object.entries(gifts).filter(([k])=>p.gifts[k]).map(([k,v])=>'<div class="lb-row"><b>'+v.name+(p.blood===k?' · Chosen':'')+'</b><span>'+v.line+'</span></div>').join(''):'')
+  const blood=(p.awakened?'<h3>Will</h3><p class="desc">'+(pad.on?'Hold LB for spells. Tap RB to change pages and X to change focus. Release LB to choose, then hold RB to cast.':'Hold R or LB for spells. Choose a hand, wand or staff. Press / or hold RB to cast.')+' Look down to keep a light close. Aim at a friend to mend them. After 75 casts a staff takes one hand.</p>'+furtherLessons(p):'')+(p.blood?'<h3>Will and the old blood</h3><p class="desc">'+(pad.on?'Hold LB and tap RB to reach Old blood. Lean and release LB to choose a gift.':'Choose on the R wheel or press the semicolon key to cycle gifts.')+' Rest, eat or sit by a fire to recover Will.</p>'+Object.entries(gifts).filter(([k])=>p.gifts[k]).map(([k,v])=>'<div class="lb-row"><b>'+v.name+(p.blood===k?' · Chosen':'')+'</b><span>'+words(v.line)+'</span></div>').join(''):'')
   return blood+`<h3>Keepsakes · ${(p.keeps||[]).length} / ${Object.keys(keeps).length}</h3>`+((p.keeps||[]).map(k=>keeps[k]&&row({name:keeps[k].name,key:'k.'+k},true,keeps[k].use?'Useful':'Keepsake')).join('')||'<p class="desc">Your pockets are empty.</p>')+`<h3>Stolen goods · ${(p.returned||[]).length} / ${stolen.length} brought home</h3>`+((p.hauled||[]).map(k=>row({name:stolenById[k].name,key:'t.'+k},p.returned?.includes(k),p.returned?.includes(k)?'Back home':'For '+chart().ports.find(q=>q.id===stolenById[k].port).name)).join('')||'<p class="desc">A family of thieves works the lanes, under black and white sails. Whatever is missing, they have it.</p>')
  }
  // Every part of the book counts its own things.

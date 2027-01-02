@@ -17,6 +17,7 @@ export function startGroups(cards){
 export function padStart(line){
  return line
   .replace('Press B to light','D-pad down to light')
+  .replace('Press O on the Ironclad','Hold Y and choose Workshop on the Ironclad')
   .replace('Press K','Hold Y, choose Fish')
   .replace('Backslash calls the dog','Hold Y and choose Call dog')
   .replace('Minus calls it back','Hold Y and choose Call horse')

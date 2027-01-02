@@ -1,10 +1,10 @@
 import {giveTrophies} from './workshop.js'
-import {pullUp,portOf} from './navy.js'
+import {pullUp,portOf,layBy,haven} from './navy.js'
 import {gang} from '../shared/icebound.js'
 import {callsAt,galleyAt} from '../shared/galleys.js'
 import {plank,toWorld as onKetch} from '../shared/galleyDeck.js'
-import {fireSite,firstTitle,grove} from '../shared/firstFire.js'
-import {watchFire} from './firstFire.js'
+import {fireSite,firstTitle,grove,firstFire} from '../shared/firstFire.js'
+import {watchFire,litTogether} from './firstFire.js'
 import {charts} from '../shared/treasure.js'
 import {nestX,nestZ} from '../shared/pens.js'
 import {roostPrice} from '../shared/campHens.js'
@@ -35,7 +35,9 @@ import {watchLake} from './iceLock.js'
 import {shipRoom} from '../shared/shipRooms.js'
 import {snap,placementError} from '../shared/workshop.js'
 import {cabinOf} from '../shared/cabins.js'
-import {lowerDeck} from '../shared/hullDeck.js'
+import {rigs,kitKey} from '../shared/iceFleet.js'
+import {iceBerth} from '../shared/iceBerth.js'
+import {lowerDeck,hullPlan} from '../shared/hullDeck.js'
 import {clanOf} from '../shared/clans.js'
 import {muster,roles,recruit} from '../shared/officers.js'
 import {battleOffer} from '../shared/clanWars.js'
@@ -78,6 +80,7 @@ card(beginning,'july','Shanty Bay in July','Chapter one. Make a character and fo
 card(beginning,'january','Shanty Bay in January','Chapter one in winter. Follow the snowy landing to your front door.',15,{opening:true,month:1})
 card(beginning,'bonfire',firstTitle,'Chapter two. Press B to light a bonfire in West Bay. Stay for the night visitor.',5,{month:1,time:1180,chapter:grove,place:bonfire})
 card(winter,'ice','Deep winter','Press K to fish through the hut floor. The Runner Skiff waits outside.',10,{month:1,time:680,chapter:'thorn.oars',place:camp})
+card(winter,'iron-yard','Over the rail','Press O on the Ironclad to hoist or lower the Steam-Sledge. Four other rigs wait on the ice.',10,{month:1,day:7,time:680,chapter:'thorn.oars',place:iceYard})
 card(winter,'freeze','Freeze-up','Watch the December ice close over the shallows at Still Water.',5,{month:12,day:10,time:920,chapter:'thorn.oars',place:pier})
 card(winter,'thaw','The thaw','Look for open water at the end of March.',5,{month:3,day:12,time:810,chapter:'thorn.oars',place:pier})
 
@@ -117,12 +120,30 @@ card('Animals','litter','One bell short','Choose a pup by the sheepfold at Lotha
  p.travel.pitch=-.52
 }})
 
+// A private link can be opened after the plank has been drawn in.
+// Use the ordinary crew handover so the visitor keeps their own boat.
+function underWay(world,p,lead){
+ if(!lead?.ship.active||lead.travel||!world.active.has(lead.id))return false
+ world.action(p,{type:'mate',op:'join',id:lead.id})
+ return p.mate===lead.id
+}
 function joinCrew(world,p){
  const lead=Object.values(world.people).find(o=>o!==p)
  if(lead){
   world.action(lead,{type:'clan',op:'invite',id:p.id})
   world.action(p,{type:'clan',op:'join',clan:clanOf(world.w,lead)?.id})
  }
+}
+// Keep the arranged shot when both arrive together. If the leader
+// has walked on, use the same checked footing as Join a friend.
+function walkUp(world,p,lead=skipper(world,p)){
+ const q=lead?.travel
+ if(!q||!p.travel||q.row||q.gang||q.aboard||q.deck||q.swim||q.cave||q.ride||q.rung||lead.flight||lead.soar)return
+ if(range(q,p.travel)<6)return
+ const spot=beside(world,q)
+ if(range(spot,q)<.6)return
+ p.travel=spot
+ p.district=lead.district
 }
 function bonfire(world,p,i){
  p.tool='hands'
@@ -132,6 +153,14 @@ function bonfire(world,p,i){
  stand(world,p,x+(i%3)*1.7,z+5+Math.floor(i/3)*1.5)
  p.travel.pitch=-.31
  joinCrew(world,p)
+ if(i){
+  const lead=skipper(world,p)
+  walkUp(world,p,lead)
+  // Passing the doorstep later must not count as having met Rook.
+  const fire=lead&&firstFire(lead)
+  const camp=fire?.id&&world.w.province.builds.find(b=>b.id===fire.id)
+  if(camp)litTogether(world,camp)
+ }
  watchFire(world,p)
 }
 card('Animals','flock','Six bells home','Walk behind six sheep to the gate. Backslash calls the dog. Lead with grain if they scatter.',5,{month:1,time:680,chapter:'thorn.oars',place(world,p,i){
@@ -181,8 +210,20 @@ card('Animals','stalls','All aboard at Still Water','E at the plank to load or u
   v.pups={2:w.time+2400}
   p.goods.grain=4
  }
- const ship=Object.values(world.people).find(o=>o.ship?.hull==='longbarge').ship
- const g=gangway(atlas,v,ship),q=offset(ship,g.side*(g.outer+2.1),g.along+(i?3.4+i*1.2:.15))
+ const lead=Object.values(world.people).find(o=>!o.mate&&o.ship?.hull==='longbarge')
+ if(i){
+  joinCrew(world,p)
+  if(underWay(world,p,lead))return
+ }
+ const ship=lead?.ship,g=gangway(atlas,v,ship)
+ if(!g?.foot){
+  const port=portOf(world,'west')
+  pullUp(world,p.ship,port)
+  p.travel=null
+  world.action(p,{type:'expedition',op:'land',port:port.id})
+  return
+ }
+ const q=offset(ship,g.side*(g.outer+2.1),g.along+(i?-1.65*i:.15))
  stand(world,p,q.x,q.z,g.foot.y,ship.yaw-g.side*Math.PI/2)
  p.travel.pitch=-.16
 }})
@@ -237,6 +278,46 @@ function pier(world,p,i){
 function stand(world,p,x,z,y=world.atlas.height(x,z),yaw=0){
  p.travel={x,y,z,yaw,pitch:0,steps:0};p.district='';p.atYard=false
 }
+function iceYard(world,p,i){
+ const {w}=world,v=w.province
+ equip(p,3,'fur')
+ p.tool='hands';p.workshop={forgeCoal:3}
+ // A late invitation might arrive after the captain has changed ships,
+ // or even after the spring thaw. Never launch a second fleet.
+ const lead=Object.values(world.people).find(o=>o!==p)
+ if(lead){
+  world.action(lead,{type:'clan',op:'invite',id:p.id})
+  world.action(p,{type:'clan',op:'join',clan:clanOf(w,lead)?.id})
+  const yacht=Object.values(v.vehicles||{}).find(o=>o.kind==='yacht'&&o.owner===lead.id)
+  if(!yacht?.onIce||yacht.lifting||yacht.carrier||Math.abs(yacht.v)>.1)return pier(world,p)
+  const at=offset(yacht,-3,-1.45*((i||6)-1))
+  if(!bearingIce(world.atlas,at.x,at.z))return pier(world,p)
+  stand(world,p,at.x,at.z,iceHeight,bearing(at,yacht))
+  return
+ }
+ const s=helm(world,p,'liner'),berth=iceBerth('liner','steam')
+ Object.assign(s,{x:-21760,z:400,yaw:0,active:false,waiting:true})
+ // Use Workshop for the real fittings and clearances. Leave the racing
+ // rigs unladen, with each matching folded hut in the captain's kit.
+ for(const [kind,x,z] of [['steam',10,berth.z],['yacht',20,-11],['cutter',28,-8],['runner',19,3],['dread',30,6]]){
+  const spec=rigs[kind],tier=spec.first+2
+  p.workshop[kitKey(tier)]=1;p.workshop[spec.hut]=1
+  stand(world,p,s.x+x-spec.width-.8,s.z+z+spec.half+1.3,iceHeight)
+  world.action(p,{type:'transport',op:'launch',tier})
+  const rig=v.vehicles[w.serial]
+  if(rig?.kind!==kind)throw Error('No clear ice for '+kind)
+  if(kind==='steam'){
+   rig.fuel=180
+   Object.assign(p.travel,ahead(rig,0,2.5))
+   world.action(p,{type:'transport',op:'hitch',id:rig.id})
+   if(!rig.hut)throw Error('No clear ice for the expedition hut')
+  }
+ }
+ const x=1.23,z=-9.7,at=offset(s,x,z)
+ stand(world,p,at.x,at.z,hullPlan(s.hull).floors(x,z,0)[0][0],1.58)
+ Object.assign(p.travel,{aboard:true,pitch:.06})
+}
+
 function camp(world,p,i){
  p.tool='hands'
  equip(p,3,'fur')
@@ -259,7 +340,13 @@ function camp(world,p,i){
   p.travel=null;world.staying=new Set([s]);watchLake(world)
   if(!s.winterCamp)throw Error('Cannot freeze the ship in')
  }
- const hut=Object.values(v.vehicles).find(o=>o.hut?.bolted).hut
+ const hut=Object.values(v.vehicles).find(o=>o.hut?.bolted)?.hut
+ if(!hut){
+  const lead=Object.values(world.people).find(o=>o!==p&&o.travel)
+  if(lead)p.travel=beside(world,lead.travel)
+  else stand(world,p,-22100,650,iceHeight)
+  return 'The hut has moved. Follow the Runner Skiff and fish through the ice when it stops.'
+ }
  const q={x:hut.x+(i%2)*.73,z:hut.z+.69+Math.floor(i/2)*1.6}
  stand(world,p,q.x,q.z,iceHeight,bearing(q,{x:hut.x+.12,z:hut.z-.53}))
  p.travel.pitch=-.82
@@ -569,12 +656,31 @@ function offBow(world,s,point,i,payroll){
  }
  throw Error('No clear water')
 }
-function duel(world,p,i,{captain:r,hull}){
+// The first captain can be on a different shore by the time an
+// invitation opens. Match a live crew, never an old saved position.
+function skipper(world,p){
+ return [...world.active.values()].find(o=>o!==p&&!o.mate)
+}
+function meetAshore(world,p,lead){
+ if(lead.travel){
+  pullUp(world,p.ship,haven(world,lead.travel))
+  p.tool='hands'
+  p.travel=beside(world,lead.travel)
+  p.atYard=false
+  p.district=lead.district
+  return lead.justice?.boards?'Open the pause menu and free your friend from the stocks.':'Your friend is ashore. Walk together or return to the pier.'
+ }
+ if(lead.atYard&&!lead.ship.active){
+  const port=portOf(world,lead.ship.port)
+  if(!port)return
+  pullUp(world,p.ship,port)
+  outside(world,p.ship,port)
+  p.atYard=true
+  return 'Your friend is at '+port.name+'. Cast off together when both crews are ready.'
+ }
+}
+function duel(world,p,i,{captain:r,hull,time}){
  const {w}=world,s=helm(world,p,hull),tier=hulls[hull].tier
- // Pirates read grace in seconds and ambush in metres. Leave the
- // opening three minutes to the named captain and her own escorts.
- s.grace=w.time+180
- s.ambush=(s.total||0)+180
  equip(p,Math.min(15,tier*2-2),r.id==='ox'?'fur':tier<=3?'quilt':tier<=5?'hide':'mail')
  p.gear.sword=p.gear.steel
  const point=r.stops?{...r,yaw:0}:patrolAt(r,w.time)
@@ -585,13 +691,23 @@ function duel(world,p,i,{captain:r,hull}){
   tickPatrols(world,[s])
  }
  const enemy=w.fleet.enemies.find(e=>e.hunt===r.id&&!e.post)
- offBow(world,s,enemy||point,i,r.id==='gold')
+ const lead=i&&r.id==='warden'&&w.time>time+10&&skipper(world,p)
+ const ashore=lead&&meetAshore(world,p,lead)
+ if(!ashore&&!(lead&&lead.ship.active&&layBy(world,s,lead.ship)))offBow(world,s,enemy||point,i,r.id==='gold')
+ // Pirates read grace in seconds and ambush in metres. Leave the
+ // opening three minutes to the named captain and her own escorts.
+ s.grace=w.time+180
+ s.ambush=(s.total||0)+180
+ // A wreck should return to a nearby port, within reach of the hunt.
+ if(r.id==='warden'&&s.active)s.port=haven(world,s).id
  p.hunts??={}
  p.hunts[r.id]=true
  // These sails are already on the starting chart. A second sighting
  // announcement over the selected captain suggests the wrong pursuit.
  for(const e of w.fleet.enemies)if(!e.warrant&&e.hunt&&range(s,e)<620)p.hunts[e.hunt]=true
  if(enemy)world.action(p,{type:'waypoint',op:'set',x:enemy.x,z:enemy.z,name:r.name,track:'hunt',id:r.id})
+ if(ashore)return ashore
+ if(lead&&enemy&&range(s,enemy)>=310)return 'Follow the chart mark with your friend. Close to hail Captain Abel Flint.'
 }
 const intercept={
  night:['swift',1497],raid:['swift',122],gold:['brig',600],toll:['schooner',680],queen:['brig',1140],warden:['frigate',720],
@@ -609,12 +725,20 @@ for(const captain of captains){
 }
 // The first skipper signed the prize receipt. A friend can run alongside
 // without starting with a warrant of their own.
-function wanted(world,p,i,{stars,hull}){
+function wanted(world,p,i,{stars,hull,time}){
  const s=helm(world,p,i?'heron':hull),now=world.w.time
  equip(p,stars===6?11:6)
  Object.assign(s,{x:5000+(i%2?1:-1)*Math.ceil(i/2)*62,z:i?75:0,yaw:stars===6?0:-.58})
  s.total=9000
- if(i)return
+ if(i){
+  const lead=now>time+5&&skipper(world,p)
+  if(lead){
+   const ashore=meetAshore(world,p,lead)
+   if(ashore)return ashore
+   if(lead.ship.active)layBy(world,s,lead.ship)
+  }
+  return 'Sail alongside your wanted friend. You have a clean name.'
+ }
  const t=recordOffence(world,p,territory(s).id,'piracy',stars*7,stars)
  t.nextSail=now+5
  p.justice.grace=now+5
@@ -705,7 +829,7 @@ card('Fleet','quays','The morning cargo','Watch the crews unload at Narrow Port.
 })
 
 const powderCall=callsAt('powder',0)[0]
-card('Fleet','plank','Fifty silver a head','Board the galley at Powder Quay. Visit the purser, then take the stairs to the saloon and the wheelhouse.',5,{
+card('Fleet','plank','Fifty silver a head','Board the galley at Cross Wake. Visit the purser, then take the stairs to the saloon and the wheelhouse.',5,{
  time:powderCall.at+7,chapter:'elm.chain',place(world,p,i){
   const s=galleyAt(world.atlas,powderCall.ship,world.w.time)
   if(s.port!=='powder')return starts.get('powder').place(world,p,i)
@@ -721,8 +845,8 @@ card('Fleet','brig','One wheel between us','Board the Lake Brig at High-Anchor. 
   const lead=i&&Object.values(world.people).find(o=>o!==p)
   if(lead){
    outside(world,s,port)
-   world.action(lead,{type:'clan',op:'invite',id:p.id})
-   world.action(p,{type:'clan',op:'join',clan:clanOf(world.w,lead)?.id})
+   joinCrew(world,p)
+   if(underWay(world,p,lead))return
   }
   const g=gangway(world.atlas,world.w.province,lead?.ship||s)
   if(!g?.foot){world.action(p,{type:'expedition',op:'land',port:port.id});return}
@@ -751,7 +875,26 @@ function company(world,p,i,{hull,id}){
  Object.assign(s,{x:-13940,z:746+95*i,yaw:Math.PI/2})
  const crew=muster(s)
  for(const role of roles)crew[role]=recruit(s,role,i)
- if(id==='airship')furnish(world,s)
+ if(id==='airship'){
+  furnish(world,s)
+  const lead=i&&skipper(world,p)
+  if(!lead)return
+  const ashore=meetAshore(world,p,lead)
+  if(ashore)return ashore
+  const other=lead.ship
+  if(!other.active||!other.lift&&!other.ballast&&range(s,other)<110)return
+  // Keep the same climb clock. At a mast or over land there may only
+  // be one safe berth, so join the captain on the furnished deck.
+  if(other.mast||other.ballast?.mast||!layBy(world,s,other)){
+   if(underWay(world,p,lead))return 'You are on your friend’s airship. Explore the cabin and the decks below.'
+   return
+  }
+  if(other.lift||other.ballast){
+   s.lift=other.lift||0
+   if(other.ballast)s.ballast=structuredClone(other.ballast)
+   return 'Fly beside your friend. Press E to leave the wheel and walk the decks.'
+  }
+ }
  if(id!=='fleet')return
  for(const [n,kind] of ['swift','heron','mackinaw','schooner'].entries()){
   const name=['Penny','Foam','Bell Cord','Skylark'][n]
@@ -931,6 +1074,7 @@ card('Top of the ladder','master','Tier 15','Hold R or LB for spells. Scroll or 
 export function placePlayer(world,p,i,point){
  if(point.opening){
   if(point.month===1)dress(p,1,'fur')
+  if(i)walkUp(world,p)
   return
  }
  // Enough time for the first page and the other player's arrival.
@@ -939,17 +1083,20 @@ export function placePlayer(world,p,i,point){
  story(world,p,fifth?'white.stair':sixth?'pine.lock':point.chapter||'oak.stone')
  if(fifth||sixth)begin(world,p,point.chapter)
  p.gold=point.gold??80;Object.assign(p.goods,{food:8,bannock:3,salve:2})
- point.place(world,p,i,point)
+ const direction=point.place(world,p,i,point)
+ if(i&&['powder','millwright','further'].includes(point.id))walkUp(world,p)
  giveTrophies(p)
  // Standalone outings keep a real story to return to. Until then the
  // first page explains the activity the crew actually chose.
  const outing=point.group==='Animals'||['blockade','quays','plank','brig','irontusk','redthroat','frostking'].includes(point.id)||
-  [shallows,duel,wanted,petition,lanterns,pier,camp,duty,treasure,bank,investments,metals,further,master,quarrel,company,town].includes(point.place)
+  [shallows,duel,wanted,petition,lanterns,pier,camp,iceYard,duty,treasure,bank,investments,metals,further,master,quarrel,company,town].includes(point.place)
  if(outing){
   const {id,title,line}=point
-  let text=line
+  let text=typeof direction==='string'?direction:line
+  if(i&&id==='stalls')text='Board the barge at the plank. The skipper tends the sheep.'
+  if(p.mate&&['stalls','brig'].includes(id))text='You are aboard. Take a station or ask the skipper for the wheel.'
   if(id==='apart')text=i%2?'Sail with The Lock. Your rival flies the colours of The Tongs.':'Sail with The Tongs. Your rival flies the colours of The Lock.'
-  if(i&&point.place===wanted)text='Sail alongside your wanted friend. You have a clean name.'
+  if(point.place===iceYard&&!p.travel?.aboard)text=p.district?'The crew has moved on. Join them from the crew list.':'Press E to ride the Timber Ice-Yacht. Look back to see the captain working the yard.'
   if(i&&id==='harbour-office')text='Wait by the stocks. Lift the pin if your friend is arrested.'
   p.jobs.outing={id,title,text,track:p.jobs.track,until:world.w.time+120}
  }

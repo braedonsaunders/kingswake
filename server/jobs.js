@@ -485,7 +485,6 @@ function followOn(world,p,job,tracked){
  if(job.id==='oak.stone')openWarren(world,p)
  // A lead never closes the old route, even in an unfinished book.
  if(job.onward)begin(world,p,job.onward,!tracked)
- if(job.id==='kiln.bricks')begin(world,p,'ash.nail',!tracked)
  if(!job.next)return
  const b=p.jobs
  let id=job.next

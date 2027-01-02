@@ -302,7 +302,8 @@ function operate(world,p,a,fail){
   const gold=amountOf(fromSilver(item.silver))
   if(!exchange(p,{[a.key]:1},{gold}))return fail(stale)
   lift(p.lay,a.cell,a.key,1)
-  world.emit({type:'pouch',only:p.id,k:a.key})
+  const place=q||p.ship
+  world.emit({type:'pouch',at:{x:place.x,y:(place.y??1.5)+1,z:place.z},k:a.key})
   return world.msg('Opened the '+item.name+' · +'+crowns(gold),'',p.id)
  }
  if(a.op==='drop'){

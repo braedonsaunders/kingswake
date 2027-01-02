@@ -44,7 +44,7 @@ export function ridePanel(g){
   const still=speed<.45
   const drive=['W',wagon?'Open steam':'Ride','RT']
   const rows=v.passenger?[...v.free?[['R',wagon||runner?'Take the tiller':'Take the reins',name('wheel')]]:[],['E','Get off',name('interact')]]:
-   runner?[['W',runner.engine?'Open steam':'Sheet in','RT'],['S','Drag brake','LT'],['E','Get off',name('interact')]]:
+   runner?[['W',runner.engine?'Open steam':'Sheet in','RT'],still?['E','Get off',name('interact')]:['S','Drag brake','LT']]:
    still?[drive,['E',horse?'Dismount':'Get off',name('interact')],['I',trunks[v.kind].name,name('book')]]:
    horse?[['Alt',pad.on?'Walk (half)':'Walk','RT'],['E','Stop & dismount',name('interact')]]:[['S','Brake / reverse','LT'],['E','Stop & get off',name('interact')]]
   if(v.kind==='steam'&&!v.passenger&&speed<.15)rows.unshift(['B','Stoke',name('prev')],['R','Change gun',name('wheel')])

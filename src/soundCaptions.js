@@ -2,6 +2,7 @@
 // edge of the picture, and which side of you it came from.
 const {sin,cos,hypot,atan2}=Math
 const once={
+ collar:'A sheep bell',cluck:'A hen clucks',feed:'Grain pours out',
  'krell-cry':'A Krell cries out','bone-chimes':'Bone chimes',
  gull:'Gulls',songbird:'A bird sings',raven:'A raven',woodpecker:'A woodpecker at work',owl:'An owl',loon:'A loon calls',wolf:'Wolves, a long way off',heron:'A heron croaks',eagle:'An eagle',bear:'A bear',huff:'Something breathes out',moose:'A moose bellows',blow:'Something blows in the water',
  'scream-her':'Somebody screams','scream-him':'Somebody shouts','panic-deck':'People running on the deck',cockcrow:'A cock crows',moo:'A cow',pig:'A pig',goose:'Geese',goat:'A goat',horse:'A horse',duck:'Ducks',fox:'A fox barks','engine-bell':'The engine bell','ride-crash':'A crash of wood and brass','tug-whistle':'A small steam whistle',valve:'Steam blows off',cargo:'Cargo is loaded',launch:'A ship goes down the slip',clap:'Clapping',squawk:'A hen objects','dog-bark':'A dog barks','dog-whine':'A dog whines',baa:'Sheep','thunder-near':'Thunder, close','thunder-far':'Distant thunder',foghorn:'A horn in the fog','steam-whistle':'A steam whistle',iceboom:'The ice booms',

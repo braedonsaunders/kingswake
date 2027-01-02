@@ -21,7 +21,7 @@ function setup(){
 }
 
 test('two players hand over, ask, match, see the same state, and complete atomic swap',()=>{
- const {world,a,b}=setup()
+ const {world,a,b,events}=setup()
  world.action(a,{type:'barter',op:'open',to:b.id})
  assert.equal(barterView(world,a.id).joined,true)
  assert.equal(barterView(world,b.id).joined,false)
@@ -53,6 +53,8 @@ test('two players hand over, ask, match, see the same state, and complete atomic
  assert.equal(barterView(world,b.id).theirAgree,true)
  world.action(b,{type:'barter',op:'agree',termsRev:rev,value:true})
 
+ // There is only one purse between them, even though each gets a receipt.
+ assert.deepEqual(events.filter(e=>e.sound==='coin').map(e=>e.at),[{x:101,y:3,z:100}])
  // Session closed and exact goods & crowns swapped with conservation.
  assert.equal(barterView(world,a.id),null)
  assert.equal(barterView(world,b.id),null)
