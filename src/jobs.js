@@ -415,7 +415,7 @@ export function createJobs(g,api){
    if(mark.focus)mark.talk.name=mark.focus.name
   }
   if(step.do==='ask'&&firstWitness(id))mark.listen=key=>{
-   if(g.players?.length>1)sendOp(id,'listen',{page:key==='first'?'step':key})
+   if(g.players?.length>1)sendOp(id,'listen',{page:key==='first'&&mark.talk.nodes.answer?'offer':key==='first'||key==='answer'?'step':key})
   }
   const craft=step.do==='mend'&&activity(entry)&&hasCost(p,stepCost(step))
   if((step.do==='find'&&step.work||craft)&&!worked&&g.handiwork){
@@ -653,7 +653,7 @@ export function createJobs(g,api){
      if(e.step.site==='powder.work'||e.step.work==='joint')urgent=true
      // Both readers can face the chalk ring through the same doorway
      // without offering a trade to the one in front.
-     if(id==='shanty.morning'&&(e.index===0||e.index===2)&&(t.x-q.x)*sin(q.yaw)-(t.z-q.z)*cos(q.yaw)>.85*d)urgent=true
+     if(id==='shanty.morning'&&(e.index===0||e.index===2||e.index===4)&&(t.x-q.x)*sin(q.yaw)-(t.z-q.z)*cos(q.yaw)>.85*d)urgent=true
      const work=e.step.work&&e.step.yaw!=null?e:workAtChoice(e)
      if(work){
       const at=workPose(work,w),dx=at.x-q.x,dz=at.z-q.z

@@ -735,7 +735,8 @@ function witness(world,p,id,page){
  const {target,who,here,personKey}=locateJob(entry,p,w.time,w)
  if(!here||!who||!personKey)return
  let text
- if(page==='step'){
+ if(page==='offer'&&(mornings.includes(id)&&!entry.index||id==='shanty.morning'&&entry.index===3))text=entry.job.offer
+ else if(page==='step'){
   text=entry.step.text
   if(id==='still.witness'&&!entry.index&&p.jobs.done['corkwater.line']?.b?.[0]===1)text=markedLink+text
  }else if(id==='corkwater.line'&&!entry.index){

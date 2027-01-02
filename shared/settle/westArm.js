@@ -92,8 +92,7 @@ const westArmFerry={
  ]
 }
 
-// The village the player comes from, two nights after the raid. Annis keeps one fire
-// going. Everybody else was taken east through the cut.
+// The houses stand until the iron ship arrives. Afterwards Annis keeps one fire going.
 const shantyBay={
  id:'shanty-bay',size:'village',kind:'Fishing village',on:'shore',
  name:'Shanty Bay',x:-36548,z:8036,yaw:2.08,r:62,view:640,detail:240,ruin:true,fixed:true,
@@ -212,7 +211,7 @@ const shantyBay={
   {id:'shanty.watch',main:1,giver:'wren',title:'The Perch Ground',kind:'mystery',
    offer:'“Pip gets the first perch. I get the second.”',ask:'And the third?',
    steps:[
-    {do:'find',...fishingMark,r:45,afloat:true,personal:true,label:'Paddle to the perch ground and cast the line',
+    {do:'find',at:'shanty-bay',...fishingMark,r:45,afloat:true,personal:true,label:'Paddle to the perch ground and cast the line',
      text:'The wool lifts and falls. Then all the gulls leave the roofs at once.',
      log:'I was fishing off Shanty Bay when the sky went dark.'}
    ],reward:{},after:'Smoke over Shanty Bay. Get back to the landing.',next:'shanty.morning'},

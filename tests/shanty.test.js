@@ -112,3 +112,18 @@ test('a minute after the first cast the raid reaches a straggler, even across a 
  back.remove(b);back.w.time+=raidSeconds+.1;tickJobs(back)
  forge(back,back.add('two','Two'));forge(back,c)
 })
+test('a second fisher hears the page being spoken and still has a switch to choose',()=>{
+ const heard=[]
+ const world=buildStart(starts.get('july'),crew,m=>{if(m.op==='listen')heard.push(m)})
+ const {one,two}=world.people,id='shanty.line',e=readJob(id,one.jobs)
+ world.openingParty=true
+ const target=stepTarget(e,world.w.time,world.w,one.id)
+ for(const p of [one,two])Object.assign(p.travel,{x:target.x,y:target.y,z:target.z})
+ const listen=page=>world.action(one,{type:'job',id,op:'listen',rev:one.jobs.rev,page})
+ listen('offer')
+ world.w.time++
+ listen('step')
+ assert.deepEqual(heard.map(m=>[m.only,m.text]),[[two.id,e.job.offer],[two.id,e.step.text]])
+ step(world,one)
+ assert.equal(two.jobs.open[id].s,0)
+})

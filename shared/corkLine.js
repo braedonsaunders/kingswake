@@ -2,7 +2,7 @@ import {untilEvening,waitLength} from './season.js'
 // One boat and one Nev, even when two companies are at different steps.
 // He has already left when the crew comes to ask his mother. Only bring
 // him back to his usual rounds once the boat is safe and they row in.
-export const firstWitness=id=>id==='shanty.morning'||id==='shanty.cut'||id==='corkwater.line'||id==='haddo.light'||id==='still.witness'
+export const firstWitness=id=>id==='shanty.line'||id==='shanty.canoe'||id==='shanty.morning'||id==='shanty.cut'||id==='corkwater.line'||id==='haddo.light'||id==='still.witness'
 export const markedLink='Kit turns the link over. “I know that stamp. The hook on the water boat had it.” '
 export const float={x:-10,z:79},snag={x:-23,z:117}
 export function hauling(site,players){
