@@ -90,38 +90,56 @@ export function scouting(world){
  function* ground(x,z,radius){
   const jobs=[]
   herds(world.atlas,x,z,radius,(_,finish)=>jobs.push(finish))
-  for(const finish of jobs){
-   while(!finish(performance.now()+.7))yield
-   yield
-  }
+  for(const finish of jobs)yield* cell(finish)
  }
- function* strip(x,z){
+ function* cell(finish){
+  while(!finish(performance.now()+.7))yield
+  yield
+ }
+ function* towns(x,z,radius){
   const {atlas}=world
-  yield* ground(x,z,800)
-  yield* channels(atlas,x,z,200)
-  // A street plan is only needed at arm's length.
   for(const port of atlas.ports){
-   if(visited.has(port)||Math.hypot(port.x-x,port.z-z)>1650)continue
+   if(visited.has(port)||Math.hypot(port.x-x,port.z-z)>radius)continue
    const d=district(atlas,port)
    while(!survey(d).plan)yield
    visited.add(port)
   }
  }
+ function* strip(x,z){
+  yield* ground(x,z,800)
+  yield* channels(world.atlas,x,z,200)
+  yield* towns(x,z,1650)
+ }
+ function* arrival(x,z){
+  yield* towns(x,z,650)
+  yield* ground(x,z,208+(passing(world.w,world.w.province.taken)?930:380))
+ }
+ // A crossing or a returning flock can outrun the strip. Share one
+ // survey per missing cell across all players, ahead of speculative work.
+ const pending=new Set()
+ function defer(key,finish){
+  if(pending.has(key))return
+  pending.add(key)
+  if(!queue.length)setImmediate(step)
+  queue.unshift({it:cell(finish),done:()=>{
+   pending.delete(key)
+   if(!pending.size)world.marches.hunt.next=0
+  }})
+ }
  // Before activation finish the first hunt survey (even a rifle's
  // reach). Regular travel only queues work ahead of the player.
- return arrivals=>{
+ function scout(arrivals){
   const ready=arrivals&&[]
   for(const p of arrivals||world.active.values()){
    const q=p.travel||p.ship,old=last.get(p)
    if(!q||!arrivals&&old&&Math.hypot(q.x-old.x,q.z-old.z)<110)continue
    last.set(p,{x:q.x,z:q.z})
    if(!queue.length)setImmediate(step)
-   if(arrivals){
-    const radius=208+(passing(world.w,world.w.province.taken)?930:380)
-    ready.push(new Promise(done=>queue.unshift({it:ground(q.x,q.z,radius),done})))
-   }
+   if(arrivals)ready.push(new Promise(done=>queue.unshift({it:arrival(q.x,q.z),done})))
    queue.push({it:strip(q.x,q.z)})
   }
   if(arrivals)return Promise.all(ready)
  }
+ scout.defer=defer
+ return scout
 }
