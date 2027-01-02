@@ -192,6 +192,12 @@ function workbench(s,port){
    expendables[k]?.use[1]||uses[k]||medicines[k]?.desc||herbUses[k]||provisions[k]?.[1]
   return {k,prop,desc,qty,base:price*(1-.2*trade),lots:(s.large?7:4)+trade*2,section:sign[s.kind]}
  })
+ // Travellers can still find a dressing in a quarter served by a
+ // single inn, food market or chandlery.
+ if(s.lot&&['baker','market','chandler'].includes(s.kind)){
+  const [base,desc]=provisions.dressing
+  list.push({k:'dressing',base,desc,lots:2,section:'For the road'})
+ }
  const people=s.people,[name,goods,base]=packs[people]
  list.push({k:'kit.'+people,name,goods,base,lots:2,section:'Local work'})
  if(s.id==='crown.healer')list.push({k:'bath',heal:25,name:'Hot bath',base:2,lots:8,section:'Washhouse',desc:'Restore 25 health once the cooper’s tub holds water.'})

@@ -58,8 +58,9 @@ export function surveySill(chart,lot){
  const t=chart.source||chart,X=lot.w/2-.18,Z=lot.d/2-.18
  const c=cos(lot.yaw),s=sin(lot.yaw),r=Math.hypot(X,Z)
  let high=t.height(lot.x,lot.z)
- for(let x=Math.floor(lot.x-r)+.5;x<=lot.x+r;x++)
- for(let z=Math.floor(lot.z-r)+.5;z<=lot.z+r;z++){
+ // Survey heights are centred on half metres, relief on whole metres.
+ for(const shift of [0,.5])for(let x=Math.floor(lot.x-r)+shift;x<=lot.x+r;x++)
+ for(let z=Math.floor(lot.z-r)+shift;z<=lot.z+r;z++){
   const u=x-lot.x,v=z-lot.z
   if(abs(c*u-s*v)<=X&&abs(s*u+c*v)<=Z)high=max(high,t.height(x,z))
  }
