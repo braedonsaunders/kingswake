@@ -138,23 +138,10 @@ export function build(p,d,port){
  Object.assign(s,{uid:id,fit:{...s.fit,...d.fit},name:d.name,goods:emptyGoods()})
  delete s.mag;supply(s);return s
 }
-// Called on loading the lake, before anyone has to sign in. The selected
-// hull keeps its original hold. Former design presets get empty holds once.
-export function register(world,p,legacy){
- const s=p.own||p.ship
- fitLegends(p)
- musterHands(s)
- if(!s||p.ships)return
- p.ships=[];s.uid=serial(p)
- const port=portOf(world,s.port)||world.atlas.ports[0]
- for(const original of new Set(['swift',...(s.owned||[])])){
-  const hull=legacy?legacy.key(original):original
-  if(original===(legacy?.was||s.hull)||!Object.hasOwn(hulls,hull)||hulls[hull].enemy)continue
-  const d=s.plans?.[original],name=d?.name&&d.name!==s.name?d.name:hull==='swift'?'Daybreak':hulls[hull].name
-  const other=build(p,{hull,fit:d?.fit,name},port)
-  if(legacy)legacy.keep(other,original)
-  park(world,p,other,port);p.ships.push(other)
- }
+export function register(p){
+ p.ships=[]
+ p.ship.uid=serial(p)
+ musterHands(p.ship)
 }
 export function berths(world){
  const list=[]
@@ -451,13 +438,8 @@ export function sailPrize(world,p,e){
 
 // Old ships keep their hold and their exact condition. The log entry belongs
 // to the player, so neither reconnecting nor changing flagships repeats it.
-export function fleetLog(world,p,fresh){
+export function fleetLog(world,p){
  const lead=p.own||p.ship
- const old=!lead.officers
- for(const s of [lead,...p.ships])muster(s)
- // A returning player is not connected until after the save is written.
- const joining=!world.active.has(p.id)
- if(joining)Object.defineProperty(p,'fleetNotice',{writable:true,configurable:true,value:!fresh&&old&&!boatless(p)?'Your ships and stores are safe. The fleet book is open.':''})
  if(!p.jobs?.done?.['elm.chain']||p.chainSail)return
  const port=portOf(world,'elm')
  if(!port)return
@@ -468,8 +450,7 @@ export function fleetLog(world,p,fresh){
  park(world,p,s,port)
  if(p.ships.filter(o=>o.escort).length<companyLimit){s.escort=p.id;s.signal='Follow'}
  const news='Fen Rook brings Bell Cord to your fleet. You freed her at the chain.'
- if(joining)p.fleetNotice=(p.fleetNotice+' '+news).trim()
- else world.msg(news,'canvas',p.id)
+ world.msg(news,'canvas',p.id)
 }
 export function anchorEscort(s){
  if(!s.escort)return

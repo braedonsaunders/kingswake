@@ -22,37 +22,6 @@ const five=()=>{
 function run(world,n,check){
  for(let i=0;i<n;i++){world.w.time+=.1;tickNavy(world);check?.()}
 }
-for(const plans of [true,false])test('1200 ticks after loading '+(plans?'old designs':'separate hulls')+' without officers',()=>{
- const lake=new World(),old=lake.add('one','One')
- old.gold=179;old.ship.goods.fish=31;old.ship.hp=84;old.ship.mag.chain=1
- old.gear.sword=1;old.gear.mail=1
- old.ship.owned.push('brig')
- if(plans){
-  delete old.ships;delete old.nextHull;delete old.ship.uid
-  old.ship.plans={brig:{hull:'brig',name:'Pike'}}
- }else{
-  const brig=build(old,{hull:'brig',name:'Pike'},lake.atlas.ports[1])
-  brig.goods.wood=15;brig.hp=95;delete brig.officers
-  old.ships.push(brig);old.jobs.done['elm.chain']=1
- }
- delete old.ship.officers
- const world=new World(saved(lake)),p=world.add('one','One')
- assert.match(p.fleetNotice,/ships and stores/)
- for(let i=0;i<1200;i++)world.tick()
- assert.equal(p.gold,179);assert.equal(p.ship.hp,84);assert.equal(p.ship.mag.chain,1)
- assert.equal(p.gear.sword,1);assert.equal(p.gear.mail,1)
- assert.equal(p.ship.goods.fish,31)
- const q=new World(saved(world)).add('one','One')
- assert.ok(!q.fleetNotice)
- assert.equal(q.ships.length,plans?1:2)
- assert.equal(q.ships[0].name,'Pike')
- for(const s of [q.ship,...q.ships])assert.deepEqual(Object.keys(s.officers),roles)
- if(!plans){
-  assert.equal(q.ships[0].hp,95);assert.equal(q.ships[0].goods.wood,15)
-  assert.equal(q.ships[1].officers.captain.name,'Fen Rook')
-  assert.equal(q.ships[1].escort,p.id)
- }
-})
 test('Five keels follow the pilot through Hay Narrows without fouling or grounding',()=>{
  const {world,ships}=five()
  const hulls=ships.map(specs)

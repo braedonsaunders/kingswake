@@ -9,7 +9,6 @@ import {armedAtOars} from '../shared/waterMeetings.js'
 import {standings} from '../shared/regard.js'
 import './solids.js'
 import {testingAction} from './testing.js'
-import {restoreCabins} from '../shared/cabins.js'
 import {bridgeClock,bridgeStates} from '../shared/bridgePlan.js'
 import {caveSafeSpot} from '../shared/caves/ground.js'
 import {tickTraffic,traffic,saveTraffic,wayAction} from './wayfarers.js'
@@ -19,7 +18,7 @@ import {yearStartFor} from '../shared/season.js'
 import {tickTransport,transportAction,parkRide} from './transport.js'
 import {cabinAction} from './cabins.js'
 import {dealerAction} from './dealers.js'
-import {register,berths,fleetLog,fleetAction,underway} from './flotilla.js'
+import {berths,fleetAction,underway} from './flotilla.js'
 import {pilotOf} from './paddle.js'
 import {pauseWarrant} from './reputation.js'
 import {waypointAction,tickWaypoints} from './waypoint.js'
@@ -90,12 +89,12 @@ import {tuneAction,tickTunes} from './tunes.js'
 import {tickFlights,flightAction} from './flight.js'
 import {cardAction,tickCards} from './cards.js'
 import {justiceAction,justiceBlocked} from './justice.js'
-import {initWorkshop,workshopAction} from './workshop.js'
+import {workshopAction} from './workshop.js'
 import {initKit,newItem} from '../shared/kit.js'
 import {armour,isArmour} from '../shared/armour.js'
 import {distance,plans,crafts,talents} from '../shared/rules.js'
 
-const fresh=()=>({time:0,serial:0,workshop:{known:{},made:{},needsKeel:true}})
+const fresh=()=>({time:0,serial:0,workshop:{known:{},made:{}}})
 const skill=(p,k,v=1)=>{p.skills[k]+=v}
 const known=(table,key)=>typeof key==='string'&&Object.hasOwn(table,key)
 const initPlayer=(id,name)=>({id,name,shipless:true,firstWatch:3600,...newPockets(),hp:100,food:100,gear:{},perks:{},skills:{logging:0,mining:0,building:0,sailing:0,fighting:0},tool:'axe',guard:false})
@@ -115,12 +114,10 @@ export class World{
   this.w.province.piles??=[]
   shopClock(this.w)
   this.w.province.vehicles??={}
-  initWorkshop(this)
   this.earth=saved?.earth||[]
   kinfolk(this)
   initNavy(this,realmLand(chart,this.earth))
   this.deliveries=saved?.deliveries||{}
-  for(const p of Object.values(this.people)){if(saved)restoreCabins(p);register(this,p)}
   this.galleyTracks=saved?.galleyTracks||{}
   initMarches(this)
   bridgeClock(this.w)
@@ -153,9 +150,6 @@ export class World{
   joinAngling(this,p)
   joinPlaces(p);joinJobs(this,p,fresh);joinManitou(p)
   p.race=null;delete p.resting;delete p.down;delete p.lifting;delete p.doing;delete p.eating;delete p.ateInFight;delete p.ping;delete p.sign;if(p.ship&&!p.mate)p.ship.racing=false
-  fleetLog(this,p,fresh)
-  if(p.yardNotice){p.fleetNotice=(p.fleetNotice+' '+p.yardNotice).trim();delete p.yardNotice}
-  if(p.iceNotice){p.fleetNotice=(p.fleetNotice+' Your ice plans are safe. See Workshop for the next yard.').trim();delete p.iceNotice}
   this.active.set(p.id,p);this.still.delete(p.id)
   resetCombat(this.marches,p);p.name=name
   if(p.hp<=0)carry(this,p)

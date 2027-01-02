@@ -1943,7 +1943,6 @@ async function start(){
    view.renderer.late.opening=false
    // Nobody steps off a boat with an axe in the air.
    if(newcomer){if(g.p.travel&&g.p.tool!=='hands')stow();landed=g.p.travel&&g.opening?g.opening.prepare():()=>sound.play('arrival')}
-   if(m.fleetNotice){const before=landed;landed=()=>{before?.();note(m.fleetNotice)}}
    if(m.news){const before=landed;landed=()=>{before?.();if(!['play','nav'].includes(g.mode))return;g.navPaused=g.mode==='nav';letter('While you were away',whileAway(m.news),'Lake Nipissing')}}
    if(!curtain){landed?.();landed=null}
    g.settled=true

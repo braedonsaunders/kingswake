@@ -1,5 +1,5 @@
 import {keelJob,proofJob} from '../shared/powderWork.js'
-import {clearCradle,launch,proofClock,prove} from './powderWork.js'
+import {launch,proofClock,prove} from './powderWork.js'
 import {later} from '../shared/spells.js'
 import {slipOf} from '../shared/skiffs.js'
 import {hasPrint} from '../shared/slipPatterns.js'
@@ -107,7 +107,6 @@ export function initJobs(world){
 export function joinJobs(world,p,fresh=false){
  storeOf(world.w)
  const book=p.jobs??=emptyJobs()
- if(!fresh)clearCradle(world,p)
  if(book.done['still.boat'])delete p.shipless
  if(!Object.keys(book.open).some(id=>jobById(id)?.main)){
   let j=storyStart()

@@ -671,7 +671,7 @@ card('Story','proof','The first cannon','At Narrow Port turn left past the inn. 
  time:720,chapter:'elm.chain',gold:500,
  place(world,p,i){
   p.jobs.done[keelJob]={b:[0,0],e:'First Shilling'}
-  delete world.w.workshop.needsKeel
+  world.w.workshop.keelLaid=true
   helm(world,p,'trader')
   yardLesson(world,p,i,'elm',proofJob)
  }

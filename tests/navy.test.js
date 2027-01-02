@@ -910,7 +910,7 @@ test('passage leaves the anchor down until the neighbouring ship clears',()=>{
  assert.ok(s.passage&&!s.anchor)
 })
 
-test('Builder, sailcloth and carving follow a hull through refits and old saves',()=>{
+test('Builder, sailcloth and carving follow a hull through refits',()=>{
  assert.deepEqual(Object.values(hulls).map(h=>h.tier),[1,1,2,2,3,4,4,4,5,5,5,5,6,6,6,6,6,7,7,7])
  const port={id:'oak',people:['elf','human'],x:0,z:0},s=vessel(1,port)
  assert.equal(s.fit.paint,'elf')
@@ -921,17 +921,7 @@ test('Builder, sailcloth and carving follow a hull through refits and old saves'
  assert.deepEqual(estimate(s,d).fit,d.fit)
  assert.deepEqual(specs(s),specs({...s,fit:d.fit}))
  for(const slot of ['paint','sail','prow'])assert.equal(estimate(s,{...d,fit:{...d.fit,[slot]:'constructor'}}),null)
- s.fit.paint='dawn'
- delete s.fit.prow
- s.plans={trader:{fit:{paint:'night'}}}
- const sinking={hull:'liner',fit:{paint:'dawn'}}
- const w={people:{1:{ship:s,ships:[{fit:{paint:'flame'}}]}},w:{fleet:{foundering:[sinking],enemies:[]}}}
- initNavy(w,{ports:[port]})
- assert.equal(s.fit.paint,'human')
- assert.equal(s.fit.prow,'yard')
- assert.equal(s.plans.trader.fit.paint,'dwarf')
- assert.equal(w.people[1].ships[0].fit.paint,'orc')
- assert.equal(sinking.fit.paint,'dwarf')
+
 })
 
 test('the carpenter takes one set of ribs from the hold after the kits run out',()=>{

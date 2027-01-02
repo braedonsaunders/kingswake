@@ -14,10 +14,8 @@ function setup(){
  p.travel=null
  return {world,p,s}
 }
-test('a legacy flagship gets a full, content complement once, even through docking and reloading',()=>{
- const {world}=setup(),saved=structuredClone(world.save()),old=saved.people.a.ship
- old.crew=2;delete old.morale;delete old.watchHull
- const lake=new World(saved),p=lake.add('a','Ann'),s=p.ship
+test('a new flagship keeps its complement through docking and reloading',()=>{
+ const {world:lake,s}=setup()
  assert.equal(s.crew,specs(s).hands);assert.equal(s.morale,75)
  loseHands(lake,s,2)
  pullUp(lake,s,lake.atlas.ports[0])

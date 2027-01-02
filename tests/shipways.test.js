@@ -7,7 +7,7 @@ import {bombard} from '../src/shipArms.js'
 import library from '../src/library.js'
 import {hulls,gunAt,muzzle,portX} from '../shared/navy.js'
 import {quarterStores,form,hullPlan,wayOut,lowerDeck,gunMount,bowsprit,shrouds,partners} from '../shared/hullDeck.js'
-import {plottingRoom,chartTable,cabinOf,paceCabin,cabinBase,safeAboard,refitCabin} from '../shared/cabins.js'
+import {plottingRoom,chartTable,cabinOf,paceCabin,cabinBase,safeAboard} from '../shared/cabins.js'
 
 const {abs,min,max,hypot,round}=Math
 const {min:low,max:high}=bombard().boundingBox
@@ -142,23 +142,6 @@ test('A shoulder against either jamb guides a forward stride onto the lower stai
  }
 })
 
-test('A captain can add a weapons bench and keep an old locker when its wall moves',()=>{
- const ship={hull:'frigate',furniture:[]},b=cabinBase(ship)
- const bench={...firstSpace(b,'bench',[]),id:1,rev:4},locker={kind:'chest',id:9,rev:6,x:3.1,z:b.z+1,r:0,goods:{ore:3}}
- ship.furniture.push(bench,locker)
- const moved=refitCabin(ship),base=cabinBase(moved)
- assert.equal(moved.furniture[0],bench)
- assert.equal(moved.furniture.length,2)
- assert.notEqual(moved.furniture[1].x,locker.x)
- assert.deepEqual(moved.furniture[1].goods,locker.goods)
- for(const f of moved.furniture)assert.equal(placementError(base,f),'')
- assert.equal(refitCabin(moved),moved)
- const blocked={x:0,z:.37,y:hulls.frigate.H}
- const q=safeAboard(ship,blocked)
- assert.notEqual(q,blocked)
- assert.ok(hullPlan(ship.hull).free(q.x,q.z,q.y))
-})
-
 test('A chart table gives way to the owner’s own workshop',()=>{
  const ship={hull:'frigate'},b=cabinBase(ship),c=cabinOf(ship.hull)
  const t=chartTable(c,b.furniture)
@@ -167,7 +150,6 @@ test('A chart table gives way to the owner’s own workshop',()=>{
  assert.equal(placementError(b,f),'')
  ship.furniture=[...b.furniture,f]
  assert.equal(chartTable(c,cabinBase(ship).furniture),undefined)
- assert.equal(refitCabin(ship),ship)
 })
 
 test('An owner can take up the state room platform for a workshop',()=>{
@@ -182,7 +164,6 @@ test('An owner can take up the state room platform for a workshop',()=>{
  assert.equal(placementError(b,s.furniture[0]),'')
  paceCabin(hull,q,0,c.end-2.31-q.z,true,s)
  assert.equal(q.y,c.floor)
- assert.equal(refitCabin(s),s)
 })
 
 test('The saloon steps lead up to the piano and down to the door again',()=>{
@@ -205,8 +186,6 @@ test('The new fittings leave the same nine hulls available as weapons workshops'
   for(const kind of ['bench','gunsmith']){
    const b=cabinBase({hull}),f={...firstSpace(b,kind,[]),id:148,rev:3}
    assert.equal(placementError(b,f),'',hull)
-   const saved={hull,furniture:[...b.furniture,f]}
-   assert.equal(refitCabin(saved),saved)
   }
  }
 })
@@ -258,7 +237,6 @@ test('The officers’ tables give way to a workshop and a saved sailor steps cle
   assert.equal(placementError(b,bench),'',hull)
   ship.furniture=[bench]
   assert.equal(chartTable(c,ship.furniture),undefined,hull)
-  assert.equal(refitCabin(ship),ship,hull)
   assert.equal(safeAboard(ship,at),at,hull)
  }
 })

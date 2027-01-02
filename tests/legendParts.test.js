@@ -31,15 +31,15 @@ test('a broken flagship shares its part with the hands on board, once per owner'
  assert.ok(legendary(a.ship,'weapons'))
 })
 
-test('old victories fill ten distinct slots on load without replacing either working trophy',()=>{
+test('victories fill ten distinct slots without replacing either working trophy',()=>{
  assert.deepEqual(Object.values(legendSlots).sort(),Object.keys(seaPrizes).sort())
  const world=new World(),a=world.add('a','Kit'),b=world.add('b','Bell')
  a.seaPrizes=Object.fromEntries(Object.keys(seaPrizes).map(k=>[k,true]))
  a.ship.relics={bow:'ox',stern:'gold'}
  b.seaFlags={assize:23}
  b.jobs.orders={wakewrights:{prints:{night:true}}}
- const restored=new World(JSON.parse(JSON.stringify(world.save())))
- const {a:owner,b:copy}=restored.people
+ fitLegends(a);fitLegends(b)
+ const {a:owner,b:copy}=world.people
  for(const slot of Object.keys(legendSlots)){
   assert.ok(legendary(owner.ship,slot),slot)
   assert.ok(!legendary(copy.ship,slot))

@@ -3,7 +3,6 @@ import {specs} from '../shared/navy.js'
 import {legendary} from '../shared/legendParts.js'
 import {seasonAt} from '../shared/season.js'
 
-// The first entry in the log is made once, including for pre-crew saves.
 export function musterHands(s){
  if(!s||s.morale!=null)return
  s.crew=specs(s).hands

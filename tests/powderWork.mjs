@@ -78,7 +78,7 @@ try{
  await move(-49,8.7,-47,8.7)
  await face(-48,7);await snap('rusk')
  await end(9)
- const fleet=()=>v.ask("({world,w})=>[!!w.workshop.needsKeel,!!w.workshop.blackPowder,...[...world.active.values()].map(p=>p.ships.filter(s=>['trader','mackinaw','brig'].includes(s.hull)).map(s=>s.name))]")
+ const fleet=()=>v.ask("({world,w})=>[!w.workshop.keelLaid,!!w.workshop.blackPowder,...[...world.active.values()].map(p=>p.ships.filter(s=>['trader','mackinaw','brig'].includes(s.hull)).map(s=>s.name))]")
  assert.deepEqual(await fleet(),[false,false,['First Shilling'],['Bubbles']])
  console.log('Both pupils launched without powder')
  d=elm;id=proofJob

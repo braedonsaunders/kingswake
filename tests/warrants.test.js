@@ -80,24 +80,6 @@ test('the sixth copy alone crosses a line and neither a mate nor an absent hand 
  reportCrime(game,p,shores.west,'sinking',22,3)
  assert.equal(JSON.stringify(p.justice),before)
 })
-for(const ledger of [true,false])test('old '+(ledger?'town ledger':'single fine')+' keeps every crown through two loads and 1200 ticks',()=>{
- const {game,p}=town()
- const saved=JSON.parse(JSON.stringify(game.save()))
- saved.w.pardoned=1
- saved.people.one.justice={port:'west',level:4,fine:63000,charge:'sinking',pursuit:true,
-  ...ledger&&{towns:{west:{fine:63000,level:4},oak:{fine:12000,level:1}}}}
- const next=new World(saved),q=next.add('one','Tern')
- assert.match(q.fleetNotice,/Old fines/)
- for(let i=0;i<1200;i++)next.tick()
- const again=new World(JSON.parse(JSON.stringify(next.save()))),r=again.add('one','Tern')
- again.tick()
- assert.doesNotMatch(r.fleetNotice,/Old fines/)
- assert.equal(r.justice.level,0);assert.equal(r.justice.fine,63)
- if(ledger)assert.equal(r.justice.towns.oak.fine,12)
- assert.ok(!r.justice.pursuit)
- assert.equal(r.gold,p.gold)
-})
-
 import {tickNavy,defeat} from '../server/navy.js'
 import {vessel,hulls,liveries} from '../shared/navy.js'
 import {iceClock,bearingIce,iceHeight} from '../shared/ice.js'

@@ -42,7 +42,7 @@ test('Every design names its yard. The last chapter opens after the tow',()=>{
  const lock=hull=>buildLock(ws,s,{hull},p.jobs)
  s.port='powder'
  assert.match(lock('trader'),/Rusk.*Cross Wake/)
- delete ws.needsKeel
+ ws.keelLaid=true
  Object.assign(ws.known,{forge:true,master:true})
  s.port='crown'
  assert.match(lock('packet'),/High-Anchor.*chapter VI/)
@@ -78,10 +78,10 @@ test('A forged port and powder flag cannot buy a cannon. A cut-up design is stil
  assert.equal(s.hull,'frigate')
  assert.ok(!specs(s).shot.bow)
  assert.ok(!s.owned.includes('brig'))
- const back=yard(world,p,'west')
- assert.equal(buildLock(ws,s,{hull:'brig'},p.jobs),'')
+ s.port='west'
+ assert.match(buildLock(ws,s,{hull:'brig'},p.jobs),/Narrow Port/)
  assert.match(buildLock(ws,s,{hull:'schooner'},p.jobs),/Narrow Port/)
- back('brig')
+ yard(world,p,'elm')('brig')
  assert.equal(s.hull,'brig')
  assert.equal(p.gold,2000-hulls.brig.cost)
 })
