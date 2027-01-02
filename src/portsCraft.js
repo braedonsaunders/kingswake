@@ -1,5 +1,6 @@
 // Work hung from the buildings facing the landing and the market. Everything
 // is in the house frame, so the same sills and rafters carry it in winter.
+import {oar} from './boatwright.js'
 import {sides,oak,honey,iron,brass,lime,soot} from './portsMason.js'
 const {PI,sign}=Math
 const red=0xb63221,ink=0x202732
@@ -132,6 +133,69 @@ export function outfalls(b,p){
  }
 }
 
+// The crews in Still Water mark their lofts by the colour of the sail.
+function sail(m,c){
+ m.box('oak',honey,0,-1.78,0,.08,1.84,.08)
+ for(const f of sides){
+  const a=[0,-.09,0],u=[f*.78,-1.23,0],v=[0,-1.4,0]
+  m.face('canvas',f<0?lime:c,a,u,v)
+  m.face('canvas',f<0?lime:c,a,v,u)
+  m.beam('oak',oak,u,v,.054)
+ }
+ m.box('oak',soot,0,-1.58,0,1.68,.13,.11)
+}
+function boatshop(b,p,f){
+ if(p.z>-3&&(p.room||p.use==='warehouse')){
+  if(f<0)line(b,p,(m,i,a,c)=>{
+   if(i%4===2)m.lamp(...a,1.38,{glow:3.1})
+   else pennant(m,a,c,[0x286579,lime,red,red][i%4],i%2?.52:.87)
+  })
+  const m=b.at(0,0,p.d/2),x=-f*(p.w/2-.62)
+  bracket(m,x,4.85,2.27)
+  sail(m.at(x,4.87,1.05,-f*.98),f<0?red:0x29668c)
+ }else if(p.use==='hall'||p.row){
+  if(p.row==='L1'){
+   // A net drying on the end gable. Let the lead line sag towards
+   // the lane, with the two ends still fast to the peg rail.
+   const end=b.at(-p.w/2,0,0,-PI/2)
+   end.box('oak',soot,0,3.32,.36,5.8,.16,.22)
+   for(const g of sides){
+    end.box('oak',honey,g*2.28,3.26,.31,.15,.23,.87)
+    end.beam('oak',oak,[g*2.28,2.67,.08],[g*2.28,3.36,.68],.11)
+   }
+   const point=(i,j)=>[(i-8)*.32,3.4-j*(.245-.014*Math.abs(i-8)),.52+j*.04]
+   for(let i=0;i<=16;i++){
+    const a=point(i,0)
+    end.facets('oak',i%3?lime:red,a[0],a[1]-.12,a[2],.13,.26,.12,6)
+    if(i)end.beam('hemp',soot,point(i-1,4),point(i,4),.045)
+    for(let j=0;j<4;j++)for(const g of sides){
+     if((i+j)%2||i+g<0||i+g>16)continue
+     end.beam('hemp',honey,point(i,j),point(i+g,j+1),.025)
+    }
+   }
+  }
+  const rear=!!p.row
+  const m=b.at(0,0,0,rear?PI:0).at(0,0,p.d/2)
+  // High drying rack, with a cork line looped over the two pegs.
+  const y=rear?3.17:2.16
+  const r=rear?2.45:1.65
+  const rack=m.at(p.use==='hall'?3.56:0,y,0)
+  for(const g of sides){
+   const x=g*r*.68
+   rack.box('oak',oak,x,-.47,.22,.13,1,.67)
+   for(const h of [-.36,.08])rack.box('oak',honey,x,h,.62,.14,.13,.59)
+  }
+  for(const g of sides)oar(rack,[-r*g,g*.22,.75],[r*g,g*.22,.75],{flat:[0,0,1],r:.047,wide:.156})
+  const pts=Array.from({length:13},(_,i)=>[r*.68*(i/6-1),.46*((i-6)/6)**2-.73,.68])
+  rack.cord(pts,.028,0xb49369,4)
+  for(let j=1;j<12;j+=2){
+   const [x,h,z]=pts[j]
+   rack.facets('oak',j%4===1?red:lime,x,h-.1,z,.114,.24,.093,6)
+  }
+  bracket(m,(p.w/2-.57)*(rear?1:-1),3.41,1.64)
+ }
+}
+
 // Hung from the joists of the covered walk above the square.
 export function bridgeLights(m,y,r,forge){
  for(const f of sides){
@@ -145,10 +209,18 @@ export function bridgeLights(m,y,r,forge){
  }
 }
 
+// The knots are supplied by the same catenary that carries the flags.
+export function marketLights(m,id,i){
+ const drop=1.53+(i%3)*.22
+ m.beam('oak',soot,[0,0,0],[0,-drop,0],.039)
+ m.lamp(0,-drop,0,1.59,{glow:3.35})
+}
+
 export function streetCraft(b,p,l){
  const f=sign(p.x)
  switch(l.port.id){
   case 'ash':smiths(b,p,f);break
+  case 'west':boatshop(b,p,f);break
   case 'rook':garrison(b,p,f);break
  }
 }

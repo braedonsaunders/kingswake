@@ -8,7 +8,7 @@ import {lanes} from '../src/portsLanes.js'
 import {streetCraft,outfalls} from '../src/portsCraft.js'
 
 const atlas=loadAtlas()
-for(const id of ['ash','rook']){
+for(const id of ['ash','west','rook']){
  test(id+' · street work leaves the walking line and doorways clear',()=>{
   const port=atlas.ports.find(o=>o.id===id),d=district(atlas,port)
   const b=new Mason(),who=crew(d)

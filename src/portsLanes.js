@@ -2,7 +2,7 @@
 // Anchor both ends to the inner row of houses, including the small offsets
 // between lots. The open road below remains clear for the player and crew.
 import {sides,soot,oak,honey,iron,brass,lime,gilt,granite} from './portsMason.js'
-import {bridgeLights} from './portsCraft.js'
+import {bridgeLights,marketLights} from './portsCraft.js'
 import {banner} from './portsStreet.js'
 const {PI,sin,cos,ceil}=Math
 
@@ -17,6 +17,7 @@ function rope(m,l,r,h,dip,type,tilt=0){
  m.cord(Array.from({length:n+1},(_,i)=>pt(i)),.021,0xb9a68c)
  for(let i=0;i<n;i++){
   const a=pt(i),c=pt(i+1),col=[l.dye,l.trim,lime][i%3]
+  if(l.port.id==='west'&&type==='pennant'&&i%4===1)marketLights(m.at(...a),l.port.id,i)
   if(type==='pennant'){
    if(i%2===0)m.face('flag',col,a,pt(i+.5,-.61-.28*sin(i*3)),c,null,1,[0,0,.5,1,1,0])
   }else if(type==='signal'){
