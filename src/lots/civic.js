@@ -1,3 +1,4 @@
+import {drawBank} from './bank.js'
 // Draw from the same plans as the forts, squares and causeways at the lake.
 // No terrain is raised to meet a wall. Each short bay has a buried foot.
 import {shores} from '../../shared/harbors.js'
@@ -20,6 +21,7 @@ export function drawCivic(b,o,stage){
  const l=o.colour?{...style,dye:o.colour}:style
  const seed=Math.abs(Math.round(x*23+z*7919))
  b.style=l.style
+ if(kind==='bank')return drawBank(b,o,stage,l,seed)
  if(kind==='wall'){
   // The dwarf harbour wall carries five standards on each long span.
   // Here the slope divides a span into many short courses.
