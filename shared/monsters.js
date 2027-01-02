@@ -17,7 +17,7 @@ export const monsters={
  kraken:{name:'Deep-Maw Kraken',under:'Something very large is under the keel.',
   rumour:['A deckhand','“Over the deep water between here and Iron Island the gulls all get up at once. If they do, and the water lies down, put your helm over. Don’t wait to see why.”'],
   page:'It lies on the bottom of the deep water between Narrow Port and Iron Island, and comes up under a ship. The gulls leave first. Then the water goes flat. Turn away then and it lets you go. Arms come over the rail to strike the deck and to wrap the mast. Cut them with a blade or an axe, or sweep them with the bow gun. When arms are lost it lifts its head. That is the time for a broadside.',
-  goods:{krakenink:6},part:['frame','krakenplate'],gift:'tidegrip'},
+  goods:{krakenink:6},part:['frame','krakenplate'],gift:'tidegrip',heard:'elm'},
 }
 // One meeting for so many metres sailed over their water, so that a fast passage
 // counts for as much as slow sailing. It comes out at one in two or three
@@ -30,15 +30,19 @@ const iron=places.find(q=>q.name==='Iron Island'),narrow=shores.elm
 const along=(a,b,x,z)=>{const u=b.x-a.x,v=b.z-a.z,t=clamp01(((x-a.x)*u+(z-a.z)*v)/(u*u+v*v));return hypot(x-a.x-u*t,z-a.z-v*t)}
 export const nearTown=(x,z,d=1200)=>ports.some(q=>hypot(q.x-x,q.z-z)<d)
 // Which monster's water this is, and how deep in it.
-function zoneAt(chart,x,z){
+function zoneAt(chart,x,z,time){
  if(nearTown(x,z))return null
  const d=chart.sounding(x,z)
  if(d>=open&&along(narrow,iron,x,z)<3400&&hypot(x-narrow.x,z-narrow.z)>2400)return {kind:'kraken',weight:d>=8?3:1}
+ for(const [kind,q] of Object.entries(monsters)){
+  const weight=q.zone?.(chart,x,z,time,d)
+  if(weight)return {kind,weight}
+ }
  return null
 }
 // Worse after dark and in a blow.
 export const likely=(chart,time,x,z)=>{
- const q=zoneAt(chart,x,z)
+ const q=zoneAt(chart,x,z,time)
  return q&&{kind:q.kind,weight:q.weight*(isNight(time)?1.7:1)*(1+.8*weatherAt(time,x,z).storm)}
 }
 // Health goes by the size of the hull that fights, never by anybody's level.

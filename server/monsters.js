@@ -5,7 +5,7 @@
 // this costs a look at the depth once a second.
 import {monsters,often,rest,firstWater,sighting,likely,nearTown,shoal,open,krakenHealth,armHealth,hullSize,toShip,toWorld} from '../shared/monsters.js'
 import {armPath,armCount,windup,slam,lie,lift,radius,headCentre,reared,body,deckAt,alive,headRadius} from '../shared/kraken.js'
-import {specs,range,offset,wrap} from '../shared/navy.js'
+import {specs,range,offset,wrap,fittings} from '../shared/navy.js'
 import {shipLocal} from '../shared/cabins.js'
 import {crewDeck} from '../shared/crewDeck.js'
 import {arms as weapons,edgeFactor} from '../shared/weapons.js'
@@ -18,6 +18,10 @@ import {giveTrophies} from './workshop.js'
 const {min,max,hypot,round,random,abs,sin,cos,sign}=Math
 const dt=.1,offBeam=23,reach=2.5,regrow=45,breathe=24,swim=3.6
 export function initMonsters(world){delete world.w.monster}
+// The Kraken is written out below. Any other kind of monster brings its own
+// {clear,rise,tick,shot,action} here and is handed the frame they all share, so
+// that the meeting, the warning, the breaking off and the carrying home are one.
+const others={}
 const record=p=>p.monsters??={sea:0,rest:0,seen:{},slain:{},told:{}}
 const afloat=s=>s?.active&&s.hp>0&&!s.lost&&!s.wreck&&!s.lift
 const ships=world=>[...new Set([...world.active.values()].map(p=>p.ship))].filter(afloat)
@@ -60,7 +64,7 @@ function roll(world){
   book.sea++
   if((s.total||0)<firstWater&&book.sea<5400)continue
   if(people(world,s).some(o=>record(o).rest>w.time)||Math.random()>=q.weight*moved/often)continue
-  if(w.fleet.enemies.some(e=>e.hp>0&&!e.quiet&&range(e,s)<700)||iceState(world.atlas)?.level>.3)continue
+  if(w.fleet.enemies.some(e=>e.hp>0&&!e.quiet&&range(e,s)<700)||!monsters[q.kind].winter&&iceState(world.atlas)?.level>.3)continue
   return begin(world,s,q.kind)
  }
 }
@@ -90,8 +94,11 @@ function signs(world,m,s){
  // holds it there, or finds shoal water or a harbour, has got away.
  m.x=s.x;m.z=s.z
  m.turned=abs(wrap(s.yaw-m.yaw0))>2&&s.speed>2?m.turned+dt:0
- if(!m.testing&&(m.turned>2.5||shallow(world,s)||harbour(s)))return leave(world,m,'Whatever it was lets you go.')
+ const own=others[m.kind]
+ // Each has its own water, and getting out of it is getting away.
+ if(!m.testing&&(m.turned>2.5||harbour(s)||(own?own.clear(world,m,s,frame):shallow(world,s))))return leave(world,m,'Whatever it was lets you go.')
  if(now-m.at<m.dur)return
+ if(own)return own.rise(world,m,s,frame)
  const deep=side=>{const q=offset(s,side*offBeam,0);return world.atlas.sounding(q.x,q.z)}
  m.side=deep(1)>=deep(-1)?1:-1
  Object.assign(m,{phase:'rise',at:now,dur:5},offset(s,m.side*offBeam,-2))
@@ -264,6 +271,7 @@ export function tickMonsters(world){
  }
  delete m.lost
  if(m.phase==='signs')return signs(world,m,s)
+ if(others[m.kind])return others[m.kind].tick(world,m,s,frame)
  if(m.phase==='rise'){
   Object.assign(m,offset(s,m.side*offBeam,-2));s.speed*=.975
   if(now-m.at>=m.dur)engage(world,m,s)
@@ -276,6 +284,7 @@ export function tickMonsters(world){
 // A ball or a bolt on its way. True when the beast has stopped it.
 export function monsterShot(world,b){
  const m=world.w.monster
+ if(others[m?.kind])return others[m.kind].shot(world,m,b,frame)
  if(!m||m.phase!=='fight'&&m.phase!=='rise')return false
  const now=world.w.time,y=b.alt,pid=b.gunner||b.id,grape=b.kind==='grape'?2.2:b.kind==='chain'?2.6:1
  for(const id of m.with||[m.ship]){
@@ -304,6 +313,7 @@ const blade=(p,tool)=>weapons[tool]&&!['crossbow','wand','staff'].includes(tool)
 // A stroke from the deck. The arm must be within reach and in front.
 export function monsterAction(world,p,a){
  const m=world.w.monster,s=p.ship,now=world.w.time
+ if(others[m?.kind])return others[m.kind].action?.(world,p,a,m,frame)
  if(a.op!=='cut'||!m||m.phase!=='fight'&&m.phase!=='rise'||!afloat(s)||p.down||p.hp<=0||!Number.isFinite(a.yaw))return
  const q=standingOn(world,p,s)
  if(!q||ready.get(p)>now)return
@@ -325,6 +335,8 @@ export function monsterAction(world,p,a){
  world.emit({type:'monster',op:'bite',kind:m.kind,at:{x:at.x,y:best.o.y,z:at.z},by:p.id})
 }
 
+const frame={record,afloat,ships,shipOf,people,tell,harbour,shallow,standingOn,maul,heft,leave,done,spoils,blade,ready}
+
 // ---- What is carried home ---------------------------------------------------
 function spoils(world,m){
  const kind=monsters[m.kind],ids=new Set(Object.keys(m.hunters).map(Number)),crews=m.with.map(id=>shipOf(world,id)).filter(Boolean)
@@ -334,7 +346,7 @@ function spoils(world,m){
   if(!p)continue
   const book=record(p)
   book.seen[m.kind]??=round(world.w.time);book.slain[m.kind]=(book.slain[m.kind]||0)+1
-  if(!p.gifts?.[kind.gift]){
+  if(kind.gift&&!p.gifts?.[kind.gift]){
    ;(p.gifts??={})[kind.gift]={at:world.w.time}
    p.blood??=kind.gift
    giveTrophies(p)
@@ -347,20 +359,23 @@ function spoils(world,m){
   if(!p)continue
   const goods=Object.fromEntries(Object.entries(kind.goods).map(([k,n])=>[k,max(1,round(n/crews.length))]))
   award(world,p,goods)
-  const [,part]=kind.part,own=p.own||p.ship
-  if(own.owned&&!own.owned.includes(part)){own.owned.push(part);world.msg('Kraken arm plating is yours. Fit it at any shipyard.','build',p.id)}
+  const own=p.own||p.ship
+  for(const [slot,part] of kind.parts||[kind.part])if(own.owned&&!own.owned.includes(part)){own.owned.push(part);world.msg(fittings[slot][part].name+' is yours. Fit it at any shipyard.','build',p.id)}
  }
 }
 // Said once on the quay to whoever has not yet seen it.
 function gossip(world){
  for(const p of world.active.values()){
   const port=p.travel&&!p.travel.deck&&!p.travel.aboard&&p.district
-  if(port!=='elm')continue
-  const book=record(p)
-  if(book.told.kraken||book.seen.kraken)continue
-  book.told.kraken=1
-  const [who,line]=monsters.kraken.rumour
-  world.msg(who+': '+line,'',p.id)
+  if(!port)continue
+  for(const [kind,q] of Object.entries(monsters)){
+   if(q.heard!==port)continue
+   const book=record(p)
+   if(book.told[kind]||book.seen[kind])continue
+   book.told[kind]=1
+   const [who,line]=q.rumour
+   world.msg(who+': '+line,'',p.id)
+  }
  }
 }
 // A tester calls one up under their own ship.

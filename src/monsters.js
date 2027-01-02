@@ -13,6 +13,10 @@ import './monsters.css'
 
 const {sin,cos,min,max,hypot,PI,random}=Math
 const blades=['sword','axe','hatchet','maul','spear','knife','pick']
+// The Kraken is drawn below. Any other kind of monster brings a maker here,
+// which is handed what it needs to be seen and heard and gives back
+// {signs,draw,sunk,settle,hide,clear,inReach,target,head,text,pips}.
+const others={}
 
 // What lies under her before it comes up: a mantle and the reach of its arms,
 // darkening the water. yaw is which way its arms trail.
@@ -32,7 +36,8 @@ export function makeMonsters(scene,g,{send,note,wave,quality}){
  ui.innerHTML='<b></b><div class="monster-life"><i></i></div><div class="monster-arms"></div><span></span>'
  document.body.append(ui)
  const [title,life,limbs,hint]=ui.children
- let kraken=null,gulls=null,m=null,last=null,gone=0,shown=''
+ const made={}
+ let other=null,kraken=null,gulls=null,m=null,last=null,gone=0,shown=''
  let lake=0,heard=null,heardAt=0,creak=0,was=[],ink=null,rose=false,lifted=0,gazed=null,armed=false
  // The lake's clock comes ten times a second. Run it on between.
  function time(){
@@ -59,6 +64,8 @@ export function makeMonsters(scene,g,{send,note,wave,quality}){
  function burst(at,size,n=1,spread=0){
   for(let i=0;i<n;i++)g.ripple?.(at.x+(random()-.5)*spread,at.z+(random()-.5)*spread,size*(.7+random()*.6),{wet:1})
  }
+ // Turns a head that is looking somewhere else.
+ const gaze=(at,seconds=4)=>{gazed={x:at.x,z:at.z,until:g.clock+seconds}}
  // The gulls get up off the water all at once and go.
  function birds(s){
   const count=quality==='low'?14:26,clock={value:0},f=flock(count,clock)
@@ -79,7 +86,9 @@ export function makeMonsters(scene,g,{send,note,wave,quality}){
   if(gulls.age>14){gulls.f.dispose();gulls=null}
  }
  function begin(s){
-  kraken??=makeKraken(scene,{quality,wave,wash:water})
+  other?.hide();kraken?.hide()
+  other=others[m.kind]?made[m.kind]??=others[m.kind]({scene,g,quality,wave,water,sound,burst,columns,spot,shipOf,note,gaze}):null
+  if(!other)kraken??=makeKraken(scene,{quality,wave,wash:water})
   was=[];rose=false;creak=0;ink=null
   if(m.phase==='signs')birds(s)
  }
@@ -148,6 +157,7 @@ export function makeMonsters(scene,g,{send,note,wave,quality}){
  function inReach(t){
   const q=g.deckStance?.(),s=g.p.ship
   if(!q||!m||!['rise','fight'].includes(m.phase))return false
+  if(other)return other.inReach(m,t,q,frames(s.id)?.pose||s)
   return m.arms.some(a=>a.ship===s.id&&alive(a)&&armPath(m,frames(s.id).pose,a,t).some((o,i)=>i>=points>>3&&hypot(o.x-q.x,o.z-q.z)-radius(i/(points-1),a)<2.5&&o.y-q.y>-1&&o.y-q.y<3.4))
  }
  const ready=()=>!!(m&&['rise','fight'].includes(m.phase)&&g.deckStance?.())
@@ -167,12 +177,14 @@ export function makeMonsters(scene,g,{send,note,wave,quality}){
  // Something to lay a gun on. The head for the broadside, an arm for the bow gun.
  function target(bank,can){
   if(!m||m.phase!=='fight')return null
+  if(other)return other.target(m,lake,bank,can)
   const s=g.p.ship,t=lake,h=headCentre(m,s,t),head=spot(s,h.x,h.y,h.z)
   const arms=m.arms.filter(a=>a.ship===s.id&&(a.act==='hold'||a.act==='lash')).map(a=>{const o=armPath(m,s,a,t)[Math.round(points*.4)];return spot(s,o.x,o.y,o.z)})
   return (bank==='deck'?[...arms,head]:[head,...arms]).find(can)||null
  }
  function head(){
   if(!m||m.phase!=='fight')return null
+  if(other)return other.head(m,lake)
   const s=g.p.ship,h=headCentre(m,s,lake)
   return {...toWorld(s,h.x,h.z),monster:true}
  }
@@ -180,22 +192,23 @@ export function makeMonsters(scene,g,{send,note,wave,quality}){
   const s=g.p.ship,mine=m&&(m.ship===s?.id||m.with?.includes(s?.id)),open=(g.mode==='nav'||g.mode==='play')&&!g.navPaused&&g.deck?.()!=='map'
   ui.hidden=!mine||!open||m.phase==='leave'||m.phase==='dying'
   if(ui.hidden)return
-  const kind=monsters[m.kind],fighting=m.phase==='fight',arms=m.arms.filter(alive).length
+  const kind=monsters[m.kind],fighting=m.phase==='fight',pips=other?other.pips(m):m.arms.map(alive)
   const key=(k,b)=>pad.on?cap(b):'<kbd>'+k+'</kbd>'
   let text=''
   if(m.phase==='signs')text=kind.under+' Turn hard away, or make for shallows or harbour, and it lets you go.'
   else if(m.phase==='rise')text='Stand by.'
+  else if(other)text=other.text(m,t,{s,key,inReach:()=>inReach(t),deck:!!g.deckStance?.()})
   else if(g.deckStance?.())text=inReach(t)?(pad.on?cap('RT'):'Click')+' Strike':reared(m,t)>.5?'Its head is up. Take the wheel or a gun and fire on it.':'Go to the nearest arm.'
   else if(reared(m,t)>.5)text='Its head is up. Fire on it now.'
   else if(m.arms.some(a=>a.act==='hold'&&a.ship===s.id))text=key('E','X')+' Leave the wheel and cut the arms away.'
   else text='Cut the arms, then fire on the head.'
-  const state=[m.phase,Math.round(m.hp/m.max*200),arms,text].join('|')
+  const state=[m.phase,Math.round(m.hp/m.max*200),pips,text].join('|')
   if(state===shown)return
   shown=state
   title.textContent=m.phase==='signs'?'':kind.name
   life.hidden=limbs.hidden=!fighting&&m.phase!=='rise'
   life.firstChild.style.width=100*max(0,m.hp)/m.max+'%'
-  limbs.innerHTML=m.arms.map(a=>'<i'+(alive(a)?'':' class="off"')+'></i>').join('')
+  limbs.innerHTML=pips.map(on=>'<i'+(on?'':' class="off"')+'></i>').join('')
   hint.innerHTML=text
  }
  function update(dt){
@@ -204,10 +217,13 @@ export function makeMonsters(scene,g,{send,note,wave,quality}){
   if(m&&!frames(m.ship))m=null
   if(m){
    const s=shipOf(m.ship)
-   if(!last||last.ship!==m.ship||m.phase==='signs'&&last.phase!=='signs'){kraken?.hide();begin(s);last={ship:m.ship}}
+   if(!last||last.ship!==m.ship||m.phase==='signs'&&last.phase!=='signs'){begin(s);last={ship:m.ship}}
    last.phase=m.phase;gone=0
-   if(m.phase==='signs'){signs(s,t,dt);kraken.hide()}
-   else{
+   if(m.phase==='signs'){if(other){other.signs(m,s,t,dt)}else{signs(s,t,dt);kraken.hide()}}
+   else if(other){
+    g.flatWater=max(0,(g.flatWater||0)-dt*.25)
+    other.draw(m,frames,s,t,dt)
+   }else{
     g.flatWater=max(0,(g.flatWater||0)-dt*.25)
     events(s,t,dt)
     const drawn=kraken.draw(m,frames,t,dt)
@@ -216,8 +232,8 @@ export function makeMonsters(scene,g,{send,note,wave,quality}){
    }
   }else if(last){
    gone+=dt
-   kraken.sunk()
-   if(gone>14){kraken.hide();last=null;ink=null}
+   ;(other||kraken).sunk()
+   if(gone>14){(other||kraken).hide();other=last=null;ink=null}
    g.flatWater=max(0,(g.flatWater||0)-dt*.25)
   }
   // Its ink spreads where it went down.
@@ -227,6 +243,7 @@ export function makeMonsters(scene,g,{send,note,wave,quality}){
    for(const a of [0,2.1,4.2])if(k<1)water().shade(ink.x,ink.z,ink.x+sin(a+turn)*wide,ink.z+cos(a+turn)*wide,wide*.65,1-k*k)
   }
   if(kraken)for(const q of kraken.settle(dt)){burst(q,1.6,4,3);columns(q,3,1.5,.9);sound('splash',q,1,.6)}
+  other?.settle(dt)
   if(gulls)fly(dt)
   if(gazed&&g.clock<gazed.until)g.gaze=gazed
   else if(gazed){if(g.gaze===gazed)g.gaze=null;gazed=null}
@@ -235,11 +252,11 @@ export function makeMonsters(scene,g,{send,note,wave,quality}){
   card(t)
  }
  function event(e){
-  if(e.op==='struck'){g.jolt?.(1.3);g.sound?.emit?.('thump',{v:1,rate:.6});note('The arm knocks you off your feet.')}
+  if(e.op==='struck'){g.jolt?.(1.3);g.sound?.emit?.('thump',{v:1,rate:.6});note(e.text||'The arm knocks you off your feet.')}
   else if(e.op==='bite'){sound('flesh',e.at,1,.7);g.ripple?.(e.at.x,e.at.z,.7,{wet:.8})}
   else if(e.op==='gift')note(gifts[e.gift].name+' is yours.  ·  '+gifts[e.gift].line)
  }
  return {update,event,ready,swing,target,head,
-  clearEye(eye){if(m)kraken?.clear(eye)},
+  clearEye(eye){if(m)(other||kraken)?.clear(eye)},
   hide(){ui.hidden=true;shown=''}}
 }
