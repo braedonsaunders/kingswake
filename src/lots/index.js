@@ -306,7 +306,8 @@ export function makeLots({scene,chart,renderer,quality,g,source=survey,kit=kits,
   }while(scan||work||queues.some(q=>q.length)||revision!==source.lotRevision)
  }
  function update(camera,g,dt){
-  stream(camera,g)
+  if(root.visible)stream(camera,g)
+  else ms=lamp.intensity=0
   streets?.update(camera,g,dt)
   country?.update(camera,g,dt)
  }
