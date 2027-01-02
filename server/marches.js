@@ -36,7 +36,7 @@ import {furniture} from '../shared/workshop.js'
 
 // Gear, injuries, timing and progression belong to the person. The pose is
 // where they stand on the lake, and that is what collides and takes hits.
-const linked=['id','look','name','hp','guard','aim','tool','gear','condition','arrowKind','guards','growth','stamina','keeps','bashAt','cutAt','cutSide','fakeAt','replyAt','dodgeAt','chain','workshop','loaded','reload','gunAt','shot','thrustAt','spar','challenge','stagger','exposed','heavyAt','worn','chill','ills','dishes','fed','tune','tuneEnd','goods','down','fellBy']
+const linked=['id','look','name','belt','zone','fromZone','feintAt','pair','masterAt','finishAt','finisher','practice','clinchAt','grappleAt','disarmed','brokenUntil','knockedUntil','hp','guard','aim','tool','gear','condition','arrowKind','guards','growth','stamina','keeps','bashAt','cutAt','cutSide','fakeAt','replyAt','dodgeAt','chain','workshop','loaded','reload','gunAt','shot','thrustAt','spar','challenge','stagger','exposed','heavyAt','worn','chill','ills','dishes','fed','tune','tuneEnd','goods','down','fellBy']
 function avatar(p){
  const q=p.travel
  if(!Object.hasOwn(q,'growth')){
@@ -180,7 +180,7 @@ export function marchAction(world,p,a){
  combatAction(area,q,a)
  const fired=combat.cuts.length>cuts&&!!combat.cuts.at(-1)?.gun
  if(combat.cuts.length>cuts||combat.shots.length>shots){
-  brandish(world,p,combat.shots.length>shots||fired)
+  if(!p.practice&&!p.spar&&p.tool!=='hands')brandish(world,p,combat.shots.length>shots||fired)
   if(fired){
    const site=siteAt(p.travel.x,p.travel.z,45)
    if(site?.settle){
