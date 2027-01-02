@@ -121,7 +121,7 @@ export function checkIce(world){
   if(owner?.preview)seenBy(world,owner,()=>settle(world,v))
   else settle(world,v)
  }
- const day=dayOfYear(w),warning=ice&&(day>=129&&day<145?'The lake is freezing. Use the open shipping channels.':day>28&&day<48?'The ice is melting. Move to shore.':'')
+ const day=dayOfYear(w),warning=ice&&(day>=129&&day<145?'The lake is freezing. Use the open shipping channels.':day>28&&day<48?'The ice is melting. If you’re on it, head for shore.':'')
  for(const p of world.active.values()){
   const q=p.travel
   if(q&&v.fracture&&w.time>=c.at&&Math.hypot(q.x-c.x,q.z-c.z)<c.r&&!q.swim&&Math.abs(q.y-iceHeight)<.02&&!q.ride&&!q.aboard&&!q.row&&!q.deck&&!p.preview&&!world.still.has(p.id)){
