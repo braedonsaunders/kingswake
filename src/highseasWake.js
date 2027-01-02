@@ -16,7 +16,7 @@ function rig(u){
   const spec=hulls[s?.hull]
   u.rigCount.value=0
   spar.w=spec?.H??1.6
-  // For a steamer canvas is the throttle. Her yards stay bare.
+  // For a forge boat canvas is the throttle. Her yards stay bare.
   if(!spec||spec.steam||spec.oared||!s.fit)return
   if(hull!==s.hull||rig!==s.fit.rig){
    hull=s.hull;rig=s.fit.rig

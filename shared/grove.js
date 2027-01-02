@@ -561,7 +561,7 @@ function uncutCell(chart,i,j,within){
     }
     const roll=at(i+78,j-98)+.54*(local-.5)
     const form=roll<.18?0:roll<.38?1:roll<.61?9:roll<.82?6:2
-    // Leave the line of sight clear from the semaphore deck.
+    // Leave the line of sight clear from the signal deck.
     const s=min((38+3*v-y)/15,(.53+.43*v+.29*cover)*tall[form])
     return {id,type:'tree',name:treeNames[form],x,y,z,s,angle,height:15*s,radius:stout[form]*s,form,stand:''}
    }

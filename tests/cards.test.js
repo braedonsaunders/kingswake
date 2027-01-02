@@ -64,7 +64,7 @@ test('an evening in Still Water: cards to keep, a stake, a prize, and no way to 
  w.action(p,{type:'cards',op:'sit',rival:'west'})
  assert.equal(w.tables?.size||0,0,'from across the lake')
  sitAt(w,p,'west')
- for(const bad of [{op:'sit'},{op:'sit',rival:{}},{op:'sit',rival:'bell'},{op:'play',u:1,w:1},{op:'enough'},{op:'deck',deck:['lady']},{op:'deck',deck:Array(22).fill('steamer')},{op:'deck',deck:Array(5000).fill('pike')},{op:'zzz'},{}])w.action(p,{type:'cards',...bad})
+ for(const bad of [{op:'sit'},{op:'sit',rival:{}},{op:'sit',rival:'bell'},{op:'play',u:1,w:1},{op:'enough'},{op:'deck',deck:['lady']},{op:'deck',deck:Array(22).fill('galley')},{op:'deck',deck:Array(5000).fill('pike')},{op:'zzz'},{}])w.action(p,{type:'cards',...bad})
  assert.equal(w.tables?.size||0,0);assert.ok(legalDeck(p.deck,p.cards))
  w.action(p,{type:'cards',op:'sit',rival:'west'})
  const t=w.tables.get(p.id);assert.ok(t);assert.equal(p.gold,98);assert.equal(p.cards.length,starter.length)

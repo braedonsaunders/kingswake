@@ -8,7 +8,7 @@ export function reek(n){
  g.setAttribute('site',site);g.setAttribute('habit',habit);g.instanceCount=0
  const m=chimney(),mesh=new T.Mesh(g,m)
  rememberPuffs(mesh,site)
- mesh.frustumCulled=false;mesh.renderOrder=7;mesh.name='Steamer smoke'
+ mesh.frustumCulled=false;mesh.renderOrder=7;mesh.name='Dwarven forge smoke'
  // The chase camera can look through the entire wake. Bound the optical
  // depth that can reach the middle of the view, even when the wind lines
  // both stacks up. Other ships in the batch keep their smoke.

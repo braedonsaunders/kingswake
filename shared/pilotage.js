@@ -47,7 +47,7 @@ export function pose(p,time){
 export function canvasOf(p,time,q=pose(p,time)){
  if(p.kind==='in'){
   // Keep a little canvas drawing on a long approach, then furl before
-  // the sideways pull. A steamer's rig ignores this value.
+  // the sideways pull. A forge boat's rig ignores this value.
   const open=q.run===0&&p.runs[0][0]===1?.32*clamp((1-q.u)*4,0,1):0
   return max(0,(p.canvas||0)*(1-(time-p.at)/2.6),open*clamp(time-p.at,0,1))
  }

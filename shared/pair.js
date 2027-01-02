@@ -6,7 +6,7 @@ import {siteById} from './sites.js'
 const {ceil,max,min,sin,cos,atan2,floor,abs,PI}=Math
 export const MAX_PAIR_WAIT=10
 
-// Shared geometry and smooth extrapolation for the High Trestle pump handcar.
+// Shared geometry and smooth extrapolation for the High Trestle tread cart.
 // Both riders, any third spectator, and the solo resident share the exact same
 // car position, wheel spin, walking-beam rock, and brake state.
 export const TRESTLE_Z0=2.5
@@ -14,23 +14,23 @@ export const TRESTLE_LEN=60
 export const TRESTLE_RISE=2.6
 export const TRESTLE_RAIL_Y=.62
 export const TRESTLE_DECK_H=.66
-const HANDCAR_SPAN=1.02
-export const HANDCAR_GRADE=-.78
-export const HANDCAR_PITCH=atan2(TRESTLE_RISE,TRESTLE_LEN)
+const TREAD_CART_SPAN=1.02
+export const TREAD_CART_GRADE=-.78
+export const TREAD_CART_PITCH=atan2(TRESTLE_RISE,TRESTLE_LEN)
 
-export function handcarPos(car,time){
+export function treadCartPos(car,time){
  if(!car){
   return {
    u:0,v:0,p:0,beam:0,brake:0,sync:0,peak:0,active:false,
    z:TRESTLE_Z0,railY:TRESTLE_RAIL_Y,deckY:TRESTLE_RAIL_Y+TRESTLE_DECK_H,
-   pitch:HANDCAR_PITCH,wheelAngle:0
+   pitch:TREAD_CART_PITCH,wheelAngle:0
   }
  }
  const dt=min(.25,max(0,(time??car.at??0)-(car.at??time??0)))
  let v=car.v||0
  const brake=car.b?1:0
  if(dt>0){
-  let a=HANDCAR_GRADE-v*.16
+  let a=TREAD_CART_GRADE-v*.16
   if(brake){
    const dec=8.5*dt
    if(Math.abs(v)<=dec){v=0;a=0}
@@ -52,23 +52,23 @@ export function handcarPos(car,time){
   z:TRESTLE_Z0+dist,
   railY,
   deckY:railY+TRESTLE_DECK_H,
-  pitch:HANDCAR_PITCH,
+  pitch:TREAD_CART_PITCH,
   wheelAngle:dist/.34
  }
 }
 
-// Site-local rider stand position on the moving handcar deck.
+// Site-local rider stand position on the moving tread cart deck.
 // Role 0 stands at the stern facing +z (forward down the trestle and across at role 1).
 // Role 1 stands at the bow facing -z (opposite role 0 across the walking beam).
-export function handcarRiderLocal(car,time,role=0){
- const c=handcarPos(car,time)
+export function treadCartRiderLocal(car,time,role=0){
+ const c=treadCartPos(car,time)
  const side=role?1:-1
- const dz=side*HANDCAR_SPAN
- const yOff=dz*sin(HANDCAR_PITCH)
+ const dz=side*TREAD_CART_SPAN
+ const yOff=dz*sin(TREAD_CART_PITCH)
  return {
   x:0,
   y:c.deckY+yOff,
-  z:c.z+dz*cos(HANDCAR_PITCH),
+  z:c.z+dz*cos(TREAD_CART_PITCH),
   localYaw:role?PI:0,
   beam:c.beam,
   brake:c.brake,

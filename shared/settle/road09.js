@@ -454,14 +454,14 @@ export default [
 {
  id:"iron-rail-anvil",
  size:"stop",
- kind:"Roadside rail anvil",
+ kind:"Roadside axle anvil",
  on:"road",
  name:"The Broken Axle Anvil",
  x:430.95,
  z:-9556.64,
  yaw:-1.49686,
  r:15,
- text:"A six-foot stub of steel wagon road rail bolted crown-up to a fat pine block, polished bright by passing teamsters straightening wagon tires.",
+ text:"A six-foot stub of a steel wagon axle bolted flat-side up to a fat pine block, polished bright by passing teamsters straightening wagon tires.",
  props:[
   {"type":"stump","x":0,"z":0,"a":0},
   {"type":"grindstone","x":2,"z":-1,"a":0.5},
@@ -1028,14 +1028,14 @@ export default [
 {
  id:"stop-steamer-boiler",
  size:"stop",
- kind:"Shoreline boiler hulk",
+ kind:"Shoreline fire pot",
  on:"shore",
  name:"The Beached Copper Kettle",
  x:10595,
  z:5180,
  yaw:3.67,
  r:15,
- text:"The riveted iron drum of the old tug Nipissing Queen, dragged onto the granite shelf after blowing a flue in old and now used by passing boatmen as a windproof fire-box.",
+ text:"A copper kettle from the galley Nipissing Queen, set on a granite shelf. Passing boatmen use its iron grate as a windproof fire-box.",
  props:[
   {"type":"kettle","x":0,"z":0,"a":0},
   {"type":"fire","x":1,"z":2,"a":0},
@@ -1045,7 +1045,7 @@ export default [
   [0,-4,0,6,1.1]
  ],
  finds:[
-  {"id":"boiler-iron","x":0,"z":1,"label":"Salvage iron flue bars","text":"Stacked inside the dry ash-box sit two straight wrought-iron grate bars and two sacks of clean charcoal left by passing boatmen.","give":{"bar":2,"charcoal":2}}
+  {"id":"boiler-iron","x":0,"z":1,"label":"Salvage iron grate bars","text":"Stacked inside the dry ash-box sit two straight wrought-iron grate bars and two sacks of clean charcoal left by passing boatmen.","give":{"bar":2,"charcoal":2}}
  ],
  race:"dwarf",
  roadside:true

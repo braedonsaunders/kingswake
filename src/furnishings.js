@@ -438,7 +438,7 @@ const make={
   lathe(b,'brass',wrought,0,.56,0,[[.0001,0],[.032,.03],[.018,.08],[.0001,.1]],10)
   b.cord([[0,.56,0],[0,.34,.04],[.02,.18,.08]],.016,0xdcc08a)
  },
- telegraph(b){
+ signalHorn(b){
   // The bronze horn of the wreck on its forked rest.
   lathe(b,'oak',walnut,0,0,0,[[.26,0],[.26,.08],[.13,.13],[.06,.72],[.113,.81]],10)
   for(const f of sides)b.beam('oak',oak,[0,.72,0],[f*.16,1.04,0],.067)

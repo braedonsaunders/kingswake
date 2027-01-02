@@ -21,7 +21,7 @@ export const cards={
  goose:{n:'A Goose',w:6,at:[0],k:'beast',does:'spy',rule:'Goes to the other side of the table. You draw 2 cards.',say:'It goes where it likes. You are glad that it has gone.'},
  thief:{n:'Pickpocket',w:2,at:[0,1],k:'folk',does:'steal',rule:'Takes one card from the other hand. Nobody sees it again.',say:'He waved. Then you waved. Then you checked.'},
  sloop:{n:'Lake Sloop',w:6,at:[2],k:'boat',say:'She was built for the sea by somebody who had never seen it.'},
- steamer:{n:'The Night Galley',w:8,at:[2],k:'boat',copies:1,say:'All of her lamps are lit.'},
+ galley:{n:'The Night Galley',w:8,at:[2],k:'boat',copies:1,say:'All of her lamps are lit.'},
  barge:{n:'Barge of Timber',w:7,at:[2],k:'boat',copies:1,say:'It will stop. It has not said when.'},
  muskie:{n:'The Muskie Nobody Believes',w:1,at:[1,2],k:'beast',does:'tale',rule:'Grows by 1 each time you play another card.',say:'It was this long. It was <i>this</i> long.'},
  lost:{n:'Empty Boat, Going Round',w:6,at:any,k:'boat',does:'circle',copies:1,rule:'Moves on to the next water each time you play another card.',say:'It will stop when it runs out of whatever it is running on.'},

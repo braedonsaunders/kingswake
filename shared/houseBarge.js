@@ -3,11 +3,11 @@ import {registerMovingSite} from './movingSites.js'
 
 const {abs,min,max,cos,sin,atan2,PI}=Math
 
-// The Floating Farmhouse ("No. 14 Concession Road, In Transit"):
+// The Floating Farmhouse ("Crown Post, In Transit"):
 // A complete two-storey Ontario clapboard farmhouse cribbed onto a broad 19 m timber scow
-// with picket fence, rural mailbox, flapping clothesline, and smoking brick chimney,
+// with picket fence, courier chest, flapping clothesline, and smoking brick chimney,
 // towed continuously forward along a 2.7 km deep open-water oval beside the main Ash-Kiln
-// steamer lane by a straining 9 m steam launch ("La Petite Puissance").
+// shipping lane by a straining 9 m dwarven forge launch ("La Petite Puissance").
 export const HOUSE_BARGE_ID='house-barge'
 const HOUSE_BARGE_CX=7200
 const HOUSE_BARGE_CZ=-2800
@@ -16,13 +16,13 @@ const HOUSE_BARGE_HALF_Z=470   // 940 m N-S straight legs (total oval 1200 m x 2
 const HOUSE_BARGE_TRACK_R=720  // generous bounding radius around (CX, CZ)
 const HOUSE_BARGE_SPEED=1.55   // m/s (~3.0 kt: brisk from a ship, easy to board by skiff)
 
-// Hull, house, porch, and steam-launch geometry shared by collision, walking, and WebGPU art.
+// Hull, house, porch, and forge-launch geometry shared by collision, walking, and WebGPU art.
 export const HOUSE_SCOW_W=11.2        // scow deck beam (-5.6..+5.6 m)
 export const HOUSE_SCOW_L=19.2        // scow deck length (-9.6..+9.6 m)
 export const HOUSE_SKIRT_Y=.56        // low port/starboard boarding stage above waterline
 export const HOUSE_DECK_Y=1.08        // main scow deck height above waterline
 export const HOUSE_FLOOR_Y=1.56       // cribbed farmhouse interior & veranda floor height
-export const HOUSE_TUG_Z=21.0         // centre of straining steam launch ahead on towline
+export const HOUSE_TUG_Z=21.0         // centre of straining dwarven forge launch ahead on towline
 export const HOUSE_TUG_W=3.4          // launch beam (-1.7..+1.7 m)
 export const HOUSE_TUG_Y=.88          // launch deck height above waterline
 
@@ -51,7 +51,7 @@ function houseBargeTrack(sRaw){
  const R=HOUSE_BARGE_TURN_R,H=HOUSE_BARGE_HALF_Z
  let x,z,dx,dz
  if(s<LEG_LEN){
-  // Leg 0: West straight heading North (-Z), closest to Ash-Kiln steamer lane
+  // Leg 0: West straight heading North (-Z), closest to Ash-Kiln shipping lane
   x=HOUSE_BARGE_CX-R
   z=HOUSE_BARGE_CZ+H-s
   dx=0;dz=-1
@@ -108,7 +108,7 @@ registerMovingSite({
  trackRadius:HOUSE_BARGE_TRACK_R+80,
  pose:houseBargePose,
  // Covers: port/starboard boarding skirts, main scow deck, front & back porch steps,
- // veranda, enterable farmhouse kitchen & parlour interior, and the steam launch deck ahead!
+ // veranda, enterable farmhouse kitchen & parlour interior, and the dwarven forge launch deck ahead!
  localFloor(lx,lz,y,step,fy){
   const ax=abs(lx)
   let best=-Infinity
@@ -129,7 +129,7 @@ registerMovingSite({
    const u=max(0,min(1,(lz+6.90)/1.40))
    tryH(HOUSE_DECK_Y+(HOUSE_FLOOR_Y-HOUSE_DECK_Y)*u+fy)
   }
-  // 6. Straining steam launch "La Petite Puissance" deck ahead on towline (y = 0.88 m + wave heave)
+  // 6. Straining dwarven forge launch "La Petite Puissance" deck ahead on towline (y = 0.88 m + wave heave)
   if(ax<=1.85&&lz>=16.5&&lz<=25.4)tryH(HOUSE_TUG_Y+fy)
   return best
  },

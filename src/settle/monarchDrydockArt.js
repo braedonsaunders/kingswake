@@ -1,10 +1,10 @@
-// The S.S. Monarch Drydock & Bell-Foundry Barge (Lower French River Narrows, -18200, 19600).
+// The Monarch Drydock & Bell-Foundry Barge (Lower French River Narrows, -18200, 19600).
 // Pass 2 in full colour: 35 m U-shaped floating timber-crib drydock cradling a true 26.2 m
-// lake passenger side-wheeler (riveted red-oxide iron hull strakes, painted burgundy-and-cream
-// S.S. MONARCH port paddle-box, exposed rocking red-iron starboard paddlewheel, riveted
-// soot-streaked copper steam dome with readable brass 0-PSI pressure gauge, towering 11.8 m
-// twin-stripe funnel & swallowtail burgee, walkable midships engine room with live rocking
-// paddle-crank & flywheel, and walkable aft passenger saloon featuring Gilles's Trial Bell #4
+// lake passenger barge (riveted red-oxide iron hull strakes, painted burgundy-and-cream
+// MONARCH port drum cover, exposed rocking red-iron starboard windlass, riveted
+// mast partner with inlaid wind rose, gathered mainsail and swallowtail burgee,
+// walkable midships winch room with live rocking
+// winch crank & flywheel, and walkable aft passenger saloon featuring Gilles's Trial Bell #4
 // strapped into the Captain's dining chair beside a framed "MONDAY: DRYDOCK" sailing timetable).
 // Forward-mounted starboard bell-foundry (crucible derrick, live molten-bronze pour stream &
 // green-sand mould completely unobstructed from the bow approach; charcoal cupola & twin leather
@@ -148,8 +148,8 @@ function makeMonarchHullTex(){
  })
 }
 
-// Detailed hammered, riveted, soot-streaked Copper Steam Dome texture!
-function makeCopperDomeTex(){
+// Detailed hammered, riveted, soot-streaked Copper Mast Collar texture!
+function makeCopperCollarTex(){
  return makeCanvas(512,256,(ctx,w,h)=>{
   const rng=seeded(1874)
   // Warm hammered copper vertical gradient with heat-tarnished dark bronze base & soot crown
@@ -185,7 +185,7 @@ function makeCopperDomeTex(){
     ctx.beginPath();ctx.arc(rx+4.5,sy+7.4,1.8,0,PI*2);ctx.fill()
    }
   }
-  // Vertical riveted lap seams around the cylinder/dome
+  // Vertical riveted lap seams around the mast partner
   for(const vx of [w*.16,w*.50,w*.84]){
    ctx.fillStyle='rgba(22,12,8,0.66)'
    ctx.fillRect(vx,0,3,h)
@@ -202,7 +202,7 @@ function makeCopperDomeTex(){
     ctx.beginPath();ctx.arc(vx+7.4,ry,1.6,0,PI*2);ctx.fill()
    }
   }
-  // Heavy coal-soot & verdigris drizzle streaks cascading down from the funnel stack
+  // Heavy tar & verdigris drizzle streaks cascading down from the mast collar
   for(let i=0;i<36;i++){
    const sx=rng()*w
    const len=48+rng()*140
@@ -221,60 +221,26 @@ function makeCopperDomeTex(){
  })
 }
 
-// Readable white-enamel Brass Boiler Pressure Gauge dial (pinned at 0 PSI!)
-function makeGaugeTex(){
- const tex=makeCanvas(256,256,(ctx,w,h)=>{
-  const cx=w*.5,cy=h*.5,R=w*.46
-  ctx.fillStyle='#2a2016'
-  ctx.fillRect(0,0,w,h)
-  ctx.fillStyle='#f4ebd6'
-  ctx.beginPath();ctx.arc(cx,cy,R,0,PI*2);ctx.fill()
-  ctx.strokeStyle='#b8882e'
-  ctx.lineWidth=14
-  ctx.beginPath();ctx.arc(cx,cy,R,0,PI*2);ctx.stroke()
-  // Red high-pressure danger arc
-  ctx.strokeStyle='#b82c1e'
-  ctx.lineWidth=10
-  ctx.beginPath();ctx.arc(cx,cy,R*.78,-PI*.15,PI*.24);ctx.stroke()
-  // Tick marks & numbers 0 .. 120 PSI
-  ctx.strokeStyle='#1c1814'
-  ctx.fillStyle='#1c1814'
-  ctx.textAlign='center';ctx.textBaseline='middle'
-  ctx.font='bold 18px Georgia, serif'
-  for(let i=0;i<=12;i++){
-   const a=PI*.76+(i/12)*PI*1.48
-   const r0=R*(i%2===0?.68:.74),r1=R*.84
-   ctx.lineWidth=i%2===0?3.5:2
-   ctx.beginPath()
-   ctx.moveTo(cx+cosM(a)*r0,cy+sinM(a)*r0)
-   ctx.lineTo(cx+cosM(a)*r1,cy+sinM(a)*r1)
-   ctx.stroke()
-   if(i%3===0){
-    ctx.fillText(String(i*10),cx+cosM(a)*R*.53,cy+sinM(a)*R*.53)
-   }
+// Inlaid Gral wind rose set in the mast partner.
+function makeWindRose(){
+ return makeCanvas(256,256,(ctx,w,h)=>{
+  ctx.translate(w/2,h/2)
+  ctx.fillStyle='#f4ebd6';ctx.fillRect(-128,-128,w,h)
+  ctx.strokeStyle='#b58a42';ctx.lineWidth=6
+  for(const r of [82,118]){ctx.beginPath();ctx.arc(0,0,r,0,2*PI);ctx.stroke()}
+  ctx.font='bold 22px Georgia,serif';ctx.textAlign='center';ctx.textBaseline='middle'
+  for(let i=0;i<16;i++){
+   ctx.fillStyle=i===0?'#97291b':'#1d3a3b'
+   ctx.beginPath();ctx.moveTo(-10,0);ctx.lineTo(0,i%2?-52:-84);ctx.lineTo(10,0);ctx.fill()
+   if(i%4===0)ctx.fillText('NESW'[i/4],0,-99)
+   ctx.rotate(PI/8)
   }
-  ctx.font='bold 17px Georgia, serif'
-  ctx.fillText('RUNE HEAT',cx,cy-R*.18)
-  ctx.fillStyle='#8c281c'
-  ctx.font='bold 15px Georgia, serif'
-  ctx.fillText('COLD SINCE 84',cx,cy+R*.44)
-  // Heavy black iron needle sitting dead on 0 PSI!
-  const na=PI*.76
-  ctx.strokeStyle='#181412'
-  ctx.lineWidth=6
-  ctx.beginPath()
-  ctx.moveTo(cx-cosM(na)*18,cy-sinM(na)*18)
-  ctx.lineTo(cx+cosM(na)*R*.72,cy+sinM(na)*R*.72)
-  ctx.stroke()
-  ctx.fillStyle='#c49232'
-  ctx.beginPath();ctx.arc(cx,cy,12,0,PI*2);ctx.fill()
+  ctx.beginPath();ctx.arc(0,0,16,0,2*PI);ctx.fillStyle='#b58a42';ctx.fill()
  })
- if(tex)tex.wrapS=tex.wrapT=T.ClampToEdgeWrapping
- return tex
 }
 
-// Painted 1880s side-wheeler paddlewheel housing: burgundy & cream sunburst with S.S. MONARCH gold script!
-function makePaddleBoxTex(){
+// Painted Gral windlass housing: burgundy & cream sunburst with MONARCH gold script!
+function makeDrumCoverTex(){
  const tex=makeCanvas(512,256,(ctx,w,h)=>{
   ctx.fillStyle='#7b2422'
   ctx.fillRect(0,0,w,h)
@@ -303,7 +269,7 @@ function makePaddleBoxTex(){
   ctx.textAlign='center'
   ctx.textBaseline='middle'
   ctx.font='bold 36px Georgia, serif'
-  ctx.fillText('S.S. MONARCH',w*.5,h*.76)
+  ctx.fillText('MONARCH',w*.5,h*.76)
   const rng=seeded(411)
   for(let i=0;i<90;i++){
    ctx.fillStyle='rgba(40,32,24,0.12)'
@@ -401,7 +367,7 @@ function makeDrydockSignTex(){
   ctx.textBaseline='middle'
   ctx.fillStyle='#f6ecd6'
   ctx.font='bold 25px Georgia, serif'
-  ctx.fillText('S.S. MONARCH DRYDOCK',w*.5,74)
+  ctx.fillText('MONARCH DRYDOCK',w*.5,74)
   ctx.fillStyle='#f0b440'
   ctx.font='bold 20px Georgia, serif'
   ctx.fillText('SIXTH SUMMER OF REPAIRS',w*.5,134)
@@ -428,7 +394,7 @@ function makeTimetableTex(){
   ctx.textBaseline='middle'
   ctx.fillStyle='#6c1e1a'
   ctx.font='bold 24px Georgia, serif'
-  ctx.fillText('S.S. MONARCH SAILINGS',w*.5,64)
+  ctx.fillText('MONARCH SAILINGS',w*.5,64)
   ctx.fillStyle='#261c16'
   ctx.font='bold 18px Georgia, serif'
   ctx.fillText('MONDAY  ......  DRYDOCK',w*.5,120)
@@ -686,9 +652,9 @@ function buildMonarchDrydock(kit){
  const darkWoodTex=track(makePlankTex('#483828','#1e1610','rgba(18,12,8,0.32)',8))
  const dockHullTex=track(makeDrydockHullTex())
  const monarchHullTex=track(makeMonarchHullTex())
- const copperDomeTex=track(makeCopperDomeTex())
- const gaugeTex=track(makeGaugeTex())
- const paddleBoxTex=track(makePaddleBoxTex())
+ const copperCollarTex=track(makeCopperCollarTex())
+ const roseTex=track(makeWindRose())
+ const drumCoverTex=track(makeDrumCoverTex())
  const firebrickTex=track(makeFirebrickTex())
  const emberTex=track(makeEmberTex())
  const bellCrackedTex=track(makeBellTex(true))
@@ -712,9 +678,9 @@ function buildMonarchDrydock(kit){
  const matLinen=track(new T.MeshStandardMaterial({color:0xf2ebda,roughness:.88,metalness:.01}))
  const matDockHull=track(new T.MeshStandardMaterial({map:dockHullTex,roughness:.85,metalness:.05}))
  const matMonarchHull=track(new T.MeshStandardMaterial({map:monarchHullTex,roughness:.66,metalness:.46}))
- const matCopperDome=track(new T.MeshStandardMaterial({map:copperDomeTex,roughness:.44,metalness:.72}))
- const matGauge=track(new T.MeshStandardMaterial({map:gaugeTex,roughness:.35,metalness:.10}))
- const matPaddleBox=track(new T.MeshStandardMaterial({map:paddleBoxTex,roughness:.78,metalness:.04,side:T.DoubleSide}))
+ const matCopperCollar=track(new T.MeshStandardMaterial({map:copperCollarTex,roughness:.44,metalness:.72}))
+ const matRose=track(new T.MeshStandardMaterial({map:roseTex,roughness:.35,metalness:.10}))
+ const matDrumCover=track(new T.MeshStandardMaterial({map:drumCoverTex,roughness:.78,metalness:.04,side:T.DoubleSide}))
  const matFirebrick=track(new T.MeshStandardMaterial({map:firebrickTex,roughness:.92,metalness:.05}))
  const matEmber=track(new T.MeshStandardMaterial({
   map:emberTex,color:0xffb844,emissive:0xff6a12,emissiveMap:emberTex,emissiveIntensity:1.55,roughness:.45,metalness:0
@@ -770,7 +736,7 @@ function buildMonarchDrydock(kit){
   pushCyl(gBrass,.28,.28,.05,12,sx,.76,16.05)
   pushCyl(gIron,.08,.08,.08,8,sx,.76,16.05)
  }
- // Pumped drydock basin floor & heavy oak keel-blocks running 25 m beneath the S.S. Monarch!
+ // Pumped drydock basin floor & heavy oak keel-blocks running 25 m beneath the Monarch!
  pushDeckBox(gDark,9.6,.18,31.4,0,-.72,0,false)
  for(let kz=-12.2;kz<=11.6;kz+=2.15){
   pushBox(gDark,1.65,.52,.44,0,-.38,kz)
@@ -863,8 +829,8 @@ function buildMonarchDrydock(kit){
   pushBeam(gOchre,[-4.35+u*1.60,u*2.35,-11.8+u*.6],[-4.35+u*1.60,u*2.35,-11.3+u*.6],.022,.022,5)
  }
 
- // ── 3. THE 26.2-METRE SIDE-WHEELER S.S. MONARCH (cradled at main deck y = +0.72!) ──
- // Riveted iron & red-oxide 26.2 m passenger steamer hull + matching tapered clipper-bow oak deck!
+ // ── 3. THE 26.2-METRE RIVER BARGE MONARCH (cradled at main deck y = +0.72!) ──
+ // Riveted iron & red-oxide 26.2 m passenger sailing barge hull + matching tapered clipper-bow oak deck!
  {
   const hs=new T.Shape()
   hs.moveTo(0,-13.6)
@@ -905,7 +871,7 @@ function buildMonarchDrydock(kit){
    pushSphere(gIron,.026,5,4,px+(px>0?.05:-.05),py-ph*.38,pz+bz)
   }
  }
- // Waist-high steamer deck bulwarks (open at both boarding gangplanks!)
+ // Waist-high sailing barge deck bulwarks (open at both boarding gangplanks!)
  for(const [bx,bz,bw,bd] of [
   [-3.02,-5.0,.14,13.6],[-3.02,8.7,.14,6.2],
   [3.02,-10.2,.14,3.4],[3.02,2.8,.14,17.8],
@@ -926,7 +892,7 @@ function buildMonarchDrydock(kit){
  pushCyl(gLinen,.24,.24,.14,12,1.65,1.25,11.82,PI*.5,0,0)
  pushBeam(gOchre,[0,1.45,11.8],[0,4.2,12.5],.045,.03,6)
 
- // PORT PAINTED PADDLEWHEEL BOX (2.05 m radius sunburst with crisp gold S.S. MONARCH script!)
+ // PORT PAINTED WINDLASS BOX (2.05 m radius sunburst with crisp gold MONARCH script!)
  {
   const R=2.05
   const pb=new T.CylinderGeometry(R,R,1.05,22,1,false,0,PI)
@@ -942,13 +908,13 @@ function buildMonarchDrydock(kit){
    }
   }
   faceGeo.rotateY(-PI*.5)
-  const faceMesh=new T.Mesh(faceGeo,matPaddleBox)
+  const faceMesh=new T.Mesh(faceGeo,matDrumCover)
   faceMesh.position.set(-4.09,1.16,-.20)
   host.add(faceMesh)
   pushBox(gDeck,1.05,.14,4.3,-3.55,.72,-.20)
  }
 
- // EXPOSED UNFINISHED STARBOARD PADDLEWHEEL (raw iron-red spoked rims & missing buckets! Rocks slowly!)
+ // EXPOSED UNFINISHED STARBOARD WINDLASS (raw iron-red spoked rims & hemp drum! Rocks slowly!)
  const stbdWheel=new T.Group()
  stbdWheel.position.set(3.62,1.18,-.20)
  host.add(stbdWheel)
@@ -966,10 +932,16 @@ function buildMonarchDrydock(kit){
     pushBeam(wr,[sx,0,0],[sx,sinM(a)*R,cosM(a)*R],.048,.040,5)
    }
   }
-  for(let i=0;i<16;i++){
-   if(i===1||i===2||i===7||i===11||i===13)continue
-   const a=i/16*PI*2
-   pushBox(ww,W+.08,.07,.25,0,sinM(a)*(R-.04),cosM(a)*(R-.04),a+.45,0,0)
+  // Hemp wound on a horizontal barrel between the open cheeks.
+  pushCyl(ww,.98,.98,W,20,0,0,0,0,0,PI*.5)
+  for(let i=-4;i<=4;i++){
+   const turn=new T.TorusGeometry(1.02,.055,6,24)
+   turn.rotateY(PI*.5);turn.translate(i*.096,0,0)
+   ww.push(normalizeGeo(turn))
+  }
+  for(let i=0;i<8;i++){
+   const a=i*PI/4
+   pushCyl(ww,.053,.053,.39,8,W*.62,sinM(a)*1.48,cosM(a)*1.48,0,0,PI*.5)
   }
   pushCyl(wi,.16,.16,W+.55,10,0,0,0,0,0,PI*.5)
   pushCyl(wi,.28,.28,.14,10,-W*.46,0,0,0,0,PI*.5)
@@ -982,7 +954,7 @@ function buildMonarchDrydock(kit){
   if(m3)stbdWheel.add(m3)
  }
 
- // OPEN FORWARD STEAMER PILOTHOUSE (z = -8.3, white clapboard + green sash + brass ship wheel + engine telegraph!)
+ // OPEN FORWARD HELM SHELTER (z = -8.3, white clapboard + green sash + brass ship wheel + signal bell!)
  {
   const px=0,pz=-8.3,pw=3.05,pd=2.55,baseY=.72
   pushBox(gCabin,pw,1.04,.14,px,baseY+.52,pz-pd*.5)
@@ -997,28 +969,30 @@ function buildMonarchDrydock(kit){
   pushBox(gDark,pw+.58,.12,pd+.58,px,baseY+2.48,pz)
   pushBox(gRed,pw+.64,.08,pd+.64,px,baseY+2.40,pz)
   pushCyl(gBrass,.16,.14,.42,9,px,baseY+2.74,pz)
-  // Visible oak-and-brass ship's wheel & binnacle compass inside pilothouse
+  // Visible oak-and-brass ship's wheel & binnacle compass inside helm shelter
   pushCyl(gDark,.10,.14,.92,8,px,baseY+.46,pz-.45)
   pushCyl(gBrass,.42,.42,.06,12,px,baseY+1.08,pz-.35,PI*.5,0,0)
   for(let k=0;k<8;k++){
    const a=k*PI/4
    pushBeam(gOchre,[px,baseY+1.08,pz-.35],[px+cosM(a)*.54,baseY+1.08+sinM(a)*.54,pz-.35],.020,.016,5)
   }
-  // Capt. Alistair's brass Engine-Room Telegraph outside the pilothouse!
+  // Alistair signals the hands with this bell.
   const tx=1.08,tz=-6.35
-  pushCyl(gBrass,.08,.14,1.02,8,tx,baseY+.51,tz)
-  pushCyl(gBrass,.22,.22,.12,12,tx,baseY+1.12,tz,0,0,PI*.5)
-  pushBeam(gIron,[tx,baseY+1.12,tz],[tx+.04,baseY+1.36,tz+.18],.018,.018,5)
-  pushSphere(gOchre,.045,6,6,tx+.04,baseY+1.38,tz+.19)
+  for(const s of [-1,1])pushBox(gDark,.074,1.46,.074,tx+s*.27,baseY+.73,tz)
+  pushBox(gDeck,.77,.09,.11,tx,baseY+1.45,tz)
+  pushCyl(gBrass,.09,.14,.24,14,tx,baseY+1.26,tz)
+  pushCyl(gBrass,.14,.22,.09,14,tx,baseY+1.1,tz)
+  pushSphere(gIron,.052,8,6,tx,baseY+1.02,tz)
+  pushBeam(gDark,[tx,baseY+1,tz],[tx+.13,baseY+.62,tz+.12],.02,.02,6)
  }
 
- // ── 3B. WALKABLE MIDSHIPS ENGINE ROOM (z = -5.6..+1.8, 2.9 m headroom, live rocking crank!) ──
- const engineCrank=new T.Group()
- engineCrank.position.set(0,1.22,-.20)
- host.add(engineCrank)
+ // ── 3B. WALKABLE MIDSHIPS WINCH ROOM (z = -5.6..+1.8, 2.9 m headroom, live rocking crank!) ──
+ const winchCrank=new T.Group()
+ winchCrank.position.set(0,1.22,-.20)
+ host.add(winchCrank)
  {
   const baseY=.72,ez0=-5.6,ez1=1.8,ew=4.70,eh=2.88
-  // Open-arched side walls with wide framed engine-room windows & generous fore/aft portals!
+  // Open-arched side walls with wide framed winch room windows & generous fore/aft portals!
   for(const sx of [-1,1]){
    const wx=sx*ew*.5
    for(const pz of [ez0,ez0+2.5,ez0+5.0,ez1]){
@@ -1034,13 +1008,13 @@ function buildMonarchDrydock(kit){
    pushBox(gCabin,1.25,eh,.14,ew*.5-.62,baseY+eh*.5,fz)
    pushBox(gGreen,ew,.30,.16,0,baseY+eh-.15,fz)
   }
-  // Hurricane deck roof over the engine room (with clerestory skylight hatch & vermilion trim!)
+  // Hurricane deck roof over the winch room (with clerestory skylight hatch & vermilion trim!)
   pushBox(gDark,ew+.48,.12,(ez1-ez0)+.44,0,baseY+eh+.06,(ez0+ez1)*.5)
   pushBox(gRed,ew+.54,.07,(ez1-ez0)+.50,0,baseY+eh-.02,(ez0+ez1)*.5)
   pushBox(gGreen,1.8,.28,2.4,0,baseY+eh+.24,.1)
 
-  // Centerpiece horizontal steam engine cylinder, cast-iron A-frame bearings, flywheel & crank!
-  // Horizontal iron paddlewheel crankshaft spanning straight through the hull to both paddlewheels!
+  // Centerpiece horizontal pawl brake, cast-iron A-frame bearings, flywheel & crank!
+  // Horizontal iron windlass crankshaft spanning straight through the hull to both windlasss!
   pushCyl(gSteel,.13,.13,6.9,10,0,1.22,-.20,0,0,PI*.5)
   // Twin heavy cast-iron A-frame main bearing pedestals straddling the crank pit
   for(const ax of [-.92,.92]){
@@ -1049,35 +1023,32 @@ function buildMonarchDrydock(kit){
    pushBeam(gIron,[ax,baseY+.12,.38],[ax,1.22,-.20],.09,.08,6)
    pushCyl(gBrass,.21,.21,.28,10,ax,1.22,-.20,0,0,PI*.5) // brass journal caps!
   }
-  // Horizontal cast-iron steam cylinder & brass steam chest just aft of the boiler (z = -1.6..-.9)
-  pushCyl(gIron,.42,.42,1.25,12,0,1.22,-1.75,PI*.5,0,0)
-  pushCyl(gBrass,.46,.46,.10,12,0,1.22,-1.14,PI*.5,0,0)
-  pushCyl(gBrass,.46,.46,.10,12,0,1.22,-2.36,PI*.5,0,0)
-  pushBox(gBrass,.56,.34,.92,0,1.62,-1.75) // brass slide-valve chest!
-  // Curved copper main steam supply pipe flanking port side of dome into brass valve chest (keeps 0-PSI gauge clear!)
-  pushBeam(gCopper,[-.56,2.45,-2.85],[-.68,2.15,-2.15],.075,.075,8)
-  pushBeam(gCopper,[-.68,2.15,-2.15],[-.24,1.65,-1.75],.075,.075,8)
+  // Toothed oak brake and the brass pawl on its heel.
+  for(const s of [-1,1])pushBox(gDark,.11,.72,1.42,s*.38,1.12,-1.74)
+  for(let i=0;i<9;i++)pushBox(gDeck,.91,.15,.082,0,1.54,-1.12-.15*i)
+  pushBeam(gBrass,[0,1.21,-.85],[0,1.83,-2.13],.067,.059,8)
+  pushCyl(gCopper,.102,.102,.77,10,0,1.8,-2.08,0,0,PI*.5)
   // Spoked cast-iron flywheel on starboard crank end
   pushCyl(gIron,.68,.68,.12,16,.68,1.35,-.20,0,0,PI*.5)
   pushCyl(gSteel,.50,.50,.14,14,.68,1.35,-.20,0,0,PI*.5)
-  // Brass grease cups & oil-can bench along the port engine rail
+  // Brass grease cups & oil-can bench along the port winch rail
   pushBox(gDark,.46,.68,1.25,-2.05,baseY+.34,.25)
   pushCyl(gCopper,.10,.12,.26,8,-2.05,baseY+.82,.0)
   pushCyl(gBrass,.08,.10,.22,8,-2.05,baseY+.80,.48)
 
-  // Live rocking crank-webs, crank-pin & polished steel connecting rod inside engineCrank!
+  // Live rocking crank-webs, crank-pin & polished steel connecting rod inside winchCrank!
   const ci=[],cs=[],cb=[]
   pushBox(ci,.12,.56,.18,-.28,.22,0)
   pushBox(ci,.12,.56,.18,.28,.22,0)
   pushCyl(cs,.07,.07,.68,10,0,.44,0,0,0,PI*.5) // crank pin
-  pushBeam(cs,[0,.44,0],[0,.02,-1.18],.06,.055,8) // connecting rod toward steam cylinder!
+  pushBeam(cs,[0,.44,0],[0,.02,-1.18],.06,.055,8) // connecting rod toward brake!
   pushCyl(cb,.11,.11,.22,9,0,.44,0,0,0,PI*.5) // brass big-end bearing!
   const m1=finishParts(ci,matIron,disposables)
   const m2=finishParts(cs,matSteel,disposables)
   const m3=finishParts(cb,matBrass,disposables)
-  if(m1)engineCrank.add(m1)
-  if(m2)engineCrank.add(m2)
-  if(m3)engineCrank.add(m3)
+  if(m1)winchCrank.add(m1)
+  if(m2)winchCrank.add(m2)
+  if(m3)winchCrank.add(m3)
  }
 
  // ── 3C. WALKABLE AFT PASSENGER SALOON (z = +3.2..+9.6, 2.86 m headroom, funny bell at table!) ──
@@ -1118,7 +1089,7 @@ function buildMonarchDrydock(kit){
   pushBox(gDark,sw+.50,.12,(sz1-sz0)+.48,0,baseY+sh+.06,(sz0+sz1)*.5)
   pushBox(gRed,sw+.56,.07,(sz1-sz0)+.54,0,baseY+sh-.02,(sz0+sz1)*.5)
 
-  // Framed "S.S. MONARCH SAILINGS: MON DRYDOCK / TUE DRYDOCK / WED STILL DRYDOCK" timetable!
+  // Framed "MONARCH SAILINGS: MON DRYDOCK / TUE DRYDOCK / WED STILL DRYDOCK" timetable!
   const ttBoard=new T.Mesh(
    track(new T.BoxGeometry(1.48,.92,.06)),
    [matMahogany,matMahogany,matMahogany,matMahogany,matTimetable,matTimetable]
@@ -1189,48 +1160,41 @@ function buildMonarchDrydock(kit){
   host.userData.salBulbMat=salBulbMat
  }
 
- // ── 3D. TOWERING 11.8 m FUNNEL, RIVETED COPPER STEAM DOME WITH 0-PSI GAUGE & JACKSTAFF ──
+ // ── 3D. The mainmast steps through a copper-bound oak partner.
  {
   const fx=0,fz=-3.55
-  // Riveted iron boiler casing beneath the funnel
-  pushBox(gIron,1.92,1.22,2.55,fx,1.32,fz)
-  // RIVETED, SOOT-STREAKED COPPER STEAM DOME (no longer a smooth orange capsule!)
-  const domeX=fx,domeZ=fz+.72
-  const domeCyl=new T.Mesh(track(new T.CylinderGeometry(.56,.60,.78,20)),matCopperDome)
-  domeCyl.position.set(domeX,2.30,domeZ)
-  domeCyl.castShadow=true
-  host.add(domeCyl)
-  const domeCap=new T.Mesh(track(new T.SphereGeometry(.56,20,12,0,PI*2,0,PI*.52)),matCopperDome)
-  domeCap.position.set(domeX,2.68,domeZ)
-  domeCap.castShadow=true
-  host.add(domeCap)
-  // Physical 3D bolted cast-iron base flange collar with 12 hex bolt heads!
-  pushCyl(gIron,.68,.70,.12,16,domeX,1.94,domeZ)
-  for(let k=0;k<12;k++){
-   const a=k/12*PI*2
-   pushCyl(gSteel,.032,.032,.08,6,domeX+cosM(a)*.63,2.02,domeZ+sinM(a)*.63)
+  pushBox(gDark,1.92,1.22,2.55,fx,1.32,fz)
+  const partner=new T.Mesh(track(new T.CylinderGeometry(.52,.66,1.16,16)),matCopperCollar)
+  partner.position.set(0,2.46,fz);partner.castShadow=true;host.add(partner)
+  for(const y of [1.99,2.96]){
+   pushCyl(gBrass,.68,.68,.105,16,0,y,fz)
+   for(let i=0;i<12;i++){
+    const a=i*PI/6
+    pushCyl(gIron,.036,.036,.17,6,.63*cosM(a),y,fz+.63*sinM(a))
+   }
   }
-  // Brass safety pop-valve & whistle pipe rising off the dome apex!
-  pushCyl(gBrass,.11,.14,.28,10,domeX,3.34,domeZ)
-  pushBeam(gIron,[domeX,3.44,domeZ],[domeX+.42,3.52,domeZ],.024,.020,6)
-  pushSphere(gIron,.08,7,6,domeX+.44,3.50,domeZ) // counterweight ball on safety lever!
-  // Readable white-faced BRASS PRESSURE GAUGE (pinned at 0 PSI - COLD SINCE 84!) facing aft into engine room!
-  pushCyl(gBrass,.22,.22,.09,16,domeX,2.38,domeZ+.61,PI*.5,0,0)
-  const gaugeFace=new T.Mesh(track(new T.CircleGeometry(.19,16)),matGauge)
-  gaugeFace.position.set(domeX,2.38,domeZ+.662)
-  host.add(gaugeFace)
-  pushCyl(gCopper,.032,.032,.26,6,domeX,2.14,domeZ+.60)
-
-  // Towering 11.8 m black-iron smokestack with wide vermilion & gold twin bands!
-  pushCyl(gIron,.56,.62,9.8,16,fx,6.80,fz)
-  pushCyl(gRed,.59,.59,1.55,16,fx,8.95,fz)
-  pushCyl(gOchre,.60,.60,.28,16,fx,8.05,fz)
-  pushCyl(gOchre,.60,.60,.28,16,fx,9.85,fz)
-  pushCyl(gIron,.68,.58,.38,16,fx,11.75,fz)
-  // Brass steamer whistle pipe bolted up the front of the funnel
-  pushCyl(gBrass,.065,.065,6.6,8,fx,6.1,fz-.66)
-  pushCyl(gBrass,.12,.12,.58,10,fx,9.55,fz-.66)
-  // Tall 13.8 m signal jackstaff rising above pilothouse with masthead lantern & fluttering pennant!
+  pushCyl(gBrass,.27,.27,.145,20,0,2.46,fz+.6,PI*.5,0,0)
+  const rose=new T.Mesh(track(new T.CircleGeometry(.239,32)),matRose)
+  rose.position.set(0,2.46,fz+.68);host.add(rose)
+  pushBeam(gDark,[0,2.98,fz],[0,13.3,fz],.28,.117,12)
+  for(const y of [4.48,8.7,10.44,11.1,13.14])pushCyl(gOchre,.27,.27,.13,12,0,y,fz)
+  pushBeam(gDeck,[-5.22,10.4,fz],[5.22,10.4,fz],.097,.097,10)
+  // Heavy gathered canvas dips between each pair of reef points.
+  for(let i=-6;i<6;i++){
+   const x=i*.8
+   for(const s of [-1,1])pushBeam(gLinen,[x+.4,9.8,fz],[x+.4+s*.4,10.14,fz],.359,.184,10)
+   pushBeam(gBurg,[x,9.86,fz],[x,10.5,fz],.068,.062,8)
+  }
+  for(const s of [-1,1]){
+   pushBeam(gDark,[0,13,fz],[s*5,10.4,fz],.033,.033,6)
+   pushBeam(gDark,[s*5,10.4,fz],[s*2.97,1.48,1.21],.031,.031,6)
+   for(const z of [-4.61,-2.49])pushBeam(gDeck,[0,11.12,fz],[s*3,1.52,z],.04,.04,6)
+   for(let i=0;i<16;i++){
+    const t=.07+i*.045
+    pushBeam(gDark,[s*3*(1-t),1.52+9.6*t,fz-1.06*(1-t)],[s*3*(1-t),1.52+9.6*t,fz+1.06*(1-t)],.024,.024,5)
+   }
+  }
+  // Tall 13.8 m signal jackstaff rising above helm shelter with masthead lantern & fluttering pennant!
   pushBeam(gDark,[fx,3.15,-8.3],[fx,13.8,-8.3],.11,.055,8)
   pushBeam(gOchre,[-1.8,11.4,-8.3],[1.8,11.4,-8.3],.045,.040,6)
   for(const [gx,gz] of [[-6.8,-8.0],[7.4,-8.0],[-6.8,1.2],[7.4,1.2]]){
@@ -1633,10 +1597,10 @@ function buildMonarchDrydock(kit){
    bilgeSplash.visible=false
   }
 
-  // Exposed starboard paddlewheel & interior midships engine crank rock gently in unison!
+  // Exposed starboard windlass & interior midships winch crank rock gently in unison!
   const wheelRock=sinM(t*.72)*.07
   stbdWheel.rotation.x=wheelRock
-  engineCrank.rotation.x=wheelRock*1.6
+  winchCrank.rotation.x=wheelRock*1.6
 
   // Fluttering swallowtail Monarch burgee pennant
   if(pennant){
@@ -1715,14 +1679,14 @@ export function distantMonarchDrydock(b,s){
  b.box('oak',0x3d2e20,6.6,-.5,0,3.6,1.4,33.2)
  b.box('oak',0x483828,.4,-.5,-16.5,16.0,1.4,2.2)
  b.box('oak',0x483828,.4,-.5,16.7,16.0,1.4,1.8)
- // Cradled 26 m S.S. Monarch riveted hull, pilothouse, engine house, aft saloon, paddle-box & towering funnel!
+ // Cradled 26 m Monarch riveted hull, helm shelter, winch room, aft saloon, drum cover & furled sail!
  b.box('plain',0x7c3020,0,.2,-.2,6.2,1.3,25.6)
  b.box('plain',0x6d2220,-3.5,1.4,-.2,1.1,2.4,4.2)
  b.box('plain',0xe5dcc4,0,1.9,-8.3,3.0,2.5,2.6)
  b.box('plain',0xe5dcc4,0,2.1,-1.9,4.7,2.8,7.4)
  b.box('plain',0xe5dcc4,0,2.1,6.4,4.5,2.8,6.4)
- b.round('plain',0x25282c,0,6.8,-3.55,.60,9.8,.56,8)
- b.round('plain',0x9e3222,0,8.95,-3.55,.63,1.6,.63,8)
+ b.round('plain',0x623827,0,3,-3.55,.28,10.3,.12,8)
+ b.box('plain',0xe2ceab,0,9.68,-3.55,9.6,.72,.53)
  // Forward bow charcoal cupola furnace & masthead beacon
  b.round('plain',0x643224,7.15,2.4,-7.2,.96,3.6,.88,8)
  b.round('lit',0xff9830,6.45,1.2,-11.4,.52,.78,.52,6)

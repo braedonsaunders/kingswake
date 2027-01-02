@@ -1,16 +1,16 @@
-// Escarpment Signal Tower (Landmark #5, Hwy 17 ridge NE of Corvenne, 2-player / solo with signalman):
+// Escarpment Signal Tower (Landmark #5, ridge NE of Corvenne, 2-player / solo with signalman):
 // Pure WebGPU-safe PBR + CanvasTexture + shared pale Shield granite (rockMaterial), zero GLSL.
 // 1. escarpmentTower (custom building on type:'lookout', h:16.5):
 //    - Four pale Shield granite piers anchored deep into the real 1 m survey escarpment slope
 //    - Tall three-tier canted heavy timber frame (0..16.5 m) with X-bracing, iron tie-plates, central
-//      semaphore counterweight shaft, and 3-flight switchback timber staircase with 2 mid-landings
+//      signal counterweight shaft, and 3-flight switchback timber staircase with 2 mid-landings
 //    - Walkable 5.2 x 5.2 m upper signal gallery (y = 16.5 m) rising clear above the pine canopy so
 //      Lake Nipissing shines openly across the aimed bearings, with milled lumber safety rails,
 //      red-painted Watch-Hood shelter, smoking black cast-iron stovepipe chimney, and warm hanging lantern
 //    - Central oiled naval-brass & dark-bronze Azimuth Sight-Table with engraved compass rose, real
 //      lake bearings, matching roughness/bump maps, rotating alidade & heliograph mirror
-//    - Twin cast-iron deck levers (Aim / Semaphore & Flash Mirror) linked up to a 25.5 m whitewashed
-//      timber semaphore mast with twin 3.35 m red-and-white slatted blades, ruby/emerald spectacles,
+//    - Twin cast-iron deck levers (Aim / Signal & Flash Mirror) linked up to a 25.5 m whitewashed
+//      timber signal mast with twin 3.35 m red-and-white pennants, ruby/emerald spectacles,
 //      live sunbeam heliograph flash, and distant answering harbour light over the open lake water!
 // 2. escarpmentYard (custom prop):
 //    - Pale Shield granite brow ledges & boulders (wildRocks rockMaterial + block/weathered),
@@ -208,7 +208,7 @@ function getAzimuthMaps(){
  return _azimuthMaps
 }
 
-// Red-and-white chevron slatted railway/harbour semaphore blade texture
+// Red-and-white chevron woven harbour pennant texture
 function getBladeTex(){
  if(_bladeTex)return _bladeTex
  const W=512,H=128
@@ -231,7 +231,7 @@ function getBladeTex(){
  return _bladeTex
 }
 
-// Distinct white-and-crimson maritime semaphore station board (zero dark-charcoal repetition!)
+// Distinct white-and-crimson maritime signal station board (zero dark-charcoal repetition!)
 function getRoadSignTex(){
  if(_roadSignTex)return _roadSignTex
  const W=1024,H=512
@@ -362,7 +362,7 @@ function getShackInteriorMats(){
  return {wall:_shackWallMat,floor:_shackFloorMat}
 }
 
-// Multi-pane 1898 Watch-Hood window glass (cool dark reflective panes, warm interior stove/lamp hints, white muntins)
+// Multi-pane Watch-Hood window glass (cool dark reflective panes, warm interior stove/lamp hints, white muntins)
 function getWatchWindowTex(){
  if(_winTex)return _winTex
  const W=512,H=256
@@ -449,7 +449,7 @@ function getAnswerTex(){
  return _answerTex
 }
 
-// 1. Custom Climbable Three-Tier Timber Semaphore & Heliograph Tower (type:'lookout', h:16.5)
+// 1. Custom Climbable Three-Tier Timber Signal & Heliograph Tower (type:'lookout', h:16.5)
 export function escarpmentTower(kit,bldg,y){
  const host=new T.Group()
  host.name='Escarpment Signal Tower'
@@ -469,7 +469,7 @@ export function escarpmentTower(kit,bldg,y){
   map:azMaps.map,roughnessMap:azMaps.roughnessMap,bumpMap:azMaps.bumpMap,bumpScale:.006,
   roughness:.92,metalness:.88,name:'escarpment-azimuth'
  })
- const bladeMat=new T.MeshStandardMaterial({map:getBladeTex(),roughness:.68,metalness:.06,name:'escarpment-blade'})
+ const bladeMat=new T.MeshStandardMaterial({map:getBladeTex(),side:T.DoubleSide,roughness:.68,metalness:.06,name:'escarpment-blade'})
  const glassMat=new T.MeshStandardMaterial({color:0xf4d898,emissive:0xffb852,emissiveIntensity:.55,roughness:.18,metalness:.10,name:'escarpment-glass'})
  const watchWinMat=new T.MeshStandardMaterial({map:getWatchWindowTex(),roughness:.16,metalness:.26,emissive:0x6e4e1c,emissiveIntensity:.16,name:'escarpment-watch-win'})
  const redLensMat=new T.MeshStandardMaterial({color:0xc82620,emissive:0xff3020,emissiveIntensity:.45,roughness:.15,metalness:.1,name:'escarpment-red-lens'})
@@ -731,7 +731,7 @@ export function escarpmentTower(kit,bldg,y){
  glintM.position.set(0,.46,.08)
  alidadeGrp.add(beamM1,beamM2,glintM);disposables.push(beamPlane1,beamPlane2,glintGeo,glintMat)
 
- // --- G. Twin Cast-Iron Deck Levers (Left = Red Aim/Semaphore Lever, Right = Naval-Brass Shutter Lever) ---
+ // --- G. Twin Cast-Iron Deck Levers (Left = Red Aim/Signal Lever, Right = Naval-Brass Shutter Lever) ---
  const makeLever=(lx,lz,handleCol,isBrassHandle=false)=>{
   addBox(metal,.30,.06,.92,lx,deckY,lz,0x262b32)
   const quad=new T.CylinderGeometry(.42,.42,.10,16,1,false,0,PI)
@@ -752,7 +752,7 @@ export function escarpmentTower(kit,bldg,y){
  const leverAim=makeLever(-1.18,.88,0xb03024,false)
  const leverFlash=makeLever( 1.18,.88,0xc9a044,true)
 
- // --- H. Tall Whitewashed Timber Semaphore Mast (deckY..deckY+9.0 m) + Twin Red/White Blades ---
+ // --- H. Tall Whitewashed Timber Signal Mast (deckY..deckY+9.0 m) + Twin Red/White Blades ---
  const mastX=0,mastZ=hz-.05,mastTop=deckY+9.0
  addCyl(paint,.13,.19,mastTop-deckY,mastX,deckY+(mastTop-deckY)*.5,mastZ,0xebe4d4,10)
  for(let ry=deckY+3.8;ry<mastTop-.8;ry+=.45){
@@ -779,17 +779,24 @@ export function escarpmentTower(kit,bldg,y){
  disposables.push(vGeo)
  vaneGrp.add(new T.Mesh(vGeo,metalMat))
 
- // Twin 3.35 m Red-and-White Slatted Wooden Semaphore Arms with Ruby & Emerald Glass Spectacles!
+ // Twin 3.35 m Red-and-White Swallowtail Signal Arms with Ruby & Emerald Glass Spectacles!
  const makeArm=(ay,dirSign)=>{
   const grp=new T.Group()
   grp.position.set(mastX,ay,mastZ+.18)
   host.add(grp)
-  const bGeo=new T.BoxGeometry(3.35,.42,.06)
-  bGeo.translate(dirSign*1.68,0,0)
+  // Let the edges of the pennants curl away from their ash staffs.
+  const bGeo=new T.PlaneGeometry(2.63,1.05,14,4)
+  const pos=bGeo.attributes.position
+  for(let i=0;i<pos.count;i++){
+   const u=(pos.getX(i)+1.315)/2.63,v=.525-pos.getY(i)
+   pos.setXYZ(i,dirSign*(.67+u*2.63-.54*u**4*sin(PI*v/1.05)),-v-.11*u,.08+u*.19*sin(11*u+v))
+  }
+  bGeo.computeVertexNormals()
   const bM=new T.Mesh(bGeo,bladeMat)
   bM.castShadow=true
   grp.add(bM);disposables.push(bGeo)
   const spIron=[]
+  addPart(spIron,beamGeo([0,0,0],[dirSign*3.4,0,0],.046,.029,7),0x714524)
   addCyl(spIron,.12,.12,.14,0,0,0,0x292f36,10,PI/2,0)
   addBox(spIron,.72,.52,.07,-dirSign*.38,-.16,0,0x2a3038)
   const spGeo=mergeParts(spIron)
@@ -827,7 +834,7 @@ export function escarpmentTower(kit,bldg,y){
  wM.castShadow=wM.receiveShadow=pM.castShadow=pM.receiveShadow=mM.castShadow=bM.castShadow=sM.castShadow=sM.receiveShadow=rpM.castShadow=rwM.castShadow=true
  host.add(wM,pM,mM,bM,sM,rpM,rwM)
 
- // --- I. Live Animation: Azimuth Rotation, Semaphore Blades, Heliograph Flash & Distant Harbour Answer ---
+ // --- I. Live Animation: Azimuth Rotation, Signal Blades, Heliograph Flash & Distant Harbour Answer ---
  const siteYaw=kit.site?.yaw??-.94
  let curYaw=bearingToLocalYaw(STATIONS[0].deg,siteYaw)
  let curArmL=STATIONS[0].armL,curArmR=STATIONS[0].armR
@@ -887,7 +894,7 @@ export function escarpmentTower(kit,bldg,y){
 }
 
 // 2. Custom Granite Escarpment Yard: Pale Shield Granite Brow Outcrops (rockMaterial + block/weathered),
-//    Highway 17 Signboard, Ground-Level Brass Relay Bell Post, and Signal-Flag Rack beside Watch-Hut
+//    Road sign, Ground-Level Brass Relay Bell Post, and Signal-Flag Rack beside Watch-Hut
 export function escarpmentYard(kit,pr){
  const gnd=(x,z)=>kit.ground?kit.ground(x,z):0
  const host=new T.Group()
@@ -968,16 +975,18 @@ export function escarpmentYard(kit,pr){
   host.add(im);disposables.push(im)
  }
 
- // --- B. Tall Whitewashed Maritime Semaphore Signpost (distinct from 2-post charcoal boards!) ---
+ // --- B. Tall Whitewashed Maritime Signal Signpost (distinct from 2-post charcoal boards!) ---
  const sx=-3.4,sz=23.2,sy=gnd(sx,sz)
  addBox(stone,.76,.56,.76,sx,sy-.22,sz,0xeee9e0)
  addCyl(paint,.11,.14,4.25,sx,sy+2.05,sz,0xf2ede0,10) // whitewashed maritime mast
  addBox(paint,.28,.12,.28,sx,sy+4.18,sz,0xa8281e) // crimson masthead cap
  addCyl(brass,.05,.09,.36,sx,sy+4.44,sz,0xcfa442,10) // brass finial spire
- // Twin angled red-and-white maritime semaphore blades mounted high on the mast!
- {
-  const b1=new T.BoxGeometry(1.45,.22,.05);b1.rotateZ(.46);b1.translate(sx+.56,sy+3.65,sz+.14);addPart(paint,b1,0xa8281e)
-  const b2=new T.BoxGeometry(1.45,.22,.05);b2.rotateZ(-.46);b2.translate(sx-.56,sy+3.35,sz+.14);addPart(paint,b2,0xf4eee0)
+ // The road standard repeats the split tails of the gallery pennants.
+ addBox(wood,2.8,.075,.076,sx,sy+4.04,sz,0x673e25)
+ for(const s of [-1,1])for(let i=0;i<10;i++){
+  const x=sx+s*(.22+.115*i),h=.63+.088*Math.abs(i-4.5),z=sz+.055*sin(i)
+  addBox(paint,.119,h,.065,x,sy+4.04-h,z,s>0?0xa8281e:0xf4eee0)
+  addBox(paint,.12,.135,.074,x,sy+3.68,z,s>0?0xf4eee0:0xa8281e)
  }
  // Horizontal iron cross-arm suspending the crisp white-and-crimson maritime board
  addBox(metal,2.68,.08,.08,sx+1.15,sy+2.68,sz,0x252b32)
@@ -1265,7 +1274,7 @@ export function escarpmentSignalShack(kit,bldg,y){
  // Felt-lined cedar signal case right at (-0.17, -0.36) matching 'heliograph-case' find!
  addBox(wood,.56,.18,.38,tbX-.04,flY+tbH,tbZ+.24,0x8b4a2b,.08)
  addBox(brass,.58,.03,.40,tbX-.04,flY+tbH+.16,tbZ+.24,0xcda344,.08)
- // Spare gleaming ruby & emerald Fresnel semaphore lenses resting on brass cradles on the bench!
+ // Spare gleaming ruby & emerald Fresnel signal lenses resting on brass cradles on the bench!
  const rubM=new T.Mesh(new T.CylinderGeometry(.13,.13,.09,16),rubyMat)
  rubM.position.set(tbX+.48,flY+tbH+.10,tbZ-.08);rubM.rotation.x=PI/2
  const emM=new T.Mesh(new T.CylinderGeometry(.13,.13,.09,16),emerMat)

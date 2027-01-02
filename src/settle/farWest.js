@@ -7,7 +7,7 @@ import {registerProp} from './registry.js'
 
 const {sin,cos,PI}=Math
 
-// Boom Narrows: the Crawling Pike, an amphibious alligator warping tug hauled
+// Boom Narrows: the Crawling Pike, a warping scow hauled
 // halfway up greased skids beside a timber boom-sorting gantry.
 function crawlingPike({b,ground},pr){
  const px=pr?.x??12,pz=pr?.z??10,pa=pr?.a??.15
@@ -25,28 +25,42 @@ function crawlingPike({b,ground},pr){
  m.face('oak',0x5d412b,[1.65,.35,-4.2],[-1.65,.35,-4.2],[-1.65,1.4,-4.7],[1.65,1.4,-4.7],.82)
  // Gunwale trim
  for(const f of sides)m.box('oak',0x4b3524,f*1.68,1.35,0,.14,.18,8.8)
- // Vertical black iron steam boiler, glowing firebox slit, smokestack and brass whistle
- m.round('plain',soot,0,1.4,-1.2,.82,2.15,.82,14)
- m.box('fire',0xff9444,0,1.62,-.36,.42,.22,.08) // warm banked firebox glow
- m.round('plain',soot,0,3.55,-1.2,.32,2.6,.28,12)
- m.round('plain',iron,0,6.05,-1.2,.42,.26,.22,12) // spark arrester cone
- m.round('brass',brass,.55,3.5,-1.2,.14,.42,.14,10) // brass steam dome
- m.round('brass',brass,.72,3.6,-1.1,.04,.38,.04,8) // brass whistle
- // Forward horizontal warping cable-winch drum with coiled wire rope and bow cable
+ // The Pike walks ashore by warping. The crew heave on four long sweeps.
+ const drum=m.at(0,1.4,-1.2,0)
+ drum.round('oak',0x67412a,0,0,0,.6,1.31,.6,12)
+ for(const h of [.07,1.02,1.31])drum.round('plain',iron,0,h,0,.73,.11,.73,12)
+ for(let i=0;i<6;i++)drum.round('hemp',0xb78b5e,0,.19+i*.125,0,.66,.114,.66,16)
+ for(let i=0;i<4;i++){
+  const bar=drum.at(0,0,0,i*Math.PI/2)
+  bar.beam('oak',0x744321,[.5,1.21,0],[1.58,1.06,0],.105)
+  bar.box('brass',brass,.61,1.14,0,.12,.18,.17)
+ }
+ drum.round('oak',0x50331f,0,1.4,0,.12,2.68,.07,8)
+ drum.round('fire',0xffb04e,0,4.08,0,.19,.45,.19,8)
+ for(const s of sides){
+  drum.beam('plain',soot,[s*.18,4,0],[s*.18,4.57,0],.04)
+  drum.cord([[0,3.88,0],[s*1.64,.11,-2.2]],.027)
+ }
+ drum.round('brass',brass,0,4.53,0,.31,.23,.04,8)
+ // Forward horizontal warping cable-winch drum with coiled hemp and bow cable
  for(const f of sides){
   m.box('plain',iron,f*.85,1.4,2.3,.16,.95,.9)
   m.box('plain',0x3d3d42,f*.72,1.52,2.3,.06,.76,.76) // drum flanges
  }
  m.beam('plain',iron,[-.95,1.88,2.3],[.95,1.88,2.3],.16)
- m.beam('plain',0x55565c,[-.68,1.88,2.3],[.68,1.88,2.3],.58,.58) // coiled steel cable drum
+ m.beam('plain',0x946437,[-.68,1.88,2.3],[.68,1.88,2.3],.58,.58) // warping drum
  m.beam('plain',0x42444a,[0,1.65,2.55],[0,.45,6.2],.05) // taut warping cable toward shore
- // Side paddle-wheels and splash guards
+ // Rafting sweeps stowed outside the rails, with two banks of rope fenders.
  for(const f of sides){
-  const wx=f*1.92
-  m.box('oak',0x6a4932,wx,1.45,-.3,.52,1.15,2.2,.85)
-  for(let k=0;k<8;k++){
-   const a=k*PI/4
-   m.beam('oak',0x8a6443,[wx,1.25,-.3],[wx,1.25+sin(a)*.92,-.3+cos(a)*.92],.1,.42)
+  const x=f*1.82
+  for(let j=-1;j<=1;j++){
+   const z=j*1.93
+   m.cord([[f*1.66,1.5,z-.27],[x,.74,z],[f*1.66,1.5,z+.27]],.036)
+   for(let k=0;k<6;k++)m.round('hemp',0xa58352,x,.82+k*.089,z,.148,.081,.15,9)
+  }
+  for(let i=0;i<2;i++){
+   m.beam('oak',0x8e603b,[x,1.63+i*.18,-3.9],[x,1.63+i*.18,2.55],.072)
+   m.box('oak',0xaa7944,x,1.54+i*.18,3.12,.08,.166,1.26)
   }
  }
  // Open wheelhouse canopy over the mid-deck

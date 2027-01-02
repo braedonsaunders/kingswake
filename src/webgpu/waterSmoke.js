@@ -131,7 +131,7 @@ export function powder(map,close){
 }
 
 export function chimney(){
- const m=painted('Steamer smoke',{transparent:true,depthWrite:false})
+ const m=painted('Dwarven forge smoke',{transparent:true,depthWrite:false})
  const helm=uniform(new T.Vector3(0,0,1)),density=uniform(0),nearFade=uniform(15)
  m.uniforms={helm,density,nearFade}
  const site=attribute('site','vec4'),habit=attribute('habit','vec3')

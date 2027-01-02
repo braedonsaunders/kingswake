@@ -5,8 +5,7 @@
 // 2. greatPotholeMonument: Granite-curbed puddle with half-sunk wagon wheel, bobbing miniature rowboat, tiny lighthouse, velvet ropes & low verdigris bronze cairn.
 // 3. honestyPieSafe: Whitewashed screened pie-safe, coffee can overflowing with bear-paid pinecones, tipped blueberry pie plate, bear pawprints & dinner triangle (no sign panel).
 // 4. overlyHonestFingerpost: 7 pointed chevron-tipped coloured wooden arrow blades with spinning crimson top arrow & brass weathercock (no rectangular frame sign).
-// 5. wirelessOttawaPhone: Solitary telegraph pole, oak crank phone, dangling copper coil ending in a copper can, and giant east-pointing brass megaphone (no sign panel).
-// 6. bearProofMailbox: 4.2 m sky-high stenciled "R.R. #3" copper mailbox, too-short ladder, postman's wooden stilts, poke-broom, claw marks & pulley flag (no sign panel).
+// 5. The bear-proof courier chest, short ladder, stilts and pulley flag.
 // 7. fenceGateNoFence: Monumental granite piers & white five-bar gate with red rail-stenciled "SHUT GATE", heavy padlock & chain standing alone in open grass.
 import * as T from 'three'
 import {addPart,beamGeo,onKitClose,sharedTimberMaterial,sharedPaintedWoodMaterial,sharedMetalMaterial,sharedMirrorMaterial} from './stopArt.js'
@@ -343,21 +342,21 @@ export function overlyHonestFingerpost(m,far,kit){
  onKitClose(kit,()=>{host.removeFromParent();for(const d of disposables)d.dispose()})
 }
 
-// 5. THE WIRE-LESS OTTAWA TELEPHONE POST (Hwy 17 North, -9361, -17303) - zero sign panel!
+// The high courier chest
 export function bearProofMailbox(m,far,kit){
  if(far||!kit){
   m.box('plain',0x644a32,0,0,0,.18,4.2,.18)
-  m.box('plain',0x929da6,0,4.2,0,.36,.32,.68)
+  m.box('plain',0x77492c,0,4.2,0,.36,.32,.68)
   return
  }
  const host=new T.Group()
- host.name='The Four-Metre Bear-Proof Mailbox'
+ host.name='The Four-Metre Bear-Proof Post'
  host.position.set(m.x,m.y,m.z);host.rotation.y=m.a
  kit.root.add(host)
 
  const disposables=[]
  const wood=[],paint=[],metal=[]
- // Tall 4.2 m peeled cedar pole with braced bracket holding an absurdly high rural copper mailbox
+ // Tall 4.2 m peeled cedar pole with braced bracket holding an absurdly high courier chest
  makeCyl(wood,.11,.14,4.25,0,-.12,0,0x624830,10)
  makeBox(wood,.42,.12,.82,0,4.12,.06,0x583f28)
  addPart(wood,beamGeo([0,3.55,0],[0,4.12,.38],.04),0x583f28)
@@ -366,21 +365,26 @@ export function bearProofMailbox(m,far,kit){
   addPart(wood,beamGeo([-.08,1.25+g*.10,.13],[.09,1.12+g*.10,.13],.014),0xcaa678)
  }
 
- // Galvanized arched rural mailbox perched 4.2 m in the air with "R.R. #3" painted straight on its copper sides!
- makeBox(metal,.38,.26,.74,0,4.24,.06,0x9aa4ae)
- makeCyl(metal,.19,.19,.74,0,4.48,.06,0xa4aeb8,12,PI/2,0)
- const rrTex=makeTex('mailbox-rr3-stencil',256,96,(g,W,H)=>{
-  g.fillStyle='#8c98a4';g.fillRect(0,0,W,H)
+ // An oiled cedar coffer. Two wrought bands protect the corners from claws.
+ for(let j=0;j<3;j++)makeBox(wood,.38,.108,.78,0,4.24+j*.112,.06,j===1?0x674025:0x77492c)
+ makeBox(wood,.43,.065,.82,0,4.58,.06,0x482b1c)
+ for(const s of [-1,1]){
+  makeBox(metal,.415,.43,.048,0,4.23,.06+s*.32,0x373134)
+  for(const e of [-1,1])for(const y of [4.27,4.54])
+   makeBox(metal,.026,.038,.038,e*.21,y,.06+s*.32,0xeab562)
+ }
+ makeBox(metal,.11,.21,.047,0,4.42,.47,0xd3a045)
+ const seal=makeTex('courier-seal',256,96,(g,W,H)=>{
+  g.fillStyle='#792416';g.fillRect(0,0,W,H)
   g.textAlign='center';g.textBaseline='middle'
-  g.fillStyle='#1f262e';g.font='bold 64px Georgia, serif'
-  g.fillText('R.R. #3',W/2,H/2,W-18)
+  g.fillStyle='#ffe3aa';g.font='bold 58px Georgia, serif'
+  g.fillText('POST',W/2,H/2,W-18)
  })
- attachPlane(host,disposables,rrTex,.64,.22,.20,4.38,.06,PI/2,0,false,.45,.65)
- attachPlane(host,disposables,rrTex,.64,.22,-.20,4.38,.06,-PI/2,0,false,.45,.65)
+ for(const s of [-1,1])attachPlane(host,disposables,seal,.53,.19,s*.195,4.41,.06,s*PI/2,0,false,.45,.65)
 
- // Animated red copper mail flag on the side of the sky-high mailbox (pulled by a pulley rope)
+ // Animated red copper mail flag on the side of the courier chest (pulled by a pulley rope)
  const flagGrp=new T.Group()
- flagGrp.position.set(.21,4.34,.22)
+ flagGrp.position.set(.25,4.34,.22)
  host.add(flagGrp)
  {
   const fp=[]

@@ -163,7 +163,7 @@ export const STRIDER_SNAGS=[
  {
   id:'snag-teacup',kind:'teacup',silly:true,
   label:'Lift the porcelain mustache cup off the davit hook',
-  text:'A gilt-rimmed bone-china mustache cup from the saloon of the paddle-steamer Northern Belle, somehow unbroken after twelve years in forty feet of mud. Painted across the porcelain lip guard: KEEP YOUR WHISKERS DRY, CAPTAIN.',
+  text:'A gilt-rimmed bone-china mustache cup from the saloon of the packet Northern Belle, somehow unbroken after twelve years in forty feet of mud. Painted across the porcelain lip guard: KEEP YOUR WHISKERS DRY, CAPTAIN.',
   give:{gold:4},keep:'strider-mustache-cup'
  },
  {
@@ -193,7 +193,7 @@ export const STRIDER_SNAGS=[
  {
   id:'snag-compass',kind:'compass',
   label:'Examine the wrecked tug’s brass binnacle compass',
-  text:'A gleaming brass gimbal ring and dry compass bowl pried off a winter-crushed steam tug, its card still swinging briskly north once you shake the mud clear. Captain Calk immediately offers three days of back pay for it, which Beatrice vetoes.',
+  text:'A gleaming brass gimbal ring and dry compass bowl pried off a winter-crushed towboat, its card still swinging briskly north once you shake the mud clear. Captain Calk immediately offers three days of back pay for it, which Beatrice vetoes.',
   give:{gold:7,peg:2}
  },
  {
