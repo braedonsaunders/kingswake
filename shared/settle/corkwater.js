@@ -53,6 +53,8 @@ export default [{
      ['break','What happened here?',[
      'There was a hill where I hang my nets. I know how that sounds. The cloud lifted off it and I could see the rivets. Iron, every inch. You know the little sigh a coal gives when you sprinkle it last thing at night? Imagine a whole hill doing it.',
      'My teeth went cold. Then a black light came out of the bottom of her. I saw the far side of my hand through it. The Cut went the way ice goes in spring. One little crack by your boot. Then the whole bay gets up.']],
+     ['rivets','Who built her?',[
+     'I’ve never seen anything like it. But I know a dwarven rivet. See the three little dents round the head? There’s one in the leg of our stove. I could see them on her belly from down here.']],
      ['soldiers','Who did it?',[
      'Two doors opened underneath her. Down came a boat full of soldiers. Then two abreast. I counted two dozen. There were more coming when we went under here.',
      'Someone rang the all-clear. With the boats still coming. One in a grey hood came along these boards. I knew where his feet were. The nails went white with frost.']],

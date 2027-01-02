@@ -75,7 +75,7 @@ test('Sella waits for each question, including a second hearing in another order
  const mark=site.marks.find(m=>m.id==='sella'),p={tales:[]}
  w.time=720
  let id=opening(mark.talk,p,w,site,false)
- for(const [key,word] of [['east','turned over'],['chain','lips'],['break','spring'],['soldiers','frost'],['chain','lips']]){
+ for(const [key,word] of [['east','turned over'],['chain','lips'],['break','spring'],['rivets','dwarven rivet'],['soldiers','frost'],['chain','lips']]){
   const ask=choices(site,mark,id,p,w,false).find(c=>c.to===key+'0')
   assert.ok(ask,key)
   id=ask.to
