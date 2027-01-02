@@ -6,7 +6,7 @@ import {gap,edgeOf,impactTime,swingTime} from '../shared/reach.js'
 import {melee} from '../shared/weapons.js'
 for(const k of ['sword','steel','boardingaxe','maul','spear','knife','musket','axe','pick','hammer','shovel','drill','lantern']){
  test(k+' reaches the same surface in the view and on the server',()=>{
-  const key=k==='steel'?'sword':k,h=makeHands(),p={tool:key,gear:{[k]:true,bayonet:true},x:0,y:0,z:0,thrustAt:1,skills:{fighting:1}}
+  const key=k==='steel'?'sword':k,h=makeHands(),p={tool:key,gear:{[k]:true,bayonet:true},x:0,y:0,z:0,thrustAt:1}
   for(const power of melee(key)?[false,true]:[false]){
    const t=impactTime(key,power),period=swingTime(key,power)
    const g={p,w:{time:1+t},power}

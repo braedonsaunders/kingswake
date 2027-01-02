@@ -118,7 +118,7 @@ test('one quiet arrow leaves meat and hide at the carcass, even across a restart
  assert.equal(bag.goods.meat,7);assert.equal(bag.goods.hide,1)
  const take={type:'goods',op:'all',from:'loot',to:'pack',id:bag.id}
  world.action(p,take);assert.equal(p.goods.meat,meat,'no dressing from across a field')
- assert.equal(p.gold,gold);assert.equal(p.skills.fighting,0)
+ assert.equal(p.gold,gold);assert.equal((p.growth.xp.blade||0),0)
  assert.ok(v.taken[e.id]>w.time)
  world.action(p,{type:'spot',herd:e.group})
  const saved=JSON.parse(JSON.stringify(world.save()))
