@@ -2,11 +2,12 @@
 import {perks as fighting} from './growthFight.js'
 import {perks as life} from './growthLife.js'
 import {perks as work} from './growthWork.js'
+import {perks as craft} from './growthRunes.js'
 
 export const ranks=[10,20,30,45,60,75,90,100]
 export const pace={practice:22,character:64,points:2,limit:100,levels:151,window:60,repeat:3,award:120,place:60,quest:120}
 export const changeCost=25
-const data={...fighting,...life,...work},byTree=new Map(),byPerk=new Map()
+const data={...fighting,...life,...work,...craft},byTree=new Map(),byPerk=new Map()
 export const trees=[]
 function group(group,rows){
  for(const [id,name] of rows){
@@ -25,12 +26,12 @@ function group(group,rows){
 }
 group('Fighting',[
  ['oneHanded','One-Handed'],['twoHanded','Two-Handed'],['dualWield','Dual Wield'],['blade','Blade'],
- ['axe','Axe'],['hammer','Hammer'],['marksman','Marksman'],['block','Block'],['unarmed','Unarmed']
+ ['axe','Axe'],['hammer','Hammer'],['marksman','Marksman'],['block','Block']
 ])
 group('Armour and movement',[
  ['lightArmor','Light Armor'],['heavyArmor','Heavy Armor'],['sneaking','Sneaking'],['athletics','Athletics']
 ])
-group('Magic',[['restoration','Restoration / Alteration'],['combatMagic','Combat Magic']])
+group('Magic',[['restoration','Restoration / Alteration'],['combatMagic','Combat Magic'],['spellcraft','Spellcraft / Enchanting']])
 group('World',[
  ['speech','Speech'],['gathering','Gathering'],['fishing','Fishing'],['sailing','Sailing'],
  ['navigation','Navigation'],['provisioning','Provisioning'],['survival','Survival'],
@@ -41,12 +42,12 @@ group('World',[
 // small; a hundred is strong without being absurd.
 export const base=5
 export const per={health:2,stamina:2,speed:.002,strength:.004,will:2,willRegen:.006,dexterity:.004,
- window:.0006,perception:.004,intelligence:.003,charisma:.0015,resolve:.005,recover:.01}
+ window:.0006,perception:.004,intelligence:.003,charisma:.0015,resolve:.005,recover:.01,fist:.012,grapple:.005,carry:.6}
 // What a character was before all this: given once, on one page.
 export const opening={points:15,most:10,majors:10,rank:10}
 export const attributes=[
  ['health','Health','How much harm you can take'],['stamina','Stamina','Breath for blows, guards and running'],
- ['speed','Speed','Your pace on foot'],['strength','Strength','Weight behind every blow'],
+ ['speed','Speed','Your pace on foot'],['strength','Strength','Weight behind blows, heavy arms, fists and loads'],
  ['magicka','Magicka','How much Will you hold and how fast it returns'],['dexterity','Dexterity','Bows, guns and a quick guard'],
  ['perception','Perception','How far off you notice things'],['intelligence','Intelligence','How fast you learn by doing'],
  ['charisma','Charisma','What people will take for their goods'],['resolve','Resolve','Holding up to cold and hard blows']

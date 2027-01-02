@@ -15,7 +15,7 @@ test('every name on the tree has a station, a picture for its skill and the righ
   assert.ok(existsSync('public'+page.match(/src="([^"]+)"/)[1]))
   assert.ok(page.includes('Next at rank '+ranks[0]))
   for(const [i,row] of rows.entries()){
-   assert.equal(row.length,[30,75].includes(ranks[i])?t.id==='combatMagic'?3:2:1)
+   assert.equal(row.length,[30,75].includes(ranks[i])?['combatMagic','athletics'].includes(t.id)?3:2:1)
    for(const o of row){
     assert.equal(o.rank,ranks[i])
     assert.ok(page.includes('data-perk="'+o.id+'"'))

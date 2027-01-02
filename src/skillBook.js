@@ -3,7 +3,8 @@ import {silver} from '../shared/purse.js'
 import {stations,engraving} from './skillTree.js'
 
 const art={
- oneHanded:'sword',twoHanded:'greatsword',dualWield:'both',blade:'longsword',axe:'waraxe',hammer:'maul',marksman:'bow',block:'heater',unarmed:'plates',
+ oneHanded:'sword',twoHanded:'greatsword',dualWield:'both',blade:'longsword',axe:'waraxe',hammer:'maul',marksman:'bow',block:'heater',
+ spellcraft:'runes',
  lightArmor:'jerkin',heavyArmor:'wardenBody',sneaking:'cloak',athletics:'hideBoots',restoration:'wand',combatMagic:'staff',
  speech:'mixedCoin',gathering:'pick',fishing:'whitefish',sailing:'yard-schooner',navigation:'lookingGlass',provisioning:'stew',survival:'deadfall',salvaging:'bar',crafting:'tools',shipwright:'yard-skiff'
 }

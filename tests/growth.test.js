@@ -26,7 +26,7 @@ test('every rung has a distinct lesson, the two forks wait for a choice and only
  for(const tree of trees){
   assert.deepEqual(tree.perks.map(r=>r.rank),ranks)
   for(const row of tree.perks){
-   const n=row.rank===30||row.rank===75?tree.id==='combatMagic'?3:2:1
+   const n=row.rank===30||row.rank===75?['combatMagic','athletics'].includes(tree.id)?3:2:1
    assert.equal(row.options.length,n,tree.id)
    for(const o of row.options){
     assert.ok(o.text&&o.name&&!ids.has(o.id),o.id)
@@ -45,7 +45,7 @@ test('every rung has a distinct lesson, the two forks wait for a choice and only
    }
   }
  }
- assert.equal(ids.size,252)
+ assert.equal(ids.size,254)
 })
 
 test('practice reaches the evening, fortnight and mastery milestones and never decays',()=>{

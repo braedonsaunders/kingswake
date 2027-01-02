@@ -7,7 +7,7 @@ export const about={
  oneHanded:'A sword, axe or club in one hand',twoHanded:'Great blades, mauls and long hafts',
  dualWield:'A second weapon in the other hand',blade:'Knives and swords: the edge',axe:'Splitting shields and guards',
  hammer:'Blows that mail cannot turn',marksman:'Bows, crossbows and guns',block:'Turning a blow and answering it',
- unarmed:'Fists, holds and throws',lightArmor:'Leather and cloth that let you move',heavyArmor:'Mail and plate',
+ lightArmor:'Leather and cloth that let you move',heavyArmor:'Mail and plate',
  sneaking:'Going unseen and unheard',athletics:'Running, swimming and climbing',
  restoration:'Mending, light and warding',combatMagic:'Fire, frost and lightning',spellcraft:'Runes, and shaping what is cast',
  speech:'Haggling, news and talking people round',gathering:'Wood, ore and what grows',fishing:'Rod, net and reading water',

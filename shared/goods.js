@@ -1,4 +1,5 @@
 import {tradeGoods} from './tradeGoods.js'
+import {attr,base,per} from './growth.js'
 import {shipRoom} from './shipRooms.js'
 import {shipLocal} from './cabins.js'
 import {usable,furniture,lockers} from './workshop.js'
@@ -39,7 +40,8 @@ export const weights={...byField('weight'),stave:1,...refinedWeights,...mealWeig
 export function burden(p){
  // Whatever somebody has on their back is carried as well.
  const weight=cargoKeys.reduce((n,k)=>n+weights[k]*(p.goods?.[k]||0),carriedWeight(p))
- const free=benefit(p,'carry')?250:200,most=400
+ // A strong back carries more before it slows.
+ const free=(benefit(p,'carry')?250:200)+per.carry*(attr(p,'strength')-base),most=400
  return {weight,free,most,slow:Math.min(1,Math.max(0,(weight-free)/(most-free)))}
 }
 export function fits(p,k,limit=400){

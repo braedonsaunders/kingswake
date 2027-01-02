@@ -110,15 +110,3 @@ test('Point up permits an earlier switch, Close watch permits one at the last in
   }
  }
 })
-test('the heavy palm opens a matched guard, while the knuckle draws blood',()=>{
- for(const palm of [false,true]){
-  const {p,e,w,action,advance}=field()
-  setRank(p,'unarmed',75)
-  assert.ok(choose(p,palm?'fistPalm':'fistKnuckle'))
-  p.tool='hands';e.z=p.travel.z-.95;e.guard=true;e.zone='right'
-  action('heavy');advance(4)
-  assert.ok(e.hp<300)
-  assert.equal(e.open>w.time,palm)
-  assert.equal(!!e.bleed,!palm)
- }
-})

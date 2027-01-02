@@ -99,18 +99,6 @@ export const perks={
   gift('shieldQuiet','Still arm','A wider window for a master strike.'),
   gift('shieldStone','Keystone','Block a crushing blow at full stamina.')
  ],
- unarmed:[
-  gift('fistWind','Body blow','A second punch winds the foe and slows them.'),
-  gift('fistJaw','Jaw','High punches spoil a shooter’s aim.'),
-  [finish('fistLow','Short jab','low left','knockback'),
-   gift('fistWeave','Bob and weave','A punch against an incoming swing readies a dodge.')],
-  finish('fistHook','Left hook','left right top','down'),
-  gift('fistRest','Shake it out','A counter restores your stamina.'),
-  [gift('fistPalm','Palm strike','A heavy punch forces a guard open.'),
-   gift('fistKnuckle','Split lip','Heavy punches draw blood.')],
-  gift('fistElbow','Elbow','The third punch can catch two foes.'),
-  finish('fistFinish','Uppercut','right low left','disarm')
- ],
  lightArmor:[
   gift('lightFall','Roll clear','A hit while running readies your dodge.'),
   gift('lightStep','Light step','Dodge a cut to get your breath back.'),

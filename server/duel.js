@@ -4,6 +4,7 @@ import {duelRules as r,offhand,tempo,strokeCost,predictFinish,feintWindow,canSwi
 import {arms,twoHands} from '../shared/weapons.js'
 import {stature} from '../shared/posture.js'
 import {impactTime,swingTime} from '../shared/reach.js'
+import {grappleChance} from '../shared/fighting.js'
 import {headroom,clearsRail} from '../shared/deckJump.js'
 import {unwalled} from '../shared/galleyDeck.js'
 import {hullPlan} from '../shared/hullDeck.js'
@@ -142,7 +143,8 @@ export function clinch(p,e,s,t,cut){
   s.held=e.id;p.clinchAt=t
  }else if(cut.power&&s.held===e.id&&p.clinchAt+r.open>=t){
   delete s.held;p.grappleAt=t
-  return 'down'
+  // The throw goes to the stronger. A weak one often squirms out of it.
+  if(Math.random()<grappleChance(p))return 'down'
  }
 }
 
