@@ -1,6 +1,6 @@
 import {trunkOf,trunks} from '../shared/trunks.js'
 import {pay,pack} from './goods.js'
-import {rigOf,byTier,kitKey,rigLimit,underSteam,bunker,raiseSteam,worn} from '../shared/iceFleet.js'
+import {rigOf,heatedHut,byTier,kitKey,rigLimit,underSteam,bunker,raiseSteam,worn} from '../shared/iceFleet.js'
 import {ours} from '../shared/clans.js'
 import {iceHeight,iceMargin} from '../shared/ice.js'
 import {onSheet} from '../shared/winter.js'
@@ -14,7 +14,7 @@ const crew=world=>world.active.values()
 function makeHouse(w,v){
  const fixed=(kind,x,z)=>({kind,x,z,id:++w.serial,rev:0,r:0,fixed:true})
  const {hx,hz,core}=rigOf(v),span=core?1.5:hx
- return {hx,hz,heated:rigOf(v).first>=7,rig:v.kind,kind:'iceHut',id:++w.serial,owner:v.owner,done:true,span:hx-.09,x:0,z:0,y:iceHeight,bolted:false,
+ return {hx,hz,heated:heatedHut(rigOf(v)),rig:v.kind,kind:'iceHut',id:++w.serial,owner:v.owner,done:true,span:hx-.09,x:0,z:0,y:iceHeight,bolted:false,
   furniture:[fixed('cot',-.81,.35),fixed('pot',.93*span/1.4-.17,-1.52*hz/1.8+.22),fixed('lamp',-.99*span/1.4,-1.32*hz/1.8),
    ...core?[fixed('cot',-3.77,.35),fixed('cot',3.77,.35),fixed('lamp',-2.35,-1.46),fixed('lamp',2.35,-1.46)]:[]]}
 }

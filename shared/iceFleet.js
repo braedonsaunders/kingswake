@@ -21,6 +21,7 @@ export const rigSpeed=(n,tow)=>{
  // Keep the tow loss proportional even on the slowest runners.
  return r.mph[n-r.first]*.44704*(tow?.82:1)
 }
+export const heatedHut=r=>r.first>=7
 export const kitKey=n=>byTier(n)+n
 export function patterns(){
  const list={forgeCoal:['kiln','Sledge charcoal','fire',{wood:2},'forgeCoal',1,'Three minutes under steam. Load the stern rack, then stoke from the driver’s seat.']}
@@ -32,7 +33,7 @@ export function patterns(){
   }
   const n=r.first
   list[r.hut]=['table',r.house,'roots',{['wood'+n]:n+2,['metal'+n]:Math.ceil(n/3),['cloth'+n]:3},r.hut,1,
-   'Bunk, fishing hatch, stove and lamp. Hitch to your '+r.name+' from Workshop.']
+   (heatedHut(r)?'Heated. Wet clothes dry faster.':'Unheated. Keeps the wind out.')+' Bunk, hatch, stove and lamp. Hitch to your '+r.name+' in Workshop.']
  }
  return list
 }

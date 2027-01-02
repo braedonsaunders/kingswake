@@ -37,6 +37,8 @@ for(const [kind,r] of Object.entries(rigs))test(r.name+' uses all three material
  assert.equal(seats[kind].length,r.berths.length)
  stand(ahead(v,0,r.width+.85))
  action('hitch',{id});assert.ok(towing(v))
+ assert.equal(v.hut.heated,r.first>=7)
+ assert.match(recipes[r.hut][6],v.hut.heated?/^Heated.*dry faster/:/^Unheated/)
  const at=towPlace(v)
  action('bolt',{id});assert.ok(v.hut.bolted)
  assert.ok(Math.hypot(v.hut.x-at.x,v.hut.z-at.z)<.04)
