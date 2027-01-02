@@ -15,7 +15,7 @@ import {fruitBark} from './countryTrees.js'
 import {arrange,farmScene} from './countryYards.js'
 import {model} from './countryCraft.js'
 
-const {PI,atan2,abs,hypot,sin,cos,min,max,floor}=Math
+const {atan2,abs,hypot,sin,cos,min,floor}=Math
 const reach=222
 const farForms=new Set(['snake','stook','oats','cock','trunk'])
 const distance=(a,b)=>hypot(a.x-b.x,a.z-b.z)

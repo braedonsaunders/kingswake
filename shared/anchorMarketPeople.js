@@ -7,7 +7,7 @@ import {lotKin,stallKeeper} from './lotKeeper.js'
 import {openShop,shopHours} from './shops.js'
 import {route} from './populationMoves.js'
 
-const {sin,cos,PI,hypot,atan2,imul}=Math
+const {PI,hypot,atan2,imul}=Math
 const stalls=anchorCivic.filter(o=>o.kind==='stall')
 const customers=['human','orc','human','elf','human','krell','dwarf','human','vesk','human','gral']
 function shopper(i,role,kid=false){

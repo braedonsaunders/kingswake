@@ -143,7 +143,7 @@ export function* model(name,models){
 
 // A weathered granite marker and a cut on each face for each mile.
 // Bundle fives together so one can read them at a trot.
-export function mileStone(m,n){
+function mileStone(m,n){
  m.facets('dressed',0x897f6c,0,-.45,0,.54,.66,.44,7)
  m.box('dressed',0xaaa28c,0,.73,0,.59,1.24,.4)
  m.box('dressed',0xb9af94,0,1.33,0,.66,.13,.46)

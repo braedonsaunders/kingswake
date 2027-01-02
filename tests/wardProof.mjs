@@ -18,8 +18,8 @@ function apart(a,b){
  const p=lotLocal(a,b.x,b.z),c=abs(cos(a.yaw-b.yaw)),s=abs(sin(a.yaw-b.yaw))
  return abs(p.x)>=.5*(a.w+c*b.w+s*b.d)-.01||abs(p.z)>=.5*(a.d+s*b.w+c*b.d)-.01
 }
-export const overlap=(a,b)=>!apart(a,b)&&!apart(b,a)
-export function threshold(lot){
+const overlap=(a,b)=>!apart(a,b)&&!apart(b,a)
+function threshold(lot){
  const {ramp}=lotPlan(lot)
  return [lot.road,lotWorld(lot,0,lot.d/2+ramp.d+.2),lotWorld(lot,0,lot.d/2-1)]
 }
@@ -51,7 +51,7 @@ function floorCheck(t,q,base,issue){
  }
  if(peak>0)issue('ground',q,{peak,at})
 }
-export function inspect(world,list,limit=100){
+function inspect(world,list,limit=100){
  const t=world.atlas,counts={},examples={},kinds={},wards={},doors=[],shapes=new Map()
  const issue=(k,q,details={})=>{
   if(push(counts,k)<=(k==='blocked'?1000:30))(examples[k]??=[]).push({id:q.id,kind:q.kind,x:q.x,z:q.z,...details})
@@ -98,7 +98,7 @@ export function inspect(world,list,limit=100){
  }
  return {lots:list.length,enterable:doors.length,tried,flights,kinds,wards,counts,examples}
 }
-export function groups(){
+function groups(){
  const all=new Map()
  for(const [i,j] of lotSheets){
   const list=lotsNear((i+.5)*sheetSide,(j+.5)*sheetSide,sheetSide*Math.SQRT1_2)

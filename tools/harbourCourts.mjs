@@ -9,7 +9,7 @@ import {reservedGround} from '../shared/grove.js'
 import {otherOpen,otherWardAt} from '../shared/otherWards.js'
 import {track} from '../shared/roads.js'
 import {reserveAt} from '../shared/reserves.js'
-const {abs,hypot,cos,sin,min,max,PI,round}=Math
+const {abs,cos,sin,min,max,PI,round}=Math
 const chart=loadAtlas(),lots=[],boxes=[],round2=x=>round(x*100)/100
 
 // The trades that share a green. The first two houses opposite one another
