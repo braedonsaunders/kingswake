@@ -16,7 +16,7 @@ test('the hidden camera visits the pier and each change of course once, then hol
  const camera={position:{set(x,y,z){at.push([x,z])}},rotation:{set(){}}}
  assert.equal(opening.camera(camera),0)
  for(let i=0;i<10&&opening.warming;i++)opening.camera(camera)
- const shots=[[9,62],[54,128],[170,232],[330,276],[480,310],[590,377]].map(([u,v])=>{
+ const shots=[[9,62],[54,128],[170,232],[330,276],[406,293],[480,281],[605,253]].map(([u,v])=>{
   const {x,z}=landing.at(u,v)
   return [x,z]
  })

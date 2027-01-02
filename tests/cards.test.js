@@ -85,12 +85,21 @@ test('an evening in Still Water: cards to keep, a stake, a prize, and no way to 
 })
 
 test('beating somebody gives their card once, and money only now and then',()=>{
- const {w,p}=party();sitAt(w,p,'bell')
+ const {w,p,events}=party();sitAt(w,p,'bell')
  const win=()=>{w.action(p,{type:'cards',op:'sit',rival:'bell'});const t=w.tables.get(p.id);t.m.over={who:0};t.m.turn=0;t.m.seats[1].out=true;const s=t.m.seats[0];t.m.over=null;s.won=1;t.m.board[0]=[[{u:900,c:'pike',age:0,from:0}],[{u:901,c:'ferry',age:0,from:0}],[]];w.action(p,{type:'cards',op:'enough'})}
  win();assert.deepEqual(p.beat,['bell']);assert.equal(count(p.cards,'muskie'),2);assert.equal(p.gold,125)
  const n=p.cards.length
  win();assert.equal(p.gold,125);assert.equal(p.cards.length,n);assert.equal(p.beat.length,1)
  w.w.time+=700;sitAt(w,p,'bell');win();assert.equal(p.gold,150);assert.equal(p.cards.length,n+1)
+ // The last title pays both parts of the old prize into the same purse.
+ p.beat=rivals.filter(r=>r.id!=='bell').slice(0,17).map(r=>r.id)
+ w.w.time+=700;sitAt(w,p,'bell')
+ const before=p.gold
+ win()
+ const {end}=events.filter(e=>e.type==='cards').at(-1).t
+ assert.equal(end.rank,'Master of Three Waters')
+ assert.equal(end.gold,25+200+60)
+ assert.equal(p.gold-before,end.gold)
 })
 
 test('walking off, dying and going home all end the game',()=>{

@@ -2,7 +2,7 @@ import {Group} from 'three'
 import {mill,boatman,millWords,witness,plug,braces,boards,raftTop,millTask,millPose} from '../shared/millwright.js'
 import {distance,seeded} from '../shared/rules.js'
 import {Mason} from './portsMason.js'
-import {millCoat,pads} from './millCoat.js'
+import {millCoat,pads,incisors} from './millCoat.js'
 import {another,beast,coatOf,makeBeast} from './beasts.js'
 
 const {sin,cos,max,PI}=Math
@@ -109,12 +109,8 @@ function mother(palette,detail){
   else p.waiting.push(prepare)
  }
  const m=new Mason()
- // Fit the enamel against the lip of the actual head joint.
+ incisors(m)
  for(const e of [-1,1]){
-  const a=.014*e
-  m.tube('oak',0xc86016,[[a,-.039,-.129],[a,-.056,-.143],[a,-.062,-.144],
-   [a,e<0?-.069:-.091,e<0?-.145:-.14]],u=>.015-.003*u,9)
-  m.tube('plain',0xf4c477,[[a,e<0?-.068:-.089,e<0?-.145:-.14],[a,e<0?-.072:-.094,e<0?-.145:-.139]],u=>.012*(1-u*.94),8)
   for(let j=0;j<12;j++){
    const y=-.043+.002*j,z=-.128+.003*(j%4),a=sin(j*17+e)
    const hair=Array.from({length:9},(_,i)=>{

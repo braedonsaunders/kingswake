@@ -105,3 +105,17 @@ test('neither Redwake player is searched while reading the first instruction',()
   assert.ok(!r.held&&!r.warn)
  }
 })
+
+test('both brigs can cut across the payroll lane, clear of the escort',()=>{
+ const {world,p,guest}=open('ship-gold')
+ const convoy=world.w.fleet.enemies.filter(e=>e.hunt==='gold')
+ const barge=convoy.find(e=>!e.post)
+ assert.equal(convoy.length,3)
+ assert.ok(range(p.ship,guest.ship)>50&&range(p.ship,guest.ship)<100)
+ for(const {ship:s} of [p,guest]){
+  assert.ok(convoy.every(e=>range(s,e)>45))
+  assert.ok(range(s,barge)<310)
+  assert.ok(Math.cos(bearing(barge,s)-barge.yaw)>0)
+  assert.equal(s.yaw,bearing(s,barge))
+ }
+})
