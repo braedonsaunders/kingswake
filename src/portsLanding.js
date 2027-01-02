@@ -263,6 +263,47 @@ function hideLane(b,d){
  }
 }
 
+// A ship's black iron keel in its slings. Gold bands are the calibration
+// marks from the stone weigh-house up the lane.
+function weight(m,f){
+ cap(m,3.95,brass)
+ m.box('plain',iron,-f*.96,3.64,0,2.86,.21,.28)
+ m.beam('brass',brass,[0,2.67,0],[-f*.76,3.72,0],.134)
+ m.lamp(f*.34,3.64,0,1.6)
+ const n=m.at(-f*1.49,2.04,0)
+ for(const s of sides){
+  n.cord([[s*.54,1.8,0],[s*.54,.19,.33],[s*.54,-.03,0],[s*.54,.19,-.33],[s*.54,1.8,0]],.045,brass)
+  n.beam('plain',iron,[s*.42,.2,0],[s*.99,.75,0],.3,.42)
+ }
+ n.box('dressed',0x48464a,0,0,0,1.24,.49,.57)
+ n.box('brass',brass,0,.21,0,.17,.33,.61)
+}
+function grilles(m,x,z,n){
+ for(let j=0;j<n;j++){
+  const p=m.at(x,0,z-j*3.41)
+  p.box('plain',coal,0,0,0,.87,.012,1.82)
+  for(let i=0;i<10;i++)p.box('plain',iron,0,.011,(i-4.5)*.18,.94,.025,.097)
+  for(const f of sides)p.box('brass',brass,f*.38,.033,0,.055,.012,1.87)
+ }
+}
+function scales(b,d,[x,z]){
+ const m=b.at(x,d.court,z,-.54)
+ grilles(b.at(0,d.court,0),26.09,-24.6,6)
+ m.box('stone',granite,0,0,0,1.81,.76,1.31)
+ m.box('plain',iron,0,.76,0,2,.12,1.4)
+ m.box('brass',brass,0,.88,0,.17,1.94,.17)
+ m.box('plain',iron,0,2.43,0,2.04,.12,.12)
+ for(const s of sides){
+  const u=.63*s
+  for(let i=0;i<3;i++){
+   const a=i*PI*2/3
+   m.beam('hemp',brass,[u,2.44,0],[u+.42*sin(a),1.33,.42*cos(a)],.039)
+  }
+  m.round('brass',brass,u,1.2,0,.24,.14,.45)
+  for(let i=0;i<(s>0?3:1);i++)m.round('plain',iron,u,1.34+i*.13,0,s>0?.14:.28,.13,.11,8)
+ }
+}
+
 const yards={
  ash:{colour:0x64402d,mark:smith,work:grind},
  west:{colour:0x6b7b72,mark:loft,work:washDay},
@@ -270,6 +311,7 @@ const yards={
  kiln:{colour:0x16847a,mark:glaze,work:drying},
  rook:{colour:0x484644,mark:castle,work:colours},
  thorn:{colour:0x743f21,mark:tusk,work:hideLane},
+ lamp:{colour:0x547877,mark:weight,work:scales},
 }
 
 export function quayside(b,p,d){
