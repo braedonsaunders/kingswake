@@ -2,11 +2,11 @@ export const perks={
  gathering:[
   {id:'ironWedge',name:'Read the grain',text:'Use wedges and dig at grade 2.'},
   {id:'limbCut',name:'Clean split',text:'Limb and split a fallen tree in one stroke.'},
-  [{id:'peelLogs',name:'Bark knife',text:'Strip bark from every trunk you split.'},
-   {id:'stonePins',name:'Stone pegs',text:'Cut a peg from the waste of each outcrop.'}],
+  [{id:'peelLogs',name:'Trunnels',text:'Cut pegs from the branches of each trunk you split.'},
+   {id:'stonePins',name:'Knapping',text:'Take a flint from the waste of each outcrop.'}],
   {id:'deepPick',name:'Deep pick',text:'Cut grade 3 rock.'},
   {id:'wedgePull',name:'Pull wedges',text:'Use a wedge only on the last blow.'},
-  [{id:'heartCut',name:'Heart cut',text:'Save heartwood from every log.'},
+  [{id:'heartCut',name:'Heart cut',text:'Keep a plank of white pine from each pine you split.'},
    {id:'seamBar',name:'Native iron',text:'Draw a billet from each mineral seam.'}],
   {id:'fieldLunch',name:'Field lunch',text:'Eat as you work on farm deliveries and hen catches.'},
   {id:'campTools',name:'Field hone',text:'Breaking an outcrop hones your axe and pick for a minute.'}
@@ -60,7 +60,7 @@ export const perks={
   {id:'wreckPump',name:'Salvage pump',text:'Pump the bilge dry on hauling a wreck.'}
  ],
  crafting:[
-  {id:'pinBark',name:'Shavings',text:'Save bark when carving wooden pins.'},
+  {id:'pinBark',name:'Shavings',text:'Weave a strip of coarse cloth from shavings when carving pins.'},
   {id:'honeBoth',name:'Two edges',text:'Honing tools also hones your weapons.'},
   [{id:'castCoal',name:'Bank the kiln',text:'Save forge coal when pouring billets.'},
    {id:'loomRag',name:'Offcuts',text:'Cut a dressing while weaving linen.'}],

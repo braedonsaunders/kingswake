@@ -93,7 +93,7 @@ test('breaking an outcrop gives stone without digging, then bare ground takes th
 test('a first-day spade makes a walkable gallery that a late arrival sees after a restart',()=>{
  const {world,p,stand,hit}=spring()
  stand(p,slope)
- assert.equal(p.skills.mining,0)
+ assert.equal(p.growth.xp.gathering||0,0)
  assert.ok(p.belt.includes('lantern'))
  assert.equal(brushAt(tunnel).r*2,2.5)
  const start={...p.travel},[x,z]=slope

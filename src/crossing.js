@@ -1,3 +1,4 @@
+import {digSkill} from '../shared/kit.js'
 import {orderEntry,hallEntry} from './orderEntry.js'
 import {watchPlace} from '../shared/watchPlaces.js'
 import {millOffer} from './millwright.js'
@@ -994,7 +995,7 @@ export async function crossing(g,view,api){
   let minePrompt=q.rung?.e==='track'||q.rung?.e==='shaft'
   g.digBlocked=false;g.digAt=null;if(p.tool!=='shovel')g.trackPlan=null
   if(!boating&&(p.tool==='shovel'||p.tool==='drill'||p.tool==='pick'&&!node)){
-   const brush=brushAt(g.stroke,g.width),skill=p.skills.mining
+   const brush=brushAt(g.stroke,g.width),skill=digSkill(p)
    const spade=p.tool==='shovel',level=spade&&(brush.level||brush.ramp||brush.steps)?g.gradeAt():undefined
    const fill=spade&&g.earthTools.id==='fill'
    const d=spade&&(brush.water||brush.fit)?{ok:true}:digCheck({atlas:chart,v,q,skill,tool:p.tool,stroke:g.stroke,width:g.width,level,fill,earthCount:worked(g.earth),people:g.players||[],me:p.id})
