@@ -314,13 +314,19 @@ export function makePad(g,h){
   }
   if(wheel.open){
    if(wheel.fleet)return
+   // A gift uses RB only on the open wheel. Keep the bumper down to
+   // sustain it after closing the wheel, without casting or firing.
+   if(wheel.gift&&pad.hit(5)){
+    wheel.shut();pad.releaseWheel();g.oldBlood.usePad()
+    return
+   }
    const q=wheel.drive('wheel')
    if(q)q.code==='fleet'?g.fleet.open():strike(q.code)
    return
   }
   if(at!=='menu'&&at!=='workshop')leaveMenu()
   if(at!=='menu')panel=false
-  if(!g.walker?.ride&&['foot','swim','helm'].includes(at)&&!g.scope.on&&!g.fit.on&&pad.held('wheel')>=holdFor){pad.take('wheel');wheel.show(at==='helm'?aboard():ashore());return}
+  if(!g.walker?.ride&&['foot','swim','helm'].includes(at)&&!g.scope.on&&!g.fit.on&&pad.held('wheel')>=holdFor){pad.take('wheel');wheel.show(at==='helm'?aboard():ashore(),g.p.blood);return}
   if(at==='foot'||at==='swim')walk(dt,at==='swim')
   else if(at==='fly')g.soar.hands(dt,out,h.turn,(settings.padSpeed??100)/100)
   else if(at==='survey')lay(dt)

@@ -3,8 +3,8 @@ import {pullUp,portOf,layBy,haven} from './navy.js'
 import {gang} from '../shared/icebound.js'
 import {callsAt,galleyAt} from '../shared/galleys.js'
 import {plank,toWorld as onKetch} from '../shared/galleyDeck.js'
-import {fireSite,firstTitle,grove} from '../shared/firstFire.js'
-import {watchFire} from './firstFire.js'
+import {fireSite,firstTitle,grove,firstFire} from '../shared/firstFire.js'
+import {watchFire,litTogether} from './firstFire.js'
 import {charts} from '../shared/treasure.js'
 import {nestX,nestZ} from '../shared/pens.js'
 import {roostPrice} from '../shared/campHens.js'
@@ -134,6 +134,17 @@ function joinCrew(world,p){
   world.action(p,{type:'clan',op:'join',clan:clanOf(world.w,lead)?.id})
  }
 }
+// Keep the arranged shot when both arrive together. If the leader
+// has walked on, use the same checked footing as Join a friend.
+function walkUp(world,p,lead=skipper(world,p)){
+ const q=lead?.travel
+ if(!q||!p.travel||q.row||q.gang||q.aboard||q.deck||q.swim||q.cave||q.ride||q.rung||lead.flight||lead.soar)return
+ if(range(q,p.travel)<6)return
+ const spot=beside(world,q)
+ if(range(spot,q)<.6)return
+ p.travel=spot
+ p.district=lead.district
+}
 function bonfire(world,p,i){
  p.tool='hands'
  equip(p,3,'fur')
@@ -142,6 +153,14 @@ function bonfire(world,p,i){
  stand(world,p,x+(i%3)*1.7,z+5+Math.floor(i/3)*1.5)
  p.travel.pitch=-.31
  joinCrew(world,p)
+ if(i){
+  const lead=skipper(world,p)
+  walkUp(world,p,lead)
+  // Passing the doorstep later must not count as having met Rook.
+  const fire=lead&&firstFire(lead)
+  const camp=fire?.id&&world.w.province.builds.find(b=>b.id===fire.id)
+  if(camp)litTogether(world,camp)
+ }
  watchFire(world,p)
 }
 card('Animals','flock','Six bells home','Walk behind six sheep to the gate. Backslash calls the dog. Lead with grain if they scatter.',5,{month:1,time:680,chapter:'thorn.oars',place(world,p,i){
@@ -1055,6 +1074,7 @@ card('Top of the ladder','master','Tier 15','Hold R or LB for spells. Scroll or 
 export function placePlayer(world,p,i,point){
  if(point.opening){
   if(point.month===1)dress(p,1,'fur')
+  if(i)walkUp(world,p)
   return
  }
  // Enough time for the first page and the other player's arrival.
@@ -1064,6 +1084,7 @@ export function placePlayer(world,p,i,point){
  if(fifth||sixth)begin(world,p,point.chapter)
  p.gold=point.gold??80;Object.assign(p.goods,{food:8,bannock:3,salve:2})
  const direction=point.place(world,p,i,point)
+ if(i&&['powder','millwright','further'].includes(point.id))walkUp(world,p)
  giveTrophies(p)
  // Standalone outings keep a real story to return to. Until then the
  // first page explains the activity the crew actually chose.

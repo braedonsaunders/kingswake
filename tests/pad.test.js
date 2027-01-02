@@ -39,6 +39,8 @@ test('a pad without the standard layout is read all the same',()=>{
 })
 test('written hints name the buttons, and leave other words alone',()=>{
  page='foot';step(16,[2]);step(16,[])
+ assert.equal(words('Tap comma to catch an arrow.'),'Open the Y wheel and tap RB to catch an arrow.')
+ assert.equal(words('Hold comma for quiet water.'),'Open the Y wheel and hold RB for quiet water.')
  assert.equal(words('Chestnut  ·  Minus or the wheel to call.'),'Chestnut  ·  Hold Y and choose Call horse.')
  assert.equal(words('Backslash or the wheel to wait and come.'),'Hold Y and choose Wait here or Call dog.')
  assert.equal(words('Hold R or LB to choose a spell.'),'Hold LB to choose a spell.')
