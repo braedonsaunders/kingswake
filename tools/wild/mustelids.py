@@ -9,13 +9,14 @@ def sculpt(name):
  height=0 if mink else 3 if marten else 2
  h=Hide(.18,[(-7,7),(-1,24),(-44,24)])
  rows=[(-18,9,.25,.25),(-17,9,2.2,2.3),(-14,9,4.1,4.3),(-8,9.8,4,4.2),(-2,9.7,3.7,3.9),(6,9,3.5,4.1),(10,9.6,3.12,3.3),(13,10.8,2.86,2.73),(15,11,3.2,2.96),(17,10.9,2.87,2.5),(19,10.3,2.04,1.68),(21.4,10.4,1.27,1.04),(22,10.6,.15,.16)]
- h.sections([(z,y+height,x,d) for z,y,x,d in rows],.7)
+ bulk=1 if mink or marten else 1.2
+ h.sections([(z,y+height,x*bulk,d*(1 if z>14 else bulk)) for z,y,x,d in rows],.7)
  h.oval(0,10.9+height,21.42,1.06,.69,.7,.27)
  tail=1 if mink else 1.6
  h.stem([(0,9.9+height,-14,1.9),(0,9.5+height,-19,1.54*tail),(.3,7.2+height,-23,1.45*tail),(.4,6+height,-28,1.52*tail),(.45,6.35+height,-33,1.33*tail),(1,7.6+height,-36,.55*tail)],.95)
  legs={}
  for s in [1,-1]:
-  h.oval(2.49*s,11.55+height,17.7,.56,.611,.64,.13)
+  h.oval(2.49*bulk*s,11.55+height,17.7,.56,.611,.64,.13)
   ear=1.65 if marten else 1.08
   h.oval(2.42*s,13+height,13.43,1,ear,.74,.41,-.5)
   h.oval(2.54*s,13.3+height,13.97,.67,.71*ear,.53,-.13,-.5)
@@ -57,7 +58,7 @@ def sculpt(name):
   mark((Z>11)&(Y>9.4),[87,61,43] if mink else [142,108,79] if marten else [105,88,70])
   mark((Y<9.78+.16*mottle)&(Z>18.45),[222,203,167])
   if marten:
-   mark((Y<9+.26*mottle)&(Z>7+.78*mottle)&(abs(X)<2.7),[206,140,60])
+   mark((Y>4)&(Y<9+.26*mottle)&(Z>7+.78*mottle)&(abs(X)<2.7),[206,140,60])
    mark((Y>13.66)&(A>1.6),[212,178,135])
   if not mink:mark((Y>11.92)&(Z>12)&(Z<15.3)&(A>2),[73,47,29])
   mark((Z>21.26)&(Y>10.33),[23,17,16])

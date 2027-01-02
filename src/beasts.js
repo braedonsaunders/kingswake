@@ -220,6 +220,8 @@ export function statue(kind,h,{near=130,far=420,tint}={}) {
 
 // How each of them carries itself. run and walk in metres a second.
 export const manners={...relatives,
+ fisher:{walk:1.07,run:6.4,swing:.5,roll:.067,heavy:.28,arch:1,tail:[[.1,.48],[.04,.25]]},
+ marten:{walk:.86,run:5.7,swing:.57,roll:.041,heavy:.11,arch:1,tail:[[.1,.65],[.1,.32]]},
  mink:{walk:.81,run:4.8,swing:.48,roll:.031,heavy:.12,arch:1,tail:[[.19,.66],[.05,.34]]},
  borrower:{walk:1.9,run:8,swing:.45,roll:.042,arch:true},
  pineweaver:{walk:1.7,run:7.8,swing:.32,roll:.026},

@@ -234,7 +234,7 @@ for bird in ['hooded','ravenfly']:STATUES[bird]=dict(sculpt=True)
 brush=['chipmunk','squirrel','frog']
 woodland=['chickadee','woodpecker','grouse']
 divers=['osprey','cormorant']
-mustelids=['mink']
+mustelids=['mink','marten','fisher']
 livestock=[*mustelids,*divers,'bat',*brush,*woodland,'cow','goat','pig','marshdrake','sedgemaw',*lake]
 BEASTS.update({name:dict(sculpt=True) for name in livestock})
 upright=['lasthatch','reddrummer','longcarry','borrower','galebreaker','pineweaver','hollowking','quarrywarden','pineent','cedarent','birchent','entling']
