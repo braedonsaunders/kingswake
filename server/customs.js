@@ -1,6 +1,6 @@
 import {crowns} from '../shared/purse.js'
 import {shores} from '../shared/harbors.js'
-import {banned,forbidden,parcelSize,gigNear,illicit,distanceTo} from '../shared/tradeGoods.js'
+import {banned,forbidden,parcelSize,gigNear,illicit,distanceTo,searchAdvice} from '../shared/tradeGoods.js'
 import {exchange,hold,pay,give,pack} from './goods.js'
 import {wanted} from './justice.js'
 
@@ -19,7 +19,7 @@ export function customs(world,p,s,berth=false){
   if(s.search?.passed&&!loose)return
   if(!s.search||s.search.passed){
    s.search={until:t+22}
-   return say(world,p,'Narrow Port customs! “All lids off in twenty-two seconds.” Slow below 5 mph. Hide ten under the loose board in Orders or sail out beyond 480 m.')
+   return say(world,p,'Narrow Port customs! “All lids off in twenty-two seconds.” They search your pack and hold. '+searchAdvice(s,p)+'.')
   }
   if(s.search.until>t)return
  }
