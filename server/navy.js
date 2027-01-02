@@ -2052,12 +2052,14 @@ function step(w,s,h,helm,pilot){
    }
    if(met.material==='boom')ramBoom(w,s,met.hard)
    impact(w,s,met.hard,met.material,met.x,met.z)
-   const hurt=bruise(met.hard)
+   // Exposed teeth split planks even at rowing speed. A gentle brush
+   // or backing clear does no harm.
+   const spikes=met.material==='spikes',hurt=bruise(met.hard*(spikes?1.65:1))
    if(met.ship&&met.hard>.06&&!ai){
     const boat=trafficNear(w,s).find(b=>b.type==='moored'&&b.id===met.ship)
     if(boat)bumpBoat(w,s,boat,met,met.hard,hurt)
    }
-   if(hurt&&now>=(s.bump||0)){hit(w,s,null,hurt,'rock',met.x,met.z);s.bump=now+2;if(!ai)msg(w,s,met.ship?'Struck a moored ship.':met.material==='boom'?'Struck the boom.':met.material==='rock'?'Struck rock.':met.material==='raft'?'Struck timber.':'Struck the pier.','hull')}
+   if(hurt&&now>=(s.bump||0)){hit(w,s,null,hurt,'rock',met.x,met.z);s.bump=now+2;if(!ai)msg(w,s,met.ship?'Struck a moored ship.':spikes?'Vesk stakes. Steer between the white tips.':met.material==='boom'?'Struck the boom.':met.material==='rock'?'Struck rock.':met.material==='raft'?'Struck timber.':'Struck the pier.','hull')}
    else if(!ai&&(s.pilot||Math.abs(at.speed)<.35&&(s.sail||s.oars>0))&&now>(s.nudge||0)){msg(w,s,'Something is in the way. Hold S or pull the left stick back to reverse.');s.nudge=now+9}
    if(s.pilot)hold(s)
    q.x=at.x;q.z=at.z;s.yaw=at.yaw;s.speed=at.speed;s.sway=at.sway;s.turn=at.turn

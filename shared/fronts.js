@@ -68,6 +68,17 @@ const plans={
    k.solid(u,11.29,6.3,6.3,0,true)
    k.put('pen',{x:k.f*(k.q+u),z:11.29,w:6.3,d:6.3})
   }
+  // On the shoal inland of the packet track. A pair of white teeth
+  // marks each safe gap. Leave a turning pool above the sunken shrine.
+  for(const x of [109,137])k.barrier('teeth',x,87,81,1.5,PI/2)
+  for(const [z,gap] of [[122,118],[99,128],[76,118]]){
+   for(const f of [-1,1]){
+    const end=123+f*14,tip=gap+f*5
+    k.barrier('teeth',(end+tip)/2,z,Math.abs(end-tip),1.5,0,{mark:-f})
+   }
+  }
+  k.barrier('teeth',123,47,28,1.5,0)
+  k.barrier('shrine',122,51,10,6,0)
  },
  // Guns on a round platform, where they can see both ways along the shore.
  thorn(k){
@@ -253,6 +264,11 @@ export function waterfront(c){
    solid:(u,z,w,d,a=0,round=false)=>c.plot(X(u),z,w,d,true,null,a*f,round),
    spot:(act,u,z,lu,lz,o={})=>spots.push({act,x:X(u),z,lx:X(lu),lz,weight:1.2,...o}),
    boat:(u,z,s)=>c.boat(X(u),z,s*f),
+   // The same solid is read by people, rowing boats and deep keels.
+   barrier(kind,x,z,w,d,a,o={}){
+    c.plot(x,z,w,d,true,null,a)
+    this.put(kind,{x,z,w,d,a,hazard:kind==='teeth'?'spikes':'rock',...o})
+   },
    put:(kind,o)=>list.push({type:'front',kind,f,x:X(18),z:8,y:0,w:42,d:44,a:0,q,seed:seed+f,...o})}
   plan(k)
  }
