@@ -183,3 +183,33 @@ test('both halves of a conversation carry across the deck, night whispers stay c
  assert.equal(log.length,2)
  assert.ok(log[1].v<item.v&&log[1].r<item.r)
 })
+
+test('all three moods and personal requests open with each hand’s own recorded deck voice',async()=>{
+ const {readFileSync,existsSync}=await import('node:fs')
+ const {reply,introduction}=await import('../shared/peopleTalk.js')
+ const {isFrenchFile,looksFrench}=await import('../shared/voiceBase.js')
+ const {watchKinds,shipLife}=await import('../shared/shipLife.js')
+ const {vessel}=await import('../shared/navy.js')
+ const bank=new URL('../public/sound/voice/',import.meta.url)
+ const {ext,lines}=JSON.parse(readFileSync(new URL('index.json',bank)))
+ for(const hull of ['swift','frigate','dreadnought']){
+  const ship=vessel(1,{id:'west',x:0,z:0},hull)
+  for(const [index,voice] of crewCast.entries()){
+   const p={deck:ship.id,kind:watchKinds[index],index,seed:index,voice,role:'crew',doing:shipLife(ship,660,index)?.job}
+   for(const morale of [25,75,95]){
+    ship.morale=morale
+    for(const hired of [false,true]){
+     ship.signed=[];if(hired)ship.signed[index]='Pat'
+     ship.handStories=hired?{bell:{name:'Pat',step:'ask'}}:{}
+     const intro=introduction(p)
+     const {text,tail}=reply(p,{...intro,ship,time:660,times:0,luck:.5},new Set())
+     assert.equal(intro.voice,voice)
+     if(hired)assert.match(tail,/Hammer Point/)
+     const take=lines[lineKey(text,voice)]?.[0]
+     assert.ok(take&&take[2]===voice&&!looksFrench(text)&&!isFrenchFile(take[0]),voice+' · '+text)
+     assert.ok(existsSync(new URL(take[0]+'.'+ext,bank)))
+    }
+   }
+  }
+ }
+})

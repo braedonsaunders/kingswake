@@ -190,13 +190,14 @@ export function makePeople(g,{send,note}={}){
   if(g.sound?.say)return g.sound.say(line||text,{caption:line?text:undefined,voice:c.voice,at,rank,wait:2.5,group,by:c.name,place:c.town,kind:c.as}).then(ok=>{if(!ok)caption()})
   if(!g.sound?.words?.(text,{at,by:c.name,rank,secs,voice:c.voice}))caption()
  }
- function atSea(p,c,{text,line}){
+ function atSea(p,c,{text,line,tail}){
   const s=g.p.ship
+  if(tail)remember(tail,g.clock)
   const choices=Object.entries(orders).filter(([k])=>s.order!==k).map(([order,say])=>({order,say}))
   const answers=options(p).map(action=>({say:action.label,action}))
   if(g.mode==='nav')answers.push({say:'Crew orders',to:'orders'})
   const mark={id:'hand'+p.seed,talk:{name:c.name,voice:c.voice,nodes:{
-   first:{text,line,choices:answers},
+   first:{text,line,tail,choices:answers},
    orders:{text:'Crew stations',choices}
   }},pick(choice){
    if(choice.action){choice.action.open(p);return true}
