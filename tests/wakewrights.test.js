@@ -19,11 +19,11 @@ import {passage,planks,outer,slip,sundayAt,deckY,launchJobs,proofJobs,ironFace,m
 import {rankOf,orders} from '../shared/orders.js'
 import {iceClock,bearingIce} from '../shared/ice.js'
 import {frozenFields,lakeDay,yearStartFor} from '../shared/season.js'
-import {plot,hulls,offset,supply} from '../shared/navy.js'
+import {plot,channel,draught,hulls,offset,supply} from '../shared/navy.js'
 import {slipOf,floats} from '../shared/skiffs.js'
 import {siteById,toWorld} from '../shared/sites.js'
 import {barriers,touching} from '../shared/fending.js'
-import {roofsOf} from '../shared/settle/kit.js'
+import {roofsOf,personAt} from '../shared/settle/kit.js'
 import {villagePoses} from '../shared/villager.js'
 
 const act=(world,p,id,op,extra)=>world.action(p,{type:'job',op,id,rev:p.jobs.rev,...extra})
@@ -171,7 +171,7 @@ test('A clan hand on another job gets a sling prompt and can help from the oppos
 
 test('The winter work covers both margins of the ice season, including the two loan boats',()=>{
  const world=new World(),{w,atlas}=world
- const points=[slipOf(atlas,redBoat),slipOf(atlas,punt),{x:2357,z:3684},{x:-34124.55,z:-3074.83}]
+ const points=[slipOf(atlas,redBoat),slipOf(atlas,punt),{x:slip.x-12,z:slip.z+105},{x:-34124.55,z:-3074.83}]
  for(const boat of points.slice(0,2))assert.ok(floats(atlas,w.province,boat))
  const counts=points.map(()=>0)
  let days=0
@@ -185,6 +185,19 @@ test('The winter work covers both margins of the ice season, including the two l
  for(const n of counts)assert.ok(n>=35&&n<=59)
 })
 
+test('The yard hands stay on the planks through a change of shift and a squall',()=>{
+ new World()
+ const yard=siteById.get('long-slip')
+ for(const person of yard.settle.people){
+  let last
+  for(let t=0;t<2400;t+=.5){
+   const q=personAt(yard,person,t)
+   if(q.hidden){last=null;continue}
+   assert.ok(q.y>=1&&(!last||Math.abs(q.y-last.y)<.8),person.id+' at '+t)
+   last=q
+  }
+ }
+})
 test('From land to the blocks, from either quay to the gallery and over the Mary Bell',async()=>{
  const world=new World(),{atlas,w}=world
  const {bakeLazily}=await import('../tools/solidBake.mjs')
@@ -211,7 +224,22 @@ test('From land to the blocks, from either quay to the gallery and over the Mary
   const y=walk(yard.id,way[0][2],way)
   assert.ok(Math.abs(y-way.at(-1)[2])<.4)
  }
- const arms=villagePoses(yard,{...w,time:780})
+ // Follow the island rock up to the landing and through both doors.
+ for(const side of [-1,1]){
+  const path=[[5,-22],[5,-13],[side*11,-13]]
+  assert.ok(Math.abs(walk(yard.id,atlas.height(yard.x+5,yard.z-22),path)-4.24)<.1)
+  assert.ok(Math.abs(walk(yard.id,4.24,path.reverse())-3.7)<.2)
+ }
+ assert.equal(yard.shape.length,0)
+ for(const [x,z,depth] of [[-6,104,2],[-12,105,3]]){
+  assert.ok(atlas.height(yard.x+x,yard.z+z)<-depth)
+ }
+ for(const hull of Object.values(hulls))for(const [x,z] of [[14,40],[-36,40],[-10,100]]){
+  assert.ok(channel(atlas,toWorld(yard,x,z),toWorld(yard,x,240),draught(hull)),hull.name)
+ }
+ // A squall comes over the islands later in the shift.
+ const arms=villagePoses(yard,{...w,time:720})
+ assert.equal(arms.size,8) // Six named hands, the watch and the inn hand.
  for(const [name,tool] of Object.entries({kee:'pan',doss:'saw',loam:'hammer',pipet:'broom',may:'books'})){
   assert.equal(arms.get(name).tool,tool,name)
  }
@@ -498,6 +526,8 @@ test('A winter launch uses both sleds and returns on runners without a prize',()
  assert.ok(!p.seaPrizes&&!p.ship.relics)
  assert.equal(p.jobs.done['sunday.launch'].routes[7],'ice')
  w.time+=2;iceClock(world.atlas,w,plot)
+ // Even when the launch cuts a lead, the east quay is reachable on foot.
+ for(let x=27;x<=120;x+=2)assert.ok(bearingIce(world.atlas,slip.x+x,slip.z+60))
  for(const x of [outer,slip.axis])for(let z=108;z<=158;z+=5)assert.ok(!bearingIce(world.atlas,slip.x+x,slip.z+z))
 })
 test('A save in the turn carries both hands on the same deck, then an unattended ship comes home',()=>{
@@ -522,7 +552,7 @@ test('Carpenters tend a marked hull under fire only after the shipwright signs o
  const world=new World(),p=member(world,'Mend'),{w}=world,s=p.ship
  p.shipless=false;p.travel=null;p.atYard=false
  w.time=710;w.yearStart=yearStartFor(w.time,7,9)
- Object.assign(s,{x:2359,z:3758,active:true,hp:34,hitAt:w.time,order:'pump',anchor:true,grace:1e6,rune:'tell'})
+ Object.assign(s,{x:slip.x-10,z:slip.z+179,active:true,hp:34,hitAt:w.time,order:'pump',anchor:true,grace:1e6,rune:'tell'})
  p.jobs.orders.wakewrights.standing=19
  tickNavy(world)
  assert.equal(s.hp,34)

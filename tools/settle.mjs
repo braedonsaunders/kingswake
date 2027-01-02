@@ -531,9 +531,15 @@ export function validatePlaces(entries,{atlas,baseHeight,onlyRegion=null,allEntr
    for(const [px,pz] of pts){
     const lx=b.x+ca*px+sa*pz,lz=b.z-sa*px+ca*pz
     const [wx,wz]=toWorld(place,lx,lz)
-    const h=baseH(wx,wz)
+    const ground=baseH(wx,wz)
+    // A fixed crib has to support the footprint above both rock and flood.
+    const crib=place.piled&&place.decks?.find(d=>d.y===b.y&&d.to==null&&
+     Math.abs(lx-d.x)<=d.w/2&&Math.abs(lz-d.z)<=d.d/2)
+    const h=crib?(place.y??0)+crib.y:ground
     lo=min(lo,h);hi=max(hi,h)
-    if(!place.floating){
+    if(place.piled){
+     if(!crib||h<.6||h<ground)add(bc,'missing or buried deck under piled building')
+    }else if(!place.floating){
      // Low ground will do where the seated house has raised its floor clear.
      if(!sp.shore&&(a.water(wx,wz)||a.still(wx,wz)!=null||max(h,floorOf(place,b))<.6))wet=true
      if(sp.shore&&px===0&&pz===0&&h<.1)wet=true

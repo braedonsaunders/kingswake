@@ -1,3 +1,4 @@
+import {slip} from '../shared/longSlip.js'
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {World} from './sailors.js'
@@ -14,7 +15,7 @@ import {yearStartFor} from '../shared/season.js'
 function lake(hull='trader'){
  const world=new World(),p=world.add('owner','Rowan'),s=p.ship,{w}=world
  p.travel=null;w.fleet.enemies=[]
- Object.assign(s,{x:2369,z:3759,yaw:.4,active:true,anchor:true,hp:100,hull,speed:0})
+ Object.assign(s,{x:slip.x,z:slip.z+180,yaw:.4,active:true,anchor:true,hp:100,hull,speed:0})
  const pullLine=(o,op='lower',id=jollyId(s))=>world.action(o,{type:'skiff',op,id})
  const finish=()=>{w.time+=loweringSeconds+.01;tickSkiffs(world)}
  const act=(o,op,id)=>{pullLine(o,op,id);if(s.davits?.at!=null)finish()}
@@ -81,7 +82,7 @@ test('The skiff stroke carries both hands. A different ship cannot recall them, 
 })
 test('A crew rows into the shallows east of the Long Slip and steps onto the bank beyond the frigate’s draught',()=>{
  const {world,p,s,act,w}=lake('frigate'),land=w.province,chart=world.atlas
- Object.assign(s,{x:2448,z:3640,yaw:0})
+ Object.assign(s,{x:slip.x+59,z:slip.z+61,yaw:0})
  const friend=world.add('mate','Jean')
  friend.travel=null;friend.own=friend.ship;friend.ship=s;friend.mate=p.id
  act(p,'lower');act(friend,'joinBoat')
@@ -99,7 +100,7 @@ test('A crew rows into the shallows east of the Long Slip and steps onto the ban
   act(hand,'leave')
   assert.ok(!hand.travel.row&&!hand.travel.swim&&hand.travel.y>0)
  }
- assert.equal(s.z,3640)
+ assert.equal(s.z,slip.z+61)
 })
 test('A fleet recall takes the empty boat with the hull, but a failed recall leaves it alone',()=>{
  const {world,p,s,act,w}=lake()
@@ -127,7 +128,7 @@ test('Launch requires a safe anchored ship, open water and the right hull',()=>{
  w.fleet.enemies=[]
  w.yearStart=yearStartFor(w.time,1,3);iceClock(world.atlas,w,plot)
  act(p,'lower');assert.ok(!p.travel)
- Object.assign(s,{x:2369,z:3546})
+ Object.assign(s,{x:slip.x,z:slip.z-33})
  act(p,'lower');assert.ok(!p.travel)
  assert.ok(!w.province.skiffs[id])
 })
