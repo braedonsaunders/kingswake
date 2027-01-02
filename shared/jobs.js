@@ -287,7 +287,7 @@ export function flattenSteps(steps,branches=[]){
  return {list,used:bi,end,reward,after,changes,history}
 }
 
-export function readJob(id,book,atHand=false){
+export function readJob(id,book,atHand=false,w){
  const job=byJob.get(id)
  if(!job)return null
  const done=book?.done?.[id]||null,record=done?null:book?.open?.[id]||null
@@ -309,7 +309,7 @@ export function readJob(id,book,atHand=false){
  const changes=flat.changes||job.changes||null
  const end=(typeof done==='string'?done:done?.e)||flat.end||''
  if(done){
-  const logs=buildLogs(flat.list,flat.list.length,branches)
+  const logs=buildLogs(flat.list,flat.list.length,branches,w)
   return {id,job,done,record:null,step:null,index:flat.list.length,total:flat.list.length,end,reward,after,changes,logs}
  }
  if(!record)return {id,job,done:null,record:null,step:null,offer:true,index:0,total:flat.list.length,end:'',reward,after,changes,logs:[]}
@@ -326,11 +326,14 @@ export function readJob(id,book,atHand=false){
   const line=step.memory[book.done[step.memory.id]?.e]
   if(line)step={...step,text:line+'\n\n'+step.text}
  }
- const logs=buildLogs(flat.list,index,branches)
+ const logs=buildLogs(flat.list,index,branches,w)
  if(id===grove&&book.firstNight)logs.unshift('We have a camp in West Bay.')
  return {id,job,done:null,record,step,index,total:flat.list.length,end,reward,after,changes,logs}
 }
-function buildLogs(list,upto,branches){
+// Keep seasonal directions out of the stored record. A journal opened
+// after the thaw should give the way across the water as it is today.
+export const stepLog=(step,w)=>step.winterLog&&w&&calendar(w).season==='Winter'?step.winterLog:step.log
+function buildLogs(list,upto,branches,w){
  const out=[];let bi=0
  for(let i=0;i<min(upto,list.length);i++){
   const st=list[i]
@@ -339,7 +342,7 @@ function buildLogs(list,upto,branches){
    if(opt)out.push(opt.log||opt.say)
    // The old tender and carter pages closed before either offered a reply.
    else if(st.log)out.push(st.log)
-  }else if(st.log)out.push(st.log)
+  }else if(st.log)out.push(stepLog(st,w))
  }
  return out
 }
@@ -654,6 +657,24 @@ export function stepTask(entry,p,w){
   default:return job.title
  }
 }
+// The compass points back to the boat until the paddle is in hand.
+// After forty metres the canoe can be put in again from shallow water.
+export function cutPassage(q,boat,key,w){
+ if(!q||q.aboard||q.deck||q.gang)return
+ const cut=bySite.get('big-cut')
+ if(!cut||distance(q,cut)>165)return
+ const way=calendar(w).season==='Winter'?'east along the dark water':'east'
+ const goal=way+' to Corkwater’s long pier'
+ if(q.row)return {text:'Paddle '+goal+' · Find Sella'}
+ const d=boat?distance(q,boat):Infinity
+ if(d<40){
+  const dir=d>3?' '+compass(boat.x-q.x,boat.z-q.z):''
+  return {text:'Canoe · '+metres(d)+dir+' · '+key+' to board · Paddle '+goal,
+   target:{x:boat.x,z:boat.z,y:(boat.y||0)+.8,name:'Canoe'},person:false}
+ }
+ return {text:'At the shallows, '+key+' to launch your canoe · Paddle '+goal}
+}
+
 export function guideLine(entry,p,w,live,town,talkKey){
  const spot=locateJob(entry,p,w?.time,w)
  if(entry.step?.rite==='yards'&&spot.range<=60){

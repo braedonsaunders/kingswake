@@ -1,5 +1,5 @@
 import {padStart} from './startGroups.js'
-import {pad} from './pad.js'
+import {pad,buttonNames} from './pad.js'
 import {Mason} from './portsMason.js'
 import {callanderBoom} from './bayWatch.js'
 import {rowboat} from './backwoods.js'
@@ -9,7 +9,7 @@ import {brokenDrum,crossing} from '../shared/tow.js'
 import {pillows} from '../shared/fortyOars.js'
 import {crossingMark,workAtChoice,workPose,benchWork,placeWork} from './oarWork.js'
 import {dens,remembered} from '../shared/greatBeasts.js'
-import {slipOf} from '../shared/skiffs.js'
+import {ownId,slipOf} from '../shared/skiffs.js'
 import {rankOf} from '../shared/orders.js'
 import {hullRunes} from '../shared/shipTrades.js'
 import {balance} from '../shared/slipPatterns.js'
@@ -34,7 +34,7 @@ import {roadThreat} from '../shared/marches.js'
 import {machines,ahead} from '../shared/transport.js'
 import {ensurePlaceById} from './dialogueStream.js'
 
-import {allJobs,openingQuestions,ready,resolvePerson,optionBlock,emptyJobs,getPlaces,offersOf,setTowns,jobById,readJob,stepCost,stepTarget,locateJob,stepTask,guideLine,personMark,personSpot,bundleText,hasCost,missingText,parcelOf,escortOf,metres,jobKinds,sameCompany} from '../shared/jobs.js'
+import {allJobs,openingQuestions,ready,resolvePerson,optionBlock,emptyJobs,getPlaces,offersOf,setTowns,jobById,readJob,stepCost,stepTarget,locateJob,stepTask,stepLog,guideLine,cutPassage,personMark,personSpot,bundleText,hasCost,missingText,parcelOf,escortOf,metres,jobKinds,sameCompany} from '../shared/jobs.js'
 
 const {sin,cos,atan2,hypot,abs,max}=Math
 
@@ -63,12 +63,19 @@ export function createJobs(g,api){
   if(!o||b.track!==o.track||g.w.time>=o.until||o.id==='litter'&&g.p.companion)return
   return {id:'~outing',kind:'Expedition',tag:'Starting point',title:o.title,text:pad.on?padStart(o.text):o.text}
  }
+ function passage(){
+  return cutPassage(g.walker,g.w.province?.skiffs?.[ownId(g.p)],pad.on?buttonNames[pad.map.interact]:'E',g.w)
+ }
  function guide(town,talkKey){
   const first=outing()
   if(first)return {...first,spot:{},target:null,person:false}
   const e=trackedEntry()
   if(!e)return null
   const line=guideLine(e,player(),g.w,g.population?.live,town,talkKey)
+  if(e.id==='corkwater.line'&&e.index===0&&g.p.gear?.skiff&&line.spot.range>100&&g.walker){
+   const leg=passage()
+   if(leg)return {...line,...leg}
+  }
   const fire=e.step?.fire
   if(e.offer&&line.spot.range>60){
    if(e.id==='powder.keel')line.text='Turn left off the pier · '+line.text
@@ -121,14 +128,14 @@ export function createJobs(g,api){
    if(e.spot.range<180)Nearby.push(e)
   }
   for(const id of Object.keys(b.open||{})){
-   const e=readJob(id,b,true);if(!e?.step)continue
+   const e=readJob(id,b,true,w);if(!e?.step)continue
    e.spot=locateJob(e,p,w?.time,w)
    e.task=stepTask(e,p,w)
    Active.push(e)
    if(e.spot.here||e.spot.range<180)Nearby.push(e)
   }
   for(const id of Object.keys(b.done||{})){
-   const e=readJob(id,b);if(!e)continue
+   const e=readJob(id,b,false,w);if(!e)continue
    Resolved.push(e)
   }
   const rank=e=>(e.job.main?-500:0)+(e.spot.here?0:1)*100+(e.id===b.track?0:20)+Math.min(19,(e.spot.range||0)*.05)
@@ -164,6 +171,7 @@ export function createJobs(g,api){
   // arrive before the journal does, while the old pin is still in place.
   const next=b.track===id?from.onward:b.track
   if(!next||b.done[next])return ''
+  if(id==='shanty.cut'&&next==='corkwater.line'&&g.p.gear?.skiff)return passage()?.text||''
   const job=jobById(next)
   if(!job?.main&&!job?.personal)return ''
   const step=b.open[next]?readJob(next,b)?.step:job.steps[0]
@@ -370,7 +378,7 @@ export function createJobs(g,api){
    }
   }
   function onward(b){
-   const next=readJob(id,b,true)
+   const next=readJob(id,b,true,g.w)
    if(next?.done&&next.after===step.text){
     api.resume()
     g.places?.say?.(job.title,next.end,{kind:'Completed',time:7,note:bundleText(next.reward)})
@@ -380,7 +388,7 @@ export function createJobs(g,api){
    const ns=locateJob(next,player(),g.w?.time,g.w)
    if(ns.here&&(next.step?.do==='choose'||ns.personKey&&ns.personKey===spot.personKey))return showStep(next,face,more)
    api.resume()
-   update(job,next,'Updated',job.order==='tidecallers'&&step.log===text?'':step.log)
+   update(job,next,'Updated',job.order==='tidecallers'&&step.log===text?'':stepLog(step,g.w))
   }
   mark.pick=c=>{
    if(c.more){more();return true}
@@ -547,7 +555,7 @@ export function createJobs(g,api){
     g.places?.say?.(m.title,call,{reading:true,time:5,urgent:true,now:true})
     g.sound?.say?.(call,{exact:true,subtitle:false,rank:4,wait:1})
    }
-   const gain=bundleText(m.reward),lesson=m.id==='still.colours'&&jobById(m.id).steps.at(-1).log
+   const gain=bundleText(m.reward),lesson=m.id==='still.colours'&&stepLog(jobById(m.id).steps.at(-1),g.w)
    g.places?.say?.(m.title,m.after||'Job complete.',{kind:'Completed',reading:true,time:7,note:m.id==='night.watch'?'':lesson||nextSpeaker(m.id)||(gain?'Received '+gain:'')})
   }
  }
