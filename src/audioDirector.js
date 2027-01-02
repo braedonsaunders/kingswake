@@ -689,6 +689,17 @@ export class Director{
   if(k==='stick'){put(m.ground?'arrow-earth':'arrow-wood',m.ground?.9:1);return true}
   if(k==='miss'){put(heavy?'swing-heavy':'swing',1.2);return true}
   if(k==='evade'){s.emit('arrow-by',{v:.4});return true}
+  if(m.master){
+   put('parry',1.14,{rate:1.07})
+   put('draw-point',.83,{delay:.068})
+   put('thump',.95,{delay:.14})
+   return true
+  }
+  if(m.finisher){
+   if(m.finisher==='disarm')put('sword-drop',1,{delay:.14})
+   else if(m.finisher==='gap')put('armor',.83,{rate:1.3})
+   else put(m.finisher==='down'?'collapse':'thump',1.12,{delay:.13})
+  }
   if(m.wood){put('arrow-wood',1.2);put('thump',.86,{delay:.018});return true}
   if(k==='deflect'||k==='parry'){if(!m.told)put('parry',k==='parry'?1.15:.85);return true}
   if(k==='block'){put('block');return true}

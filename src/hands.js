@@ -1,3 +1,5 @@
+import {linePose,lead} from './bladeMotion.js'
+import {canGuard,offhand as secondWeapon} from '../shared/duel.js'
 import {rankOf} from '../shared/orders.js'
 import {fitted} from './webgpu/bowyer.js'
 import {spellHands} from './spellHands.js'
@@ -454,7 +456,10 @@ export function makeHands() {
   const open=glove('open'),other=glove('open');
   other.scale.x=-1;scene.add(other);grip.add(hand,open);
   const plates=armor(mats),support=sleeve(),left=glove('grip'),pluck=glove('hook');
-  let stainedAt=-20,carrying;
+  let stainedAt=-20,carrying,lastGuard='right',priorGuard='right',guardAt=-1
+  const line=[],raisedLine=[],sweep=new THREE.Quaternion(),haft=new THREE.Euler()
+  const along=new THREE.Quaternion().setFromAxisAngle(V(1,0,0),PI/2)
+
   const past=V(),angle=new THREE.Quaternion();
   const shadflies=riders(scene,arm,support,mats)
   const otherPlates=plates.clone(),trace=bladeWake(scene),pivot=V();
@@ -589,7 +594,7 @@ export function makeHands() {
     const s=edge?heldStroke(swing,swingTime(equipped,game.power),ageAtEdge,wood?edge.stop:feedback.stop):
       swing>0?max(0,swing-min(max(0,swing-.34),stop*1.8)):0;
     if(hitAge>(feedback.stop??.048))stop=max(0,stop-dt*.8);
-    block=damp(block,p.guard&&(melee(equipped)||!!focusItem)?1:0,22,dt);
+    block=damp(block,p.guard&&(canGuard(equipped)||!!focusItem)?1:0,22,dt);
     focus=damp(focus,game.aim&&(isGun(equipped)||equipped==='bow')?1:0,10,dt);
 
     const wind = smooth(s,0,.207) * (1-smooth(s,.209,.425));
@@ -653,6 +658,13 @@ export function makeHands() {
       grip.rotation.x-=.34*k;
       grip.rotation.z-=.4*k;
     }
+    const c=game.cut?.tool===equipped&&!game.toss?game.cut:null
+    const z=game.zone||'right',cutting=c&&swing>0,zone=cutting?c.zone:z
+    if(z!==lastGuard){priorGuard=lastGuard;lastGuard=z;guardAt=time}
+    const roll=smooth(time-guardAt,0,.128),sideGuard=mix(lead(priorGuard),lead(z),roll)
+    const heightOf=k=>k==='top'?1:k==='low'?-1:0
+    const guardHeight=mix(heightOf(priorGuard),heightOf(z),roll)
+    const dual=slash&&secondWeapon(p)
     function raiseShield(bash){
         const lift=max(block,bash);
         shieldGrip.visible=support.visible=left.visible=true;
@@ -660,15 +672,53 @@ export function makeHands() {
           mix(-3.68,-1.98,lift)+1.15*bash-.09*step-.27*moving-6.2*lower,
           -4.66-.57*lift-2.41*bash+.44*impact);
         shieldGrip.rotation.set(-.04-.32*(1-lift),-.37+.15*lift+.25*bash,.12-.12*lift,'YXZ');
+        shieldGrip.position.x+=block*(1.31+.73*sideGuard)
+        shieldGrip.position.y+=block*guardHeight*1.23
+        shieldGrip.rotation.z+=block*.31*sideGuard
         left.position.copy(shieldGrip.position);left.quaternion.copy(shieldGrip.quaternion);left.rotateY(-.45);
         heel('grip').applyQuaternion(left.quaternion).add(left.position);
         reach(support,pivot,-x-1.19,-3.31-6*lower,-2.94,left.quaternion,-1);
         grip.position.x+=.64*bash;grip.rotation.z-=.72*bash;
       }
-    let glow=0;
+    let glow=0
+    // Stop the edge exactly once. The wrist settles after the tip and the
+    // second hand follows its point on the shaft, even through a feint.
+    function blade(){
+      const active=cutting&&!c.pair,age=active?time-c.start:0
+      const land=active?c.contact:.19,draw=land*(c?.reply?.32:.54)
+      if(c?.hit&&!c.planted)c.planted=min(time,c.start+land+.115)
+      const after=active?time-(c.planted??c.missed??(c.start+land+.046))-(c.stop||0):0
+      const pass=game.edgePhase=!active||c.cancel?0:after<0&&!c.hit&&!c.missed?.5*smooth(age,draw,land):
+        .5+(c.turned?-.42:.5)*smooth(after,0,min(.19,c.period*.27))
+      const settle=!active?1:c.cancel?smooth(time-c.cancel,0,.135):
+        smooth(after,c.period*.13,max(.09,c.period-land-(c.stop||0)-.056))
+      const prepare=active?.1+.9*smooth(c.cancel?c.cancel-c.start:age,0,draw):0
+      const carry=c?.carry&&!c.turned&&!c.cancel
+      const amount=prepare*(1-settle*(c?.held&&slash&&!c.power&&!c.turned&&!c.cancel&&!c.missed?.085:1))
+      const guard=block*(1-amount)
+      const swap=c?.fromZone?smooth(time-c.feintAt,0,min(.1,max(.026,land-(c.feintAt-c.start)))):1
+      linePose(raisedLine,true,z,0,roll,priorGuard,false,false,null,true)
+      linePose(line,true,zone,pass,swap,c?.fromZone,c?.reply,c?.master,c?.finisher)
+      if(carry&&carrying!==c){carrying=c;past.copy(grip.position);angle.copy(grip.quaternion)}
+      const move=(k,w)=>{
+        if(w<=0)return
+        pivot.set(k[0]+.04*breath,k[1]-lower*6.2+.14*impact,k[2]+.3*impact)
+        grip.position.lerp(pivot,w)
+        sweep.setFromEuler(haft.set(k[3]+.12*impact,k[4],k[5],'YXZ'))
+        if(!slash)sweep.multiply(along)
+        grip.quaternion.slerp(sweep,w)
+      }
+      move(raisedLine,guard)
+      move(line,amount)
+      if(carry&&active&&age<draw){grip.position.lerp(past,1-prepare);grip.quaternion.slerp(angle,1-prepare)}
+      if(slash)model.group.rotation.y=mix(-.54,-.6-.51*sin(PI*pass),amount)
+      glow=game.reduceCombat?0:.14*sin(PI*pass)*amount
+      return max(guard,zone==='top'||c?.power?amount:0)
+    }
+
     if(carried(equipped)){
       const bash=smooth(time-(game.bash??-10),0,.45),throwing=s>0&&game.toss;
-      const pose=throwing?'throw':s>0?(game.power?'heavy':'cut'+(combo||1)):bash>0&&bash<1?'shove':block>.02?'guard':'idle';
+      const pose=melee(equipped)&&!throwing&&(cutting||block>.02)?'idle':throwing?'throw':s>0?(game.power?'heavy':'cut'+(combo||1)):bash>0&&bash<1?'shove':block>.02?'guard':'idle';
       const h=poseWeapon(model.group,equipped,pose==='shove'?bash:pose==='guard'?block:s,pose);
       model.group.visible=!throwing||s<.54||s>.93;
       model.group.rotation.set(0,0,0);
@@ -676,10 +726,16 @@ export function makeHands() {
       const dy=.068*step+.039*breath-pitchLag*1.15-fall-.38*moving-6.1*lower+.18*impact;
       grip.position.set(...h.right.at);grip.position.x+=dx;grip.position.y+=dy;
       grip.rotation.set(...h.right.turn,'XYZ');
+      if(melee(equipped)&&!throwing&&(cutting||block>.02))blade()
       if(h.left){
         left.visible=support.visible=true;
         left.position.set(...h.left.at);left.position.x+=dx;left.position.y+=dy;
         left.rotation.set(...h.left.turn,'XYZ');
+        if(melee(equipped)&&(cutting||block>.02)){
+          const along=equipped==='spear'?-3.95:equipped==='greatsword'?1.92:-2.72
+          left.position.set(0,0,along).applyQuaternion(grip.quaternion).add(grip.position)
+          left.quaternion.copy(grip.quaternion);left.rotateZ(-.72)
+        }
         heel('grip').applyQuaternion(left.quaternion).add(left.position);
         reach(support,pivot,-x-1.19,-4.24-6*lower,-2.94,left.quaternion,-1,1.24);
       }else if(shieldOut(p)&&melee(equipped)&&!twoHands(equipped))raiseShield(sin(PI*bash));
@@ -698,6 +754,21 @@ export function makeHands() {
         glove.position.set(sign*(side-.23*run+.06*sway)-yawLag,
           -2.49+bob+.29*pump+.16*run-drop,-5.82-.39*pump);
         glove.rotation.set(.3+.08*pump-.2*lower,sign*(.42+.07*pump),sign*(.7-.15*pump),'YXZ');
+      }
+      const shove=sin(PI*smooth(time-(game.bash??-10),0,.45))
+      if(!game.conjuring&&(cutting||block>.01||shove>0||game.fight||p.practice||p.spar)){
+        hand.visible=left.visible=true;open.visible=other.visible=false
+        const age=cutting?time-c.start:0
+        const hit=cutting?smooth(age,0,c.contact)*(1-smooth(age,c.contact,c.period)):0
+        const wind=cutting?sin(PI*smooth(age,0,c.contact)):0
+        const high=heightOf(zone)
+        for(const sign of [-1,1]){
+          const fist=sign===1?grip:left,drive=sign===(zone==='left'?-1:1)?hit:0
+          fist.position.set(sign*(2.16-.68*block-1.9*drive-.94*shove)+.65*block*sideGuard,
+            -1.76+bob+.64*block+high*(.81*block+.91*wind)+.72*drive+.36*shove,
+            -5.07-.53*block+.87*wind-3.46*drive-2.71*shove+.37*impact)
+          fist.rotation.set(.57-.63*drive,sign*(.26-.29*drive),sign*(.59-.42*block+.53*drive),'YXZ')
+        }
       }
       if(game.conjuring){
         const {k,push,colour}=game.conjuring;
@@ -765,60 +836,32 @@ export function makeHands() {
       }
     }else if(slash){
       model.inlay.visible=!!p.gear?.steel;model.blade.visible=!p.gear?.steel;
-      const c=game.cut, strong=!!game.power, cleave=strong||(c?.step??combo)===3;
-      if(c?.carry&&carrying!==c){
-        carrying=c;past.copy(grip.position);angle.copy(grip.quaternion);
-      }
-      const age=c?time-c.start:s*(strong?.92:.55), reply=c?.reply;
-      const draw=strong?.32:reply?.027:.081, land=strong?.55:reply?.065:.155;
-      // The ten Hz simulation can land a light cut between 100 and
-      // 200 ms. Reach the middle of that interval and wait at the mark.
-      if(c?.hit&&!c.planted)c.planted=min(time,c.start+land+.13);
-      const at=c?.planted??c?.missed??((c?.start??0)+land+.13);
-      const after=(c?time:age)-at-(c?.stop||0);
-      // The edge gathers speed up to the line, then plants on the first
-      // frame of contact. A shield turns it back toward the sword hand.
-      const travel=game.edgePhase=!swing||c?.cancel?0:after<0&&!c?.hit&&!c?.missed?
-        .5*smooth(age,draw,land):
-        .5+(c?.turned?-.42:.5)*smooth(after,0,strong?.192:.147);
-      const through=smooth(travel,.46,.89), prepare=swing?.1+.9*smooth(c?.cancel?c.cancel-c.start:age,0,draw):0;
-      const settle=c?.cancel?smooth(time-c.cancel,0,.135):smooth(after,.125,strong?.305:.28);
-      const carry=c?.held&&!c.turned&&!c.cancel&&!c.missed&&!cleave;
-      const active=prepare*(1-settle*(carry?.085:1)), guard=block*(1-active);
-      if(c?.blood)stainedAt=c.hit;
-      stain.value=game.options?.blood===false?0:.88*(1-smooth(time-stainedAt,4,11));
-      const power=sin(PI*travel);
-      // Sweep in an arc through the centre of the view, then let the
-      // wrist trail the leading edge. A return cut starts on the left.
-      const sign=c?.side??(combo===2?-1:1);
-      const px=cleave?.34:sign*(2.9-5.24*travel);
-      const py=cleave?1.88-4.13*travel:-.08-2.28*travel+1.48*settle*through;
-      const guardX=min(1.86,aspect*1.22);
-      const held=1-active;
-      // Dip the point to read the notice. A cut or guard takes precedence.
+      if(c?.blood)stainedAt=c.hit
+      stain.value=game.options?.blood===false?0:.88*(1-smooth(time-stainedAt,4,11))
       reading=swing||p.guard?0:damp(reading,game.holds?.reading?.()?1:0,12,dt)
-      const pose=(idle,raised,cut)=>mix(mix(idle,raised,guard),cut,active);
-      grip.position.set(
-        pose(x*.93+.09*sway,guardX,px)+held*(.043*breath-yawLag*1.4-.56*moving),
-        pose(-1.52+.063*step-4.5*reading,-1.22+.145*impact,py)-6.2*lower+held*(.036*breath-pitchLag*1.6-fall-.5*moving),
-        pose(-5.87,-5.16,-5.29-1.83*power-.62*through)+impact*.36);
-      grip.rotation.set(
-        pose(-.52-.26*moving-.75*reading,-.23,cleave?.24-2.22*travel:-.26-1.01*power-.76*through)
-          -.72*lower+pitchLag*.42+.11*impact,
-        pose(.068,-.18,sign*(-.86+1.72*travel)-.03)-.076*impact,
-        pose(-.056+.038*sway+.45*moving,1.25,cleave?-.24+.59*travel:sign*(-1.03+2.14*travel))
-          +.035*breath+.11*impact+yawLag*.44,'YXZ');
-      if(c?.carry&&age<draw){
-        grip.position.lerp(past,1-prepare);grip.quaternion.slerp(angle,1-prepare);
-      }
-      model.group.rotation.y=pose(-.54,-.23,-.6-.51*power);
-      glow=game.reduceCombat?0:.14*power*active;
-      const bash=sin(PI*smooth(time-(game.bash??-10),0,.45));
-      const brace=max(guard,cleave?active:0);
+      grip.position.set(x*.93+.09*sway+.043*breath-yawLag*1.4-.56*moving,
+        -1.52+.063*step-4.5*reading-6.2*lower+.036*breath-pitchLag*1.6-fall-.5*moving,-5.87+impact*.36)
+      grip.rotation.set(-.52-.26*moving-.75*reading-.72*lower+pitchLag*.42+.11*impact,
+        .068-.076*impact,-.056+.038*sway+.45*moving+.035*breath+.11*impact+yawLag*.44,'YXZ')
+      const brace=blade()
+      const bash=sin(PI*smooth(time-(game.bash??-10),0,.45))
       if(!shieldOut(p)&&bash>0){
         grip.position.z-=2.9*bash;grip.position.x-=1.16*bash;grip.rotation.z+=.31*bash;
       }
-      if(shieldOut(p)){raiseShield(bash);}else if(brace>.018){
+      if(dual){
+        const key=dual+'/'+tierOf(p,dual)
+        if(!offhand.has(key)){
+          const tool=weaponHand(dual,tierOf(p,dual));tool.scale.setScalar(10)
+          scene.add(tool);offhand.set(key,tool)
+        }
+        const tool=offhand.get(key),age=cutting&&c.pair?time-c.start:-1
+        const jab=smooth(age,0,c?.contact||.12)*(1-smooth(age,c?.contact||.12,c?.period||.31))
+        left.visible=support.visible=tool.visible=true
+        left.position.set(-2.8+2.51*jab+.47*block,-1.98+.97*jab+.43*block-6.2*lower,-5.24-3.44*jab)
+        left.rotation.set(.65-.59*jab,-.29+.24*jab,.53+.72*jab)
+        tool.position.copy(left.position);tool.quaternion.copy(left.quaternion)
+        grip.position.x+=.64*jab;grip.position.z+=.51*jab
+      }else if(shieldOut(p)){raiseShield(bash);}else if(brace>.018){
         support.visible=left.visible=true;
         left.position.set(0,-.944,0).applyQuaternion(grip.quaternion).add(grip.position);
         left.position.x-=3*(1-brace);left.position.y-=2.47*(1-brace);
@@ -871,7 +914,7 @@ export function makeHands() {
         left.quaternion.copy(grip.quaternion);left.rotateY(-.62);
       }
     }
-    if(!isGun(equipped))followThrough(model,equipped,grip,left,game,s);
+    if(!isGun(equipped)&&!(cutting&&c.pair))followThrough(model,equipped,grip,left,game,s);
     // Keep the short blade in sight beside the knuckles. Turn about
     // the point so it still lands where the player aimed.
     if(equipped==='knife'&&s>0){
@@ -886,11 +929,11 @@ export function makeHands() {
       const blocked=!wood&&feedback.kind==='deflect',hook=!wood&&feedback.kind==='break'
       const u=ageAtEdge/(blocked?.028:edge.stop*.73)
       const jolt=u*Math.exp(1-u)*(1-smooth(ageAtEdge,.14,.23))
-      const side=wood?1:game.cut&&slash?game.cut.side:feedback.side||1
+      const side=wood?1:lead(zone)||feedback.side||1
       const twist=side*edge.turn*jolt*(blocked?1.65:hook?-1.33:1)
       const back=edge.back*jolt*(blocked?1.45:1)
       grip.position.z+=back
-      if(equipped==='axe'&&left.visible){
+      if(left.visible&&(equipped==='axe'||twoHands(equipped)||slash&&!dual&&!shieldOut(p))){
         left.position.z+=back
         left.position.sub(grip.position).applyQuaternion(kickTurn.setFromAxisAngle(kickAxis,twist)).add(grip.position)
         left.quaternion.premultiply(kickTurn)
@@ -924,7 +967,7 @@ export function makeHands() {
     support.scale.x=support.scale.z=arm.scale.x=arm.scale.z=isGun(equipped)?.8:1
     if(!isBow&&!isGun(equipped)){
       if(palms)pivot.copy(palms[0].m.position);
-      else pivot.copy(free&&!focusItem?heels.open:wrist).applyQuaternion(grip.quaternion).add(grip.position);
+      else pivot.copy(free&&!hand.visible?heels.open:wrist).applyQuaternion(grip.quaternion).add(grip.position);
       reach(arm,pivot,x+1.53,-3.28-6.2*lower,-2.89,free?null:grip.quaternion,1,slash?1.56:.95);
     }
   }
