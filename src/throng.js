@@ -27,7 +27,7 @@ import {makePerson,seatKnees} from './people.js'
 import {errand} from './errands.js'
 import {grips,grasped,L,HEAD} from './propGrips.js'
 import {present,dyed} from './figures.js'
-import {packed,complete} from './wardrobe.js'
+import {packed,complete,winterLook} from './wardrobe.js'
 import {lightData} from './webgpu/lightField.js'
 import {warmHat,hatFor,hatWeather,rack,capAll,capNo,crownOf,setOf,wearHat} from './hats.js'
 import {single,has,whenReady,propGeometryView} from './props.js'
@@ -451,43 +451,48 @@ export function makeThrong(scene,{quality='balanced',room=160,close=quality==='l
  const doing=q=>!q.prop||!grips[q.prop]||!firm.has(q.clip)||thing(q.prop)?q.clip:clips[q.clip].walk?'walk':'idle'
  // Somebody. put() says where they are and what they are at; the rest follows.
  function add({as='sailor',look=null,size=1,thing:prop=null,hat,detail=close}={}){
-  const kind=present(as,women.has(as));look=complete(kind,look);const colour=packed(kind,look)
+  const kind=present(as,women.has(as));look=complete(kind,look)
   const automatic=hat===undefined
-  let worn=hatWeather(lightData[11])
+  let worn=automatic?hatWeather(lightData[11]):0
+  const initial=worn===2?winterLook(kind,look):look
   if(automatic)hat=hatFor(kind,look,worn)
   // Use the same breadth on either side of the handover. The distant
   // suits share one cut per trade, so vary the frame beneath it too.
   const breadth=size*(1+(look.shape?.[1]||0)*.082+(look.girth||0)*.14)
-  const q={kind,look,plainLook:look,colour,size,breadth,detail:min(close,detail),hatRange:detail<close?max(28,detail*12):Infinity,fine:detail<close?min(fine,detail*5):fine,prop,hat,capped:hat?capNo(cast[kind].sex,hat.name):0,face:headNo(faceOf(kind,look)),row:order.indexOf(kind),style:(look.style||0)%cast[kind].styles.length,tint:hat?new T.Color(hat.tint??0xffffff):null,x:0,y:0,z:0,bx:0,bz:0,ox:0,oz:0,a:0,shown:false,clip:'idle',run:0,prevRun:NaN,prevClip:'',ancClip:'',ancEpoch:-1,base:0,rate:0,last:null,left:0,since:0,offset:people.size*1.93%7,talk:0}
+  const q={kind,look:initial,plainLook:look,colour:packed(kind,initial),size,breadth,detail:min(close,detail),hatRange:detail<close?max(28,detail*12):Infinity,fine:detail<close?min(fine,detail*5):fine,prop,hat,capped:hat?capNo(cast[kind].sex,hat.name):0,face:headNo(faceOf(kind,look)),row:order.indexOf(kind),style:(look.style||0)%cast[kind].styles.length,tint:hat?new T.Color(hat.tint??0xffffff):null,x:0,y:0,z:0,bx:0,bz:0,ox:0,oz:0,a:0,shown:false,clip:'idle',run:0,prevRun:NaN,prevClip:'',ancClip:'',ancEpoch:-1,base:0,rate:0,last:null,left:0,since:0,offset:people.size*1.93%7,talk:0}
   const {height=1,width=1}=peoples[look.people]||{}
   q.height=height;q.width=width
-  const uniform=l=>{
-   const wear=dress(l.wear)
+  const cut=l=>{
+   if(l===look&&(!l.people||l.people==='human'))return null
+   const wear=dress(l.wear||styleOf(kind,l))
    return {key:'/'+(look.people||'human')+'/'+wear.join(','),cut:tailored({...together(kind,q.style,look.people),wear}),wear}
   }
-  const own=q.uniform=look.people&&look.people!=='human'?uniform({...look,wear:look.wear||styleOf(kind,look)}):null
+  q.uniform=cut(initial)
   const originalHat=hat
-  q.setArmour=(sig,p)=>{
-   if((q.suit||'')===sig)return
-   drop(q);q.cloth=null;q.suit=sig;q.equipment=sig?p:null
-   q.look=sig?clad({...look,wear:look.wear||styleOf(kind,look)},p):look
-   q.plateBatch=null;q.uniform=sig?uniform(q.look):own
-   q.colour=packed(kind,q.look)
-   q.helmet=!!wornOf(p,'head')
-   q.hat=q.helmet?q.look.hat:automatic?(worn<0?null:hatFor(kind,look,worn)):originalHat
-   q.capped=q.hat?capNo(cast[kind].sex,q.hat.name):0
-   q.tint=q.hat?new T.Color(q.hat.tint??0xffffff):null
-  }
-  if(automatic)q.dress=weather=>{
-   if(worn===weather)return
+  function change(sig,p,weather){
+   const suit=(q.suit||'')!==sig||(weather===2)!==(worn===2)
    worn=weather
-   if(q.helmet)return
-   const hat=weather<0?null:hatFor(kind,look,weather)
-   if(q.hat?.name===hat?.name&&q.hat?.tint===hat?.tint)return
-   drop(q);q.cloth=null;q.hat=hat
+   let l=q.look
+   if(suit){
+    const base=worn===2?winterLook(kind,look):look
+    // Dress from the original outfit every time. Equipment always goes
+    // on last, including when a watchman changes kit during a thaw.
+    l=sig?clad(base.wear?base:{...base,wear:styleOf(kind,base)},p):base
+   }
+   const helmet=!!sig&&!!wornOf(p,'head')
+   const hat=helmet?l.hat:automatic?(worn<0?null:hatFor(kind,look,worn)):originalHat
+   if(!suit&&q.hat?.name===hat?.name&&q.hat?.tint===hat?.tint)return
+   drop(q);q.cloth=null
+   if(suit){
+    q.suit=sig;q.equipment=sig?p:null;q.look=l
+    q.plateBatch=null;q.uniform=cut(l);q.colour=packed(kind,l)
+   }
+   q.helmet=helmet;q.hat=hat
    q.capped=hat?capNo(cast[kind].sex,hat.name):0
    q.tint=hat?new T.Color(hat.tint??0xffffff):null
   }
+  q.setArmour=(sig,p)=>{if((q.suit||'')!==sig)change(sig,p,worn)}
+  if(automatic)q.dress=weather=>{if(worn!==weather)change(q.suit||'',q.equipment,weather)}
   q.pause=eye=>{
    if(!q.pauseAt)q.pauseAt={x:q.x,y:q.y,z:q.z,eye,path:[],elapsed:0,step:q.run}
   }
@@ -529,7 +534,7 @@ export function makeThrong(scene,{quality='balanced',room=160,close=quality==='l
    q.regard={secs,smile,k:q.regard?.k||0,side:hands<2||Math.random()<.6?-1:1,gesture:q.waved=gesture||chooseGesture(manner,hands,q.waved,undefined,off)};return q.waved
   }
   q.leave=()=>{if(!disposed&&speaking(q)){q.waitLeave=true;return}people.delete(q);q.cloth=null;drop(q);if(q.taper){q.taper.removeFromParent();q.taper.geometry.dispose()}}
-  people.add(q);placeOf(kind);if(!own)cutOf(kind,q.style);return q
+  people.add(q);placeOf(kind);if(!q.uniform)cutOf(kind,q.style);return q
  }
  const speaking=q=>q.reply>0||aside.with?.(q)
  function drop(q){const d=doubles.get(q);if(!d)return;q.fitKit?.(d.man,true);if(q.suit){d.man.fittings({});mountArmour(d.man,null)}doubles.delete(q);d.man.group.visible=false;d.man.group.matrixWorldAutoUpdate=false;if(d.hand)d.hand.removeFromParent();d.hand=null;d.other?.removeFromParent();d.other=null;bare(d);spare.push(d);if(spare.length>9){const o=spare.shift();o.man.group.removeFromParent();o.man.group.children[0].skeleton.dispose()}}
