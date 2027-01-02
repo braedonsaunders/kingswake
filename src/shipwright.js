@@ -947,7 +947,7 @@ function tatter(map,stage,seed,burnt=false){
 }
 // One sail or flag. Its corners are where the ropes lead: everything between
 // them bellies out, ripples along the free edge and shakes when it is slack.
-export function sailcloth(parent,material,kind,width,height,detail,panel=-1){
+export function sailcloth(parent,material,kind,width,height,detail,panel=-1,offset=0){
  const n=kind==='rime'?44:detail?22:10,m=detail?16:7,geo=new T.PlaneGeometry(1,1,n,m),mesh=new T.Mesh(geo,material)
  mesh.name=kind==='flag'?'Pennant':kind
  geo.boundingSphere=new T.Sphere(new T.Vector3(),hypot(width,height)+.4)
@@ -1000,7 +1000,7 @@ export function sailcloth(parent,material,kind,width,height,detail,panel=-1){
     y=-height*(fall+v*(1-fall)*open)+width*.065*v*v*sin(u*pi)*open
     z=-width*(belly+rip*open+slack)
    }
-   pos.setXYZ(j,x,y,z)
+   pos.setXYZ(j,x+offset,y,z)
   }
   if(first){last.copyArray(pos.array);last.needsUpdate=true;first=false}
   changed=true;pos.needsUpdate=true
@@ -1062,12 +1062,12 @@ function* rigging(root,b,s,k,made,badge,plain,detail,tie,own){
   flags.push({flag:g,cloth:sailcloth(g,coloursOfWar||material,'flag',w,h,detail,s.hunt==='queen'&&material===plain?flags.length:-1)})
  }
  const v=new T.Vector3(),q=new T.Vector3(),corner=new T.Vector3()
- for(const [index,{z,height,r,width:wide,cut:rig,head,fall}] of made.entries()){
+ for(const [index,{z,height,r,width:wide,cut:rig,head,fall,offset=0}] of made.entries()){
   yield
   const parent=index?root:fore
   if(!wide&&!k.h.steam)continue
   const span=wide||height*.75,streamer=s.hunt==='queen'&&height===tallest
-  flag([0,height-.02,z+(k.rake||0)*(height-k.H)-r*1.4],plain,streamer?10.8:span*(coloursOfWar?.52:.38),streamer?.68:height*(coloursOfWar?.087:.066),parent)
+  flag([0,height-.02,z+(k.rake||0)*(height-k.H)-r*1.4],plain,offset?2.74:streamer?10.8:span*(coloursOfWar?.52:.38),streamer?.68:height*(coloursOfWar?.087:.066),parent)
   if(k.h.steam)continue
   // In port take the loose sheets and braces to the pins between
   // the shrouds. A clew led straight aft can foul the top step.
@@ -1082,7 +1082,7 @@ function* rigging(root,b,s,k,made,badge,plain,detail,tie,own){
   const W=wide*(1-level*.2),Y=head-fall*(tiers-level-1)/tiers,S=fall/tiers*(tiers>1?.89:1)
   const wing=rig==='wing',late=rig==='lateen'||wing,group=new T.Group()
   group.position.set(0,Y,z+(k.rake||0)*(Y-k.H)-r*(late?0:1.7));parent.add(group)
-  const l=wing?[0,0,0]:late?[0,0,W*-.71]:[-W*.5,rig==='lug'?-S*.18-.02:0,0],e=wing?[0,-S,-W*.28]:late?[0,-S*.49,W*.33]:[W*.5,0,0]
+  const l=wing?[0,0,0]:late?[0,0,W*-.71]:[offset-W*.5,rig==='lug'?-S*.18-.02:0,0],e=wing?[0,-S,-W*.28]:late?[0,-S*.49,W*.33]:[offset+W*.5,0,0]
   const b=new Mason(),thick=r*.82
   b.tube('oak',s.hunt==='queen'||s.hunt==='warden'?0x4e3c31:oiled,[l,mix(l,e,.25),mix(l,e,.5),mix(l,e,.75),e],t=>thick*(1-.5*abs(2*t-1)**1.6),12,([x,y],d)=>.88+.14*cos(x+y*4)+.08*sin(d*5))
   for(const [end,o] of [[l,.02],[e,.98]])b.tube('plain',iron,[mix(l,e,o-.006),mix(l,e,o+.006)],thick*.66,10)
@@ -1109,7 +1109,7 @@ function* rigging(root,b,s,k,made,badge,plain,detail,tie,own){
   const middle=mix(l,e,.5)
   const marked=height===tallest&&(!level||s.hunt!=='queen'&&s.hunt!=='assize')
   const panel=s.hunt==='queen'&&!marked?(index===0?level:index+1):-1
-  const sail=sailcloth(group,marked?badge:plain,rig,W,S,detail,panel)
+  const sail=sailcloth(group,marked?badge:plain,rig,W,S,detail,panel,offset)
   if(!late)sail.mesh.position.z=-thick*.7
   sail.mesh.matrixAutoUpdate=false;sail.mesh.updateMatrix()
   // Sheets from both clews to the rail, or to the yard below.
