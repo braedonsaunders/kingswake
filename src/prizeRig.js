@@ -1,3 +1,4 @@
+import {redTusk} from './redTusk.js'
 import {salvageYard} from './salvageYard.js'
 import {lampYard} from './lampYard.js'
 import {crowGear} from './blackWake.js'
@@ -262,16 +263,7 @@ export function prizeRig(b,k,s,lights,root,palette,fine,own){
   }
  }
  if(s.hunt==='warden'&&!s.post)return salvageYard(b,fine,k,root,palette,lights)
- if(s.hunt==='match'){
-  for(let i=-1;i<=1;i++){
-   const z=half*i*.71,y=sheer(i*.71),x=width(i*.71)+.54,h=16-i*2.5
-   const p=b.at(x,y,z)
-   p.beam('oak',tar,[-1.1,0,0],[0,2,0],.57)
-   lathe(p,'plain',iron,0,0,0,[[1,0],[1.17,1.3],[.74,2.1],[.61,h-1.2],[1,h],[.71,h],[.53,h-1.8]],14)
-   for(const v of [1,2.38,h-1.22,h-.34])lathe(p,'brass',v<2?brass:red,0,v,0,[[v<2?1.16:v>h-1?.96:.77,0],[v<2?1.19:v>h-1?1:.78,.24]],14)
-   lights.push(['smoke',x,y+h,z,1.1,7],['halo',x,y+h,z,3.6],['flame',x,y+h-.56,z,1.45,1.83])
-  }
- }
+ if(s.hunt==='match')return redTusk(b,fine||b,k,root,palette)
  if(s.hunt==='bellows'){
   for(const v of [-.76,.76]){
    const x=width(v),z=half*v

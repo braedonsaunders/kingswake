@@ -120,7 +120,7 @@ test('Every prize makes a real mesh on every hull. All fifteen reuse the ship pa
  const {form}=await import('../shared/hullDeck.js')
  const {huntById}=await import('../shared/patrols.js')
  const {hulls}=await import('../shared/navy.js')
- const palette=Object.fromEntries(['brass','plain','oak','glass'].map(k=>[k,new MeshBasicMaterial()]))
+ const palette=Object.fromEntries(['brass','plain','oak','glass','fire','hemp'].map(k=>[k,new MeshBasicMaterial()]))
  for(const [key,part] of Object.entries(shipParts)){
   for(const [hull,h] of Object.entries(hulls)){
    if(h.enemy)continue
