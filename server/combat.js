@@ -1,3 +1,4 @@
+import {detect,observed} from './concealment.js'
 import {maxStamina,perk} from '../shared/growth.js'
 import {forceOf,cutCount,edgeTree} from '../shared/fighting.js'
 import {opponent,landed,defended,shotHit} from './fighting.js'
@@ -1112,7 +1113,7 @@ export function fight(game,e,c,players){
   if(e.beast){
     e.walk=0;e.yaw=-e.angle
     if(now<e.stun)return
-    const p=players.find(q=>q.id===e.target&&q.hp>0&&!shelter(w,q)&&distance(q,c)<42)||players.find(q=>q.hp>0&&!shelter(w,q)&&distance(e,q)<12&&visible(game,e,q))
+    const p=players.find(q=>q.id===e.target&&q.hp>0&&!shelter(w,q)&&distance(q,c)<42)||players.find(q=>q.hp>0&&!shelter(w,q)&&distance(e,q)<12&&detect(e,q,now,()=>visible(game,e,q),{range:12}))
     if(!p){
       e.target=e.wind=0
       const at=c.dog?campPoint(c,...c.dog):c
@@ -1182,12 +1183,9 @@ export function fight(game,e,c,players){
   }
   let best=p?distance(e,p)-2:Infinity
   for(const other of players){
-    const d=distance(e,other),low=posture(other),dark=afterDark(now)&&other.tool!=='lantern'
-    const baseReach=e.danger==='marksman'?24:e.act==='sleep'?3.2:13.2*[1,.68,.42][low]*(dark?.62:1)
-    const reach=max(e.act==='sleep'?2.4:3.2,baseReach)
-    if(e.post||other===p||d>=best||!allowed(other)||d>reach)continue
-    if(d>5&&dot(e,other,e.angle)<-.23)continue
-    if(!visible(game,e,other))continue
+    const d=distance(e,other)
+    if(e.post||other===p||d>=best||!allowed(other)||d>24)continue
+    if(!detect(e,other,now,()=>visible(game,e,other),{range:e.danger==='marksman'?24:13.2}))continue
     best=d;p=other
   }
   if(!p){
@@ -1226,7 +1224,7 @@ export function fight(game,e,c,players){
     }
   }
   const d=distance(e,p),clear=visible(game,e,p)
-  if(clear)e.alert=now+3
+  if(clear){e.alert=now+3;observed(e,p,1,'seen',d,now)}
   e.angle=bearing(e,p)
   if(enemyCast(game,e,p,d,clear))return
   if(e.shift>now&&d>2&&!e.lastStand){

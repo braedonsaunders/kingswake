@@ -1,3 +1,4 @@
+import {air,conceal,observed} from './concealment.js'
 import {notice,fieldcraft} from '../shared/fieldcraft.js'
 import {creatures} from '../shared/wildlife.js'
 import {quiet} from '../shared/armour.js'
@@ -25,11 +26,23 @@ export function listen(game,e,players,refs,boats){
   const d=e.phase==='fly'?Math.hypot(gap,e.y-(p.y||0)):gap
   if(d>shy*3||d>82)return
   const pace=boat?Math.max(4,Math.abs(p.speed||0)):hunt.feet.get(p.id)?.pace||0
-  const lamp=p.tool==='lantern'&&hunt.dim
+  const sky=!boat&&air(p,now)
+  const face=((p.x-e.x)*Math.sin(e.yaw)-(p.z-e.z)*Math.cos(e.yaw))/(gap||1)
+  const hide=boat?null:conceal(p,face,d,pace>.3,hunt.dark,sky.rain)
+  if(hide){
+   hide.eye*=(1-.36*sky.rain)*(1-.65*sky.fog)
+   hide.ear*=1-.4*sky.rain
+  }
+  const lamp=hide?.lamp&&hunt.dim
   const q=boat?1:quiet(p)*[1,.68,.48][posture(p)]
-  const {strength,sense}=notice(e.kind,e,p,gap,pace,q,hunt.wind,hunt.dark,hunt.snow,lamp,()=>boat||clear(game,e,p,refs))
+  let {strength,sense}=notice(e.kind,e,p,gap,pace,q,hunt.wind,hunt.dark,hunt.snow,lamp,()=>boat||clear(game,e,p,refs),hide)
   const charm=(p.keeps?.includes('chord')?.45:1)*(p.tuneEnd>now&&p.tune!=='tune-reel'?.4:1)
-  const score=max(min(shy*.35,2.9),shy*strength*charm)/(d||.01)
+  const shot=p.gunAt>now-1.6,cut=p.cutAt>now-.6
+  const reach=shy*strength*charm,touch=min(shy*.35,2.9)
+  const noise=shot?84-24*sky.rain:cut?11:0
+  if(max(touch,noise)>reach)sense=noise>touch?shot?'shot':'blade':'close'
+  const score=max(touch,reach,noise)/(d||.01)
+  if(!boat)observed(e,p,score,sense,d,now)
   if(score>strongest){
    focus={foe:p,score,sense,d,lamp}
    strongest=score

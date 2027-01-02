@@ -20,7 +20,7 @@ try{
   ])
   const {viewport}=await import('/src/viewport.js'),{realmLand}=await import('/shared/lakeside.js')
   const chart=realmLand(await loadAtlas(),[])
-  const p={id:1,tales:[],goods:{wood:100,ore:30},skills:{sailing:0}},world={w:{time:95,
+  const p={id:1,tales:[],goods:{wood:100,ore:30}},world={w:{time:95,
    province:{builds:[],logs:{},felled:{},damage:{}}},active:new Map([[1,p]]),msg(){}}
   sim.initNavy(world,chart,true);sim.joinNavy(world,p,true)
   const s=p.ship,f=world.w.fleet

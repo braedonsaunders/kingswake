@@ -1142,3 +1142,21 @@ test('the hand that takes an adrift crate earns salvage and keeps the pegs once'
  tickDrift(w);tickDrift(w)
  assert.equal(p.goods.peg,2);assert.equal(p.growth.xp.salvaging,before+55)
 })
+
+test('a helmsman makes an hour of passages under canvas from a standing start',t=>{
+ const trip=fixture(),{w,p,s,act}=trip
+ launch(trip)
+ act('canvas',{sail:3})
+ const marks=[{x:0,z:-1800},{x:1800,z:-1800},{x:1800,z:0},{x:0,z:0}]
+ let leg=0
+ for(let second=1;second<=3600;second++){
+  if(range(s,marks[leg%4])<75)leg++
+  const mark=marks[leg%4],angle=Math.atan2(mark.x-s.x,s.z-mark.z)-s.yaw
+  act('helm',{helm:Math.max(-1,Math.min(1,Math.atan2(Math.sin(angle),Math.cos(angle))*2)),oars:0})
+  advance(w,10)
+  if([60,600,1800,3600].includes(second))t.diagnostic(JSON.stringify({second,leg,metres:Math.round(s.total),rank:rank(p,'sailing'),xp:p.growth.xp.sailing}))
+ }
+ assert.ok(leg>=4)
+ assert.equal(rank(p,'sailing'),13)
+ assert.ok(p.growth.xp.sailing<=3600)
+})

@@ -1,3 +1,4 @@
+import {detect} from './concealment.js'
 // The law's eyes and memory: what a watchman can see and hear, what is
 // remembered about somebody they are after, how many are sent and when they
 // stop looking. Every watch in the country uses this file. What a watchman does
@@ -5,8 +6,6 @@
 import {clearSight} from '../shared/sight.js'
 import {walled,screened} from '../shared/sightline.js'
 import {posture,stature} from '../shared/posture.js'
-import {weatherAt} from '../shared/skies.js'
-import {fogAt} from '../shared/fog.js'
 import {isNight} from '../shared/talk.js'
 import {inBoughs} from '../shared/grove.js'
 import {distance} from '../shared/rules.js'
@@ -39,35 +38,24 @@ export const rankOf=j=>ranks[min(5,max(0,j?.level||0))]
 
 // How far off somebody standing in the open at noon is picked out.
 const far=72
-function sees(w,d,g,q,alert,pace=1){
- const dx=q.x-g.x,dz=q.z-g.z,r=hypot(dx,dz)
- if(w.w.province.fields?.some(f=>f.mist&&f.until>w.w.time&&hypot(q.x-f.x,q.z-f.z)<f.mist))return false
- if(q.deck||q.depth>.4||r>far*1.2||abs(q.y-g.y)>12)return false
- const time=w.w.time,v=w.w.province,low=posture(q)
- let range=far*(isNight(time)?.42:1)*(1-.4*weatherAt(time,q.x,q.z).rain)*(1-.65*fogAt(time,q.x,q.z).inside)
- // Only a head shows above the water.
- if(q.swim)range*=.28
- else if(low){
-  range*=low===2?.15:.32
-  // Small and not moving a muscle is how anybody hides.
-  if(pace<.3)range*=.5
-  if(inBoughs(w.atlas.source||w.atlas,q,v.felled)>.1)range=min(range,3)
- }
- // Sharp ahead, poor to the side, and next to nothing behind the head.
- const ahead=r<.1?1:-(dx*sin(g.angle)+dz*cos(g.angle))/r
- if(ahead<-.34)range=min(range,alert?8:4)
- else if(ahead<(alert?-.17:.34))range*=.45
- if(r>range)return false
- if(r<1.5)return true
- return clearSight(w.atlas,g.x,g.y+1.6,g.z,q.x,q.y,q.z,stature(q),v.felled,v.builds)&&
-  !walled(d,g,q)&&!screened(g,q,v.sites,low===2?-1:low?-.5:0)
+function senses(w,d,g,p,alert,pace){
+ const q=p.travel,r=distance(g,q),v=w.w.province
+ if(q.deck||q.depth>.4||r>far*1.25||abs(q.y-g.y)>12)return false
+ const low=posture(q),brush=low&&inBoughs(w.atlas.source||w.atlas,q,v.felled)>.1
+ return detect(g,q,w.w.time,()=>!v.fields?.some(f=>f.mist&&f.until>w.w.time&&hypot(q.x-f.x,q.z-f.z)<f.mist)&&
+  clearSight(w.atlas,g.x,g.y+1.6,g.z,q.x,q.y,q.z,stature(q),v.felled,v.builds)&&
+  !walled(d,g,q)&&!screened(g,q,v.sites,low===2?-1:low?-.5:0),
+  {type:'watch',actor:p,pace,alert,brush})
 }
-function hears(g,p,pace,now){
- const q=p.travel,r=distance(g,q)
- if(q.depth>.4||abs(q.y-g.y)>8)return false
- if(p.gunAt>now-1.2)return r<90
- if(p.cutAt>now-1)return r<14
- return r<(pace>3.6?12:pace>.4?posture(q)?1.6:5:1.4)
+// A quiet walker can slip past a watch without starting a pursuit.
+export function passingWatch(w,post,p,now){
+ const pace=paceOf(post,p,now)
+ let found=false
+ for(const g of post.guards){
+  if(!g.hp||distance(g,p.travel)>far)continue
+  if(senses(w,post.d,g,p,false,pace))found=true
+ }
+ return found
 }
 // A shot is heard well past where a face can be made out, and a ball going by
 // a watchman's ear is answered like one that struck him.
@@ -124,9 +112,9 @@ export function track(w,post,p,inside,now){
   // Five looks a second is as quick as anybody's eyes, taken in turns.
   const looks=g.looks??=new Map()
   let look=looks.get(p.id)
-  if(!look||now>=look.next)looks.set(p.id,look={seen:sees(w,d,g,q,alert||g.rally>now,pace),next:now+.18+(abs(g.id)%5)*.01})
-  if(look.seen&&!(q.depth>.4)){g.eye=p.id;eyes++}
-  else if(hears(g,p,pace,now))heard=true
+  if(!look||now>=look.next)looks.set(p.id,look={sense:senses(w,d,g,p,alert||g.rally>now,pace),next:now+.18+(abs(g.id)%5)*.01})
+  if(look.sense==='seen'&&!(q.depth>.4)){g.eye=p.id;eyes++}
+  else if(look.sense&&!(q.depth>.4))heard=true
  }
  const seen=fresh||eyes>0||heard
  j.eyes+=eyes;j.afield=!inside
