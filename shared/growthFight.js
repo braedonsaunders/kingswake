@@ -8,7 +8,7 @@ export const perks={
   gift('looseWrist','Loose wrist','A dodge keeps your place in a string of cuts.'),
   [finish('stopCut','Stop cut','right low top','knockback'),
    gift('drawBreath','Draw breath','A counter fills enough breath for a dodge.')],
-  gift('recoverPoint','Point up','Change the direction of a one-handed feint later.'),
+  gift('recoverPoint','Point up','Start a one-handed feint earlier in the swing.'),
   gift('backBeat','Back beat','A third cut readies a quick dodge.'),
   [gift('steadyWrist','Steady wrist','A counter steadies your hand against the next stagger.'),
    gift('narrowMiss','Narrow miss','Keep your place in the chain after a missed sword cut.')],
