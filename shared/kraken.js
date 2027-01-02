@@ -117,7 +117,7 @@ function held(m,s,arm,t){
   }
   // Each turn lies clear above the one before it.
   const k=(u-lead)/(1-lead),th=th0+side*k*turns*2*PI
-  y+=(k-k0)*turns*r*2.05;k0=k
+  y+=(k-k0)*turns*(r*2.7+.2);k0=k
   path.push({x:cos(th)*R,y,z:z+sin(th)*R})
  }
  // The corners are at the rail and where it meets the mast. The coil is true.
@@ -141,13 +141,16 @@ function hauling(m,s,arm,t){
  const {p}=root(m,s,arm,t),q=taken(m,s,t),d=deckAt(s.hull,0,q.z)
  const rail={x:arm.side*(d.half+.3),y:d.y+railWall(s.hull,q.z)+.7,z:q.z+.2}
  const path=toRail(p,d,arm.side,rail,over)
+ // It arches clear of the bulwark and comes down on them from above.
+ const high={x:mix(rail.x,q.x,.4),y:rail.y+.6,z:mix(rail.z,q.z,.4)},low={x:q.x+arm.side*.2,y:q.y+1.5,z:q.z},last=points-8
  for(let i=over+1;i<points;i++){
-  const u=(i-over)/(points-1-over)
-  path.push({x:mix(rail.x,q.x,u),y:mix(rail.y,q.y+.2,ease(u*1.8))+.25*sin(u*PI),z:mix(rail.z,q.z,u)+.28*sin(u*7+t*6)*(1-u)})
+  const u=min(1,(i-over)/(last-over)),p=bezier(rail,high,low,{x:q.x,y:q.y+.3,z:q.z},u)
+  p.z+=.22*sin(u*7+t*6)*(1-u)
+  path.push(p)
  }
- // The last of it goes twice round their legs.
- for(let i=points-7;i<points;i++){const k=(i-points+7)/6,a=k*4*PI;path[i]={x:q.x-arm.side*k*.55,y:q.y+.2+.24*cos(a),z:q.z+.24*sin(a)}}
- return ease3(path,points-7)
+ // The last of it goes once round their legs.
+ for(let i=points-8;i<points;i++){const k=(i-points+8)/7,a=k*2.2*PI;path[i]={x:q.x-arm.side*k*.4,y:q.y+.24+.22*cos(a),z:q.z+.26*sin(a)}}
+ return ease3(path,points-8)
 }
 // Where an arm lies on her wood: from how far along it, and what it hugs.
 export function gripOf(s,arm,t,m){
@@ -228,7 +231,7 @@ export function fray(m,s,t,watch,players=[]){
  if(drag){
   const at=taken(m,s,t)
   // Flat on their back, feet first for the rail and head inboard.
-  put(watch[drag.seat],at,at.x+at.side,at.z,'dragged')
+  put(watch[drag.seat],{x:at.x,y:at.y+.16,z:at.z},at.x+at.side,at.z,'dragged')
   const head={x:at.x-at.side*1.7,z:at.z}
   used.push(at,{x:at.x-at.side*.8,z:at.z},head)
   send(head.x-at.side*.4,at.z+.9,head.x,at.z,'alarm')

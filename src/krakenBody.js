@@ -199,7 +199,7 @@ function webShape(material){
 export function makeKraken(scene,{quality,wave,wash}){
  const low=quality==='low'
  const skin=hide(911,low?256:512),material=wet(skin)
- const rings=low?72:104,around=low?14:20,cups=low?26:44
+ const rings=low?104:168,around=low?14:20,cups=low?26:44
  const root=new T.Group();root.name='Deep-Maw Kraken';scene.add(root)
  // Head: its own group, turned to face the ship it has come for.
  const head=new T.Group();head.scale.setScalar(bulk);root.add(head)
