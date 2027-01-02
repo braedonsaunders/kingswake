@@ -46,7 +46,7 @@ export const voiceParts={
  'dwarf-m1':["Amos Hill","Alvin Truelove","Garrett Trevithick","Hughie MacLean","Hector Shaw","Nels Lindholm","Lou Vine"],
  'dwarf-m2':["Jules Picard","Fred Leigh","Guy Ross","George Reed","Rory MacDougall","Giacomo Rossi","Hector Belanger","Pierre Gagné","Côme Gagné","Barney Tregoning"],
  'dwarf-m3':["Dorr Flintglass","Gaunt Perrick","Edwin Locke","Clement Gagnon","Fernand Guérin","Oskar Salo","Seppo Korhonen","Sammy Wu","Ira Craddock","Soren Lind","Rufus Pettigrew","Nigel Finch-Smythe","Paolo Ferraro"],
- 'dwarf-m4':["Télesphore Cobb","Bran Foil","Nazaire Nadeau","Gédéon Brassard","Ilmari Mäkinen","Hughie McTavish","Henri Beaulieu","Ilmari Koskinen","Percy Blenkhorn"],
+ 'dwarf-m4':["Tern Brasscap","Télesphore Cobb","Bran Foil","Nazaire Nadeau","Gédéon Brassard","Ilmari Mäkinen","Hughie McTavish","Henri Beaulieu","Ilmari Koskinen","Percy Blenkhorn"],
  'dwarf-m5':["Tharn Ashpot","Hugh Dale","Louis Bray","Niilo Koski","Graham Reid","Tomasz Kowalski","Brennan Doyle","Trevor Penhallow","Owen Davies","Barnaby Fisk","Sam Penny"],
  'dwarf-m6':["Ansgar","Tolliver","Pekka Salonen","Paavo Laine","Gervais Richer","Armel Savard","Dougal McTavish","Duncan McCrae"],
  'dwarf-old':["Murdoch MacNab","Owen Pringle","Captain Archie McTavish","Rupert Gendron","Maeve Phelan","Aristide Caron","Dorn Flint","Martha Coe","Last","Ulla Slate","Ladle","Tova Sill"],
@@ -89,7 +89,7 @@ export const voiceParts={
  'elf-m4':["Gus Doyle","Owen Kavanagh","Gérard Charron","Basil Haddon","Vernon Phipps","Pierre Ducharme","Irving McAllister"],
  'elf-m5':["Hugo Watt","Leo Bird","Bert Ray","Émile Turcotte","Amos Pledger","Ti-Paul Charron","Gideon Kerr","Claude Beaulieu"],
  'elf-m6':["Bertil Winnow","Finn Nash","Walter Fox","Alfred Day","Séraphin Couture","Duncan Shaw","Raymond Côté","Ned Wood"],
- 'elf-old':["Father Ambroise Lajeunesse","Toby Brennan","Hector Beaulieu","Rowland Harbison","Gilles Boudreau","Oswald Kettlewell","Matti Korhonen","Malcolm Finlay","Rémi Rochon","Väinö Koskinen","Eileen O’Connor","Linden Vay","Owen MacWhirter","Hector Dewar","Frank Hill","Silas Dunnock","Vara Pell"],
+ 'elf-old':["Leth of the Fork","Father Ambroise Lajeunesse","Toby Brennan","Hector Beaulieu","Rowland Harbison","Gilles Boudreau","Oswald Kettlewell","Matti Korhonen","Malcolm Finlay","Rémi Rochon","Väinö Koskinen","Eileen O’Connor","Linden Vay","Owen MacWhirter","Hector Dewar","Frank Hill","Silas Dunnock","Vara Pell"],
  'elf-x1':["Yew Thimble","Agnes Snow","Jean-Luc Pelletier","Denise Charette"],
  'elf-x2':["Mabel Sharp","Olive Mills","Finn McLeod","Willy Pegg"],
  'elf-young':["Bean","Fern","Kes","Tam","Birdie"],
@@ -173,7 +173,7 @@ export const voiceParts={
  'krell-young2':[],
  'orc-f1':["Ember Dunn","Ruth Hare","Agnes Fairbairn","Maren Trelawney","Pearl Hart","Aino Koskinen","Henriette Bélanger","Claire Labelle","Brigid O’Shea","Sanna Korhonen","Hem"],
  'orc-f2':["Pru Hesper","Hetty Harrow","Vera King","Odette Tremblay","Céleste Ouellet","Louisette Lachance","Vera Hunt"],
- 'orc-f3':["Alice Leduc","Helen Fry","Simone Ouellet","Aino Salonen","Hannah Kell","Ruth Bellamy","Sylvie Paquette"],
+ 'orc-f3':["Rusk Halfpenny","Alice Leduc","Helen Fry","Simone Ouellet","Aino Salonen","Hannah Kell","Ruth Bellamy","Sylvie Paquette"],
  'orc-f4':["Gorza Splitoak","Cressida Quayle","Ida Lake","Faye Frost","Martha Doyle","Bridget Muldoon","Callie MacLeod","Odette Gagnon","Delphine Chouinard","Simone Labelle","Brigid Kerr","Doss"],
  'orc-lead1':["Urra"],
  'orc-lead10':["Odo Penn"],
@@ -218,7 +218,7 @@ export const voiceParts={
  'orc-young':["Pip","Léo Tremblay","Ben Kell","Clover","Cricket"],
  'orc-young2':["Essie Kell"],
  'qc-felix':["Réjean Dufour"],
- 'vesk-f1':["Violet Bell","Elsie Moon","Dot Lake"],
+ 'vesk-f1':["Silt Under Glass","Violet Bell","Elsie Moon","Dot Lake"],
  'vesk-f2':["Grace Beck","Sses Pike","Maud Kerr","Rekka Wren"],
  'vesk-f3':["Pearl Howe","Issa Sedge","Sivven"],
  'vesk-f4':["Rose Webb","Emma Lamb"],
@@ -268,7 +268,7 @@ export const officerPart=o=>o&&partOf(o.people==='krell'&&o.name?.split(' of ')[
 // Keep alternate recordings in the bucket fetched for the original line.
 // A narrated page can contain a quotation by somebody other than the reader.
 export function namedPart(by,voice){
- const name=by?.split?.(', ')[0]?.split(' of ')[0]
+ const full=by?.split?.(', ')[0],name=full?.split(' of ')[0]
  if(name==='Kes'&&voice==='topman')return partOf('captain Kes')
- return partOf(name)||partOf(voice)
+ return partOf(full)||partOf(name)||partOf(voice)
 }
