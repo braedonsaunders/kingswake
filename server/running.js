@@ -1,4 +1,4 @@
-import {clandestine,closePocket} from './customs.js'
+import {clandestine,closePocket,searchMessage} from './customs.js'
 import {illicit} from '../shared/tradeGoods.js'
 import {crowns} from '../shared/purse.js'
 import {hold,pay,give} from './goods.js'
@@ -27,7 +27,7 @@ function seize(world,p){
  const s=p.ship,lot=s.pocket
  closePocket(s)
  wanted(world,p,1,'smuggling')
- world.msg('Seized · '+lot.n+' '+runFor(lot.key).name.toLowerCase()+'. The rest of the hold is yours.','bell',p.id)
+ searchMessage(world,p,'Seized · '+lot.n+' '+runFor(lot.key).name.toLowerCase()+'. The rest of the hold is yours.','bell')
 }
 export function runCargo(world,p,action){
  const {w}=world,s=p.ship,r=rankOf(p,'shoalwalkers'),lot=s.pocket
@@ -104,10 +104,10 @@ export function inspectCargo(world,p){
    const paid=p.jobs.done['shoal.onion']?.e==='paid'
    const grace=paid?32:18
    lot.pass=t+grace
-   return world.msg('Lookout · '+(hand.name||'Patrol')+' has a glass on us. '+grace+' seconds to slip the search.','wood',p.id)
+   return searchMessage(world,p,'Lookout · '+(hand.name||'Patrol')+' has a glass on us. '+grace+' seconds to slip the search.','wood')
   }
   lot.hail={ticks:(r>=3?165:115)+(flag.believed?60:0)}
-  return world.msg('Customs! Escape into shallows or fog, or slow and answer in Orders.','bell',p.id)
+  return searchMessage(world,p,'Customs! Escape into shallows or fog, or slow and answer in Orders.','bell')
  }
  if(--lot.hail.ticks<=0)seize(world,p)
 }

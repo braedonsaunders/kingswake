@@ -2384,7 +2384,9 @@ export function tickNavy(world){
  tickPatrols(world,players,spawn)
  if(f.battle?.visible)battleTows(world,(_,o,to,boat)=>clearTow(world,o,to,boat))
  for(const s of players){
-  const p=world.active.get(s.id)
+  // A mate can still be sailing through customs while the owner's
+  // connection is down. The search follows the hold and its owner.
+  const p=captain(world,s)
   if(p?.ship!==s)continue
   if(s.pocket)inspectCargo(world,p)
   if(s.search||Math.abs(s.x-shores.elm.x)<380)customs(world,p,s)
