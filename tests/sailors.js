@@ -5,7 +5,7 @@ import {World as Lake} from '../server/world.js'
 import {ownId} from '../shared/skiffs.js'
 import {emptyJobs,storyStart} from '../shared/jobs.js'
 function sailor(world,p){
- p.gear.sword=1;p.gear.rod=true;p.belt[3]='sword'
+ p.gear.sword=1;p.angling.rod=true;p.belt[3]='sword'
  delete p.shipless;delete p.gear.skiff;delete world.w.province.skiffs?.[ownId(p)]
  p.jobs=emptyJobs();if(storyStart())p.jobs.done[storyStart().id]=1;p.ship.total=1;p.travel=null;p.atYard=false
  world.action(p,{type:'expedition',op:'land',port:'west'})

@@ -20,9 +20,10 @@ function lake(){
  initAngling(world,true)
  function join(id){
   const fresh=!world.people[id]
-  const p=world.people[id]??={...newPockets(),gear:{rod:true},goods:{food:2},id,name:'Fisher '+id,travel:pier(),food:44,hp:100}
+  const p=world.people[id]??={...newPockets(),gear:{},goods:{food:2},id,name:'Fisher '+id,travel:pier(),food:44,hp:100}
   world.active.set(id,p)
   joinAngling(world,p,fresh)
+  p.angling.rod=true
   return p
  }
  const p=join(1)

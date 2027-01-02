@@ -20,7 +20,7 @@ export function morning(world,p,begin){
   delete b.open[id]
   b.done[id]=1
  }
- p.gear.rod=true
+ p.angling.rod=true
  giveCanoe(world,p)
  begin(world,p,'shanty.morning',!tracked)
 }

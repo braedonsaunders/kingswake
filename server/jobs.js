@@ -109,7 +109,7 @@ export function joinJobs(world,p,fresh){
   if(world.w.shanty.phase==='before')begin(world,p,storyStart().id)
   else if(world.w.shanty.phase==='raid'){
    for(const id of mornings.slice(0,-1))p.jobs.done[id]=1
-   p.gear.rod=true
+   p.angling.rod=true
    giveCanoe(world,p)
    begin(world,p,'shanty.watch')
   }else morning(world,p,begin)
@@ -453,7 +453,7 @@ function completeJob(world,p,id,book,rec,flat,job,companions){
  followOn(world,p,job,tracked)
 }
 function followOn(world,p,job,tracked){
- if(job.id==='shanty.line')p.gear.rod=true
+ if(job.id==='shanty.line')p.angling.rod=true
  if(job.id==='shanty.canoe')giveCanoe(world,p)
  if(job.id==='shanty.morning'){
   p.gear.sword=Math.max(1,p.gear.sword||0)

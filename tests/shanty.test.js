@@ -27,12 +27,12 @@ function step(world,p){
 function make(world,p){
  assert.equal(p.jobs.track,'shanty.line')
  assert.deepEqual(cargo(p),['axe','pick','shovel','hammer','lantern'])
- assert.ok(!owns(p,'sword')&&!holdTool(p,'sword')&&!p.gear.rod&&!p.gear.skiff)
+ assert.ok(!owns(p,'sword')&&!holdTool(p,'sword')&&!p.angling.rod&&!p.gear.skiff)
  assert.ok(!world.w.province.skiffs[ownId(p)])
  world.action(p,{type:'angling',op:'wind',lure:0})
  assert.equal(p.fishing,null)
  for(let i=0;i<3;i++)step(world,p)
- assert.ok(p.gear.rod&&!p.gear.skiff)
+ assert.ok(p.angling.rod&&!p.gear.skiff)
  assert.equal(p.jobs.track,'shanty.canoe')
  for(let i=0;i<6;i++)step(world,p)
  assert.equal(p.jobs.track,'shanty.watch')
@@ -65,7 +65,7 @@ function cast(world,p){
 }
 function forge(world,p){
  assert.equal(p.jobs.track,'shanty.morning')
- assert.ok(p.gear.rod&&p.gear.skiff&&!owns(p,'sword'))
+ assert.ok(p.angling.rod&&p.gear.skiff&&!owns(p,'sword'))
  p.goods.wood=4
  for(let i=0;i<5;i++)step(world,p)
  assert.equal(p.jobs.track,'shanty.cut')

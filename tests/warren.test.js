@@ -78,7 +78,7 @@ test('a companion’s landing and loose goods cannot fill a second sailor’s bo
  const l=new World(),p=l.add('p','Rowan'),q=l.add('q','Reed')
  l.w.time=720;l.w.yearStart=yearStartFor(l.w.time,7,10);l.anglerRandom=seeded(791)
  for(const a of [p,q]){
-  a.gear.rod=true
+  a.angling.rod=true
   a.jobs.open={[line]:{s:5,n:0,b:[1]}};a.jobs.track=line
   a.kin=[a===p?q.id:p.id];a.goods.willow=2;a.goods.fish=1
  }

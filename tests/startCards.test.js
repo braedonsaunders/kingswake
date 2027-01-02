@@ -92,7 +92,7 @@ test('May opens on the same landing as July before boatbuilding with open water'
  assert.ok(!iceState(world.atlas))
  for(const slot of ['p','guest']){
   const p=spring[slot],july=summer[slot]
-  assert.ok(p.shipless&&!p.gear.skiff&&!p.gear.sword&&!p.gear.rod)
+  assert.ok(p.shipless&&!p.gear.skiff&&!p.gear.sword&&!p.angling.rod)
   assert.equal(p.jobs.track,'shanty.line')
   assert.deepEqual(p.travel,july.travel)
   assert.deepEqual(p.worn,july.worn)

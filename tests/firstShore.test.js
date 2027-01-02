@@ -12,7 +12,7 @@ test('on returning to the quay after defeat, the starter ship never displaces th
  assert.ok(!needsCanoe(p))
 })
 test('fishing waits for open water and yields to danger, occupied hands and hidden controls',()=>{
- const g={p:{tool:'hands',gear:{rod:true},angling:{}},mode:'play',walker:{x:1,y:1,z:0,yaw:0},clock:0,shore:{height:(x,z)=>z<-4?-2:1}}
+ const g={p:{tool:'hands',gear:{},angling:{rod:true}},mode:'play',walker:{x:1,y:1,z:0,yaw:0},clock:0,shore:{height:(x,z)=>z<-4?-2:1}}
  const fish=()=>footHints(g).some(h=>h[0]==='K')
  g.opening={active:true}
  assert.ok(!fish())
@@ -36,7 +36,7 @@ test('fishing waits for open water and yields to danger, occupied hands and hidd
 })
 
 test('the pier gives the full eight seconds of help after the rescue fades',()=>{
- const g={p:{tool:'hands',gear:{rod:true},angling:{}},mode:'play',walker:{x:1,y:1,z:0,yaw:0},clock:0,shore:{height:()=>-2},wounds:{busy:()=>g.clock<6}}
+ const g={p:{tool:'hands',gear:{},angling:{rod:true}},mode:'play',walker:{x:1,y:1,z:0,yaw:0},clock:0,shore:{height:()=>-2},wounds:{busy:()=>g.clock<6}}
  assert.deepEqual(footHints(g),[])
  g.clock=6
  assert.deepEqual(footHints(g),[['K','Fish from here']])

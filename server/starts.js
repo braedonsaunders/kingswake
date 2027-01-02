@@ -415,7 +415,7 @@ function story(world,p,until){
   finish(world,p,j)
  }
  const {done}=p.jobs
- p.gear.rod=true
+ p.angling.rod=true
  p.gear.sword=1
  newItem(p,'sword')
  if(done['shanty.cut'])Object.assign(p,{awakened:true,will:100,spell:'light',focus:'hand'})

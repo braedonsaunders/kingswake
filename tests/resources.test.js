@@ -5,7 +5,7 @@ import {stringers,veins,stands,outcrops,bend,mineralAt} from '../shared/resource
 import {reserveAt} from '../shared/reserves.js'
 import {nearbyGrove,aimGrove} from '../shared/grove.js'
 import {seamRest,yieldOf,seamOf,seamAt,seams,again,richPocket} from '../shared/materials.js'
-import {startSpot} from '../shared/start.js'
+import {startFrame} from '../shared/start.js'
 import {rockStrikes} from '../shared/woods.js'
 
 const world=new World(),a=world.atlas.source
@@ -31,7 +31,8 @@ test('a survey mark leads to the right material on dry, harvestable land',()=>{
 })
 test('wood and iron-bearing rock are in reach of the canoe and the first ship',()=>{
  const west=a.ports.find(q=>q.id==='west'),pier={x:west.landX,z:west.landZ}
- for(const at of [startSpot(world.atlas),pier]){
+ // Measure both walks from the landward end of the pier.
+ for(const at of [startFrame().at(3,31),pier]){
   const nodes=dry(at,62)
   // Working an ordinary rock yields both building stone and iron.
   for(const type of ['tree','rock'])assert.ok(nodes.filter(n=>n.type===type).length>=5,type)
