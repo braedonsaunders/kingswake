@@ -21,7 +21,7 @@ function paint(name,uniforms,output,options={}){
 
 // Both the veil and the paint break up at the same edge. The veil writes
 // depth first, so a visitor cannot see the far side through the near one.
-export function ghostly(u,{lit=false,swim=0,plain=false,map=null,glow=1,see=.86,chart=0}={}){
+export function ghostly(u,{lit=false,swim=0,plain=false,map=null,glow=1,see=.86,chart=0,dim=false}={}){
  const cells={...u,glow:{value:glow},see:{value:see},map:{value:map}}
  const {k,t,power,top,haze,burn,tint,glow:light,see:alpha}=inputs(cells,'k t power top haze burn tint glow see')
  const at=varying(positionLocal),radius=timed(chart,1)
@@ -36,7 +36,7 @@ export function ghostly(u,{lit=false,swim=0,plain=false,map=null,glow=1,see=.86,
   const {front,grain}=reveal(),n=normalize(normalViewGeometry)
   const rim=abs(dot(n,positionViewDirection)).oneMinus().max(0).pow(2.2)
   const up=dot(n,cameraViewMatrix[1].xyz).mul(faceDirection,.5).add(.5)
-  let c=plain?vec3(.62,.6,.56):attribute('color','vec3')
+  let c=plain?dim?vec3(.16,.12,.1):vec3(.62,.6,.56):attribute('color','vec3')
   if(map){
    const q=texture(map,uv())
    q.a.lessThan(.1).discard()

@@ -81,4 +81,5 @@ export function sailingShip(kit,to,belle){
   for(const f of [-1,1])for(let i=0;i<4;i++)barrel(b,f*B*.29,free,-L*.18+i*1.15,1.13)
  },{to})
  for(const f of [-1,1])kit.lamp(f*B*.32,free+(belle?3.5:2.8),L*.4,{to,size:2.1})
+ return {s,L,B,free}
 }

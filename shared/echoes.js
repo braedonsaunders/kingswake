@@ -128,7 +128,7 @@ export const echoes=[
   more:"They do not bite and do not sting. They do crunch.",
   from:["tourismnorthbay.com","baytoday.ca"]},
  {id:"deep-hole",name:"The Deepest Place",era:"stone",when:"Between two islands",at:[5935,3348],stand:"water",off:60,half:40,within:900,
-  text:"A boat can scrape bottom far from land on this lake. Here, close in between two islands, the sounding lead drops sixty-four metres before the line goes slack.",
+  text:"A boat can scrape bottom far from land on this lake. Here, close in between two islands, the sounding lead drops thirty-five fathoms before the line goes slack.",
   more:"It lies near the mouth of the French River, where all the lake’s water goes out.",
   from:["en.wikipedia.org"]},
  {id:"cache-bay-marsh",name:"Cache Bay Marsh",era:"fishing",when:"The spawning grounds",at:[-7436,-12117],stand:"dock",off:24,half:24,within:900,
