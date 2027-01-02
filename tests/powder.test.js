@@ -8,7 +8,16 @@ import {shores} from '../shared/harbors.js'
 import {dogOf} from '../shared/dogs.js'
 import {boardAt,notices} from '../shared/notices.js'
 import {rounds,way} from '../shared/rounds.js'
-import {Mason} from '../src/portsMason.js'
+import {Group} from 'three'
+import {World} from './sailors.js'
+import {checkIce} from '../server/ice.js'
+import {yearStartFor} from '../shared/season.js'
+import {streetPose} from '../shared/streetPose.js'
+import {iceHeight,iceMargin} from '../shared/ice.js'
+import {walkable} from '../shared/lakeside.js'
+import {roadStops,postedRoads,winterWild,winterRefuge} from '../shared/winter.js'
+import {moor} from '../src/portsFleet.js'
+import {Mason,pigments} from '../src/portsMason.js'
 import {crew} from '../src/peoples/index.js'
 import {powderMill,bootGate} from '../src/portsPowder.js'
 
@@ -53,6 +62,58 @@ test('the oak market, homes and mills have clear paths from the pier',()=>{
  const goods=d.shops.find(l=>l.shop.kind==='general').shop.list
  for(const k of ['wood9','wood10'])assert.ok(goods.some(o=>o.k===k))
  for(const [x,z] of [[5,-25],[-57,8],[-84,8],[42,32],[42,58],[57,58]])reach(x,z)
+})
+
+test('the yard has a winter shift, the boats freeze in and the slip leads to Pickerel Shoal',()=>{
+ const lake=new World(),{atlas:t,w}=lake,v=w.province,town=district(t,shores.powder)
+ w.time=680
+ const pair=survey(town,true).plan.list.filter(q=>q.winter)
+ assert.equal(pair.length,2)
+ const root=new Group(),{palette}=pigments(),fleet=moor({d:town,root},palette,{trim:0x915235,dye:0xdfbc76})
+ const boats=()=>root.children[0].children.filter(o=>o.isInstancedMesh&&o.material!==palette.flag).map(o=>o.instanceMatrix.array.slice())
+ const pose=time=>{fleet.update(time,{x:0,z:40},w,null,()=>Math.cos(time)*.15,t);return boats()}
+ try{
+  for(const month of [7,1]){
+   w.yearStart=yearStartFor(w.time,month,9)
+   checkIce(lake)
+   for(const [i,q] of pair.entries()){
+    const p=streetPose(town,w,'knees'+i,q,i)
+    if(month===7)assert.equal(p,null)
+    else{
+     assert.ok(Math.abs(p.x+72)<3&&p.z>2.8&&p.z<6.2)
+     const u=town.world(p.x,p.z)
+     assert.ok(!town.blocked(u.x,u.z))
+    }
+   }
+   const a=pose(680),b=pose(682)
+   assert.ok(a.length>1)
+   if(month===7)assert.notDeepEqual(a,b)
+   else assert.deepEqual(a,b)
+  }
+ }finally{fleet.dispose()}
+
+ const line=postedRoads.find(l=>Math.hypot(l[0][0]-town.port.x,l[0][1]-town.port.z)<150)
+ const path=[...line,...postedRoads.find(l=>l[0][0]===line.at(-1)[0]&&l[0][1]===line.at(-1)[1]).slice(1)]
+ assert.ok(Math.hypot(path.at(-1)[0]+26315,path.at(-1)[1]-1886)<50)
+ const stops=[...roadStops({x:-24000,z:0},4000)]
+ for(const {x,z,landing,dx,dz,hut} of stops){
+  assert.ok(winterWild(t,v,x,z,12,landing))
+  for(const side of [-3,0,3])assert.ok(iceMargin(t,x+dx*side,z+dz*side)>.1)
+  if(hut)assert.ok(winterRefuge(t,w,{x:x+dx*8,z:z+dz*8,y:iceHeight}))
+ }
+ assert.equal(stops.filter(o=>o.hut).length,3)
+ const start=town.world(-66.4,39),steps=[[start.x,start.z],...path]
+ for(const outward of [true,false]){
+  const q={x:steps[0][0],z:steps[0][1],y:outward?town.level(-66.4,39):iceHeight,yaw:0,pitch:0,steps:0}
+  for(let j=1;j<steps.length;j++){
+   const [x,z]=steps[j-1],[a,b]=steps[j],n=Math.ceil(Math.hypot(a-x,b-z)/(Math.abs(x-start.x)<20?.15:2))
+   for(let i=1;i<=n;i++){
+    assert.ok(walkable(t,q,x+(a-x)*i/n,z+(b-z)*i/n,v),x+','+z)
+    assert.ok(!q.swim)
+   }
+  }
+  steps.reverse()
+ }
 })
 
 test('the wet walk has no fire, and night watch covers both ends of the harbour',()=>{
