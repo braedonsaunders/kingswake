@@ -13,7 +13,11 @@ function tint(u,part,fine,row){
  const slot=part.y
  if(fine)return part.x.greaterThan(254.5).and(part.w.equal(3)).select(u.sun,u.vats.element(int(slot.min(6).add(.5))))
  const d=row?row(18):attribute('dyeing','vec4'),who=row?row(19):attribute('who','vec3')
- return slot.lessThan(.5).select(vec4(u.skins.element(int(who.x.add(.5))),1),
+ const skin=vec4(u.skins.element(int(who.x.add(.5))),1)
+ // The last word in the crowd row carries the same leather dye as the
+ // close rig. Only the tailor's palm vertices take it.
+ const hand=row?part.x.lessThan(1.5).and(part.w.greaterThan(.5)).and(who.w.greaterThanEqual(0)):null
+ return slot.lessThan(.5).select(row?hand.select(vec4(dye(who.w,skin).rgb,0),skin):skin,
   slot.lessThan(1.5).select(dye(d.x,vec4(.45,.39,.26,1)),
   slot.lessThan(2.5).select(dye(d.y,vec4(.095,.053,.027,1)),
   slot.lessThan(3.5).select(dye(d.z,vec4(.1,.07,.042,1)),
@@ -48,6 +52,7 @@ function body(s,u,{part,p,uv,dx,dy,vat},fine){
    s.rise.addAssign(line.mul(.0007).add(fibres.mul(.00054)))
    skin.assign(0);nap.assign(.61)
   })
+  if(!fine)If(vat.w.lessThan(.5),()=>{rgb.assign(vat.rgb);skin.assign(0)})
   if(fine)If(u.glove.w.greaterThan(.5).and(part.w.greaterThan(.5)),()=>{
    const g=mottle(p.mul(70)).mul(.6).add(mottle(p.mul(310)).mul(.4))
    rgb.assign(u.glove.rgb.mul(g.mul(.7).add(.62)));skin.assign(0)
