@@ -18,7 +18,7 @@ test('Ten ward seats stand at real forks with clear ground for the well',()=>{
 
 test('Every arch admits a wagon on a surveyed street, the rest of the curtain is solid',()=>{
  const {atlas}=new World()
- assert.equal(anchorCivic.filter(o=>o.kind==='arch').length,13)
+ assert.equal(anchorCivic.filter(o=>o.kind==='arch').length,19)
  for(const {x,z,kind,w,yaw} of anchorCivic){
   const y=atlas.height(x,z)
   if(kind==='arch'){
@@ -58,4 +58,47 @@ test('The old harbour keeps its homes and carts can follow all three streets bet
   }
  }
  assert.equal(moved,movedYards.size)
+})
+
+test('The ten halls are open buildings on the survey, the booths leave the road clear',async()=>{
+ const {lotById,lotAt}=await import('../shared/lots.js')
+ const {lotPlan}=await import('../shared/lotPlan.js')
+ for(const s of anchorSeats){
+  const q=lotById(s.hall)
+  assert.equal(q?.seat,s.name)
+  assert.equal(q.kind,'hall')
+  assert.ok(Math.hypot(q.road.x-s.x,q.road.z-s.z)<40)
+  assert.ok(lotPlan(q).enter)
+ }
+ for(const o of anchorCivic){
+  assert.equal(lotAt(o.x,o.z,o.w/2),null)
+  if(o.kind==='stall')assert.ok(!track(o.x,o.z,3))
+ }
+})
+
+test('The square and both tiers have stone on the road texture, gutters outside the wheels',async()=>{
+ const {roadMap}=await import('../src/roads.js')
+ const m=roadMap(),tex=m.uniforms.roadbed.value,{data,width}=tex.image
+ const read=(x,z)=>{
+  const c=m.uniforms.roadCentre.value
+  return 4*(Math.floor((x-c.x)*2+width/2)+Math.floor((z-c.y)*2+width/2)*width)
+ }
+ const tiers=new Set()
+ for(const {x,z} of anchorSeats){
+  tiers.add(anchorWard(x,z).tier)
+  m.update(x,z)
+  const q=read(x,z)
+  assert.equal(data[q+2],255)
+  assert.equal(data[q+3],255)
+ }
+ assert.equal(tiers.size,2)
+ m.update(33167,-8709)
+ assert.equal(data[read(33167,-8709)+2],255)
+ const gate=anchorCivic.find(o=>o.kind==='arch')
+ m.update(gate.x,gate.z)
+ const section=[]
+ for(let i=-8;i<=8;i++)section.push(data[read(gate.x+i*.5*Math.cos(gate.yaw),gate.z-i*.5*Math.sin(gate.yaw))+3])
+ assert.equal(section[8],255)
+ for(const edge of [section.slice(0,8),section.slice(9)])assert.ok(edge.includes(0)&&edge.some(q=>q>0&&q<245))
+ tex.dispose()
 })

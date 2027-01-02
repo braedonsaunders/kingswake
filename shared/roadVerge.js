@@ -1,6 +1,8 @@
 // The game and the stage ask for the same 256 m patch of roadside posts.
 // Only the ground outside the ditch decides whether there is a drop.
 import {spans,roadLines,track,posts} from './roads.js'
+import {lotCleared,lotExcluded,lotRevision} from './lots.js'
+import {gameScope} from './gameScope.js'
 import {reserveAt} from './reserves.js'
 const {hypot,abs,floor,atan2}=Math
 const tile=256,cache=new WeakMap()
@@ -12,7 +14,7 @@ function sample(r,s){
  const dx=l[b*2]-l[a*2],dz=l[b*2+1]-l[a*2+1],d=r.S[b]-r.S[a],t=(s-r.S[a])/d
  return {x:l[a*2]+t*dx,z:l[a*2+1]+t*dz,y:y[a]+t*(y[b]-y[a]),u:dx/d,v:dz/d}
 }
-export function verge(chart,i,j){
+function candidates(chart,i,j){
  const a=chart.source||chart,k=key(i,j)
  if(!cache.has(a))cache.set(a,new Map())
  const tiles=cache.get(a)
@@ -35,8 +37,26 @@ export function verge(chart,i,j){
    }
   }
  }
- tiles.set(k,list)
- return list
+ const entry={list,games:new WeakMap()}
+ tiles.set(k,entry)
+ return entry
+}
+// Only the ground survey is common to every save. A sheet may arrive
+// after this bend is already on screen. Reuse the visible list (and
+// its stage batch) when an unrelated sheet changes.
+export function verge(chart,i,j){
+ const {list,games}=candidates(chart,i,j)
+ if(!list.length)return list
+ const scope=gameScope()||chart
+ let state=games.get(scope)
+ if(state?.revision===lotRevision)return state.posts
+ const posts=list.filter(q=>!lotCleared(q.x,q.z,.45)&&!lotExcluded(q.x,q.z,.45))
+ if(!state||state.posts.length!==posts.length||posts.some((q,i)=>q!==state.posts[i])){
+  state={posts}
+  games.set(scope,state)
+ }
+ state.revision=lotRevision
+ return state.posts
 }
 export function vergeBlocked(chart,x,z,y){
  if(!track(x,z,1.8))return false

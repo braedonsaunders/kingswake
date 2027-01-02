@@ -6,6 +6,8 @@ import {seedAt} from './grove.js'
 import {reserveAt} from './reserves.js'
 import {siteCleared} from './sites.js'
 import {clearings} from './clearings.js'
+import {lotCleared,lotRevision} from './lots.js'
+import {gameScope} from './gameScope.js'
 import {track} from './roads.js'
 const {floor,abs,sin,cos,PI,hypot,min,max}=Math
 const roll=(i,j,k)=>seedAt(i*7+k*131,j*11-k*59)/4294967296
@@ -145,7 +147,7 @@ export const panel=2.9,sway=.4
 const wet=(chart,x,z)=>chart.country.still(x,z)!==null
 // Everything one lot has, worked out once: rails as [x,z,y,angle,length,kind,tilt]
 // and things as [kind,x,z,y,angle,size].
-export function lotHas(chart,i,j){
+function fieldSurvey(chart,i,j){
  const lots=book(chart).lots,k=key(i,j)
  let l=lots.get(k)
  if(l)return l
@@ -198,6 +200,24 @@ export function lotHas(chart,i,j){
   if(roll(i,j,46)<.5){const z=z0+(side[0]?deep-7:7);put('stones',lotLine(i,z)+6,z,roll(i,j,47)*6)}
  }
  return l
+}
+// Leave the slot of a hidden sheaf empty. A saved harvest on either
+// side of a newly surveyed path must still refer to the same bundles.
+const screenings=new WeakMap()
+export function lotHas(chart,i,j){
+ const base=fieldSurvey(chart,i,j)
+ if(!base.rails.length&&!base.things.length)return base
+ let scopes=screenings.get(base)
+ if(!scopes)screenings.set(base,scopes=new WeakMap())
+ const scope=gameScope()||chart,old=scopes.get(scope)
+ if(old?.revision===lotRevision)return old.visible
+ const rails=base.rails.filter(([x,z])=>!lotCleared(x,z,1.93))
+ const things=base.things.map(t=>t.length&&lotCleared(t[1],t[2],girth[t[0]]*t[5]+.36)?null:t)
+ const visible=old&&rails.length===old.visible.rails.length&&rails.every((r,n)=>old.visible.rails[n]===r)&&
+  things.every((t,n)=>t?t===old.visible.things[n]:!old.visible.things[n].length)?
+  old.visible:{...base,rails,things:things.map(t=>t||[])}
+ scopes.set(scope,{visible,revision:lotRevision})
+ return visible
 }
 // The way in from the road.
 function yardGate(chart,x,z){const gap=frontageGap(z);if(gap<3||gap>7)return false;const h=homeNear(chart,x,z);return !!h&&abs(h.c*(x-h.x)-h.s*(z-h.z))<3.4}

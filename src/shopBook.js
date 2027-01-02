@@ -17,7 +17,7 @@ import {paintCards} from './wearCards.js'
 import {arms} from '../shared/weapons.js'
 import {hats} from '../shared/looks.js'
 import {armour,isArmour,armourTier,piecePower,wornOf} from '../shared/armour.js'
-import {threatened,clothesOf,ownsClothes,tryOn,shopAt,openShop,cost,remaining,buyingPrice,counterAt,hours} from '../shared/shops.js'
+import {threatened,clothesOf,ownsClothes,tryOn,shopAt,shopDay,openShop,cost,remaining,buyingPrice,counterAt,hours} from '../shared/shops.js'
 import {tackle} from './tackle.js'
 
 const {cos,sin,hypot}=Math
@@ -195,8 +195,18 @@ export function makeShops(g,{send,note}){
     const a=book.alarm
     if(a?.by===g.p.id&&!a.done&&g.w.time-a.at<1.5)return {still:true,text:'<span class="holdup">Keep aiming for the till</span>',go:()=>{}}
     const left=Math.ceil((book.until-g.w.time)/100)
-    const text=s.name+'  ·  Closed after a hold-up  ·  '+left+(left===1?' hour':' hours')+' left'
+    const text=s.name+(book.fireUntil===book.until?'  ·  Under repair':'  ·  Closed after a hold-up')+'  ·  '+left+(left===1?' hour':' hours')+' left'
     return {soft:true,text,go:()=>note(text)}
+   }
+   if(!openShop(g.w,s)&&s.lot&&counterAt(s,x,z)&&Math.abs(q.y-l.y)<=.8){
+    const empty=book?.raided===shopDay(g.w.time)||book?.gold===0
+    if(empty)return {soft:true,text:'Empty drawer  ·  '+hours,go:()=>note('Open '+hours)}
+    return {text:'Inspect the change drawer',go:()=>g.counter.open({
+     title:s.name,keeper:'Closed',line:'A loose latch. Anyone who sees you can call the watch.',
+     sections:[{name:'Change drawer',items:[{id:'pilfer',art:'gold',name:'Loose silver',limit:1,
+      text:'Stealing from the till is burglary. Close this page to leave the money.',actions:{buy:'Steal change'}}]}],
+     on:{buy(){g.counter.close();send('shop',{op:'pilfer',id:s.id})}}
+    })}
    }
    if(!openShop(g.w,s))return {soft:true,text:s.name+'  ·  Closed  ·  '+hours,go:()=>note('Open '+hours)}
    if(z>=l.d/2)return
