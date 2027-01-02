@@ -21,3 +21,22 @@ test('an individual tint wins over the whole rail and a closed tab stops paintin
  await Promise.all([rail,tint])
  assert.deepEqual(written,[['1',0],['2',255]])
 })
+
+test('the mirror keeps the same material across faces, without changing the shared outfit',async()=>{
+ const {fabric,fittingRoom}=await import('../src/cloth.js')
+ const colour=top=>fabric({face:null,dyes:{top}})
+ const first=colour(0xff0000),second=colour(0x0000ff),wear=fittingRoom()
+ const m=wear(first)
+ assert.notEqual(m,first)
+ assert.equal(m.alphaToCoverage,true)
+ assert.equal(first.alphaToCoverage,false)
+ assert.equal(m.userData,first.userData)
+ assert.equal(wear(second),m)
+ assert.equal(m.userData,second.userData)
+ assert.notDeepEqual(m.userData.vats[1],first.userData.vats[1])
+ assert.equal(wear(m),m)
+ second.side=2
+ assert.notEqual(wear(second),m)
+ assert.equal(wear(first).userData,first.userData)
+ assert.notEqual(fittingRoom()(first),m)
+})
