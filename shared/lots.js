@@ -72,8 +72,8 @@ export function setLotExclusions(circles,scope=gameScope()){
  }
  lotRevision++
 }
-function intersects(q,x,z,r){
- const a=x-q.x,b=z-q.z,c=q.cosYaw,s=q.sinYaw
+export function intersects(q,x,z,r){
+ const a=x-q.x,b=z-q.z,c=q.cosYaw??cos(q.yaw),s=q.sinYaw??sin(q.yaw)
  const u=abs(c*a-s*b),v=s*a+c*b,front=q.d/2
  const back=front+(q.tier>=2?2:4)
  const end=(q.road.x-q.x)*s+(q.road.z-q.z)*c
