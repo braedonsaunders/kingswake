@@ -294,6 +294,7 @@ export function train(guns,s,aim,dt){
 
 export function watchStores(b,k,s){
  if(s.hunt==='gold'&&s.post)payBoxes(b,k,s.post)
+ if(s.hunt==='warden'&&s.post)towStores(b,k,s.post)
 }
 
 // The escort's pay boxes sit on the same bolted shelves as our
@@ -317,6 +318,33 @@ function payBoxes(b,k,post){
     c.box('oak',tar,0,.138,.226*u,.8,.066,.021)
     for(let j=-2;j<=2;j++)c.round('brass',edge,j*.17,.14,.244*u,.016,.016,.011,6)
    }
+  }
+ }
+}
+
+// Fairleads and corks are separate targets in the two passes.
+function towStores(b,k,post){
+ for(const e of sides){
+  const m=brackets(b,k,e,1.66,.692)
+  for(const u of sides){
+   const x=u*.518
+   m.box('brass',iron,x,.077,0,.37,.154,.41)
+   lathe(m,'brass',bronze,x,.15,0,[[.18,0],[.126,.04],[.126,.51],[.179,.52],[.179,.593],[0,.594]],14)
+   for(let j=0;j<3;j++)m.cord(ringed([x,.221+j*.069,0],[0,1,0],.154,0,1),.034,0xd7ab67,6)
+  }
+  m.cord([[-.52,.38,-.15],[-.25,.295,-.205],[.2,.267,-.2],[.51,.316,-.15]],.034,0xd7ab67,6)
+  if(post===1){
+   m.box('oak',tar,0,.111,0,.39,.222,.34)
+   for(const f of sides)m.tube('brass',brass,[[f*.114,.181,0],[f*.18,.428,0],[f*.127,.53,0],[f*.069,.546,0]],.071,9)
+   m.cord([[0,.264,.112],[0,.337,0],[0,.26,-.331],[0,-.67,-.397],[.14,-1.239,-.339]],.049,0xcead77,6)
+  }else{
+   for(let j=0;j<2;j++){
+    const y=.28+j*.563
+    lathe(m,'oak',0xcf5627,0,y,0,[[0,-.26],[.172,-.21],[.226,-.06],[.226,.06],[.172,.21],[0,.26]],14)
+    lathe(m,'oak',0xffdb9b,0,y,0,[[.213,-.115],[.232,-.052],[.232,.052],[.213,.115]],14)
+    for(const f of sides)m.cord([[0,y-.26,0],[.201*f,y-.195,0],[.236*f,y,0],[.201*f,y+.195,0],[0,y+.26,0]],.019,tar,5)
+   }
+   m.cord(ringed([0,1.185,0],[0,0,1],.079,0,1),.019,tar,6)
   }
  }
 }

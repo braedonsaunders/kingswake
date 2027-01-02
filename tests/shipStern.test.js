@@ -49,3 +49,8 @@ test('The pay boxes stay on the rail of Farthing and Florin',()=>{
  const load=['swift','gunscow'].map((hull,i)=>checkWatch({hull,hunt:'gold',post:i+1,fit:{}}))
  assert.ok(load[1]>load[0])
 })
+
+test('The Bailiff carries fairleads and the Turnkey carries the floats',()=>{
+ const [a,b]=[1,2].map(post=>checkWatch({hull:'brig',hunt:'warden',post,fit:{}}))
+ assert.ok(b>a)
+})
