@@ -23,7 +23,7 @@ async function enter(){
 const state=p=>p.evaluate(()=>JSON.parse(window.render_game_to_text()))
 const click=(p,id)=>p.click('[data-do="'+id+'"]:visible')
 async function ready(p,main=false){
- if(!main)await p.waitForSelector('#game-mark')
+ if(!main)await p.waitForSelector('#game-mark',{state:'attached'})
  await p.waitForSelector('#loading',{state:'hidden'})
  await p.waitForFunction(()=>document.querySelector('#opening,#dialog.mirror .mr')||JSON.parse(render_game_to_text()).mode==='play')
  if(await p.locator('#opening').count()){
