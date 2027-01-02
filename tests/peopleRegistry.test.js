@@ -20,6 +20,18 @@ function fixture(){
  return {g,api,events,words}
 }
 
+test('a relief guard has the same greeting and watch voice as a patrolling guard',()=>{
+ const {g,api}=fixture()
+ g.townAt=()=>({port:{id:'crown'},npc:[]})
+ for(const actor of [{q:{kind:'scene',as:'guard',scene:'relief',clip:'gaze'}},{kind:'guard',as:'deckhand'}]){
+  g.towns={near:()=>[{who:actor,x:0,y:0,z:-1.6}]}
+  const offer=api.offer(here)
+  assert.match(offer.text,/Greet.*A guard/)
+  assert.equal(offer.person.role,'guard')
+  assert.match(introduction(offer.person).voice,/^watch-/)
+ }
+})
+
 test('each deckhand keeps one voice and identity through orders and a change of watch',()=>{
  const {g,api,events}=fixture()
  const s=g.p.ship=vessel(1,{x:0,z:0,yaw:0,id:'west'})
