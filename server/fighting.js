@@ -36,7 +36,9 @@ export function interruptFoe(e,t,stun){
  if(!e.den&&!e.danger&&!(e.stun>t))stun(e,t,.62)
 }
 export function landed(game,p,e,state,cut,stun){
- const {weapon:k,step,pair,counter,attacking,back,broken,bash}=cut,t=game.w.time
+ const {step,pair,counter,attacking,back,broken,bash,zone}=cut,t=game.w.time
+ const k=cut.hand||cut.weapon
+ const low=zone==='low',high=zone==='top'
  const heavy=step===3,tree=gripTree(k),edge=edgeTree(k),has=id=>perk(p,id)
  const killed=e.hp<=0,effort=(heavy?rate.heavy:rate.light)+(killed?rate.finish:0)
  if(bash){
@@ -60,7 +62,7 @@ export function landed(game,p,e,state,cut,stun){
   if(killed&&has('secondWindCut'))p.stamina=maxStamina(p)
  }else{
   if(step===2&&has('fistWind'))slow(e,t)
-  if(p.pitch>.1&&has('fistJaw'))spoil(e,t)
+  if(high&&has('fistJaw'))spoil(e,t)
   if(attacking&&has('fistWeave'))state.dodgeReady=t
   if(counter&&has('fistRest'))p.stamina=maxStamina(p)
   if(heavy&&has('fistKnuckle'))bleed(p,e,t)
@@ -76,21 +78,21 @@ export function landed(game,p,e,state,cut,stun){
  }
  if(edge==='blade'){
   if(counter&&has('bladeBlood'))bleed(p,e,t)
-  if(p.pitch<-.2&&has('bladeLeg'))slow(e,t)
-  if(p.pitch>.1&&has('bladeHand')||heavy&&has('bladeTurn'))spoil(e,t)
+  if(low&&has('bladeLeg'))slow(e,t)
+  if(high&&has('bladeHand')||heavy&&has('bladeTurn'))spoil(e,t)
   if(heavy&&e.bleed?.until>t&&has('bladeSalt'))e.bleed.until=max(e.bleed.until,t+6)
  }else if(edge==='axe'){
   if(broken&&has('axeSplinter'))bleed(p,e,t)
   if(back&&has('axeHook'))slow(e,t)
   if(step===1&&has('axeBow'))spoil(e,t)
-  if(p.pitch<-.2&&has('axeToe'))open(e,t)
-  if(p.pitch>.1&&has('axeSplit'))bleed(p,e,t)
+  if(low&&has('axeToe'))open(e,t)
+  if(high&&has('axeSplit'))bleed(p,e,t)
   if(heavy&&has('axeBite'))bleed(p,e,t,6)
   if(!heavy&&attacking&&has('axeHalt'))interruptFoe(e,t,stun)
  }else if(edge==='hammer'){
   if(heavy&&has('maulDent'))open(e,t)
   if(!heavy&&has('maulShock')||broken&&has('maulSet'))spoil(e,t)
-  if(p.pitch<-.2&&has('maulAnkle')||counter&&has('maulPin'))slow(e,t)
+  if(low&&has('maulAnkle')||counter&&has('maulPin'))slow(e,t)
   if(counter&&has('maulRattle'))open(e,t,2.4)
  }
 }
@@ -112,7 +114,7 @@ export function defended(game,p,e,s,move,result){
   if(crack&&perk(p,'shieldSlip'))s.dodgeReady=t
   if(gripTree(p.tool)==='twoHanded'){
    if(result==='parry'&&move==='thrust'&&perk(p,'highGuard'))s.freeHeavy=t+3
-   if(result==='block'&&perk(p,'lowGuard'))game.cool.set(p.id,t)
+   if(result==='block'&&perk(p,'lowGuard')){game.cool.set(p.id,t);s.recover=t}
   }
  }
  const coat=wornOf(p,'body')||bodyPlaces.map(at=>wornOf(p,at)).find(Boolean)

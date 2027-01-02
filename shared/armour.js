@@ -178,28 +178,40 @@ export function piecePower(k,tier=1){
  return {guard:r(m.guard*f*up),shot:r(m.shot*f*up),warm:r(m.warm*f),weight:r(m.weight*f)}
 }
 export function wearing(p){
- const o={guard:0,shot:0,warm:0,weight:0,set:null},seen=new Set()
+ const o={guard:0,shot:0,warm:0,weight:0,set:null}
+ let full,skill=0
  for(const at of bodyPlaces){
-  const k=wornOf(p,at);if(!k){seen.add('');continue}
-  const a=armour[k],m=makes[a.make],f=part[at];seen.add(a.make)
+  const k=wornOf(p,at);if(!k){full=null;continue}
+  const a=armour[k],m=makes[a.make],f=part[at]
+  if(full===undefined)full=a.make
+  else if(full!==a.make)full=null
+  if(at==='body')skill=(rank(p,heavyPiece(k)?'heavyArmor':'lightArmor')-1)*fightRates.soak*100
   o.guard+=m.guard*f*share(p,k);o.shot+=m.shot*f*share(p,k);o.warm+=m.warm*f;o.weight+=m.weight*f
  }
  if(p.lining&&p.look?.wear?.includes('cloak')&&!wornOf(p,'body'))o.warm+=24
- if(seen.size===1&&!seen.has(''))o.set=[...seen][0]
+ o.set=full
+ // The pack shows the same protection, including practice, as the hit uses.
+ o.guard=Math.min(maxProtection,o.guard+skill)
+ o.shot=Math.min(maxProtection,o.shot+skill)
  o.weight+=armour[wornOf(p,'shield')].weight
  for(const k of ['guard','shot','warm','weight'])o[k]=Math.round(o[k]*10)/10
  return o
 }
-export const setOf=p=>wearing(p).set
+export function setOf(p){
+ const make=armour[wornOf(p,'body')]?.make
+ if(!make)return null
+ for(const at of bodyPlaces)if(at!=='body'&&armour[wornOf(p,at)]?.make!==make)return null
+ return make
+}
 const flying=new Set(['arrow','shot','pierce'])
 // What is left of a blow by the time it arrives. A shove is a matter of weight, and teeth are a blow.
 export function soak(p,kind='cut'){
- const o=wearing(p),coat=wornOf(p,'body')
- const skill=coat?(rank(p,heavyPiece(coat)?'heavyArmor':'lightArmor')-1)*fightRates.soak:0
- return damageShare(1-(flying.has(kind)?o.shot:o.guard)/100-skill)
+ const o=wearing(p)
+ return damageShare(1-(flying.has(kind)?o.shot:o.guard)/100)
 }
 // Apply again after combining armour, magic, medicine and a cracked guard.
-export const damageShare=fraction=>Math.max(.35,fraction)
+const maxProtection=65
+export const damageShare=fraction=>Math.max(1-maxProtection/100,fraction)
 // How quickly breath comes back under all that, and what a move costs.
 export const breathing=p=>Math.max(.7,1-Math.max(0,wearing(p).weight-14)/190)*(chilled(p)?.75:1)*(p.guards?.energy>0?1.35:1)
 export const dodgeShare=p=>setOf(p)==='quilt'?.67:1

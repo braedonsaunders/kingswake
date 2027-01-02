@@ -2,7 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import {trees,choose,setRank,newGrowth,maxStamina} from '../shared/growth.js'
 import {finishers,cutCount,forceOf} from '../shared/fighting.js'
-import {damageShare,soak,shieldOut} from '../shared/armour.js'
+import {damageShare,soak,shieldOut,wearing,armour} from '../shared/armour.js'
 import {masterWindow} from '../shared/duel.js'
 import {opponent,landed,defended,shotHit} from '../server/fighting.js'
 
@@ -43,7 +43,7 @@ const ready=y=>y.s.dodgeReady===10,wind=y=>y.p.stamina>3,filled=y=>y.p.stamina==
 const blood=y=>y.e.bleed,slow=y=>y.e.slow,open=y=>!y.e.guard,limp=y=>y.e.limp,brace=y=>y.s.brace
 const rest=y=>y.s.rest===10,reply=y=>y.s.riposte,free=y=>y.s.freeLight,stop=y=>y.e.stun
 const counter={counter:true},incoming={attacking:true},pair={pair:true}
-const high=y=>y.p.pitch=.16,low=y=>y.p.pitch=-.4,dead=y=>y.e.hp=0,cut=y=>y.e.bleed={until:11}
+const high={zone:'top'},low={zone:'low'},dead=y=>y.e.hp=0,cut=y=>y.e.bleed={until:11}
 strike('shortRest','sword',2,rest)
 strike('drawBreath','sword',1,wind,counter)
 strike('backBeat','sword',3,ready)
@@ -61,25 +61,25 @@ strike('twinHeel','knife',1,slow,pair,cut)
 strike('twinAnswer','knife',1,reply,pair)
 strike('twinDance','knife',1,free,pair)
 strike('bladeBlood','sword',1,blood,counter)
-strike('bladeLeg','sword',1,slow,{},low)
-strike('bladeHand','sword',1,limp,{},high)
+strike('bladeLeg','sword',1,slow,low)
+strike('bladeHand','sword',1,limp,high)
 strike('bladeTurn','sword',3,limp)
 strike('bladeSalt','sword',3,y=>y.e.bleed.until>11,{},cut)
 strike('axeSplinter','waraxe',1,blood,{broken:true})
 strike('axeHook','waraxe',1,slow,{back:true})
 strike('axeBow','waraxe',1,limp)
-strike('axeToe','waraxe',1,open,{},low)
-strike('axeSplit','waraxe',1,blood,{},high)
+strike('axeToe','waraxe',1,open,low)
+strike('axeSplit','waraxe',1,blood,high)
 strike('axeBite','waraxe',3,blood)
 strike('axeHalt','waraxe',1,stop,incoming)
 strike('maulDent','maul',3,open)
 strike('maulShock','maul',1,limp)
-strike('maulAnkle','maul',1,slow,{},low)
+strike('maulAnkle','maul',1,slow,low)
 strike('maulSet','maul',3,limp,{broken:true})
 strike('maulRattle','maul',1,open,counter)
 strike('maulPin','maul',1,slow,counter)
 strike('fistWind','hands',2,slow)
-strike('fistJaw','hands',1,limp,{},high)
+strike('fistJaw','hands',1,limp,high)
 strike('fistWeave','hands',1,ready,incoming)
 strike('fistRest','hands',1,filled,counter)
 strike('fistKnuckle','hands',3,blood)
@@ -158,4 +158,23 @@ test('weapon force, precision, master timing and armour are bounded',()=>{
  setRank(p,'heavyArmor',100)
  assert.ok(soak(p,'cut')<before)
  assert.equal(damageShare(soak(p,'cut')*.16*.4*.85),.35)
+})
+test('the pack shows training and the same ceiling as a wound under the best plate',()=>{
+ const {p}=yard()
+ p.worn.body='coat'
+ const start=wearing(p).guard
+ setRank(p,'heavyArmor',100)
+ assert.ok(wearing(p).guard>start)
+ for(const [k,item] of Object.entries(armour))if(item.make==='parade'){
+  p.gear[k]=15;p.worn[item.at]=k
+ }
+ assert.equal(wearing(p).guard,65)
+ assert.equal(wearing(p).shot,65)
+ assert.equal(soak(p),.35)
+ assert.equal(soak(p,'shot'),.35)
+})
+test('offhand wand blows train the second hand without teaching a sword stroke',()=>{
+ const {g,p,e,s}=yard()
+ landed(g,p,e,s,{weapon:'sword',hand:'wand',step:1,pair:true},stun)
+ assert.ok(p.growth.xp.dualWield&&!p.growth.xp.blade)
 })
