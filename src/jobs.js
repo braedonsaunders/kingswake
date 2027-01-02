@@ -449,7 +449,16 @@ export function createJobs(g,api){
    if(e.step.site||t.kind==='choose'&&!t.who||t.kind==='find'||t.kind==='mend'){
     // Two hands often share the same winch. Let either work it without
     // opening a trade with the other person standing over the handle.
-    const urgent=e.step.onSunday&&d<=t.r&&abs(q.y-t.y)<.45
+    let urgent=e.step.onSunday&&d<=t.r&&abs(q.y-t.y)<.45
+    // The millers walk between the wheel and the door. Looking at the
+    // tool should use it. Turn to the miller to talk or trade instead.
+    if(id===b.track&&d<=t.r&&!q.row){
+     const work=e.step.work&&e.step.yaw!=null?e:workAtChoice(e)
+     if(work){
+      const at=workPose(work,w),dx=at.x-q.x,dz=at.z-q.z
+      if(abs(q.y-at.y)<.64&&dx*sin(q.yaw)-dz*cos(q.yaw)>.72*hypot(dx,dz))urgent=true
+     }
+    }
     consider(.8,t,{urgent,underwater:e.step.wet&&!t.ice,focus:true,text:'<em class="tale">'+((e.step.winter?stepTask(e,p,w):e.step.label)||(t.kind==='mend'?'Mend':'Look closely'))+'</em>',go:()=>showStep(e,null,null)})
    }else if(t.kind==='reachRetry'){
     consider(.7,t,{focus:true,text:'<em class="tale">Try again  ·  '+e.job.title+'</em>',go:()=>sendOp(id,'retry')})

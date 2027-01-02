@@ -469,3 +469,26 @@ for(const card of ['chapter3','glass','stair','chapter6'])test(card+' opens with
  assert.equal(mark.talk.nodes.first.text,e.step.text)
  assert.doesNotMatch(jobs.guide().text,/For .*silver/)
 })
+
+test('The gun port clears the quay. At the mill, look at the wheel to work, turn away to trade.',()=>{
+ const {world,w,a}=start()
+ const d=district(world.atlas,world.atlas.ports.find(p=>p.id==='ash'))
+ for(const [id,s] of [['ash.nail',1],['ash.nail',2],['mill.file',2],['mill.file',3]]){
+  a.jobs.track=id
+  a.jobs.open={[id]:{s,b:id==='ash.nail'&&s===2?[0]:[],n:0}}
+  const e=stand(world,a,id),q=a.travel,work=workAtChoice(e)||e
+  q.y=nearbyGround(world.atlas,{...q,y:q.y+4},q.x,q.z,w.province)
+  if(id==='ash.nail'){
+   const at=workPose(work,w)
+   for(const x of [-1.2,0,1.2]){
+    assert.ok(!d.runner(at.x+x,at.z))
+    const local=d.local(at.x+x,at.z)
+    assert.equal(d.level(local.x,local.z),at.y)
+   }
+  }
+  const jobs=createJobs({w,p:a,walker:q},{chart:()=>world.atlas})
+  assert.ok(jobs.offer()?.urgent,id+' '+s)
+  q.yaw+=Math.PI
+  assert.ok(!jobs.offer()?.urgent)
+ }
+})
