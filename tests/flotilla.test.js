@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import {World} from './sailors.js'
 import {prizeHull} from '../server/flotilla.js'
 import {trafficNear,damageBoat} from '../server/marine.js'
-import {settle} from '../server/navy.js'
+import {pullUp,settle} from '../server/navy.js'
 import {helm} from './helm.js'
 import {moorage} from '../shared/works.js'
 import {outpostError} from '../shared/lakeside.js'
@@ -11,30 +11,23 @@ import {gangway,dockStep} from '../shared/gangway.js'
 import {delivery,passage,floatable,fitsPier} from '../shared/flotilla.js'
 import {district} from '../shared/streets.js'
 import {harbours} from '../shared/harbours.js'
-import {range,specs,vessel,design,offset} from '../shared/navy.js'
+import {range,specs,vessel,offset} from '../shared/navy.js'
 function start(){
  const notices=[],w=new World(undefined,m=>{if(m.type==='notice')notices.push(m.text)}),p=w.add('1','One')
  p.shipless=false;p.gold=2000;p.travel=null;p.atYard=true;w.w.time=575
- p.ship.plans={trader:{hull:'trader',fit:p.ship.fit}}
+ w.w.workshop.keelLaid=true
  return {w,p,s:p.ship,v:w.w.province,notices}
 }
-const refit=(w,p,hull,name)=>w.action(p,{type:'navy',op:'refit',design:{hull,fit:p.ship.fit,name},rev:p.ship.rev})
+const refit=(w,p,hull,name)=>{
+ if(hull==='trader'&&p.ship.port!=='powder')pullUp(w,p.ship,w.atlas.ports.find(o=>o.id==='powder'))
+ w.action(p,{type:'navy',op:'refit',design:{hull,fit:p.ship.fit,name},rev:p.ship.rev})
+}
 const fleet=(w,p,op,s)=>w.action(p,{type:'fleet',op,uid:s.uid})
 const swim=(p,x=p.ship.x-60,z=p.ship.z+12)=>{p.travel={x,z,y:-.5,steps:0,yaw:1.57,pitch:0,swim:true,depth:0};p.atYard=false}
 const restart=w=>new World(JSON.parse(JSON.stringify(w.save())))
-test('loading paid hulls happens once, including the original cutter, without cloning the hold',()=>{
- const {p,w,s}=start()
- delete p.ships;delete p.nextHull;delete s.uid
- Object.assign(s,{hull:'trader',name:'Jenny',owned:['trader','brig','brig','silk'],plans:{brig:{...design(s),hull:'brig',name:'Jack'}}})
- s.goods.fish=143
- const again=restart(w),third=restart(again),q=third.add('1','One')
- assert.deepEqual(q.ships.map(o=>o.hull),['swift','brig']);assert.equal(q.ships[1].name,'Jack')
- assert.equal(q.ship.goods.fish,143)
- assert.ok(q.ships.every(o=>o.goods.fish===0&&Number.isFinite(o.x+o.z)))
- assert.equal(new Set([q.ship,...q.ships].map(o=>o.uid)).size,3)
-})
 test('each hull keeps its own fittings, ammo, wear and cargo. Unselected ships remain visible after logout',()=>{
  const {p,w,s}=start(),uid=s.uid
+ pullUp(w,s,w.atlas.ports.find(o=>o.id==='powder'))
  s.hp=82;s.goods.fish=65;s.mag.chain=1
  refit(w,p,'trader','Dancer')
  assert.equal(s.hull,'trader');assert.notEqual(s.uid,uid)

@@ -121,7 +121,7 @@ export async function load(n,seconds,{file,large=false,roles=sets[n]}={}){
     if(peer.role==='build'&&w.province.builds.at(-1)?.count)checks.add('build')
     if(me.travel&&Math.hypot(me.travel.x-peer.p.travel.x,me.travel.z-peer.p.travel.z)>.4)checks.add(peer.role)
    })
-   await once(ws,'open',deadline());peer.send=a=>ws.send(JSON.stringify(a));peer.send({type:'join',v:5,shipChanges:true})
+   await once(ws,'open',deadline());peer.send=a=>ws.send(JSON.stringify(a));peer.send({type:'join'})
    const limit=deadline()
    while(!peer.me){
     if(errors.length)throw Error(errors.join('\n'))
@@ -134,9 +134,12 @@ export async function load(n,seconds,{file,large=false,roles=sets[n]}={}){
    if(n===2&&role==='crown'&&i>=20){
     // The lookout at full speed can cross a whole lake in seconds.
     // Sweep through the other visitor's position with the body still on shore.
-    const west=peers[1].p.travel,d=Math.min(88000,(i-20)*1300)
-    send({type:'soar',op:i===20?'up':'view',x:-44000+d,z:west.z})
-    if(d===88000&&me.soar)checks.add('crossed')
+    const west=peers[1].p.travel,at=me.air||me.travel
+    const x=peer.east?44000:-44000,dx=x-at.x,dz=west.z-at.z
+    const step=Math.min(1,1300/Math.hypot(dx,dz))
+    if(at.x===-44000)peer.east=true
+    if(at.x===44000&&peer.east)checks.add('crossed')
+    send({type:'soar',op:i===20?'up':'view',x:at.x+step*dx,z:at.z+step*dz,y:30,yaw:Math.atan2(dx,dz),pitch:0,speed:13000})
    }else if(role==='sea'){
     const rev=me.ship.rev
     send({type:'navy',op:'helm',helm:.15,rev})

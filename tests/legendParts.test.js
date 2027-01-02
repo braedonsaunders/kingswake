@@ -39,8 +39,8 @@ test('ten equipped parts survive a restart without replacing either working trop
  fitLegends(a)
  b.seaFlags={assize:23}
  b.jobs.orders={wakewrights:{prints:{night:true}}}
- const restored=new World(JSON.parse(JSON.stringify(world.save())))
- const {a:owner,b:copy}=restored.people
+ fitLegends(a);fitLegends(b)
+ const {a:owner,b:copy}=new World(structuredClone(world.save())).people
  for(const slot of Object.keys(legendSlots)){
   assert.ok(legendary(owner.ship,slot),slot)
   assert.ok(!legendary(copy.ship,slot))

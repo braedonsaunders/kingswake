@@ -1,3 +1,4 @@
+import {outfalls} from './portsCraft.js'
 import {sides,oak,honey,iron,brass,lime,granite,gilt,tau} from './portsMason.js'
 import {feasting} from './peoples/humanShore.js'
 import {flag} from './portsStreet.js'
@@ -52,6 +53,7 @@ function common(b,r,id){
 export function square(b,p,l,stage){
  const {w,d,type}=p,{id,kind}=l.port
  if(stage!==1)return
+ if(type==='court'&&id==='ash')outfalls(b,p)
  const plan=p.square
  if(plan?.green){common(b.at(plan.centre,0,0),plan.radius,id);return}
  if(plan?.bend){

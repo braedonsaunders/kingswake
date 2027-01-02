@@ -144,23 +144,3 @@ test('sample every road for obstacles and zero farms dropped or touching a road'
  assert.ok(homeAt(a,-87,-44)?.pens.length)
  assert.deepEqual(faults,[])
 })
-
-test('two older lakes keep a player building and the trees felled beside it',()=>{
- for(const [i,n] of [2611,2995].entries()){
-  const lake=new World(),p=lake.add('traveller','Traveller')
-  const save=JSON.parse(JSON.stringify(lake.save())),land=save.w.province
-  const r=roadLines[n],x=r[3][0],z=r[3][1],y=lake.atlas.height(x,z),id=++save.w.serial
-  const build={id,owner:p.id,x,z,y,kind:'deck',r:0,done:true,total:3,count:3,hp:72}
-  land.builds.push(build)
-  const tree=nearbyGrove(lake.atlas.source,x,z,90).find(o=>o.type==='tree')
-  land.felled[tree.id]=-1
-  if(i)land.roadside=5
-  else delete land.roadside
-  const next=new World(save)
-  next.add('traveller','Traveller')
-  for(let t=0;t<1200;t++)next.tick()
-  const kept=next.w.province.builds.find(b=>b.id===id)
-  assert.deepEqual([kept.x,kept.z,kept.y,kept.owner,kept.hp],[x,z,y,p.id,72])
-  assert.equal(next.w.province.felled[tree.id],-1)
- }
-})

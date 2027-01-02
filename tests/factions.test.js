@@ -12,10 +12,8 @@ import {occupy,cutRope,freePrisoner} from '../server/outlaws.js'
 import {outlawOps} from '../server/combat.js'
 import {taken,reoccupy,support,muster} from '../server/factions.js'
 
-test('the sea and the land have the same friends, even after loading an old lake',()=>{
- const old=new World().save()
- delete old.w.factions
- const world=new World(old),p=world.add('a','One'),q=world.add('b','Two'),r=world.add('c','Three')
+test('the sea and the land have the same friends',()=>{
+ const world=new World(),p=world.add('a','One'),q=world.add('b','Two'),r=world.add('c','Three')
  world.w.clans=[{id:17,with:[p.id,q.id],lead:p.id,asked:[]}]
  world.factionEvent(p,'chain','payroll')
  assert.equal(world.factionStanding(q,'chain').mood,-18)
@@ -274,20 +272,6 @@ test('taking down the handler lets the yard dog escape',()=>{
  assert.ok(dog.fled&&dog.hp>0&&!dog.wind)
 })
 
-test('a district cleared on an older lake does not need a second last battle',()=>{
- const old=new World().save()
- delete old.w.factions
- for(const c of camps)if(c.faction==='chain'){
-  old.w.province.encounters[c.id]={cleared:true,looted:false,back:500}
- }
- const restored=new World(old),v=restored.w.province
- assert.ok(restored.w.factions.chain.gone)
- const seat=v.encounters['den-mouth']
- assert.equal(seat.looted,false)
- assert.equal(seat.back,undefined)
- assert.ok(seat.spawned)
-})
-
 test('cutting the quarry bell frees its captive once and costs the Gulls a hand',()=>{
  const world=new World(),p=world.add('a','One'),g=world.marches,c=byRoad.get('den-quarry')
  const s=g.w.encounters[c.id],q={id:p.id,...rope(c)},company=world.w.factions[c.faction]
@@ -318,22 +302,6 @@ test('a first boat waits a full lake day and cannot launch on the strength of a 
  assert.equal(call().size,2)
  assert.ok(step(200,()=>call()?.st==='talk'))
  assert.ok(w.province.enemies.find(e=>e.id===call().boss).hp<=87)
-})
-
-test('a first reprisal saved under the old rules gets a day of notice and no siege camp',()=>{
- const {w,h,d,step,call}=town()
- h.warning={id:'pines',stage:5,price:80,at:w.time,camp:{x:h.x+49,z:h.z}}
- d.soon=1
- assert.ok(step(8,()=>h.warning?.first))
- assert.equal(h.warning.id,'pines')
- assert.equal(h.warning.stage,0)
- assert.ok(!h.warning.camp)
- assert.equal(d.raidAt,h.warning.at)
- assert.ok(d.raidAt>=w.time+DAY)
- const due=d.raidAt
- step(10)
- assert.equal(d.raidAt,due)
- assert.ok(!call()&&!d.boat)
 })
 
 test('a quarrel at sea belongs to both companies, survives a save and buys two days of peace',()=>{

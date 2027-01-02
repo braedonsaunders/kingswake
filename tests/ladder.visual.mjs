@@ -93,7 +93,7 @@ try{
   document.getElementById('workshop').hidden=true
   const {turntable}=await import('/src/pack.js'),{uniformOf}=await import('/shared/armourRack.js'),{gearName}=await import('/shared/equipment.js')
   const {tiers}=await import('/shared/ladder.js'),{easel}=await import('/src/easel.js'),{dressed}=await import('/src/dress.js'),T=await import('/tools/preview.js').then(m=>m.T)
-  const list=[1,5,10,15],keys=['knife','shortsword','sword','longsword','boardingaxe','greatsword','waraxe','maul','spear','bow','crossbow','wand','staff','musket','pistol','scatter','repeater','rifle','targe','heater']
+  const list=[1,5,10,15],keys=['knife','shortsword','sword','longsword','boardingaxe','greatsword','waraxe','maul','spear','bow','crossbow','wand','staff','musket','pistol','scatter','pistol','musket','targe','heater']
   function board(w,h){
    const c=document.createElement('canvas');c.width=w;c.height=h
    const g=c.getContext('2d');g.fillStyle='#0d1b20';g.fillRect(0,0,w,h)

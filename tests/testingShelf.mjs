@@ -8,7 +8,7 @@ const timeout=setTimeout(()=>process.emit('SIGALRM'),180000).unref()
 try{
  v=await voyage('testing-'+width,({p,w,ashore})=>{
   ashore(-18390,2271);p.district='';p.god=true;p.shipless=false;p.tool='hands';w.time=700
-  p.gear.rifle=1;p.loaded={rifle:0};p.belt=['rifle','axe','pick','shovel','sword','hammer',null,'lantern']
+  p.gear.musket=1;p.loaded={musket:0};p.belt=['musket','axe','pick','shovel','sword','hammer',null,'lantern']
  },{width,height:width*9/16,framed:width>1600,quality:'low',init:fakePad})
  const {frame:f,page,snap}=v,{press,down}=thumbs(f,snap)
  const until=fn=>f.waitForFunction(fn,null,{timeout:7500})
@@ -59,8 +59,8 @@ try{
  await press('RB');await until(()=>document.body.dataset.leaf==='map'&&!document.querySelector('#pad-keys'))
  await press('View');await until(()=>kw.mode==='play')
  await press('X');await until(()=>!kw.walker.ride);await wait(700)
- await press('RB');await until(()=>kw.p.tool==='rifle')
- await down('LT');await until(()=>kw.gun.scoped>.9)
+ await press('RB');await until(()=>kw.p.tool==='musket')
+ await down('LT');await until(()=>kw.drawWeight>.9)
  await press('X');await until(()=>kw.gun.left()===1)
  await press('RT');await until(()=>kw.gun.left()===0&&kw.p.goods.ammo<10)
  await down('LT',0)

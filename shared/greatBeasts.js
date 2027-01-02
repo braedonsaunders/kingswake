@@ -199,7 +199,7 @@ export const dens={
 }
 // A saved sailor may know the turn without ever meeting the Last Hatch.
 // Only a true kill earns the glide, the trophy and credit in the mill book.
-export const knowsGift=(p,k)=>p.gifts?.[k]||k==='hatchwing'&&p.keptWind
+export const knowsGift=(p,k)=>p.gifts?.[k]
 export const windSeconds=p=>gifts.windcall.burst+grades.reduce((n,at)=>n+(p.skills?.magic>=at?3:0),0)
 export function giftHint(p,k){
  const line=gifts[k].line

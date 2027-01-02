@@ -65,9 +65,6 @@ test('one stroke opens the whole room to a second tunnel, late arrivals and a re
  receiveEarth(now.earth,m,now.land)
  receiveEarth(late.earth,wire(far.move(friend)),late.land)
  const restart=new World(saved)
- const legacy=realmLand(base)
- for(const [i,e] of m.rows)legacy.apply(e,i)
- for(const c of r.cuts)assert.ok(!legacy.solid(c.x,c.y,c.z))
  for(const {earth,land} of [other,late,now,{earth:restart.earth,land:restart.atlas}]){
   assert.deepEqual(earth,game.earth)
   assert.equal(worked(earth),3)

@@ -1,4 +1,4 @@
-// Best armour, a steel sword and a loaded repeater. The player advances
+// Best armour, a steel sword and a loaded pistol. The player advances
 // along the deck and counters, saving headshots for the captain.
 import {World} from './sailors.js'
 import {tickMarches} from '../server/marches.js'
@@ -20,7 +20,7 @@ function fight(i){
  Object.assign(s,offset(e,-side*((beamOf(specs(s))+beamOf(specs(e)))*.5+1.6),0),{yaw:e.yaw,active:true,anchor:true,board:{enemy:e.id,side,how:''}})
  p.worn={head:'helm',body:'coat',hands:'plates',feet:'greaves'}
  for(const k of Object.values(p.worn))p.gear[k]=1
- p.gear.repeater=p.gear.steel=1;p.loaded={repeater:10};p.skills.fighting=7;p.stamina=100;p.tool='sword'
+ p.gear.pistol=p.gear.steel=1;p.loaded={pistol:6};p.skills.fighting=7;p.stamina=100;p.tool='sword'
  storm(world,p)
  tickMarches(world)
  const q=p.travel,a=world.marches
@@ -34,8 +34,8 @@ function fight(i){
   const d=range(foe,q),now=w.time
   const goal=foe.deck,me=q.deck
   me.yaw=Math.atan2(goal.x-me.x,me.z-goal.z)
-  const gun=p.loaded.repeater&&(foe.flagCaptain&&d>2.6||!foe.flagCaptain&&d>4&&p.loaded.repeater>4)&&Math.abs(me.y-goal.y)<1
-  p.tool=gun?'repeater':'sword';p.aim=!!gun
+  const gun=p.loaded.pistol&&(foe.flagCaptain&&d>2.6||!foe.flagCaptain&&d>4&&p.loaded.pistol>4)&&Math.abs(me.y-goal.y)<1
+  p.tool=gun?'pistol':'sword';p.aim=!!gun
   p.guard=!gun&&foe.wind>now&&foe.wind-now<.26
   if(!gun&&d>1.75&&!(p.stagger>now)){
    const step=wayTo(nav,me,goal)?.[1]||goal

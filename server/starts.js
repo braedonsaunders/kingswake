@@ -205,7 +205,7 @@ card('Animals','flock','Six bells home','Backslash calls the dog. Walk behind th
   if(!h.with.includes(p.name))h.with.push(p.name)
   const first=Object.values(world.people).find(o=>o.flock)
   if(first){
-   const c=world.w.clans??=[]
+   const c=world.w.clans
    if(!c.length)c.push({id:++world.w.serial,name:'The drovers',lead:first.id,with:[first.id],asked:[]})
    c[0].with.push(p.id);kinfolk(world)
   }
@@ -407,7 +407,7 @@ function finish(world,p,j){
  }
 }
 function story(world,p,until){
- p.jobs={...emptyJobs(),westWaters:1}
+ p.jobs=emptyJobs()
  for(let j=storyStart();j;j=jobById(j.next)){
   if(j.id===until){track(p,j.id);break}
   finish(world,p,j)
@@ -688,7 +688,7 @@ card('Story','proof','The first cannon','Narrow Port. Turn left past the inn. Fi
  time:720,chapter:'elm.chain',gold:500,
  place(world,p,i){
   p.jobs.done[keelJob]={b:[0,0],e:'First Shilling'}
-  delete world.w.workshop.needsKeel
+  world.w.workshop.keelLaid=true
   helm(world,p,'trader')
   yardLesson(world,p,i,'elm',proofJob)
  }

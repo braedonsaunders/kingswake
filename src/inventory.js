@@ -107,7 +107,7 @@ export function makeInventory(g,{modal,send,select,resume,note,began}){
  // ---- Weapon stats & comparison ---------------------------------------------
  function weaponStats(k,tier=1,used=100){
   const mult=(.65+.0035*(used??100))*powerAt(tier)
-  if(isGun(k)){const u=guns[k];return {kind:'gun',k,name:nameOf(k),dmg:round(u.damage*u.pellets*mult),range:u.range,holds:u.holds,reload:u.reload,each:!!u.each}}
+  if(isGun(k)){const u=guns[k];return {kind:'gun',k,name:nameOf(k),dmg:round(u.damage*u.pellets*mult),range:u.range,holds:u.holds,reload:u.reload}}
   if(k==='bow'||k==='crossbow')return {kind:'bow',k,name:nameOf(k),dmg:round((arms[k]?.damage||35)*mult),range:arms[k]?.reach||bowRange}
   if(k==='sword'||k==='steel'||arms[k]){
    const u=arms[k],base=u?u.damage:(k==='steel'||g.p.gear?.steel?46:29)
@@ -152,7 +152,7 @@ export function makeInventory(g,{modal,send,select,resume,note,began}){
   if(a.kind==='gun'){
    parts.push(cmp(a.range,sameKind?b.range:null,' m'))
    parts.push(cmp(a.holds,sameKind?b.holds:null,a.holds===1?' rd':' rds'))
-   parts.push(cmp(a.reload,sameKind?b.reload:null,a.each?' s/rd':' s',true,1))
+   parts.push(cmp(a.reload,sameKind?b.reload:null,' s',true,1))
   }else if(a.kind==='melee'){
    parts.push(cmp(a.reach,sameKind?b.reach:null,' m',false,2))
    parts.push(cmp(a.delay,sameKind?b.delay:null,' s',true,2))

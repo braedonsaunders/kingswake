@@ -128,13 +128,9 @@ for(const [id,s,b] of [['saint.graves',4,[1]],['kiln.bricks',3,[0]]])test('Old a
  for(const key of old.slice(0,old.indexOf(id)))assert.ok(q.jobs.done[key])
 })
 
-test('A fight already half done still counts, and old completed pages keep their text',()=>{
+test('A half-finished fight counts the remaining raiders',()=>{
  const {w,p}=start(),id='salt.casks'
  p.jobs.open={[id]:{s:2,n:3,b:[]}}
- p.jobs.done['lamp.glass']=1
- assert.match(readJob('lamp.glass',p.jobs).after,/dips the pen/)
- assert.match(readJob('lamp.glass',p.jobs).logs.at(-1),/abbey/)
- assert.match(readJob(id,{done:{[id]:1}}).logs.at(-1),/eighty-eight/)
  assert.equal(readJob(id,p.jobs,true).step.work,'brake')
  for(let i=0;i<2;i++)onJobClearKill(w,p,{jobSpawn:{owner:p.id,jobId:id}})
  assert.equal(readJob(id,p.jobs).step.work,'salt')

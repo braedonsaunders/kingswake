@@ -7,15 +7,14 @@ import {lowerDeck} from '../shared/hullDeck.js'
 import * as cabins from '../shared/cabins.js'
 import {writeFileSync} from 'node:fs'
 process.env.VITE_DIAG='1'
-const ids=process.env.HULLS?.split(',')||[...Object.keys(hulls),...(cabins.workCabin?['tea','winch']:[])]
-const drafts={tea:.65,winch:.7}
-const ship=id=>({...vessel(1,{id:'west',x:-17000,z:1500},drafts[id]?'tug':id),oldDraft:drafts[id]||0,active:true,grace:1e8,ambush:1e8,total:9000,anchor:false,canvas:1,sail:3,speed:7,trim:60,powder:true,cabinOpen:true,lock:false})
+const ids=process.env.HULLS?.split(',')||Object.keys(hulls)
+const ship=id=>({...vessel(1,{id:'west',x:-17000,z:1500},id),active:true,grace:1e8,ambush:1e8,total:9000,anchor:false,canvas:1,sail:3,speed:7,trim:60,powder:true,cabinOpen:true,lock:false})
 const v=await voyage('survey',({w,p})=>{
  if(p.first)p.first.s=3
  w.time=675;p.travel=null;p.shipless=false;p.atYard=false
  Object.assign(p.ship,ship(ids[0]))
 },{width:960,height:576,preload:'./tests/fightFixture.mjs',before:async page=>{
- if(cabins.workCabin)await page.route('**/src/shipwright.js*',async route=>{
+ await page.route('**/src/shipwright.js*',async route=>{
   const response=await route.fetch()
   await route.fulfill({response,body:(await response.text()).replace('m.quaternion.setFromUnitVectors(axis.set(e,0,0),dir)',`
    m.quaternion.setFromUnitVectors(axis.set(e,0,0),dir)
@@ -47,7 +46,7 @@ try{
  await v.until(s=>s.mode==='nav')
  await page.addStyleTag({content:'body *:not(canvas):not(:has(canvas)),#navy{display:none!important}'})
  for(const id of ids){
-  const boat=ship(id),h=hulls[boat.hull],a=lowerDeck(boat.hull),c=h.oared?null:cabins.workCabin?cabins.workCabin(boat):cabins.cabinOf(id)
+  const boat=ship(id),h=hulls[boat.hull],a=lowerDeck(boat.hull),c=h.oared?null:cabins.cabinOf(id)
   const high=h.airship?28:Math.max(h.H+3,...h.masts.map(m=>m[1])),d=Math.max(h.L*1.15,high*1.56,h.airship?52:0)
   const views={beam:[[d,high*.61,d*.26],[0,high*.45,0],45]}
   if(c){
@@ -72,7 +71,7 @@ try{
    })
    if(!process.env.COUNT_ONLY)await v.snap(id+'-'+key)
   }
-  if(cabins.workCabin&&(h.sweeps||h.oared)){
+  if((h.sweeps||h.oared)){
    await page.waitForFunction(([id,n])=>Object.keys(window.grips?.[id]?.hands||{}).length===n,
     [id,h.sweeps?18:h.hands===2?2:4],{timeout:12000})
    const grips=await page.evaluate(id=>window.grips?.[id],id)

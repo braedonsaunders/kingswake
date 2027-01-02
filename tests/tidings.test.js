@@ -74,8 +74,7 @@ test('somebody who heard nothing for a long while is told everything, and a gap 
 })
 
 test('a skipped report, crossing the spyglass horizon, shared decks and returning to the chart',()=>{
- let eye
- const t=tidings(),view=t.view(1,()=>eye),far=t.view(2)
+ const t=tidings(),view=t.view(1),far=t.view(2)
  const at=x=>({x,z:0}),a={id:1,travel:at(0),ship:{id:1,...at(0)},kin:[2]}
  const b={id:2,travel:at(4000),gear:{axe:true},ship:{id:2,...at(4000),fit:{frame:'iron'}}}
  const land={builds:[],justice:{stops:{a:3}},casualties:{a:20},tracks:{elk:at(4000)},bodies:[{id:7,...at(4000)}],loot:[{id:9,...at(4000)}],piles:[{id:4,...at(4000)}],enemies:[{id:11,...at(4000)}],vehicles:{3:{owner:2,...at(4000)},4:{owner:5,...at(4000)}}}
@@ -102,41 +101,39 @@ test('a skipped report, crossing the spyglass horizon, shared decks and returnin
  b.ship=a.ship;next();assert.deepEqual(q.players[1],b)
  b.ship={id:2,...at(4000)};a.travel.deck=b.travel.deck={id:'galley'};next()
  assert.deepEqual(q.players[1],b)
- a.soar=true;next();agree(q,snap)
+ a.soar=true;a.air=at(4000);next();agree(q,snap)
  delete a.travel.deck
- eye=at(-44000);next();assert.equal(q.w.traffic.length,0)
- eye=at(4000);next();agree(q,snap)
- eye=at(44000);next();assert.equal(q.w.traffic.length,0)
- delete a.soar;next()
+ a.air=at(-44000);next();assert.equal(q.w.traffic.length,0)
+ a.air=at(4000);next();agree(q,snap)
+ a.air=at(44000);next();assert.equal(q.w.traffic.length,0)
+ delete a.soar;delete a.air;next()
  assert.equal(q.players[1].gear,undefined)
 })
 
-test('two crews can take changes to sailing ships without losing stores or telling an older page to patch',()=>{
+test('two crews can take changes to sailing ships without losing stores',()=>{
  const t=tidings(),at=x=>({x,z:0}),ship=id=>({id,...at(0),fit:{frame:'fir'},goods:{grain:8},officers:[{name:'West'}]})
  const a={id:1,ship:ship(1)},b={id:2,ship:ship(2)},land={builds:[],berths:[ship(3),ship(4)]}
  const snap={players:[a,b],w:{time:0,province:land}},look=()=>{snap.w.time+=.1;t.look(snap)}
  look()
- const viewers=[1,2,1].map((id,i)=>{
+ const viewers=[1,2].map(id=>{
   const view=t.view(id)
-  return {view,modern:i!==2,q:freeze(heed(null,plain({rev:t.rev,...t.welcome(view)})))}
+  return {view,q:freeze(heed(null,plain({rev:t.rev,...t.welcome(view)})))}
  })
  function next(){
   look()
   return viewers.map(o=>{
-   const m=JSON.parse(t.since(o.q.rev,o.view,o.modern))
+   const m=JSON.parse(t.since(o.q.rev,o.view))
    o.q=freeze(heed(o.q,m))
    agree(o.q,snap)
    return m
   })
  }
  a.ship.x++;b.ship.z++;land.berths[0].x++
- const [one,two,old]=next()
+ const [one,two]=next()
  assert.deepEqual(one,two)
  assert.deepEqual(one.berths,[[{x:1}],null])
  assert.deepEqual(one.p[0][1].ship,[{x:1}])
  assert.ok(!JSON.stringify(one).includes('grain'))
- assert.deepEqual(old.v[0].berths,land.berths)
- assert.deepEqual(old.p[0][1].ship,a.ship)
  a.ship.goods.grain--;delete b.ship.fit;land.berths[1].officers[0].name='East'
  land.berths[0].goods=undefined
  next()
@@ -152,7 +149,7 @@ test('two crews can take changes to sailing ships without losing stores or telli
  assert.deepEqual(gap.v[0].berths,land.berths)
  assert.deepEqual(gap.p[0][1].ship,a.ship)
  b.ship.x=4000;look()
- const o=viewers[0],listen=()=>o.q=freeze(heed(o.q,JSON.parse(t.since(o.q.rev,o.view,true))))
+ const o=viewers[0],listen=()=>o.q=freeze(heed(o.q,JSON.parse(t.since(o.q.rev,o.view))))
  assert.equal(listen().players[1].ship.goods,undefined)
  b.ship.x=0;b.ship.goods.grain=2;look()
  agree(listen(),snap)

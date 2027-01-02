@@ -36,7 +36,7 @@ function depth(v,b,x,z,pad){
  return min(b.w+pad-abs(side),along-b.from+pad,b.to+pad-along)
 }
 // The deepest one stands in anything here, at this height of the feet.
-export function pressed(w,x,z,y,{ride=null,pad=girth,over=false}={}){
+function pressed(w,x,z,y,{ride=null,pad=girth,over=false}={}){
  let most=0
  for(const id in w?.vehicles){
   const v=w.vehicles[id],h=v.hut
@@ -65,7 +65,7 @@ export function pressed(w,x,z,y,{ride=null,pad=girth,over=false}={}){
  return most
 }
 // A step is refused when it goes deeper in. Whoever is inside already, because
-// something rolled up to them or an old save left them there, can always get out.
+// something rolled up to them, can always get out.
 export const bodyBlocked=(w,x,z,y,from,o)=>{const d=pressed(w,x,z,y,o);return d>0&&d>pressed(w,from.x,from.z,from.y,o)+1e-6}
 // The bed of a cart, a bonnet, the roof of the mail: a floor for whoever climbs up.
 export function bodyFloor(w,x,z,y,step=.62){

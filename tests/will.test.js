@@ -41,34 +41,6 @@ test('both seats wake on the real water, once, without losing the oars',()=>{
  a.will=2;ticks(lake,15)
  assert.ok(a.will<10&&!a.waking)
 })
-for(const place of ['boat','fire'])test('old save past the Cut at a quiet '+place+' keeps its possessions through 1200 ticks',()=>{
- const orig=new World(),o=orig.add('a','A')
- delete o.awakened;o.breath=57;o.gifts={packscent:{at:123}};o.blood='packscent'
- o.jobs.done['shanty.cut']=1;o.gear.coat=1;o.gear.bow=1;o.goods.gold=37
- if(place==='boat'){
-  canoe(orig,o)
-  Object.assign(orig.w.province.skiffs['own.1'],{x:8500,z:120})
-  Object.assign(o.travel,{x:8500,z:120})
- }else orig.w.province.builds.push({kind:'camp',owner:o.id,done:true,id:902,x:o.travel.x,z:o.travel.z,y:o.travel.y})
- const save=w=>JSON.parse(JSON.stringify(w.save()))
- const old=save(orig),notes=[]
- delete old.materialTiers
- const listen=e=>{if(e.type==='notice'&&/gear now|use Will|draw on Will/.test(e.text))notes.push(e)}
- const lake=new World(old,listen),p=lake.add('a','A')
- assert.equal(will(p).now,57);assert.ok(!('breath'in p))
- ticks(lake,1200)
- assert.ok(p.awakened)
- assert.equal(notes.length,1)
- assert.match(notes[0].text,/tiers.*Will/)
- assert.equal(notes[0].only,p.id)
- const again=new World(save(lake),listen),a=again.add('a','A')
- again.tick()
- assert.equal(notes.length,1)
- assert.ok(a.awakened&&a.gear.coat&&a.gear.bow&&a.gifts.packscent)
- assert.equal(a.goods.gold,37)
- assert.equal(a.ship.hull,o.ship.hull)
-})
-
 import {casting,spells,spellBook} from '../shared/spells.js'
 import {bearingIce} from '../shared/ice.js'
 import {yearStartFor} from '../shared/season.js'

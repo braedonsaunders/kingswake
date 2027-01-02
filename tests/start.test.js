@@ -50,9 +50,9 @@ test('a newcomer stands on the landing with a canoe of their own, and so does th
  assert.ok(near(s.world.atlas,s.w.province,a.travel,9).some(o=>o.id===ownId(a)))
  s.world.action(a,{type:'skiff',op:'take',id:ownId(a)});assert.equal(a.travel.row,ownId(a))
 })
-test('the story starts by itself, for newcomers and for old hands',()=>{
+test('the story starts by itself for newcomers',()=>{
  const s=fresh(),p=s.world.add('a','Rowan');assert.equal(p.jobs.track,storyStart().id)
- s.world.remove(p);delete p.jobs.open[storyStart().id];p.jobs.track='town-bowls';p.jobs.open['town-bowls']={s:0,b:[]};delete p.shipless
+ s.world.remove(p);p.jobs.track='town-bowls';p.jobs.open['town-bowls']={s:0,b:[]};delete p.shipless
  const q=s.world.add('a','Rowan');assert.ok(q.jobs.open[storyStart().id]);assert.equal(q.jobs.track,'town-bowls','it pushed aside what they were doing')
 })
 test('nobody sails, and nobody takes their ship, before Osric has sold it',()=>{
@@ -65,10 +65,6 @@ test('the story can be played from the burned house to its last page, and a ship
  for(let id=storyStart().id;id;){if(p.shipless)early++;seen.push(id);assert.ok(p.jobs.open[id],id+' did not open by itself');s.play(p,id);assert.ok(p.jobs.done[id],id+' is stuck');id=allJobs().find(j=>j.id===id).next}
  assert.equal(early,3,'the row-skiff comes before the auction');assert.ok(!p.shipless)
  assert.deepEqual(seen.sort(),allJobs().filter(j=>j.main).map(j=>j.id).sort())
-})
-test('whoever has a ship already is not sold another',()=>{
- const s=fresh(),p=s.world.add('a','Rowan');delete p.shipless;p.jobs.open={'still.witness':{s:0,b:[],n:0}};p.jobs.done={'shanty.morning':1,'shanty.cut':1}
- s.play(p,'still.witness');s.play(p,'drift.things');assert.ok(p.jobs.done['still.boat']);assert.ok(!p.jobs.open['still.boat'])
 })
 test('a fire of one’s own finishes Osric’s errand, whoever of the clan lit it',()=>{
  const s=fresh(),p=s.world.add('a','Rowan');p.jobs.open={'still.smoke':{s:0,b:[],n:0}}
@@ -111,23 +107,14 @@ test('a shared fire opens the Cut for both, one camp survives a departure, and e
  assert.equal(camp().length,3)
  for(const p of [a,b]){
   p.jobs.open={'still.boat':{s:0,b:[],n:0}}
-  p.jobs.done={'shanty.morning':1,'shanty.cut':1,'still.witness':1}
+  p.jobs.done={'shanty.morning':1,'shanty.cut':1,'still.witness':1,'drift.things':1}
  }
  s.world.add('a','Rowan')
  for(const p of [a,b])s.stand(p,target('still.boat'))
  s.play(a,'still.boat')
  assert.ok(b.shipless&&b.jobs.open['still.boat'])
  s.play(b,'still.boat')
- for(const p of [a,b])assert.ok(!p.shipless&&p.jobs.open['drift.things'])
-})
-test('an old shared completion reconnects to the next chapter without another payout',()=>{
- const s=fresh(),p=s.world.add('a','Rowan')
- s.world.remove(p)
- p.jobs.open={};p.jobs.track='';p.jobs.done={'shanty.morning':1,'shanty.cut':1,'still.witness':1,'still.boat':1}
- const wood=p.goods.wood
- s.world.add('a','Rowan')
- assert.ok(!p.shipless&&p.jobs.open['drift.things'])
- assert.equal(p.goods.wood,wood)
+ for(const p of [a,b])assert.ok(!p.shipless&&p.jobs.open['oak.stone'])
 })
 test('a parked cart sets both wheels on the bank and turns its solid with it',()=>{
  const {world}=fresh(),s=[...siteById.values()].find(o=>o.settle?.id===startPlace)

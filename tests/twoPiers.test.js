@@ -4,7 +4,7 @@ import {World} from './sailors.js'
 import {berthKey} from '../shared/flotilla.js'
 import {gangway} from '../shared/gangway.js'
 import {tickNavy} from '../server/navy.js'
-import {build,westSlip} from '../server/flotilla.js'
+import {build,westSlip,commission} from '../server/flotilla.js'
 import {mooring} from '../shared/harbours.js'
 import {plot,range,maxDock} from '../shared/navy.js'
 import {helm} from './helm.js'
@@ -62,8 +62,7 @@ test('a complete passage to Lothalen leaves the spare hull in its rented mooring
  p.shipless=false;p.gold=2000;p.travel=null;p.atYard=true;w.w.time=575
  // The elves have already opened the channel at Warren Bay.
  p.jobs.warren=true
- p.ship.plans={trader:{hull:'trader',fit:p.ship.fit}}
- go(w,p,'refit',{design:{name:'Dancer',hull:'trader',fit:s.fit}})
+ commission(w,p,{name:'Dancer',hull:'trader',fit:s.fit})
  const spare=p.ships[0],start={...spare}
  assert(spare.rented&&spare.waiting)
  spare.goods.fish=19

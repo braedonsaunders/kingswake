@@ -53,7 +53,6 @@ const listeningStone={
     {do:'slay',beast:'redthroat',x:-27381,z:2287,r:53,label:'Slay Red-Throat at dusk or at night',
      text:'',log:'The wolves have left the path to the grove. They did not run like animals. They left like people who have been called away.'}
    ],
-   beforeRescue:moss+'Try Lew Hart in Lungehold. One of their boats paid him for bread with the things from your houses.”',
    reward:{pelt:3,food:4,gold:10},after:moss+'Ask Fara at Lothalen why the stone knew your hand.”',next:'bell.blood'},
   {id:'bell.blood',main:1,giver:'bell.court',title:'A Drop of Blood',kind:'mystery',
    offer:'“Sylhaven sends me all its difficult questions,” says Fara Nine. “Sit down. Give me your thumb.”',
@@ -183,8 +182,6 @@ const pound={
      text:'“They counted us every evening. Like eggs.” Tam Orchard cannot stop talking, and you do not stop him. “The four the stone liked went up the little stair in the iron ship. Wren, and Marrow the cooper, and both the Tally twins. They got soup! The rest of us went down the big stair every time she landed. Somebody had to row. I can’t row with this shoulder, so they sold me for a barrel of nails.” He thinks about it. “It was a big barrel.”',
      log:'Tam Orchard is free. The stone lit up for four of them: Wren, Marrow the cooper and the Tally twins. They are kept apart from the others. Twenty-two to go.'}
    ],
-   afterGrove:tam+'Ask Fara Nine at Lothalen. He kept asking for her.”',
-   afterSail:tam+'Take me back to Still Water. I want to sit next to somebody who doesn’t count me.”',
    reward:{gold:20,dressing:2,food:4},after:tam+'You’ll need a sail to catch her now. Osric’s selling one at Still Water.”',next:'still.boat'}
  ]
 }

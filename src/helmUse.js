@@ -47,7 +47,7 @@ function landingName(g,chart,q,port){
  const hold=holdAt(g?.w?.province||{},q.x,q.z)
  if(hold?.name)return hold.name
  const site=siteAt(q.x,q.z)
- if(site?.settle&&!site.gone&&site.name)return site.name
+ if(site?.settle&&site.name)return site.name
  if(port?.name&&range(q,port)<600)return port.name
  const near=chart?.nearest?.(q.x,q.z)
  if(near?.name&&range(q,near)<600)return near.name

@@ -111,7 +111,7 @@ test('the farm tools stay ahead of the boots, including on the return stroke',()
 })
 
 test('arms on the mirrored combat rig point at the target, with sights up and the axe edge down',()=>{
- for(const gun of ['musket','pistol','repeater','scatter','boardingaxe']){
+ for(const gun of ['musket','pistol','scatter','boardingaxe']){
   const axe=gun==='boardingaxe'
   const p=makePerson('musketeer','guard',false,axe?gun:null)
   for(let i=0;i<=(axe?15:14);i++)p.update(i*.042,0,axe&&i===15?.05:0,false,{id:1,kind:'musketeer',danger:'marksman',gun:axe?null:gun,move:axe?'cut':'shot',target:1,wind:i<15?1:0,aim:true,hp:50,swung:.6},i*.042)

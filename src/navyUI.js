@@ -18,7 +18,7 @@ import {duties,dutyOf} from '../shared/stations.js'
 import {crowns,copper,pileOf} from '../shared/purse.js'
 import {distanceKm} from '../shared/harbors.js'
 import {pad,cap,words} from './pad.js'
-import {spoils,hulls,ratedHull,fitKey,liveries,prows,sails,emblems,ammo,special,lockerRoom,missing,priceOf,refillCost,orders,orderInfo,clashTime,commands,tells,fittings,estimate,specs,range,travelCredit,gearNames,steamNames,loadTime,clamp,watchRate,watchLine} from '../shared/navy.js'
+import {spoils,hulls,fitKey,liveries,prows,sails,emblems,ammo,special,lockerRoom,missing,priceOf,refillCost,orders,orderInfo,clashTime,commands,tells,fittings,estimate,specs,range,travelCredit,gearNames,steamNames,loadTime,clamp,watchRate,watchLine} from '../shared/navy.js'
 import {degrees,depthAt,distanceLabel,heading} from './navyChart.js'
 import {end as pilotEnd,lasts} from '../shared/pilotage.js'
 const icons={
@@ -58,13 +58,13 @@ export function yardStock(s,d,tab,slot,purse,ws,book,choose){
  const sections=[],ship=specs(d)
  for(const place of byTab[tab]){
   if(builtIn(ship,place))continue
-  const hull=place==='hull',table=hull?hulls:fittings[place],before=hull?ratedHull(s):table[s.fit[place]]
+  const hull=place==='hull',table=hull?hulls:fittings[place],before=hull?hulls[s.hull]:table[s.fit[place]]
   const groups=hull?Array.from(new Set(Object.values(table).map(h=>h.tier)),tier=>[tier,'Tier '+tier]):[[place,labels[place]]]
   for(const [group,name] of groups){
    const items=[]
    for(const id of Object.keys(table)){
     if(place==='deck'&&id==='falcon'&&(ship.tier<5||!d.powder))continue
-    const v=hull?ratedHull(s,id):table[id]
+    const v=hull?hulls[id]:table[id]
     if(hull&&v.tier!==group||spoils(id)&&!s.owned.includes(id))continue
     const lock=hull&&buildLock(ws,s,{hull:id},book)
     const owned=!lock&&onboard(s,id,v),on=id===(hull?d.hull:d.fit[place])

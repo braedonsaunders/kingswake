@@ -64,7 +64,7 @@ export function fitsOnLand(chart,land,v,to,spawn=false){
   if(land.felled[o.id]||Math.abs(o.y-to.y)>1.3)continue
   const next=clearance(to,o,spec),radius=o.type==='rock'?bulk(o):Math.max(.14,bulk(o)-.21)
   if(next>=radius)continue
-  // An old save or a regrown tree can start inside the vehicle. It
+  // A tree can regrow inside the vehicle. It
   // must be possible to get out, but never push farther into a trunk.
   if(spawn||next+1e-7<clearance(v,o,spec))return false
  }

@@ -17,7 +17,7 @@ function duel(role,kit,i){
   if(kit===2){
    p.skills.fighting=7;p.worn={head:'helm',body:'coat',hands:'plates',feet:'greaves'}
    for(const k of Object.values(p.worn))p.gear[k]=1
-   p.gear.repeater=1;p.loaded={repeater:6};p.goods.ammo=18
+   p.gear.pistol=1;p.loaded={pistol:6};p.goods.ammo=18
   }
  }
  tickMarches(world)
@@ -34,8 +34,8 @@ function duel(role,kit,i){
   q.yaw=Math.atan2(e.x-q.x,q.z-e.z)
   const warning=e.wind>w.time&&e.wind-w.time<.34
   p.guard=warning&&e.move!=='shot'&&(e.beat*3+i)%8>1&&e.wind-w.time<.14+.05*(i%5)
-  if(kit===2&&p.loaded.repeater>0&&d>2.25&&k<25){
-   p.tool='repeater';p.aim=true;q.pitch=Math.atan2(e.y-q.y+(k<14?1.61*e.size-1.61:-.34)+.088*(i%5-2),d)
+  if(kit===2&&p.loaded.pistol>0&&d>2.25&&k<25){
+   p.tool='pistol';p.aim=true;q.pitch=Math.atan2(e.y-q.y+(k<14?1.61*e.size-1.61:-.34)+.088*(i%5-2),d)
    if(k>=next){act('attack');next=k+7}
    continue
   }

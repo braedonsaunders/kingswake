@@ -152,29 +152,7 @@ test('boarding on foot keeps the ship moored until somebody actually reaches the
  assert.ok(s.active&&!p.travel);assert.equal(s.sail,0)
  assert.equal(s.pilotage.kind,'off')
 })
-test('a saved flagship brings her captain and stores to the new berth before login, only once',()=>{
- const w=new World(),p=w.add('a','Rowan'),port=w.atlas.ports.find(o=>o.id==='oak')
- const s=p.ship=vessel(p.id,port,'crown'),D=pierside(w.atlas,port,vessel(2,port,'swift')).D
- Object.assign(s,D.world(10.2,D.tip-7),{yaw:D.yaw,name:'Nine Bells',goods:{fish:17}})
- p.travel={...offset(s,1,3),y:4.2,yaw:s.yaw+.7,aboard:true}
- const spare=vessel(22,w.atlas.ports.find(o=>o.id==='drift'),'crown')
- p.ships=[spare]
- let lake=w
- for(let i=0;i<2;i++){
-  lake=new World(JSON.parse(JSON.stringify(lake.save())))
-  const captain=lake.people.a,ship=captain.ship,other=captain.ships[0]
-  for(const boat of [ship,other]){
-   const town=lake.atlas.ports.find(o=>o.id===boat.port),at=mooring(town,boat,lake.atlas)
-   assert.ok(at.buoy&&hypot(at.x-boat.x,at.z-boat.z)<.001)
-  }
-  const q=offset(ship,1,3)
-  assert.ok(hypot(q.x-captain.travel.x,q.z-captain.travel.z)<.001)
-  assert.ok(abs(captain.travel.yaw-ship.yaw-.7)<.001)
-  assert.equal(ship.name,'Nine Bells')
-  assert.equal(ship.goods.fish,17)
- }
-})
-test('a vessel already lying at the new mooring keeps her water on reload',()=>{
+test('a moored vessel keeps her water on reload',()=>{
  const w=new World(),p=w.add('a','Rowan'),port=w.atlas.ports.find(o=>o.id==='oak')
  const s=p.ship=vessel(p.id,port,'crown'),at=mooring(port,s,w.atlas)
  p.ships=[Object.assign(vessel(22,port,'swift'),{x:at.x,z:at.z,yaw:at.yaw,waiting:true})]

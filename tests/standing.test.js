@@ -1,5 +1,4 @@
 import test from 'node:test'
-import {readCoins} from '../server/coinSave.js'
 import assert from 'node:assert/strict'
 import {World} from './sailors.js'
 import {band,earn,resident,standings} from '../shared/regard.js'
@@ -11,30 +10,6 @@ import {parcels,quote} from '../shared/parcels.js'
 import {reportCrime} from '../server/reputation.js'
 import {addPlaces,stepTarget,readJob} from '../shared/jobs.js'
 
-test('an old lake pays each receipt and counts each completed town only once for both sailors',()=>{
- const lake=new World()
- lake.add('a','Rowan');lake.add('b','Aster')
- const saved=JSON.parse(JSON.stringify(readCoins(lake.save())))
- const bale={from:'west',to:'cairn',pay:11,cost:{food:2}}
- saved.w.realm={tales:{oak:{closed:true},west:{choice:0}},store:{bell:bale},seals:{west:true},voice:{},moths:[]}
- const {a,b}=saved.people
- delete a.standing;delete b.standing
- Object.assign(a,{gold:44,realm:{letters:{west:1,ash:{paid:7},veil:{cost:{gold:2,wood:4}}},friends:['oak','cairn'],bale},quests:{open:{}},rumour:{id:'gone'}})
- a.goods.wood=11
- Object.assign(b,{gold:31,realm:{letters:{thorn:2},friends:[]},justice:{level:0,fine:0,renown:-5,towns:{oak:{standing:-14,fine:0}}}})
- const restore=s=>new World(JSON.parse(JSON.stringify(s)))
- let game=restore(saved)
- for(let i=0;i<2;i++){
-  const {a,b}=game.people
-  assert.equal(a.gold,53);assert.equal(a.goods.wood,15);assert.equal(b.gold,31)
-  assert.deepEqual(a.bale,bale);assert.deepEqual(game.w.parcels.bell,bale)
-  assert.deepEqual(a.standing,standings({elf:5,dwarf:5}))
-  assert.deepEqual(b.standing,standings({elf:5}))
-  assert.ok(!game.w.realm&&!a.realm&&!a.quests&&!a.rumour&&!b.realm)
-  assert.ok(!('standing' in b.justice.towns.oak)&&!('renown' in b.justice))
-  game=restore(game.save())
- }
-})
 test('all seven peoples have their own limits and bands',()=>{
  const p=new World().add('a','Rowan')
  assert.deepEqual(Object.keys(p.standing),Object.keys(peoples))

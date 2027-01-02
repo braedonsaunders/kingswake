@@ -156,7 +156,7 @@ export function makeLakebook(g,{send,modal,resume,note,chart}){
    return townList+[...groups].map(([k,a])=>`<h3>${k} · ${a.filter(q=>known.includes(q.id)).length} / ${a.length}</h3>`+a.sort((a,b)=>b.weight-a.weight||a.name.localeCompare(b.name)).map(q=>row({name:q.name,key:'p.'+q.id},known.includes(q.id),kinds[q.kind])).join('')).join('')
   }
   if(tab==='wonders'){
-   const met=sites.filter(s=>!s.way&&!s.uncharted&&seen.includes(s.id)),told=sites.filter(s=>!s.way&&!s.gone&&!s.uncharted&&!visited(p,s)&&heard.includes(s.id)),road=sites.filter(s=>s.way&&!s.gone&&!s.uncharted)
+   const met=sites.filter(s=>!s.way&&!s.uncharted&&seen.includes(s.id)),told=sites.filter(s=>!s.way&&!s.uncharted&&!visited(p,s)&&heard.includes(s.id)),road=sites.filter(s=>s.way&&!s.uncharted)
    return oddPage(p,g.w)+`<h3>Seen with your own eyes · ${met.length}</h3>`+(met.map(s=>row({name:s.name,key:'s.'+s.id},true,s.kind)).join('')||'<p class="desc">Nothing yet. The lake keeps its best things a little out of the way.</p>')+
     `<h3>Only heard about · ${told.length}</h3>`+(told.map(s=>row({name:s.talk||'A story',key:'s.'+s.id},false,'Rumour')).join('')||'<p class="desc">Ask people what they have seen. Someone always has a story.</p>')+
     `<h3>Along the roads · ${road.filter(s=>visited(p,s)).length} / ${road.length}</h3>`+(road.filter(s=>visited(p,s)).map(s=>row({name:s.name,key:'s.'+s.id},true,s.kind)).join('')||'<p class="desc">Every road goes somewhere, and people live beside all of them.</p>')
@@ -252,7 +252,6 @@ export function makeLakebook(g,{send,modal,resume,note,chart}){
    for(const q of answers)if(q.key.startsWith('p.'))put(q,known.includes(q.key.slice(2)))
   }else if(tab==='places')for(const q of places)put({...q,key:'p.'+q.id},known.includes(q.id))
   if(tab==='wonders')for(const s of sites){
-   if(s.gone)continue
    const met=found(p,s)
    if(met||!s.way&&p.heard?.includes(s.id))put({...chartSite(s,g.w),key:'s.'+s.id},met)
   }

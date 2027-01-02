@@ -6,8 +6,6 @@ const voices={
  musket:[2100,105,.043,.21,.29],
  pistol:[4100,235,.015,.083,.16],
  scatter:[1700,92,.034,.19,.34],
- repeater:[3250,195,.018,.107,.22],
- rifle:[3700,145,.021,.145,.32]
 }
 const powder=new WeakMap()
 export function report(g,k){

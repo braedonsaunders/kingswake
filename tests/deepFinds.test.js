@@ -2,7 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import {existsSync} from 'node:fs'
 import {World} from './sailors.js'
-import {deepFinds,richBand,richVein,deposit,deepVein,seamDelay} from '../shared/resources.js'
+import {deepFinds,richBand,richVein,deposit,seamDelay} from '../shared/resources.js'
 import {walkable} from '../shared/lakeside.js'
 import {trades,marketBoard,costs,pays} from '../shared/market.js'
 import {recipes} from '../shared/workshop.js'
@@ -62,16 +62,4 @@ test('all three samples have a recipe, pack art, weight and buyers but no source
   }
   assert.equal(buyers,3)
  }
-})
-
-test('an old sample stays spent and keeps its original seam',()=>{
- const y=-84,z=0
- let x=0
- while(x<150&&deepVein(x,y,z,84)<0)x++
- assert.ok(x<150)
- assert.equal(richVein(x,y,z,84),0)
- assert.ok(deposit([],x,y,z,84))
- const earth=[{x,y,z,pocket:[x,y,z].map(a=>Math.floor(a/3)).join(',')}]
- assert.equal(deposit(earth,x,y,z,84),undefined)
- assert.equal(deposit([],x,-60,z,80),undefined)
 })

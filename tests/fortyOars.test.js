@@ -70,7 +70,7 @@ for(const month of [1,7])for(const answer of [0,1])test('The eight crossings wit
  assert.match(readJob('elm.lift',p.jobs).after,answer?/wanted to see/:/forty oars/)
  assert.deepEqual(allBranches(jobById('thorn.oars')),[[],[0],[1]])
 })
-test('The old hunt still gives its reward, leaving the meat route closed',()=>{
+test('The hunt gives its reward, leaving the meat route closed',()=>{
  const {p,w}=start()
  p.jobs.track='thorn.oars'
  p.jobs.open['thorn.oars'].s=2
@@ -81,7 +81,7 @@ test('The old hunt still gives its reward, leaving the meat route closed',()=>{
  assert.ok(p.jobs.open['elm.chain'])
  assert.equal(p.jobs.track,'powder.keel')
 })
-for(const [key,s,b] of [['thorn.oars',2,[]],['elm.chain',3,[1]]])test(key+' stays put through 1200 ticks on an old journal',()=>{
+for(const [key,s,b] of [['thorn.oars',2,[]],['elm.chain',3,[1]]])test(key+' stays put through 1200 ticks after rejoining',()=>{
  const {p,w}=start()
  w.remove(p)
  p.jobs.track=key

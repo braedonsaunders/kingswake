@@ -49,10 +49,11 @@ test('the cleat follows the actual solid wall on every storey and turn',()=>{
  }
 })
 
-test('a hunt remembered before the mounts existed pays once, even if the mount is in a friend’s house',()=>{
+test('a hunt pays once across reloads, even with the mount in a friend’s house',()=>{
  const lake=new World(),player=lake.add('one','Rowan')
  player.gifts=Object.fromEntries(gifts.map(k=>[k,{at:5}]))
  player.gifts.veilsight.bowed=true
+ giveTrophies(player)
  const reload=w=>new World(JSON.parse(JSON.stringify(w.save())))
  const game=reload(lake),p=game.add('one','Rowan'),friend=game.add('two','Iris')
  p.kin=[friend.id]

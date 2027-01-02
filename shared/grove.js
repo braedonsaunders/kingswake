@@ -209,7 +209,7 @@ function measured(chart,i,j,tile,within){
  for(let k=0;b;b=index.next[b],k++){
   const pos=index.pixel[b],code=index.shape[b]
   const x=tile.x+pos%tile.width+.5,z=tile.z+floor(pos/tile.width)+.5
-  if(within&&!within(x,z)||chart.treeFree?.(x,z)||reserved(chart,x,z)||yardAt(chart,x,z,3))continue
+  if(within&&!within(x,z)||reserved(chart,x,z)||yardAt(chart,x,z,3))continue
   const y=chart.height(x,z)
   if(y<.1||lean(chart,x,z)>1.65)continue
   const c=chart.country,kind=c.kind(x,z)
@@ -241,7 +241,7 @@ function standing(chart,i,j,tile,within){
  for(const t of stems(tile,i,j)){
   let {x,z,height,kind}=t
   const n=k++
-  if(within&&!within(x,z)||chart.treeFree?.(x,z)||reserved(chart,x,z)||yardAt(chart,x,z,3))continue
+  if(within&&!within(x,z)||reserved(chart,x,z)||yardAt(chart,x,z,3))continue
   // The laser finds the leader. On a wall the roots are at the brow or the
   // foot of it, whichever is nearer.
   if(lean(chart,x,z)>1.1){
@@ -317,7 +317,7 @@ export function groveCell(chart,i,j,within){
   // stands in a seam two metres west of the trial point on bare stone.
   if(i===-6847&&j===590){
    const x=-30811.5,z=2658.5,s=.5
-   if(within&&!within(x,z)||chart.treeFree?.(x,z)||reserved(chart,x,z))return null
+   if(within&&!within(x,z)||reserved(chart,x,z))return null
    const id=(i+16384+(j+16384)*32768).toString(36)
    return {id,type:'tree',name:treeNames[0],x,y:chart.height(x,z),z,s,angle:2.36,height:15*s,radius:stout[0]*s,form:0,stand:'',young:true}
   }
@@ -356,7 +356,7 @@ export function groveCell(chart,i,j,within){
     surfaceHeight(tile,x,z+8),surfaceHeight(tile,x,z-8))>13&&cliffGap(chart,x,y+.4,z,3)>.15
    if(y>6&&edge<3.8&&y<17){
     const root=v<.79&&perch(chart,i,j,spacing,x,z)
-    if(!root||within&&!within(root.x,root.z)||chart.treeFree?.(root.x,root.z)||reserved(chart,root.x,root.z))return null
+    if(!root||within&&!within(root.x,root.z)||reserved(chart,root.x,root.z))return null
     const form=v<.24?0:4,height=6.5+4*chance,s=height/15
     return {id,type:'tree',name:treeNames[form],...root,s,form,height,angle,stand:'',radius:stout[form]*s,crag:true}
    }

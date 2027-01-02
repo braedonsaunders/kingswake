@@ -78,6 +78,7 @@ quick(){
  if [[ -d $old ]]; then for b in $old/**/*.br(.N); do p=${${b#$old/}%.br}; cmp -s $old/$p $dir/dist/$p && { cp $b $dir/dist/$p.br; touch $dir/dist/$p.br }; done; fi
  DIST=$dir/dist node tools/press.mjs | tail -1
  cp -p $home/data/*.json $save/
+ [[ -z ${KINGSWAKE_CONVERT:-} ]] || SAVES=$save node $KINGSWAKE_CONVERT || stop 'the copy of the save could not be changed'
  PORT=4512 KINGSWAKE_DATA=$save KINGSWAKE_BUILD=$dir/dist node server/index.js > $log/smoke.log 2>&1 & pid=$!
  for n in {1..40}; do curl -sf -m 2 http://127.0.0.1:4512/health > /dev/null && break; sleep .5; done
  node deploy/smoke.mjs http://127.0.0.1:4512 && node tests/webgpu-entry.mjs http://127.0.0.1:4512 && kill -0 $pid && ok=0

@@ -126,8 +126,8 @@ export function scouting(world){
    if(!pending.size)world.marches.hunt.next=0
   }})
  }
- // Before activation finish the first hunt survey (even a rifle's
- // reach). Regular travel only queues work ahead of the player.
+ // Survey the full hunting range before arrival. Regular travel only
+ // queues work ahead of the player.
  function scout(arrivals){
   const ready=arrivals&&[]
   for(const p of arrivals||world.active.values()){

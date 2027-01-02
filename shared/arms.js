@@ -1,7 +1,7 @@
 import {tierLabels,powerAt} from './ladder.js'
 import {melee,isThrown,bowLike} from './weapons.js'
-// The guns of the lake, about 1850 to 1880. holds: rounds it takes. reload: seconds
-// to fill it, or with each, seconds for every single round. delay: seconds between
+// The guns of the lake. holds: rounds it takes. reload: seconds
+// to fill it. delay: seconds between
 // two shots. wide and true: how far a shot strays from the mark, in radians, from the
 // hip and down the sights. fall: how much of the damage is lost at the full range.
 // rest is what somebody else needs between shots; they are not in such a hurry.
@@ -9,23 +9,20 @@ export const guns={
  musket:{name:'Flintlock musket',holds:1,range:55,damage:88,wide:.042,true:.009,fall:.3,reload:2.4,delay:.35,rest:4.6,pellets:1,sound:'musket-fire',desc:'Cheap, and it hits hard. Fit a bayonet for close quarters.'},
  pistol:{name:'Pistol',holds:6,range:32,damage:31,wide:.036,true:.010,fall:.4,reload:2.2,delay:.34,rest:2.8,pellets:1,sound:'pistol-fire',desc:'Six quick shots at the hip. Reload any time.'},
  scatter:{name:'Blunderbuss',holds:2,range:20,damage:14,wide:.078,true:.056,fall:.62,reload:1.9,delay:.26,rest:4.1,pellets:9,sound:'scatter-fire',desc:'Two charges of buckshot. Nothing hits harder close up.'},
- repeater:{name:'Dwarven lever rifle',holds:10,range:70,damage:42,wide:.04,true:.0055,fall:.34,reload:.36,each:true,delay:.56,rest:3.2,pellets:1,sound:'repeater-fire',desc:'Ten rounds, loaded one at a time. You can fire at any moment while you load.'},
- rifle:{name:'Dwarven long rifle',holds:1,range:205,damage:128,wide:.05,true:.0011,fall:.16,reload:1.7,delay:.35,rest:5.8,pellets:1,sound:'rifle-fire',scope:true,desc:'One shot through a telescope. For deer, and for people a long way off.'}
 }
 export const isGun=k=>typeof k==='string'&&Object.hasOwn(guns,k)
 export const powderLesson='Ask Tern Brasscap about black powder at Narrow Port.'
 export const gunGoods={ammo:'Ammo',gunparts:'Gun parts'}
 export const gunGoodsDesc={
  gunparts:powderLesson+' Make a musket, pistol or blunderbuss at a gunsmith’s bench.',
- ammo:'One round of Ammo per shot for every musket, pistol, blunderbuss and rifle. Reload with a gun in hand. Buy at a town Gunsmith or make at a Gunsmith’s bench.'
+ ammo:'One round of Ammo per shot for every musket, pistol and blunderbuss. Reload with a gun in hand. Buy at a town Gunsmith or make at a Gunsmith’s bench.'
 }
 export const armedTool=k=>melee(k)||isThrown(k)||bowLike(k)||isGun(k)
 export const bayonet=p=>p.tool==='musket'&&p.gear?.bayonet
 
-// Rounds in the gun. Older saves only know loaded or not: that counts as full.
-export const rounds=(p,k=p.tool)=>{const g=isGun(k)&&guns[k],n=p.loaded?.[k];return !g?0:n===true?g.holds:Math.min(g.holds,Math.max(0,Math.floor(+n)||0))}
+export const rounds=(p,k=p.tool)=>{const g=isGun(k)&&guns[k],n=p.loaded?.[k];return !g?0:Math.min(g.holds,Math.max(0,Math.floor(+n)||0))}
 export const spare=p=>p.goods?.ammo||0
-const gunOrder=['pistol','musket','scatter','repeater','rifle'],tierWord=tierLabels
+const gunOrder=['pistol','musket','scatter'],tierWord=tierLabels
 const shotPower=k=>guns[k].damage*guns[k].pellets
 export function gunUpgradeInfo(p,key,tier=1,condition=100){
  const g=guns[key];if(!g)return null
@@ -50,10 +47,8 @@ export function gunUpgradeInfo(p,key,tier=1,condition=100){
  if(slot<0){const gs=belt.findIndex(k=>k&&isGun(k));slot=gs>=0?gs:7}
  return {key,name,tier,condition,beats,slot,onBelt}
 }
-// Opening the gate and closing it again, for a gun that is fed round by round.
-export const opening=.28
-export const loadTime=(k,first=true)=>guns[k].reload+(guns[k].each&&first?opening:0)
-export const loadText=k=>guns[k].each?guns[k].reload+' s for each round':guns[k].reload+' s to reload'
+export const loadTime=k=>guns[k].reload
+export const loadText=k=>guns[k].reload+' s to reload'
 
 // The same seed gives the same shot to whoever fired it, to the server that
 // counts it and to everybody who sees the dust fly.

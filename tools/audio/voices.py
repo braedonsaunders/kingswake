@@ -6,7 +6,7 @@
   python voices.py --again a/b c/d    record these again
 
 Speech ships as mono Opus in WebM. --build reads the original provider downloads from
-KW_AUDIO_WORK/takes, publishes the index, then retires the old speech files.
+KW_AUDIO_WORK/takes, publishes the index, then removes unused clips.
 Takes stay outside the repo. A take is kept while its text, direction and voice stay the same.
 """
 import concurrent.futures as pool, difflib, json, re, subprocess, sys, threading
@@ -147,7 +147,7 @@ def build(script):
     def one(clip, shout):
         source, target = paths(clip)[0], OUT / (clip['file'] + '.webm')
         if not source.exists(): return None
-        if (previous.get('ext') == index['ext'] and clip['file'] in durations and '--master' not in sys.argv
+        if (clip['file'] in durations and '--master' not in sys.argv
                 and target.exists() and source.stat().st_mtime <= target.stat().st_mtime <= bank_time):
             return durations[clip['file']]
         cast = script['cast'][clip['who']]
@@ -169,13 +169,12 @@ def build(script):
             if t.result() is None: print('missing', cry['file']); continue
             keep.add(OUT / (cry['file'] + '.webm'))
             index['barks'].setdefault(cry['who'], {}).setdefault(cry['event'], []).append([cry['file'], t.result(), cry['text']])
-    # Publish the complete index before retiring the old format.
+    # Publish the complete index before removing unused clips.
     temp = bank.with_suffix('.json.tmp')
     temp.write_text(json.dumps(index, ensure_ascii=False, separators=(',', ':')))
     temp.replace(bank)
-    for pattern in ('*.mp3', '*.webm'):
-        for old in OUT.rglob(pattern):
-            if old not in keep: old.unlink()
+    for old in OUT.rglob('*.webm'):
+        if old not in keep: old.unlink()
     print(len(index['lines']), 'lines,', len(script['barks']), 'barks,', round(sum(f.stat().st_size for f in keep) / 1e6, 1), 'MB')
 
 

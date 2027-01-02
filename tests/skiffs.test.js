@@ -238,7 +238,7 @@ test('a canoe carried to the shore can push straight off when the bow has room',
  for(let i=0;i<=4;i+=.5)assert.ok(floats(chart,land,{...b,...spotOn(b,i,0)}),'grounded after '+i+' m')
 })
 
-test('swim clear of a rotated hull, back out of an old save or dive under the keel',()=>{
+test('swim clear of a rotated hull, swim out from under it or dive under the keel',()=>{
  const b=lake(),id='own.1',v={builds:[],felled:{},skiffs:{[id]:b}}
  b.yaw=1.17
  const step=(u,v0,x,z,depth=0)=>{

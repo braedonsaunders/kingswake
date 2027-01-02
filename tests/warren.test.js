@@ -58,38 +58,6 @@ function doStep(l,p,id,choice=0){
  l.action(p,{type:'job',op:'step',id,choice,rev:p.jobs.rev})
  assert.ok(p.jobs.done[id]||p.jobs.open[id]?.s>e.index,id+' '+e.index+' '+e.step.do)
 }
-function load(edit){
- const a=new World(),p=a.add('old','Reed')
- a.remove(p)
- delete p.jobs.westWaters
- edit(p)
- const w=new World(JSON.parse(JSON.stringify(a.save())))
- return [w,w.add('old','Reed')]
-}
-test('old rights follow a berth, a visit or an elven job once, and never a new purchase',()=>{
- for(const edit of [p=>p.ship.known.push('pine'),p=>p.jobs.done['oak.stone']=1,p=>p.places.push('elm'),p=>p.ship.owned.push('mackinaw')]){
-  const [,p]=load(edit);assert.equal(p.jobs.warren,true)
- }
- const [l,p]=load(p=>p.ship.known.push('drift'))
- assert.ok(!p.jobs.warren)
- l.remove(p);p.ship.owned.push('mackinaw')
- assert.ok(!l.add('old','Reed').jobs.warren)
-})
-const early=['shanty.morning','shanty.cut',line,'still.witness','still.boat','oak.stone','drift.things','bell.blood']
-test('a journal at any old handoff keeps one open story, its branch and its next speaker',()=>{
- for(const [i,id] of early.entries()){
-  const rec={s:id===line?3:id==='drift.things'?2:0,n:0,b:id==='drift.things'||id===line?[1]:[]}
-  const [l,p]=load(p=>{
-   p.jobs.done=Object.fromEntries(early.slice(0,i).map(k=>[k,1]))
-   p.jobs.open={[id]:rec};p.jobs.track=id
-  })
-  assert.equal(p.jobs.track,id)
-  assert.deepEqual(Object.keys(p.jobs.open),[id])
-  assert.deepEqual(p.jobs.open[id],id===line?{...rec,s:5,supper:3}:rec)
-  if(i>=3)assert.ok(p.jobs.done['haddo.light'])
-  if(id===line){doStep(l,p,id);assert.ok(p.jobs.open['haddo.light'])}
- }
-})
 test('a companion’s landing and loose goods cannot fill a second sailor’s bowl',()=>{
  const l=new World(),p=l.add('p','Rowan'),q=l.add('q','Reed')
  l.w.time=720;l.w.yearStart=yearStartFor(l.w.time,7,10);l.anglerRandom=seeded(791)
@@ -224,51 +192,4 @@ test('the grove clears the crew still signed on, even a hand at a different step
  delete q.mate;q.ship=q.own;delete q.own
  l.remove(q)
  assert.equal(new World(JSON.parse(JSON.stringify(l.save()))).add('hand','Bee').jobs.warren,true)
-})
-
-test('old journals spend two minutes on the lake without repaying a prize or losing a hull',()=>{
- for(const page of ['still.boat','drift.things']){
-  const [l,p]=load(p=>{
-   p.jobs.done=Object.fromEntries(early.slice(0,early.indexOf(page)).map(k=>[k,1]))
-   p.jobs.open={[page]:{s:0,b:[],n:0}};p.jobs.track=page
-   p.gold=123
-   if(page==='drift.things')delete p.shipless
-   p.ship.name='Reed’s Luck'
-  })
-  const hull=p.ship.hull,book=JSON.stringify(p.jobs)
-  for(let i=0;i<1200;i++)l.tick()
-  assert.equal(p.ship.hull,hull)
-  assert.equal(p.ship.name,'Reed’s Luck')
-  assert.equal(p.gold,123)
-  assert.equal(JSON.stringify(p.jobs),book)
- }
-})
-
-test('Tam and Moss give directions for the work still ahead in an old book',()=>{
- for(const page of ['still.boat','oak.stone','drift.things']){
-  const [l,p]=load(p=>{
-   p.jobs.done=Object.fromEntries(early.slice(0,early.indexOf(page)).map(k=>[k,1]))
-   p.jobs.open={[page]:{s:page==='drift.things'?4:page==='oak.stone'?3:0,b:page==='drift.things'?[1]:[],n:0}}
-   p.jobs.track=page
-   if(page!=='still.boat')delete p.shipless
-  })
-  if(page==='oak.stone'){
-   p.gifts={...p.gifts,[dens.redthroat.gift]:{at:l.w.time}}
-   tickJobs(l)
-   assert.match(readJob(page,p.jobs).after,/Lew Hart/)
-  }
-  if(page==='still.boat'){
-   l.w.time=720
-   attend(district(l.atlas,l.atlas.ports.find(o=>o.id==='west')),l.w.time,'',l.w.province.justice)
-   doStep(l,p,page)
-  }
-  const id='drift.things'
-  assert.ok(p.jobs.open[id])
-  Object.assign(p.jobs.open[id],{s:4,b:[1]})
-  doStep(l,p,id)
-  const last=readJob(id,p.jobs)
-  assert.doesNotMatch(last.after,/Osric/)
-  assert.match(last.after,page==='still.boat'?/Still Water/:/Fara Nine/)
-  assert.ok(p.jobs.open[page==='still.boat'?'still.colours':'bell.blood'])
- }
 })

@@ -63,8 +63,7 @@ export function caveAction(world,p,a){
  if(a.op==='lamp'){
   const l=(c.lamps||[]).find(o=>o.id===a.id&&o.kind!=='crystal'&&o.kind!=='foxfire')
   if(!l||!near(c,q,l.at,3.6))return
-  if(l.take&&(a.take||p.tool!=='lantern'&&!p.belt?.includes('lantern'))){
-   p.belt??=['axe','pick','shovel','sword','hammer',null,null,'lantern']
+  if(l.take&&(a.take||p.tool!=='lantern'&&!p.belt.includes('lantern'))){
    if(!p.belt.includes('lantern')){
     const slot=p.belt.indexOf(null)
     p.belt[slot>=0?slot:p.belt.length-1]='lantern'

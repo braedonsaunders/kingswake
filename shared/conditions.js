@@ -36,7 +36,7 @@ export const warmAt=(w,p,t)=>{
  if(manages(holdAt(v,q.x,q.z),p)||winterRefuge(t,w,q))return true
  if(v.builds.some(b=>b.done&&Math.abs(q.x-b.x)<(b.w||5)/2+.25&&Math.abs(q.z-b.z)<(b.d||5)/2+.25&&
   (b.kind==='room'||b.kind==='cabin'||b.kind==='deck'&&b.joinery)))return true
- for(const s of sitesNear(q.x,q.z))if(s.settle&&!s.gone&&Math.hypot(q.x-s.x,q.z-s.z)<s.r){
+ for(const s of sitesNear(q.x,q.z))if(s.settle&&Math.hypot(q.x-s.x,q.z-s.z)<s.r){
   const at=toLocal(s,q.x,q.z)
   for(const b of s.settle.buildings||[]){
    const u=at.x-b.x,r=at.z-b.z,c=Math.cos(b.a||0),n=Math.sin(b.a||0)

@@ -14,36 +14,6 @@ export function prizePiece(world,p,make,where='Recovered',tier=1){
  return key
 }
 
-// Boots used to protect the entire leg. Separate the uppers once, including
-// the pairs somebody left in storage. Their combined weight stays the same.
-export function splitBoots(people,v){
- const pairs={quiltBoots:'quiltLegs',hideBoots:'hideLegs',furBoots:'furLegs',greaves:'mailLegs'}
- function outfit(q){
-  const o=q?.kit?.feet,key=o&&pairs[o.key]
-  if(!key||q.kit.legs)return
-  q.kit.legs={...o,key}
-  q.kitRev=(q.kitRev||0)+1
- }
- const seen=new Set()
- function rack(o){
-  if(!o||seen.has(o))return
-  seen.add(o)
-  for(const [old,key] of Object.entries(pairs))if(o.rack?.[old])o.rack[key]??=[...o.rack[old]]
-  for(const piece of o.spares?.slice()||[])if(pairs[piece.key])o.spares.push({...piece,key:pairs[piece.key]})
-  for(const q of Object.values(o.outfits||{}))outfit(q)
-  for(const q of o.folk||[])outfit(q)
- }
- for(const q of Object.values(v.outfits||{}))outfit(q)
- for(const p of Object.values(people)){
-  for(const [old,key] of Object.entries(pairs))if(p.gear?.[old]){
-   p.gear[key]??=p.gear[old]
-   if(p.worn?.feet===old)p.worn.legs??=key
-  }
-  rack(p.ship);rack(p.own);for(const s of p.ships||[])rack(s)
- }
- for(const o of [...v.builds,...v.piles,...Object.values(v.hearths||{}),...Object.values(v.trunks||{})])rack(o)
-}
-
 // Putting on a lower tier to compare finishes must never destroy the better
 // piece. Keep it until the test ends, including across a save and reload.
 export function endFitting(p){
@@ -77,34 +47,4 @@ export function wardrobe(p,{kind,tier}){
  }
  const tool=kind==='steel'?'sword':kind
  newItem(p,tool);holdTool(p,tool)
-}
-
-// Only equipment used the old three ranks. A town's standing and a
-// weapon's condition, chamber and ownership flags are independent.
-export function restoreTiers({people,w}){
- const v=w.province,seen=new Set()
- const convert=n=>n===3?9:n===2?5:+n
- const ranked=k=>weapons.includes(k)||isArmour(k)
- function upgrade(piece){
-  if(piece?.grade&&ranked(piece.key||piece.k)){
-   piece.tier=convert(piece.grade)
-   delete piece.grade
-  }
- }
- function storage(o){
-  if(!o||seen.has(o))return
-  seen.add(o)
-  for(const [k,r] of Object.entries(o.rack||{}))if(ranked(k)&&Array.isArray(r))r[0]=convert(r[0])
-  for(const a of o.spares||[])upgrade(a)
-  for(const q of [...Object.values(o.outfits||{}),...o.folk||[]])for(const a of Object.values(q.kit||{}))upgrade(a)
-  upgrade(o.weapon)
- }
- for(const p of Object.values(people)){
-  for(const gear of [p.gear,p.reservedGear])for(const k in gear)if(ranked(k)&&gear[k])gear[k]=convert(gear[k])
-  for(const s of [p,p.ship,p.own,...p.ships||[]])storage(s)
-  p.tierNotice=true
- }
- for(const o of [v,...v.builds,...v.piles||[],...v.loot||[],...Object.values(v.hearths||{}),...Object.values(v.trunks||{})])storage(o)
- for(const a of v.fields||[])upgrade(a)
- if(w.workshop?.known?.locks)w.workshop.blackPowder=true
 }

@@ -1,5 +1,3 @@
-// The first page beyond the lamps belongs to the grove chapter. Keep the
-// old step numbers, including the speaker an older save left mid-sentence.
 import {untilEvening,waitLength} from './season.js'
 import {warren} from './sluice.js'
 

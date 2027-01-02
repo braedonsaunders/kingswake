@@ -2,9 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import {loadAtlas} from '../server/atlas.js'
 import {district,roomDoor} from '../shared/streets.js'
-import {vehicle,travelSeat,fitsOnLand} from '../shared/transport.js'
-import {World} from './sailors.js'
-import {revision,stairTurn} from '../shared/wards.js'
+import {stairTurn} from '../shared/wards.js'
 import {quarter} from '../shared/peoples.js'
 
 const atlas=loadAtlas(),towns=atlas.ports.map(port=>district(atlas,port))
@@ -81,25 +79,6 @@ for(const d of towns.filter(d=>d.square))test(d.port.name+' has a clear market, 
  }
  assert.deepEqual(miss,[])
 })
-test('an old lake clears new walls once, including carried riders and loot',()=>{
- const w=new World(),d=towns.find(d=>d.port.id==='cairn'),l=d.lots.find(l=>l.type==='tower'&&l.z===-15)
- const at={...d.world(l.x,l.z),y:l.y,yaw:0,steps:0},p=w.add('reed','Reed'),m=w.add('pine','Pine')
- const v=w.w.province
- p.travel={...at};p.waypoint={...at}
- v.piles.push({...at,id:99,goods:{wood:8}})
- v.vehicles[51]=vehicle(51,'wagon',m.id,at);m.travel=travelSeat(v.vehicles[51])
- const lake=JSON.parse(JSON.stringify(w.save()))
- lake.towns.cairn.length=2
- const after=new World(lake),land=after.w.province,wagon=land.vehicles[51]
- for(const q of [after.people.reed.travel,after.people.reed.waypoint,land.piles[0],wagon,after.people.pine.travel]){
-  assert.ok(!d.blocked(q.x,q.z));assert.ok(hypot(q.x-at.x,q.z-at.z)<12)
- }
- assert.ok(fitsOnLand(after.atlas,land,wagon,{...wagon},true))
- assert.equal(land.piles[0].goods.wood,8)
- assert.equal(after.save().towns.cairn[2],revision('cairn'))
- assert.deepEqual(new World(after.save()).people.reed.travel,after.people.reed.travel)
-})
-
 test('the compass takes the bend on the way to the court and back to the pier',()=>{
  for(const town of towns.filter(d=>d.square?.bend)){
   const road=town.square.through.map(([x,z])=>town.world(x,z))
@@ -148,35 +127,5 @@ test('the High-Anchor back ways reach the open rooms, work places and guard must
  for(const p of d.lots)if(p.type==='stall'||p.type==='house'&&p.use!=='outskirts'){
   const n=p.d/2+.84
   assert.ok(reach(p.x+sin(p.a)*n,p.z+cos(p.a)*n),p.type+' '+p.x+' '+p.z)
- }
-})
-
-test('two old High-Anchor saves keep people, goods and bearings after the yard opens',()=>{
- const d=towns.find(d=>d.port.id==='crown')
- for(const [work,old] of [['weigh',0],['arms',3]]){
-  const l=d.lots.find(p=>p.work===work),[u,v]=l.solids[0]
-  const w=new World(),p=w.add('reed','Reed'),at={...d.world(l.x+u,l.z+v),y:l.y,yaw:1.25,steps:0}
-  assert.ok(d.blocked(at.x,at.z))
-  p.travel={...at};p.district='crown'
-  p.waypoint=d.world(0,-31)
-  w.w.province.piles.push({...at,id:99,goods:{wood:8}})
-  const lake=JSON.parse(JSON.stringify(w.save()))
-  if(old)lake.towns.crown[2]=old
-  else lake.towns.crown.length=2
-  const next=new World(lake)
-  next.add('reed','Reed')
-  const start=next.w.time
-  for(const o of [next.people.reed.travel,next.w.province.piles[0]]){
-   assert.ok(!d.blocked(o.x,o.z))
-   assert.ok(hypot(o.x-at.x,o.z-at.z)<4)
-  }
-  assert.deepEqual(next.people.reed.waypoint,p.waypoint)
-  assert.equal(next.people.reed.travel.yaw,1.25)
-  assert.equal(next.w.province.piles[0].goods.wood,8)
-  for(let i=0;i<1200;i++)next.tick()
-  const saved=next.save()
-  assert.notEqual(next.w.time,start)
-  assert.equal(saved.towns.crown[2],revision('crown'))
-  assert.deepEqual(new World(saved).people.reed.travel,next.people.reed.travel)
  }
 })

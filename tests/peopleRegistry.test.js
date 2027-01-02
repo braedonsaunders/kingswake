@@ -241,7 +241,7 @@ test('a clear aim wins over a closer hand at the edge of the view',()=>{
 })
 
 test('only visible kit, wounds, water and a dog at heel earn a passing word',()=>{
- const p={tool:'rifle',belt:['rifle','sword','pistol'],gear:{sheathed:true},goods:{mooseHead:1}}
+ const p={tool:'musket',belt:['musket','sword','pistol'],gear:{sheathed:true},goods:{mooseHead:1}}
  assert.ok(!noticed(p))
  assert.equal(noticed(p,false,true),'dog')
  assert.equal(noticed(p,true),'wet')

@@ -1200,7 +1200,7 @@ const armed={guard:'broadsword',vanguard:'broadsword',raider:'falchion',bandit:'
 // How each gun sits in a fist, seen from over there. tilt: how far the thumb points above
 // the barrel. work: how it is held to be loaded, muzzle up by, hands down by, and where along it the
 // other hand is busy.
-const holds={musket:{tilt:.42,work:[1.05,.24,.62]},pistol:{tilt:1.16,work:[.55,.3,.12]},scatter:{tilt:.45,work:[-.3,.26,.13]},repeater:{tilt:.5,work:[.12,.24,.15]},rifle:{tilt:.45,work:[.1,.24,.1]}};
+const holds={musket:{tilt:.42,work:[1.05,.24,.62]},pistol:{tilt:1.16,work:[.55,.3,.12]},scatter:{tilt:.45,work:[-.3,.26,.13]}};
 // On a low chair a tall sitter brings the knees above the hips.
 // Keep the lower legs and feet at the angle set by the sitting pose.
 export function seatKnees(bones,height){
@@ -1868,7 +1868,7 @@ export function makePerson(kind, as, aboard, carries,carriedTier=1) {
       const load=reload?THREE.MathUtils.clamp((now-reload.start)/(reload.end-reload.start),0,1):0
       loading=THREE.MathUtils.damp(loading,reload?1:0,13,dt)
       const up=max(high,loading),pump=gun==='musket'?loading*max(0,sin(load*PI*5))*smoothstep(load,.4,.5):0
-      const fetch=loading*(gun==='repeater'?1-sin(PI*load):smoothstep(load,.16,.3)*(1-smoothstep(load,.38,.54)))
+      const fetch=loading*(smoothstep(load,.16,.3)*(1-smoothstep(load,.38,.54)))
       const {barrels,lever,rod}=longarm.parts
       if(barrels)barrels.rotation.x=reload?-.68*smoothstep(load,.08,.2)*(1-smoothstep(load,.72,.8)):0
       if(lever)lever.rotation.x=age>=0?smoothstep(age,.08,.24)*(1-smoothstep(age,.28,.46)):0

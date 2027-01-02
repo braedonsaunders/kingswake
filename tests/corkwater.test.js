@@ -169,21 +169,6 @@ for(const choice of [0,1])test('the family skiff survives the button auction and
  assert.equal(q.ships.filter(s=>s.uid===skiff).length,1)
  assert.ok(!q.auction&&q.jobs.open['oak.stone'])
 })
-for(const [id,s,b] of [['still.witness',1,[]],['still.boat',1,[1]]])test('an old '+id+' keeps the open page over 1200 ticks',()=>{
- const a=new World(),p=a.add('old','Old')
- a.remove(p)
- p.jobs.open={[id]:{s,b,n:0}}
- p.jobs.track=id
- p.jobs.done={'shanty.morning':1,'shanty.cut':1}
- if(id==='still.boat')p.jobs.done['still.witness']=1
- const saved=JSON.parse(JSON.stringify(a.save())),lake=new World(saved),q=lake.add('old','Old')
- for(let i=0;i<1200;i++)lake.tick()
- assert.equal(q.jobs.track,id)
- assert.deepEqual(q.jobs.open[id],{s,b,n:0})
- assert.ok(!q.jobs.open[line]&&!q.auction&&q.shipless)
- assert.equal(q.ship.uid,p.ship.uid)
-})
-
 import {meeting,visits,roadside,traveller,wizard} from '../shared/rook.js'
 import {district} from '../shared/streets.js'
 

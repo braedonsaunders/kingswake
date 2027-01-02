@@ -78,15 +78,11 @@ export const bank={
  'powder-pour':b('powder-pour',.48,18),
  'rod-seat':b('rod-seat',.48,18),
  'gun-cock':b('lock-cock',.46,16),'gun-paper':b('paper-charge',.46,12),'gun-pour':b('powder-pour',.4,10),'gun-rod':b('rod-seat',.34,14),'gun-ram':b('rod-seat',.5,16),
- 'gun-lever-open':b('gun-lever-open',.49,14),'gun-lever-close':b('gun-lever-close',.48,14),'gun-case-out':b('gun-case-out',.32,10),'gun-case-land':b('gun-case-land',.32,8),
  'gun-break':b('gun-break',.36,14),'gun-shut':b('gun-shut',.54,16),'gun-drum-out':b('gun-drum-out',.46,12),'gun-drum-in':b('gun-drum-in',.46,12),'gun-spin':b('gun-spin',.34,10),
- 'gun-block-open':b('gun-block-open',.48,12),'gun-block-close':b('gun-block-close',.47,12),'gun-gate':b('gun-gate',.34,10),'gun-shell':b('gun-shell',.31,10),
  'gun-hammer':b('gun-hammer',.48,14),'gun-dry':b('gun-dry',.34,8),'gun-slide':b('gun-slide',.31,10),
- 'repeater-fire':b('repeater-fire',.64,78,{air:.2}),
  'pistol-fire':b('pistol-fire',.64,78,{air:.2}),
  'musket-fire':b('musket-fire',.64,78,{air:.2}),
  'scatter-fire':b('scatter-fire',.64,78,{air:.2}),
- 'rifle-fire':b('rifle-fire',.64,78,{air:.2}),
  swing:b('swing',.3,16),'swing-heavy':b('swing-heavy',.42,22),thump:b('thump',.5,28),'last-blow':b('last-blow',.62,40,{air:.2}),glint:b('glint',.34,14),'sword-drop':b('sword-drop',.42,26),heartbeat:b('heartbeat',.62),collapse:b('collapse',.5,32),
  'bow-draw':b('bow-draw',.2,8),'bow-loose':b('bow-loose',.42,34,{air:.2}),'arrow-wood':b('arrow-wood',.45,34),'arrow-earth':b('arrow-earth',.36,26),
  'arrow-flesh':b('arrow-flesh',.46,30),'arrow-by':b('arrow-by',.5,16),draw:b('draw',.34,20),sheathe:b('sheathe',.3,16),
@@ -139,7 +135,7 @@ export const sets={
  proof:['cannon-near','cannon-far','ball-splash','bell-town','knock'],
  spells:['match','hiss','metal','bone-chimes','lantern','cloth','rope'],
  foot:[...cries,'flesh','thump','step-grass','step-forest','step-wood','step-stone','step-gravel','page','swing'],
- fight:['draw-cut', 'draw-heavy', 'draw-point', 'draw-false', 'draw-shove', 'draw-pair', 'lock-cock', 'paper-charge', 'powder-pour', 'rod-seat', 'pistol-fire', 'musket-fire', 'scatter-fire', 'rifle-fire','gun-lever-open','gun-lever-close','gun-case-out','gun-case-land','gun-break','gun-shut','gun-drum-out','gun-drum-in','gun-spin','gun-block-open','gun-block-close','gun-gate','gun-shell','gun-hammer','gun-dry','gun-slide','repeater-fire','clash','parry','block','flesh','armor','swing-heavy','thump','collapse','bow-loose','arrow-wood','arrow-earth','arrow-flesh','arrow-by','last-blow','glint','sword-drop','heartbeat'],
+ fight:['draw-cut', 'draw-heavy', 'draw-point', 'draw-false', 'draw-shove', 'draw-pair', 'lock-cock', 'paper-charge', 'powder-pour', 'rod-seat', 'pistol-fire', 'musket-fire', 'scatter-fire', 'gun-break','gun-shut','gun-drum-out','gun-drum-in','gun-spin','gun-hammer','gun-dry','gun-slide','clash','parry','block','flesh','armor','swing-heavy','thump','collapse','bow-loose','arrow-wood','arrow-earth','arrow-flesh','arrow-by','last-blow','glint','sword-drop','heartbeat'],
  sea:['cannon-near','cannon-far','ball-splash','ball-by','hull-hit','hull-smash','grape-hit','sail-tear','chain-fly','hot-quench','bolt']
 }
 

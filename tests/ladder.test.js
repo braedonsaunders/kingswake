@@ -5,34 +5,9 @@ import {uniformOf} from '../shared/armourRack.js'
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {World} from './sailors.js'
-import {tierOf,tiers,focusPower,cloakPower,markets,powerAt,regionTier} from '../shared/ladder.js'
-import {edgeFactor} from '../shared/weapons.js'
+import {tiers,focusPower,cloakPower,markets,powerAt,regionTier} from '../shared/ladder.js'
 import {costOf,useError} from '../shared/workshop.js'
-import {wearing} from '../shared/armour.js'
-import {rounds} from '../shared/arms.js'
 
-for(const old of [2,3])test('old lake '+old+' keeps fitted and stored gear through 1200 ticks and a second load',()=>{
- const lake=new World(),p=lake.add('oak','Oak')
- p.gold=314;p.gear={pistol:old,rifle:true,scatter:true,steel:old,coat:old,helm:old}
- p.worn={body:'coat',head:'helm'};p.loaded={rifle:1,pistol:4};p.goods.ammo=26
- p.condition={steel:83,pistol:91};p.ship.rack={maul:[old,64],repeater:[old,88,false,7]}
- const save=JSON.parse(JSON.stringify(lake.save()))
- delete save.materialTiers
- save.w.province.outfits={test:{kit:{hand:{key:'spear',grade:old,condition:79}}}}
- const log=[],back=new World(save,m=>log.push(m)),a=back.add('oak','Oak')
- const expected=old===2?5:9
- for(let j=0;j<1200;j++)back.tick()
- assert.ok(edgeFactor(a,'sword')>=(.65+.0035*83)*(1+.16*(old-1)))
- assert.ok(wearing(a).guard>=Math.floor(62*.65*(1+.12*(old-1))))
- const reloaded=new World(JSON.parse(JSON.stringify(back.save())),m=>log.push(m)),b=reloaded.add('oak','Oak')
- reloaded.tick()
- assert.equal(log.filter(m=>m.text?.includes('gear now has tiers')).length,1)
- assert.equal(b.gold,314);assert.equal(b.ship.hull,p.ship.hull)
- assert.equal(tierOf(b,'sword'),expected);assert.equal(b.gear.scatter,1)
- assert.equal(rounds(b,'pistol'),4);assert.equal(rounds(b,'rifle'),1);assert.equal(b.goods.ammo,26)
- assert.deepEqual(b.ship.rack.repeater,[expected,88,false,7])
- assert.equal(reloaded.w.province.outfits.test.kit.hand.tier,expected)
-})
 test('every tier has a market and all three materials, and powers a focus',()=>{
  for(let t=1;t<=15;t++){
   assert.ok(Object.values(markets).flat().includes(t))

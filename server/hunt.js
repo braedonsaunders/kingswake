@@ -90,7 +90,7 @@ function sitesWithin(p,radius){
  const seen=new Map()
  for(let dx=-256;dx<=256;dx+=256)for(let dz=-256;dz<=256;dz+=256){
   for(const s of sitesNear(p.x+dx,p.z+dz)){
-   if(seen.has(s.id)||s.gone||!s.beasts?.length||s.settle?.floating)continue
+   if(seen.has(s.id)||!s.beasts?.length||s.settle?.floating)continue
    if(distance(s,p)<=radius+(s.r||35))seen.set(s.id,s)
   }
  }
@@ -197,7 +197,7 @@ export function hitAnimal(game,e,p,n,knife=false){
 // the renderer, right down to which doe in a herd or which gander in a yard the player aimed at.
 export function survey(game,players){
  const {w,t,hunt}=game,now=w.time
- const walking=players.filter(living),reach=p=>p.tool==='rifle'?208:112
+ const walking=players.filter(living),reach=112
  const boats=[]
  for(const p of game.world.active.values())if(!p.travel&&p.ship?.active)boats.push(p.ship)
  hunt.boats=[...boats,...players.filter(p=>!living(p)&&p.hp>0)]
@@ -207,16 +207,16 @@ export function survey(game,players){
  hunt.next=now+.5
  for(const id in w.taken)if(w.taken[id]+46<=now)delete w.taken[id]
  const nearby=new Map(),crossing=passing(game.world.w,w.taken)
- for(const p of watching)for(const h of herds(t,p.x,p.z,reach(p)+(crossing?930:380),game.world.scout?.defer)){
-  if(!h.sky&&h.kind!=='eagle'&&!(crossing&&flies(h.kind)&&floats(h.kind))&&distance(h,p)>reach(p)+79)continue
+ for(const p of watching)for(const h of herds(t,p.x,p.z,reach+(crossing?930:380),game.world.scout?.defer)){
+  if(!h.sky&&h.kind!=='eagle'&&!(crossing&&flies(h.kind)&&floats(h.kind))&&distance(h,p)>reach+79)continue
   if(quarry[h.kind]&&(waterside(h.kind)||walking.includes(p))&&activeHerd(h,game.world.w))nearby.set(h.id,h)
  }
  surveyDens(game,players)
- const nearbySites=wakePlaceSites(game,walking,p=>reach(p)+30)
+ const nearbySites=wakePlaceSites(game,walking,()=>reach+30)
  for(const [id,e] of Object.entries(hunt.animals)){
   if(e.team||e.den||e.jobSpawn||e.testing&&e.hp>0&&walking.some(p=>distance(p,e)<115))continue
   if(e.placeAnimal){
-   if(e.hp<=0?now>e.fell+1.4:!walking.some(p=>distance(p,e)<reach(p)+(e.hurt>now?90:48))||!nearbySites.has(placeMeta.get(e)?.site.id)&&!(e.flee>now)&&!(e.hurt>now)){
+   if(e.hp<=0?now>e.fell+1.4:!walking.some(p=>distance(p,e)<reach+(e.hurt>now?90:48))||!nearbySites.has(placeMeta.get(e)?.site.id)&&!(e.flee>now)&&!(e.hurt>now)){
     delete hunt.animals[id];delete w.tracks[id]
    }
    continue
@@ -226,7 +226,7 @@ export function survey(game,players){
   }
   const eyes=waterside(e.kind)?watching:walking
   if(e.hp>0&&(e.flush||waterside(e.kind)&&w.tracks[id])&&eyes.some(p=>distance(e,p)<850||e.flush&&distance(e.flush.start,p)<850))continue
-  if(e.hp<=0?now>e.fell+1.4:!eyes.some(p=>distance(e,p)<reach(p)+(e.hurt>now?90:18))||!nearby.has(e.group)&&!e.target&&!(e.flee>now)&&!(e.hurt>now)){
+  if(e.hp<=0?now>e.fell+1.4:!eyes.some(p=>distance(e,p)<reach+(e.hurt>now?90:18))||!nearby.has(e.group)&&!e.target&&!(e.flee>now)&&!(e.hurt>now)){
    delete hunt.animals[id];delete w.tracks[id];hunt.herds.delete(id)
   }
  }
@@ -234,7 +234,7 @@ export function survey(game,players){
   const id=h.id+'/'+k
   if(hunt.animals[id]||w.taken[id]>now)continue
   const home=roam(t,h,k,now),at=crossing&&passage(t,h,k,home,game.world.w,w.taken[id])||home
-  if(!(waterside(h.kind)?watching:walking).some(p=>distance(p,at)<reach(p))||!at.passage&&!habitat(t,h,at.x,at.z)||!h.fishing&&!roomForAnimal(game.buildsAt?.(at.x,at.z)||w.builds,at.x,at.z))continue
+  if(!(waterside(h.kind)?watching:walking).some(p=>distance(p,at)<reach)||!at.passage&&!habitat(t,h,at.x,at.z)||!h.fishing&&!roomForAnimal(game.buildsAt?.(at.x,at.z)||w.builds,at.x,at.z))continue
   hunt.herds.set(id,h)
   hunt.animals[id]={id,group:h.id,index:k,beast:true,kind:h.kind,name:creatures[h.kind].name,
    ...(k===h.n?{young:true}:{}),hp:quarry[h.kind].hp,scale:beastScale(h,k),...at,y:at.y??(floats(h.kind)?0:t.height(at.x,at.z)),beat:at.beat||0,next:0}

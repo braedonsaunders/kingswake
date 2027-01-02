@@ -31,13 +31,9 @@ export function initFactions(world){
   s.held=camps.filter(c=>{
    const e=w.province.encounters[c.id]
    if((e.garrison||c.faction)!==f.id)return false
-   if(e.cleared||e.retired||e.round)e.broken=true
-   if(e.broken&&c.id===f.seat)s.beaten=true
    return !e.cleared&&!e.retired
   }).length
-  // Some older lakes already cleared the whole district. There is no
-  // remaining camp there to trigger the last victory on a later tick.
-  if(!s.held&&!s.gone)disband(world,f)
+
  }
  for(const e of w.province.enemies){
   const c=camps.find(o=>o.id===e.group)

@@ -19,13 +19,13 @@ const end={id:'east',x:4500,z:0,yaw:Math.PI,name:'East'}
 const blue={height:()=>-15,water:()=>true,ports:[pier,end]}
 function fixture(chart=blue){
  const w={active:new Map(),w:{time:0},log:[],msg(text){w.log.push(text)},news:[],emit(m){w.news.push(m)}}
- initNavy(w,chart)
+ initNavy(w,chart,true)
  const p=join(w,1)
  return {w,p,s:p.ship,f:w.w.fleet,act:(op,a)=>act(w,p,op,a)}
 }
 function join(w,id){
- const p={...newPockets(),id,gold:28,goods:{wood:12,ore:3},skills:{sailing:0},x:48,z:-3}
- w.active.set(id,p);joinNavy(w,p);return p
+ const p={...newPockets(),id,tales:[],gold:28,goods:{wood:12,ore:3},skills:{sailing:0},x:48,z:-3}
+ w.active.set(id,p);joinNavy(w,p,true);return p
 }
 // Off the pier, or on to it, with nobody watching the whole of it.
 function act(w,p,op,a={}){navyAction(w,p,{type:'navy',op,rev:p.ship.rev,...a});if(op==='depart'||op==='dock')settle(w,p.ship)}
@@ -952,7 +952,7 @@ test('passage leaves the anchor down until the neighbouring ship clears',()=>{
  assert.ok(s.passage&&!s.anchor)
 })
 
-test('Builder, sailcloth and carving follow a hull through refits and old saves',()=>{
+test('Builder, sailcloth and carving follow a hull through refits',()=>{
  assert.deepEqual(Object.values(hulls).map(h=>h.tier),[1,1,2,2,3,4,4,4,5,5,5,5,6,6,6,6,6,7,7,7])
  const port={id:'oak',people:['elf','human'],x:0,z:0},s=vessel(1,port)
  assert.equal(s.fit.paint,'elf')
@@ -963,17 +963,7 @@ test('Builder, sailcloth and carving follow a hull through refits and old saves'
  assert.deepEqual(estimate(s,d).fit,d.fit)
  assert.deepEqual(specs(s),specs({...s,fit:d.fit}))
  for(const slot of ['paint','sail','prow'])assert.equal(estimate(s,{...d,fit:{...d.fit,[slot]:'constructor'}}),null)
- s.fit.paint='dawn'
- delete s.fit.prow
- s.plans={trader:{fit:{paint:'night'}}}
- const sinking={hull:'liner',fit:{paint:'dawn'}}
- const w={people:{1:{ship:s,ships:[{fit:{paint:'flame'}}]}},w:{fleet:{foundering:[sinking],enemies:[]}}}
- initNavy(w,{ports:[port]})
- assert.equal(s.fit.paint,'human')
- assert.equal(s.fit.prow,'yard')
- assert.equal(s.plans.trader.fit.paint,'dwarf')
- assert.equal(w.people[1].ships[0].fit.paint,'orc')
- assert.equal(sinking.fit.paint,'dwarf')
+
 })
 
 test('the carpenter takes one set of ribs from the hold after the kits run out',()=>{

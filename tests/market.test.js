@@ -96,7 +96,7 @@ test('a player remembers what was paid where they have been',()=>{
 const counterOf=async()=>{
  const [{marketAction},{newPockets,emptyGoods},{loadOf,cargoKeys,holdLimit}]=await Promise.all([import('../server/market.js'),import('../server/goods.js'),import('../shared/goods.js')])
  const said=[],w={time:3000,province:{holds:[],builds:[],hearths:{}}},world={w,msg:(t,s,to)=>said.push([to,t]),people:{},active:new Map()}
- const make=(id,hull='swift')=>({id,name:id,hp:100,district:'west',travel:{x:-21132,z:380},...newPockets(),ship:{name:'Swift',hull,fit:{},port:'west',active:false,goods:emptyGoods()}})
+ const make=(id,hull='swift')=>({id,name:id,hp:100,standing:{},district:'west',travel:{x:-21132,z:380},...newPockets(),ship:{name:'Swift',hull,fit:{},port:'west',active:false,goods:emptyGoods()}})
  return {marketAction,world,w,said,make,loadOf,cargoKeys,holdLimit}
 }
 test('the pack holds all market wares, crafted supplies and untraded staves, pouches, old coins, bars and contraband',async()=>{
@@ -169,14 +169,8 @@ test('marketBoard lists owned saleable stacks first with actual crown payouts be
  assert.equal(marketBoard(w,{goods:{}},'west',null).owned.length,0)
 })
 
-test('older price books still line up and new finds keep their own quotes',()=>{
- const p={},w=lake(),id='bell',old=wareKeys.slice(0,wareKeys.indexOf('heartwood'))
- const quote=n=>n<1296?n.toString(36).padStart(2,'0'):'!'+n.toString(36)+'.'
- const columns=old.slice()
- columns.splice(columns.indexOf('ammo')+1,0,null)
- p.prices={[id]:'~1.'+columns.map(k=>k?quote(pays(w,id,k,lot,p)):'00').join('')}
- for(const k of old)assert.equal(best(p,k).pays,pays(w,id,k,lot,p),k)
- assert.equal(best(p,'heartwood'),null)
+test('every good keeps its own quoted price',()=>{
+ const p={},w=lake(),id='bell'
  remember(p,w,id)
  for(const k of wareKeys)assert.equal(best(p,k).pays,pays(w,id,k,lot,p),k)
 })

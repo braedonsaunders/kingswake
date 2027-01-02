@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import {World} from './sailors.js'
-import {validGoods,fillBalances} from '../server/goods.js'
+import {validGoods,newPockets,emptyGoods} from '../server/goods.js'
 import {visible} from '../server/combat.js'
 import {armour,wearing,soak,steady,blockShare,breathing} from '../shared/armour.js'
 import {arms,expendables,recipes,edgeFactor,trapSite} from '../shared/weapons.js'
@@ -154,10 +154,9 @@ test('a snare catches a hare while the lake is empty and keeps the catch through
  assert.equal(hero.goods.furs,before+1)
  assert.equal(restored.w.province.fields[0].catch,null)
 })
-test('existing goods maps gain zero balances and new items have recipes, markets, models and finite poses',()=>{
- const p={goods:{food:4},held:{},ship:{goods:{}}},v={builds:[],piles:[]}
+test('new items have recipes, markets, models and finite poses',()=>{
+ const p={...newPockets(),ship:{goods:emptyGoods()}}
  assert.ok(validGoods(p.goods)&&!validGoods({grenade:-1}))
- fillBalances({hero:p},v)
  for(const k of cargoKeys)assert.ok(Number.isSafeInteger(p.goods[k]))
  for(const k of Object.keys({...arms,...expendables})){
   assert.ok(recipes[k]&&weaponHand(k).children.length)

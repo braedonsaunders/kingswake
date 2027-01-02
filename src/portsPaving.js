@@ -231,7 +231,41 @@ export function roadbed(b,p,town,stage){
    })
   }else{
    const [pattern,tint]=main==='human'?highStreet[town.port.id]||[[3.625,4.25],0xd2c2a8]:work[main]
-   course(-2.48,2.48,D,-D,pattern,tint)
+   if(town.port.id==='rook'&&p.type==='stairs'&&p.front===-5){
+    // Two files of checkers cut into the slope, flush with the cobbles.
+    course(-1.64,1.64,D,-D,pattern,tint)
+    const step=p.d/24
+    for(const f of sides){
+     const x=f*2.06
+     for(let i=0;i<24;i++)for(const s of sides){
+      const u=x+s*.21
+      course(u-.21,u+.21,D-i*step,D-(i+1)*step,pattern,(i%2?1:-1)===s?0x473b38:0xe9c996)
+     }
+    }
+   }else if(town.port.id==='ash'&&p.type==='stairs'&&p.front===-5){
+    // The smiths know the way by the trail of cinders at the coal bins.
+    course(-2.48,1.49,D,-D,pattern,tint)
+    course(1.49,1.61,D,-D,[2,6],0xe2a15f)
+    for(let j=0;j<12;j++){
+     const burnt=[0x3b3433,0x6b4234,0x423637,0x864335][j%4]
+     course(1.61,2.48,D-j*1.5,D-(j+1)*1.5,[-2.125,3.75],burnt)
+    }
+   }else if(town.port.id==='kiln'&&p.type==='stairs'&&p.front===-5){
+    // A border of glazed seconds follows the bend behind the kilns.
+    course(-1.92,1.92,D,-D,pattern,tint)
+    for(let i=0;i<36;i++)for(const f of sides){
+     const x=2.2*f
+     const tile=[0x26746f,0xb1542b,0xe5b573,0xb1542b][i%4]
+     course(x-.28,x+.28,D-i*.5,D-(i+1)*.5,[2,2],tile)
+    }
+   }else if(town.port.id==='tarn'&&p.type==='stairs'&&p.front===-5){
+    // The two boat colours carry on uphill past the starting line.
+    course(-2.48,-1.82,D,-D,pattern,0x407769)
+    course(1.82,2.48,D,-D,pattern,0xd39635)
+    course(-1.82,1.82,D,D-1.1,pattern,tint)
+    course(-1.82,1.82,D-1.1,D-1.48,pattern,0xf1e2be)
+    course(-1.82,1.82,D-1.48,-D,pattern,tint)
+   }else course(-2.48,2.48,D,-D,pattern,tint)
   }
  }
  for(const f of sides){

@@ -5,7 +5,7 @@ import {prepare,paths,scouting} from './prepare.js'
 import http from 'node:http'
 import {fileURLToPath} from 'node:url'
 import {resolve} from 'node:path'
-import {renameSync,existsSync,mkdirSync} from 'node:fs'
+import {mkdirSync} from 'node:fs'
 import {isIPv4} from 'node:net'
 import {WebSocketServer} from 'ws'
 import {hurry} from './townLife.js'
@@ -14,7 +14,7 @@ import {makeAccounts} from './accounts.js'
 import {earthArchive} from '../shared/earthArchive.js'
 import {hearths} from './holds.js'
 import {homecoming,farewell} from './homecoming.js'
-import {byName,enlist} from './crew.js'
+import {enlist} from './crew.js'
 import {ashore} from './expedition.js'
 import {lore} from '../shared/talk.js'
 import {roadThreat} from '../shared/marches.js'
@@ -107,7 +107,7 @@ function send(c,m,state=false){
  if(state&&c.bufferedAmount>131072){c.skipped=(c.skipped||0)+1;return false}
  // A missed cut or position correction would desynchronize the client.
  if(c.bufferedAmount>=8388608){cut(c,'too far behind');return false}
- if(state)m=c.room.tale.since(c.rev,c.view,c.shipChanges)
+ if(state)m=c.room.tale.since(c.rev,c.view)
  c.send(typeof m==='string'?m:JSON.stringify(m));return true
 }
 function groundAhead(c){
@@ -126,14 +126,9 @@ function tell(room){
 function load(game=games.resolve('main')){
  const {id}=game
  if(rooms.has(id))return rooms.get(id)
- const file=games.file(game)
- if(id==='main'){
-  const before=resolve(dir,'0'.repeat(24)+'.json')
-  if(!existsSync(file)&&existsSync(before))renameSync(before,file)
- }else if(rooms.size-Number(rooms.has('main'))>=4)throw Error('Four other games are open. Try again in two minutes.')
+ if(id!=='main'&&rooms.size-Number(rooms.has('main'))>=4)throw Error('Four other games are open. Try again in two minutes.')
  const run=gameScope()
- const saved=readSave(file,id==='main')
- if(!saved&&existsSync(file))throw Error('This game could not be opened. Its save is unchanged.')
+ const file=games.file(game),saved=readSave(file,true)
  const room=run(()=>makeRoom(file,saved,game,run))
  rooms.set(id,room)
  return room
@@ -156,7 +151,6 @@ function makeRoom(file,saved,game,run){
    else send(c,str)
   }
  }
- if(saved)saved.people=byName(saved.people)
  const world=saved||game.id==='main'?new World(saved,broadcast):buildStart(starts.get(game.point),[],broadcast)
  // The invite is enough to witness the opening together. This grants
  // no clan rights and follows the room across reconnects.
@@ -206,8 +200,6 @@ ws.on('connection',c=>{
   try{
    if(!c.room){
     if(a.type!=='join')return c.close(1008)
-    // A page that has been open since before the last release cannot read this lake.
-    if(release!=='local'&&!(a.v>=5))throw Error('There is a new version of Kingswake. Reload the page to get it.')
     c.joining=true
     const {key}=c.who,room=load(games.resolve(a.game,key))
     return await room.run(async()=>{
@@ -246,13 +238,12 @@ ws.on('connection',c=>{
      c.key=key;c.room=room;c.p=player
      games.visited(room,c)
      if(open)console.log(`${new Date().toISOString()} game ${room.game.id} came person ${player.id}, ${room.clients.size+1} aboard, ${c.agent||'unknown'}`)
-     c.shipChanges=a.shipChanges===true
-     room.tale.look(world.snap());c.rev=room.tale.rev;c.view=room.tale.view(player.id,()=>player.soar.eye)
+     room.tale.look(world.snap());c.rev=room.tale.rev;c.view=room.tale.view(player.id)
      const all=room.tale.welcome(c.view)
      c.ground=room.watch()
      room.clients.add(c)
      room.report.join(c)
-     send(c,{type:'welcome',game:games.welcome(room,key),doorTime:Date.now(),id:c.p.id,release,fresh:opening,rev:c.rev,...c.ground.welcome(c.p),lore:lore(c.p),hearths:hearths(room.world),...all,news,fleetNotice:player.fleetNotice,said:room.world.said.slice(-30).map(({id,name,text})=>({id,name,text}))})
+     send(c,{type:'welcome',game:games.welcome(room,key),doorTime:Date.now(),id:c.p.id,release,fresh:opening,rev:c.rev,...c.ground.welcome(c.p),lore:lore(c.p),hearths:hearths(room.world),...all,news,said:room.world.said.slice(-30).map(({id,name,text})=>({id,name,text}))})
      const aboard=player.travel?.aboard||!player.travel&&player.ship?.active
      room.broadcast({type:'notice',text:name+(aboard?' returned aboard '+player.ship.name:' came ashore')})
     })

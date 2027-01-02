@@ -36,7 +36,7 @@ function spoils(e,id){
  goods[pool[i]]=1+roll(rank)
  if(pool.length>1&&(rank>1||roll(2)))goods[pool[(i+1)%pool.length]]=1+roll(rank)
  let weapon
- if(k&&!['repeater','rifle'].includes(k)&&(captain||roll(5))){
+ if(k&&(captain||roll(5))){
   weapon={key:k,tier:Math.min(15,tier+(captain||rank===3?1:0)),condition:46+rank*10+roll(23)}
   goods[k]=1
  }

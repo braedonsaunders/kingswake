@@ -1,4 +1,4 @@
-"""The five guns: which model, which pieces move, what they are made of. All
+"""The guns: which model, which pieces move, what they are made of. All
 lengths are metres once turned: right, up, and back towards the shooter."""
 import numpy as np
 from scipy.sparse import coo_matrix
@@ -36,13 +36,6 @@ def pistol(src):
   if name=='Screws':
    front=centre(m[0],k)[:,2]<-.02;res+=[piece('barrel',m,'blue',0,front),piece('body',m,'blue',0,~front)]
   else:res.append(piece(made[name][0],m,made[name][1],0))
- return res
-
-def repeater(src):
- P=turned(src,1.12,AHEAD_X,(.003,0,0));res=[];m=lambda i:P[i][1:]
- body=lambda p,metal:np.where((metal<.5)&((p[:,2]<-.0165)|(p[:,2]>.205)),'wood','blue')
- for i,node,fin in ((2,'bolt','bright'),(3,'cover','blue'),(4,'trigger','blue'),(5,'lever','case'),(6,'hammer','case'),(7,'body',body)):res.append(piece(node,m(i),fin,P[i][0]))
- brass,lead=L.cartridge(.0058,.033,.009);res+=[piece('round',brass,'brass',loose=True),piece('round',lead,'lead',loose=True)]
  return res
 
 def musket(src):
@@ -88,38 +81,16 @@ def shotgun(src):
   h,c=L.shell();at=(s*r,y,.0990);res+=[piece('shell'+'lr'[s>0],L.moved(h,at),'brass',loose=True),piece('shell'+'lr'[s>0],L.moved(c,at),'red',loose=True)]
  return res
 
-def rifle(src):
- P=turned(src,1.28,AHEAD_Z);m=lambda i:P[i][1:];res=[]
- body=lambda p,metal:np.where(metal<.5,'wood',np.where((p[:,2]>.19)&(p[:,2]<.33),'case','blue'))
- for i,node,fin in ((1,'block','bright'),(2,'block','bright'),(3,'hammer','bright'),(4,'trigger','blue'),(5,'body',body)):res.append(piece(node,m(i),fin,P[i][0]))
- y=.1050;barrel=[(.3010,.0104),(.3005,.0113),(.2985,.0117),(.2800,.0117),(.2785,.0113),(.2770,.0113),(.2755,.0117),(.2700,.0117),(.2670,.0099),(.2640,.0095),(-.1180,.0095),(-.1210,.0100),(-.1230,.0112),(-.1450,.0112),(-.1465,.0116),(-.1500,.0116),(-.1510,.0108)]
- cut=lambda a,b:[q for q in barrel if a>=q[0]>=b]
- res.append(piece('body',L.moved(L.turned(cut(.2700,-.1230),40),(0,y,0)),'black'));res.append(piece('body',L.moved(L.turned([(.2980,.0092),*cut(.302,.2690)],40),(0,y,0)),'brass'));res.append(piece('body',L.moved(L.turned([*cut(-.1205,-.16),(-.1480,.0090)],40),(0,y,0)),'brass'))
- res.append(piece('body',L.moved(L.turned([(.2980,.0093),(.2972,.0050),(.2970,0)],32),(0,y,0)),'glass',open=True));res.append(piece('body',L.moved(L.turned([(-.1480,.0092),(-.1470,.0050),(-.1467,0)],32),(0,y,0)),'glass',open=True))
- for z,top in ((.2020,.0715),(-.0880,.0690)):
-  res.append(piece('body',L.moved(L.tube([(.0068,.0096),(.0068,.0120),(.0060,.0127),(-.0060,.0127),(-.0068,.0120),(-.0068,.0096)],.0094,40),(0,y,z)),'brass'))
-  foot=lambda v:v*np.c_[np.interp(v[:,1],[-.013,.004,.013],[1.35,.72,.8]),np.ones((len(v),2))];res.append(piece('body',L.box((.0130,y-.0085-top+.004,.0150),(0,(y-.0085+top-.004)/2,z),.0011,foot),'brass'))
-  for s in (-1,1):res.append(piece('body',L.moved(L.turned([(0,0),(0,.0030),(s*.0008,.0036),(s*.0030,.0036),(s*.0036,.0030),(s*.0036,0)],14,'x'),(s*.0060,(y+top)/2-.004,z)),'blue'))
-  res.append(piece('body',L.moved(L.turned([(0,.0024),(.0030,.0024),(.0032,.0040),(.0062,.0040),(.0066,.0034),(.0066,0)],16,'y'),(0,y+.0118,z)),'blue'))
- res.append(piece('body',L.moved(L.turned([(0,.0036),(.0022,.0036),(.0024,.0054),(.0074,.0054),(.0080,.0046),(.0080,0)],18,'y'),(0,y+.0090,.085)),'brass'))
- brass,lead=L.cartridge(.0068,.050,.019);res+=[piece('round',brass,'brass',loose=True),piece('round',lead,'lead',loose=True)]
- return res
-
 W=lambda dull=0.,lean=.35,tilt=0,tone=((40,22,13),(98,56,33),(155,100,60)):dict(dull=dull,lean=lean,tilt=tilt,tone=tone)
 GUNS={
  'pistol':dict(of='af111f35',take=pistol,seed=1,cell=.0006,far=3600,grip=(0,-.0120,.1255),zoom=zoom((-.2,1),(-.03,1.1),(.0,1.4),(.1,1.4),(.2,1.1)),
   pins=dict(hammer=(0,.0190,.0857),trigger=(0,.0128,.0718),cylinder=(0,.0403,.0467),barrel=(0,.0403,0)),
   points=dict(muzzle=(0,.0525,-.1700),front=(0,.0636,-.1595),rear=(0,.0660,.0650),fore=(0,-.0200,.1100)),make=dict(wear=.75,wood=W(tilt=-58,tone=((44,22,12),(104,57,31),(158,98,56))))),
- 'repeater':dict(of='c781f7f4',take=repeater,seed=2,cell=.0011,far=3600,grip=(0,.0430,.2400),zoom=zoom((-.56,.7),(-.28,.8),(-.05,1.7),(.1,2.2),(.25,2.),(.34,.8),(.56,.5)),
-  pins=dict(hammer=(0,.0362,.1930),trigger=(0,.0420,.1750),lever=(0,.0330,.1260),bolt=(0,.0905,.1300),cover=(0,.1030,.0570),round=(0,0,0)),
-  points=dict(muzzle=(0,.0920,-.5610),front=(0,.1108,-.5350),rear=(0,.1125,-.0710),fore=(0,.0500,-.1050),gate=(.0135,.0685,.0800),port=(0,.1050,.0600)),make=dict(wear=.8,wood=W(tone=((40,17,10),(104,49,26),(164,92,48))))),
  'musket':dict(of='534ede34',take=musket,seed=3,cell=.0012,far=3800,grip=(0,-.0270,.0880),zoom=zoom((-1.06,.6),(-.4,.7),(-.16,1.7),(.0,2.3),(.07,2.),(.16,.8),(.36,.5)),
   pins=dict(cock=(.0300,-.0070,.0192),frizzen=(.0250,.0140,-.0650),trigger=(0,-.0400,.0170),rod=(0,-.0230,-.9795),charge=(0,0,-.0300),blade=(0,.0100,-1.0600)),
   points=dict(muzzle=(0,.0100,-1.0580),front=(0,.0271,-1.0300),rear=(0,.0272,-.1160),fore=(0,-.0280,-.2300),pan=(.0250,.0230,-.0480)),make=dict(wear=.8,rust=.8,wood=W(dull=.07,tone=((52,30,17),(118,74,43),(170,118,72))))),
  'scatter':dict(of='04741a40',take=shotgun,seed=4,cell=.0011,far=3400,relief=1.3,grip=(0,.0280,.2250),zoom=zoom((-.51,.6),(-.25,.8),(-.05,1.5),(.03,2.1),(.17,2.1),(.24,1.6),(.32,.8),(.6,.5)),
   pins=dict(barrels=(0,.0480,.0310),latch=(0,.0800,.1180),trigger=(0,.0220,.1480),shelll=(-.0163,.0742,.0990),shellr=(.0163,.0742,.0990)),
   points=dict(muzzle=(0,.0735,-.5110),front=(0,.0895,-.4980),rear=(0,.0925,.0900),fore=(0,.0330,-.0800)),make=dict(wear=.7,wood=W(lean=.12,tone=((36,20,13),(92,55,33),(150,99,60))))),
- 'rifle':dict(of='bffcd03c',take=rifle,seed=5,cell=.0012,far=4200,grip=(0,.0180,.3520),zoom=zoom((-.63,.6),(-.25,.7),(-.1,1.2),(.05,1.4),(.2,2.2),(.31,2.2),(.37,1.3),(.45,.7),(.66,.5)),
-  pins=dict(block=(0,.0436,.2465),hammer=(0,.0260,.2817),trigger=(0,.0100,.2925),round=(0,0,0)),
-  points=dict(muzzle=(0,.0638,-.6240),front=(0,.1050,-.1500),rear=(0,.1050,.3010),fore=(0,.0280,.0200),breech=(0,.0642,.2400)),make=dict(wear=.75,wood=W(lean=.2,tone=((36,18,11),(94,51,29),(152,96,55))))),
+
 }

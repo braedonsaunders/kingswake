@@ -151,7 +151,6 @@ export function whenGun(k,f){
 }
 export const gunReady=k=>rack(k,false).ready&&(!converted(k)||rack('musket',false).ready)
 export const gunMaterial=k=>rack(k,false).material
-export const gunPiece=(k,name)=>rack(k,true,PRI.URGENT,false).near[name]
 // far: what somebody else carries, a fifth of the triangles and few draws.
 export function firearm(k,{far=false,tier=8}={}){
  const defer=far||(isCurtain()&&!ownedGuns.has(k))

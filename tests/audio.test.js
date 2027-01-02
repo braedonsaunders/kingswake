@@ -20,11 +20,11 @@ const list=k=>JSON.parse(readFileSync(new URL(k+'/index.json',home)))
 const tree=(dir='')=>readdirSync(new URL(dir,home),{withFileTypes:true}).flatMap(e=>e.isDirectory()?tree(dir+e.name+'/'):[dir+e.name])
 
 test('every written line and every cry is recorded, by the right person',()=>{
- const {lines,barks,ext='mp3'}=list('voice'),used=new Set()
- assert.ok(['mp3','webm'].includes(ext))
+ const {lines,barks,ext}=list('voice'),used=new Set()
+ assert.equal(ext,'webm')
  const recorded=name=>{
   const path='voice/'+name
-  const clip=existsSync(new URL(path+'.'+ext,home))?path+'.'+ext:path+'.mp3'
+  const clip=path+'.'+ext
   used.add(clip)
   return existsSync(new URL(clip,home))
  }
