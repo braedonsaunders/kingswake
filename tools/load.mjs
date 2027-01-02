@@ -121,7 +121,7 @@ export async function load(n,seconds,{file,large=false,roles=sets[n]}={}){
     if(peer.role==='build'&&w.province.builds.at(-1)?.count)checks.add('build')
     if(me.travel&&Math.hypot(me.travel.x-peer.p.travel.x,me.travel.z-peer.p.travel.z)>.4)checks.add(peer.role)
    })
-   await once(ws,'open',deadline());peer.send=a=>ws.send(JSON.stringify(a));peer.send({type:'join',v:5})
+   await once(ws,'open',deadline());peer.send=a=>ws.send(JSON.stringify(a));peer.send({type:'join',v:5,shipChanges:true})
    const limit=deadline()
    while(!peer.me){
     if(errors.length)throw Error(errors.join('\n'))

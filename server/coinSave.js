@@ -1,16 +1,27 @@
+import {cargoKeys} from '../shared/goods.js'
 import {amountOf,copper,exactCoin} from '../shared/purse.js'
 
 // A snapshot has one denomination for all balances and outstanding bills.
 // Keep the goods version unchanged. Older goods versions are *archived*.
 // Copy only changed branches. Never put disk units into a running world.
 const charges=new Set(['gold','fine','pay','price','fee','gross','bounty','wage','assessed'])
+// The province has one entry per harvested resource, sometimes many
+// thousands. These are respawn times and hit counts, never balances.
+const resources=new Set(['felled','picked','damage','taken'])
 function project(record,convert){
  const seen=new WeakMap()
  function visit(o,field,parent){
   if(!o||typeof o!=='object'||ArrayBuffer.isView(o))return o
   if(seen.has(o))return seen.get(o)
+  const keys=Object.keys(o)
+  // Every hull carries the full catalogue, including zero counts. Only
+  // skip exact flat cargo lists. Loot, town tills and older mixed bags
+  // can have actual money among the goods.
+  if((field==='goods'||field==='held')&&keys.length===cargoKeys.length&&
+   keys.every((k,i)=>k===cargoKeys[i]&&typeof o[k]==='number'))return o
   let out=o
-  for(const k of Object.keys(o)){
+  for(const k of keys){
+   if(field==='province'&&o===record.w?.province&&resources.has(k))continue
    const v=o[k]
    // Routes keep their spending apart from cargo quantities. On the town
    // board buy and sell are prices per crate, to is a stock target.
@@ -22,6 +33,7 @@ function project(record,convert){
     (k==='last'||k==='took')&&field==='line'&&'jobs' in o||
     (k==='reward'||k==='marks')&&parent==='open'||
     k==='cost'&&('owner' in o||parent==='open'||'reward' in o))
+   if(!price&&(!v||typeof v!=='object'))continue
    const next=price?convert(v):visit(v,k,field)
    if(next===v)continue
    if(out===o)out=Array.isArray(o)?o.slice():{...o}

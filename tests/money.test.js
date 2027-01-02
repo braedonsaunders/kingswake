@@ -158,3 +158,20 @@ test('large finite balances never round twice into an unreadable save',()=>{
   }
  }
 })
+
+test('coin projection leaves full holds and resource timers intact, but still converts mixed bags and stores',()=>{
+ const {goods,held}=newPockets()
+ const felled=Object.fromEntries(Array.from({length:5000},(_,i)=>[i,2192.1+i]))
+ const mixed={...goods,gold:.001}
+ const raw={deliveries:{},w:{province:{felled,picked:{r2:50},damage:{3:12},taken:{4:94},loot:[{goods:mixed}],hearths:{1:{stock:mixed}}}},
+  people:{a:{goods,held,ship:{goods},gold:12.001},province:{damage:{gold:.044}}}}
+ const saved=coinSave(raw)
+ assert.equal(saved.people.a.ship.goods,goods)
+ assert.equal(saved.people.a.held,held)
+ assert.equal(saved.w.province.felled,felled)
+ assert.equal(saved.people.province.damage.gold,44)
+ assert.equal(saved.people.a.gold,12001)
+ assert.equal(saved.w.province.loot[0].goods.gold,1)
+ assert.equal(saved.w.province.hearths[1].stock.gold,1)
+ assert.deepEqual(readCoins(disk(saved)),raw)
+})

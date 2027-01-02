@@ -110,3 +110,51 @@ test('a skipped report, crossing the spyglass horizon, shared decks and returnin
  delete a.soar;next()
  assert.equal(q.players[1].gear,undefined)
 })
+
+test('two crews can take changes to sailing ships without losing stores or telling an older page to patch',()=>{
+ const t=tidings(),at=x=>({x,z:0}),ship=id=>({id,...at(0),fit:{frame:'fir'},goods:{grain:8},officers:[{name:'West'}]})
+ const a={id:1,ship:ship(1)},b={id:2,ship:ship(2)},land={builds:[],berths:[ship(3),ship(4)]}
+ const snap={players:[a,b],w:{time:0,province:land}},look=()=>{snap.w.time+=.1;t.look(snap)}
+ look()
+ const viewers=[1,2,1].map((id,i)=>{
+  const view=t.view(id)
+  return {view,modern:i!==2,q:freeze(heed(null,plain({rev:t.rev,...t.welcome(view)})))}
+ })
+ function next(){
+  look()
+  return viewers.map(o=>{
+   const m=JSON.parse(t.since(o.q.rev,o.view,o.modern))
+   o.q=freeze(heed(o.q,m))
+   agree(o.q,snap)
+   return m
+  })
+ }
+ a.ship.x++;b.ship.z++;land.berths[0].x++
+ const [one,two,old]=next()
+ assert.deepEqual(one,two)
+ assert.deepEqual(one.berths,[[{x:1}],null])
+ assert.deepEqual(one.p[0][1].ship,[{x:1}])
+ assert.ok(!JSON.stringify(one).includes('grain'))
+ assert.deepEqual(old.v[0].berths,land.berths)
+ assert.deepEqual(old.p[0][1].ship,a.ship)
+ a.ship.goods.grain--;delete b.ship.fit;land.berths[1].officers[0].name='East'
+ land.berths[0].goods=undefined
+ next()
+ land.berths.reverse();a.ship=ship(5)
+ const [swap]=next()
+ assert.deepEqual(swap.v[0].berths,plain(land.berths))
+ assert.deepEqual(swap.p[0][1].ship,a.ship)
+ land.berths.pop();delete b.ship;next()
+ b.ship=ship(6);land.berths.push(ship(7));next()
+ a.ship.x++;land.berths[1].x++;look()
+ a.ship.z++;land.berths[0].z++
+ const [gap]=next()
+ assert.deepEqual(gap.v[0].berths,land.berths)
+ assert.deepEqual(gap.p[0][1].ship,a.ship)
+ b.ship.x=4000;look()
+ const o=viewers[0],listen=()=>o.q=freeze(heed(o.q,JSON.parse(t.since(o.q.rev,o.view,true))))
+ assert.equal(listen().players[1].ship.goods,undefined)
+ b.ship.x=0;b.ship.goods.grain=2;look()
+ agree(listen(),snap)
+ b.ship.x++;look();agree(listen(),snap)
+})

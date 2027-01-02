@@ -1,13 +1,19 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {loadAtlas} from '../server/atlas.js'
-import {around,boatById,craft,day,laneBoats,whereAt} from '../shared/traffic.js'
+import {around,localBoats,boatById,craft,day,laneBoats,whereAt} from '../shared/traffic.js'
 import {boatCalls,boatPrices,barge,lines} from '../shared/afloat.js'
 import {World} from './sailors.js'
 import {harbourWalls} from '../tools/lib/harbour-walls.mjs'
 const {hypot,abs,PI}=Math,chart=loadAtlas()
 const local=time=>around(chart,time,-21800,900,3600)
 
+test('the quay pass sees every local boat in the same order, without visiting scheduled lanes',()=>{
+ for(const p of chart.ports){
+  const all=around(chart,680,p.x,p.z,260)
+  assert.deepEqual(localBoats(chart,680,p.x,p.z,260).map(o=>o.id),all.filter(o=>!o.quay&&!o.lane).map(o=>o.id),p.id)
+ }
+})
 test('the lake is busy off every town and boats of every sort are out',()=>{
  for(const p of chart.ports){const n=around(chart,700,p.x,p.z,1100).filter(o=>{const q=whereAt(o,700);return hypot(q.x-p.x,q.z-p.z)<1100}).length;assert.ok(n>=5,p.id+' has '+n)}
  const kinds=new Set(laneBoats(chart).map(o=>o.k));for(const p of chart.ports)for(const o of around(chart,700,p.x,p.z,1800))kinds.add(o.k)

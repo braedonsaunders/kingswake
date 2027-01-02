@@ -213,7 +213,7 @@ export function onLane(o,time,out={}){
 // Everybody within reach of somewhere, and where they are at the moment. Working
 // out who lives in a square takes a moment, so it stops after so many
 // milliseconds and says that there is more to come.
-export function around(chart,time,x,z,r,out=[],patience=Infinity){
+export function localBoats(chart,time,x,z,r,out=[],patience=Infinity){
  out.length=0;out.more=false
  const cells=memo(chart).cells,i=floor(x/size),j=floor(z/size),n=ceil(r/size),begin=globalThis.performance?.now()??0
  // The small boats are pulled up on shore, one after another, before the ice comes.
@@ -224,6 +224,10 @@ export function around(chart,time,x,z,r,out=[],patience=Infinity){
   for(const o of boatsOf(chart,i+a,j+b))if(!late||hauled(o)>late)out.push(o)
  }
  for(const o of memo(chart).own){whereAt(o,time,at);if(abs(at.x-x)<r&&abs(at.z-z)<r)out.push(o)}
+ return out
+}
+export function around(chart,time,x,z,r,out=[],patience=Infinity){
+ localBoats(chart,time,x,z,r,out,patience)
  quaysNear(chart,x,z,r,out)
  // Every lookout asks about the same lanes on the same clock.
  const m=memo(chart),year=yearOf(chart),preview=previewing(chart)
