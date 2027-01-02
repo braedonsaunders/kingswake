@@ -63,7 +63,7 @@ export function ashes(m,b,p,kit){
   if(kit.site?.id==='shanty-bay'&&r>.53){
    // What remains of a roof fire. Two eddies catch on the ridge,
    // still blowing in the same wind as the smoke in the yard.
-   for(const f of sides)kit.chimneys.push({x:x+f*.85,y:y+.9+r*1.9,z:z+.34*f,r:1.15+r,stoked:true})
+   for(const f of sides)kit.chimneys.push({x:x+f*.85,y:y+1.6+r*2.9,z:z+.34*f,r:1.5+r*1.65,stoked:true})
   }
  }
  if(b.id==='longhouse'&&r<.8){
@@ -96,13 +96,19 @@ export function ashes(m,b,p,kit){
 // over the lake. Nothing solid projects into the walking line.
 export function brokenChain(end,width){
  const b=end.at(width*.41,0,-9.35)
- b.beam('oak',coal,[0,-.29,0],[.013,.89,.07],.165)
- b.beam('oak',0x815736,[-.02,.61,.02],[0,.81,-1.14],.104)
+ // A flared mooring bitt set right through the stringer, cap broken
+ // off across the grain. The loose rail has fallen onto the fish box.
+ b.put('crate',-.092,.006,-.79,.1,.96)
+ b.beam('oak',0x74503a,[0,-.46,0],[.013,.89,.07],.216)
+ b.beam('oak',0x956b48,[-.014,.71,.01],[-.14,.56,-1.22],.114)
+ b.box('plain',iron,0,.16,.012,.25,.107,.28)
+ b.box('oak',0x977452,-.035,.74,.04,.43,.126,.22)
+ for(const f of sides)b.round('plain',iron,.04*f,.798,.035,.018,.015,.018,6)
  for(let i=0;i<7;i++){
   const x=.054*sin(i*2),z=.054*cos(i*2)
-  b.tube('oak',i%2?0xb68a5a:0x795735,[[x,.81,z+.07],[x,.9,z+.07],[x*1.6,.94+.14*hash(i),z*2+.06]],t=>.026*(1-t),5)
+  b.tube('oak',i%2?0xb68a5a:0x795735,[[x,.81,z+.07],[x,.9,z+.07],[x*1.25,.89+.046*hash(i),z*1.5+.06]],t=>.026*(1-t),5)
  }
- for(let i=0;i<5;i++)b.cord(Array.from({length:17},(_,j)=>[.114*sin(j*PI/8),.54+.022*i,.114*cos(j*PI/8)+.04]),.013,0xbb9467)
+ for(let i=0;i<5;i++)b.cord(Array.from({length:17},(_,j)=>[.145*sin(j*PI/8),.54+.022*i,.145*cos(j*PI/8)+.04]),.013,0xbb9467)
  const link=(m,a,d,hole=0)=>m.tube('plain',iron,Array.from({length:21},(_,j)=>{
   const k=hole+j*(PI-hole)*.1
   return [a*sin(k),d*cos(k),0]

@@ -129,7 +129,7 @@ export function weather(scene,quality,renderer){
   // Only the new arrival sees dawn, and nobody does at night: the weather
   // clears for them and the dark stays. The shared clock and the lake
   // simulation keep running. Turn into the live sky by the shorter arc.
-  const clear=helm.arrival||0,dawn=helm.dark?0:clear
+  const clear=helm.morning||0,dawn=helm.dark?0:clear
   const angle=seconds<daylight?Math.pow(Math.max(0,sin(arc)),.71)*(1.16-.77*cold):-.74*sin((seconds-daylight)/night*PI)
   // The highest point of the arc is due south in every season.
   // Keep the first arrival lit from the same side of the pier.
@@ -159,7 +159,8 @@ export function weather(scene,quality,renderer){
   const rain=u.rain.value=smoothstep(front,.41,1.1)
   u.bow.value=bowPower(world,x,z,sun.y,rain)*(1-clear)
   const cloud=u.cloudiness.value=.48-.168*cos(cycle)+.11*sin(world*.016)
-  const fog=u.haze.value=Math.max(.52*rain,.95*storm*weathering.snow)+.67*exp(-((sun.y-.045)**2)*52)*(1-storm)*(.5+.5*sin(cycle*2.12))
+  const veil=Math.max(.52*rain,.95*storm*weathering.snow)+.67*exp(-((sun.y-.045)**2)*52)*(1-storm)*(.5+.5*sin(cycle*2.12))
+  const fog=u.haze.value=lerp(veil,.58,dawn)
   // Keep the eye open under a roof, underground and in heavy air.
   const clearAir=sheltered||u.submerged.value?0:
    day*(1-gold)*(1-smoothstep(Math.max(storm,fog,u.inside.value,u.wall.value.w),0,.25))
