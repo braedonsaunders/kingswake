@@ -1,3 +1,5 @@
+import {perk,rank} from './growth.js'
+import {fightRates} from './fighting.js'
 import {poolPoint} from './stillPool.js'
 // Seconds from first entering the narrows. All seats use the lake clock.
 export const firstLight=18,awakening=24
@@ -24,10 +26,11 @@ export const spells={
  light:spell('Weak Light',9,.5,11,16,0,0xffdd8f,'M12 1 L14 10 22 12 14 14 12 23 10 14 2 12 10 10 Z M5 5 L6 6 M18 18 L19 19 M5 19 L6 18 M18 6 L19 5'),
  mend:spell('Weak Restoration',26,1.6,8,10,27,0xffb568,'M12 21 V10 M12 16 Q2 15 3 7 Q10 7 12 16 M12 11 Q12 3 21 3 Q21 12 12 11')
 }
-export const practised=p=>(p.skills?.magic||0)>=75
+export const practised=p=>perk(p,'staffBrace')
 export function casting(p,key,focus=p.focus){
  const a=spellBook[key],f=focusPower(focus?{tool:focus,gear:p.gear}:p)
- return {focus:f.kind,tier:f.tier,cost:Math.ceil(a.cost*f.thrift),force:Math.round(a.force*f.power*(key==='mend'||a.base==='mend'?1:1+forceGrade(p.skills?.magic)/100)*(1+cloakPower(p).power))}
+ const school=['fire','bolt','frost'].includes(a.base||key)?'combatMagic':'restoration'
+ return {focus:f.kind,tier:f.tier,cost:Math.ceil(a.cost*f.thrift),force:Math.round(a.force*f.power*(1+fightRates.magic*(rank(p,school)-1))*(1+cloakPower(p).power))}
 }
 export function flight(f,time){
  const age=Math.min(f.life,Math.max(0,time-f.start)),{pos,v}=f
@@ -152,10 +155,4 @@ export function castBlock(p,t,fields){
  if(p.spell==='shore'&&!(p.outline?.until>t&&p.outline.trace?.length))return 'Take a shadow with Borrowed Light first.'
  if(p.spell==='homeward'&&fields&&!fields.some(f=>f.by===p.id&&f.spell==='ember'&&f.until>t))return 'Bank an ember there first.'
  if(p.spell==='relief'&&p.relief)return 'Release Relief on the wheel before taking another hand.'
-}
-export const grades=[25,75,150]
-const forceGrade=n=>grades.filter(x=>n>=x).length*10
-export function forceLine(n){
- const next=grades.find(x=>x>n)
- return '+'+forceGrade(n)+'% force'+(next?' · Next '+next:'')
 }

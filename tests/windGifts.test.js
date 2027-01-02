@@ -1,3 +1,4 @@
+import {setRank} from '../shared/growth.js'
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {World} from './sailors.js'
@@ -67,11 +68,11 @@ test('a new Wind-Call save cannot turn wind by reloading or guessing the action'
 })
 
 test('magic practice lengthens each wind independently on both kinds of sail',()=>{
- for(const [casts,duration] of [[0,12],[24,12],[25,15],[75,18],[150,21]])for(const ice of [false,true]){
+ for(const [casts,duration] of [[1,12],[33,12],[34,15],[67,18],[100,21]])for(const ice of [false,true]){
   const {lake,p,s,t}=deck()
   const sail=ice?(lake.w.province.vehicles[4]={id:4,x:3,z:5,yaw:1.2,kind:'runner'}):s
   if(ice)p.travel={ride:4}
-  p.skills.magic=casts
+  setRank(p,'combatMagic',casts)
   cast(lake,p,'hatchwing')
   assert.equal(sail.turnWind,t+duration)
   lake.w.time++

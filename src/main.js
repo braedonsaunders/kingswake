@@ -1,3 +1,4 @@
+import {perk} from '../shared/growth.js'
 import {hiding} from './concealment.js'
 import {lotClaims} from '../shared/lotClaims.js'
 import {knocking} from '../shared/waterMeetings.js'
@@ -1028,7 +1029,7 @@ function attack(fill=false,special=false,load=false){
  if(isGun(k)&&(load||!(special&&bayonet(g.p))))return special?g.gun.reload():g.gun.trigger()
  if(bowLike(k)&&special)return g.quick.cycle()
  const reply=k==='sword'&&!power&&g.replyUntil>g.clock
- if(k==='sword'&&(g.p.stamina??100)<(power?costs.heavy:g.p.guard&&!reply?(g.p.skills.fighting>=2?costs.bash:costs.shove):costs.light))return
+ if(k==='sword'&&(g.p.stamina??100)<(power?costs.heavy:g.p.guard&&!reply?(perk(g.p,'roundGuard')?costs.bash:costs.shove):costs.light))return
  nextHit=g.clock+(isGun(k)?.6:k==='bow'?.8:weaponDelay(k,power))
  pose()
  if(isThrown(k)||k==='spear'&&power&&g.p.guard){
@@ -1049,7 +1050,7 @@ function attack(fill=false,special=false,load=false){
   g.swing=.001;send('combat',{move:'heavy'});sound.play('swing-heavy');return
  }
  if(g.p.guard){
-  g.swing=0;send('combat',{move:g.p.skills.fighting>=2?'bash':'shove'});return
+  g.swing=0;send('combat',{move:perk(g.p,'roundGuard')?'bash':'shove'});return
  }
  g.swing=.001
  // Digging or building beside somebody is not hitting them.
