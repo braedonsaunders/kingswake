@@ -11,7 +11,23 @@ import {wakeAge,firstLight,spellBook as spells} from '../shared/spells.js'
 const {min,max,sin,cos,PI,hypot}=Math
 const fade=u=>min(1,max(0,u)),smooth=u=>fade(u)**2*(3-2*fade(u))
 const steam=[1.5,1.65,1.85],gold=[4,1.74,.38],silver=[1.2,3.3,4],white=[5,4.7,3.3]
+// Use a short, local sound for the hand, distinct from the landing.
+const cues={fire:'match',frost:'hiss',bolt:'metal',light:'bone-chimes',mend:'lantern',
+ borrow:'bone-chimes',sound:'hiss',ember:'match',hold:'hiss',hush:'cloth',pin:'metal',
+ breakwater:'hiss',run:'rope',watch:'lantern',shore:'bone-chimes',homeward:'match',unclasp:'metal',relief:'lantern'}
+export function castingSounds(sound){
+ const heard=new Map()
+ return (o,at,eye,t)=>{
+  const c=o.cast
+  if(!c||c.release<=t||heard.get(o.id)===c.start||hypot(at.x-eye.x,at.y-eye.y,at.z-eye.z)>19)return
+  heard.set(o.id,c.start)
+  if(heard.size>64)heard.delete(heard.keys().next().value)
+  const k=spells[c.key].base||c.key
+  sound.emit?.(cues[k],{at:{x:at.x,y:at.y,z:at.z},r:20,rate:c.focus==='staff'?.86:c.focus==='wand'?1.16:1,v:.8})
+ }
+}
 export function magicView(scene,g){
+ const hear=castingSounds(g.sound)
  const signs=bloodSigns()
  let mist,last=-1
  const hand=new Vector3()
@@ -68,7 +84,10 @@ export function magicView(scene,g){
   }else last=-1
   function charge(c,q){
    const k=fade((t-c.start)/(c.release-c.start))
-   effects.thread(q,t,spells[c.key].base||c.key,.09+.23*k,.4+k)
+   const base=spells[c.key].base||c.key
+   effects.thread(q,t,base,base==='fire'?.048+.116*k:.09+.18*k,.4+k)
+   if(base==='mend')spark(q,.044+k*.066,gold,k)
+   if(k>.25)glow(q,2+6*k)
    if(!g.handLight)g.handLight={at:q,colour:spells[c.key].colour,power:4+9*k,reach:7}
   }
   function tell(e){
@@ -85,6 +104,7 @@ export function magicView(scene,g){
    const k=c.k*(1-c.push),lens=Math.tan(camera.fov*PI/360)/Math.tan(51*PI/360)
    hand.copy(c.tip).multiplyScalar(.1);hand.x*=lens;hand.y*=lens
    hand.applyQuaternion(camera.quaternion).add(eye)
+   if(p.cast)hear(p,hand,eye,t)
    g.handLight={at:hand,colour:c.colour,power:(c.staff?9:2.1)*k,reach:6}
    if(t<prior.release||key!=='frost'||!c.staff)effects.thread(hand,t,key,(.047+.019*k)*(c.staff?2.48:key==='bolt'?1.35:1),k)
    if(key==='bolt'&&k>.06){
@@ -99,13 +119,14 @@ export function magicView(scene,g){
   for(const f of fields||[])if(f.spell&&hypot(f.x-eye.x,f.z-eye.z)<105){
    if(f.lamp){if(f.until>t)wisp(f,t,.52*fade(f.until-t));continue}
    if(f.coal){if(f.until>t)effects.thread(f,t,'fire',.15,fade(f.until-t));continue}
-   const tip=f.by===p.id&&g.conjuring?.key===f.spell?hand:null
+   const own=g.conjuring?.key,tip=f.by===p.id&&own&&(spells[own].base||own)===f.spell?hand:null
    effects.draw(f,t,crew,tip)
   }
   for(const o of g.players){
-   if(o!==p&&o.id!==p.id&&o.cast&&o.travel&&o.cast.release>t){
+   if(o!==p&&o.id!==p.id&&o.cast&&o.travel&&o.cast.release>t&&hypot(o.travel.x-eye.x,o.travel.z-eye.z)<80){
     const a=o.travel,d=o.cast.focus==='staff'?1.54:o.cast.focus==='wand'?.87:.49
     const q=crew.get(o.id)?.spellTip||{x:a.x+d*sin(a.yaw)+.24*cos(a.yaw),y:a.y+1.44+.28*d,z:a.z-d*cos(a.yaw)+.24*sin(a.yaw)}
+    hear(o,q,eye,t)
     charge(o.cast,q)
     if((spells[o.cast.key].base||o.cast.key)==='mend')effects.restore(crew.get(o.id),fade((t-o.cast.start)/(o.cast.release-o.cast.start)),1)
    }

@@ -96,7 +96,7 @@ export function tend(world,p){
 }
 function relief(world,p,pos,v){
  const t=world.w.time,until=t+12,stone=grip(world,p,pos,v)
- if(!friend(world,p)||p.relief)return
+ if(!friend(world,p)||p.relief)return world.msg('Stand on foot with a free hand for Relief.','',p.id)
  delete p.offerHand
  if(stone){
   p.relief={stone,until,hp:p.hp,last:stone.x===-12055}
@@ -120,7 +120,7 @@ function relief(world,p,pos,v){
 // Stop at the first wall, lake surface or patch of ground. A borrowed
 // outline stays there, even after the thing in front of it has moved.
 export function form(world,p,key,pos,v){
- if(!learned(p,key))return
+ if(!learned(p,key))return world.msg('Return to the lesson to use this spell.','',p.id)
  if(key==='relief')return relief(world,p,pos,v)
  const chart=world.atlas,t=world.w.time
  const water=v.y<0&&pos.y>0?-pos.y/v.y:Infinity

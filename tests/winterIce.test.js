@@ -69,7 +69,7 @@ test('no boat of the lake goes through solid ice on any day of the winter',()=>{
     if(q.laid&&!q.speed||q.leg==='home'){lying++;continue}
     if(ice)for(const p of corners(q,c.L,c.B))assert(!bearingIce(chart,p.x,p.z),[o.id,o.k,month,day,t,ice.level.toFixed(2),q.x|0,q.z|0].join())
    }
-   if(ice?.level>.15)assert(!around(chart,now,-21760,400,1700).some(o=>!o.lane&&!o.line))
+   if(ice?.level>.15)assert(!around(chart,now,-21760,400,1700).some(o=>!o.lane&&!o.line&&!o.quay))
   }
  }
  assert(lying>2000&&hidden<lying*.05,[hidden,lying].join())

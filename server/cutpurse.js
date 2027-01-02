@@ -136,7 +136,7 @@ export function thiefAction(world,p,a){
    Object.assign(j,{state:'leave',at:now});return say(world,j,'free',{by:p.id})
   }
   if(a.op==='again'&&!j.again){
-   if(!debit(p,{gold:j.gold}))return
+   if(!debit(p,{gold:j.gold}))return world.msg('The stake is '+crowns(j.gold)+'. You have '+crowns(p.gold),'',p.id)
    Object.assign(j,{state:'run',again:1,at:now,to:null,calls:now+3,lead:now+(j.who==='dunnock'?9:4.5)});return say(world,j,'again',{by:p.id})
   }
  }
@@ -210,7 +210,7 @@ export function tickThieves(world){
  if(Math.floor(now)!==Math.floor(now-.1))pick(world,now)
  if(world.jobs.length)world.jobs=world.jobs.filter(j=>step(world,j,now)&&world.jobs.includes(j))
  const r=round
- w.province.rogues=world.jobs.map(({who,x,y,z,angle,walk,state,id,by,at,trip,watched,gold})=>({who,x:r(x*100)/100,y:r(y*100)/100,z:r(z*100)/100,angle:r(angle*100)/100,walk:r(walk*100)/100,state,id,by,at,trip:trip>now||undefined,shy:watched>.3||undefined}))
+ w.province.rogues=world.jobs.map(({who,x,y,z,angle,walk,state,id,by,at,trip,watched,gold,again})=>({who,gold:state==='down'&&!again?gold:undefined,x:r(x*100)/100,y:r(y*100)/100,z:r(z*100)/100,angle:r(angle*100)/100,walk:r(walk*100)/100,state,id,by,at,trip:trip>now||undefined,shy:watched>.3||undefined}))
  // Heads turn as somebody goes past with a purse.
  for(const j of world.jobs)if(j.state==='run')w.province.justice.alerts.push({state:'wary',port:j.port,id:-900,x:j.x,z:j.z,at:j.at,end:now+.4})
 }

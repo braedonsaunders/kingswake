@@ -132,6 +132,7 @@ splutter:b('splutter',.5,24,{late:1}),
 }
 // What should be ready before it is needed.
 export const sets={
+ spells:['match','hiss','metal','bone-chimes','lantern','cloth','rope'],
  foot:[...cries,'flesh','thump','step-grass','step-forest','step-wood','step-stone','step-gravel','page','swing'],
  fight:['draw-cut', 'draw-heavy', 'draw-point', 'draw-false', 'draw-shove', 'draw-pair', 'lock-cock', 'paper-charge', 'powder-pour', 'rod-seat', 'pistol-fire', 'musket-fire', 'scatter-fire', 'rifle-fire','gun-lever-open','gun-lever-close','gun-case-out','gun-case-land','gun-break','gun-shut','gun-drum-out','gun-drum-in','gun-spin','gun-block-open','gun-block-close','gun-gate','gun-shell','gun-hammer','gun-dry','gun-slide','repeater-fire','clash','parry','block','flesh','armor','swing-heavy','thump','collapse','bow-loose','arrow-wood','arrow-earth','arrow-flesh','arrow-by','last-blow','glint','sword-drop','heartbeat'],
  sea:['cannon-near','cannon-far','ball-splash','ball-by','hull-hit','hull-smash','grape-hit','sail-tear','chain-fly','hot-quench','bolt']

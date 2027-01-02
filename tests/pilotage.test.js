@@ -52,6 +52,11 @@ test('casting off and docking on a live lake: out under her own hands, back onto
  p.shipless=false;p.district=port.id;s.known.push(port.id);helm(p);const lay={x:s.x,z:s.z};nav('depart',{port:'elm'})
  assert.ok(s.active&&s.pilotage);let was={x:s.x,z:s.z};assert.ok(range(s,lay)<.01)
  nav('helm',{helm:1,oars:0});nav('fire',{bank:'left'});nav('dock');assert.ok(s.pilotage?.kind==='off','nobody has the wheel yet');assert.equal(w.w.fleet.shots.length,0)
+ // A moving galley can delay the start. The crossing must be clear before
+ // the lines come off, and the same 24 seconds still applies under way.
+ const delay=s.pilotage.wait||0
+ assert.ok(delay<=30)
+ for(let i=0;i<delay*10;i++){w.tick();assert.ok(range(s,lay)<.01)}
  for(let i=0;i<240&&s.pilotage;i++){w.tick();assert.ok(range(s,was)<1.5);was={x:s.x,z:s.z}}
  assert.ok(!s.pilotage&&s.sail===2&&s.speed>2&&!s.anchor);const total=s.total;assert.ok(total>30);run(20);assert.ok(s.total>total)
  // Somebody who would rather do it themselves, from the moment she is clear.

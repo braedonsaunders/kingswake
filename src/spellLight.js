@@ -263,14 +263,17 @@ export function spellLight(mist,g,scene){
   let q=u<0?released(f,t,tip):f
   if(f.plate&&u>=0)flowers(f,t)
   if(u>1.1||['run','hold','ember','breakwater'].includes(key))return
-  if(!heard.has(f.id)&&u>=0){
+  // A path of ice and a group heal land together. Sound that impact
+  // once per caster, even when only some plates are visible at first.
+  const soundId=f.by+'/'+key+'/'+f.start
+  if(!heard.has(soundId)&&u>=0){
    const eye=g.walker||g.p.ship
    g.sound.near(hit[key],q,eye,key==='bolt'?.95:.64)
    if(key==='bolt'||f.steam){
     const d=hypot(eye.x-q.x,eye.z-q.z)
     if(d<100)g.sound.emit(f.steam?'hiss':'thunder-far',{at:point(q,0,0,0),delay:d/340+(f.steam?.22:.31),v:.48})
    }
-   heard.set(f.id,t)
+   heard.set(soundId,t)
    if(heard.size>60)heard.delete(heard.keys().next().value)
   }
   let power=9*fade((.4-u)*2.5),reach=7

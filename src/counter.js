@@ -44,7 +44,11 @@ export function makeCounter(g,{modal,page,resume,turn}){
   const room=i.limit??i.stock??s.amounts?.at(-1)??1
   return min(i.stock??room,room,i.quote||!i.price||s.purse==null?room:floor(s.purse/i.price))
  }
+ // Both directions share one field. A full offer still has money to
+ // remove, even when there is nothing left in the purse to add.
+ const fieldLimit=i=>i.formatQty&&mode==='buy'&&trade(i,'sell')?max(limit(i,'buy'),limit(i,'sell')):limit(i,mode)
  function why(i,op,n){
+  if(i.formatQty&&n>limit(i,op))return i.disabled||'Check amount'
   if(op==='sell')return i.refuse||(!limit(i,op)?'Not wanted':i.quote&&!price(i,op,n)?'Too few':'')
   if(i.preview)return ''
   return i.disabled||(i.stock===0?'Sold out':price(i,op,n)>s.purse?'Not enough coin':!limit(i,op)?'No room':'')
@@ -201,9 +205,9 @@ export function makeCounter(g,{modal,page,resume,turn}){
   const hints=[hint('LB RB','Q E',s.page?'Pages':'Sections'),hint('Left Right','← ↑ ↓ →','Choose')]
   let html=''
   if(i){
-   const n=max(1,limit(i,mode)),steps=s.amounts
+   const room=fieldLimit(i),n=max(1,room),steps=s.amounts
    amount=min(amount,n)
-   if(i.formatQty&&limit(i,mode)>0){
+   if(i.formatQty&&room>0){
     html+='<div class="ct-step">'+button('less','−','aria-label="Less silver"')+'<input aria-label="Coin amount" class="ct-amount" maxlength="24" value="'+i.formatQty(amount)+'">'+button('more','+','aria-label="More silver"')+'</div>'
     hints.push(hint('LT RT','Hold ±','10 silver'))
    }else if(n>1){
@@ -213,7 +217,7 @@ export function makeCounter(g,{modal,page,resume,turn}){
    for(const op of ['buy','sell']){
     if(!s.on?.[op]||!trade(i,op)||mode==='sell'&&op==='buy')continue
     if(i.payout&&op!==mode)continue
-    const qty=min(amount,max(1,limit(i,op))),reason=why(i,op,qty),name=label(i,op)
+    const qty=i.formatQty?amount:min(amount,max(1,limit(i,op))),reason=why(i,op,qty),name=label(i,op)
     const value=i.payout?i.payout*qty:price(i,op,qty)
     html+=button(op,esc(reason||name+(i.formatQty?' '+i.formatQty(qty):qty>1?' × '+qty:''))+(reason||value==null?'':' · '+money(value)),(reason?'disabled ':'')+(op===mode?'class="ct-primary"':''))
     hints.push(hint(op==='buy'?'A':'X',op==='buy'?'Enter':'X',name))
@@ -234,7 +238,7 @@ export function makeCounter(g,{modal,page,resume,turn}){
    field.onfocus=()=>field.select()
    field.oninput=()=>{
     const v=readAmount(field.value)
-    field.setCustomValidity(!v?'Try 12s 50c or 3c.':v>limit(i,mode)?'More than available.':'')
+    field.setCustomValidity(!v?'Try 12s 50c or 3c.':v>fieldLimit(i)?'More than available.':'')
     field.setAttribute('aria-invalid',String(!field.validity.valid))
     for(const op of ['buy','sell']){
      const b=box.querySelector('[data-ct="'+op+'"]')
@@ -266,7 +270,7 @@ export function makeCounter(g,{modal,page,resume,turn}){
   if(!trade(i,op))return
   if(!all&&i.formatQty&&!get('amount')?.reportValidity())return
   const n=limit(i,op)
-  if(!n||why(i,op,all?n:min(amount,n)))return
+  if(!n||why(i,op,all?n:i.formatQty?amount:min(amount,n)))return
   s.on?.[op]?.(i,all?n:min(amount,n),all)
  }
  function cancel(){
@@ -286,7 +290,7 @@ export function makeCounter(g,{modal,page,resume,turn}){
  }
  function step(d,wrap=false,large=false){
   if(!item())return
-  const n=max(1,limit(item(),mode)),a=s.amounts?.filter(q=>q<=n)
+  const n=max(1,fieldLimit(item())),a=s.amounts?.filter(q=>q<=n)
   if(item().formatQty){
    get('amount')?.blur()
    amount=min(n,max(min(n,fromSilver(1)),amount+d*fromSilver(large?10:1)))
