@@ -934,7 +934,7 @@ export async function crossing(g,view,api){
   }
   const begin=g.boarders.guide()||g.galley.guide()||g.raids.guide()||!danger&&g.farms.guide(),pin=!begin&&!seek&&(site||v.builds.find(b=>b.id===g.shorePin)||(g.hunt&&hunt)||g.lakePin)
   const now=offer(danger)
-  const clue=!pin&&!danger&&g.jobs?.guide?.(town,now?.talkKey??null)
+  const clue=!pin&&g.jobs?.guide?.(town,now?.talkKey??null,!!danger)
   // The route to a distant speaker begins at the plank, then the wheel.
   if(clue?.spot?.range>500&&!p.ship.total&&!p.ship.active&&!boatless(p)&&!p.mate){
    const dock=g.dock(),onShip=q.aboard||q.gang
