@@ -362,7 +362,16 @@ export function makePeople(g,{send,note}={}){
   }})
   return p.population&&g.towns?.throng?.actor?.(p.who)
  }
- const api={near,each,action,options,extend,say,offer,alarm,home,welcome,served,update,register,audience,soaked:()=>{wet=g.clock}}
+ // A menu may outlive its keeper. Resolve again at the counter, with the
+ // same memory, shared pause and voice as a greeting on the street.
+ function talkTo(key){
+  const q=g.walker,p=population(key)
+  if(!q||!p||p.role!=='vendor'||q.swim||q.lift||g.p.flight||g.p.soar)return false
+  const d=hypot(q.x-p.at.x,q.z-p.at.z)
+  if(d>4.2||abs(q.y-p.at.y)>1.3||blocked(g.townAt?.(),q,p,d))return false
+  return use(p,q)
+ }
+ const api={near,each,action,options,extend,say,offer,talkTo,alarm,home,welcome,served,update,register,audience,soaked:()=>{wet=g.clock}}
  const population=peopleSources(g,register,api)
  return api
 }
