@@ -34,3 +34,25 @@ test('fishing waits for open water and yields to danger, occupied hands and hidd
  g.clock=9
  assert.ok(!fish())
 })
+
+test('the pier gives the full eight seconds of help after the rescue fades',()=>{
+ const g={p:{tool:'hands',angling:{}},mode:'play',walker:{x:1,y:1,z:0,yaw:0},clock:0,shore:{height:()=>-2},wounds:{busy:()=>g.clock<6}}
+ assert.deepEqual(footHints(g),[])
+ g.clock=6
+ assert.deepEqual(footHints(g),[['K','Fish from here']])
+ g.clock=13.9
+ assert.deepEqual(footHints(g),[['K','Fish from here']])
+ g.clock=14
+ assert.ok(!footHints(g).some(h=>h[0]==='K'))
+})
+
+test('a canoeist is never carried home by an imaginary crew',async()=>{
+ const {rescueLines}=await import('../src/wounds.js')
+ for(const cause of ['arrow','shot','fight','fall','beast',undefined]){
+  const alone=rescueLines(cause,{shipless:true})
+  assert.ok(alone.length)
+  for(const [,text] of alone)assert.doesNotMatch(text,/crew/i)
+  assert.deepEqual(rescueLines(cause,{shipless:true,mate:1}),rescueLines(cause,{shipless:false}))
+ }
+ assert.ok(rescueLines('arrow',{shipless:false}).some(([,text])=>text.includes('crew')))
+})
