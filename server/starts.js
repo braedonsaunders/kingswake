@@ -59,7 +59,7 @@ import {siteById,toWorld,siteFloor,markAt} from '../shared/sites.js'
 import {yearStartFor,lakeDay} from '../shared/season.js'
 import {iceHeight,bearingIce} from '../shared/ice.js'
 import {freezeWatch} from '../shared/iceLock.js'
-import {ahead,vehicle} from '../shared/transport.js'
+import {ahead,vehicle,travelSeat} from '../shared/transport.js'
 import {greatFish} from '../shared/greatFish.js'
 import {footing} from '../shared/foundation.js'
 import {refit} from '../shared/joinery.js'
@@ -138,7 +138,18 @@ function joinCrew(world,p){
 // has walked on, use the same checked footing as Join a friend.
 function walkUp(world,p,lead=skipper(world,p)){
  const q=lead?.travel
- if(!q||!p.travel||q.row||q.gang||q.aboard||q.deck||q.swim||q.cave||q.ride||q.rung||lead.flight||lead.soar)return
+ if(!q){
+  underWay(world,p,lead)
+  return
+ }
+ if(!p.travel||q.gang||q.aboard||q.deck||q.swim||q.cave||q.ride||q.rung||lead.flight||lead.soar)return
+ if(q.row){
+  const shore=p.travel
+  p.travel={...shore,x:q.x,z:q.z,y:q.y}
+  world.action(p,{type:'skiff',op:'take',id:q.row})
+  if(!p.travel.row)p.travel=shore
+  return
+ }
  if(range(q,p.travel)<6)return
  const spot=beside(world,q)
  if(range(spot,q)<.6)return
@@ -340,16 +351,27 @@ function camp(world,p,i){
   p.travel=null;world.staying=new Set([s]);watchLake(world)
   if(!s.winterCamp)throw Error('Cannot freeze the ship in')
  }
+ const lead=i&&skipper(world,p)
+ const rig=v.vehicles[lead?.travel?.ride]
+ if(rig?.kind==='runner'&&rig.owner===lead.id&&![...world.active.values()].some(o=>o.travel?.ride===rig.id&&o.travel.passenger)){
+  p.travel=travelSeat(rig,1)
+  p.district=lead.district
+  p.atYard=false
+  return 'You are riding with your friend. Step off together to fish when the skiff stops.'
+ }
  const hut=Object.values(v.vehicles).find(o=>o.hut?.bolted)?.hut
  if(!hut){
-  const lead=Object.values(world.people).find(o=>o!==p&&o.travel)
-  if(lead)p.travel=beside(world,lead.travel)
+  if(lead?.travel)p.travel=beside(world,lead.travel)
   else stand(world,p,-22100,650,iceHeight)
   return 'The hut has moved. Follow the Runner Skiff and fish through the ice when it stops.'
  }
  const q={x:hut.x+(i%2)*.73,z:hut.z+.69+Math.floor(i/2)*1.6}
  stand(world,p,q.x,q.z,iceHeight,bearing(q,{x:hut.x+.12,z:hut.z-.53}))
  p.travel.pitch=-.82
+ if(lead?.travel&&range(p.travel,lead.travel)>7){
+  walkUp(world,p,lead)
+  return 'Fish through the ice with your friend or return to the hut.'
+ }
 }
 function equip(p,tier,make='mail'){
  p.skills.fighting=4
@@ -1084,7 +1106,7 @@ export function placePlayer(world,p,i,point){
  if(fifth||sixth)begin(world,p,point.chapter)
  p.gold=point.gold??80;Object.assign(p.goods,{food:8,bannock:3,salve:2})
  const direction=point.place(world,p,i,point)
- if(i&&['powder','millwright','further'].includes(point.id))walkUp(world,p)
+ if(i&&['powder','millwright','further','brig','stalls'].includes(point.id)&&!p.mate)walkUp(world,p)
  giveTrophies(p)
  // Standalone outings keep a real story to return to. Until then the
  // first page explains the activity the crew actually chose.
