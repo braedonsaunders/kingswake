@@ -69,6 +69,13 @@ export function createJobs(g,api){
   const e=trackedEntry()
   if(!e)return null
   const line=guideLine(e,player(),g.w,g.population?.live,town,talkKey)
+  const fire=e.step?.fire
+  if(e.offer&&line.spot.range>60){
+   if(e.id==='powder.keel')line.text='Turn left off the pier · '+line.text
+   if(e.id==='elm.proof')line.text='Turn left past the inn · '+line.text
+  }
+  if(fire&&!fire.id&&line.spot.here&&g.p.goods.wood>=2)
+   line.text=(pad.on?'D-pad down, then RT':'Press B, then click')+' to place a bonfire on clear ground'
   if(line.target&&e.job.order==='redwake'&&line.target.name!=='Door'){
    // Keep the cue above the deck or water instead of the lake bed.
    line.target.y=line.spot.target?.y??Math.max(0,api.chart()?.height(line.target.x,line.target.z)??0)
