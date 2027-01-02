@@ -8,7 +8,10 @@ export const amountOf=n=>n/unit
 export const exactCoin=n=>Number.isFinite(n)&&Number.isSafeInteger(copper(n))&&amountOf(copper(n))===n
 export const plusCoin=(a,b)=>amountOf(copper(a)+copper(b))
 export function crowns(n,short=false){
- const value=copper(n),abs=Math.abs(value),s=Math.floor(abs/perSilver),c=abs%perSilver
+ if(!Number.isFinite(n))return '—'
+ const value=copper(n)
+ if(!Number.isSafeInteger(value))return '—'
+ const abs=Math.abs(value),s=Math.floor(abs/perSilver),c=abs%perSilver
  return (value<0?'−':'')+(s||!c?s+(short?'s':' silver'):'')+(s&&c?' ':'')+(c?c+(short?'c':' copper'):'')
 }
 export const rations=n=>n+(n===1?' ration':' rations')
