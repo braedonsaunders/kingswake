@@ -34,7 +34,7 @@ export function makeMagpies(g,{note}){
   const q=stolenById[m.id]
   if(m.op==='sank'){g.places.say('Gone to the bottom','Whatever it was, somebody will want it. The Magpies will only steal another.',{kind:'The Magpie',note:'Salvage on the water',time:5});g.sound?.bark('bosun','pieSank',{rank:2,delay:1.4});return}
   if(m.op==='took'){
-   if(!q)return g.places.say('The hold of the Magpie','Nothing in it that you have not carried home once already. The crowns will do.',{kind:'Taken whole',note:'+'+crowns(m.gold),time:5,now:true})
+   if(!q)return g.places.say('The hold of the Magpie','Nothing in it that you have not carried home once already. The coin will do.',{kind:'Taken whole',note:'+'+crowns(m.gold),time:5,now:true})
    g.places.say(q.name,q.text,{big:true,kind:'In the hold of the Magpie',note:'Belongs in '+town(q.port)+'  ·  '+m.n+' / '+stolen.length+'  ·  +'+crowns(m.gold),time:9,now:true});speak(q.text);if(m.n===1)setTimeout(()=>note('Black and white sails  ·  Yours to fly, from any shipyard'),9500);return
   }
   if(!q)return

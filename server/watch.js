@@ -7,7 +7,12 @@ import {fighters,shelter} from '../shared/combat.js'
 
 export const watches=sites.filter(s=>s.settle?.watch)
 export const awake=(world,p)=>p&&p.hp>0&&!p.down&&!p.resting&&!world.still.has(p.id)&&!p.flight&&!p.soar
-const welcomed=(site,p)=>(p.standing?.[site.settle.race]??0)>=site.settle.watch.standing
+function welcomed(site,p){
+ const {watch,race}=site.settle
+ if((p.standing?.[race]??0)>=watch.standing)return true
+ // A keeper can invite a walker up the white stones to their own nest.
+ return watch.invite&&(p.jobs?.open?.[watch.invite]||p.jobs?.done?.[watch.invite])
+}
 export function sentry(w,site,at,group){
  const kind='bandit',hp=fighters[kind].hp
  const e={...at,kind,hp,full:hp,id:++w.serial,people:site.settle.race,group,name:site.name+' watch',wild:true,

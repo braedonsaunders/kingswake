@@ -88,7 +88,7 @@ export function livestockAction(world,p,a){
    if(p.flock)return say('Bring your other sheep home first.')
    const flock=drove(world,p,pen,2)
    if(!flock)return say('The gate is blocked.')
-   if(!pay(p,{gold:pairPrice(pen.kind,pen.id)}))return say('You need more crowns.')
+   if(!pay(p,{gold:pairPrice(pen.kind,pen.id)}))return say('You need more coin.')
    p.flock=flock
    return say('Two on foot. Walk behind them or lead with grain.','baa')
   }

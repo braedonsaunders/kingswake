@@ -209,6 +209,7 @@ export function joinNavy(world,p){
  p.ship.goods??=emptyGoods()
  register(world,p)
  const s=p.ship
+ delete s.davits
  if(powderLearned(world.w.workshop))s.powder=true
  s.rating??=specs(s).hp
  s.ready.stern??=0;s.shroud??=0;s.fouled??=0
@@ -828,7 +829,7 @@ export function navyAction(world,p,a){
  }
  if(s.boundUntil>now&&steering.has(a.op))return
  if(steering.has(a.op)&&helmsman(world,s)!==p.id&&!(a.op==='trim'&&s.stations?.trim===p.id))return
- if(a.op==='fitting')return useFitting(world,p,a.key)
+ if(a.op==='fitting')return useFitting(world,p,a.key,fx)
  if(a.op==='pursue'||a.op==='snatch'||a.op==='unlock')return chaseAction(world,s,a,creditCrew)
  if(a.op==='runCargo')return runCargo(world,p,a.action)
  if(a.op==='war')return answer(world,p,a.id)
@@ -1111,35 +1112,39 @@ export function defeat(w,e,killer,prize=false,sailed=false,lost=0){
  // Every ship that hit her and is still about has a share of what she was worth.
  const crew=(e.raidFit||e.ruse)&&killer?.id>0?claimants(w,e,killer):null
  const others=!crew&&killer?.id>0?hitBy(e).map(id=>id!==killer.id&&w.active.get(id)?.ship).filter(s=>s?.id>0&&s!==killer&&s.active&&s.hp>0&&range(s,e)<600):[]
+ // Keep the receipt for each hand. The captain can have a remainder
+ // and two ships sharing a prize need not have the same crew size.
  const divide=n=>{
+  const paid=new Map()
   if(crew?.length){
    const part=Math.floor(n/crew.length)
-   crew.forEach((p,i)=>credit(p,{gold:part+Number(i<n%crew.length)}))
-   return part
+   crew.forEach((p,i)=>{
+    const gold=part+Number(i<n%crew.length)
+    if(credit(p,{gold}))paid.set(p,gold)
+   })
+   return paid
   }
   const part=Math.floor(n/(others.length+1))
-  for(const s of others)splitPrize(w,s,part)
-  splitPrize(w,killer,n-part*others.length)
-  return part
+  for(const s of others)splitPrize(w,s,part,paid)
+  return splitPrize(w,killer,n-part*others.length,paid)
  }
- if(!e.post&&crew&&e.hunt)earnFitting(w,e,crew)
+ if(!e.post&&e.hunt&&killer?.id>0)earnFitting(w,e,crew||claimants(w,e,killer))
  if(e.battle)battleLoss(w,e,killer,prize)
  if(e.hunt)huntPrize(w,e,killer,divide,crew)
  if(e.haven)taken(w,e,killer)
  if(e.fat)spill(w,e,killer,prize)
  if(!prize)f.wrecks.push({...e.hunt&&!e.post&&{pattern:e.hunt},x:e.x,z:e.z,id:e.id,sunk:w.w.time,until:w.w.time+210,pay,shot:special[Math.abs(e.id)%special.length]})
  if(killer?.id>0){
-  if(!e.battle&&!e.warrant&&!e.patrol&&!e.contract&&(e.haven||e.hunt||e.company<rogues))pirateMap(w,captain(w,killer),e.hunt?.32:.14)
+  if(w.w.province&&!e.battle&&!e.warrant&&!e.patrol&&!e.contract&&(e.haven||e.hunt||e.company<rogues))pirateMap(w,captain(w,killer),e.hunt?.32:.14)
   if(e.contract)onJobShipKill(w,e,captain(w,killer),prize)
   killer.victories++;killer.prizes+=Number(prize)
   const reward=prize?pay*2+8:6
-  const part=divide(reward+(prize?3:0))
+  const paid=divide(reward+(prize?3:0))
   for(const p of crew||[])if(p.id!==killer.id){
    const own=p.own||p.ship
    if(own!==killer)own.victories++
-   if(p.ship!==killer)w.msg(e.name+(prize?' taken':' sunk')+' together · +'+crowns(part),'success',p.id)
   }
-  for(const s of others){s.victories++;msg(w,s,e.name+(prize?' taken':' sunk')+' with '+(w.active.get(killer.id)?.name||killer.name)+'  ·  +'+crowns(part),'success')}
+  for(const s of others)s.victories++
   let trophy=''
   if(prize){
    const before=killer.crew
@@ -1162,7 +1167,12 @@ export function defeat(w,e,killer,prize=false,sailed=false,lost=0){
    if(kept&&e.raidFit&&takeInTow(w,killer,e))fate='  ·  '+e.name+' in tow. Anchor to release.'
    trophy+='  ·  '+handsNote+fate
   }
-  msg(w,killer,(prize?'Prize taken':'Ship sunk  ·  Close to salvage')+'  ·  +'+crowns(others.length||crew?.length?part:reward)+trophy,'success')
+  for(const [hand,gold] of paid){
+   const aboard=hand.ship===killer
+   const title=aboard?(prize?'Prize taken':'Ship sunk  ·  Close to salvage'):
+    e.name+(prize?' taken':' sunk')+(crew?' together':' with '+(w.active.get(killer.id)?.name||killer.name))
+   w.msg(title+'  ·  +'+crowns(gold)+(aboard?trophy:''),'success',hand.id)
+  }
  }
 }
 // Who did what to her, for the reckoning afterwards. A quarter of an hour of
@@ -1224,7 +1234,7 @@ function hit(w,v,attacker,damage,kind,x=v.x,z=v.z,ball){
  if(v.ruse&&chaseHit(w,v,attacker,kind,creditCrew))return
  if(v.hunt==='assize'&&!v.ruse&&attacker?.id>0&&!smallFry(attacker)&&!challenged(attacker))return
  if(v.id<0&&attacker?.id>0&&kind!=='ram')provoke(w,v,attacker)
- const brace=v.brace>7?.38:1
+ const brace=v.brace>7||v.drumUntil>w.w.time?.38:1
  const line=flagship(v),closed=line&&v.hp>v.rating*.5
  const covered=(v.raidFit||v.contract?.convoy)&&v.hp>v.rating*.24
  // The ram's iron nose turns aside a head-on shot. Sail past her
@@ -1265,7 +1275,7 @@ function hit(w,v,attacker,damage,kind,x=v.x,z=v.z,ball){
  // for sailing alone and no unattended ship sinks from a leak.
  if(v.id>0)v.flood=Math.min(16,(v.flood||0)+n*.32)
  if(attacker){v.last=attacker.id;if(v.id<0)wounded(v,attacker.id)}
- if((v.raidFit||v.ruse)&&attacker?.id>0)creditCrew(w,v,attacker)
+ if((v.raidFit||v.ruse||v.hunt==='gold'||v.hunt==='toll')&&attacker?.id>0)creditCrew(w,v,attacker)
  const rig=v.fit.cloth==='silk'?1.5:v.fit.cloth==='hemp'?.5:1
  if(kind==='bolt'&&ball?.bank==='deck')v.rig=Math.max(0,v.rig-9*rig*brace)
  if(kind==='chain')v.rig=Math.max(0,v.rig-(line?5:attacker?.warrant?2+attacker.stars*2:chainRaider(attacker)?18:33)*rig*brace)
@@ -2039,6 +2049,10 @@ function upkeep(w,s,ships){
  s.brace=Math.max(0,s.brace-dt)
  if(s.shroud)s.shroud=Math.max(0,s.shroud-dt)
  if(s.fouled)s.fouled=Math.max(0,s.fouled-dt)
+ if(s.fire>0&&s.tideKnot&&!(s.nextTears>w.w.time)){
+  s.fire=s.embers=0;s.nextTears=w.w.time+90
+  msg(w,s,'Silver Tears · The figurehead quenched the fire.','splash')
+ }
  if(s.fire>0){
   // Hot iron keeps burning until the carpenters get to it or we break off.
   if(s.embers&&(s.order==='pump'||s.board||!w.w.fleet.enemies.some(e=>e.id===s.embers&&e.hp>0&&!boardable(e)&&range(s,e)<245)))s.embers=0

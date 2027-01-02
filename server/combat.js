@@ -2,7 +2,7 @@ import {mark as companyTarget} from './clanWars.js'
 import {bearingIce,iceHeight} from '../shared/ice.js'
 import {musterPoint} from '../shared/clanWars.js'
 import {crossWire,sheltered} from './tideWork.js'
-import {coolCut} from './stitches.js'
+import {coolCut,feedStone} from './stitches.js'
 import {summitWind} from '../shared/grove.js'
 import {launchSpell,spellHit,enemyCast,spellStop} from './magic.js'
 import {flight} from '../shared/spells.js'
@@ -385,7 +385,9 @@ function strike(game,cut){
     if(e.wild&&!arm){
       if(heavy&&(!e.plate||blocked)||!e.danger&&!e.wind&&e.kind!=='captain'&&e.kind!=='vanguard')stun(e,w.time,heavy?.66:.27)
     }
+    const hp=e.hp
     impact(game,e,p,damage,counter?'counter':blocked?'break':heavy?'heavy':'cut',at,heavy?.41:.15)
+    if(e.wild&&!e.contact&&e.hp<hp)feedStone(game,p,weapon)
   }
 }
 function fire(game,source,pos,v,life,damage,arrow){

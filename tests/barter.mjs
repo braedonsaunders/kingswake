@@ -5,6 +5,7 @@ import assert from 'node:assert/strict'
 import {voyage,known,pulse,wait} from './harness.mjs'
 import {townSpot} from './townSpot.mjs'
 import {townAt} from '../shared/lakeside.js'
+import {found} from '../server/holds.js'
 
 const spot=townSpot('west',-2.3,-23.7)
 const v=await voyage('barter',({world,p,w})=>{
@@ -18,7 +19,12 @@ const v=await voyage('barter',({world,p,w})=>{
  }
  p.goods.wood=10;p.goods.fish=0;p.gold=25.001
  q.goods.wood=0;q.goods.fish=6;q.gold=10
-})
+ w.clans=[{id:++w.serial,name:'Two',lead:p.id,with:[p.id,q.id],asked:[]}]
+ const fire={kind:'camp',id:++w.serial,owner:p.id,done:true,paid:{wood:2},r:0,x:-21000,z:383,y:world.atlas.height(-21000,383)}
+ w.province.builds.push(fire)
+ const h=found(world,p,fire)
+ w.province.hearths[h.id].stock.gold=0
+},{quality:'low',preload:'./tests/fightFixture.mjs'})
 const {page:a}=v
 const st=p=>p.evaluate(()=>JSON.parse(window.render_game_to_text()))
 const until=async(f,t=12000)=>{const end=Date.now()+t;while(Date.now()<end){if(await f())return true;await wait(60)}return false}
@@ -30,7 +36,7 @@ async function openIris(){
  const p=await c.newPage()
  p.on('pageerror',e=>/WebSocket closed/.test(e.message)||v.errors.push(e.stack))
  await p.addInitScript(pulse)
- await p.addInitScript(()=>{localStorage.kwOptions=JSON.stringify({quality:'balanced',mute:true})})
+ await p.addInitScript(()=>{localStorage.kwOptions=JSON.stringify({quality:'low',mute:true})})
  await known(p,a.url(),'Iris')
  await p.goto(a.url())
  await p.click('[data-do="continue"]')
@@ -137,8 +143,42 @@ try{
  assert.equal(pbAfter.goods.fish,4,'Iris fish unchanged after mid-trade drop')
  assert.equal(pbAfter.gold,15.001,'Iris balance unchanged after mid-trade drop')
 
+ // After reconnecting, Iris puts the entire purse (including the last
+ // copper) into the clan store. Rowan takes the same sum out.
+ const crew=[a,iris2.page]
+ const points=await v.ask(`({world,w})=>{
+  const fire=w.province.builds.find(b=>b.kind==='camp')
+  return [...world.active.values()].map((p,i)=>{
+   const x=fire.x+i*2,z=fire.z+3
+   p.district=''
+   return Object.assign(p.travel,{x,z,y:world.atlas.height(x,z),yaw:0,pitch:0})
+  })
+ }`)
+ const store=async(page,point)=>{
+  await page.evaluate(q=>Object.assign(kw.walker,q),point)
+  await wait(1300)
+  await page.keyboard.press('KeyI')
+  await page.locator('[data-iv^="open/"]').filter({hasText:'Store'}).first().click({timeout:10000})
+  await page.waitForSelector('.iv-till')
+ }
+ await store(crew[1],points[1])
+ await crew[1].getByText('Put in all',{exact:true}).click()
+ await crew[1].waitForFunction(()=>kw.p.gold===0)
+ await store(a,points[0])
+ await a.waitForFunction(()=>document.querySelector('.iv-till .iv-gold')?.textContent.includes('150s 1c'))
+ assert.match(await a.locator('.iv-till .iv-gold img').getAttribute('src'),/mixedCoin/)
+ await snap(a,'clan-store')
+ const reload=()=>v.ask(`({world})=>{
+  const copy=new world.constructor(JSON.parse(JSON.stringify(world.save())))
+  const v=copy.w.province
+  return [copy.people.rowan.gold,copy.people.iris.gold,v.hearths[v.holds[0].id].stock.gold]
+ }`)
+ assert.deepEqual(await reload(),[20,0,15.001])
+ await a.locator('.iv-till').getByText('Take all',{exact:true}).click()
+ await a.waitForFunction(()=>kw.p.gold===35.001)
+ assert.deepEqual(await reload(),[35.001,0,0])
  assert.deepEqual(v.errors,[])
- console.log('ok barter')
+ console.log('ok barter, clan store and reload')
 }catch(e){
  await snap(a,'barter-fail-a').catch(()=>{})
  if(iris)await snap(iris.page,'barter-fail-b').catch(()=>{})

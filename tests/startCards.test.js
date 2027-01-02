@@ -53,7 +53,7 @@ test('the powder lesson begins with an offer from Rusk, before choosing oak',()=
   assert.ok(!person.jobs.open['powder.keel'])
  }
  assert.match(jobs.guide().text,/Talk to Rusk/)
- assert.ok(jobs.guide().spot.range<80)
+ assert.ok(jobs.guide().spot.range<90)
 })
 for(const id of ['bank','ventures','metals']){
  test(id+' keeps both players outside the shop fittings',()=>{

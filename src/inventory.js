@@ -312,7 +312,7 @@ export function makeInventory(g,{modal,send,select,resume,note,began}){
  // The money the town keeps, which builds and buys for everybody who runs it.
  function till(c){
   const act=(way,n,text)=>`<button class="iv-act" data-iv="crowns/${way}${n}" ${n>0?'':'disabled'}>${text}</button>`,mine=g.p.gold,ten=(n,verb)=>act(verb==='Put in'?'':'-',min(10,n),verb+' '+crowns(n>0?min(10,n):10,true))
-  return `<div class="iv-till">${c.mayTake&&g.equipment?.armoury(c.hold)?'<button class="iv-act" data-iv="armoury">Armoury</button>':''}<span class="iv-gold">${icon('gold')}<b>${crowns(c.crowns,true)}</b> in the store</span>${ten(mine,'Put in')}${act('',mine,'Put in all')}${c.mayTake===false?'':ten(c.crowns,'Take')+act('-',c.crowns,'Take all')}</div>`
+  return `<div class="iv-till">${c.mayTake&&g.equipment?.armoury(c.hold)?'<button class="iv-act" data-iv="armoury">Armoury</button>':''}<span class="iv-gold">${icon(pileOf(copper(c.crowns)))}<b>${crowns(c.crowns,true)}</b> in the store</span>${ten(mine,'Put in')}${act('',mine,'Put in all')}${c.mayTake===false?'':ten(c.crowns,'Take')+act('-',c.crowns,'Take all')}</div>`
  }
  function storage(c){
   const f=fill(c),list=places()
@@ -600,7 +600,7 @@ ${grid('pack',5)}`}</section><section class="iv-side iv-right">${c?storage(c):yo
    if(Math.hypot(e.clientX-held.x,e.clientY-held.y)<6||!held.s&&!held.kit)return
    held.moved=true;ghost=document.createElement('div');ghost.className='iv-ghost'
    const k=held.kit||held.s[0],n=held.s&&(held.half?half(held.s[1]):held.s[1])
-   ghost.innerHTML=k==='gold'?icon(k):`<img alt="" src="/art/gear/${k}.webp">${n>1?`<b>×${n}</b>`:''}`;document.body.append(ghost);root.classList.add('dragging')
+   ghost.innerHTML=k==='gold'?icon(pileOf(copper(n))):`<img alt="" src="/art/gear/${k}.webp">${n>1?`<b>×${n}</b>`:''}`;document.body.append(ghost);root.classList.add('dragging')
   }
   ghost.style.transform=`translate(${e.clientX}px,${e.clientY}px)`
   const under=document.elementFromPoint(e.clientX,e.clientY),t=under?.closest('[data-cell],[data-slot]');if(over!==t){over?.classList.remove('over');over=t&&root.contains(t)?t:null;over?.classList.add('over')}

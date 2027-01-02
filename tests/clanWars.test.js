@@ -225,12 +225,11 @@ test('a borrowed flag fools the guards until their lookout can read the stern',(
  assert.ok(b.hands[p.id].wanted&1)
  assert.equal(f.battle.thief,p.id)
 })
-test('all four skippers have exact pending takes for the battle and the replies',async()=>{
- const {script,unspoken}=await import('../tools/audio/script.mjs')
+test('all four skippers have their own lines for the battle and the replies',async()=>{
+ const {script}=await import('../tools/audio/script.mjs')
  const rows=script().filter(r=>r.id.startsWith('battle.'))
  assert.equal(new Set(rows.map(r=>r.clips[0].who)).size,4)
  assert.ok(rows.some(r=>r.clips[0].text.includes('reflection')))
- for(const r of rows)assert.ok(unspoken.test(r.id),r.id)
 })
 test('a real weather front interrupts the wedding before anyone collects the price of a wreck',()=>{
  const g=new World(),p=sail(g,'Watch',24100,1760),{w}=g

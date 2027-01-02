@@ -1,3 +1,4 @@
+import {lowHouse,underWindow,archway,rookBoat} from './watchPlaces.js'
 // A single travelling part. His visits belong to the reader of the journal,
 // so one traveller can still meet him after another has turned round.
 import {firstFire,fireVisit,guestSpot} from './firstFire.js'
@@ -72,8 +73,38 @@ function parting(guest,atlas,time){
 }
 export function traveller(g,atlas,q,reach){
  if(!g?.p)return []
+ const book=g.p.jobs
+ if(book?.done?.['rook.pay']){
+  const withUs=book.done['rook.pay'].e==='come'
+  if(withUs&&book.open['night.door']&&Math.hypot(q.x-rookBoat.x,q.z-rookBoat.z)<reach){
+   const actor=rookAt(g.p.id,{...rookBoat,a:-1.6,y:.14})
+   actor.at.clip=book.open['night.door'].s?'idle':'sit'
+   return [actor]
+  }
+  if(Math.hypot(q.x-archway.x,q.z-archway.z)<reach){
+   const end=book.done['night.watch'],late=book.open['night.watch']?.s>=2
+   const people=[]
+   if((withUs||late||end)&&(book.open['night.watch']||end||book.open['night.door']?.s)){
+    const actor=rookAt(g.p.id,{x:40071.55,z:4941.84,y:1.975,a:-.82})
+    actor.at.clip=end?'sit':late?'gaze':'idle'
+    if(end)Object.assign(actor.at,{x:40072.479,z:4941.98,a:0})
+    people.push(actor)
+   }
+   if(end){
+    const sal=siteById.get('salt-stair').settle.people.find(p=>p.id==='sal')
+    people.push({id:sal.id,as:sal.as,sex:sal.sex,age:sal.age,name:sal.name,key:'road.sal',role:'visitor',saved:true,seed:sal.seed||691,
+     at:{x:40071.51,z:4940.3,y:1.87,a:2.27,clip:'gaze'}})
+   }
+   return people
+  }
+ }
  if(!g.walker||g.roadGuest?.reader!==g.p.id)g.roadGuest=null
  if(!g.walker)return []
+ const atHome=book?.open?.['rook.pay']?.s>=1||book?.done?.['rook.pay']?.e==='chair'&&!book?.open?.['night.watch']&&!book?.done?.['night.watch']
+ if(atHome&&Math.hypot(q.x-lowHouse.x,q.z-lowHouse.z)<reach){
+  const at={...underWindow(1.23,-.66),a:lowHouse.yaw-.95,y:lowHouse.y}
+  return [rookAt(g.p.id,at)]
+ }
  const guest=g.roadGuest
  if(guest?.visit===fireVisit&&guest.farewell==null&&!firstFire(g.p)?.guest)g.roadGuest=null
  if(g.roadGuest){
@@ -90,8 +121,11 @@ export function traveller(g,atlas,q,reach){
  const stop=meeting(atlas,g.p,q,reach)
  if(!stop)return []
  const {at,visit}=stop
- g.roadGuest={reader:g.p.id,key:'road.rook',id:'rook',name:wizard,role:'traveller',as:'elder',age:79,
+ g.roadGuest=rookAt(g.p.id,at,visit)
+ return [g.roadGuest]
+}
+function rookAt(reader,at,visit){
+ return {reader,key:'road.rook',id:'rook',name:wizard,role:'traveller',as:'elder',age:79,
   seed:1743,detail:2,saved:true,visit,at:{...at,clip:'gaze'},
   hat:{name:'felt',tint:0x34453e},dye:{face:'m27',wear:['robe','boots'],top:0x344d4b,second:0x9e703e,bottom:0x302b28,hair:0xd4d0c2}}
- return [g.roadGuest]
 }
