@@ -35,7 +35,7 @@ export const hands={
   winter:['Two horses, six men and a ship came in by road this morning.'],
   known:['I could write your name with either hand now.'],trouble:['Somebody’s still drawing wages on a ship that burnt.'],
   about:['I’ve never been out past the stakes. They did ask once. I had to stay and write down that they’d gone.']}},
- nel:{name:'Nel Wicker',title:'Dinner cook',people:'human',as:'crone',at:[13,4,-.3],lines:{
+ nel:{name:'Nel Wicker',title:'Dinner cook',people:'human',as:'crone',at:[11.3,4,-.3],lines:{
   hello:['A bowl for you? Pass the rest down.'],again:['You came in at the right door this time.'],
   evening:['Mind the bench. There’s a man asleep under it.'],rain:['Hang that up over the tub.'],
   winter:['You can bring the dogs in. Wipe their feet.'],

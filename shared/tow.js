@@ -76,7 +76,7 @@ export const crossing={id:'stair.tow',main:1,giver:'sal',title:'Who Let Go First
  'Sal calls back across the water. “You can let go now.” You thought you had.',
  'Six are away. Sal has the way into the laundry.'),release:true}
 
- ],reward:{gold:34,cloth:4},after:'On the way west six people get out of bed, one after the other, to make sure the others are there. At sunrise they give up and put the kettle on.',next:'pine.lock'}
+ ],reward:{gold:34,cloth:4},after:'On the way west six people get out of bed, one after the other, to make sure the others are there. At sunrise they give up and put the kettle on.',next:'pine.lock',onward:'mill.file'}
 
 export function brokenDrum(p,w){
  return p.jobs?.drum||p.jobs?.orders?.wakewrights?.prints?.queen||w.fleet?.hunts?.queen?.lost?.[0]
