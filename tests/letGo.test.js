@@ -47,6 +47,10 @@ function stand(world,p,id){
   assert.ok(walkable(world.atlas,q,x,z,world.w.province),s.work+' underfoot')
   assert.ok(Math.abs(q.y-(t.y??s.floor))<.12,s.work+' '+q.y)
  }
+ if((s.work||workAtChoice(e))&&p.jobs.track===id){
+  const ui=createJobs({w:world.w,p,walker:q},{chart:()=>world.atlas})
+  assert.ok(ui.offer()?.go,id+' '+e.index+' has no interaction prompt')
+ }
  return e
 }
 function play(w,p,e,alternate){
@@ -324,9 +328,13 @@ import {bearingIce,iceHeight} from '../shared/ice.js'
 import {narrows} from '../shared/watchPlaces.js'
 for(const month of [1,7])test('Six come home, with Rook present or by letter, month '+month,()=>{
  const {world,w,a,b}=start(month,'chapter6'),answer=+(month===7)
- for(const id of ['pine.lock','crown.keys','vane.chart','rook.pay','spire.glass'])follow(world,id,answer)
+ for(const id of ['mill.file','reed.post','pine.lock','gale.quiet','crown.keys','vane.chart','rook.pay','spire.glass']){
+  for(const p of [a,b])assert.equal(p.jobs.track,id)
+  follow(world,id,answer)
+ }
  const id='night.door'
  for(const p of [a,b]){
+  assert.equal(p.jobs.track,id)
   const step=readJob(id,p.jobs,true).step
   assert.ok(step.text.includes(answer?'sergeant':'polishing'))
   assert.equal(step.afloat,true)
@@ -346,6 +354,7 @@ for(const month of [1,7])test('Six come home, with Rook present or by letter, mo
   p.ship.active=false
  }
  follow(world,id,answer)
+ for(const p of [a,b])assert.equal(p.jobs.track,'night.watch')
  for(let i=0;i<2;i++){
   const e=stand(world,a,'night.watch')
   stand(world,b,'night.watch')
@@ -547,4 +556,18 @@ test('Two readers at Sal’s first page cannot skip her second page by both pres
  assert.equal(b.jobs.open[id].s,1)
  assert.equal(a.jobs.open[id].s,1)
  assert.equal(mark.talk.nodes.first.text,readJob(id,b.jobs).step.text)
+})
+
+test('Both approaches to the iron are clear of the sawyers on every shift',()=>{
+ const {world,w,a}=start(7,'chapter6')
+ const id='mill.file'
+ a.jobs.open[id].s=2
+ const e=stand(world,a,id),at=workPose(e,w),q=a.travel
+ for(let time=0;time<2400;time+=5){
+  for(const person of ['wallace','alistair','roy','nora']){
+   const npc=stepTarget({...e,step:{do:'ask',who:'kestrel-mill.'+person}},time,w,a.id)
+   if(!npc||npc.hidden)continue
+   for(const spot of [q,at])assert.ok(Math.hypot(spot.x-npc.x,spot.z-npc.z)>.75,person+' at '+time)
+  }
+ }
 })
