@@ -19,7 +19,7 @@ import {makeHandiwork} from '../src/handiwork.js'
 const crew=[{key:'one',name:'Pip'},{key:'two',name:'Sal'}]
 const leads=['ash.nail','rook.flight','kiln.tally','fair.sail']
 const mat=new MeshBasicMaterial()
-const palette=Object.fromEntries(['plain','oak','glass','brass','canvas','hemp'].map(k=>[k,mat]))
+const palette=Object.fromEntries(['plain','oak','glass','brass','canvas','hemp','stone','fire'].map(k=>[k,mat]))
 const send=(world,p,id,choice)=>world.action(p,{type:'job',id,op:'step',cook:true,choice,rev:p.jobs.rev})
 function start(month=7,card='chapter5'){
  const world=buildStart(starts.get(card),crew)
@@ -315,4 +315,99 @@ for(const month of [1,7])test('A slipped stitch to the window, month '+month,()=
  assert.equal(guest.name,wizard)
  follow(world,'rook.pay',+(month===7))
  assert.equal(b.jobs.done['rook.pay'].e,month===7?'chair':'come')
+})
+
+import {bearingIce,iceHeight} from '../shared/ice.js'
+import {narrows} from '../shared/watchPlaces.js'
+for(const month of [1,7])test('Six come home, with Rook present or by letter, month '+month,()=>{
+ const {world,w,a,b}=start(month,'chapter6'),answer=+(month===7)
+ for(const id of ['pine.lock','crown.keys','vane.chart','rook.pay','spire.glass'])follow(world,id,answer)
+ const id='night.door'
+ for(const p of [a,b]){
+  const step=readJob(id,p.jobs,true).step
+  assert.ok(step.text.includes(answer?'sergeant':'polishing'))
+  assert.equal(step.afloat,true)
+  if(bearingIce(world.atlas,narrows.x,narrows.z)){
+   assert.equal(month,1)
+   p.travel={...narrows,y:iceHeight,yaw:1.57,pitch:0,steps:0}
+   assert.ok(walkable(world.atlas,p.travel,p.travel.x,p.travel.z,w.province)&&!p.travel.swim)
+  }else{
+   assert.ok(world.atlas.water(narrows.x,narrows.z)&&world.atlas.height(narrows.x,narrows.z)<-2)
+   p.travel=null;Object.assign(p.ship,{...narrows,active:true})
+  }
+ }
+ for(const p of [a,b])if(p.jobs.open[id].s===0)send(world,p,id)
+ for(const p of [a,b]){
+  assert.equal(p.jobs.open[id].s,1)
+  assert.ok(readJob(id,p.jobs,true).step.text.includes(answer?'square of paper':'ahead of you'))
+  p.ship.active=false
+ }
+ follow(world,id,answer)
+ for(let i=0;i<2;i++){
+  const e=stand(world,a,'night.watch')
+  stand(world,b,'night.watch')
+  play(w,a,e)
+  send(world,i?b:a,'night.watch')
+ }
+ for(const [i,p] of [a,b].entries()){
+  const e=stand(world,p,'night.watch')
+  assert.ok(e.step.text.includes(answer?'letter':'chair up'))
+  send(world,p,'night.watch',i)
+  assert.equal(p.jobs.done['night.watch'].e,i?'home':'watch')
+  const gold=p.gold
+  send(world,p,'night.watch',1-i)
+  assert.equal(p.gold,gold)
+ }
+ world.remove(a)
+ const reload=new World(JSON.parse(JSON.stringify(world.save()))),sailor=reload.add('one','Pip')
+ assert.equal(sailor.jobs.done['night.watch'].e,'watch')
+ assert.ok(!sailor.jobs.open['night.watch'])
+ assert.equal(sailor.ship.uid,a.ship.uid)
+})
+
+test('At the old end of the laundry the next page opens without a second reward',()=>{
+ const {world,a}=start(7,'chapter6')
+ follow(world,'pine.lock')
+ follow(world,'crown.keys')
+ world.remove(a)
+ a.jobs.open={};a.jobs.track=''
+ const gold=a.gold,old=structuredClone(a.jobs.done)
+ const saved=new World(JSON.parse(JSON.stringify(world.save()))),p=saved.add('one','Pip')
+ assert.equal(p.jobs.track,'vane.chart')
+ assert.equal(p.gold,gold)
+ assert.deepEqual(p.jobs.done,old)
+})
+
+test('Walk up from the landing to the window. Cross the broken arch between its jambs.',()=>{
+ const {world,w}=start(1,'chapter6')
+ function walk(q,n,point){
+  for(let i=0;i<=n;i++){
+   const p=point(i/n)
+   assert.ok(!reserveAt(p.x,p.z)&&walkable(world.atlas,q,p.x,p.z,w.province),i+' '+JSON.stringify(p))
+  }
+  return q
+ }
+ // The trail goes two metres round the trees, then back to the step.
+ const bend=underWindow(2,15)
+ const q=walk({x:35067,z:4438,y:world.atlas.height(35067,4438)},420,t=>({x:35067+(bend.x-35067)*t,z:4438+(bend.z-4438)*t}))
+ walk(q,90,t=>underWindow(2*(1-t),15-(15-3.47)*t))
+ assert.equal(q.y,lowHouse.y-.336)
+ const r=walk({x:40070,z:4924,y:world.atlas.height(40070,4924)},100,t=>({x:40070,z:4924+18*t}))
+ assert.ok(!r.swim)
+ const j={x:40071.4,z:4937,y:1.65}
+ assert.ok(!walkable(world.atlas,j,40071.4,4937.3,w.province))
+})
+
+test('Rook rises in the boat. At breakfast Sal can take over for either sailor.',()=>{
+ const {world,a}=start(1,'chapter6')
+ const story=(q)=>traveller({p:a,walker:q},world.atlas,q,24)
+ a.jobs.done['rook.pay']={e:'come'}
+ const at={x:37665,z:4450}
+ a.jobs.open['night.door']={s:0}
+ assert.equal(story(at)[0].at.clip,'sit')
+ a.jobs.open['night.door'].s=1
+ assert.equal(story(at)[0].at.clip,'idle')
+ delete a.jobs.open['night.door']
+ a.jobs.done['night.watch']={e:'home'}
+ assert.deepEqual(story({x:40073,z:4941}).map(p=>p.name),[wizard,'Sal Hake'])
 })

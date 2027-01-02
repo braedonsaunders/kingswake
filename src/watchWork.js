@@ -384,4 +384,200 @@ function cottage({part,cold}){
  return {move(){}}
 }
 
-export const watchWork={wickets,ratchet,plainDucks,badYears,hush,thumb,hooves,knitting,cottage,shortLog,dayPay}
+
+function chimes({part,spot,cold,plump}){
+ const green=0x438976
+ part(b=>{
+  for(const x of [-.66,.66]){
+   b.round('oak',bark,x,-.6,0,.085,2.78,.062,8)
+   for(let i=0;i<4;i++)b.round('hemp',flax,x,1.914+i*.029,0,.099,.027,.099,9)
+  }
+  b.box('oak',ash,0,1.91,0,1.64,.119,.105)
+ })
+ const screen=part(b=>{
+  for(let j=0;j<7;j++)b.box('oak',j%2?oak:bark,.079+.164*j,.38,0,.158,1.4,.046)
+  b.beam('oak',ash,[.046,.54,.056],[1.1,1.66,.056],.065)
+  b.tube('brass',brass,arc(1.044,1.12,.121,.072),.017)
+ },-.57,0,-.192)
+ const glasses=curve(4,t=>part(b=>{
+  const h=.23+.15*sin(t*PI)
+  b.cord([[0,0,0],[0,-.31,0]],.009,flax)
+  b.round('brass',brass,0,-.34,0,.057,.069,.034,12)
+  b.round('plain',green,0,-.34-h,0,.063,h,.033,12)
+  b.round('glass',0x79cf9a,0,-.375-h,0,.078,h+.015,.055,12)
+  b.round('brass',brass,0,-.376-h,0,.082,.018,.081,12)
+  b.cord([[0,-.34-h,0],[0,-.493-h,0]],.006,flax)
+  plump(b,brass,0,-.453-h,0,.029,.039,.029,'brass')
+  b.beam('plain',0xb8f8d5,[.034,-.344,.019],[.047,-.32-h,.052],.008)
+ },-.43+.86*t,1.958,.052))
+ spot(0,1.31,.113,cold?'Warm the glass':'Cup the middle glass')
+ spot(0,1.12,.08,'Breathe out')
+ return {hint:['Cup the glass or lift the shutter','Let the air out slowly'],either:{at:0,point:[.474,1.12,-.071],label:'Open the shutter'},
+ sound:'glint',duration:2.55,result:'The rest of the note comes from the bay',move(n,k,other){
+  screen.rotation.y=other?1.66*k(0):0
+  glasses.forEach((o,i)=>{
+   const t=k(1,2.1)
+   o.rotation.z=.182*sin(t*21-i)*sin(t*PI)+(i===2&&!other?.19*(k(0)-k(1)):0)
+  })
+ }}
+}
+
+// Broken voussoirs, lintel, jambs and six empty pairs. The opening itself
+// is a work piece, so its reveal survives the reading and the next choice.
+function arch({part,cold}){
+ part(b=>{
+  const rock=[0x665e54,0x817464,0x584f48,0x74685a]
+  for(const f of [-1,1]){
+   for(let j=0;j<10;j++){
+    const h=j*.286
+    b.box('stone',rock[j%4],1.41*f,h-.3,0,.81,.28,1.22)
+    if(j%4===0)b.box('stone',rock[2],1.41*f,h-.34,0,.923,.071,1.36)
+    for(let l=0;l<4;l++){
+     if(j+l+(f>0?1:0)>8)continue
+     b.box('stone',rock[(l+j)%4],(2.42+l*1.21)*f,h-.47,0,1.203,.28,1.01)
+    }
+   }
+   for(let j=0;j<12;j++){
+    const x=(2+.36*j)*f
+    b.box('stone',rock[j%4],x,-.04*j-.4,.88+.049*j,.473,.46+.06*cos(j),.71)
+   }
+   b.box('stone',rock[1],1.41*f,2.56,0,1.06,.219,1.46)
+   b.box('stone',cold?0xbcc7cb:rock[2],1.41*f,2.77,0,1.02,.073,1.42)
+   for(let j=0;j<14;j++)b.box('brass',brass,1.113*f,.24+.16*j,.625,.058,.072,.017)
+   b.round('stone',rock[0],4.84*f,.11,-5.45,.6,f>0?4.75:2.88,.44,8)
+   b.box('stone',rock[1],4.84*f,.13,-5.45,1.45,.69,1.45)
+   for(let j=0;j<3;j++){
+    const x=f*(1.32+j*.58)
+    for(const d of [-1,1]){
+     b.box('plain',j%2?oak:bark,x+.091*d,.049,.981,.159,.106,.299)
+     b.round('plain',j%2?oak:bark,x+.091*d,.079,.933,.089,.182+.049*j,.091,9)
+     b.round('plain',0x241814,x+.091*d,.26+.049*j,.933,.072,.006,.072,9)
+     for(let i=0;i<4;i++)b.box('canvas',flax,x+.091*d,.132+.028*i,1.017,.083,.008,.022)
+    }
+   }
+  }
+  for(let i=0;i<13;i++){
+   const a=(i+.5)*PI/13,r=1.37
+   b.beam('stone',rock[(i+1)%4],[.938*cos(a),2.8+.938*sin(a),0],[1.79*cos(a),2.8+1.79*sin(a),0],.321,1.15)
+   b.tube('brass',brass,[[r*cos(a-.123),2.8+r*sin(a-.123),.609],[r*cos(a+.123),2.8+r*sin(a+.123),.609]],.028,5)
+  }
+  b.box('stone',rock[1],0,2.41,0,2.68,.391,1.21)
+  for(let j=-3;j<=3;j++){
+   const x=j*.307
+   b.tube('brass',brass,arc(x,2.613,.624,.102),.018)
+   b.beam('plain',bark,[x-.049,2.549,.626],[x+.029,2.666,.626],.012)
+  }
+ })
+ return {move(){}}
+}
+function sixHands({part,spot,plump}){
+ const door=part(b=>{
+  b.box('plain',0xb8bba3,0,.166,-.046,2.06,2.34,.069)
+  b.box('glass',0xe5ecd9,0,.166,.031,2.06,2.34,.019)
+  for(const f of [-1,1]){
+   b.box('brass',brass,f*.944,.08,0,.131,2.47,.11)
+   b.box('oak',bark,f*.931,.09,.066,.05,2.33,.022)
+  }
+  for(const y of [.16,2.24])b.box('brass',brass,0,y,.046,2.14,.141,.092)
+  for(let j=0;j<9;j++)b.tube('glass',0xf7f3e9,curve(18,t=>[-.87+j*.213+.044*sin(t*6+j),.31+t*1.93,.025]),.009,5)
+ })
+ const hands=[[-.55,1.63,1.05],[.49,1.72,1],[-.17,1.51,.84],[.52,1.12,.84],[-.5,1.03,.78],[0,.823,.7]].map(([x,y,r],i)=>{
+  const o=part(b=>{
+   const tone=i===5?0x824738:0x4f5049
+   plump(b,tone,0,0,0,.107,.126,.014,'plain')
+   for(let j=0;j<4;j++){
+    const u=(j-1.5)*.05,h=[.248,.293,.322,.287][j]
+    b.tube('plain',tone,[[u,.048,0],[u*1.26,.175,0],[u*1.6,h,0]],.022,7)
+    plump(b,tone,u*1.6,h,0,.022,.021,.021,'plain')
+   }
+   b.tube('plain',tone,[[.043,-.041,0],[.11,.008,0],[.176,.119,0]],.032)
+   plump(b,tone,.176,.12,0,.031,.03,.021,'plain')
+   b.beam('plain',tone,[-.017,-.205,0],[0,-.046,0],.12,.015)
+  },x,y,.009)
+  o.rotation.z=.24*cos(i*5)
+  return {o,r,y}
+ })
+ spot(.49,1.72,.066,'Clear the glass');spot(0,.823,.067,'Put your hand to hers')
+ return {hint:['Six hands','The little one waits'],duration:2.6,result:'She folds your hand into a fist',move(n,k){
+  door.position.y=-.09*k(1,1.7)
+  hands.forEach(({o,r,y},i)=>{
+   const t=i===5?k(1,1.51):Math.max(0,Math.min(1,2*k(0,1.08)-i*.23))
+   o.position.y=y-t*.22
+   o.scale.setScalar(r*(1-.24*t))
+   o.position.z=.009-.06*t*t
+  })
+ }}
+}
+function watchList({part,spot}){
+ part(b=>{
+  for(const f of [-1,1])b.round('oak',oak,.589*f,-.6,0,.064,2.44,.062,8)
+  b.box('oak',ash,0,1.726,0,1.35,.087,.119)
+ })
+ const board=part(b=>{
+  b.box('oak',bark,0,-.455,0,1.093,.91,.071)
+  for(const d of [-1,1]){
+   b.box('canvas',flax,0,-.417,d*.041,1.02,.83,.018)
+   for(let i=0;i<7;i++){
+    const x=(i-3)*.131
+    b.box('plain',oak,x-.066,-.36,d*.05,.004,.73,.006)
+    if(d<0&&i===6)continue
+    for(let j=0;j<8;j++)b.cord(curve(16,t=>[x-.046+.091*t,.335-j*.086+.013*sin(t*(16+i)+j*3),.055*d]),.005,j%3?bark:red)
+   }
+  }
+  b.tube('brass',brass,[[0,-.504,0],[0,-.616,0]],.027)
+ },0,1.188,0)
+ spot(0,.657,.021,'Lift the peg');spot(.416,1.14,.038,'Turn over the list')
+ return {hint:['The peg below','Read the other side'],result:'Four to sit. Two to wake them.',move(n,k){
+  board.position.y=1.188+.065*(k(0)-k(1));board.rotation.y=k(1,.93)*PI
+ }}
+}
+function relief({part,spot}){
+ part(b=>{
+  for(const f of [-1,1]){
+   const x=f*.521
+   b.box('plain',oak,x,.483,.01,.731,.074,.647)
+   for(const d of [-1,1])for(const i of [-1,1])b.box('oak',ash,x+d*.316,-.16,.275*i,.072,i<0?1.56:.659,.073)
+   for(let i=0;i<3;i++)b.box('oak',oak,x,.834+i*.169,-.263,.57,.115,.046)
+   b.box('canvas',f===1?0x526153:0x864936,x,.558,0,.625,.105,.549)
+  }
+  b.box('oak',bark,.971,-.15,-.342,.104,2.27,.112)
+  b.box('oak',oak,.684,1.96,-.342,.731,.091,.114)
+  b.cord([[.41,2,-.28],[.41,1.777,-.28]],.014,flax)
+  b.round('brass',brass,.41,1.51,-.28,.177,.277,.071,16)
+  b.round('brass',brass,.41,1.478,-.28,.192,.041,.171,16)
+ })
+ const stocking=part(b=>{
+  for(let i=0;i<7;i++)b.round('canvas',i===3?flax:red,0,.037*i,0,.057,.038,.058,9)
+  b.box('canvas',red,-.059,0,.016,.171,.075,.098)
+ },.421,1.29,-.263)
+ const cord=part(b=>{
+  b.cord(curve(30,t=>[-.832+1.26*t,1.33+.22*t-.284*sin(PI*t),-.247+.08*sin(12*t)]),.016,flax)
+  b.tube('canvas',red,arc(-.829,1.342,-.192,.054),.019)
+ },.29,-.57,.38)
+ spot(.42,1.33,-.204,'Pull the stocking out');spot(-.54,.764,.164,'Tie on the next chair')
+ return {hint:['What’s in the bell?','Tie the other end'],sound:'metal',result:'Six people look up at once',move(n,k){
+  stocking.position.y=1.29-.62*k(0);stocking.position.z=-.263+.26*k(0)
+  cord.position.set(.29*(1-k(1)),-.57*(1-k(1)),.38*(1-k(1)))
+ }}
+}
+export const watchWork={wickets,ratchet,plainDucks,badYears,hush,thumb,hooves,knitting,cottage,shortLog,dayPay,chimes,arch,sixHands,watchList,relief,breakfast}
+
+function breakfast({part,plump}){
+ part(b=>{
+  for(const f of [-1,1])b.box('oak',oak,f*.65,-.49,0,.078,.99,.493)
+  b.box('oak',ash,0,.49,0,1.584,.063,.582)
+  b.box('canvas',flax,0,.556,0,1.536,.014,.546)
+  for(let i=-3;i<=3;i++){
+   const x=.207*i
+   b.round('plain',i%2?0x476878:0x735144,x,.569,.105,.059,.079,.096,12)
+   b.round('plain',0xc18a56,x,.648,.105,.087,.009,.087,12)
+   b.beam('oak',oak,[x,.65,.13],[x+.081,.78,.14],.013)
+  }
+  for(let i=0;i<4;i++){
+   const x=(i-1.5)*.318
+   plump(b,0xb07237,x,.624,-.116,.141,.078,.097,'plain')
+   for(let j=-1;j<=1;j++)b.beam('plain',flax,[x+.054*j-.024,.69,-.137],[x+.054*j+.024,.696,-.097],.011)
+  }
+ })
+ return {move(){}}
+}

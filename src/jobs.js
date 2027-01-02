@@ -1,4 +1,8 @@
-import {lowHouse} from '../shared/watchPlaces.js'
+import {Mason} from './portsMason.js'
+import {callanderBoom} from './bayWatch.js'
+import {rowboat} from './backwoods.js'
+import {bearingIce} from '../shared/ice.js'
+import {lowHouse,narrows,rookBoat,archway,ironMooring} from '../shared/watchPlaces.js'
 import {brokenDrum,crossing} from '../shared/tow.js'
 import {pillows} from '../shared/fortyOars.js'
 import {crossingMark,workPose,benchWork,placeWork} from './oarWork.js'
@@ -441,7 +445,7 @@ export function createJobs(g,api){
  function rail(){
   const p=g.p,w=g.w
   if(!p?.ship?.active||p.travel||p.hp<=0)return
-  for(const id of ['still.witness','still.colours']){
+  for(const id of Object.keys(p.jobs?.open||{})){
    if(!p.jobs?.open?.[id])continue
    const e=readJob(id,p.jobs)
    if(e?.step?.afloat&&locateJob(e,p,w.time,w).here)
@@ -528,7 +532,22 @@ export function makeJobMarks(scene,chart,g,palette){
  function build(kind,fixed,entry){
   if(entry&&!woodwork.has(kind)){
    const root=new T.Group()
-   benchWork.make(root,{},g,entry).update(0,0)
+   if(entry.boom){
+    const b=new Mason()
+    callanderBoom(b,entry.lit)
+    root.add(b.finish(g.sites.palette))
+    if(entry.boat)rowboat({root},rookBoat.x-narrows.x,rookBoat.z-narrows.z,1.57,{rest:true,y:entry.frozen?.11:0})
+    // The chains lead right to the hawse holes in the existing siege hull.
+    const links=new Mason()
+    for(const d of [-1,1])for(let j=0;j<27;j++){
+     const m=links.at(ironMooring.x-narrows.x-6-.87*j,24-j,ironMooring.z-narrows.z+d*(19+.43*j),d*.45)
+     m.tube('plain',0x323736,Array.from({length:13},(_,i)=>{
+      const a=i*Math.PI/6,w=.345*Math.sin(a),h=.73*Math.cos(a)
+      return [.87*h+(j%2?w:0),h-(j%2?w:0),j%2?0:w]
+     }),.107,6)
+    }
+    root.add(links.finish(g.sites.palette))
+   }else benchWork.make(root,{},g,entry).update(0,0)
    woodwork.set(kind,root)
   }
   const grp=fixed?(woodwork.get(kind)||crossingMark(kind,palette)):new T.Group()
@@ -566,9 +585,38 @@ export function makeJobMarks(scene,chart,g,palette){
   }
   const want=new Map(),targets=new Set(),t=g.clock||0,vehicles=w.province?.vehicles||{}
 
+  if(b?.done?.['crown.keys']&&Math.abs(q.x-33117)<82){
+   const step=jobById('crown.keys').steps.at(-1)
+   if(hypot(q.x-step.x,q.z-step.z)<78){
+    const entry={step,settled:true}
+    want.set('thumb',{kind:'thumb-end',fixed:true,entry,...workPose(entry,w)})
+   }
+  }
   if(hypot(q.x-lowHouse.x,q.z-lowHouse.z)<145){
    const winter=calendar(w).season==='Winter'
+   if(b?.open?.['rook.pay']?.s>0||b?.done?.['rook.pay']){
+    const entry={step:jobById('rook.pay').steps[0],settled:true}
+    want.set('latch',{kind:'latch-open',fixed:true,entry,...workPose(entry,w)})
+   }
    want.set('cottage',{kind:'cottage-'+winter,entry:{step:{work:'cottage',yaw:0}},fixed:true,...lowHouse})
+  }
+
+  if((b?.open?.['night.door']||b?.open?.['night.watch'])&&hypot(q.x-narrows.x,q.z-narrows.z)<810){
+   const lit=b.done['crown.keys']?.e!=='shut',boat=b.done['rook.pay']?.e==='come',frozen=bearingIce(chart,rookBoat.x,rookBoat.z)
+   want.set('narrows',{kind:'boom-'+lit+boat+frozen,fixed:true,entry:{boom:true,lit,boat,frozen},...narrows,y:0,yaw:0})
+  }
+  if(hypot(q.x-archway.x,q.z-archway.z)<180){
+   const winter=calendar(w).season==='Winter'
+   want.set('arch',{kind:'arch-'+winter,fixed:true,entry:{step:{work:'arch',yaw:0}},...archway})
+   const end=b?.done?.['night.watch'],s=end?3:b?.open?.['night.watch']?.s
+   if(s!=null){
+    const j=jobById('night.watch')
+    for(let i=0;i<Math.min(2,s);i++){
+     const step=j.steps[i],entry={step,settled:true}
+     want.set(step.work,{kind:step.work+'-end',fixed:true,entry,...workPose(entry,w)})
+    }
+    if(end)want.set('food',{kind:'breakfast',fixed:true,entry:{step:{work:'breakfast',yaw:0}},x:40072.81,y:1.904,z:4940.82,yaw:Math.PI})
+   }
   }
 
   // Active step spots (find, mend, reach, settlement drop-offs)
@@ -584,6 +632,11 @@ export function makeJobMarks(scene,chart,g,palette){
     if(who?.personKey)targets.add(who.personKey)
    }
    if(!tgt||tgt.anywhere||e.step.rite==='window'||hypot(tgt.x-q.x,tgt.z-q.z)>120)continue
+   if(id==='night.door'&&e.step.do==='choose'){
+    const entry={step:e.job.steps[1],settled:true}
+    want.set('pane',{kind:'sixHands-read',fixed:true,entry,...workPose(entry,w)})
+    continue
+   }
    if(e.step.work&&e.step.yaw!=null){
     if(e.step.tow){
      const peer={...e,step:e.job.steps[e.index+(e.index%2?-1:1)]}

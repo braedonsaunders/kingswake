@@ -1,4 +1,4 @@
-import {houseGround,houseWall} from './watchPlaces.js'
+import {houseGround,houseWall,archWall} from './watchPlaces.js'
 import {shellTop,carryId} from './longCarry.js'
 import {mawGap,granite,timber,ringPost,ringFloor,ringClear,ringLevel} from './greatBeasts.js'
 import {cliffGap} from './cliffs.js'
@@ -674,6 +674,7 @@ function tread(chart,p,x,z,w,checkGrove){
    if(distance(q,o)<bulk(o)&&distance(q,o)<distance(p,o))return false
   }
  }
+ if(archWall(x,z,y)&&!archWall(p.x,p.z,p.y))return false
  if(houseWall(x,z,y)&&!houseWall(p.x,p.z,p.y))return false
  if(siteBlocked(x,lift?Math.max(y,p.y+over):y,z,w?.sites)&&!siteBlocked(p.x,p.y,p.z,w?.sites))return false
  if(siteDrawn(x,lift?Math.max(y,p.y+over):y,z,p.x,p.z,w?.sites,_ot)===1)return false

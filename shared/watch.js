@@ -1,4 +1,4 @@
-import {underWindow,lowHouse} from './watchPlaces.js'
+import {underWindow,lowHouse,narrows} from './watchPlaces.js'
 // Chapter VI. Only the pages on the direct road are linked by next.
 // Each report from a shore party is a lead that can be taken separately.
 export const field=(work,x,z,floor,yaw,label,winter,text,log,extra)=>({
@@ -88,4 +88,44 @@ export const wages={id:'rook.pay',main:1,giver:'phineas',title:'Under the Window
  steps:[latch,pay,choose(pay,'Under the window',underTheWindow,
  answer('Come and stand your watch.','come','He picks up the chair. Puts it down again. “I suppose there’ll be something to sit on.” He gets as far as the door before he says it. “Thank you.” Keeya will show you the narrows from Wind-Spire.'),
  answer('I’ll leave you the chair.','chair','He sits with his back to the door. When you turn at the shore the little window is lit. He’s leaning over the table, writing something. Keeya at Wind-Spire knows the way in.'))],
- reward:{gold:1},after:'A day’s pay. The coin is warm.'}
+ reward:{gold:1},after:'A day’s pay. The coin is warm.',next:'spire.glass'}
+
+const panes=field('chimes',36888,5197.39,17.565,Math.PI,'Cup the green glass at Wind-Spire or open the shutter','Warm the green glass in your hands or let in the south wind.',
+ 'It rings as you breathe out. A long way below, the lamps at the narrows begin to swing. “I thought somebody had to be blowing on it all the time,” Keeya says. “You have to stop. It’ll do the rest.”',
+ 'One boat’s width at Callander Narrows. The iron ship is there.')
+export const spire={id:'spire.glass',main:1,giver:'keeya',title:'The Last Breath of the Day',kind:'mystery',
+ offer:'“All winter the green ones rang. I could sleep through that. It’s been quiet since daybreak.”',
+ ask:'What happened at daybreak?',steps:[
+ {do:'ask',who:'wind-spire.keeya',text:'“She came in over the trees. The iron one. Thirty men on the chains and the winch shedding sparks like a dog shaking itself. There was a sound like someone drawing breath to sing. Then nothing.” Keeya gives you a little glass with the end blown out of it. “Here. Try yours.”',
+ log:'Try the green glass on the lee line at Wind-Spire.'},
+ panes],reward:{gold:12,oil:1},after:'Out between the lamps. The boat coming the other way is empty.',next:'night.door'}
+
+const pass={do:'find',...narrows,r:14,afloat:true,label:'Pass between the lamps at Callander Narrows',winter:'Follow the gap between the lamps, by ice or on the dark water',
+ memory:{id:'crown.keys',open:'All two hundred of Odo’s lamps, and one man in a boat going up and down the line polishing them.',shut:'One boat’s width. The sergeant has Annis’s words on a strip of paper in his fist. Behind you the boom comes down.'},
+ text:'The iron ship strains on her chains. Through the open gun ports you can see the pine trees on the other side. The laundry hangs out on a line between the guns. Six empty shirts.',
+ log:'Land on the south shore by the broken arch. The iron ship is empty.'}
+const pane=field('sixHands',40070,4936.5,1.6,Math.PI,'Put your hand to the milky pane under the broken arch','Come ashore on the south bank. Clear the frost from the milky pane.',
+ 'Five come away. The little one waits until your hand is up against it. Finger by finger she makes yours into a fist. She wants you to knock.',
+ 'Six here, all well. Wren is listening on the far side of the stone.',{reach:1.48,
+ memory:{id:'rook.pay',come:'He sat down on the floor of the boat again, going through the narrows. This time he got up. He’s up the steps ahead of you.',chair:'A little square of paper tucked into the broken coin. His writing on the outside. To whoever has been doing my work.'}})
+export const door={id:'night.door',main:1,giver:'keeya',title:'One Boat Wide',kind:'rescue',
+ offer:'The whole bay has drawn a breath.',ask:'What do you see?',steps:[
+ pass,pane,choose(pane,'The knock for clear','On the warm side of the glass Wren holds up one finger. Wait.',
+ answer('Give her the knock for clear.','signal','A very imperfect copy of your knock comes back. “I could do it if you’d slow down.” You give it again. The latch goes up.'),
+ answer('Wait for Wren.','listen','One knock. Another. A pause long enough for her to go away and get somebody. The last knock comes from the very bottom of the door. They’ve let the little one do it.'))],
+ reward:{food:6},after:'Six pairs of boots outside the room.',next:'night.watch'}
+
+const relief=field('watchList',40070,4942,1.931,Math.PI,'Turn the watch board over by the chair','Brush the snow off the chair. Turn the watch board.',
+ 'The warm bay is keeping the last night of the eleven bad years. Somebody has had to sit up with it. The names go round and round the board. Four of them have taken turns. Two more stayed to get them up. They’ve drawn a chair beside each name. The last one has a cushion.',
+ 'Every watch has a relief. There is room for an adult’s name.')
+const wake=field('relief',40073,4941,1.95,Math.PI,'Tie the bell line to the next chair','Warm the bell line. Tie it to the next chair.',
+ 'Wren takes you to see the other end of the rope. A bell with a stocking stuffed up it. “Otherwise the whole lot of us get up.” You take the stocking out. Six small faces turn towards you. “Oh,” says Wren. “You brought enough people.”',
+ 'Wake the next watch by name. Wait till they answer before you go.',
+ {memory:{id:'night.door',listen:'The smallest one gives her knock again. You answer it.',signal:'One of the twins has drawn your knock on the wall. There is a space between each stroke for a breath.'}})
+const firstWatch=choose(wake,'The first name','“Who’ll be getting him up?” Wren asks. You put your own name down. She looks at the hand holding the pencil. “And you?”',
+ answer('I’ll take first watch. Call me when the kettle boils.','watch','You settle into the chair. One by one six people take their boots off the step. You watch until you can’t see the boat. You’re just beginning to think you know what a night that lasts eleven years feels like when Sal Hake comes up the steps with breakfast. “Get up,” she says. “I’ve got you.” You wait till she’s in the chair.'),
+ answer('I’ll take the six home. I’ll come back for you.','home','You make two trips down the steps. The second is for a stocking. The six are in the boat, the smallest at the tiller, when Sal Hake comes up the steps with breakfast. You start to tell her the rule. “I know,” she says. “I’ve got him. Go on.”'))
+firstWatch.memory={id:'rook.pay',come:'He pushes the chair up under the window. “My turn,” he says. The words come out as easily as that.',chair:'You unfold his letter. Two words. My turn. Below the arch there’s a man coming ashore with a chair on his head.'}
+export const watch={id:'night.watch',main:1,giver:'keeya',title:'The Night Watch',kind:'rescue',
+ offer:'There is one last job for a grown-up.',ask:'Who’s on watch?',steps:[relief,wake,firstWatch],
+ reward:{food:7},after:'All six can go home. The lake is yours.'}

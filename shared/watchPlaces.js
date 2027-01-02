@@ -16,3 +16,15 @@ export function houseWall(x,z,y){
  return u<3.13&&(Math.abs(v+2)<.34||Math.abs(v-2.1)<.53&&u>.62||u>2.47&&Math.abs(v)<2.26||
   u<1.28&&v>-2&&v<-.95)
 }
+
+export const narrows={x:37665,z:4450}
+export const archway={x:40070,z:4937.98,y:1.6,yaw:Math.PI}
+export const ironMooring={x:narrows.x+169,z:narrows.z-31}
+export const rookBoat={x:narrows.x+4,z:narrows.z+8}
+// Only stone is solid. Everybody can walk through the broken opening,
+// including someone reaching the island before they have found the story.
+export function archWall(x,z,y){
+ if(Math.abs(x-archway.x)>8||Math.abs(z-archway.z)>7||y<.5||y>6)return false
+ const u=Math.abs(x-archway.x),v=z-archway.z
+ return u>.795&&u<6.95&&Math.abs(v)<.81||Math.hypot(u-4.84,v-5.45)<.83
+}
