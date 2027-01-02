@@ -1,3 +1,4 @@
+import {legendary} from '../shared/legendParts.js'
 import {loseHands,strikingPower,shareLoot,mess,handCall} from './shipHands.js'
 import {shores} from '../shared/harbors.js'
 import {customs} from './customs.js'
@@ -68,7 +69,7 @@ import {boatless,noShip} from '../shared/start.js'
 import {release,takeStation,soundAhead,stations,pace,deckhand} from './stations.js'
 import {shipLocal,safeAboard} from '../shared/cabins.js'
 import {dutyOf} from '../shared/stations.js'
-import {deckId,form} from '../shared/hullDeck.js'
+import {deckId,form,trainedGun} from '../shared/hullDeck.js'
 import {toShip,toWorld} from '../shared/galleyDeck.js'
 import {shipDeckId} from '../shared/deckFall.js'
 import {marinePlaces} from '../shared/deckPeople.js'
@@ -81,7 +82,7 @@ import {fleetPayFrom} from './banking.js'
 import {give as credit,pay as debit,reward as award,exchange,captain,prize as splitPrize} from './goods.js'
 import {emptyGoods} from './goods.js'
 import {crowns} from '../shared/purse.js'
-import {fitWatch,repairRate,maxWaypoints,sinkingTime,hulls,ammo,special,missing,priceOf,boardable,boardCheck,flagship,grapple,clashTime,crossing,beach,bearing,clamp,damp,defaults,design,direction,drive,estimate,fittings,knownKey,loadTime,maxDock,muzzle,nearest,offset,orders,draught,channel,plot,burst,loft,volley,pi,range,sailing,specs,supply,tiedToPort,travelCredit,traverse,vessel,warpMax,wrap,beamOf} from '../shared/navy.js'
+import {fitWatch,repairRate,maxWaypoints,sinkingTime,hulls,ammo,special,missing,priceOf,boardable,boardCheck,flagship,grapple,clashTime,crossing,beach,bearing,clamp,damp,defaults,design,direction,drive,estimate,fittings,knownKey,loadTime,maxDock,nearest,offset,orders,draught,channel,plot,burst,loft,volley,pi,range,sailing,specs,supply,tiedToPort,travelCredit,traverse,vessel,warpMax,wrap,beamOf} from '../shared/navy.js'
 import {distanceKm,isPort} from '../shared/harbors.js'
 import {harbours,harbour,mooring,isOwn,dockTarget,pierside} from '../shared/harbours.js'
 import {inTurn} from './fairway.js'
@@ -1085,14 +1086,14 @@ function fire(world,s,bank,target,gunner,lower=false,challenge){
  if(!lower)s.ready[bank]=now+loadTime(s,bank,h)*(npc?1.5:(gunner&&s.stations?.[bank]===gunner ? .75 : 1))
  const bolt=!lower&&(deck?kind==='bolt':h.shot.bow&&kind==='round')
  if(bolt)kind='bolt'
- if(!deck&&h.plant==='tug')kind='pot'
+ if(!deck&&h.plant==='tug'&&kind==='round')kind='pot'
  // Quick shots lead a diving attacker. The ordinary swept projectile
  // still has to intersect it, and it can bank away before impact.
  const bird=bolt&&deck&&!npc&&world.w.province?.enemies?.find(e=>e.shadow?.key==='S:'+s.id&&e.hp>0&&range(e,aim.mid)<6)
  // Estimate the crossing once at release. A banking target can still dodge.
  let rise
  if(bird){
-  const flight=bird.flight,t=Math.max(.15,range(aim.guns[0].from,bird)/aim.weapon.v)
+  const flight=bird.flight,t=Math.max(.15,range(trainedGun(s,h,bank,0,bird),bird)/aim.weapon.v)
   const step=(flight?.speed||0)*t
   aim=volley(s,bank,{x:bird.x-Math.sin(bird.angle)*step,z:bird.z-Math.cos(bird.angle)*step},h)
   rise=bird.y+1+(flight?.vy||0)*t
@@ -1103,14 +1104,14 @@ function fire(world,s,bank,target,gunner,lower=false,challenge){
  // The watch fires in turns. A whole battery of chain could take every
  // spar off a small boat in one volley, before the helm could answer.
  const mouths=s.warrant?aim.guns.slice(0,Math.max(1,s.stars-1)):aim.guns
- for(const {i,y,from,to} of mouths){
-  const d=range(from,to),jitter=Math.sin(f.seq*8.42+i*2.71)
-  const yaw=bearing(from,to)+jitter*(1-skill*.06)*(s.escort?.035:npc?.04:deck?.002:kind==='grape'?.03:.007)
-  const v=aim.weapon.v,travel=Math.max(.15,d/v)
-  const port=i+Number(lower)*h.guns
-  f.shots.push({id:s.id,gunner,...s.escort&&{escort:s.escort},...s.raidFit&&{raid:s.hunt},n:++f.seq,bank,i:port,kind,...!deck&&h.shot.bow&&{bow:true},...from,y:(s.lift||0)+(lower?muzzle(h,bank,port)[1]:y),yaw,v,age:-i*.075-(lower===2?1.4:0),life:travel+.06,
-   end:i?to:undefined,
-   ...bird?{rise}:null,arc:loft(kind,d),dmg:lower?s.raidFit?7:34:aim.weapon.dmg*(deck||kind==='bolt'||kind==='pot'?1:ammo[kind].dmg)*force*(1+.018*skill)})
+ for(const {i,to} of mouths){
+  const delay=deck&&h.swivel?0:i,port=i+Number(lower)*h.guns,jitter=Math.sin(f.seq*8.42+i*2.71)
+  const spread=jitter*(1-skill*.06)*(s.escort?.035:npc?.04:deck?.002:kind==='grape'?.03:.007)
+  const from=trainedGun(s,h,bank,port,to,spread)
+  const d=range(from,to),v=aim.weapon.v,travel=Math.max(.15,d/v)
+  f.shots.push({id:s.id,gunner,...s.escort&&{escort:s.escort},...s.raidFit&&{raid:s.hunt},n:++f.seq,bank,i:port,kind,...!deck&&h.shot.bow&&{bow:true},...!deck&&h.plant==='tug'&&{lob:true},...from,v,age:-delay*.075-(lower===2?1.4:0),life:travel+.06,
+   ...delay?{end:to,spread}:null,
+   ...bird?{rise}:null,...aim.weapon.piercing&&kind==='round'?{piercing:true}:null,arc:loft(!deck&&h.plant==='tug'?'pot':kind,d),dmg:lower?s.raidFit?7:34:aim.weapon.dmg*(deck||kind==='bolt'||kind==='pot'?1:ammo[kind].dmg)*force*(1+.018*skill)})
  }
  const side=Math.sin(aim.yaw-s.yaw)
  s.sway-=side*(deck?.16:.92);s.heel+=side*(deck?.025:.085)
@@ -1329,9 +1330,10 @@ function hit(w,v,attacker,damage,kind,x=v.x,z=v.z,ball){
  // charge for a clear flank. On the flagship the weak spot is aft.
  const facing=attacker&&v.raidFit?Math.cos(bearing(v,attacker)-v.yaw):0
  const plated=v.raidFit==='ram'&&facing>.76||v.raidFit==='dread'&&facing>=-.9
- if(plated&&kind!=='chain'&&kind!=='grape'&&kind!=='ram')damage*=v.raidFit==='ram'?.16:v.rig>55?.4:.68
+ if(plated&&!ball?.piercing&&kind!=='chain'&&kind!=='grape'&&kind!=='ram')damage*=v.raidFit==='ram'?.16:v.rig>55?.4:.68
  if(v.raidFit==='dread'&&facing<-.9&&kind!=='chain')damage*=2.2
  if(line)damage=lineHit(v,kind,x,z,damage)
+ if(v.id>0&&legendary(v,'hull')&&kind!=='grape'&&kind!=='chain')damage*=.8
  const n=Math.max(1,Math.round(damage*brace)),hands=v.crew
  if(v.haven||v.hunt){
   if(!closed&&!covered&&!plated&&n>=12&&v.crew>1){
@@ -1416,16 +1418,13 @@ function ballistics(w,ships){
     // The last gun can fire half a second after the first. Carry the
     // carriage forward with its deck while retaining the original aim.
     if(!firer||!firer.active&&firer.id>0||firer.hp<=0)return false
-    const [x,,z]=muzzle(specs(firer),b.bank,b.i)
-    const shift=wrap(b.yaw-bearing(b,b.end))
-    Object.assign(b,offset(firer,x,z))
+    Object.assign(b,trainedGun(firer,specs(firer),b.bank,b.i,b.end,b.spread))
     const d=range(b,b.end)
-    b.life=Math.max(.15,d/b.v)+.06;b.arc=loft(b.kind,d)
-    b.yaw=bearing(b,b.end)+shift
-    delete b.end
+    b.life=Math.max(.15,d/b.v)+.06;b.arc=loft(b.lob?'pot':b.kind,d)
+    delete b.end;delete b.spread
    }
    if(b.id<0&&firer)firedBy.set(b,firer)
-   fx(w,b,'gun',{bank:b.bank,i:b.i,weapon:b.bow?'bolt':b.kind,yaw:b.yaw,y:b.y})
+   fx(w,b,'gun',{bank:b.bank,i:b.i,weapon:b.lob?'pot':b.bow?'bolt':b.kind,yaw:b.yaw,y:b.y})
   }
   const move=b.v*(b.age-Math.max(0,old)),count=Math.ceil(move/1.9)
   for(let i=0;i<count;i++){

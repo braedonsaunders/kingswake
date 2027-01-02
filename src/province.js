@@ -289,7 +289,9 @@ export async function province(renderer,chart,g,api,ready){
  tracksSample.name='Runner marks sample'
  warmLayout(scene,tracksSample)
  warmLayout(scene,burning([['wick',0,0,0,.05,.1]]))
- if(g.p?.district&&g.p.travel)warmMarket(scene)
+ // The first approach sees the landing from the water, before the
+ // walker belongs to a district. Prepare the market layouts there too.
+ if(g.p?.travel&&(g.p.district||!g.p.look))warmMarket(scene,!g.p.look)
  // The race and galley lights use a single card. Distant beacons
  // use an instanced layout, even when there is only one in view.
  warmLayout(scene,glowball(0xffffff))
@@ -631,7 +633,7 @@ export async function province(renderer,chart,g,api,ready){
   const key=g.parley?.k>.01&&g.keyLight
   const wisp=g.p?.wisp
   const mage=mining&&wisp?.until>g.w.time&&!(wisp.tucked>g.w.time)
-  const other=g.handLight|| (mage?{at:wisp.at||camera.position,colour:0xffedb1,power:42,reach:17}:key?{at:key,colour:0xffe2c2,power:key.k*(2+1.3*(1-(g.day??1))),reach:5}:balloons.shine()||!held&&drift.shine())
+  const other=g.handLight|| (mage?{at:wisp.at||camera.position,colour:0xffedb1,power:42,reach:17}:key?{at:key,colour:0xeaf2ff,power:key.k*(1.9+1.15*(1-(g.day??1))),reach:5}:balloons.shine()||!held&&drift.shine())
   if(other){lamp.position.copy(other.at);lamp.color.setHex(other.colour);lamp.intensity=other.power;lamp.distance=other.reach}
   else if(mining&&held&&!diving){
    lamp.position.set(.12,-.12,0).applyQuaternion(camera.quaternion).add(camera.position)

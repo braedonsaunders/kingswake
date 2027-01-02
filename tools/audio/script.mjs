@@ -886,6 +886,7 @@ for(const [speaker,entries] of Object.entries(pendingReplies())){
 const issued=new Set(),recordings=JSON.parse(readFileSync(new URL('../../public/sound/voice/index.json',import.meta.url))).lines
 export const unspoken={test(id){
  if(issued.has(id))return false
+ if(/^drop\.\w+\.newSail$/.test(id))return true
  if(id.startsWith('watch.parole.')||id.startsWith('watch.mess.'))return true
  if(/^(ask\.powder|hello\.folk-\d)/.test(id))return true
  if(id.startsWith('hunt.haul.')||id.startsWith('hunt.mill.'))return true

@@ -3,7 +3,7 @@ import * as T from 'three'
 import {transcoder,layerView,queueUpload} from './surfaces.js'
 import {heads,garments,headNo} from './kinds.js'
 import {loadKtx2Progressive,needKtx2} from './ktxStream.js'
-import {PRI,isCurtain} from './streamQueue.js'
+import {PRI,isCurtain,bump} from './streamQueue.js'
 // What everybody is made of, as far as the light can tell: skin, hair, and all
 // the cloth there is on the lake in one stack of pictures. Each corner knows
 // which garment it belongs to and which vat that garment came out of, so a dye
@@ -63,7 +63,7 @@ export function outfitted(material,closeUp=false){
  let ready=true
  for(const f of [portrait,hair]){
   if(!f?.id)continue
-  if(closeUp||!f.street)f.seat(true)
+  if(closeUp||!f.street)f.seat(closeUp)
   if(f.street)continue
   bringForward('/folk/heads/'+f.id)
   ready=false
@@ -76,6 +76,7 @@ export function outfitted(material,closeUp=false){
  }
  return ready
 }
+let featured
 // Fetches the pictures of whatever is about to be worn (256px prefix first via PRI.FIRST, full 1024px after).
 export function fetchCloth(list){
  if(!gpu)return
@@ -86,25 +87,21 @@ export function fetchCloth(list){
   const opts={priorityLow:defer?PRI.TOWN:PRI.FIRST,priorityFull:skin?PRI.NEAR:PRI.TOWN,afterCurtainLow:defer,afterCurtainFull:true}
   Promise.all([loadKtx2Progressive(k,u+'.c.ktx2',opts),skin?null:loadKtx2Progressive(k,u+'.n.ktx2',opts)]).then(([rc,rq])=>{
    const bothFull=rc.full&&(!rq||rq.full)
-   if(bothFull){
-    if(targetsHi[0]==null)queueUpload(()=>{if(targetsHi[0]==null)roomArr(clothsHi,targetsHi,0,rc.tex,rc.tex.mipmaps)},'cloth-room-hi-c',{heavy:true})
-    queueUpload(()=>{layArr(clothsHi,targetsHi,0,layer,rc.tex);rc.tex.dispose();if(!rq){thereHi[layer]=255;hasHi.needsUpdate=true}},'cloth-hi-c:'+n,{heavy:true})
-    if(rq){
-     if(targetsHi[1]==null)queueUpload(()=>{if(targetsHi[1]==null)roomArr(clothsHi,targetsHi,1,rq.tex,rq.tex.mipmaps)},'cloth-room-hi-n',{heavy:true})
-     queueUpload(()=>{layArr(clothsHi,targetsHi,1,layer,rq.tex);rq.tex.dispose();thereHi[layer]=255;hasHi.needsUpdate=true},'cloth-hi-n:'+n,{heavy:true})
-    }
-   }else{
+   if(!bothFull){
     queueUpload(()=>{layArr(cloths,targets,0,layer,rc.tex,256);if(!rc.full)rc.tex.dispose();if(!rq){there[layer]=255;has.needsUpdate=true}},'cloth-lo-c:'+n,{urgent:true})
     if(rq)queueUpload(()=>{layArr(cloths,targets,1,layer,rq.tex,256);if(!rq.full)rq.tex.dispose();there[layer]=255;has.needsUpdate=true},'cloth-lo-n:'+n,{urgent:true})
-    Promise.all([rc.upgrade,rq?rq.upgrade:null]).then(([hc,hq])=>{
-     if(targetsHi[0]==null)queueUpload(()=>{if(targetsHi[0]==null)roomArr(clothsHi,targetsHi,0,hc,hc.mipmaps)},'cloth-room-hi-c',{heavy:true})
-     queueUpload(()=>{layArr(clothsHi,targetsHi,0,layer,hc);hc.dispose();if(!hq){thereHi[layer]=255;hasHi.needsUpdate=true}},'cloth-hi-c:'+n,{heavy:true})
-     if(hq){
-      if(targetsHi[1]==null)queueUpload(()=>{if(targetsHi[1]==null)roomArr(clothsHi,targetsHi,1,hq,hq.mipmaps)},'cloth-room-hi-n',{heavy:true})
-      queueUpload(()=>{layArr(clothsHi,targetsHi,1,layer,hq);hq.dispose();thereHi[layer]=255;hasHi.needsUpdate=true},'cloth-hi-n:'+n,{heavy:true})
-     }
-    })
    }
+   Promise.all([rc.upgrade,rq?.upgrade]).then(([colour,normal])=>{
+    const urgent=featured?.includes(n)
+    for(const [i,t] of [colour,normal].entries()){
+     if(!t)continue
+     if(targetsHi[i]==null)queueUpload(()=>{if(targetsHi[i]==null)roomArr(clothsHi,targetsHi,i,t,t.mipmaps)},'cloth-room-hi-'+i,{heavy:true,urgent})
+     queueUpload(()=>{
+      layArr(clothsHi,targetsHi,i,layer,t);t.dispose()
+      if(i||!normal){thereHi[layer]=255;hasHi.needsUpdate=true}
+     },'cloth-hi-'+i+':'+n,{heavy:true,urgent})
+    }
+   })
   }).catch(e=>console.warn('No cloth for '+n,e.message))
  }
 }
@@ -113,13 +110,58 @@ export const nobody=[blankOf(true),blankOf(false)]
 // Use the same array shader before the first portrait has arrived.
 const blankPage={maps:nobody.map(t=>{
  const m=new T.DataArrayTexture(t.mipmaps[0].data,1,1,1)
+ // WebGPU chooses textureLoad or filtered samples when warming the
+ // graph. A nearest-filtered placeholder bakes integer loads into it.
+ m.minFilter=t.minFilter;m.magFilter=t.magFilter;m.anisotropy=t.anisotropy
  m.colorSpace=t.colorSpace;m.needsUpdate=true
  return m
 })}
+// Keep the conversation off the shared face record. Another actor may
+// be wearing the very same head (or borrowing its hair) across the street.
+export function speakerPortrait(body){
+ const data=body?.material?.userData,f=data?.portrait
+ if(!gpu?.backend?.device||!f?.id)return
+ const token={face:f}
+ body.userData.speaker=token
+ const live=()=>body.userData.speaker===token
+ featured=data.outfit
+ for(const name of featured||[]){
+  const g=garments[name]
+  if(g?.layer==null||thereHi[g.layer]||!['top','second'].includes(g.slot))continue
+  const base='/folk/wear/'+name
+  bringForward(base)
+  for(const suffix of ['.c.ktx2','.n.ktx2'])bump('ktx-hi:'+base+suffix)
+ }
+ const maps=[],targets=[]
+ const release=()=>{
+  if(!live())return
+  featured=null
+  delete body.userData.speaker
+  for(const t of maps)t?.dispose()
+ }
+ // Transcode off the main thread while the camera moves. Give each
+ // upload its own frame, publishing both maps together or neither.
+ const path='/folk/heads/'+f.id,k=transcoder(gpu)
+ const load=async(i,suffix)=>{
+  const {tex}=await loadKtx2Progressive(k,path+suffix,{skipLow:true,priorityLow:PRI.URGENT})
+  if(!live())return
+  queueUpload(()=>{
+   if(!live())return
+   const t=maps[i]=stack()
+   t.userData.privatePortrait=true
+   if(!i)t.colorSpace=T.SRGBColorSpace
+   t.wrapS=t.wrapT=T.ClampToEdgeWrapping
+   roomArr(maps,targets,i,tex,tex.mipmaps,1)
+   layArr(maps,targets,i,0,tex)
+   if(targets[0]&&targets[1])token.page={maps}
+  },'speaker:'+f.id+suffix,{urgent:true,heavy:true})
+ }
+ Promise.all([load(0,'.c.ktx2'),load(1,'.n.ktx2')]).catch(e=>{release();console.warn('No portrait '+f.id,e.message)})
+ return release
+}
 const faces=new Map(),pages=new Map(),close=[]
-// Keep a street view of everyone who has arrived. Only the nearest
-// people need the two finest colour levels. A close-up can borrow a
-// layer from somebody who has gone, without moving any other face.
+// Store street portraits in pages of eight. The dressing mirror can
+// still inspect a full layer outside the posed figure batches.
 function fill(c,n,depth){
  const key=[c.image.width,n.image.width,c.format,n.format,depth].join('/')
  let page=pages.get(key)
@@ -151,8 +193,7 @@ function portrait(f,c,n,full){
   f.street=fill(colour,normal,8)
   write(f.street,colour,normal)
  }
- f.large=colour!==c
- if(full&&f.large&&f.near!=null&&gpu.info.calls-f.near<=60){
+ if(full&&colour!==c&&f.near!=null&&gpu.info.calls-f.near<=60){
   const key=[c.image.width,n.image.width,c.format,n.format,4].join('/')
   let slot
   for(const s of close)if(s.key===key&&gpu.info.calls-s.face.near>60&&(!slot||s.face.near<slot.face.near))slot=s
@@ -171,7 +212,9 @@ function portrait(f,c,n,full){
  point(f,f.detail||f.street)
 }
 function point(f,{page,layer}){
- f.page=page;f.layer=layer
+ // Only the standalone dressing mirror borrows a fine atlas layer.
+ // A posed bystander with the same head stays on its street page.
+ f.page=f.street.page;f.layer=f.street.layer
  // A single head or another person's hair can sample its own layer
  // directly. The atlas owns the allocation and all its mip levels.
  for(const [i,t] of [f.map,f.normal].entries())layerView(t,page.maps[i],page.targets[i],layer)
@@ -181,7 +224,7 @@ function seat(f,near){
  if(!f.street){
   if(!f.loading)loadFace(f.id,f,f.order)
   f.page=blankPage;f.layer=0
- }else if(near&&f.full&&f.large&&!f.detail&&!f.loading){
+ }else if(near&&f.full&&!f.detail&&!f.loading){
   loadFace(f.id,f,f.order)
  }
 }
@@ -199,7 +242,7 @@ export function faceMaps(id){
 function loadFace(id,f,n){
  f.loading=true
  const u='/folk/heads/'+id,k=transcoder(gpu),defer=isCurtain()&&n>4
- const opts={skipLow:!!f.street,priorityLow:defer?PRI.TOWN:PRI.FIRST,priorityFull:n<=4?PRI.NEAR:PRI.TOWN,afterCurtainLow:defer,afterCurtainFull:true}
+ const opts={maxWidth:f.near!=null?0:512,skipLow:!!f.street,priorityLow:defer?PRI.TOWN:PRI.FIRST,priorityFull:n<=4?PRI.NEAR:PRI.TOWN,afterCurtainLow:defer,afterCurtainFull:true}
  Promise.all([loadKtx2Progressive(k,u+'.c.ktx2',opts),loadKtx2Progressive(k,u+'.n.ktx2',opts)]).then(([rc,rn])=>{
   const full=rc.full&&rn.full
   queueUpload(()=>{portrait(f,rc.tex,rn.tex,full);f.loading=!full},'face-lo:'+id,{urgent:true})

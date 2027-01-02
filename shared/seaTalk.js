@@ -62,7 +62,7 @@ export const skipper={
   '[to the hands] Spread the hooks. Mind that smoke.',
   '[urgent shout] Cut the pontoon loose! She’s sawing through the footrope!',
   '[low, face to face] See the needle in her hand? I taught her that.'),
- grubb:challenge('Septimus Grubb','The Last Assize',
+ grubb:challenge('Septimus Grubb','The Sovereign’s Debt',
   '[across the water] Tell the court what you owe me. We have all night.',
   '[sharp command] Writ! Summons! Call the first debt.',
   '[winded, conceding] Paper floats. Pick up every page before the prisoners do.',
@@ -86,7 +86,7 @@ export const skipper={
   '[to the boy on the yard] Cut them loose, Ned! Let them follow a light that bites.',
   '[calling into the dark] Both bows to the stern. Mind the boxes. There’s a child waiting for every one.',
   '[very near, sword drawn] Come across, then. Wipe your boots.'),
- bell:part(['hail','call','beaten','away','key','last','stand'])('Lockjaw Bell','The Tongs',
+ bell:part(['hail','call','beaten','away','key','last','stand'])('Lockjaw Bell','Turnkey · The Sedge-Barge',
   '[calling to two crews] Two mouths. One key. Keep it high, Pincer!',
   '[angry shout] Who let that yard down? Anvil, haul the net!',
   '[shaken, to the turnkey] Bolt the hatches! What do you mean, from the other side?',
@@ -119,7 +119,7 @@ export const skipper={
   '[horrified] Put me out! Then we’ll shake on it!',
   '[calling over shoulder] Don’t follow! I’m leaking pitch!',
   '[bright shout] Oh, I remember you! You burn lovely!'),
- tongs:captain('Bram Tilt','The Tongs',
+ tongs:captain('Bram Tilt','Boatswain · The Sedge-Barge',
   '[bellowing] Pincer! Anvil! Let’s see what we’ve caught!',
   '[loudly, counting] Eyes on me. That leaves two of us.',
   '[dry shout] Turn as much as you like. Somebody gets your stern.',
@@ -159,7 +159,7 @@ export const skipper={
   '[spent, calling] Strike the flag. My figures were out.',
   '[shouting back] I’ll measure from farther off!',
   '[triumphant call] Still got your range chalked up here!'),
- assize:captain('Lady Vey','The Last Assize',
+ assize:captain('Lady Vey','The Sovereign’s Debt',
   '[formal, ringing] This court is in session. Who speaks for that ship?',
   '[commanding] First witness! Read out the charges!',
   '[imperious shout] The court will hear from the lower deck!',
@@ -260,7 +260,7 @@ export const drop={
   '[solemn] You’re just in time to witness a miracle.',
   '[suspicious] How many kings has this lake got?',
   '[relieved] Come stand behind me again. You bring me luck.',
-  '[candid] When you see the Tongs, look behind you.',
+  '[candid] When you see the Sedge-Barge, look behind you.',
   '[exploding] Tabarnak! You told her with your eyebrows!'),
  stew:regular('Dura Mudlark','The diner',
   '[pleasant] Sit a spell. The gravy’s still moving.',
@@ -284,7 +284,7 @@ export const drop={
   '[softly] Mind his head. He’s had a very long lunch.',
   '[amused] That’s his third bowl. Slept through two.',
   '[whispering] He’s turned over since you were here.',
-  '[quietly] Beat the Tongs before you try to open the cells.',
+  '[quietly] Beat the Sedge-Barge before you try to open the cells.',
   '[irritated whisper] Even his snoring makes more sense than you.'),
  port:regular('Bryn','The port hand',
   '[calling warmly] Made fast? Come aboard the Last Drop!',
@@ -299,9 +299,11 @@ export const drop={
   '[low] Need a name for your chart? Ask in the stern.',
   '[shouting] Câlisse, you nearly took the rail off!')
 }
+// New directions need their own clips. Keep the subtitle until recorded.
+export const seaLineId=(place,id,key)=>place+'.'+id+'.'+(place==='drop'&&key==='tip'&&['soup','flush'].includes(id)?'newSail':key)
 export function seaScript(add){
  for(const [place,cast] of [['captain',skipper],['drop',drop]]){
   for(const [id,{who,lines}] of Object.entries(cast))
-   for(const [key,{text,how}] of Object.entries(lines))add(place+'.'+id+'.'+key,text,who,who,text,how)
+   for(const [key,{text,how}] of Object.entries(lines))add(seaLineId(place,id,key),text,who,who,text,how)
  }
 }

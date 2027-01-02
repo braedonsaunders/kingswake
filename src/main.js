@@ -1791,7 +1791,7 @@ function frame(ms){
  requestAnimationFrame(frame)
  if(!view&&document.hidden)return
  const start=performance.now(),safe=g.safe
- if(view)safe('picture',()=>(picture??=pictureWatch(g,view.renderer,said=>{if(ws?.readyState===1)ws.send(JSON.stringify({type:'graphics',...said}))})).frame(ms))
+ if(view)safe('picture',()=>(picture??=pictureWatch(g,view.renderer,said=>{if(ws?.readyState===1)ws.send(JSON.stringify({type:'graphics',...said}))})).frame(ms,curtain))
  const dt=clamp((ms-last)/1000,.001,.1);last=ms
  const n=Math.ceil(dt*60)
  if(g.w&&g.settled)g.w.time=g.line.now(ms/1000)
@@ -1804,6 +1804,7 @@ function frame(ms){
  safe('night',()=>g.night.update(dt))
  if(view){
   if(g.mode==='loading')return
+  if(veiled&&g.opening.active&&!g.p.look&&g.mirror.ready)safe('mirror room',g.mirror.prepare)
   if(g.mirror.on)safe('looks',()=>g.mirror.draw(dt))
   else if(!g.cards.shown&&(g.mode!=='dialog'||g.parley.busy||ms-lastWorld>85)){safe('world',()=>paintWorld(dt));lastWorld=ms}
   turnAimed();removeAimed();if((laying||pad.down(7))&&!g.survey?.pin&&raising())g.survey.run=null;else layOn(g,laying||pad.down(7),plan)
@@ -1843,7 +1844,9 @@ function frame(ms){
  for(const m of g.mouths||[])if(m.at&&!g.folk)sayAt(m.at,m.v)
  if(ms-mixTime>180){safe('mix',()=>sound.mix(view?g:null,ocean));mixTime=ms}
  if(meter.active&&view)meter.sample(g,view,ms,start)
- finishStreamFrame(performance.now()-start,dt*1000)
+ const work=performance.now()-start
+ picture?.finish(work)
+ finishStreamFrame(work,dt*1000)
 }
 requestAnimationFrame(frame)
 window.advanceTime=ms=>{

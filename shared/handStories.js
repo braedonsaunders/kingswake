@@ -35,13 +35,32 @@ export const trained=(s,key)=>s.handStories?.[key]?.step==='done'&&!s.escort&&on
 export function handLine(hand,story){
  return hand.step==='done'?story.choices[hand.choice][1]:story[hand.step]
 }
-export function storyAt(s,index){
+export function berthStory(s,index){
  const name=s.signed?.[index]
- if(name)for(const [key,h] of Object.entries(s.handStories||{}))if(h.name===name)return handLine(h,handStories[key])
+ if(name)return Object.keys(s.handStories||{}).find(key=>s.handStories[key].name===name)
+}
+export function storyAt(s,index){
+ const key=berthStory(s,index)
+ if(key)return handLine(s.handStories[key],handStories[key])
 }
 
 export function canListen(p){
  const s=p.ship
  return s&&p.id===s.id&&!p.mate&&!p.shipless&&!p.down&&p.hp>0&&s.hp>0&&!p.flight&&!s.board&&!s.fire&&!s.flood&&!s.pilotage&&!s.escort&&
   (p.travel?p.travel.aboard===true:s.active||p.atYard)
+}
+
+export const trustWords=['Wants shore','Uneasy','Steady','Loyal']
+export const evening=time=>time%2400>=1180&&time%2400<1480
+export const messDay=time=>Math.floor(time/2400)
+export const tableMood=s=>s.morale<40?'quiet':s.morale>=85?'lively':'cards'
+export const tableNames={quiet:'A quiet supper',cards:'A hand of cards',lively:'A toast on deck'}
+export function worried(s){
+ return Object.values(s.handStories||{}).find(h=>onWatch(s,h)&&h.trust<2)
+}
+export function atBar(p,port){
+ const s=p.ship
+ if(!s||s.id!==p.id||p.mate||p.shipless||p.down||s.hp<=0||s.active||s.board||s.eta||s.waiting||s.escort||s.port!==port||s.crew<2)return
+ const h=worried(s)
+ if(h?.trust===0)return h
 }

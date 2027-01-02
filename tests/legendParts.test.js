@@ -112,3 +112,36 @@ test('Urvek’s wheel answers faster by hand and limits leeway in a gale',()=>{
  assert.ok(steer(true,0).sway<.4*steer(false,0).sway)
  assert.ok(steer(true,0).sway<steer(true,0,5).sway)
 })
+
+test('only the host starts wanted at six stars, with a clear invitation window at High-Anchor',()=>{
+ const w=pair('assize'),a=w.people.a,b=w.people.b
+ assert.equal(a.justice.level,6)
+ assert.ok(!b.justice?.level)
+ assert.ok(a.justice.grace>=w.w.time+179)
+ const debt=w.w.fleet.enemies.find(e=>!e.post&&e.hunt==='assize')
+ assert.equal(debt.name,'The Sovereign’s Debt')
+ assert.ok(debt.x>31000&&debt.z< -7000)
+ const s=a.ship
+ s.powder=true
+ const standard=specs(s).shot
+ s.relics={cannons:'assize'}
+ const gun=specs(s).shot
+ assert.ok(gun.piercing&&gun.reach>1.25*standard.reach)
+ assert.equal(gun.load,standard.load)
+ assert.ok(!standard.piercing)
+ s.powder=false
+ assert.ok(specs(s).shot.bow&&!specs(s).shot.piercing)
+})
+test('the Sedge-Barge’s resin takes one hit in five from a keel strike',async()=>{
+ const {keelHit}=await import('../server/navy.js')
+ const w=pair('tongs'),s=w.people.a.ship
+ const e=w.w.fleet.enemies.find(e=>!e.post&&e.hunt==='tongs')
+ assert.equal(e.name,'The Sedge-Barge')
+ assert.ok(e.x< -23000)
+ const before=s.hp
+ keelHit(w,s,e,25)
+ assert.equal(s.hp,before-25)
+ s.relics={hull:'tongs'}
+ keelHit(w,s,e,25)
+ assert.equal(s.hp,before-45)
+})

@@ -12,7 +12,7 @@ import {targetOf,prizeShot,rigged,seaPrizes} from '../shared/seaPrizes.js'
 import {form,hullPlan} from '../shared/hullDeck.js'
 import {lookout} from '../src/shipwright.js'
 import {mount} from '../src/prizeRig.js'
-import {fightingRail,galleryRise} from '../src/shipCarving.js'
+import {fightingRail,galleryRise} from '../shared/hullDeck.js'
 import {hulls,offset,boardCheck,boardable} from '../shared/navy.js'
 import {encounter} from './prizeFixture.mjs'
 for(const id of ['night','tongs']){
@@ -71,7 +71,7 @@ for(const id of ['night','tongs']){
   const foes=g.w.province.enemies.filter(o=>o.deck?.id===p.travel.deck.id)
   const captain=foes.find(o=>o.kind==='captain')
   assert.equal(captain.name,seaPrizes[id].captain)
-  assert.equal(captain.people,'human')
+  assert.equal(captain.people,id==='tongs'?'vesk':'human')
   assert.equal(captain.as,id==='night'?'captain':'lord')
   assert.equal(captain.danger,'blade')
   assert.ok(!p.seaPrizes)

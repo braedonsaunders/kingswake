@@ -25,12 +25,12 @@ export const duck={id:'tarn.duck',personal:true,requires:['kiln.bricks'],kind:'m
 const hatch=field('hatch',18207.6,-6898,-2.52,-Math.PI/2,'Dive to the east hatch of the Strongbox','Lift the hatch line through the ice east of the Strongbox',
  'Three knocks on the other side. You turn the catch. A hand comes out for the lead before it comes out for you. It takes all three of you to get the last sounding man through. He won’t leave his boots.',
  'Maren’s sounding crew are clear. Lay out the leads at the stern.',
- {wet:true,bank:[18210,-6898],won:{flag:'tongs',text:'The turnkey’s key from the Tongs turns sweetly. A hand comes out for the lead before it comes out for you. The last sounding man makes you go back for his boots.'}})
+ {wet:true,bank:[18210,-6898],won:{flag:'tongs',text:'The turnkey’s key from the Sedge-Barge turns sweetly. A hand comes out for the lead before it comes out for you. The last sounding man makes you go back for his boots.'}})
 const depths=field('leads',18201.5,-6886,2.06,Math.PI,'Board the Strongbox. Set the leads by the stern rail.','Follow the leads to the stern on the ice',
  'The same three notches on each lead. All cut at night. One hand less water under the iron ship. Then two. Then three. All the launches were up. No lighters alongside. What was making her heavier?',
  'Each night the iron ship drew another hand with nothing coming aboard.',{post:'gaol',bank:[18201,-6875]})
 export const sounding={id:'box.lead',personal:true,requires:['kiln.bricks'],kind:'rescue',giver:'maren',title:'The Weight of Nothing',
- offer:'“Two men missing from my sounding boat. Three if you count the one who went looking. The Tongs have them. The key’s on the turnkey. There’s a catch underneath, if you’re a better swimmer than I am.”',
+ offer:'“Two men missing from my sounding boat. Three if you count the one who went looking. The Sedge-Barge brought them to the Strongbox. The key’s on the turnkey. There’s a catch underneath, if you’re a better swimmer than I am.”',
  ask:'Where do they keep them?',steps:[hatch,depths,
  choice(depths,'Mark the depth','“They said she was taking in water. So I tasted what they pumped out.” Maren spits over the side. “Nothing. Dry as meal.”',
  finish('Put the marks on the chart.','chart','She draws three little shadows under the keel. “Ask the Gral at Drowned Reach. They were underneath.”'),

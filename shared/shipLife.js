@@ -1,6 +1,7 @@
+import {evening,tableMood} from './handStories.js'
 import {watchRoles,habits} from './officers.js'
 import {hulls,clamp,bearing,loadTime,muzzle} from './navy.js'
-import {form,hullPlan,gunMount,shrouds,spars,lowerDeck} from './hullDeck.js'
+import {form,hullPlan,deckLoads,gunMount,shrouds,spars,lowerDeck} from './hullDeck.js'
 import {cabinOf,chartTable,stateStep,inCabin,paceCabin} from './cabins.js'
 import {furnitureCollision,seats} from './workshop.js'
 import {crewDeck} from './crewDeck.js'
@@ -13,8 +14,9 @@ const plans=new Map(),furnished=new Map()
 // The same walk planner can leave the occupied boards off its chart.
 // Snapshots replace the arrays, so key by the contents of the two floors.
 function routes(s){
- if(!s.deckFurniture?.length&&!s.quarterFurniture?.length)return
- let key=s.hull
+ const load=deckLoads(s)
+ if(!load&&!s.deckFurniture?.length&&!s.quarterFurniture?.length)return
+ let key=load?s.hunt:s.hull
  for(const pieces of [s.deckFurniture,s.quarterFurniture]){
   key+='|'
   for(const f of pieces||[])key+=f.id+':'+f.rev+','
@@ -30,7 +32,7 @@ function routes(s){
 // call to the guns cannot send two people through each other on a stair.
 export function watches(hull,ship){
  if(!ship&&plans.has(hull))return plans.get(hull)
- const d=hullPlan(hull),h=hulls[hull],{L,B,masts,guns}=h,f=form(hull),{stairs,run,half,width,quarter}=f
+ const d=hullPlan(hull,ship),h=hulls[hull],{L,B,masts,guns}=h,f=form(hull),{stairs,run,half,width,quarter}=f
  if(h.oared){
   const seats=(h.hands===2?[-.36]:[-1.32,.54]).map(z=>({path:[{x:0,y:h.H+.05,z}]}))
   plans.set(hull,seats)
@@ -391,7 +393,7 @@ export function shipLife(s,t,i,o=orders(s,t),previous){
 
 // A tray cannot pass a shoulder in the companion. Reserve the whole
 // flight while a player is using it and wait off centre at the near end.
-function giveWay(hull,q,players,watch){
+function giveWay(hull,q,players,watch,ship){
  const d=lowerDeck(hull)
  if(abs(q.x-d.x)>.82||(q.z-d.top)*d.dir<-.82||(q.z-d.foot)*d.dir>.83)return false
  const blocker=players.find(p=>abs(p.x-d.x)<.76&&(p.z-d.top)*d.dir>-1.52&&(p.z-d.foot)*d.dir<.58&&abs(p.y-d.height(p.z))<.65)
@@ -402,7 +404,7 @@ function giveWay(hull,q,players,watch){
  if(above){
   const side=q.approach||q.track.side
   let best=2
-  for(const a of hullPlan(hull).spots){
+  for(const a of hullPlan(hull,ship).spots){
    const dz=(d.top-a.z)*d.dir
    if(a.l!==0||dz<.23||dz>1.8)continue
    // Queue on the side this hand came from. Two hands arriving
@@ -460,10 +462,10 @@ function standClear(hull,q,players,watch,ship){
 // A walker can wait one tread back where the deck narrows. Look
 // ahead far enough to leave room for a swinging elbow or a cask.
 export function makeRoom(hull,watch,players,ship){
- const d=hullPlan(hull)
+ const d=hullPlan(hull,ship)
  for(const [i,q] of watch.entries()){
   if(!q||q.hidden)continue
-  if(q.lower&&q.down!=null&&players.length&&giveWay(hull,q,players,watch))continue
+  if(q.lower&&q.down!=null&&players.length&&giveWay(hull,q,players,watch,ship))continue
   if(players.length&&(q.cabin||q.lower&&q.place&&q.down==null)&&standClear(hull,q,players,watch,ship))continue
   if(q.cabin||q.lower||q.height){
    if(players.some(p=>distance(q,p)<.55))q.hidden=true
@@ -657,13 +659,13 @@ export function changeWatch(s,t,watch,o){
   const pos=along(route,at,!down)
   Object.assign(q,pos,{down,approach:route.approach,job:at?'walk':'wait',walk:at?.69:0,lower:true,hidden:false,below:!!stoker||pos.y<stair.lip-1.7})
  }
- for(const q of watch)if(q?.lower&&q.walk&&!q.below)clearPassage(s.hull,q,watch)
+ for(const q of watch)if(q?.lower&&q.walk&&!q.below)clearPassage(s,q,watch)
 }
 
 // A hand at a gun sees the watch coming. Step to the near side of
 // their course, only as far as the clear boards beside the carriage.
-function clearPassage(hull,q,watch){
- const d=hullPlan(hull)
+function clearPassage(s,q,watch){
+ const d=hullPlan(s.hull,s)
  for(const p of watch){
   // A hand waiting for the bell is still on the open deck. Leave
   // the approach clear even if their next destination is below.
@@ -704,14 +706,18 @@ function messmates(t,watch){
 export function companyLife(s,t,watch,o){
  // Facing a crewmate to play cards would turn a rower out of the stroke.
  if(hulls[s.hull].oared)return
- if(o.fight||o.repair||o.hurt||o.dry||o.supper||o.storm>.55||s.fire||s.flood||s.pilotage||o.swimmer!=null||o.won)return
- if(!o.underway){
+ const table=s.id>0&&!s.escort&&s.anchor&&evening(t)
+ if(o.fight||o.repair||o.hurt||o.dry||o.supper&&!table||o.storm>.55||s.fire||s.flood||s.pilotage||o.swimmer!=null||o.won)return
+ if(!o.underway&&!table){
   const line=messmates(t,watch)
   if(line)return line
  }
- const time=(t+abs(s.id)*3.7)%84,cards=time<24
- if(!cards&&(time<40||time>51))return
- const deck=hullPlan(s.hull),face=(p,n)=>p.yaw=atan2(p.x-n.x,p.z-n.z)
+ // At anchor only the resting hands turn to one another. They
+ // keep the gangway, guns and the stations of the moving watch clear.
+ const mood=table&&tableMood(s)
+ const time=(t+abs(s.id)*3.7)%84,cards=time<24&&(!mood||mood==='cards')
+ if(!cards&&(!mood||time>=24)&&(time<40||time>51))return
+ const deck=hullPlan(s.hull,s),face=(p,n)=>p.yaw=atan2(p.x-n.x,p.z-n.z)
  const resting=p=>p&&!p.walk&&!p.cabin&&!p.lower&&!p.hidden&&!p.height&&p.job!=='haul'&&p.job!=='lamp'&&p.job!=='wait'&&p.look==null
  for(let i=0;i<watch.length;i++){
   const a=watch[i]
@@ -725,12 +731,16 @@ export function companyLife(s,t,watch,o){
    deck.pacing(n,b.x-a.x,b.z-a.z)
    if(distance(n,b)>.04)continue
    face(a,b);face(b,a)
-   if(cards){
+   if(mood==='quiet'){
+    a.job='grumble';b.job='gaze'
+   }else if(mood==='lively'&&time%12<3){
+    a.job='cheer';b.job='cheer'
+   }else if(cards){
     a.job='cards';b.job='deal';a.cask=gap/2
    }else{
     const c=watch.find(p=>p!==a&&p!==b&&resting(p)&&distance(a,p)<3.8)
-    a.job=b.job='chat';a.first=true;b.first=false;a.since=b.since=time-40
-    if(c){face(c,a);c.job='chat';c.first=false;c.since=time-40}
+    a.job=b.job='chat';a.first=true;b.first=false;a.since=b.since=time<24?time%12:time-40
+    if(c){face(c,a);c.job='chat';c.first=false;c.since=a.since}
    }
    return
   }
@@ -908,6 +918,14 @@ export function gunDetail(post,t,s,o,players){
   if(abs(p.z-z)>=.84||hypot(p.x-x,p.z-z,p.y-y)>=.88)continue
   const reach=mate?1.6:1.38
   x=post.x-side*((post.x-p.x)*side>reach*.5?0:reach)
+ }
+ // The powder runner turns back at the stowed goods. Shorten the
+ // whole trip so the stride still ends at the lifting animation.
+ const loads=mate&&deckLoads(s)
+ if(loads){
+  let reach=1.6
+  for(const p of loads)if(abs(z-p.z)<p.d+.31)reach=min(reach,side*(post.x-p.x)-p.w-.35)
+  x=post.x+(x-post.x)*clamp(reach/1.6,0,1)
  }
  const run=clip==='walk'?age*(mate?.95:1.08):age
  if(clip==='walk'&&prop)clip=prop==='sack'?'shoulder':'pail'

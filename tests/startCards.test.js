@@ -7,6 +7,7 @@ import {dens,timber} from '../shared/greatBeasts.js'
 import {district} from '../shared/streets.js'
 import {starts,buildStart} from '../server/starts.js'
 import {createJobs} from '../src/jobs.js'
+import {pad} from '../src/pad.js'
 import {bearing,range,specs} from '../shared/navy.js'
 import {witness} from '../shared/millwright.js'
 import {haul} from '../shared/lastHaul.js'
@@ -305,4 +306,31 @@ test('the first turn is visible on the pier, and the bonfire explains placement'
  assert.match(jobs.guide().text,/Press B, then click/)
  p.goods.wood=0
  assert.match(jobs.guide().text,/timber/)
+})
+
+test('only the drover with the dog is asked to call it',()=>{
+ const {p,guest}=open('flock')
+ assert.ok(p.companion?.wait)
+ assert.match(p.jobs.outing.text,/calls the dog/)
+ assert.ok(!guest.companion)
+ assert.doesNotMatch(guest.jobs.outing.text,/dog/)
+ assert.match(guest.jobs.outing.text,/sheep/)
+})
+
+test('the live Still Pool objective follows a change of controls at the first hand',()=>{
+ const {jobs,p}=open('ironisland'),was=pad.on
+ assert.equal(p.spell,'light')
+ try{
+  pad.on=false
+  assert.match(jobs.guide().text,/Press \/ to cast Weak Light/)
+  pad.on=true
+  assert.match(jobs.guide().text,/Hold RB to cast Weak Light/)
+ }finally{pad.on=was}
+})
+
+test('the fight keeps the nearby clear objective or the beast, never a distant errand',()=>{
+ const ward=open('cutwardens1'),beast=open('frostking'),inn=open('sign-on')
+ assert.equal(ward.jobs.guide(null,null,true)?.title,'Two Left Sleeves')
+ assert.equal(beast.jobs.guide(null,null,true)?.title,beast.point.title)
+ assert.equal(inn.jobs.guide(null,null,true),null)
 })

@@ -67,16 +67,21 @@ export function createJobs(g,api){
  function passage(){
   return cutPassage(g.walker,g.w.province?.skiffs?.[ownId(g.p)],pad.on?buttonNames[pad.map.interact]:'E',g.w)
  }
- function guide(town,talkKey){
+ function guide(town,talkKey,fighting=false){
   const first=outing()
+  // During a fight show the objective only when it is this very fight.
+  if(first&&fighting&&!dens[state().outing.id])return null
   if(first)return {...first,spot:{},target:null,person:false}
   const e=trackedEntry()
-  if(!e)return null
+  if(!e||fighting&&e.step?.do!=='clear')return null
   const line=guideLine(e,player(),g.w,g.population?.live,town,talkKey)
   if(e.id==='corkwater.line'&&e.index===0&&g.p.gear?.skiff&&line.spot.range>100&&g.walker){
    const leg=passage()
    if(leg)return {...line,...leg}
   }
+  if(fighting&&!(line.spot.range<=45))return null
+  if(e.id==='tide.crossing'&&e.step?.rite==='light'&&line.spot.here&&g.p.spell==='light')
+   line.text=(pad.on?'Hold RB':'Press /')+' to cast Weak Light on the glow in the water'
   const fire=e.step?.fire
   if(e.offer&&line.spot.range>60){
    if(e.id==='powder.keel')line.text='Turn left off the pier · '+line.text
