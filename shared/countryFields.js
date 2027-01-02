@@ -152,7 +152,7 @@ export function inCroft(chart,x,z,pad=0,yard=false){
 
 // Give the ends of the axle sound purchase. Search a little way up and
 // down the same brook if a near bank is too steep or a path intervenes.
-export function millBank(land,lot,site){
+export function millBank(land,lot,site,clear=freeBank){
  if(!site)return null
  for(const offset of [0,2,-2,4,-4,7,-7,10,-10,13,-13]){
   const u=site.x+offset*Math.cos(site.yaw),v=site.z-offset*Math.sin(site.yaw)
@@ -161,7 +161,7 @@ export function millBank(land,lot,site){
   const yaw=atan2(b.x-lot.x,b.z-lot.z)
   for(const back of [b.half-.48,.12,0]){
    const x=b.x-back*Math.sin(yaw),z=b.z-back*Math.cos(yaw),y=land.still(x,z)
-   if(y==null||land.height(x,z)>y-.06||!freeBank(land,x,z,1.9,lotExcluded))continue
+   if(y==null||land.height(x,z)>y-.06||!clear(land,x,z,1.9,lotExcluded))continue
    if([-1,1].some(f=>abs(land.height(x+f*.84*Math.sin(yaw),z+f*.84*Math.cos(yaw))-y)>1.95))continue
    const feet=lotBase(land,lot),hub=y+2.04
    if(hub<feet+.23||hub>feet+3.3*lot.floors-.2)continue
@@ -171,7 +171,7 @@ export function millBank(land,lot,site){
    const axis={x,z,yaw:yaw-PI/2}
    function head(t){
     const q=lotWorld(axis,0,t),s=land.country.brookNear(q.x,q.z)
-    if(!s||s.d>1||!freeBank(land,q.x,q.z,1,lotExcluded))return null
+    if(!s||s.d>1||!clear(land,q.x,q.z,1,lotExcluded))return null
     return land.still(s.x,s.z)
    }
    const a=head(-5.9),down=head(5.9)
