@@ -1,7 +1,7 @@
 // The pay barge and the toll keeper both work the eastern narrows.
 // Their working gear sits on the coaming or outside the fighting rail.
 import {Mason,sides} from './portsMason.js'
-import {band,lathe,mix} from './timbers.js'
+import {band,lathe,mix,norm} from './timbers.js'
 import {stowage} from '../shared/hullDeck.js'
 
 const {cos,sin,PI}=Math
@@ -93,9 +93,13 @@ function toll(b,k,root,palette,lights,fine){
   b.put('shiplamp',x,y+3.26,z,0,1.31)
   lights.push(['halo',x,y+3.54,z,2.1])
  }
+ let last,angle
  return (s,t)=>{
   const raised=s.hp<=0||s.lock||s.warned&&s.warned<t||s.sail>0&&!s.warned
-  lever.rotation.z=(raised?.97:.02)+.038*sin(t*1.24)-root.rotation.z*.44
+  const target=raised?.97:.02
+  angle=last==null||t<last?target:target+(angle-target)*Math.exp(-4.7*(t-last))
+  last=t
+  lever.rotation.z=angle+.038*sin(t*1.24)-root.rotation.z*.44
  }
 }
 
@@ -119,8 +123,23 @@ export function customsGear(b,fine,k,s,root,palette,lights){
  const lift=new Mason()
  for(const e of sides)lift.tube('oak',cord,[[e*.07,0,0],[e*.064,-1.32,0]],.023,7)
  lift.tube('brass',iron,[[-.11,-1.27,0],[.11,-1.27,0]],.127,13)
- lathe(lift,'oak',0x855139,0,-2.22,0,[[.01,0],[.23,.046],[.26,.22],[.18,.48],[.057,.67],[.148,.78]],16)
- for(let j=0;j<3;j++)lathe(lift,'brass',gilt,0,-1.6+j*.031,0,[[.109,0],[.111,.029]],14)
+ // The canvas gathers at the cord and sags under the coins.
+ const contour=[[.002,0],[.132,.022],[.233,.091],[.26,.187],[.247,.294],
+  [.18,.458],[.108,.57],[.069,.612],[.076,.66],[.116,.735],[.103,.742],[.018,.652]]
+ // Share the slope across seams, following the gathers around the purse.
+ const rows=contour.map(([radius,v],j)=>{
+  const [a,y]=contour[Math.max(0,j-1)],[b,h]=contour[Math.min(contour.length-1,j+1)]
+  return i=>{
+   const u=i*PI/24,f=(.008+.024*v)*3.4,fold=u*9+.77*v
+   const scale=1+f*cos(fold)+.067*sin(u*4),r=radius*scale
+   const turn=(-9*f*sin(fold)+.268*cos(u*4))/scale
+   const normal=norm([(h-y)*(sin(u)-turn*cos(u)),(a-b)*scale,(h-y)*(cos(u)+turn*sin(u))/.91])
+   return [[r*sin(u),-2.22+v,r*cos(u)*.91],normal,u*.24,v,0xaf875c,.89+.11*cos(fold)]
+  }
+ })
+ for(let j=1;j<rows.length;j++)band(lift,'canvas',48,(i,k)=>rows[j-1+k](i))
+ for(let j=0;j<3;j++)lathe(lift,'oak',cord,0,-1.622+j*.025,0,[[.094,0],[.099,.012],[.094,.024]],16)
+ for(const e of sides)lift.tube('oak',cord,[[e*.07,-1.59,0],[e*.15,-1.38,0],[e*.033,-1.23,0]],.021,6)
  const bag=lift.finish(palette);root.add(bag);bag.position.set(0,y+5.33,z+3.59)
  return (ship,t,far)=>{
   bag.visible=far<220&&ship.hp>0

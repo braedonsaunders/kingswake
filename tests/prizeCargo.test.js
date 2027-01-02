@@ -85,7 +85,7 @@ test('the pay hoist rides the roll and Martha lowers the bar during her warning'
   move(s,2,15)
   assert.notEqual(before,gear.rotation.z)
   if(hunt==='gold'){
-   assert.ok(gear.visible)
+   assert.ok(gear.visible&&gear.children.some(m=>m.material===palette.canvas))
    move(s,3,500)
    assert.ok(!gear.visible)
   }else{
