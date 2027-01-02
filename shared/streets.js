@@ -1,4 +1,5 @@
 import {quayLanes} from './quayLanes.js'
+import {movedYards} from './movedYards.js'
 import {powderWork,proofWharf} from './powderWork.js'
 import {gameScope} from './gameScope.js'
 import {backRows} from './trades.js'
@@ -23,7 +24,8 @@ export function streetRandom(seed){
 }
 // What a cottage off the paving has round it. Whoever draws the yard, whoever
 // works in it and whatever grows round it all read this.
-export function plot(p){
+export {yardPlan as plot}
+function yardPlan(p){
  const rng=streetRandom(p.seed^90913),D=p.d/2,W=p.w/2
  const hood=rng()<.55,shed=rng()<.5?(rng()<.5?-1:1):0,style=rng()<.55?'rail':'pale',tint=rng()
  const deep=4.5+rng()*4,left=1+rng()*3.2,right=1+rng()*3.2,z0=-D+1.2,z1=-D-deep
@@ -157,7 +159,7 @@ export function survey(chart,port,bare=false){
   decks.push(p);walks.push(p);plot(x,z,w,d,false,p,o.a||0,!!o.round)
   return p
  }
- const shops=[],addresses=[],homes=[]
+ const shops=[],addresses=[],homes=[],moves=new Map()
  function lot(type,x,z,y,w,d,a=0,options={},collision=true){
   const item={type,x,z,y,w,d,a,seed:floor(random()*4294967296),...options}
   if(type==='house'&&options.use==='inn'&&!a&&z>-5){
@@ -190,7 +192,10 @@ export function survey(chart,port,bare=false){
    // The flared roots of a watch tree reach beyond the stone footing.
    const foot=type==='tower'?(founders(port)==='elf'?1.27:1.15):1
    const block=plot(x,z,w*foot,d*foot,true,null,a,type==='tower'||type==='well'||type==='fire'||type==='elder')
-   if(options.use==='outskirts')item.row=backRows[id]?.[item.seed]
+   if(options.use==='outskirts'){
+    item.row=backRows[id]?.[item.seed]
+    if(movedYards.has(item.seed))moves.set(block,item)
+   }
    if(banks[id]?.seed===item.seed)item.row='B'
    if(item.row)addresses.push({item,block})
   }
@@ -575,6 +580,17 @@ export function survey(chart,port,bare=false){
   house(x,z,min(land.hi+.04,max(sill+.17,land.hi-.95)),w,d,a,max(1,min(3,stories)+floor(random()*2)-floor((far+6)/13)),'outskirts',{base:land.lo-1,sill})
   count++
  }
+ // Finish the entire seeded survey before shifting the houses on cart
+ // roads. Otherwise releasing one plot would change all the later draws.
+ if(moves.size){
+  for(const [k,list] of cells)cells.set(k,list.filter(p=>!moves.has(p)))
+  for(const l of moves.values()){
+   const [x,z,a]=movedYards.get(l.seed),land=bed(x,z,11,11)
+   const sill=height(x+sin(a)*(l.d/2+1.2),z+cos(a)*(l.d/2+1.2))
+   Object.assign(l,{x,z,a,sill,base:land.lo-1,y:min(land.hi+.04,max(sill+.17,land.hi-.95))})
+   plot(x,z,l.w,l.d,true,null,a)
+  }
+ }
  // Sylhaven is named after somebody, and it was not a person.
  if(id==='oak')lot('elder',25,-54.5,height(25,-54.5)-.04,3.9,3.9)
  lot('great',great.x,baseZ,top,great.w,great.d,0,{great},false).inside=great
@@ -784,7 +800,7 @@ export function survey(chart,port,bare=false){
    tended=new Map()
    const mark=(x0,x1,z0,z1,q)=>{for(let i=floor(x0/16);i<=floor(x1/16);i++)for(let j=floor(z0/16);j<=floor(z1/16);j++){const k=i+j*4096;tended.has(k)?tended.get(k).push(q):tended.set(k,[q])}}
    for(const l of lots)if(l.use==='outskirts'){
-    const y=plot(l),r=hypot(max(-y.X0,y.X1),max(-y.z1,l.d/2+3))+2
+    const y=yardPlan(l),r=hypot(max(-y.X0,y.X1),max(-y.z1,l.d/2+3))+2
     mark(l.x-r,l.x+r,l.z-r,l.z+r,(x,z)=>{const dx=x-l.x,dz=z-l.z,u=dx*cos(l.a)-dz*sin(l.a),v=dx*sin(l.a)+dz*cos(l.a);return u>y.X0-1.6&&u<y.X1+1.6&&v>y.z1-1.6&&v<l.d/2+3.4})
    }
    for(const l of lots)if(l.type==='elder')mark(l.x-7,l.x+7,l.z-7,l.z+7,(x,z)=>hypot(x-l.x,z-l.z)<6.4)
