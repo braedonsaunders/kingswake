@@ -198,11 +198,37 @@ function drying(b,d,[x,z]){
  path(b,d,[[-22.74,-23],[-22.84,-27],[-23.44,-31],[-25.36,-33.77]],[0xad6b48,0xb28769,0x6c543e],.45)
 }
 
+function castle(m,f){
+ cap(m,1.63,brass)
+ const c=f>0?lime:coal
+ m.facets('dressed',c,0,1.78,0,.42,.34,.57,8)
+ m.facets('dressed',c,0,2.12,0,.57,.95,.37,8)
+ m.facets('brass',brass,0,3.07,0,.42,.17,.69,8)
+ m.facets('dressed',c,0,3.24,0,.69,.28,.69,8)
+ for(let i=0;i<8;i++)m.at(0,0,0,i*PI/4).box('dressed',c,0,3.5,.52,.31,.42,.25)
+ m.box('plain',f>0?coal:lime,0,2.4,0,.15,.45,1.03)
+}
+// Regimental linen hung between the barracks and the back of the shops.
+function colours(b,d){
+ const m=b.at(0,d.court,0)
+ for(const z of [-29.4,-38.18]){
+  const line=t=>[-25.48+t*5.8,4.74-2.44*t*(1-t),z+.37*t]
+  m.cord(Array.from({length:11},(_,i)=>line(i/10)),.024)
+  washing(m,line,5.8,streetRandom(d.seed+Math.floor(z)))
+ }
+ for(let i=0;i<14;i++)for(const f of sides){
+  const x=-23+f*.38,z=-24-i*1.94
+  m.box('dressed',i%2?0x75432e:0x595351,x,.003,z,.28,.013,.51)
+  m.box('dressed',0xd4ba89,x,.003,z+.36,.28,.013,.13)
+ }
+}
+
 const yards={
  ash:{colour:0x64402d,mark:smith,work:grind},
  west:{colour:0x6b7b72,mark:loft,work:washDay},
  tarn:{colour:0x975433,mark:racePaddles,work:sunFish},
  kiln:{colour:0x16847a,mark:glaze,work:drying},
+ rook:{colour:0x484644,mark:castle,work:colours},
 }
 
 export function quayside(b,p,d){
