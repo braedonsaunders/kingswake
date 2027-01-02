@@ -45,9 +45,10 @@ export function detect(e,q,now,clear,{type='camp',range,pace,rain,alert=false,br
  const hide=conceal(q,face,d,moving,dark,rain)
  const shot=actor.gunAt>now-1.6,cut=actor.cutAt>now-.6
  const feet=(watch?pace>3.6?12:low?1.6:5:[9,3,1][low])*(1-.4*rain)*hide.ear
+ const scent=e.beast?12*hide.nose:0
  const touch=sleep?low?0:2.4:watch?1.4:1.8
- let sound=max(touch,shot?(cave?36:84-24*rain):0,cut?(sleep?7:11):0,
-  moving&&!sleep?feet*(low?quiet(actor):1):0,e.beast?12*hide.nose:0)
+ const sound=max(touch,shot?(cave?36:84-24*rain):0,cut?(sleep?7:11):0,
+  moving&&!sleep?feet*(low?quiet(actor):1):0,scent)
  const base=range??(watch?72:cave?22:e.task==='lookout'?45:e.task==='cards'||e.act==='cards'?13:31)
  let eye=base*(hide.lamp?1.15:dark?watch?.42:cave?.48:.56:1)*hide.eye
  eye*=(1-.36*rain)*(1-.65*(sky?.fog||0))*(q.swim?.28:watch?[1,.32,.15][low]:[1,.65,.36][low])
@@ -59,7 +60,7 @@ export function detect(e,q,now,clear,{type='camp',range,pace,rain,alert=false,br
   else if(face<(alert?-.17:.34))eye*=.45
  }else if(face<.34)eye=0
  if(eye>sound&&(eye<d*.56||!clear(e,q)))eye=0
- const score=max(sound,eye)/(d||.01),sense=eye>sound?'seen':shot?'shot':cut?'blade':sound===touch?'close':'heard'
+ const score=max(sound,eye)/(d||.01),sense=eye>sound?'seen':shot?'shot':cut?'blade':sound===touch?'close':sound===scent?'scent':'heard'
  observed(e,q,score,sense,d,now)
  return score>=1?sense:false
 }
@@ -79,7 +80,7 @@ export function travelPractice(world,p,clock,sec){
  const active=q&&!p.down&&!p.flight&&!p.soar&&!p.resting&&!p.preview&&!world.still?.has(p.id)&&!world.helms?.get(p.id)?.paused
  const low=active&&posture(q)
  const s=low&&samples.get(q)
- if(q)samples.delete(q)
+ if(s)samples.delete(q)
  const sight=s&&t-s.at<=.61?s:null
  if(low||clock.sign){
   const sign=low?hidingSign(p,sight):null
