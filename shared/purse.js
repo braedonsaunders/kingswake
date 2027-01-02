@@ -2,6 +2,7 @@
 // including change, and project back to the same gold field for game rules.
 const silverPerCrown=10
 const perSilver=100,unit=perSilver*silverPerCrown
+export const coinRate='1 silver = '+perSilver+' copper'
 export function copper(n){
  const scaled=n*unit
  // Once the product has only quarter-copper precision or less, multiplying first
