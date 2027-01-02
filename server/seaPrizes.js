@@ -250,7 +250,18 @@ function score(w,e,s,n){
 export function chaseHit(w,v,s,kind,credit){
  const f=w.w.fleet,e=v.post?f.enemies.find(o=>o.id===v.ruse.lead):v
  const q=e?.ruse
- if(!q||q.broken)return !!v.post||q?.lowered>w.w.time||!!q&&!q.hands.includes(s?.id)
+ // The key, net or signal can be hit on a guard's deck. The planks
+ // underneath still take the shot. If she sinks, netEnds transfers
+ // her station to the lead ship so the remaining passes stay possible.
+ if(v.post){
+  if(!q)return false
+  if(!q.hands.includes(s?.id))return true
+  if(!q.broken&&kind!=='ram'&&q.openUntil>w.w.time&&targetOf(f,e,w.w.time).at===v){
+   credit(w,e,s);score(w,e,s,2)
+  }
+  return false
+ }
+ if(!q||q.broken)return q?.lowered>w.w.time||!!q&&!q.hands.includes(s?.id)
  if(!s||!q.hands.includes(s.id)||kind==='ram'||q.openUntil<=w.w.time)return true
  if(e.hunt==='raid'&&!q.stage&&q.answer!==q.pass)return true
  if(e.hunt==='assize'&&q.stage===2&&Math.cos(bearing(e,s)-e.yaw)>-.2)return true

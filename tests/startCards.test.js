@@ -1,5 +1,7 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
+import {floats} from '../shared/skiffs.js'
+import {dens,timber} from '../shared/greatBeasts.js'
 import {district} from '../shared/streets.js'
 import {starts,buildStart} from '../server/starts.js'
 import {createJobs} from '../src/jobs.js'
@@ -132,5 +134,37 @@ test('Nora stays in reach while both players read the journal',()=>{
  for(let n=0;n<=10;n++){
   for(const person of [p,guest])assert.ok(range(person.travel,jobs.guide().spot.target)<3)
   world.w.time++
+ }
+})
+
+for(const id of ['ironjaw','sedgemaw']){
+ test(id+' launches both skiffs afloat and facing the den',()=>{
+  const {world,p,guest}=open(id)
+  for(const player of [p,guest]){
+   const v=world.w.province,s=v.skiffs[player.travel.row]
+   assert.ok(floats(world.atlas,v,s))
+   assert.ok(Math.cos(s.yaw-bearing(s,dens[id]))>.98)
+  }
+ })
+}
+for(const id of ['irontusk','cinderback']){
+ test(id+' gives both players a clear approach past the stockade',()=>{
+  const {world,p,guest}=open(id)
+  for(const player of [p,guest]){
+   const q=player.travel,h=dens[id]
+   assert.equal(player.tool,'spear')
+   assert.ok(player.belt.includes(player.tool))
+   for(let i=0;i<=50;i++)assert.ok(!timber(world.w.province,q.x+(h.x-q.x)*i/50,q.z+(h.z-q.z)*i/50,.28))
+  }
+ })
+}
+
+test('a fast crew beating the Needle gets the same opening as a late watch',()=>{
+ for(const id of ['ship-needle','ship-assize']){
+  const {world,p,guest}=open(id)
+  for(const {ship:s} of [p,guest]){
+   assert.equal(s.grace-world.w.time,180)
+   assert.equal(s.ambush-(s.total||0),180)
+  }
  }
 })

@@ -64,7 +64,7 @@ import {plans} from '../shared/rules.js'
 import {ownId,launch} from '../shared/skiffs.js'
 import {flattenSteps,storyStart,jobById,emptyJobs,allJobs,readJob,stepTarget} from '../shared/jobs.js'
 import {pool as hatchPool} from '../shared/wingHunts.js'
-import {dens,bell,roosts} from '../shared/greatBeasts.js'
+import {dens,bell,roosts,procession} from '../shared/greatBeasts.js'
 import {regionTier,BEST} from '../shared/ladder.js'
 import {armour} from '../shared/armour.js'
 
@@ -453,14 +453,25 @@ function hunt(world,p,i,{id}){
   p.waypoint={x:at.x,z:at.z,name:h.name}
  }
  if(h.bell)at=bell
- const x=at.x+i*1.7+(id==='quarrywarden'?4:0),z=at.z+(h.bell?2:h.fog?1:row?21:h.ice?17:14)
- stand(world,p,x,z,h.ice?iceHeight:undefined)
+ // Walk in from the open side of each stockade. At Sedge-Maw
+ // the southern shore is a mud flat and strands a loaded canoe.
+ const side=(i%2-.5)*1.9,back=Math.floor(i/2)*2
+ let x=at.x+i*1.7,z=at.z+(row?21:h.ice?17:14)
+ if(id==='cinderback'){x=at.x-12-back;z=at.z+side}
+ if(id==='irontusk'){x=at.x+11+back;z=at.z+1.7+side}
+ if(id==='sedgemaw'){x=at.x+side*2;z=at.z-21-back}
+ if(id==='redthroat'){x=at.x-3.7+side;z=at.z+11+back}
+ if(id==='quarrywarden')x+=4
+ if(h.fog){x=at.x-3+side;z=at.z+3+back}
+ if(h.bell){x=at.x+side;z=at.z+1.85+back}
+ const yaw=bearing({x,z},h.fog?procession[1]:at)
+ stand(world,p,x,z,h.ice?iceHeight:undefined,yaw)
  if(row){
   const key=ownId(p)
-  w.province.skiffs[key]={...launch(x,z,0),at:w.time}
-  Object.assign(p.travel,{row:key,seat:0,y:-.5})
+  w.province.skiffs[key]={...launch(x,z,yaw),at:w.time}
+  Object.assign(p.travel,{row:key,seat:0,y:-.5,pitch:-.1})
  }
- if(h.bell)Object.assign(p.travel,{swim:true,y:-.59,depth:0})
+ if(h.bell)Object.assign(p.travel,{swim:true,y:-.59,depth:0,pitch:-.7})
  p.tool='hands'
  if(id==='lasthatch'){
   // The nymph begins in the shallows, behind the adult's flight path.
@@ -477,23 +488,27 @@ function hunt(world,p,i,{id}){
  }
  const tier=({longcarry:5,galebreaker:7,ironjaw:9,cinderback:10,hollowking:15,frostking:15}[id]||regionTier(h.x,h.z))-1
  equip(p,Math.max(1,tier),h.ice?'warden':'mail')
+ if(id==='irontusk'||id==='cinderback'){p.belt[6]='spear';p.tool='spear'}
+ if(id==='galebreaker'||id==='pineweaver')p.tool='bow'
+ if(id==='quarrywarden')p.tool='maul'
+ if(id==='redthroat')p.tool='lantern'
 }
 for(const [id,time,line,chapter] of [
  ['borrower',1440,'Step aside and press / to cast Light on the long shadow at Haddo.','haddo.light'],
  ['reddrummer',1060,'Jump the wave of leaves. Strike when the drumming stops.','oak.stone'],
  ['lasthatch',1432,'Dodge the rush from the shallows. Watch for wings above the mill.','oak.stone'],
  ['longcarry',27,'Follow the trail at first light.','bell.blood'],
- ['galebreaker',660,'Pull hard for open water.','elm.chain'],
- ['cinderback',1220,'Hunt the beast at dusk.','salt.casks'],
+ ['galebreaker',660,'Duck behind rock when the wings rise. Shoot the sailcloth.','elm.chain'],
+ ['cinderback',1220,'Plant a spear in his path. Hit the plates when they steam.','salt.casks'],
  ['pineweaver',660,'Take a bow into Pine Hollow.','lamp.glass'],
- ['hollowking',6950,'Wait for the king in the fog.','crown.keys'],
- ['sedgemaw',660,'Look for a wake in the reeds.','elm.chain'],
- ['drowned',2211,'Dive to the bell in the night fog.','white.stair'],
- ['ironjaw',660,'Watch the water beside your boat.','white.stair'],
- ['quarrywarden',660,'Go armed into the quarry.','bell.blood'],
+ ['hollowking',6950,'Pass the stones with empty hands. Crouch and bow to the king.','crown.keys'],
+ ['sedgemaw',660,'Row towards the lone alder and watch its wake.','elm.chain'],
+ ['drowned',2211,'Dive with X and ring the submerged bell in the fog.','white.stair'],
+ ['ironjaw',660,'Row south to the shoal. Throw when Iron-Jaw rolls.','white.stair'],
+ ['quarrywarden',660,'Break the mossy plates with your maul. Take cover behind fallen stone.','bell.blood'],
  ['irontusk',660,'Meet the tusks with a spear.','thorn.oars'],
- ['redthroat',1300,'Meet the pack in the grove at nightfall.','oak.stone'],
- ['frostking',510,'Face the king at the frozen ferry.','crown.keys']
+ ['redthroat',1300,'Keep the lantern raised against the pack. Strike when she calls.','oak.stone'],
+ ['frostking',510,'Face the king at the frozen ferry. Watch the ice beneath your feet.','crown.keys']
 ])card(id==='borrower'?'Story':'Great beasts',id,dens[id].name,line,5,{month:dens[id].ice?1:7,time,chapter,place:hunt})
 
 card('Great beasts','millwright',dens.millwright.name,'Listen for the kits. Speak to Venn at the broken boom.',5,{
@@ -554,6 +569,10 @@ function offBow(world,s,point,i,payroll){
 }
 function duel(world,p,i,{captain:r,hull}){
  const {w}=world,s=helm(world,p,hull),tier=hulls[hull].tier
+ // Pirates read grace in seconds and ambush in metres. Leave the
+ // opening three minutes to the named captain and her own escorts.
+ s.grace=w.time+180
+ s.ambush=(s.total||0)+180
  equip(p,Math.min(15,tier*2-2),r.id==='ox'?'fur':tier<=3?'quilt':tier<=5?'hide':'mail')
  p.gear.sword=p.gear.steel
  const point=r.stops?{...r,yaw:0}:patrolAt(r,w.time)
@@ -874,7 +893,9 @@ export function placePlayer(world,p,i,point){
  giveTrophies(p)
  // Standalone outings keep a real story to return to. Until then the
  // first page explains the activity the crew actually chose.
- if(point.group==='Animals'||['blockade','quays'].includes(point.id)||[shallows,duel,wanted,petition,lanterns,pier,camp,duty,treasure,bank,investments,metals,further,master].includes(point.place)){
+ const outing=point.group==='Animals'||['blockade','quays','irontusk','redthroat','frostking'].includes(point.id)||
+  [shallows,duel,wanted,petition,lanterns,pier,camp,duty,treasure,bank,investments,metals,further,master].includes(point.place)
+ if(outing){
   const {id,title,line}=point
   let text=line
   if(i&&point.place===wanted)text='Sail alongside your wanted friend. You have a clean name.'

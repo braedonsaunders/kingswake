@@ -4,6 +4,7 @@ import {give as credit,pay as debit} from './goods.js'
 import {rogues,rogueOf,locked,seen,grab,pace} from '../shared/cutpurse.js'
 import {watches} from '../shared/justice.js'
 import {distance} from '../shared/rules.js'
+import {shopAt} from '../shared/shops.js'
 import {jurisdiction,passable,straight,detour,clear} from './justice.js'
 import {grantMap} from './drift.js'
 import {tell} from './places.js'
@@ -94,7 +95,7 @@ function pick(world,now){
   const who=rogueOf(d.port.id),b=book[who]
   if(!who||absent(w,'rogue.'+who)||world.jobs.some(j=>j.who===who||j.id===p.id)||b?.until>now||s.next>now)continue
   // Not on the way up from the boat. The street has to have had time to look at you.
-  if(s.street<18||d.local(q.x,q.z).z>7)continue
+  if(s.street<18||d.local(q.x,q.z).z>7||shopAt(d,q))continue
   if(b?.friend){if(!(b.gift>now)&&start(world,p,d,'gift',now)){b.gift=now+locked*1.5;s.next=now+200}}
   else if(p.gold>=8&&random()<.12&&start(world,p,d,'purse',now))s.next=now+780+random()*420
  }
@@ -184,6 +185,9 @@ function step(world,j,now){
    return true
   }
   j.watched=max(0,j.watched-.05)
+  // A cutpurse waits in the street. Following a shopper right up to the
+  // counter puts the grab prompt over the shopkeeper's trade prompt.
+  if(shopAt(j.d,q))return true
   const moving=hypot(q.x-(j.qx??q.x),q.z-(j.qz??q.z))>.03;j.qx=q.x;j.qz=q.z;if(moving)j.stir=now
   if(r<1.15&&abs(q.y-j.y)<1.3){snatch(world,j,victim,now);return true}
   // They want you walking, and thinking about something else.

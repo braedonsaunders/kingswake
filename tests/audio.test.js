@@ -8,7 +8,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import {existsSync,readdirSync,readFileSync,statSync} from 'node:fs'
 import {script,shouts,cast,unspoken} from '../tools/audio/script.mjs'
-import {bank,captions,fade,lineKey,Lru,moods,patience,plain,sets,speakerOf,Stage,story,takesOver,tavern,troupe,Turns,watchVoice} from '../src/soundbank.js'
+import {bank,captions,fade,lineKey,Lru,moods,patience,plain,sets,speakerOf,Stage,story,takesOver,tavern,title,troupe,Turns,watchVoice} from '../src/soundbank.js'
 import {Director} from '../src/audioDirector.js'
 import {caveById} from '../shared/caves/index.js'
 import {cartPose} from '../shared/caves/rails.js'
@@ -118,6 +118,11 @@ test('the oldest sounds leave memory first',()=>{
  store.put('a',1,40);store.put('b',2,40);store.get('a');store.put('c',3,40)
  assert.equal(store.get('b'),undefined);assert.equal(store.get('a'),1);assert.equal(store.size,80)
  store.put('job',4);store.put('d',5,90);assert.equal(store.get('job'),4);assert.equal(store.size,90)
+})
+test('street captions keep names and ranks but hide shared recording IDs',()=>{
+ for(const part of ['elf-m1','dwarf-old','orc-lead12','gral-young','krell-x1','vesk-f3','folk-1'])assert.equal(title(part),'',part)
+ assert.equal(title('Ivy Insole'),'Ivy Insole')
+ assert.equal(title('watch-quay'),'Watch')
 })
 test('captions keep every word and follow the speech',()=>{
  for(const {clips} of script())for(const c of clips){
