@@ -29,7 +29,7 @@ function index(map,q,x,z,u,v,pad){
 function garden(q,x,z,r){
  const a=x-q.x,b=z-q.z,c=cos(q.yaw),s=sin(q.yaw)
  const u=abs(c*a-s*b),v=s*a+c*b
- return u<=q.w/2+.7+r&&v>=-q.d/2-(q.tier>=2?2:4)-r&&v<=q.d/2+min(q.set,3)+r||
+ return u<=q.w/2+.7+r&&v>=-q.d/2-(q.tier>=2?2:4)-r&&v<=q.d/2+(q.court?7.1:min(q.set,3))+r||
   u<=1.2+r&&v>=q.d/2-r&&v<=(q.road.x-q.x)*s+(q.road.z-q.z)*c+r+.02
 }
 
@@ -48,7 +48,7 @@ function changed(a,b){
 export function setLotExclusions(circles,scope=gameScope()){
  const cuts=new Map(),zones=new Map()
  for(const q of circles){
-  index(cuts,q,q.x,q.z,q.x,q.z,q.r+14)
+  index(cuts,q,q.x,q.z,q.x,q.z,q.r+17)
   zones.set(q.x+'/'+q.z+'/'+q.r,q)
  }
  const prior=filters.get(scope??browser)?.zones||new Map()
@@ -64,7 +64,7 @@ function intersects(q,p){
  const u=abs(c*a-s*b),v=s*a+c*b,front=q.d/2
  const back=front+(q.tier>=2?2:4)
  const end=(q.road.x-q.x)*s+(q.road.z-q.z)*c
- return sq(max(0,u-q.w/2-.7))+sq(max(0,-back-v,v-front-min(3,q.set)))<=p.r*p.r||
+ return sq(max(0,u-q.w/2-.7))+sq(max(0,-back-v,v-front-(q.court?7.1:min(3,q.set))))<=p.r*p.r||
   sq(max(0,u-1.2))+sq(max(0,front-v,v-end))<=p.r*p.r
 }
 function hidden(q,state){
@@ -93,12 +93,13 @@ export function* lotSheetSteps(id,bytes,lazy=false){
   let stop=text.indexOf(',\n',start)
   if(stop<0)stop=text.length-1
   const rows=JSON.parse('['+text.slice(start,stop)+']')
-  for(const [n,x,z,yaw,w,d,floors,kind,people,seed,tier,u,v,set] of rows){
+  for(const [n,x,z,yaw,w,d,floors,kind,people,seed,tier,u,v,set,court] of rows){
    const q={id:'L'+id+'.'+n,x,z,yaw,w,d,floors,kind,people,seed,tier,road:{x:u,z:v},set}
+   if(court)q.court=court
    dressLot(q)
    byId.set(q.id,q)
    index(near,q,x,z,x,z,10)
-   index(yards,q,x,z,u,v,15)
+   index(yards,q,x,z,u,v,17)
   }
   start=stop+2
   if(start<text.length-1)yield
