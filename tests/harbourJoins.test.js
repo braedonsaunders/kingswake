@@ -49,3 +49,35 @@ test('the steep banks leave the carriageway open and the soil inside the coping'
   }
  }
 })
+
+test('the old steps lead both ways to a street or court in all fourteen towns',async()=>{
+ const {World}=await import('../server/world.js')
+ const {walk}=await import('./cityProof.mjs')
+ const {approaches,courtWalks,onHarbourPaving}=await import('../shared/courtWalks.js')
+ const {lotAt,lotsNear}=await import('../shared/lots.js')
+ const {roadAt}=await import('../shared/roads.js')
+ const world=new World(),atlas=world.atlas
+ world.w.time=680
+ assert.equal(new Set(approaches.map(o=>o.city)).size,14)
+ for(const {city,points} of approaches){
+  const town=district(atlas,atlas.ports.find(p=>p.id===city))
+  const first=points[0],end=points.at(-1),local=town.local(first.x,first.z)
+  const name=city+' '+first.x
+  assert.ok(town.decks.some(q=>['trail','bridge'].includes(q.type)&&
+   Math.abs(local.x-q.x)<q.w/2+.1&&local.z<=q.front+.1&&local.z>=q.back-.1),name)
+  assert.ok(roadAt(end.x,end.z)?.gap<.5||lotsNear(end.x,end.z,16).some(q=>
+   Math.hypot(end.x-q.road.x,end.z-q.road.z)<.08),name)
+  assert.ok(!walk(world,points).blocked,name+' uphill')
+  assert.ok(!walk(world,[...points].reverse()).blocked,name+' downhill')
+  const lines=courtWalks(end.x,end.z,65)
+  for(let i=1;i<points.length;i++){
+   const p=points[i-1],q=points[i],dx=q.x-p.x,dz=q.z-p.z
+   for(let k=0;k<=20;k++){
+    const x=p.x+dx*k/20,z=p.z+dz*k/20
+    assert.ok(!reserveAt(x,z)&&!lotAt(x,z,1.32),name)
+    assert.ok(onHarbourPaving(city,x,z),name)
+   }
+   assert.ok(track(p.x+dx/2,p.z+dz/2)||lines.some(([x,z,u,v])=>x===p.x&&z===p.z&&u===dx&&v===dz),name)
+  }
+ }
+})

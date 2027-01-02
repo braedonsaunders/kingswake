@@ -1,6 +1,7 @@
 // Everything that grows in a town: trees in stone tubs, flower boxes, ivy on
 // the walls. The leaves are cards from the garden sheet, laid out one by one.
 import {bough} from './foliage.js'
+import {onHarbourPaving} from '../shared/courtWalks.js'
 import {streetRandom} from '../shared/streets.js'
 import {tau,honey,granite,lime,iron} from './portsMason.js'
 const {sin,cos,PI,floor,hypot,min,max}=Math
@@ -185,6 +186,8 @@ export function verge(b,d,rng,x,z,width,tall){
  const at=(u,v)=>{
   const [a,,c]=b.point(u,0,v)
   if(d.paved(a,c))return
+  const p=d.world?.(a,c)
+  if(p&&onHarbourPaving(d.port.id,p.x,p.z))return
   const y=d.height(a,c)
   if(y>.38)return [u,y-b.y,v]
  }

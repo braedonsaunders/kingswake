@@ -7,7 +7,7 @@ import {otherWardAt} from '../shared/otherWards.js'
 import {reserveAt} from '../shared/reserves.js'
 import {track} from '../shared/roads.js'
 import {lotDistance2,lotAt,lotsNear} from '../shared/lots.js'
-import {courtWalks} from '../shared/courtWalks.js'
+import {courtFronts} from '../shared/courtWalks.js'
 import {wardSolid} from '../shared/anchorWards.js'
 
 test('the ridge courts open onto dry ground with room to cross between houses',()=>{
@@ -35,7 +35,7 @@ test('court paving joins facing doors, stays on dry rock and ends with the last 
  for(const p of a.ports){
   const {landX:x,landZ:z}=p
   const actual=new Set()
-  for(const [X,Z,u,v,r] of courtWalks(x,z,455)){
+  for(const [X,Z,u,v,r] of courtFronts(x,z,455)){
    const key=+(X+u/2).toFixed(2)+','+(+(Z+v/2).toFixed(2))
    assert.ok(ends.has(key)&&!actual.has(key),p.id+' '+key)
    actual.add(key)
