@@ -1,3 +1,4 @@
+import {newGrowth,setRank} from '../shared/growth.js'
 import {cabinOf} from '../shared/cabins.js'
 import {hulls,vessel} from '../shared/navy.js'
 import {hullPlan} from '../shared/hullDeck.js'
@@ -9,7 +10,7 @@ import {loadAtlas} from '../server/atlas.js'
 import {realmLand} from '../shared/lakeside.js'
 import {district} from '../shared/streets.js'
 import {seeded} from '../shared/rules.js'
-import {castLane,findLane,charge,spot,openWater,rank,seam,sunlight,feeding,specimen,species,yieldFor,cupLength} from '../shared/angling.js'
+import {castLane,findLane,charge,spot,openWater,rod,seam,sunlight,feeding,specimen,species,yieldFor,cupLength} from '../shared/angling.js'
 import {initAngling,tickAngling,anglingAction,joinAngling,leaveAngling} from '../server/angling.js'
 
 const atlas=realmLand(loadAtlas()),west=district(atlas,atlas.ports.find(p=>p.id==='west'))
@@ -20,7 +21,7 @@ function lake(){
  initAngling(world,true)
  function join(id){
   const fresh=!world.people[id]
-  const p=world.people[id]??={...newPockets(),gear:{},goods:{food:2},id,name:'Fisher '+id,travel:pier(),food:44,hp:100}
+  const p=world.people[id]??={...newPockets(),growth:newGrowth(),gear:{},goods:{food:2},id,name:'Fisher '+id,travel:pier(),food:44,hp:100}
   world.active.set(id,p)
   joinAngling(world,p,fresh)
   p.angling.rod=true
@@ -40,7 +41,7 @@ function lake(){
  }
  function cast(player=p,lure=0){
   input('wind',{lure},player)
-  const q=player.travel,lane=castLane(atlas,q,rank(player.angling.xp))
+  const q=player.travel,lane=castLane(atlas,q,rod(player))
   const held=Math.acos(1-2*seam(q,lane,world.w.time))*1.32/Math.PI
   tick(Math.round(held*10))
   input('cast',{held},player)
@@ -146,7 +147,7 @@ test('taps are false bites, strike and landing both have deadlines',()=>{
 })
 test('work each lure at fishing depth once, missed lifts still get bites',()=>{
  const {world,p,cast,input,until,tick}=lake()
- p.angling.xp=36
+ setRank(p,'fishing',20)
  const timings=[]
  for(const lure of [0,1,2,3]){
   cast(p,lure);until('wait')
@@ -221,20 +222,21 @@ test('netting persists one pending catch, reward may be redeemed only once',()=>
   assert.equal(p.angling.catch,null)
   assert.equal(p.gold,choice==='sell'?v.gold:0)
   assert.equal(p.goods.food,choice==='cook'?v.food+2:2)
-  assert.equal(p.angling.xp,landed.xp+(choice==='release'?v.xp:0))
+  assert.equal(p.growth.xp.fishing,landed.catch.xp+(choice==='release'?v.xp:0))
   assert.equal(p.angling.released,choice==='release'?1:0)
  }
 })
 test('servo at human reaction intervals lands a full progression of rank and lure combinations',()=>{
  const {world,p,input,cast,fight,reel}=lake()
  for(let i=0;i<120;i++){
-  const level=rank(p.angling.xp)
+  const level=rod(p)
   p.travel.yaw=west.yaw+Math.PI+(i%2?.08:-.3)
   cast(p,i%Math.min(4,level+2));fight();reel(p,3);input('net')
   assert.equal(p.angling.landed,i+1)
   input('harvest',{choice:'release'})
  }
- assert.equal(rank(p.angling.xp),3)
+ assert.equal(rod(p),1)
+ setRank(p,'fishing',45);assert.equal(rod(p),3)
  assert.equal(world.w.fishery.hall.length,1)
  assert.ok(world.w.fishery.hall[0].g>1000)
 })
@@ -243,8 +245,8 @@ test('a sturgeon goes back, whatever anybody would rather',()=>{
  p.angling.catch={id:'sturgeon',g:41000,cm:171,trophy:false,points:800,place:'Sandy Island',lure:0,xp:5,at:0}
  for(const choice of ['cook','sell'])input('harvest',{choice})
  assert.equal(p.angling.catch.id,'sturgeon');assert.deepEqual([p.goods.food,p.gold],[2,0])
- const xp=p.angling.xp;input('harvest',{choice:'release'})
- assert.equal(p.angling.catch,null);assert.equal(p.angling.xp,xp+10);assert.equal(p.angling.released,1)
+ const xp=p.growth.xp.fishing||0;input('harvest',{choice:'release'})
+ assert.equal(p.angling.catch,null);assert.equal(p.growth.xp.fishing,xp+10);assert.equal(p.angling.released,1)
  const rate=(x,z)=>{const list=feeding({x,z,depth:7,light:'Dusk'},0),all=list.reduce((n,o)=>n+o.weight,0);return list.find(o=>o.id==='sturgeon').weight/all}
  assert.ok(rate(1300,1100)>rate(20000,1100)*1.8)
 })
