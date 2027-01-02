@@ -105,3 +105,32 @@ test('neither Redwake player is searched while reading the first instruction',()
   assert.ok(!r.held&&!r.warn)
  }
 })
+
+test('both brigs can cut across the payroll lane, clear of the escort',()=>{
+ const {world,p,guest}=open('ship-gold')
+ const convoy=world.w.fleet.enemies.filter(e=>e.hunt==='gold')
+ const barge=convoy.find(e=>!e.post)
+ assert.equal(convoy.length,3)
+ assert.ok(range(p.ship,guest.ship)>50&&range(p.ship,guest.ship)<100)
+ for(const {ship:s} of [p,guest]){
+  assert.ok(convoy.every(e=>range(s,e)>45))
+  assert.ok(range(s,barge)<310)
+  assert.ok(Math.cos(bearing(barge,s)-barge.yaw)>0)
+  assert.equal(s.yaw,bearing(s,barge))
+ }
+})
+test('the first hatchling and the Borrower are in sight when they wake',()=>{
+ for(const id of ['lasthatch','borrower']){
+  const {world,p,guest}=open(id)
+  for(let n=0;n<4;n++)world.tick()
+  const beast=world.marches.hunt.animals['den:'+id+'/0']
+  for(const {travel:q} of [p,guest])assert.ok(Math.cos(q.yaw-bearing(q,beast))>.98,id)
+ }
+})
+test('Nora stays in reach while both players read the journal',()=>{
+ const {world,p,guest,jobs}=open('chapter6')
+ for(let n=0;n<=10;n++){
+  for(const person of [p,guest])assert.ok(range(person.travel,jobs.guide().spot.target)<3)
+  world.w.time++
+ }
+})

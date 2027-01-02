@@ -370,12 +370,21 @@ export function breakOff(world,e,s,step){
 }
 function cutter(world,e,s,step,d){
  const now=world.w.time
- // The Snip shoots a line across the fleeing boat before she comes up.
- if(e.hunt==='snip'&&d<185&&e.ready.deck<=now){
-  const f=world.w.fleet,mark=offset(s,0,-s.speed*d/96),a=bearing(e,mark)
-  f.shots.push({id:e.id,n:++f.seq,raid:e.hunt,bank:'deck',kind:'chain',i:0,x:e.x,y:3,z:e.z,yaw:a,
-   age:0,v:96,life:range(e,mark)/96+.06,arc:loft('chain',d),dmg:9})
-  e.ready.deck=now+12
+ // Lay the chain where the bow is headed. Both crews see the same
+ // patch of water. Turning or slowing after the tell can dodge it.
+ if(e.hunt==='snip'){
+  e.chasing=s.id
+  if(d>205||e.chainMark?.id!==s.id||s.shroud){e.aimAt=0;delete e.chainMark}
+  if(!e.aimAt&&d<185&&!s.shroud&&e.ready.deck<=now){
+   const lead=offset(s,0,-s.speed*(1.25+d/96))
+   e.chainMark={id:s.id,x:lead.x,z:lead.z}
+   e.aimAt=now+1.25;e.aimBank='deck';e.aimShot='Chain shot'
+  }else if(e.aimAt&&now>=e.aimAt){
+   const f=world.w.fleet,mark=e.chainMark,span=range(e,mark)
+   f.shots.push({id:e.id,n:++f.seq,raid:e.hunt,bank:'deck',kind:'chain',i:0,x:e.x,y:3,z:e.z,yaw:bearing(e,mark),
+    age:0,v:96,life:span/96+.06,arc:loft('chain',span),dmg:9})
+   e.ready.deck=now+12;e.aimAt=0;delete e.chainMark
+  }
  }
  if(d>38||e.hooksFor!==s.id)e.hookAt=0
  if(d<32&&!e.hookAt){

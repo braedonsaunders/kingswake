@@ -59,7 +59,8 @@ export function* streetPlan(d,{outfit=blank,size=k=>propSize[k]||[.6,.5,.6],high
  // Keep these same samples for the later shift. A worker has to
  // leave room for a passenger between two samples as well.
  const passage=taken.slice(first)
- for(const p of d.lots)if(p.opening){
+ const gates=d.lots.filter(p=>p.opening)
+ for(const p of gates){
   for(let i=-3;i<=3;i++)passage.push([p.x,p.z+i])
  }
  const clear=(x,z,r)=>{for(let u=-r;u<=r+.01;u+=cell)for(let v=-r;v<=r+.01;v+=cell)if(hypot(u,v)<=r+.2&&!map.at(round((x+u)/cell),round((z+v)/cell)))return false;return true}
@@ -86,7 +87,10 @@ export function* streetPlan(d,{outfit=blank,size=k=>propSize[k]||[.6,.5,.6],high
  // Each scene looks for a spot with room for it, off the middle of the road
  // and away from the last one of its sort.
  // Every open spot remembers how much room it has, and how crowded it is.
- const thoroughfare=(x,z,r)=>d.port.id==='crown'&&abs(x)<4+r&&z>=-63-r&&z<=-24+r
+ // A gate can stand off the road centre at a bend. Keep the first
+ // stalls out of its throat, just as we do for the late shift.
+ const thoroughfare=(x,z,r)=>d.port.id==='crown'&&abs(x)<4+r&&z>=-63-r&&z<=-24+r||
+  gates.some(p=>abs(x-p.x)<r&&abs(z-p.z)<p.d/2+.75+r)
  const put=[],gap=new Float32Array(open.length).fill(99),full=new Float32Array(open.length)
  const stand=(x,z,r)=>{taken.push([x,z,r]);for(let k=0;k<open.length;k++){const g=hypot(open[k][0]-x,open[k][1]-z)-r;if(g<gap[k])gap[k]=g}}
  for(const q of taken.splice(0))stand(...q)

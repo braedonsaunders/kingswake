@@ -724,3 +724,29 @@ test('A failing hull gets one Assize warning and still learns the chart mark',()
  assert.deepEqual(heard,['The Last Assize will only fight if you fire.'])
  assert.ok(p.hunts.assize)
 })
+
+test('the Snip shows the chain shot, commits to one mark and lays it again on changing targets',()=>{
+ const {g,s,e,f,run}=meet('snip','brig',true,8)
+ const other=[...g.active.values()][1].ship
+ Object.assign(other,{hull:'brig',victories:8});supply(other)
+ g.helms.get(other.id).calm=0
+ const place=(ship,d)=>Object.assign(ship,offset(e,0,-d),{yaw:e.yaw,anchor:true})
+ for(let j=0;j<190&&!e.aimAt;j++){place(s,130);place(other,230);run(1)}
+ assert.ok(e.aimAt>=g.w.time+1.2)
+ assert.equal(e.chainMark.id,s.id)
+ const first=e.aimAt
+ for(let i=0;i<7;i++){place(s,125);run(1)}
+ place(other,78);run(1)
+ assert.ok(e.aimAt>first&&e.aimAt>=g.w.time+1.2)
+ assert.equal(e.chainMark.id,other.id)
+ const at={...e.chainMark},due=e.aimAt
+ const shot=()=>f.shots.find(b=>b.id===e.id&&b.kind==='chain')
+ while(g.w.time<due){
+  assert.ok(!shot())
+  place(other,80);other.x+=10
+  assert.deepEqual(e.chainMark,at)
+  run(1)
+ }
+ assert.ok(shot())
+ assert.ok(!e.aimAt)
+})
