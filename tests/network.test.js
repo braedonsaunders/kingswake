@@ -334,7 +334,7 @@ test('shutdown saves active lakes and bad save files remain untouched',async t=>
   const back=await server.enter('Pine')
   assert.equal(back.welcome.w.province.builds[0].kind,'cottage')
   await back.close(true)
-  for(const contents of ['{','null','{}','{"w":{},"people":{},"earth":[]}']){
+  for(const contents of ['{','{"format":"kingswake","w":{},"people":{},"earth":[]}']){
     await server.quit();writeFileSync(server.file,contents);await server.open(/did not open/)
     const c=await server.connect('Ash')
     c.send('join')
@@ -370,14 +370,6 @@ test('the shared lake is there for everybody, goes on without them, and is the s
   await again.close(true);await server.restart()
   const later=await server.enter('Ash');assert.equal(later.welcome.id,b.welcome.id);assert.ok(later.welcome.w.time>=again.welcome.w.time)
 })
-test('characters are kept by name, whatever they were filed under, and whoever takes the name takes them up',async t=>{
-  const server=await lake(t),a=await server.enter('Pine')
-  await a.close(true);const saved=JSON.parse(readFileSync(server.file,'utf8'));await server.quit()
-  saved.people={f00d:{...saved.people.pine,name:'Pine'},beef:{...saved.people.pine,id:900,name:'pine'}};writeFileSync(server.file,JSON.stringify(saved));await server.open()
-  assert.equal((await server.enter('  PINE ')).welcome.id,a.welcome.id)
-  const other=await server.enter('pine 2');assert.equal(other.welcome.id,900);assert.equal(other.welcome.fresh,false)
-})
-
 test('who was there all along and who comes now see the same lake',async t=>{
   const server=await lake(t)
   let a=await server.enter('Ash'),b=await server.enter('Birch')
@@ -402,24 +394,19 @@ test('who was there all along and who comes now see the same lake',async t=>{
   assert.ok(following.size<3000,'Ordinary update was '+following.size+' bytes')
 })
 
-test('an older lake is archived once, leaving the existing accounts and passwords intact',async t=>{
-  const server=await lake(t)
-  const a=await server.enter('Birch')
-  await a.close()
-  await server.quit()
-  const accounts=join(server.dir,'accounts.json'),book=readFileSync(accounts,'utf8')
-  const old=JSON.parse(readFileSync(server.file,'utf8'))
-  delete old.version
-  old.w.stock={food:4,gold:98,wood:1,stone:0,ore:0}
-  const original=JSON.stringify(old)
-  writeFileSync(server.file,original)
-  await server.open()
-  const back=await server.enter('Birch')
-  assert.equal(mine(back.welcome).gold,0)
-  await back.close()
+test('an unstamped main lake refuses entry across restarts and stays untouched',async t=>{
+ const server=await lake(t)
+ await server.quit()
+ const original='{"unrecognised":true}'
+ writeFileSync(server.file,original)
+ await server.open()
+ for(const name of ['Birch','Pine']){
+  const client=await server.connect(name)
+  client.send('join')
+  assert.match((await client.wait('error')).text,/needs conversion/)
+  assert.equal(await server.playing(),0)
   await server.restart()
-  const files=readdirSync(server.dir).filter(f=>/^lake[.]before-.*[.]json$/.test(f))
-  assert.equal(files.length,1)
-  assert.equal(readFileSync(join(server.dir,files[0]),'utf8'),original)
-  assert.equal(readFileSync(accounts,'utf8'),book)
+  assert.equal(readFileSync(server.file,'utf8'),original)
+  assert.deepEqual(readdirSync(server.dir).filter(f=>f.startsWith('lake.')),['lake.json'])
+ }
 })

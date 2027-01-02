@@ -39,12 +39,17 @@ export function wayDown({D,inn,front,pier}){
  const blocked=(x,z)=>{const p=D.world(x,z);return D.blocked(p.x,p.z)}
  const shut=(x,z)=>blocked(x,z)||blocked(x-.3,z)||blocked(x+.3,z)||blocked(x,z-.3)||blocked(x,z+.3)||edge.some(([a,b])=>D.level(x+a,z+b)<.5),at=(x,z)=>[floor((x-x0)/c+.5),floor((z-z0)/c+.5)]
  const door=inn?[inn.x,inn.z+inn.d/2+.9]:[0,3],[sx,sz]=at(...door),[ex,ez]=at(-1,front-2.2),from=new Int32Array(W*H).fill(-1),cost=new Float32Array(W*H).fill(1e9),open=[[0,sz*W+sx]]
+ // Several neighbours can try the same half-metre square. Its five
+ // clearance probes depend only on the pier for the duration of this walk.
+ const clearance=new Int8Array(W*H)
  cost[open[0][1]]=0
  while(open.length){
   let b=0;for(let i=1;i<open.length;i++)if(open[i][0]<open[b][0])b=i
   const [,i]=open.splice(b,1)[0],x=i%W,z=floor(i/W);if(x===ex&&z===ez)break
   for(const [dx,dz] of [[1,0],[-1,0],[0,1],[0,-1],[1,1],[-1,1],[1,-1],[-1,-1]]){
-   const X=x+dx,Z=z+dz;if(X<0||Z<0||X>=W||Z>=H)continue;const j=Z*W+X,wx=x0+X*c,wz=z0+Z*c;if(wz>8&&abs(wx)>pier.w/2-.7||shut(wx,wz))continue
+   const X=x+dx,Z=z+dz;if(X<0||Z<0||X>=W||Z>=H)continue;const j=Z*W+X,wx=x0+X*c,wz=z0+Z*c;if(wz>8&&abs(wx)>pier.w/2-.7)continue
+   if(!clearance[j])clearance[j]=shut(wx,wz)?-1:1
+   if(clearance[j]<0)continue
    const n=cost[i]+hypot(dx,dz)*(abs(wx)<.4&&wz>8?1.25:1);if(n<cost[j]-1e-4){cost[j]=n;from[j]=i;open.push([n+hypot(X-ex,Z-ez),j])}
   }
  }

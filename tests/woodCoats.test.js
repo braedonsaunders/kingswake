@@ -52,3 +52,23 @@ for(const kind of new Set([...Object.keys(trails),...Object.keys(relatives)]))te
  }
  a.dispose()
 })
+
+for(const kind of ['marten','fisher'])test(kind+' has a raised back and keeps guard hairs clear of its soles',()=>{
+ const raw=readFileSync('public/wild/'+kind+'.bin')
+ const levels=cast[kind].lods.map(()=>new BufferGeometry())
+ unpack(raw.buffer.slice(raw.byteOffset,raw.byteOffset+raw.byteLength),cast[kind],levels)
+ const skin=levels[0]
+ skin.computeBoundingBox()
+ const {max,min}=skin.boundingBox
+ assert.ok(min.y>-.002&&min.y<.002)
+ assert.ok(kind==='marten'?max.z-min.z>.53&&max.z-min.z<.69:max.z-min.z>.9&&max.z-min.z<1.2)
+ assert.ok(skin.index.count<=7900*3)
+ assert.deepEqual(levels.slice(1).map(g=>g.index.count/3),[1974,658])
+ const p=skin.attributes.position
+ function ridge(z){
+  let y=0
+  for(let i=0;i<p.count;i++)if(Math.abs(p.getZ(i)-z)<.012)y=Math.max(y,p.getY(i))
+  return y
+ }
+ assert.ok(ridge(max.z*.21)>ridge(0)+.011)
+})

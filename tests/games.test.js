@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {mkdtempSync,rmSync,writeFileSync,existsSync,readFileSync,statSync} from 'node:fs'
+import {mkdtempSync,rmSync,readdirSync,writeFileSync,existsSync,readFileSync,statSync} from 'node:fs'
 import {setTimeout as wait} from 'node:timers/promises'
 import {join} from 'node:path'
 import {tmpdir} from 'node:os'
@@ -88,11 +88,11 @@ for(const point of starts.values())test('two players · '+point.id,t=>{
  for(let i=100;i<600;i++)world.tick()
 })
 
-test('old pages reach main, only a link admits a guest, chat and time stay in their game',async t=>{
+test('the main lake is public, only a link admits a guest, chat and time stay in their game',async t=>{
  const {dir,enter,metrics,playing}=await lake(t)
  const [a,b]=await Promise.all(people.map(enter))
- const old=await b.back()
- assert.equal(old.welcome.game.id,'main')
+ const first=await b.back('main')
+ assert.equal(first.welcome.game.id,'main')
  const {id}=await a.games({op:'create',name:'Oars',point:'january'})
  assert.equal((await b.games()).games.length,1)
  assert.equal((await b.back(id)).welcome.text,'This game is private.')
@@ -102,7 +102,7 @@ test('old pages reach main, only a link admits a guest, chat and time stay in th
  const friend=await b.back(g.invite)
  assert.equal(friend.welcome.game.owner,false)
  assert.equal(await playing(),3)
- await old.leave()
+ await first.leave()
  assert.equal(await b.last(),id)
  const said=friend.wait('say')
  host.send({type:'soar',op:'god'})
@@ -155,7 +155,7 @@ test('a returning player can copy main privately without writing to it',async t=
  assert.equal(await a.last(),'main')
  assert.equal((await b.games()).games.length,1)
  assert.equal((await b.back(id)).welcome.text,'This game is private.')
- const saved=readSave(join(dir,'games',id,'lake.json'),false)
+ const saved=readSave(join(dir,'games',id,'lake.json'))
  assert.deepEqual(saved.people,JSON.parse(original).people)
  const host=await a.back(id),friend=await b.back(host.welcome.game.invite)
  assert.ok(host.welcome.game.owner&&!host.welcome.game.public)
@@ -202,4 +202,32 @@ test('only the owner may rename, copy, restart, delete or restore a separate gam
  assert.equal((await a.games()).deleted[0].id,copy)
  assert.deepEqual(await a.games({op:'restore',id:copy}),{})
  assert.equal((await a.back(copy)).welcome.said[0].text,'Before')
+})
+
+test('an unstamped private game or restart refuses entry without creating a replacement',async t=>{
+ const {dir,enter,playing}=await lake(t)
+ const a=await enter(people[0])
+ for(const restart of [false,true]){
+  const {id}=await a.games({op:'create',name:'Winter',point:'january'})
+  const folder=join(dir,'games',id)
+  let file='lake.json'
+  if(restart){
+   const host=await a.back(id)
+   const closed=host.wait('restart')
+   await a.games({op:'restart',id})
+   await closed
+   file=JSON.parse(readFileSync(join(dir,'games','index.json'))).games.find(g=>g.id===id).turn+'.json'
+  }
+  const original='{"unrecognised":true}'
+  writeFileSync(join(folder,file),original)
+  for(let i=0;i<2;i++){
+   const {welcome}=await a.back(id)
+   assert.equal(welcome.type,'error')
+   assert.match(welcome.text,/needs conversion/)
+   assert.equal(await playing(),0)
+  }
+  assert.equal(readFileSync(join(folder,file),'utf8'),original)
+  assert.deepEqual(readdirSync(folder).filter(f=>f.endsWith('.json')),[file])
+ }
+ assert.equal((await a.back('main')).welcome.game.id,'main')
 })

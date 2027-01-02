@@ -8,7 +8,7 @@ export async function friend(v,name='Iris'){
  const ws=new WebSocket(url,{headers:{Cookie:door.headers.get('set-cookie').split(';')[0]}}),f={state:null,me:null,id:0,heard:[]}
  await new Promise((ok,no)=>{ws.onopen=ok;ws.onerror=no})
  ws.onmessage=e=>{const m=JSON.parse(e.data);if(m.type==='welcome')f.id=m.id;if(m.type==='welcome'||m.type==='state'){f.state=heed(f.state,m);f.me=f.state.players.find(p=>p.id===f.id)}else f.heard.push(m)}
- f.send=(type,o={})=>ws.send(JSON.stringify({type,...o}));f.send('join',{v:5})
+ f.send=(type,o={})=>ws.send(JSON.stringify({type,...o}));f.send('join')
  f.until=async(test,t=15000)=>{const end=Date.now()+t;while(Date.now()<end){if(f.me&&test(f.me,f.state))return f.me;await wait(60)}throw Error('friend: timeout '+test+JSON.stringify(f.me?.travel))}
  await f.until(p=>p.travel||p.ship)
  f.pose={tool:'hands',guard:false,aim:false,pitch:0}

@@ -12,13 +12,13 @@ const yards={4:'powder',5:'elm',6:'saint',7:'crown'}
 export const yardCity=tier=>tier===2?'Corkwater':shores[yards[tier]||'west'].name
 export function buildLock(ws,s,d,book){
  const id=d.hull,h=hulls[id]
- if(!h||id===s.hull||s.owned.includes(id)||s.plans?.[id])return ''
+ if(!h||id===s.hull)return ''
  const {tier,need}=h,port=yards[tier],done=book?.done
  if(tier===2&&!done?.['corkwater.line'])return 'Help the fishers at Corkwater first.'
  if(tier===3&&!done?.['still.boat'])return 'Bid at Osric Grey’s auction in Still Water.'
  if(!port)return ''
  const city=shores[port].name
- if(tier===4&&ws?.needsKeel)return 'Lay a keel with Rusk at '+city+'.'
+ if(tier===4&&!ws?.keelLaid)return 'Lay a keel with Rusk at '+city+'.'
  if(tier===7&&!highAnchorOpen(book))return 'Visit '+city+' in chapter VI.'
  if(need&&!learned(ws,need))return 'Research '+tech[need].name+' and order at '+city+'.'
  return s.port===port?'':'Order at '+city+'.'

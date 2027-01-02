@@ -686,7 +686,7 @@ export function makeHands() {
     }else if(isGun(equipped)){
       hand.visible=left.visible=false;
       guns.update(dt,game,game.gun||idle,Object.assign(bearing,{kind:equipped,aim:game.aim,x,lower,sway,step,breath,yawLag,pitchLag,fall,
-        running:run>.45&&!game.aim,calm:game.reduceCombat,hidden:game.gun?.scoped>.9}));
+        running:run>.45&&!game.aim,calm:game.reduceCombat}));
     }else if(free){
       // Empty hands hang at your sides, and come into sight when you run.
       const drop=lower*5.5+fall+.31*pitchLag+1.55*(1-Math.min(1,run*1.25));

@@ -35,19 +35,14 @@ function go(world,p,id,choice=0){
  assert.ok(p.jobs.rev>rev,id+' stopped at '+(entry.step?.label||entry.step?.who||entry.index))
 }
 
-test('a new lake needs the lesson, existing rights and individual machinery survive',()=>{
+test('the keel lesson applies even to a stored design',()=>{
  const world=new World(),p=world.add('r','Ruth'),d={hull:'trader'}
  p.ship.port='powder'
  assert.match(commissionError(world,p,d),/Rusk/)
  assert.equal(buildLock(world.w.workshop,p.ship,{hull:'swift'}),'')
- const save=structuredClone(world.save())
- delete save.w.workshop.needsKeel
- const old=new World(save),a=old.add('r','Ruth')
- assert.equal(commissionError(old,a,d),'')
- a.ship.port='elm'
- assert.match(buildLock(old.w.workshop,a.ship,{hull:'tug'}),/Research/)
- p.ship.port='west'
- p.ship.owned.push('trader')
+ p.ship.plans={trader:d}
+ assert.match(commissionError(world,p,d),/Rusk/)
+ world.w.workshop.keelLaid=true
  assert.equal(commissionError(world,p,d),'')
  assert.match(buildLock(world.w.workshop,p.ship,{hull:'tug'}),/Research/)
 })
@@ -61,7 +56,7 @@ test('the two lesson cards land both captains at the right offer before its rewa
    assert.equal(p.jobs.track,id)
    assert.ok(readJob(id,p.jobs).offer)
    assert.ok(!powderLearned(world.w.workshop))
-   assert.equal(!!world.w.workshop.needsKeel,card==='powder')
+   assert.equal(!world.w.workshop.keelLaid,card==='powder')
    const q=stepTarget(readJob(id,p.jobs))
    assert.ok(Math.hypot(q.x-p.travel.x,q.z-p.travel.z)<110)
   }
@@ -169,7 +164,7 @@ test('a named tier four launch and the Wind-Cutter come before the first gun',()
   assert.equal(s.goods.wood,3)
   assert.equal(p.jobs.track,proofJob)
   assert.ok(hasPlan(p,'cutter'))
-  assert.ok(!w.workshop.needsKeel&&!powderLearned(w.workshop))
+  assert.ok(w.workshop.keelLaid&&!powderLearned(w.workshop))
   assert.match(readJob(keelJob,p.jobs).after,/Wind-Cutter.*Narrow Port/)
   const ship=p.ships.find(o=>o.hull===hull)
   assert.equal(ship.name,p.jobs.done[keelJob].e)
@@ -223,34 +218,7 @@ test('a returning captain keeps the original brig, cargo and crew when proving h
  p.jobs.open[proofJob]={s:7,b:[0],n:0}
  go(world,p,proofJob)
  assert.deepEqual(p.ships.filter(s=>s.hull==='brig'),[{...before,powder:true}])
- assert.ok(world.w.workshop.needsKeel)
-})
-
-test('an old keel at the proving step keeps the oak choice and paid plans on reload',()=>{
- for(const choice of [0,1]){
-  const world=new World(),p=world.add('r','Ruth')
-  const d=district(world.atlas,shores.powder)
-  p.district='powder'
-  p.travel={...d.world(-87.4,12),y:d.quay,yaw:d.yaw,pitch:0,steps:0}
-  p.jobs.open[keelJob]={s:8+choice,b:[choice],n:0}
-  p.jobs.track=keelJob
-  p.ship.owned.push('brig')
-  p.ship.plans={brig:{hull:'brig',name:'Grandfather',powder:true,fit:{...p.ship.fit}}}
-  const kept=structuredClone(p.ship.plans.brig)
-  const ws=world.w.workshop
-  ws.blackPowder=ws.known.locks=true
-  delete ws.needsKeel
-  const copy=new World(structuredClone(world.save())),q=copy.add('r','Ruth')
-  assert.ok(!d.blocked(q.travel.x,q.travel.z))
-  const mark=stepTarget(readJob(keelJob,q.jobs))
-  assert.ok(Math.hypot(q.travel.x-mark.x,q.travel.z-mark.z)<1)
-  for(let n=0;n<1200;n++)copy.tick()
-  go(copy,q,keelJob)
-  go(copy,q,keelJob,choice)
-  assert.equal(q.jobs.done[keelJob].e,choice?'Bubbles':'First Shilling')
-  assert.ok(powderLearned(copy.w.workshop))
-  assert.deepEqual(q.ship.plans.brig,kept)
- }
+ assert.ok(!world.w.workshop.keelLaid)
 })
 
 test('every side job ending, including picking up a dropped parcel and real repair costs',()=>{

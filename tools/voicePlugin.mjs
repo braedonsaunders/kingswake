@@ -17,13 +17,12 @@ export function buildVoiceShards(rootDir=process.cwd()){
  const indexFile=resolve(voiceDir,'index.json')
  if(!existsSync(indexFile))return {manifestName:'',manifestJson:'{}',shards:new Map(),stats:{buckets:0,barks:0,clips:0}}
  const raw=JSON.parse(readFileSync(indexFile,'utf8'))
- const ext=raw.ext??'mp3'
+ const ext=raw.ext
  const clipHashCache=new Map()
  const clipHash=file=>{
   if(clipHashCache.has(file))return clipHashCache.get(file)
   const p=resolve(voiceDir,file+'.'+ext)
-  // Hash exactly the bytes served by the library during the cutover.
-  const h=hashOf(readFileSync(ext==='webm'&&!existsSync(p)?resolve(voiceDir,file+'.mp3'):p))
+  const h=hashOf(readFileSync(p))
   clipHashCache.set(file,h)
   return h
  }

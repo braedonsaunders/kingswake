@@ -1,4 +1,3 @@
-import {gameScope} from './gameScope.js'
 import {nightglass} from './siteNightglass.js'
 import {mine,brigade} from './sitesDeep.js'
 import {gullrock,duchesnay,wasi,sisters} from './sitesEast.js'
@@ -116,22 +115,9 @@ for(const s of [...sites,...echoed,...dug]){
 // Whether somebody has been there. Places with people and sights are two lists
 // in the same book.
 export const visited=(p,s)=>!!(s.way?p?.ways:p?.sights)?.includes(s.id)
-// Where somebody had built before there was a place there, there is no place.
-const page={gone:new Set(),cells:new Map()}
-export function retire(ids){
- const state=gameScope()||page
- for(const id of ids){
-  const s=siteById.get(id);if(!s||state.gone.has(id))continue
-  // The survey and all its geometry stay shared. Only cells that have
-  // lost a site need a private list. Direct lookups see the same absence.
-  if(!Object.hasOwn(s,'gone'))Object.defineProperty(s,'gone',{get:()=>(gameScope()||page).gone.has(id)})
-  state.gone.add(id)
-  for(const [k,list] of grid)if(list.includes(s))state.cells.set(k,list.filter(o=>!o.gone))
- }
-}
 const none=[]
 export function sitesNear(x,z){
- const k=key(floor(x/cell),floor(z/cell)),list=(gameScope()||page).cells.get(k)||grid.get(k)||none
+ const k=key(floor(x/cell),floor(z/cell)),list=grid.get(k)||none
  for(const s of list)if(s.seat)s.seat()
  return list
 }
@@ -190,7 +176,7 @@ export function mould(x,z,h){
  if(!list)return h
  let rooms=false
  for(const s of list){
-  if(s.gone||!s.shape.length||abs(x-s.x)>s.shapeEdge||abs(z-s.z)>s.shapeEdge)continue
+  if(!s.shape.length||abs(x-s.x)>s.shapeEdge||abs(z-s.z)>s.shapeEdge)continue
   const dx=x-s.x,dz=z-s.z,u=s.c*dx-s.n*dz,v=s.n*dx+s.c*dz
   for(const o of s.shape){
    if(o.room){rooms=true;continue}
@@ -200,7 +186,7 @@ export function mould(x,z,h){
  // Room cuts run after every neighbour's terrace blend so an uphill plot
  // beside a building can never push ground back up through its floor.
  if(rooms)for(const s of list){
-  if(s.gone||!s.shape.length||abs(x-s.x)>s.shapeEdge||abs(z-s.z)>s.shapeEdge)continue
+  if(!s.shape.length||abs(x-s.x)>s.shapeEdge||abs(z-s.z)>s.shapeEdge)continue
   const dx=x-s.x,dz=z-s.z,u=s.c*dx-s.n*dz,v=s.n*dx+s.c*dz
   for(const o of s.shape)if(o.room)h=shapeOn(s,o,u,v,h)
  }
@@ -269,7 +255,7 @@ export function rideFloatingSite(q,time,state){
 export function siteFloor(x,z,y,step=.62,time,state){
  let best=movingSiteFloor(x,z,y,step,time,state)
  for(const s of sitesNear(x,z)){
-  if(s.gone||s.crawler||fogAbsent(s,time,state))continue
+  if(s.crawler||fogAbsent(s,time,state))continue
   if(hypot(s.x-x,s.z-z)>s.floorReach)continue
   const p=toLocal(s,x,z)
   for(const f of s.floors){
@@ -284,7 +270,7 @@ export function siteFloor(x,z,y,step=.62,time,state){
 export function siteOver(x,z,lo,hi,time,state){
  if(movingSiteOver(x,z,lo,hi,time,state))return true
  for(const s of sitesNear(x,z)){
-  if(s.gone||s.crawler)continue
+  if(s.crawler)continue
   if(!s.floors.length||hypot(s.x-x,s.z-z)>s.floorReach)continue
   const p=toLocal(s,x,z)
   for(const f of s.floors){const h=s.y+level(f,p.x,p.z,lo-s.y);if(h>lo&&h<hi)return true}
@@ -292,8 +278,7 @@ export function siteOver(x,z,lo,hi,time,state){
  return false
 }
 // A shoulder-wide column from the knee up.
-const girth=.27
-function hits(o,x,z){
+function hits(o,x,z,girth=.27){
  if(o.ring){
   const a=x-o.x,b=z-o.z,d=hypot(a,b)
   if(abs(d-o.ring)>(o.t||.5)/2+girth)return false
@@ -310,12 +295,13 @@ function hits(o,x,z){
  return abs(c*dx-n*dz)<o.w/2+girth&&abs(n*dx+c*dz)<o.d/2+girth
 }
 export function siteBlocked(x,y,z,state,sight=false){
+ const shot=sight==='shot'
  for(const s of sitesNear(x,z)){
-  if(s.gone||s.crawler)continue
+  if(s.crawler)continue
   if(hypot(s.x-x,s.z-z)>s.r)continue
   const p=toLocal(s,x,z),h=y-s.y
   for(const o of s.solids){
-   if(sight&&o.talkOver||h+1.7<(o.y||0)||h+.62>(o.top??3))continue
+   if(sight===true&&o.talkOver||h+(shot?0:1.7)<(o.y||0)||h+(shot?0:.62)>(o.top??3))continue
    if(o.lock&&!lockedDoor(state,s.id,o.lock))continue
    if(o.gate&&state?.open?.[s.id+'.'+o.gate]){
     const k=gatePosition(state,s.id+'.'+o.gate)
@@ -323,7 +309,7 @@ export function siteBlocked(x,y,z,state,sight=false){
     const span=o.w*(1-Math.cos(k*1.5))
     if(Math.abs(p.x-o.x)<span/2-.5)continue
    }
-   if(hits(o,p.x,p.z))return true
+   if(hits(o,p.x,p.z,shot?.05:undefined))return true
   }
  }
  return false
@@ -335,7 +321,7 @@ export function siteDrawn(x,y,z,fromX,fromZ,state,time){
  let met=0
  for(const s of sitesNear(x,z)){
   // The cleft and the far slipway run beyond the occupied part of a hamlet.
-  if(s.gone||s.crawler||fogAbsent(s,time,state)||hypot(s.x-x,s.z-z)>max(s.r+30,s.settle?s.reach:0))continue
+  if(s.crawler||fogAbsent(s,time,state)||hypot(s.x-x,s.z-z)>max(s.r+30,s.settle?s.reach:0))continue
   const p=toLocal(s,x,z),h=y-s.y-(s.settle?.floating?floatHeightAt(s,p.x,p.z,time):0)
   // A gate is drawn shut. Whether it is, only the lake knows, and siteBlocked asks it.
   if(!s.settle&&(s.gates??=s.solids.filter(o=>o.gate||o.lock)).some(o=>abs(p.x-o.x)<(o.w||2*o.r)/2+.8&&abs(p.z-o.z)<(o.d||2*o.r)/2+.8))continue
@@ -361,7 +347,7 @@ function inClear(o,p,k){
 }
 export function siteCleared(x,z,pad=0,low=false){
  for(const s of sitesNear(x,z)){
-  if(s.gone||s.settle&&max(abs(x-s.x),abs(z-s.z))>s.clearEdge+max(0,pad)*1.42)continue
+  if(s.settle&&max(abs(x-s.x),abs(z-s.z))>s.clearEdge+max(0,pad)*1.42)continue
   const p=toLocal(s,x,z)
   for(const o of s.clear){
    if(low&&(o.lawn||o.sight))continue
@@ -373,7 +359,7 @@ export function siteCleared(x,z,pad=0,low=false){
 // Settlement lawns stop crops and tall weeds at the yard fence, leaving short grass.
 export function siteLawn(x,z,list=sitesNear(x,z),verge=0){
  for(const s of list){
-  if(!s.settle||s.gone||abs(x-s.x)>s.reach+max(0,verge)||abs(z-s.z)>s.reach+max(0,verge))continue
+  if(!s.settle||abs(x-s.x)>s.reach+max(0,verge)||abs(z-s.z)>s.reach+max(0,verge))continue
   const p=toLocal(s,x,z)
   // Stops have a worn path but no lawn. Let short grass edge just
   // that path, leaving the rest of the sightline wild.
@@ -383,7 +369,7 @@ export function siteLawn(x,z,list=sitesNear(x,z),verge=0){
 }
 // Ground that feet and hoofs have worn bare about a place, in strokes.
 export function* trodden(x,z,r){
- for(const s of sites)if(s.dirt&&!s.gone&&hypot(s.x-x,s.z-z)<r*1.42+s.reach)for(const [x0,z0,x1,z1,w] of s.dirt){const a=toWorld(s,x0,z0),b=toWorld(s,x1,z1);yield [a.x,a.z,b.x-a.x,b.z-a.z,w]}
+ for(const s of sites)if(s.dirt&&hypot(s.x-x,s.z-z)<r*1.42+s.reach)for(const [x0,z0,x1,z1,w] of s.dirt){const a=toWorld(s,x0,z0),b=toWorld(s,x1,z1);yield [a.x,a.z,b.x-a.x,b.z-a.z,w]}
 }
 // A chart entry can change berths without moving the original survey.
 // A saved pin follows the same hull as a tracked conversation.

@@ -20,13 +20,13 @@ const end={id:'east',x:4500,z:0,yaw:Math.PI,name:'East'}
 const blue={height:()=>-15,water:()=>true,ports:[pier,end]}
 function fixture(chart=blue){
  const w={active:new Map(),w:{time:0},log:[],msg(text){w.log.push(text)},news:[],emit(m){w.news.push(m)}}
- initNavy(w,chart)
+ initNavy(w,chart,true)
  const p=join(w,1)
  return {w,p,s:p.ship,f:w.w.fleet,act:(op,a)=>act(w,p,op,a)}
 }
 function join(w,id){
- const p={...newPockets(),id,gold:28,goods:{wood:12,ore:3},skills:{sailing:0},x:48,z:-3}
- w.active.set(id,p);joinNavy(w,p);return p
+ const p={...newPockets(),id,tales:[],gold:28,goods:{wood:12,ore:3},skills:{sailing:0},x:48,z:-3}
+ w.active.set(id,p);joinNavy(w,p,true);return p
 }
 // Off the pier, or on to it, with nobody watching the whole of it.
 function act(w,p,op,a={}){navyAction(w,p,{type:'navy',op,rev:p.ship.rev,...a});if(op==='depart'||op==='dock')settle(w,p.ship)}
@@ -953,7 +953,7 @@ test('passage leaves the anchor down until the neighbouring ship clears',()=>{
  assert.ok(s.passage&&!s.anchor)
 })
 
-test('Builder, sailcloth and carving follow a hull through refits and old saves',()=>{
+test('Builder, sailcloth and carving follow a hull through refits',()=>{
  assert.deepEqual(Object.values(hulls).map(h=>h.tier),[1,1,2,2,3,4,4,4,5,5,5,5,6,6,6,6,6,7,7,7])
  const port={id:'oak',people:['elf','human'],x:0,z:0},s=vessel(1,port)
  assert.equal(s.fit.paint,'elf')
@@ -964,17 +964,7 @@ test('Builder, sailcloth and carving follow a hull through refits and old saves'
  assert.deepEqual(estimate(s,d).fit,d.fit)
  assert.deepEqual(specs(s),specs({...s,fit:d.fit}))
  for(const slot of ['paint','sail','prow'])assert.equal(estimate(s,{...d,fit:{...d.fit,[slot]:'constructor'}}),null)
- s.fit.paint='dawn'
- delete s.fit.prow
- s.plans={trader:{fit:{paint:'night'}}}
- const sinking={hull:'liner',fit:{paint:'dawn'}}
- const w={people:{1:{ship:s,ships:[{fit:{paint:'flame'}}]}},w:{fleet:{foundering:[sinking],enemies:[]}}}
- initNavy(w,{ports:[port]})
- assert.equal(s.fit.paint,'human')
- assert.equal(s.fit.prow,'yard')
- assert.equal(s.plans.trader.fit.paint,'dwarf')
- assert.equal(w.people[1].ships[0].fit.paint,'orc')
- assert.equal(sinking.fit.paint,'dwarf')
+
 })
 
 test('the carpenter takes one set of ribs from the hold after the kits run out',()=>{
@@ -1023,4 +1013,28 @@ test('a pilot holds normal speed past traffic and resumes the requested passage 
   if(slowed&&s.warp>2){resumed=true;break}
  }
  assert.ok(slowed&&resumed)
+})
+
+test('the Tea Thief answers a stationary bow mount before striking her colours',()=>{
+ const t=fixture(),{w,s,f,act}=t
+ launch(t)
+ Object.assign(s,{x:1700,z:0,anchor:true,ambush:-1,grace:-1})
+ w.helms.get(s.id).calm=0
+ advance(w,1)
+ const [e]=f.enemies
+ assert.ok(e.smuggler)
+ Object.assign(e,offset(s,0,-159),{yaw:Math.PI-.14})
+ const before=s.hp
+ let tell,hit,shots=0
+ for(let i=0;i<320&&!boardable(e)&&e.hp>0;i++){
+  if(s.ready.deck<=w.w.time&&range(e,s)<180){
+   act('fire',{bank:'deck',target:offset(e,0,-range(s,e)*e.speed/specs(s).gun.v)})
+   shots++
+  }
+  advance(w,1)
+  if(e.aimAt>w.w.time)tell??=w.w.time
+  if(s.hp<before)hit??=w.w.time
+ }
+ assert.ok(hit>tell+1,'the smuggler must give warning and get a shot home')
+ assert.ok(shots>5&&boardable(e),'the bow alone must still be able to win')
 })

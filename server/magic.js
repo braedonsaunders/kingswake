@@ -7,7 +7,7 @@ import {stitchAction,openHand} from './stitches.js'
 import {form,grip,tend,takeWatch,lightRange,pinRange} from './lessons.js'
 import {bearingIce} from '../shared/ice.js'
 import {lessonCast} from './jobs.js'
-import {sitesNear,siteBlocked,toWorld} from '../shared/sites.js'
+import {sitesNear,toWorld} from '../shared/sites.js'
 import {walled} from '../shared/sightline.js'
 import {refuge} from '../shared/encounters.js'
 import {will,spend} from '../shared/will.js'
@@ -15,8 +15,6 @@ import {caveById} from '../shared/caves/index.js'
 import {caveState} from './caves.js'
 import {weatherAt,DAY} from '../shared/skies.js'
 import {spellBook as spells,learned,castBlock,grades,forceLine,casting,practised,casterOf,throughCut,wakeAge,firstLight,awakening} from '../shared/spells.js'
-import {roadThreat} from '../shared/marches.js'
-import {cookFire} from '../shared/cookFire.js'
 import {obstacle} from '../shared/cover.js'
 import {seaAt} from '../shared/seaState.js'
 import {bell} from '../shared/greatBeasts.js'
@@ -25,21 +23,10 @@ import {townAt} from '../shared/lakeside.js'
 import {dogAt,walkDog} from '../shared/dogWalk.js'
 import {dogs} from '../shared/dogs.js'
 
-// Old hands may have crossed before the Cut had a voice. Make the
-// decision just once, before a new character can leave Shanty Bay.
-export function joinMagic(world,p,fresh){
+export function joinMagic(world,p){
  const turn=p.jobs?.open?.['tide.plait']
  if(turn&&turn.s>0&&turn.s<4){turn.s=0;p.jobs.rev++}
  delete p.relief;delete p.offerHand;delete p.cold;delete p.earthPin;delete p.braced;delete p.hushed;delete p.gutter;delete p.surplus;delete p.watchUntil
- if(p.awakened==null){
-  const q=p.travel||p.ship
-  p.awakened=false
-  if(!fresh&&(!p.shipless||p.jobs?.done?.['shanty.cut']||p.jobs?.open?.['shanty.cut']?.s>0||q?.x>-35430))p.wakeDue=true
- }
- if(p.breath!=null){
-  p.will??=p.breath;delete p.breath
-  p.willNotice=true
- }
  delete p.cast;delete p.rod;delete p.candlewake
  if(p.wakeLeft!=null){p.waking=world.w.time+p.wakeLeft-awakening;delete p.wakeLeft}
 }
@@ -51,14 +38,7 @@ export function leaveMagic(world,p){
 function canWake(world,p){
  const {w,atlas}=world,q=p.travel,v=w.province
  const boat=q?.row?v.skiffs?.[q.row]:!q||q.deck||q.aboard?p.ship?.active&&p.ship:null
- if(boat&&throughCut(boat)&&atlas.water(boat.x,boat.z))return true
- if(!p.wakeDue||world.beats%10||p.race||p.fightAt>w.time-12||p.justice?.pursuit||p.doing||p.flight)return false
- const at=boat||q
- if(!at||roadThreat(w,at,35))return false
- if(boat)return !boat.board&&!boat.fire&&!boat.racing&&!w.fleet.enemies.some(e=>e.hp>0&&Math.hypot(e.x-at.x,e.z-at.z)<150)
- if(!q||q.swim)return false
- const fire=cookFire(atlas,v,q)
- return fire?.build?.owner===p.id||fire?.base?.owner===p.id
+ return !!(boat&&throughCut(boat)&&atlas.water(boat.x,boat.z))
 }
 export function tickMagic(world){
  const t=world.w.time
@@ -93,7 +73,7 @@ export function tickMagic(world){
   }
   if(p.waking==null){
    if(!canWake(world,p))continue
-   p.waking=t;delete p.wakeDue
+   p.waking=t
   }
   const age=wakeAge(p,t)
   if(age>=firstLight&&!p.wisp)p.wisp={until:t+50}
@@ -171,23 +151,16 @@ export function launchSpell(game,source,key,pos,v,life,damage,spread=false){
  combat.shots.push({id:++combat.serial,source,pos,v,life,damage,t:0,spell:f,spread})
  return f
 }
-// The usual ground, trees and builds, plus the same doors and plank
-// walls that stop talk. Stop at the near side of the first partition.
+// The district also knows which side of a town house has a door.
 export function spellStop(game,a,b){
  const hit=obstacle(game,a,b),end=hit||b
  const town=game.t.nearest&&townAt(game.t,a.x,a.z)
  if(walled(town,a,end))return {...point(a),what:'w'}
- if(!sitesNear(a.x,a.z).length&&!sitesNear(end.x,end.z).length)return hit
- const n=Math.ceil(distance(a,end)/.2)
- for(let i=1;i<=n;i++){
-  const u=i/n,x=a.x+(end.x-a.x)*u,y=a.y+(end.y-a.y)*u,z=a.z+(end.z-a.z)*u
-  if(siteBlocked(x,y-.68,z,game.w.sites,true))return {x,y,z,what:'w'}
- }
  return hit
 }
 function pitchPot(game,at){
  for(const site of sitesNear(at.x,at.z)){
-  if(site.gone||hypot(site.x-at.x,site.z-at.z)>site.r)continue
+  if(hypot(site.x-at.x,site.z-at.z)>site.r)continue
   for(const o of site.settle?.props||[])if(o.type==='pitchpot'){
    const q={...toWorld(site,o.x,o.z),y:site.y+.63}
    if(distance(q,at)<1.25)return q

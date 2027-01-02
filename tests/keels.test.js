@@ -1,11 +1,10 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {World} from './sailors.js'
-import {keepsake} from '../shared/cabins.js'
 import {shipDeckPeople} from '../shared/deckPeople.js'
 import {crewDeck} from '../shared/crewDeck.js'
 import {hullPlan} from '../shared/hullDeck.js'
-import {hulls,range,drive,vessel,specs,sailing,windAt,design,ratedHull} from '../shared/navy.js'
+import {hulls,range,drive,vessel,specs,sailing,windAt,design} from '../shared/navy.js'
 
 test('Both benches keep rowing through the watch’s card game and chatter',()=>{
  for(const hull of ['canoe','skiff']){
@@ -44,21 +43,10 @@ test('Bow to stern on the boards of every hull',()=>{
   assert.ok(range(q,end)<.7,key+' short by '+range(q,end))
  }
 })
-test('The yard quotes an owned early Wind-Runner at her old speed, and a new one at 70',()=>{
- const s=vessel(1,{x:0,z:0},'heron')
- s.hullVersion=1
- assert.equal(specs(design(s)).mph,75)
- s.plans={heron:design(s)}
- s.hull='brig';s.owned=['heron']
- assert.equal(ratedHull(s,'heron').mph,75)
- s.owned=[]
- assert.equal(ratedHull(s,'heron').mph,70)
-})
 test('Under cambric on a reach the fastest new keels make 60, 70 and 75 mph over ground without a burst',()=>{
- for(const [key,tier,target] of [['schooner',5,60],['heron',6,70],['sovereign',7,75],['heron',6,75]]){
+ for(const [key,tier,target] of [['schooner',5,60],['heron',6,70],['sovereign',7,75]]){
   const s=vessel(1,{x:-17000,z:1500},key)
-  if(tier===6&&target===75)s.hullVersion=1 // a captain who already owns one
-  else assert.equal(Math.max(...Object.values(hulls).filter(h=>h.tier===tier).map(h=>h.mph)),target)
+  assert.equal(Math.max(...Object.values(hulls).filter(h=>h.tier===tier).map(h=>h.mph)),target)
   s.fit.cloth='silk'
   Object.assign(s,{sail:3,anchor:false,canvas:1,trim:31,yaw:windAt(650).yaw-1})
   const h=specs(s)
@@ -84,41 +72,6 @@ test('A full reach and a burst stay within the engraved speed including leeway',
   assert.ok(Math.abs(peak-h.mph)<.001,key+' '+peak)
  }
 })
-for(const [key,rating] of [['launch',124],['schooner',205]])test('A saved '+key+' keeps her hold and refit across two loads and 1200 ticks',()=>{
- const lake=new World(),p=lake.add('oak','Oak')
- p.gold=933
- const saved=JSON.parse(JSON.stringify(lake.save())),o=saved.people.oak,s=o.ship
- delete s.hullVersion
- Object.assign(s,{hull:key,name:'Salt Wind',rating,hp:rating-4,owned:[key,'iron']})
- s.crew=key==='launch'?3:14
- s.fit.paint='orc';s.goods.wood=9
- const spare=structuredClone(s)
- Object.assign(spare,{id:999,uid:999,hull:'alligator',name:'Low Water',hp:240,rating:240})
- o.ships=[spare]
- const notices=[]
- function load(save){
-  const w=new World(save,m=>{if(m.text?.includes('new hulls'))notices.push(m)})
-  const q=w.add('oak','Oak')
-  assert.equal(q.gold,933)
-  assert.equal(q.ship.crew,specs(q.ship).hands-(key==='launch'?1:0))
-  for(const [i,ship] of [q.ship,q.ships[0]].entries()){
-   if(i||key==='launch')assert.equal(keepsake(ship).text,i?'Crank the winch':'Pour the tea')
-   if(i)assert.equal(specs(ship).guard,1.1)
-   if(!i&&key==='launch')assert.equal(specs(ship).awning,true)
-   assert.equal(ship.name,i?'Low Water':'Salt Wind')
-   assert.equal(ship.fit.paint,'orc')
-   assert.equal(ship.goods.wood,9)
-   assert.ok(specs(ship).hp>=(i?240:rating))
-   assert.equal(ship.hp,ship.rating-(i?0:4))
-  }
-  return w
- }
- const w=load(saved)
- for(let i=0;i<1200;i++)w.tick()
- load(JSON.parse(JSON.stringify(w.save()))).tick()
- assert.equal(notices.length,1)
-})
-
 import {followHull} from '../src/followHull.js'
 import {tickNavy,navyAction,shallows} from '../server/navy.js'
 import {offset,volley,estimate} from '../shared/navy.js'
@@ -147,7 +100,7 @@ test('A second helm follows 75 mph through a bend on 10 Hz news 90 ms late',()=>
 test('The yard cuts a new keel under the same ship and charges exactly once',()=>{
  const w=new World(),p=w.add('oak','Oak'),s=p.ship
  p.travel=null;p.atYard=true;p.gold=500
- s.port='powder';delete w.w.workshop.needsKeel
+ s.port='powder';w.w.workshop.keelLaid=true
  s.fit.paint='orc';s.goods.fish=7
  const design={hull:'trader',fit:{...s.fit,paint:'elf'},name:'Renamed'}
  const old={...s},a={op:'refit',design,rev:s.rev,rebuild:true}
@@ -222,19 +175,6 @@ test('The iron shoe can make headway in sound winter ice',()=>{
  assert.equal(throughIce(g.atlas,hulls.liner,q,{...q,z:q.z-1}).thin,true)
 })
 
-test('Two different steam plans in a pre-fleet book still have separate berths',()=>{
- const g=new World()
- g.add('oak','Oak')
- const save=JSON.parse(JSON.stringify(g.save())),p=save.people.oak
- delete p.ships;delete p.ship.hullVersion
- p.ship.owned=['launch','alligator']
- p.ship.plans={launch:{hull:'launch',name:'Lily',fit:p.ship.fit},alligator:{hull:'alligator',name:'Reed',fit:p.ship.fit}}
- const next=new World(save),q=next.add('oak','Oak')
- assert.deepEqual(q.ships.map(s=>s.name),['Lily','Reed'])
- assert.ok(specs(q.ships[0]).turn>=53)
- assert.notEqual(q.ships[0].uid,q.ships[1].uid)
-})
-
 test('The ladder at High-Pinion takes the captain down and back to the same deck',()=>{
  const g=new World(),p=g.add('ash','Ash'),s=p.ship
  p.travel=null;p.atYard=false;g.w.time=600
@@ -248,17 +188,6 @@ test('The ladder at High-Pinion takes the captain down and back to the same deck
  assert.ok(Number.isFinite(p.travel.y))
  g.action(p,{type:'expedition',op:'yard'})
  assert.ok(!p.travel&&p.ship===s&&s.active&&s.mast==='high-pinion')
-})
-
-test('An old Sloop keeps the reach and force of her paid bow gun without firing powder',()=>{
- const g=new World()
- g.add('oak','Oak')
- const save=JSON.parse(JSON.stringify(g.save())),s=save.people.oak.ship
- delete s.hullVersion
- s.fit.deck='falcon';s.owned.push('falcon')
- const next=new World(save),h=specs(next.add('oak','Oak').ship)
- assert.equal(h.deck,'bolt')
- assert.ok(h.gun.dmg>=23&&h.gun.reach>=300)
 })
 
 import {shadow} from '../server/skyWatch.js'
@@ -285,7 +214,7 @@ test('A bolt leads a crossing wyvern at height while brace and repairs run on de
 test('A refit takes the quoted wood, metal and crowns once from the same pack',()=>{
  const g=new World(),p=g.add('ash','Ash'),s=p.ship
  p.travel=null;p.atYard=true;p.gold=500
- s.port='powder';delete g.w.workshop.needsKeel
+ s.port='powder';g.w.workshop.keelLaid=true
  const design={hull:'trader',fit:s.fit,name:s.name},rev=s.rev
  const d=estimate(s,design),yard=rebuild(s,d,p.goods)
  for(const row of timbers(hulls.trader))p.goods[row.key]=row.n+1

@@ -8,7 +8,7 @@ import {firearm} from '../src/firearms.js'
 import {foreEnd} from '../src/webgpu/flintlock.js'
 import cast from '../src/gunCast.js'
 import {recipes} from '../shared/workshop.js'
-import {guns,loadTime,opening} from '../shared/arms.js'
+import {guns,loadTime} from '../shared/arms.js'
 
 // Somebody with a gun and nobody at the other end of the line but the test.
 function shooter(k,loaded=guns[k].holds,more={}){
@@ -40,14 +40,8 @@ test('a press a moment too soon is kept, a press long before is not',()=>{
  run(.02);assert.equal(s.trigger(),false);run(.5);assert.equal(shots(),2)
  g.mode='menu'
 })
-test('an empty gun starts to load at the trigger, and a round in the barrel ends the loading',()=>{
+test('an empty gun starts to load at the trigger',()=>{
  for(const k in guns){const {s,sent}=shooter(k,0);assert.equal(s.trigger(),false);assert.equal(sent.at(-1).move,'reload',k);assert.ok(s.load&&s.load.T<=2.5)}
- const {g,s,sent,run}=shooter('repeater',3)
- assert.ok(s.reload());g.p.reload={k:'repeater',start:g.w.time,end:g.w.time+loadTime('repeater')};run(.4)
- assert.ok(s.load.t>.3&&s.load.i===0)
- g.p.loaded={repeater:4};g.p.reload={k:'repeater',start:g.p.reload.end,end:g.p.reload.end+guns.repeater.reload,on:true};run(.4)
- assert.equal(s.load.i,1)
- assert.ok(s.trigger());assert.equal(s.load,null);run(.1);assert.equal(s.load,null,'old news does not start it again');assert.equal(sent.at(-1).move,'attack')
 })
 test('with nothing to load it clicks, and says so once',()=>{
  const {s,heard,sent,run}=shooter('musket',0,{goods:{}});s.trigger();s.trigger();assert.deepEqual(heard,['gun-dry']);assert.equal(s.load,null);run(.5);assert.ok(sent.every(m=>m.move==='reload'))
@@ -83,13 +77,11 @@ test('both hands, every piece and the sights keep their place through hip, aim, 
 })
 test('every way of loading fits in the time it takes and ends where it began',()=>{
  for(const [k,a] of Object.entries(acts)){
-  // The lever rifle keeps its place from one round to the next.
-  const T=guns[k].reload,holds=guns[k].each?[a.right]:[a.stage,a.right,a.left]
+  const T=guns[k].reload,holds=[a.stage,a.right,a.left]
   for(const list of holds){assert.ok(list.every((q,i)=>!i||q[0]>=list[i-1][0]),k);assert.ok(list.at(-1)[0]<=T+.01,k)}
   for(const [when,name] of a.say){assert.ok(when<=T+.01);assert.match(name,/^gun-/)}
   assert.ok(poses[k].hip&&poses[k].aim&&kicks[k])
  }
- assert.ok(opening<.4)
 })
 test('every gun has a full model, a light one for a distance, its files, a picture and the right availability',()=>{
  for(const k in guns){
@@ -129,7 +121,7 @@ test('every gun has a full model, a light one for a distance, its files, a pictu
   }
   assert.ok(a>3000&&a<=25000,k+' '+a);assert.ok(b<4600,k+' '+b)
   assert.ok(existsSync('public/art/gear/'+k+'.webp'),k)
-  assert.equal(!!recipes[k],!['rifle','repeater'].includes(k),k)
+  assert.ok(recipes[k],k)
  }
 })
 test('the fore-end follows the bore at the grain scale of the carved stock',()=>{
@@ -161,7 +153,7 @@ test('gun parts, ammo explain in plain words what they are for, what guns they f
  assert.ok(gunGoodsDesc,'expected gunGoodsDesc export')
  for(const k of ['gunparts','ammo']){
   const text=gunGoodsDesc[k]||''
-  assert.match(text,/musket|pistol|blunderbuss|rifle/i,k+' names firearms')
+  assert.match(text,/musket|pistol|blunderbuss/i,k+' names firearms')
   assert.match(text,/gunsmith/i,k+' names where to do it')
  }
  assert.match(gunGoodsDesc.gunparts,/bench/i)

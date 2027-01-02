@@ -111,7 +111,7 @@ function recall(b,seen){
  }
  return kept.get(key)||(String(b.actor).startsWith('fan.')?{as:admirer.as,look:admirer.dye,size:admirer.size}:undefined)
 }
-const throws={pistol:[1.15,.25],repeater:[1.35,.21],musket:[1.66,.18],rifle:[1.85,.16],scatter:[2.16,.12]}
+const throws={pistol:[1.15,.25],musket:[1.66,.18],scatter:[2.16,.12]}
 function rest(b,age,g,scene,base){
  const root=new T.Group()
  root.name='Body · '+b.by

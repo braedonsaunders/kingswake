@@ -106,7 +106,7 @@ export function caveStep(p,x,z,s,w){
  if(!p.cart&&c.rails)for(const rail of c.rails){
   if(!rail.cart)continue
   const pose=cartPose(c,rail,w?.caves?.[c.id]),depth=cartDepth(pose,x,y,z)
-  // An old save may start under the tub. Let it step out.
+  // Anyone caught by a moving cart can step out.
   if(depth>0&&depth>=cartDepth(pose,p.x,p.y,p.z))return false
  }
  const open=nearOpenMouth(c,x,z)

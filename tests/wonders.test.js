@@ -315,7 +315,7 @@ test('The tuning card and the horn agree with what a rower hears',()=>{
 
 test('Two visitors see the same dive or flight',()=>{
  for(const id of ['heron-island','the-beaver-pond','beaver-dusk','beaver-pond']){
-  const w={time:1200,province:{sites:{state:{},open:{}}}},p={travel:{}}
+  const w={time:1200,province:{sites:{state:{},open:{}}}},p={travel:{},oddDays:[]}
   const s=siteById.get(id),q=markAt(s,s.settle.wildlife)
   meetOddities(p,w,q,s)
   w.time+=3

@@ -11,7 +11,7 @@ const atlas=loadAtlas()
 
 function makeWorld(){
  const log=[]
- const world=new World(atlas,m=>{if(m.type==='notice')log.push(m.text)})
+ const world=new World(null,m=>{if(m.type==='notice')log.push(m.text)},atlas)
  const p=world.add(1,'Ada')
  // Finish Osric's intro so yard actions work.
  p.shipless=false

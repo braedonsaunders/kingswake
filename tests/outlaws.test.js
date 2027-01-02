@@ -124,7 +124,7 @@ test('a ball hitting the powder kegs clears the obstruction, harms the nearby cr
  const start=campPoint(c,9,3)
  Object.assign(q,start,{y:a.t.height(start.x,start.z)})
  q.yaw=Math.atan2(at.x-q.x,q.z-at.z);q.pitch=Math.atan2(a.t.height(at.x,at.z)-q.y-1,distance(q,at))
- p.tool='repeater';p.gear.repeater=2;p.loaded={repeater:5};p.aim=true
+ p.tool='pistol';p.gear.pistol=2;p.loaded={pistol:5};p.aim=true
  w.action(p,{type:'combat',move:'attack',seed:341})
  w.w.time+=.1;tickMarches(w)
  assert.ok(s.blown&&outlawOps.ground(a,at.x,at.z))

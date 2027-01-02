@@ -2,7 +2,6 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import {World} from './sailors.js'
 import {keeping} from '../server/homecoming.js'
-import {fillBalances,newPockets} from '../server/goods.js'
 import {refined,localTrade} from '../shared/refining.js'
 import {resourcesAt,batches,batch} from '../shared/industry.js'
 import {seams,richPocket,seamOf,yieldOf,finds} from '../shared/materials.js'
@@ -42,20 +41,6 @@ test('the guide covers every workshop cost including upgrades and follows ore to
  assert.equal(r.need,'master')
  assert.deepEqual(r.cost,costOf({gear:{steel:10}},r.id))
  assert.ok(usesOf('wood7').some(o=>o.key==='bow'&&o.tier===7))
-})
-
-test('old workshop balances enter cargo once, including a full pack',()=>{
- const p={...newPockets(),parts:{peg:7,nsteel:12,bar:2}},v={builds:[],piles:[]}
- delete p.goods.peg;delete p.held.nsteel
- p.goods.wood=98;p.goods.food=0
- fillBalances([p],v);fillBalances([p],v)
- assert.equal(p.parts,undefined)
- for(const [k,n] of Object.entries({peg:7,nsteel:12,bar:2}))assert.equal(p.goods[k]+p.held[k],n)
- assert.ok(p.held.nsteel>0&&p.goods.peg>0)
- const full={...newPockets(),parts:{bar:5}}
- full.goods.wood=199
- fillBalances([full],v)
- assert.equal(full.goods.bar,0);assert.equal(full.held.bar,5)
 })
 
 test('harbour quotes, remembered prices and barge orders all use the same regional market',()=>{

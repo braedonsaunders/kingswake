@@ -24,10 +24,10 @@ const beaten=new WeakMap()
 export function waterStop(q,w){
  return floats.find(s=>{
   const p=s.drift(w.time,w)
-  return !s.gone&&Math.hypot(q.x-p.x,q.z-p.z)<12
+  return Math.hypot(q.x-p.x,q.z-p.z)<12
  })||crawlers.find(s=>{
   const p=s.crawler(w.time,w)
-  return !s.gone&&Math.hypot(q.x-p.x,q.z-p.z)<(s.r||30)+(q.hull?70:12)
+  return Math.hypot(q.x-p.x,q.z-p.z)<(s.r||30)+(q.hull?70:12)
  })
 }
 
@@ -49,7 +49,7 @@ function tie(world,p,s,m){
 }
 
 // Only mark IDs and lake times go into the book. A visitor cannot put
-// their own text in another traveller's ear, even through an old save.
+// their own text in another traveller's ear.
 function calls(s,w){
  const history=w.province.sites.state[s.id+'.echo']
  return Array.isArray(history)?history.filter(c=>w.time-c.at<4800):[]
@@ -460,7 +460,6 @@ export function doWonder(world,p,s,m,{say,fail,tell,a={}}){
    }
    prize=ringTossPrize(hits,beatRival)
    if(prize){
-    p.keeps??=[]
     if(!p.keeps.includes(prize.keep)){p.keeps.push(prize.keep);newKeep=true;tell(world,p)}
    }
    if(d.flag&&!p.tales.includes(d.flag)){p.tales.push(d.flag);tell(world,p)}
@@ -503,7 +502,6 @@ export function doWonder(world,p,s,m,{say,fail,tell,a={}}){
   const prize=strikerPrize(res.feet,res.bell,beatRival)
   let newKeep=false
   if(prize){
-   p.keeps??=[]
    if(!p.keeps.includes(prize.keep)){p.keeps.push(prize.keep);newKeep=true;tell(world,p)}
   }
   if(d.flag&&!p.tales.includes(d.flag)){p.tales.push(d.flag);tell(world,p)}
@@ -552,7 +550,6 @@ export function doWonder(world,p,s,m,{say,fail,tell,a={}}){
   })
   if(res.paid>0)pay(p,{gold:res.paid})
   if(res.rewardKeep){
-   p.keeps??=[]
    if(!p.keeps.includes(res.rewardKeep)){p.keeps.push(res.rewardKeep);tell(world,p)}
   }
   if(res.rewardGoods){give(p,res.rewardGoods);tell(world,p)}
@@ -573,7 +570,6 @@ export function doWonder(world,p,s,m,{say,fail,tell,a={}}){
    gotSmokePot:!!own[s.id+'.gotSmokePot']
   })
   if(res.rewardKeep){
-   p.keeps??=[]
    if(!p.keeps.includes(res.rewardKeep)){p.keeps.push(res.rewardKeep);tell(world,p)}
   }
   if(res.rewardGoods){
@@ -603,7 +599,6 @@ export function doWonder(world,p,s,m,{say,fail,tell,a={}}){
    hasGanderQuill:!!p.keeps?.includes('veuve-gander-quill')
   })
   if(res.rewardKeep){
-   p.keeps??=[]
    if(!p.keeps.includes(res.rewardKeep)){p.keeps.push(res.rewardKeep);tell(world,p)}
   }
   if(res.rewardGoods){give(p,res.rewardGoods);tell(world,p)}
@@ -623,7 +618,6 @@ export function doWonder(world,p,s,m,{say,fail,tell,a={}}){
   })
   p.stamina=100
   if(res.rewardKeep){
-   p.keeps??=[]
    if(!p.keeps.includes(res.rewardKeep)){p.keeps.push(res.rewardKeep);tell(world,p)}
   }
   if(res.rewardGoods){give(p,res.rewardGoods);tell(world,p)}
@@ -647,7 +641,6 @@ export function doWonder(world,p,s,m,{say,fail,tell,a={}}){
    hasCaulkedBoot:!!p.keeps?.includes('wolseley-caulked-boot')
   })
   if(res.rewardKeep){
-   p.keeps??=[]
    if(!p.keeps.includes(res.rewardKeep)){p.keeps.push(res.rewardKeep);tell(world,p)}
   }
   if(res.rewardGoods){give(p,res.rewardGoods);tell(world,p)}
@@ -664,7 +657,6 @@ export function doWonder(world,p,s,m,{say,fail,tell,a={}}){
    gotSmokePot:!!own[s.id+'.gotSmokePot']
   })
   if(res.rewardKeep){
-   p.keeps??=[]
    if(!p.keeps.includes(res.rewardKeep)){p.keeps.push(res.rewardKeep);tell(world,p)}
   }
   if(res.rewardGoods){
@@ -800,7 +792,7 @@ export function crossLine(world,p,tell){
 
 export function meetOddities(p,w,q,site){
  if(p.flight||p.soar||q.cave||reserveAt(q.x,q.z))return false
- const days=p.oddDays??=[],before=days.length
+ const days=p.oddDays,before=days.length
  function remember(id){
   if(!days.some(d=>d[0]===id))days.push([id,w.time])
  }
@@ -819,6 +811,6 @@ export function meetOddities(p,w,q,site){
    delete book.motion?.[k]
   }
  }
- if(site&&!site.gone&&oddThings.has(site.id)&&(site.drift||Math.hypot(site.x-q.x,site.z-q.z)<site.r+4))remember(site.id)
+ if(site&&oddThings.has(site.id)&&(site.drift||Math.hypot(site.x-q.x,site.z-q.z)<site.r+4))remember(site.id)
  return days.length>before
 }

@@ -8,7 +8,6 @@ export function band(n){
 const clamp=n=>Number.isFinite(n)?Math.max(-100,Math.min(100,Math.round(n))):0
 export const standings=old=>Object.fromEntries(Object.keys(peoples).map(k=>[k,clamp(old?.[k])]))
 export function earn(p,changes){
- p.standing??=standings()
  for(const [k,n] of Object.entries(changes||{}))if(isPeople(k)&&Number.isFinite(n))
   p.standing[k]=clamp((p.standing[k]||0)+n)
 }

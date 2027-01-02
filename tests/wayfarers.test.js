@@ -168,7 +168,7 @@ test('a walker steps out to pass the shepherd and the other walkers leave room t
 import {prepareJustice} from '../server/justice.js'
 test('the wagon driver has a numeric rewind pose and returns without taking a claimed wagon',()=>{
  const {world,p,a,j}=waitingFor('carrier'),{w}=world
- p.tool='rifle'
+ p.tool='musket'
  prepareJustice(world)
  assert.ok(world.watch.poses.has(j.id))
  const e=roadTargets(world,p.travel).find(e=>e.id===j.id)

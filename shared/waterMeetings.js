@@ -711,3 +711,8 @@ export function armedAtOars(w,p){
 export function overhead(w,id){
  return w.province?.enemies?.find(e=>e.hp>0&&!e.index&&e.shadow&&e.shadow.who===id&&e.shadow.phase!=='leave')
 }
+
+// The quick key and the ordinary boat prompt answer the same knock.
+export function knocking(w,id){
+ return w.meetings?.find(m=>m.kind==='keel'&&m.state==='knock'&&m.hands.includes(id)&&w.time-m.t0<12)
+}

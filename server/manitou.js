@@ -12,7 +12,6 @@ import {isNight} from '../shared/talk.js'
 // up under the Speaking Holes with everything else.
 const {hypot,floor,min,max,random}=Math
 const between=([a,b])=>a+(b-a)*random(),any=l=>l[floor(random()*l.length)]
-export const joinManitou=p=>{p.isle??={};p.isle.gold??=0;p.isle.food??=0;p.isle.n??=0;delete p.isle.next}
 const book=w=>w.province.sites
 
 // What could go wrong just now, for this one.

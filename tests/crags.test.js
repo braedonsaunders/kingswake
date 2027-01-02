@@ -1,28 +1,16 @@
 // The rock and the waterline as the raw laser returns have them, and the real
-// trees. A made-up save from before them, never a real one.
+// trees.
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {World} from './sailors.js'
 import {loadAtlas} from '../server/atlas.js'
 import {sheets} from '../shared/cragIndex.js'
 import {sheets as woods} from '../shared/woodIndex.js'
-import {groveCell,nearbyGrove,spacing} from '../shared/grove.js'
+import {groveCell,spacing} from '../shared/grove.js'
 import {sitesNear} from '../shared/sites.js'
-import {roadAt} from '../shared/roads.js'
 
-const chart=loadAtlas(),side=2304,roundTrip=o=>JSON.parse(JSON.stringify(o))
+const chart=loadAtlas(),side=2304
 const before=chart.heightBeforeCrags
 const [i,j]=sheets.find(([i,j])=>i===-5&&j===-4),x0=i*side,z0=j*side
-// Every nth place on one sheet that answers.
-function places(ok,n,step=37){
- const found=[]
- for(let x=x0+60;x<x0+side-60&&found.length<n;x+=step)for(let z=z0+60;z<z0+side-60&&found.length<n;z+=step+4){
-  if(sitesNear(x,z).length||roadAt(x,z,40)||found.some(q=>Math.hypot(q.x-x,q.z-z)<70))continue
-  if(ok(x,z))found.push({x,z})
- }
- return found
-}
-
 test('the rock has edges, and stays whole from one square to the next',()=>{
  let steep=0,was=0,jump=0
  for(let x=x0+900;x<x0+1400;x+=.5)for(let z=z0+900;z<z0+1000;z+=4){
@@ -63,24 +51,4 @@ test('every tree stands where a real one does, on ground that can hold it',()=>{
   }
  }
  assert.ok(trees>200,trees+' trees')
-})
-
-test('a house from before keeps its ground, nothing grows through it, and only once',()=>{
- const [house]=places((x,z)=>before(x,z)>3&&[0,2,-2].some(d=>Math.abs(chart.height(x+d,z)-before(x+d,z))>.5),1)
- const [wood]=places((x,z)=>nearbyGrove(chart,x,z,3).some(t=>t.type==='tree')&&Math.hypot(x-house.x,z-house.z)>120&&!chart.water(x,z),1)
- assert.ok(house&&wood)
- const game=new World(),p=game.add('a','Rowan'),save=roundTrip(game.save())
- save.ground=2
- const v=save.w.province,cell=o=>(Math.floor(o.x/spacing)+16384+(Math.floor(o.z/spacing)+16384)*32768).toString(36)
- for(const [id,o] of [[900,house],[901,wood]])v.builds.push({kind:'cottage',id,...o,y:before(o.x,o.z),r:0,owner:p.id,done:true,paid:{}})
- v.felled[cell(house)]=1e9
- const first=new World(roundTrip(save))
- for(let u=-4;u<=4;u++)for(let w=-4;w<=4;w++)assert.ok(Math.abs(first.atlas.height(house.x+u,house.z+w)-before(house.x+u,house.z+w))<1e-9)
- for(const t of nearbyGrove(chart,wood.x,wood.z,3))assert.equal(first.w.province.felled[t.id],-1)
- const saved=roundTrip(first.save())
- assert.equal(saved.ground,3)
- assert.ok(saved.cragGround.length)
- const second=new World(roundTrip(saved))
- assert.deepEqual(second.crags,first.crags)
- assert.deepEqual(second.w.province.felled,first.w.province.felled)
 })

@@ -21,12 +21,12 @@ function run(c,armed){
  const start=campPoint(c,0,c.kind==='toll'?25:c.radius+8),q=p.travel={...start,yaw:-c.facing,pitch:0,steps:0,y:a.t.height(start.x,start.z)}
  p.district='';p.tool='sword';p.stamina=100
  if(armed){
-  Object.assign(p.gear,{steel:2,repeater:2});p.skills.fighting=7
+  Object.assign(p.gear,{steel:2,pistol:2});p.skills.fighting=7
   if(c.size===2){
    p.worn={head:'helm',body:'coat',hands:'plates',feet:'greaves'}
    for(const k of Object.values(p.worn))p.gear[k]=1
   }
-  p.loaded={repeater:c.size===2?10:5};p.goods.ammo=24
+  p.loaded={pistol:c.size===2?6:5};p.goods.ammo=24
  }
  const step=()=>{world.w.time=+(world.w.time+.1).toFixed(2);tickMarches(world)}
  const act=move=>world.action(p,{type:'combat',move,seed:341})
@@ -42,9 +42,9 @@ function run(c,armed){
   const d=distance(q,target),now=v.time
   q.yaw=atan2(target.x-q.x,q.z-target.z)
   p.guard=!!(foe?.wind>now&&foe.wind-now<.28&&foe.move!=='shot')
-  const shot=armed&&foe&&p.loaded.repeater&&d>3.4&&visible(a,q,foe)
+  const shot=armed&&foe&&p.loaded.pistol&&d>3.4&&visible(a,q,foe)
   if(shot){
-   p.tool='repeater';p.aim=true;q.pitch=atan2(foe.y-q.y-.31,d)
+   p.tool='pistol';p.aim=true;q.pitch=atan2(foe.y-q.y-.31,d)
    if(t>=next){act('attack');next=t+7}
   }else{
    p.aim=false;p.tool='sword';q.pitch=-.14

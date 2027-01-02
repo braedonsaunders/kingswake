@@ -111,7 +111,7 @@ test('a second pistol shot can catch a moving shoulder from the other side',()=>
 test('the shooter hears the contact once, even beyond the reach of a voice',()=>{
  const calls=[],game={p:{id:1},w:{province:{enemies:[]}}}
  const director=new Director({game,master:{},emit:(key,o)=>calls.push({key,...o})})
- const hit={id:1,enemy:2,kind:'pierce',gun:'rifle',at:{x:0,y:1,z:60},wound:strike('arm',44)}
+ const hit={id:1,enemy:2,kind:'pierce',gun:'musket',at:{x:0,y:1,z:60},wound:strike('arm',44)}
  director.blow({...hit,early:true})
  assert.deepEqual(calls.map(c=>c.key),['cloth','thud'])
  assert.equal(calls[0].at,undefined)
@@ -153,9 +153,9 @@ test('a standing victim takes a step before falling, with a different throw for 
   assert.ok(p.y<.31&&down>30&&down<105,gun+' '+part+' '+down)
   return {down,advance,x:p.x}
  }
- const charges=['pistol','repeater','musket','rifle','scatter'].map(k=>fall(k,'chest'))
+ const charges=['pistol','musket','scatter'].map(k=>fall(k,'chest'))
  for(let i=1;i<charges.length;i++)assert.ok(charges[i].advance>charges[i-1].advance)
- assert.ok(charges[0].down>charges[4].down)
- assert.ok(fall('rifle','leg').advance<fall('rifle','head').advance)
- assert.ok(fall('rifle','arm',3).x>fall('rifle','arm',-3).x+.8)
+ assert.ok(charges[0].down>charges[2].down)
+ assert.ok(fall('musket','leg').advance<fall('musket','head').advance)
+ assert.ok(fall('musket','arm',3).x>fall('musket','arm',-3).x+.8)
 })

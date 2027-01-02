@@ -61,8 +61,7 @@ test('the disk ledger includes a shared store, active orders, loot, receipts and
  const raw={people,w,deliveries:{}},initial=disk(raw)
  const saved=coinSave(raw)
  assert.deepEqual(disk(raw),initial)
- assert.equal(saved.currency,'copper')
- assert.equal(coinSave(saved),saved)
+ assert.equal(saved.format,'kingswake')
  assert.equal(saved.people.one.gold,120000)
  assert.equal(saved.people.two.ship.bill.pay,42000)
  assert.equal(saved.people.one.ship.bill.cargo,8)
@@ -77,37 +76,8 @@ test('the disk ledger includes a shared store, active orders, loot, receipts and
  assert.equal(saved.w.shops.fish.sold.fish,2)
  assert.deepEqual(saved.w.province.loot[0].lay,[['gold',7000]])
  assert.deepEqual(readCoins(disk(saved)),initial)
- assert.throws(()=>readCoins({...saved,currency:'unknown'}))
+ assert.throws(()=>readCoins({...saved,format:'unknown'}))
  assert.throws(()=>readCoins({...saved,people:{bad:{gold:1.5}}}))
-})
-
-for(const start of [0,8516])test('a legacy lake keeps an absent player, open journal and the last copper through 1200 ticks, starting at '+start,()=>{
- const game=new World(),a=game.add('one','Finch'),b=game.add('two','Lark')
- a.gold=start;b.gold=43
- b.justice={port:'elm',level:1,fine:17,towns:{elm:{level:1,fine:17}}}
- const raw=disk(readCoins(game.save())),events=[]
- const first=new World(raw,o=>events.push(o))
- const p=first.add('one','Finch')
- assert.equal(p.gold,start)
- assert.ok(give(p,{gold:.007}))
- const save=disk(first.save())
- assert.equal(save.people.one.gold,copper(start)+7)
- assert.equal(save.people.two.gold,43000)
- assert.equal(save.people.two.justice.fine,17000)
- assert.deepEqual(save.people.two.jobs.open,raw.people.two.jobs.open)
- assert.ok(save.people.two.newCoin)
- const next=new World(save,o=>events.push(o))
- const returned=next.add('one','Finch')
- assert.equal(returned.gold,start+.007)
- const now=next.w.time
- for(let i=0;i<1200;i++)next.tick()
- assert.ok(next.w.time>now)
- const second=disk(next.save())
- assert.equal(second.people.two.gold,43000)
- assert.equal(second.people.two.justice.towns.elm.fine,17000)
- const again=new World(second,o=>events.push(o))
- again.add('two','Lark');again.tick();again.tick()
- assert.deepEqual(events.filter(e=>e.text?.includes('now counted')).map(e=>e.only),[a.id,b.id])
 })
 
 test('loose copper on a defeated hand is counted once and cannot be claimed twice',()=>{
@@ -145,7 +115,6 @@ test('one invalid calculation never stops the lake saving or changes a neighbour
  assert.equal(saved.people.c.gold,-saved.people.b.gold)
  assert.deepEqual(disk(coinSave(live)),saved)
  assert.ok(Number.isNaN(raw.w.shops.two.gold))
- assert.equal(readCoins({w:{},people:{a:{gold:1.23456}}}).people.a.gold,1.235)
 })
 
 test('large finite balances never round twice into an unreadable save',()=>{

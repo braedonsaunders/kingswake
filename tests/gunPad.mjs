@@ -9,10 +9,10 @@ const v=await voyage('gun-pad',({p,w,ashore})=>{
  ashore(c.x-6,c.z+9)
  Object.assign(w.province.encounters[c.id],{cleared:true,spawned:true,looted:true})
  p.shipless=false;w.time=700
- Object.assign(p.gear,{rifle:true,musket:true})
- p.belt=['rifle','musket','sword','axe','lantern']
+ Object.assign(p.gear,{musket:true,pistol:true})
+ p.belt=['musket','pistol','sword','axe','lantern']
  Object.assign(p.goods,{ammo:24})
- p.loaded={rifle:0,musket:1}
+ p.loaded={musket:0,pistol:1}
 },{width:1280,height:720,quality:'low',init:fakePad})
 try{
  const {page}=v,pad=thumbs(page,v.snap)
@@ -24,21 +24,21 @@ try{
   }
  })
  await v.key('Digit1',140)
- await until(()=>kw.p.tool==='rifle')
+ await until(()=>kw.p.tool==='musket')
  await pad.down('LT',0);await wait(260)
  await pad.down('LT')
- await until(()=>kw.gun.scoped>.95)
+ await until(()=>kw.drawWeight>.95)
  await pad.press('X')
  await until(()=>kw.gun.left()===1)
  for(const ms of [0,60,150]){
   await page.evaluate(t=>window.delay=t,ms)
   await pad.down('LT')
-  await until(()=>kw.gun.scoped>.95)
+  await until(()=>kw.drawWeight>.95)
   await pad.press('RT',130)
-  await until(()=>kw.p.reload?.k==='rifle')
-  assert.ok(await page.evaluate(()=>kw.gun.scoped>.9&&!kw.gun.left()))
+  await until(()=>kw.p.reload?.k==='musket')
+  assert.ok(await page.evaluate(()=>kw.drawWeight>.9&&!kw.gun.left()))
   if(ms===0){
-   await v.key('Digit2',130);await until(()=>kw.p.tool==='musket'&&!kw.p.reload)
+   await v.key('Digit2',130);await until(()=>kw.p.tool==='pistol'&&!kw.p.reload)
    await v.key('Digit1',130)
   }else if(ms===60){
    await pad.press('Menu');await until(()=>kw.mode==='dialog')
@@ -53,14 +53,14 @@ try{
   }
   // Changing weapons and sprinting cancel the reload. Start it again
   // while sighting through the telescope, with the same controller.
-  await until(()=>kw.p.tool==='rifle'&&!kw.sprinting)
+  await until(()=>kw.p.tool==='musket'&&!kw.sprinting)
   if(await page.evaluate(()=>!kw.p.reload&&!kw.gun.left())){
    // X is ignored during the draw animation and the recoil of the shot.
    await until(()=>kw.clock-kw.gun.taken>.28&&kw.clock-kw.gun.fired>.35)
    await pad.press('X')
   }
-  await until(()=>kw.gun.scoped>.95&&kw.gun.left()===1&&kw.p.tool==='rifle')
-  await pad.down('LT',0);await until(()=>kw.gun.scoped<.01)
+  await until(()=>kw.drawWeight>.95&&kw.gun.left()===1&&kw.p.tool==='musket')
+  await pad.down('LT',0);await until(()=>kw.drawWeight<.01)
  }
  assert.deepEqual(await page.evaluate(()=>[kw.gun.shots,kw.p.goods.ammo]),[3,20])
  assert.deepEqual(v.errors,[])

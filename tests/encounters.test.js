@@ -202,3 +202,33 @@ test('a deep-water crossing offers one stationary float alongside the punt',()=>
  assert.equal(punt.yaw,Math.PI/2)
  assert.equal(m.vx,0)
 })
+
+test('a reed snapper can hurt a passive rower and a guarded rower can reach its jaws with the starting cutlass',()=>{
+ for(const guard of [true,false]){
+  const {world,w,v,p,q}=lake()
+  world.remove(q)
+  const b=v.skiffs.Reed
+  Object.assign(b,{v:0,l:0,r:0})
+  world.tick()
+  const m=spawnWaterMeeting(world,p,'reeds',{x0:b.x,z0:b.z-8,seed:1,span:9})
+  const gold=p.gold
+  let jaws
+  for(let i=0;i<480;i++){
+   const e=v.tracks[m.id+'/0'],t=p.travel
+   if(e&&!e.calm)jaws=e
+   const look=e?Math.atan2(e.x-t.x,t.z-e.z):0
+   const block=guard&&e?.wind>w.time&&e.wind-w.time<.5
+   const cut=guard&&jaws&&e&&!block&&i%7===0&&Math.hypot(e.x-t.x,e.z-t.z)<4
+   world.tick()
+   if(p.gold>gold||!guard&&p.hp<100)break
+   world.action(p,{type:'skiff',op:'move',x:b.x,z:b.z,yaw:0,look,pitch:-.45,v:0,tool:'sword',guard:block})
+   if(cut)world.action(p,{type:'combat',move:'attack'})
+  }
+  assert.ok(jaws?.beat)
+  if(guard){
+   assert.equal(jaws.hp,0)
+   assert.equal(p.gold,gold+6)
+   assert.equal(p.goods.fish,2)
+  }else assert.ok(p.hp<100&&jaws.tow)
+ }
+})

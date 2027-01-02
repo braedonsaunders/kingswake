@@ -69,7 +69,7 @@ export function makeDealers(g,{send,note}){
    const q=g.walker;if(!q)return null
    let best,score=1
    for(const d of dealerById.values()){
-    if(abs(d.x-q.x)>42||abs(d.z-q.z)>42||siteById.get(d.id)?.gone)continue
+    if(abs(d.x-q.x)>42||abs(d.z-q.z)>42)continue
     for(const o of bays(d)){
      const r=hypot(o.x-q.x,o.z-q.z),turn=abs(atan2(sin(atan2(o.x-q.x,q.z-o.z)-q.yaw),cos(atan2(o.x-q.x,q.z-o.z)-q.yaw))),reach=o.kind==='horse'?3.6:4.2
      if(r>reach||turn>.8)continue

@@ -2,19 +2,8 @@ import {build,outside,park} from './flotilla.js'
 import {design,hulls} from '../shared/navy.js'
 import {district} from '../shared/streets.js'
 import {shores} from '../shared/harbors.js'
-import {gun,outrigger,proofJob,keelHulls} from '../shared/powderWork.js'
+import {gun,proofJob,keelHulls} from '../shared/powderWork.js'
 import {lakeDay} from '../shared/season.js'
-
-// A captain may have saved beside the old proving cord. The winter
-// cradle now straddles that spot. Step just clear of its eastern end.
-export function clearCradle(world,p){
- const q=p.travel
- if(!q||p.district!=='powder'||q.deck||q.aboard||q.row||q.swim||Math.abs(q.y-outrigger.y)>.2)return
- const d=district(world.atlas,shores.powder),{x,z}=d.local(q.x,q.z)
- const {x:u,z:v,w,d:depth}=outrigger
- if(Math.abs(x-u)<=w/2+.31&&Math.abs(z-v)<=depth/2+.31&&d.blocked(q.x,q.z))
-  Object.assign(q,d.world(u+w/2+.7,v))
-}
 
 // The proof ball is a range effect. A passing canoe cannot be hurt and
 // neither the watch nor a ship's gun crew will return fire on the town.
@@ -48,15 +37,12 @@ export function launch(world,p,id){
  if(proof){
   ws.blackPowder=true
   ws.known.locks=true
- }else delete ws.needsKeel
+ }else ws.keelLaid=true
  // A returning owner keeps the exact vessel, hold and crew. Only
  // commission a fresh hull if there isn't one already in the fleet.
  const existing=owner.hull===hull?owner:p.ships.find(s=>s.hull===hull)
  if(existing){
-  if(proof){
-   existing.powder=true
-   if(owner.plans?.[hull])owner.plans[hull].powder=true
-  }
+  if(proof)existing.powder=true
   world.msg('Your '+hulls[hull].name+' keeps her name and crew.','page',p.id)
   return
  }

@@ -13,7 +13,7 @@ import {buildingSpec} from '../shared/settle/kit.js'
 import {shopHours} from '../shared/shops.js'
 import {wanted,jurisdiction,clear} from './justice.js'
 import {peopleNear,witnesses} from './citizens.js'
-import {newItem,initKit} from '../shared/kit.js'
+import {newItem} from '../shared/kit.js'
 import {roadThreat} from '../shared/marches.js'
 import {herdById,roam,perchHeight,herdSize,activeHerd,habitat,roomForAnimal} from '../shared/wildlife.js'
 import {clearSight,visualHeight} from '../shared/sight.js'
@@ -37,7 +37,7 @@ export function initPlaces(world){
 // There is one of a thing, and one of them has it. What it says, everybody who
 // was standing there has read.
 const share=(world,p,{flag,heard,maps})=>{if(flag||heard||maps)for(const o of beside(world,p,45)){reward(world,o,{flag,heard,maps});tell(world,o)}}
-export const joinPlaces=p=>{for(const k of loreKeys)p[k]??=[]}
+export const joinPlaces=p=>{for(const k of loreKeys)p[k]=[]}
 // Only the owner reads these, and only when a line has been added.
 export const tell=(world,p)=>world.emit({type:'lore',only:p.id,lore:lore(p)})
 function reward(world,p,o){
@@ -48,7 +48,7 @@ function reward(world,p,o){
  if(o.take)p.keeps=p.keeps.filter(k=>k!==o.take)
  for(const k of [o.flag].flat())if(k&&!p.tales.includes(k))p.tales.push(k)
  for(const k of [o.heard].flat())if(k&&siteById.has(k)&&!p.heard.includes(k)&&!p.sights.includes(k))p.heard.push(k)
- if(o.gear&&!p.gear[o.gear]){initKit(p);p.gear[o.gear]=true;newItem(p,o.gear)}
+ if(o.gear&&!p.gear[o.gear]){p.gear[o.gear]=true;newItem(p,o.gear)}
  for(const k of [o.maps].flat())if(k)grantMap(world,p,k)
  if(o.card)giveCard(world,p,o.card)
  if(o.mascot&&p.ship)(p.own||p.ship).mascot=o.mascot

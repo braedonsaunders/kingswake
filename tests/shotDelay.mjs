@@ -12,9 +12,9 @@ const v=await voyage('shot-delay',({world,p,w,ashore})=>{
  Object.assign(w.province.encounters[c.id],{cleared:true,spawned:true,looted:true})
  w.province.enemies.push({id:++w.serial,hp:9000,maxHp:9000,kind:'bandit',name:'Bandit',post:true,wild:true,index:0,group:c.id,x,z:z-11,y:world.atlas.height(x,z-11),angle:Math.PI,walk:0,next:0,wind:0,beat:0,alert:3})
  p.shipless=false;w.time=700
- Object.assign(p.gear,{repeater:true})
- p.belt=['repeater','musket','sword','axe','lantern']
- Object.assign(p.goods,{ammo:60});p.loaded={repeater:10}
+ Object.assign(p.gear,{pistol:true})
+ p.belt=['pistol','musket','sword','axe','lantern']
+ Object.assign(p.goods,{ammo:60});p.loaded={pistol:6}
 },{width:1280,height:720,quality:'low'})
 const median=a=>a.sort((p,q)=>p-q)[a.length>>1],out={}
 try{

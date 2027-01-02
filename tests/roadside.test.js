@@ -47,33 +47,6 @@ test('the restored plans keep their shops, specialist art and working days',()=>
  }
 })
 
-for(const n of [1,2])test('a pre-road lake keeps its people, belongings and discovery book for 1200 ticks, lake '+n,()=>{
- const old=new World()
- for(let i=0;i<n;i++){
-  const p=old.add('keeper'+i,'Keeper '+i)
-  p.keeps=['glass','pan']
-  p.gold=311+i
-  p.goods.wood=7+i
- }
- const saved=JSON.parse(JSON.stringify(old.save()))
- const v=saved.w.province
- v.sites={found:{'west-arm-ferry.fare':true},open:{}}
- if(n===2)v.sites.state={'casimir-saw-camp.saw':{c:.25}}
- const restored=new World(saved)
- for(let i=0;i<n;i++)restored.add('keeper'+i,'Keeper '+i)
- for(let i=0;i<1200;i++)restored.tick()
- const again=restored.save()
- for(let i=0;i<n;i++){
-  const p=again.people['keeper'+i]
-  assert.ok(p.ship)
-  assert.deepEqual(p.keeps,['glass','pan'])
-  assert.equal(p.gold,1000*(311+i),"the save counts copper")
-  assert.equal(p.goods.wood,7+i)
- }
- assert.ok(again.w.province.sites.found['west-arm-ferry.fare'])
- if(n===2)assert.equal(again.w.province.sites.state['casimir-saw-camp.saw'].c,.25)
-})
-
 test('packet lanes and galley courses leave room for a hull beside every restored plot',async()=>{
  const {lanes}=await import('../shared/lanes.js')
  const {ways}=await import('../shared/galleyWays.js')
@@ -110,7 +83,7 @@ test('each occupied verge is set back from the survey and has another settlement
  }
 })
 
-test('the original residents, jobs, actions, loot and flags still resolve under their saved identifiers',async()=>{
+test('the original residents, jobs, actions, loot and flags still resolve under their catalogue identifiers',async()=>{
  const {roadsideKeys}=await import('./roadsideKeys.js')
  const plans=new Map(roads.map(s=>[s.id,s.settle]))
  assert.equal(roadsideKeys.length,458)
@@ -126,14 +99,11 @@ test('the original residents, jobs, actions, loot and flags still resolve under 
  }
 })
 
-test('dated memories and older undated visits share the landmarks page',async()=>{
+test('dated memories appear on the landmarks page',async()=>{
  const {oddPage}=await import('../src/wonders/book.js')
  const {oddThings}=await import('../shared/wonders.js')
- const s=roads.find(q=>oddThings.has(q.id)&&!q.drift&&!q.gone)
+ const s=roads.find(q=>oddThings.has(q.id)&&!q.drift)
  const p={sights:[s.id],ways:[s.id]},w={time:1200,yearStart:0}
- const earlier=oddPage(p,w)
- assert.ok(earlier.includes(oddThings.get(s.id).line))
- assert.ok(earlier.includes('Earlier'))
  const now=oddPage({...p,oddDays:[[s.id,600]]},w)
  assert.ok(now.includes('see/s.'+s.id))
  assert.ok(!now.includes('Earlier'))

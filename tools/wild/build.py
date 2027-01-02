@@ -123,7 +123,9 @@ def build(name,e,rigid):
   p,n,k,e,painter=sculpt(name)
   uv=None;maps=dict(colour=None,orm=None)
  elif e.get('sculpt'):
-  if name=="bat":from bat import sculpt
+  if name in waterfowl:from waterfowl import sculpt
+  elif name=="corvid":from corvid import sculpt
+  elif name=="bat":from bat import sculpt
   elif name in mustelids:from mustelids import sculpt
   elif name in divers:from fishing import sculpt
   elif name in woodland:from plumage import sculpt
@@ -191,13 +193,28 @@ def build(name,e,rigid):
    trims[level]=e['dress'](sheets,level,P,N,w,names) if name=='borrower' else e['dress'](sheets,level)
    a=trims[level][0]*F
    lo=np.minimum(lo,a.min(0));hi=np.maximum(hi,a.max(0))
+ # Reuse the original distant cut and its two atlas squares. Pack the
+ # close coat in the same buffer with a single common set of joints.
+ far=(P,N,T,K)
+ if 'distant' in e:
+  v,n,f,cut,paint=e['distant']()
+  tris=cut['tris']
+  far,c_,b_,o_=remake(v,n,None,f,None,None,tris,px,crease=cut['crease'],keep=.003,cache=work,tag=name+'-far',painter=paint)
+  whole=[dict(colour=c_,normal=b_,orm=o_)]
+  _,_,weights_,bones=cut['bind'](far[0])
+  assert names==bones
+  ratio=cut['tall']/e['tall']
+  lo=np.minimum(lo,(far[0]*F*ratio).min(0));hi=np.maximum(hi,(far[0]*F*ratio).max(0))
  for level,want in enumerate((0,tris//4,tris//(12 if not rigid else 14))):
   if level:
-   (q,nn,t,kk),*ims=coarser([(P,N,T,K)],whole,want,strip,crease=85,cache=None if name in lake else work,tag=name);x=(level-1)*strip
+   if level==1 and 'distant' in e:
+    near=KD(far[0]);w=weights_
+   (q,nn,t,kk),*ims=coarser([far],whole,want,strip,crease=85,cache=None if name in lake else work,tag=name);x=(level-1)*strip
    for sheet,im in zip(sheets,ims):sheet[px:,x:x+strip]=np.asarray(im)
    t=np.c_[(t[:,0]*strip+x)/px,(t[:,1]*strip+px)/deep]
   else:q,nn,t,kk=P,N,T*[1,px/deep],K
   _,j=near.query(q);ww=w[j]
+  if level and 'distant' in e:q=q*ratio
   if 'dress' in e or not level and 'trim' in e:
    a,h,u,f,binding=trims[level] if trims else e['trim'](sheets)
    if name=='borrower':
@@ -205,6 +222,10 @@ def build(name,e,rigid):
     weights_=np.array([single[b] if isinstance(b,str) else [b.get(k,0) for k in names] if isinstance(b,dict) else b for b in binding])
    else:weights_=np.eye(len(names))[[names.index(bone) for bone in binding]]
    kk=np.vstack([kk,f+len(q)]);q=np.vstack([q,a]);nn=np.vstack([nn,h]);t=np.vstack([t,u]);ww=np.vstack([ww,weights_])
+   lo=np.minimum(lo,(a*F).min(0));hi=np.maximum(hi,(a*F).max(0))
+  if not level and 'fringe' in e:
+   a,h,u,f,binding=e['fringe'](q,nn,t,ww)
+   kk=np.vstack([kk,f+len(q)]);q=np.vstack([q,a]);nn=np.vstack([nn,h]);t=np.vstack([t,u]);ww=np.vstack([ww,binding])
    lo=np.minimum(lo,(a*F).min(0));hi=np.maximum(hi,(a*F).max(0))
   if ww.shape[1]<4:ww=np.pad(ww,((0,0),(0,4-ww.shape[1])))
   top=np.argsort(-ww,1)[:,:4];g=np.take_along_axis(ww,top,1);g=np.round(g/g.sum(1,keepdims=True)*255).astype(int);g[:,0]+=255-g.sum(1);q=np.clip(q*F,lo,hi)
@@ -230,7 +251,9 @@ def build(name,e,rigid):
 BEASTS['horse']=dict(tall=2.29,turn=0,tris=22000,px=1536,hips=(.52,-.325),chest=(.52,.1),neck=(.60,.164),head=(.845,.326),nose=(.735,.515),shoulder=(.509,.15),elbow=(.37,.126),wrist=(.18,0),hip=(.5,-.335),knee=(.37,-.30),hock=(.223,-.008),tail=[(.64,-.421),(.51,-.499),(.32,-.48),(.10,-.49)],belly=.39,girth=.119,rough=172,soft=5,low=.085,plumb=False,apart=True)
 BEASTS['cinderback']=dict(BEASTS['bear'],source='bear',solid=219,fit=True,hump=True,tall=3.2,paint=great.cinder,tris=23100,px=2048,rough=176)
 lake=['ironjaw','sturgeon','drowned']
-for bird in ['hooded','ravenfly']:STATUES[bird]=dict(sculpt=True)
+waterfowl=['drake','henDuck','trumpeter','honker','sawbill','redheadDuck','diver','yardDuck']
+for bird in waterfowl:STATUES[bird]=dict(sculpt=True)
+for bird in ['hooded','ravenfly','corvid']:STATUES[bird]=dict(sculpt=True)
 brush=['chipmunk','squirrel','frog']
 woodland=['chickadee','woodpecker','grouse']
 divers=['osprey','cormorant']
@@ -241,6 +264,6 @@ upright=['lasthatch','reddrummer','longcarry','borrower','galebreaker','pineweav
 BEASTS.update({name:dict(upright=True) for name in upright})
 book_=root/'src/wildCast.js';book=json.loads(book_.read_text().split('export default ',1)[1]) if book_.exists() else {}
 for name in (sys.argv[4].split(',') if len(sys.argv)>4 else [*BEASTS,*STATUES]):
- if 'source' not in BEASTS.get(name,{}) and name not in livestock+upright and name not in ('hooded','ravenfly') and 'of' not in {**BEASTS,**STATUES}[name] and not (models/(name+'.glb')).exists():print('missing',name);continue
+ if 'source' not in BEASTS.get(name,{}) and name not in livestock+upright+waterfowl and name not in ('hooded','ravenfly','corvid') and 'of' not in {**BEASTS,**STATUES}[name] and not (models/(name+'.glb')).exists():print('missing',name);continue
  book[name]=build(name,{**BEASTS,**STATUES}[name],name in STATUES)
  book_.write_text('// Written by tools/wild/build.py\nexport default '+json.dumps(book,separators=(',',':'))+'\n')

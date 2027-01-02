@@ -121,7 +121,7 @@ test('Pearl stays down until the last witness leaves, without losing her place o
  const shoot=n=>bystanders(game,p,()=>{
   const [enemy,{t}]=[...game.watch.contacts].find(([,c])=>c.t.key===key)
   const at={x:t.x,y:t.y+1.3,z:t.z,part:'chest'}
-  const m=justiceEvent(game,{type:'combat',id:p.id,enemy,at,kind:'pierce',gun:'rifle',n})
+  const m=justiceEvent(game,{type:'combat',id:p.id,enemy,at,kind:'pierce',gun:'musket',n})
   assert.equal(m.enemy,key);assert.ok(m.wound.ball>0);assert.equal(m.wound.part,'chest')
   assert.equal(m.fatal,n===1)
  })

@@ -9,7 +9,8 @@ import {flight} from '../shared/spells.js'
 import {powerAt,regionTier,enemyPower} from '../shared/ladder.js'
 import {refuge} from '../shared/encounters.js'
 import {challengeAt} from './encounters.js'
-import {siteBlocked} from '../shared/sites.js'
+import {siteBlocked,sitesNear,toLocal,toWorld} from '../shared/sites.js'
+import {routePoints} from '../shared/settle/kit.js'
 import {keepWatch} from './watch.js'
 import {announce,bladeLength,bladeNear,lunge} from './blade.js'
 import {boatTargets,swimAshore} from './getaway.js'
@@ -930,7 +931,7 @@ function move(game,e,dx,dz,avoid=true){
     if(yard&&yard.people.some(collides))continue
     const foot=yard?.feet.at(x,z)
     const q=e.battle?bearingIce(game.t,x,z)&&{x,y:iceHeight,z}:foot?foot.ok&&{x,z,y:foot.y}:ground(game,x,z,e.y)
-    if(!q||abs(q.y-e.y)>.47||e.people&&siteBlocked(x,q.y,z,game.w.sites))continue
+    if(!q||abs(q.y-e.y)>.47||(e.people||e.jobSpawn)&&siteBlocked(x,q.y,z,game.w.sites))continue
     if(offset)e.side=Math.sign(a)
     e.walk=min(1,d*3.6)
     Object.assign(e,q)
@@ -938,8 +939,31 @@ function move(game,e,dx,dz,avoid=true){
   }
   return false
 }
+// Once a guard meets a wall, follow the residents' way round to the door.
+// Keep the turns off the wire and abandon them if the quarry moves away.
+const detours=new WeakMap()
+function guardTurn(game,e,dest,speed){
+  let route=detours.get(e)
+  if(route&&distance(dest,route.end)>1.5){detours.delete(e);route=null}
+  if(!route){
+    const rate=min(1,speed*.1/max(.01,distance(e,dest)))
+    const x=e.x+(dest.x-e.x)*rate,z=e.z+(dest.z-e.z)*rate
+    if(!siteBlocked(x,e.y,z,game.w.sites))return dest
+    const site=sitesNear(x,z).find(s=>s.settle&&!s.gone&&hypot(x-s.x,z-s.z)<=s.r)
+    if(!site)return dest
+    const way=routePoints(site,toLocal(site,e.x,e.z),toLocal(site,dest.x,dest.z))
+    if(way.length<3)return dest
+    route={end:{x:dest.x,z:dest.z},turns:way.slice(1,-1).map(([x,z])=>toWorld(site,x,z))}
+    detours.set(e,route)
+  }
+  while(route.turns.length&&distance(e,route.turns[0])<.32)route.turns.shift()
+  if(route.turns.length)return route.turns[0]
+  detours.delete(e)
+  return dest
+}
 export function approach(game,e,dest,speed,turn=true){
   if(e.post)dest=waypoint(e,byRoad.get(e.group),dest)
+  else if(e.jobSpawn)dest=guardTurn(game,e,dest,speed)
   const d=distance(e,dest)
   if(d<.17)return
   const rate=min(d,speed*.1)/d
@@ -1124,7 +1148,7 @@ export function fight(game,e,c,players){
     }
   }
   // Somebody shot at from outside the camp doesn't lose the shooter for
-  // being a long way from the fire: a rifle reaches further than that.
+  // being a long way from the fire: a shot can carry beyond it.
   const allowed=p=>p&&p.hp>0&&distance(p,c)<(e.post?94:e.sore>now?165:14)&&(game.yard||!shelter(w,p))
   let p=players.find(q=>q.id===e.target)
   if(!allowed(p)||now>e.alert){e.target=0;e.wind=0;p=null}
@@ -1422,18 +1446,16 @@ export function advanceReload(game,p){
   else startLoading(game,p,k,now)
   return
  }
- // A tick can be longer than one round takes. None of them is lost for it.
- while(p.reload&&p.reload.end<=now)seat(game,p)
+ if(r.end<=now)seat(game,p)
 }
 // A round goes in when the hand has finished with it, and is paid for then.
 function seat(game,p){
- const {k,end}=p.reload,g=guns[k],have=rounds(p,k),want=g.each?1:g.holds-have
+ const {k}=p.reload,have=rounds(p,k),want=guns[k].holds-have
  let n=0
  while(n<want&&game.load(p))n++
  p.reload=null
  if(!n)return
  p.loaded={...p.loaded,[k]:have+n}
- if(g.each&&have+n<g.holds&&spare(p))p.reload={k,start:end,end:end+loadTime(k,false),on:true}
 }
 function startLoading(game,p,k,now){
  if(!spare(p))return game.msg('Carry Ammo to reload.','',p.id)

@@ -19,16 +19,7 @@ const {abs,min}=Math
 const near=(q,people,d)=>people.some(p=>range(q,p.travel||p.ship)<d)
 const courseOf=r=>({x:r.x,z:r.z,yaw:bearing(r,r.stops[1]),speed:0,to:1})
 const station=(q,i)=>i?offset(q,i===1?-72:72,58):q
-// Old saves have a fraction of the ordinary ship left. Keep that
-// fraction, including on ships which have sailed out of sight.
 const ratings={needle:570,snip:550,match:625,press:1320,bellows:1320,ox:780,tongs:900,gate:780,assize:2430}
-export function reinforce(e){
- if(!e.raidFit||!roverById.has(e.hunt))return
- const rating=!e.post&&ratings[e.hunt]
- if(!rating||rating===e.rating)return
- e.hp=e.hp>0?Math.max(1,Math.round(e.hp*rating/(e.rating||specs(e).hp))):0
- e.rating=rating
-}
 const wanted=p=>p?.justice?.level===6&&!p.travel&&p.ship?.active&&p.ship.hp>0
 // A six-star warrant brings the court. A friend close by may
 // accept the same challenge without taking the warrant as well.
@@ -50,7 +41,7 @@ function launch(world,r,state,i,at){
  Object.assign(e,{hunt:r.id,raidFit:role,post:i,faction:r.faction,colour:company?.colour,raidTrim:company?.trim,
   active:true,name:i?r.wing[i-1]||'Second Wind':r.name,company:1,order,quiet:true,yaw:q.yaw,speed:q.speed,
   anchor:!q.speed,sail:q.speed?2:0,canvas:q.speed?.67:0},state.saved[i])
- reinforce(e)
+ if(!i&&ratings[r.id]&&!state.saved[i])e.hp=e.rating=ratings[r.id]
  if(seaPrizes[r.id]&&state.returning&&!state.saved[i])e.hp=Math.round(e.hp*.75)
  delete state.saved[i]
  f.enemies.push(e)
@@ -202,7 +193,7 @@ export function provoke(w,e,s){
  const p=w.active.get(s.id)
  if(p){
   if(!e.haven)key.quarrel??=e.id
-  const tag=grievance(e,key),prefix=tag.slice(0,tag.lastIndexOf('.')+1),book=p.tales??=[]
+  const tag=grievance(e,key),prefix=tag.slice(0,tag.lastIndexOf('.')+1),book=p.tales
   // Replace a relieved watch, but remember every independent boat
   // until she leaves the lake. A restart must not pardon the shooter.
   for(let i=book.length-1;i>=0;i--)if(book[i].startsWith(prefix)){

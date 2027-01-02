@@ -134,7 +134,6 @@ export function makeSites(scene,chart,g,quality,renderer){
   palette.lit.emissive.setRGB(...[2.9,2.35,1.7].map(v=>v*(1-.95*(g.day??1))))
   const lit=[]
   for(const s of candidates(x,z,approach)){
-   if(s.gone)continue
    const dx=approach?Math.abs(s.x-approach.x):Infinity
    if(!s.drift&&!s.crawler&&s.settle&&Math.min(Math.abs(s.x-x),dx)>Math.max(800,s.view||800)&&!live.has(s))continue
    s.seat?.()
@@ -270,7 +269,7 @@ export function makeSites(scene,chart,g,quality,renderer){
   const yaw=q.ride?(g.transport?.aim?.()??q.yaw):q.yaw,list=[]
   for(const s of candidates(q.x,q.z)){
    if(s.id===pool&&!crossed(g.p))continue
-   if(s.gone||!s.crawler&&!s.drift&&(Math.abs(s.x-q.x)>s.r+14||Math.abs(s.z-q.z)>s.r+14))continue
+   if(!s.crawler&&!s.drift&&(Math.abs(s.x-q.x)>s.r+14||Math.abs(s.z-q.z)>s.r+14))continue
    for(const m of s.marks){
     const key=s.id+'.'+m.id
     if(patchAway(g,key)||absent(g.w,key)||!canOfferInMode(q,m))continue

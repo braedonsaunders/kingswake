@@ -31,7 +31,7 @@ import {reward,pay} from './goods.js'
 import {seasonAt} from '../shared/season.js'
 import {rigOf} from '../shared/iceFleet.js'
 import {windSeconds,knowsGift,hurtStage,companyHealth,overCrag,stockade,timber,wall,cut,wildGround,dens,gifts,remembered,awake} from '../shared/greatBeasts.js'
-import {attacks,animalSpec} from '../shared/hunt.js'
+import {snapperReach,attacks,animalSpec} from '../shared/hunt.js'
 import {distance} from '../shared/rules.js'
 import {nearWarmFire} from '../shared/cookFire.js'
 import {shelter} from '../shared/combat.js'
@@ -158,7 +158,6 @@ function grantBlood(world,kind,ids){
    world.msg('Good iron and twelve blocks of granite.','success',id)
   }
   ;(o.gifts??={})[key]={...previous,at:w.time,...key==='veilsight'?{antler:true}:{}}
-  if(key==='hatchwing')delete o.keptWind
   if(key==='windcall'){
    reward(world,o,{hawkfeather:18})
    world.msg('Long fletching. Make more at a weapons bench.','success',id)
@@ -312,10 +311,6 @@ export function tickBlood(world){
  for(const p of world.active.values()){
   if(p.bloodCall?.until<=now)delete p.bloodCall
   if(p.note&&(!awake(p,'holdnote',now)||!p.travel||p.down||p.note.until<=now))delete p.note
-  if(p.windNotice){
-   delete p.windNotice
-   world.msg('You kept both gifts. Wind-Call strengthens the wind. Hatch-Wing turns it behind your sail.','page',p.id)
-  }
   if(p.blood==='hatchwing'&&p.untilBlood>now&&!p.travel?.fall&&
    !(p.ship?.turnWind>now||world.w.province.vehicles[p.travel?.ride]?.turnWind>now))p.untilBlood=0
   if(p.gifts?.borrowedstep)followStep(world,p)
@@ -807,7 +802,7 @@ export function keepGround(game,e,players,refs,pack,{stride,strike,calm,finish})
  }
  delete e.retreat
  // Close on foot between springs instead of repeating the leap.
- const far=home.water&&p.row?3.94:2.58
+ const far=home.water&&p.row?e.kind==='vesksnapper'?snapperReach:3.94:2.58
  let move=e.index?'leap':bull||home.pack?home.moves[e.beat%4]:d>far?home.moves[0]:home.moves[1+e.beat%3]
  if(e.den==='cinderback'){
   const panel=stockade.find(o=>!game.w.felled[o.id]&&distance(o,e)<5.6)
@@ -868,7 +863,7 @@ export function keepGround(game,e,players,refs,pack,{stride,strike,calm,finish})
  if(home.gift&&!home.water&&!spider&&d<7&&!refs.visible(game,e,p)){
   return stride(game,e,a+(e.beat%2?1:-1)*1.82,s.run*.1)
  }
- if(!spider&&move!=='crosswind'&&move!=='stoop'&&move!=='rockfall'&&e.den!=='sedgemaw'&&(d>(e.index?4.4:m.speed?e.kind==='cinderback'?24:king?18:bull?16:9:home.water&&p.row?3.94:m.reach)||(!bull||!m.speed)&&!refs.visible(game,e,p))){
+ if(!spider&&move!=='crosswind'&&move!=='stoop'&&move!=='rockfall'&&e.den!=='sedgemaw'&&(d>(e.index?4.4:m.speed?e.kind==='cinderback'?24:king?18:bull?16:9:home.water&&p.row?far:m.reach)||(!bull||!m.speed)&&!refs.visible(game,e,p))){
   return stride(game,e,a,min(s.run*.1,d*.24))
  }
  wounded(chief,p.id)
@@ -884,7 +879,7 @@ export function keepGround(game,e,players,refs,pack,{stride,strike,calm,finish})
  if(move==='crosswind'){
   e.windYaw=a;e.fromWind=e.launch;e.untilWind=e.launch+2.42
  }
- e.duration=wind+(m.speed?max(0,d-(home.water&&p.row?3.86:m.reach))/m.speed:0)
+ e.duration=wind+(m.speed?max(0,d-(home.water&&p.row?min(far,3.86):m.reach))/m.speed:0)
  e.wind=now+e.duration
  e.wait=e.wind
 }

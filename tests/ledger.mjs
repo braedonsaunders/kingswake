@@ -5,7 +5,7 @@ const [width,height]=(process.env.SIZE||'1280x720').split('x').map(Number)
 const v=await voyage('ledger',({w,p,ashore})=>{
  p.shipless=false;w.time=560
  if(!process.env.LAND){ashore(-20528,-679,0);p.district='';p.travel.swim=true}
- Object.assign(p.goods,{wood:37,stone:15,food:16,ore:5,cloth:4,fish:2,grain:7,shot:9,tools:3})
+ Object.assign(p.goods,{wood:37,stone:15,food:16,ore:5,cloth:4,fish:2,grain:7,ammo:9,tools:3})
  p.gold=190
 },{width,height,framed:true,options:{uiSize:+process.env.SCALE||100},init:fakePad})
 const {frame:f,snap}=v,{press,down}=thumbs(f,snap)

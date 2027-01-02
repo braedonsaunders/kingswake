@@ -1,7 +1,7 @@
 import {give as credit} from './goods.js'
 import {butts,stand,marks,fly,push,rivals,attempt,shown,clear,rank,limit,eyes,quick,most} from '../shared/archery.js'
 import {bowVelocity} from '../shared/combat.js'
-import {initKit,newItem} from '../shared/kit.js'
+import {newItem} from '../shared/kit.js'
 import {tell} from './places.js'
 
 // One shoot at a time. Anybody on the stand when the slate is wiped is in it.
@@ -18,7 +18,7 @@ export function enterShoot(world,p){
  const {w}=world,s=world.shoot
  if(s&&s.phase!=='gather')return 'They are in the middle of one'
  if(s?.list.some(c=>c.id===p.id))return 'You are on the slate already'
- if(!p.gear.bow){initKit(p);p.gear.bow=true;newItem(p,'bow')}
+ if(!p.gear.bow){p.gear.bow=true;newItem(p,'bow')}
  const mine={id:p.id,name:p.name,scores:[],total:0,left:0}
  if(s){s.list.unshift(mine);s.until=max(s.until,w.time+5)}
  else world.shoot={phase:'gather',mark:-1,from:w.time,until:w.time+9,list:[mine,...rivals.map(r=>({id:r.id,name:r.name,npc:r,scores:[],total:0}))],air:[]}

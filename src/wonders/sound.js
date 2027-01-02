@@ -85,7 +85,7 @@ export function wonderSounds(g){
   }
   if(!sound.options.mute&&!g.walker?.cave){
    for(const {s,prop,dance} of places){
-    if(s.gone||!s.drift&&hypot(s.x-ear.x,s.z-ear.z)>3000)continue
+    if(!s.drift&&hypot(s.x-ear.x,s.z-ear.z)>3000)continue
     let {voice}=oddThings.get(s.id)
     if(voice==='goose'&&w.time-w.province?.sites?.state?.[s.id+'.bar']<15)continue
     if(s.id==='pine-ballroom'&&(!dance||!available(dance,s,w)))voice='wind'

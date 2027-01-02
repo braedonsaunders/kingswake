@@ -8,7 +8,7 @@ import {stoppedByChain} from '../shared/sluice.js'
 import {test} from 'node:test'
 import assert from 'node:assert/strict'
 import {World} from './sailors.js'
-import {tickNavy,defeat,initNavy,joinNavy,goingDown,contact} from '../server/navy.js'
+import {tickNavy,defeat,joinNavy,goingDown,contact} from '../server/navy.js'
 import {galleyAt,shipOf} from '../shared/galleys.js'
 import {tickPatrols,pirateShot} from '../server/patrols.js'
 import {musterRovers,callOut,exposed,spared,giveUp,landed,provoke} from '../server/rovers.js'
@@ -480,7 +480,7 @@ test('A passing veteran has to accept the Assize by aiming and firing after the 
  assert.ok(!e.quiet&&exposed(g,e.hunt,s))
 })
 
-test('Only the roaming captains carry reinforcement. The old damage fraction survives a reload',()=>{
+test('Only roaming captains carry reinforcement and the prize has a regular hull',()=>{
  for(const id of [-15,4]){
   const s=vessel(id,{x:0,z:0},'brig')
   s.rating=900
@@ -492,13 +492,8 @@ test('Only the roaming captains carry reinforcement. The old damage fraction sur
   assert.ok(!boardable(s))
  }
  const {g,e,p,s}=meet('needle')
- const max=specs(e).hp
- e.rating=165;e.hp=55
- initNavy(g,g.atlas)
- assert.equal(e.hp,Math.round(max/3))
- assert.equal(e.rating,max)
- initNavy(g,g.atlas)
- assert.equal(e.hp,Math.round(max/3))
+ assert.equal(specs(e).hp,570)
+ e.hp=55
  joinNavy(g,p)
  defeat(g,e,s,true)
  assert.equal(s.prizeChoice.hull,'heron')

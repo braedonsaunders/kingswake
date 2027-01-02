@@ -34,6 +34,9 @@ export const quarry={
 }
 export const animalSpec=kind=>quarry[kind]||dens[kind]?.quarry||ANIMAL_KINDS[kind]
 export const beastScale=(h,k)=>(k===h.n&&h.brood?h.brood[2]:1)*(h.kind==='bear'?1.18:h.kind==='wolf'?1.1:h.kind==='skunk'?1.15:k&&h.kind==='moose'?.86:1)*(.94+.12*((h.seed*37+k*.31)%1))
+// Leave 2.04 m between the rower and the jaws at full extension.
+// At 3.86 m a snapper could bite forever just beyond the cutlass edge.
+export const snapperReach=3.72
 export const attacks={
  fang:{wind:.83,lock:.48,reach:1.46,damage:4,rest:2.7,label:'Fangs',sound:'hiss'},
  ...greatBlows,...watchBlows,

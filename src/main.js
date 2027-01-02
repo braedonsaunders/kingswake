@@ -1,3 +1,4 @@
+import {knocking} from '../shared/waterMeetings.js'
 import {firstFire} from '../shared/firstFire.js'
 import {address,gamePage,invited,mark as markGame} from './games.js'
 import {presses,askHere,answered} from './evening.js'
@@ -16,7 +17,6 @@ import {chainWindow,costs} from '../shared/combat.js'
 import {months} from '../shared/season.js'
 import {bottleAt,reachChest,otherHalf,charts} from '../shared/treasure.js'
 import {transport} from './transport.js'
-import {retire} from '../shared/sites.js'
 import {makeDealers} from './dealers.js'
 import {haulage} from './haulage.js'
 import {gesture,posture} from '../shared/posture.js'
@@ -69,7 +69,7 @@ import {layOn,buildOverlay,buildHUD,buildKey,samplePiece,pinPlan} from './buildV
 import {book as buildBook,toPage,toShelf,turnItem} from './buildBook.js'
 import {roomBuilder} from './roomBuild.js'
 import {houseClick,houseCommand,houseDoor} from './joinery.js'
-import {initKit,owns,supplies,title,holdTool} from '../shared/kit.js'
+import {owns,supplies,title,holdTool} from '../shared/kit.js'
 import {supportsStilts} from '../shared/foundation.js'
 import {holdAt,landOf} from '../shared/holds.js'
 import {ports,shores} from '../shared/harbors.js'
@@ -683,7 +683,7 @@ const thumbs=[
  ['Port life','Read local rumours and answer strangers under Quests. People startle when you draw a weapon, so tap Y to stow it. If the watch charges you, pay with D-pad left, or give yourself up with Y and stand in the stocks. Only six stars follow you across the lake. See the Watch book in the menu.'],
  ['Combat','Hold LB to switch weapons, arrows and throws. Tap B to dodge. Hold B to crouch or keep holding to lie down. Tap B again to stand.'],
  ['Sword','Hold LT to guard and press RT to strike. Turn as you strike to choose a side. Raise your guard early in a swing to feint. Strike while guarding to shove, or just after a parry to riposte.'],
- ['Weapons','Hold LT to aim. Press RT to shoot or throw. Press X to reload when nothing is in front of you. Guns reload when empty. You can fire a lever rifle while loading.'],
+ ['Weapons','Hold LT to aim. Press RT to shoot or throw. Press X to reload when nothing is in front of you. Guns reload when empty.'],
  ['Right stick','Press the right stick for a heavy attack or bayonet thrust. With a bow, it switches arrows. With bare hands or a tool, it raises the spyglass.']]
 // Everything there is to know about the hands. One subject at a time.
 const lessons={
@@ -1303,7 +1303,7 @@ document.addEventListener('mousedown',e=>{if(!touch)pressed(e)})
 document.addEventListener('mouseup',e=>{if(!touch)released(e)})
 function turn(dx,dy){
  if(g.opening.active)return
- const q=g.walker,ease=g.scope.turn()*(g.sight&&g.aim&&bowLike(g.p.tool)?.42:1)*(1-.72*g.gun.scoped)
+ const q=g.walker,ease=g.scope.turn()*(g.sight&&g.aim&&bowLike(g.p.tool)?.42:1)
  dx*=ease;dy*=ease
  if(Math.abs(dx)>.007){g.leanSide=Math.sign(dx);g.leanAt=g.clock}
  if(q.ride)return g.transport.turn(dx,dy*(settings.invert?-1:1))
@@ -1528,7 +1528,7 @@ window.addEventListener('keydown',e=>{
    e.preventDefault();return send('blood',{bell:true})
   }
   if(e.code==='Quote'&&!e.target.matches('input,select,textarea')){
-   const raid=g.w.meetings?.find(m=>m.kind==='keel'&&m.state==='knock'&&m.hands.includes(g.p.id))
+   const raid=knocking(g.w,g.p.id)
    if(raid)send('meeting',{id:raid.id,food:e.shiftKey})
    else send('blood',{harpoon:true})
   }
@@ -1880,7 +1880,7 @@ async function start(){
  const socket=ws=new WebSocket(lakeAt)
  import('./crossing.js').catch(()=>{})
  let newcomer=false
- socket.onopen=()=>send('join',{v:5,shipChanges:true,game:joining||account.game||'main'})
+ socket.onopen=()=>send('join',{game:joining||account.game||'main'})
  const pending=[]
  // Everything the lake has said about itself so far. It is only ever added to
  // from there: what is handed round is a copy of the outside of it.
@@ -1931,7 +1931,7 @@ async function start(){
    const mine=await born;if(mine&&mine!==m.release)return comeBack()
    g.earth=m.earth||[]
    receiveEarth(g.earth,m.earthPage)
-   g.w=m.w;retire(g.w.province?.wayGone||[]);g.players=m.players;g.p={...m.players.find(p=>p.id===m.id),...m.lore};initKit(g.p);hydratePlayerJobs(g.p.jobs);localStorage.kwName=g.p.name
+   g.w=m.w;g.players=m.players;g.p={...m.players.find(p=>p.id===m.id),...m.lore};hydratePlayerJobs(g.p.jobs);localStorage.kwName=g.p.name
    g.hearths=m.hearths||{}
    g.company.recall(m.said)
    // Start the survey at the saved position while the device opens.
@@ -1955,7 +1955,6 @@ async function start(){
    view.renderer.late.opening=false
    // Nobody steps off a boat with an axe in the air.
    if(newcomer){if(g.p.travel&&g.p.tool!=='hands')stow();landed=g.p.travel&&g.opening?g.opening.prepare():()=>sound.play('arrival')}
-   if(m.fleetNotice){const before=landed;landed=()=>{before?.();note(m.fleetNotice)}}
    if(m.news){const before=landed;landed=()=>{before?.();if(!['play','nav'].includes(g.mode))return;g.navPaused=g.mode==='nav';letter('While you were away',whileAway(m.news),'Lake Nipissing')}}
    if(!curtain){landed?.();landed=null}
    g.settled=true
@@ -2107,7 +2106,7 @@ async function pickUp(){
   line.onclose=()=>{clearTimeout(late);done(false)}
   line.onopen=()=>{
    clearTimeout(late);ws=line;hear(line);g.reading=g.waiting=null
-   send('join',{v:5,shipChanges:true,game:game?.id});done(true)
+   send('join',{game:game?.id});done(true)
   }
  })
 }
@@ -2121,7 +2120,7 @@ async function welcomeBack(m){
  if(soar.on)soar.leave()
  const q={...m.players.find(p=>p.id===m.id),...m.lore}
  for(const k in g.p)if(!(k in q))delete g.p[k]
- Object.assign(g.p,q);initKit(g.p);g.w={...m.w,stamp:m.w.time};g.players=m.players;g.hearths=m.hearths||{}
+ Object.assign(g.p,q);g.w={...m.w,stamp:m.w.time};g.players=m.players;g.hearths=m.hearths||{}
  g.line.hear(m.w.time);g.motion(g.w,g.line.transit)
  // The line was gone, their legs were not. They go on from where they stand.
  const was=g.walker,away=(performance.now()-(g.lostAt||0))/1000,t=q.travel,plain=o=>o&&!['deck','row','ride','rung','aboard','gang','fall'].some(k=>o[k])

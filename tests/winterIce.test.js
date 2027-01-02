@@ -160,7 +160,7 @@ test('a preview is seen and stood upon by one person, stays through a restart, a
  assert(!next.atlas.water(back.travel.x,back.travel.z)&&!back.travel.swim)
  for(const month of [13,-1,1.5,'1',null]){next.action(back,{type:'season',op:'preview',month});assert.equal(back.preview,0)}
 })
-test('an old save without any of this loads, and a winter lake can be previewed as summer',()=>{
+test('a winter lake can be previewed as summer',()=>{
  const {world,w,chart}=lake(1,7),p=world.add('a','A');p.shipless=false;delete p.preview
  p.travel={...floe};world.tick();assert(p.onIce)
  world.action(p,{type:'season',op:'preview',month:7})

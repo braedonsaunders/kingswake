@@ -9,7 +9,7 @@ import {extents} from '../shared/workshop.js'
 import {angle,swing,doorTime} from '../shared/swing.js'
 import {Mason} from './portsMason.js'
 import library from './library.js'
-import {workCabin,cabinBase,cabinOf,penFits,keepsake,chartTable,stateStep,plottingRoom,flagStudy} from '../shared/cabins.js'
+import {cabinBase,cabinOf,penFits,keepsake,chartTable,stateStep,plottingRoom,flagStudy} from '../shared/cabins.js'
 import {furnish} from './furnishings.js'
 import {fittings,rushes,trestle} from './peoples/fittings.js'
 import {band,slab,moulding} from './timbers.js'
@@ -955,15 +955,6 @@ function bedside(m,c,left,right){
   }
   return
  }
- if(trophy==='winch'){
-  wall.box('plain',paint,0,0,0,1.033,.053,.318)
-  for(const e of [-1,1]){
-   wall.tube('plain',0x363535,[[e*.482,top,-.126],[e*.482,.084,-.126],[e*.482,.024,.139],[e*.482,top,.139]],.021,8)
-   for(let j=0;j<4;j++)wall.round('brass',gilt,e*.482,.16+j*.179,.139,.033,.041,.033,8)
-  }
-  wall.tube('brass',gilt,[[-.482,.088,.14],[.482,.088,.14]],.018,9)
-  return
- }
  if(trophy==='catch'){
   wall.box('oak',paint,0,0,0,1.072,.053,.321)
   for(const e of [-1,1]){
@@ -995,22 +986,6 @@ function bedside(m,c,left,right){
    wall.box('plain',cream,x,.243,-.076,.151,.214-(i%2)*.031,.046)
    wall.box('canvas',i%2?0x854123:0x9b562d,x,.213,-.043,.178,.143,.031)
    wall.box('brass',gilt,x,.286,-.019,.056,.026,.012)
-  }
- }else if(trophy==='tea'){
-  // Two round tea trays share a single stem and hang level in a swell.
-  wall.round('brass',gilt,0,-.027,0,.023,top+.027,.023,10)
-  wall.round('brass',gilt,0,top-.055,0,.073,.055,.084,10)
-  wall.tube('brass',gilt,[[-.265,.011,0],[.265,.011,0]],.025,8)
-  for(const e of [-1,1]){
-   const x=e*.256
-   wall.round('oak',paint,x,.009,0,.177,.045,.213,16)
-   for(const h of [.048,.099])wall.tube('brass',gilt,Array.from({length:17},(_,j)=>[x+.207*Math.sin(j*Math.PI/8),h,.207*Math.cos(j*Math.PI/8)]),.009,6)
-   for(const v of [-1,1]){
-    wall.round('brass',gilt,x,.05,v*.207,.012,.063,.012,7)
-    wall.tube('brass',gilt,[[x,.103,v*.207],[0,top-.074,0]],.008,6)
-   }
-   wall.tube('brass',gilt,[[x,0,0],[x,-.087,0],[x,-.087,.052],[x,-.051,.057]],.009,6)
-   wall.put('mug',x,-.18,-.044,-Math.PI/2,1.02)
   }
  }
 }
@@ -1123,14 +1098,6 @@ function keepsakes(m,c,list){
   sight.box('oak',walnut,0,0,0,.991,.099,.413)
   for(let j=-2;j<=2;j++)sight.round('brass',gilt,j*.117,.078,.207,.024,.043,.024,9)
  }
- if(trophy==='tea'){
-  display([],['plates',.74],['pie',.84])
-  const tray=m.at(box.x,floor+.621,box.z,Math.PI)
-  tray.put('mug',.234,0,.084,-.15,1.11)
-  tray.put('mug',-.257,0,-.056,1.44,1.11)
-  tray.put('spoon',-.134,0,.128,1.31,.79)
-  tray.put('lemon',.337,0,-.095,.31,.88)
- }
  if(trophy==='logging'){
   display([],['hat_straw',.71],['jug',.86])
   const rack=m.at(-.14,floor+.546,end-.11,Math.PI)
@@ -1140,14 +1107,6 @@ function keepsakes(m,c,list){
    rack.box('brass',gilt,e*.322,.024,.079,.105,.064,.076)
   }
   rack.put('hat_fur',0,.429,.017,.43,1)
- }
- if(trophy==='winch'){
-  display(['fishskull',.46],['tankard',.91],['pear',1.53])
-  const bite=m.at(.074,floor+.54,end-.256,Math.PI)
-  bite.box('oak',oak,0,0,0,1.15,.06,.38)
-  bite.put('windlass',0,.062,-.101,0,.531)
-  bite.put('coil',-.41,.064,.121,.71,.324)
-  bite.put('crow',.266,.062,.082,-.91,.88)
  }
 }
 
@@ -1303,28 +1262,6 @@ function curios(m,c,s,palette,contents){
  }else if(hull==='frigate'){
   small.put('hat_felt',0,0,0,Math.PI+.12,1.07)
   turn(small,(o,u)=>{o.position.y+=.144*u;o.rotation.z=-u*.51})
- }else if(c.glass.trophy==='tea'){
-  small.round('plain',0x29696c,0,0,0,.085,.133,.088,15)
-  small.round('brass',gilt,0,.133,0,.102,.037,.043,14)
-  small.round('plain',walnut,0,.17,0,.017,.021,.017,9)
-  small.tube('plain',0x29696c,[[.065,.041,0],[.12,.071,0],[.153,.151,0]],t=>.031-.017*t,9)
-  small.cord([[-.05,.042,0],[-.133,.038,0],[-.135,.137,0],[-.06,.13,0]],.014,walnut,6)
-  turn(small,(o,u)=>{o.position.x+=u*.044;o.position.y+=.333*u;o.position.z+=.056*u;o.rotation.z=-u*1.08})
-  const tea=new Mason()
-  tea.tube('plain',0x80380e,[[0,0,0],[.013,-.038,0],[.013,-.179,0]],.008,6)
-  turn(tea,(o,u)=>{o.visible=u>.96;o.position.x+=.241;o.position.y+=.269;o.position.z+=.056})
- }else if(c.glass.trophy==='winch'){
-  base.box('brass',gilt,0,0,0,.03,.324,.034)
-  base.box('brass',gilt,0,.304,-.073,.031,.024,.176)
-  small.box('oak',walnut,0,-.012,0,.127,.024,.021)
-  small.box('brass',gilt,.059,-.012,-.026,.024,.026,.074)
-  turn(small,(o,u)=>{o.position.y+=.104;o.rotation.z=u*PI*4})
-  const hook=new Mason()
-  hook.cord([[0,0,0],[0,-.065,0],[.036,-.08,0],[.058,-.041,0]],.012,gilt,8)
-  turn(hook,(o,u)=>{o.position.y+=.125+.145*u;o.position.z-=.137})
-  const line=new Mason()
-  line.cord([[0,0,0],[0,-.18,0]],.006,cream,5)
-  turn(line,(o,u)=>{o.position.y+=.305;o.position.z-=.137;o.scale.y=1-u*.806})
  }else if(hull==='tug'){
   base.round('oak',walnut,0,0,0,.154,.116,.144,14)
   for(const e of [-1,1]){
@@ -1373,7 +1310,7 @@ function curios(m,c,s,palette,contents){
 }
 
 export function* shipCabin(root,b,s,palette,lights=[]){
- const c=workCabin(s),{f,x,w,z,sill,floor,run,low,ceiling,end}=c
+ const c=cabinOf(s.hull),{f,x,w,z,sill,floor,run,low,ceiling,end}=c
  const W=f.width(f.quarter)-.11,H=f.floorY,top=c.top,L=x-w,R=x+w
  const panel=(l,r,y,t,d,color=oak)=>{
   if(t<=y||r<=l)return

@@ -89,7 +89,7 @@ test('digCheck explains bedrock, blade narrowing, grade, foundation and patch li
 
 test('server expedition notifies with bedrock/grade guidance instead of vague aim message',()=>{
  const log=[]
- const world=new World(atlas,m=>{if(m.type==='notice')log.push(m.text)})
+ const world=new World(null,m=>{if(m.type==='notice')log.push(m.text)},atlas)
  const p=world.add(1,'Ada')
  p.tool='shovel'
  // Put player on valid wild shore away from towns/reserves, then test Grade limit on flat ground.
@@ -190,7 +190,6 @@ test('earlier strokes keep both floors, the dam and the open pit through save an
   {x:x+6,y:4,z,r:1.2,level:2,lo:2,hi:6}
  ]
  const save=new World().save()
- delete save.ground // from before the surveys
  save.earth=old
  const read=save=>new World(JSON.parse(JSON.stringify(save)))
  const first=read(save)
@@ -201,7 +200,7 @@ test('earlier strokes keep both floors, the dam and the open pit through save an
   assert.equal(t.floor(x,0,z),-.3)
   assert.equal(t.floor(x+.9,0,z),-.6)
   assert.equal(t.height(x+6,z),2)
-  assert.equal(t.height(x,z),atlas.heightBeforeSurvey(x,z)) // an old mine keeps the ground it was dug in
+  assert.equal(t.height(x,z),atlas.height(x,z))
   assert.ok(t.solid(x,-2,z)&&!t.solid(x,-4,z)&&t.solid(x,-.5,z)&&!t.solid(x,1,z))
   assert.equal(t.water(x,z),false)
  }

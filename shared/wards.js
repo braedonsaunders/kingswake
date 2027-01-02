@@ -1,4 +1,3 @@
-import {roomPlan} from './taproom.js'
 // Local metres on the existing stone shelves. These choices are permanent.
 // Wide, low headlands trade along the shore. On steep sites the way up
 // passes round the downhill bastion and opens into a market on one side.
@@ -10,7 +9,6 @@ const plans={
  powder:['bend',5],drift:['bend',5],ash:['strand',-2],salt:['strand',4],
  thorn:['close',-1],elm:['close',1],saint:['close',-1]
 }
-export const revision=id=>id==='west'?0:id==='crown'||id==='salt'||id==='tarn'?4:plans[id]?3:roomPlan(id)!=='tap'?2:0
 export function ward(id,street,back,r,side){
  const [kind,shift=0]=plans[id]||plans.west
  if(kind==='avenue')return null

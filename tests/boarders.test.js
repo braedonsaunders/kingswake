@@ -143,11 +143,11 @@ test('your own crew keep shooting from the rail while you are over there',()=>{
  const sum=()=>alive(w,e).reduce((n,o)=>n+o.hp,0),had=sum();step(w,300)
  assert.ok(heard.filter(m=>m.kind==='arrow').length>=3);assert.ok(sum()<had-10,had+' to '+sum());assert.ok(sum()>had*.4,'but they do not do it for you')
 })
-test('a loaded rifle stays equipped over the rail and hits a boarder on a moving ship',()=>{
+test('a loaded musket stays equipped over the rail and hits a boarder on a moving ship',()=>{
  const t=hooked('brig'),{w,p,e,act,heard}=t
- ready(t);p.gear.rifle=true;p.loaded={rifle:true};p.tool='rifle'
+ ready(t);p.gear.musket=true;p.loaded={musket:1};p.tool='musket'
  act(p,'storm');step(w,2)
- assert.equal(p.tool,'rifle')
+ assert.equal(p.tool,'musket')
  const q=p.travel,plan=hullPlan(e.hull)
  const o=alive(w,e).find(o=>plan.unwalled(q.deck,o.deck)&&abs(q.y-o.y)<1)
  assert.ok(o)

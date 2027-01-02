@@ -83,12 +83,13 @@ test('a fire takes the same materials as a table, only for a skiff and its hut',
  order('yacht4','campCraft');assert.equal(p.goods.wood4,20)
 })
 
-for(const packed of [false,true])test('existing rights survive 1200 ticks and another load · '+(packed?'packed':'deployed'),()=>{
- const {world,p,w}=setup()
- if(packed)p.workshop={dread14:1,woodHut:1}
+for(const packed of [false,true])test('a purchased plan survives 1200 ticks and another load · '+(packed?'packed':'deployed'),()=>{
+ const {world,p,w,order,at}=setup()
+ at('crown');p.jobs.open['crown.keys']={s:0};order('dread')
+ if(packed)p.workshop.dread14=1
  else {
   const v=vehicle(++w.serial,'dread',p.id,p.travel)
-  Object.assign(v,{tier:14,hauled:true})
+  Object.assign(v,{tier:14,hauled:true,fuel:420})
   w.province.vehicles[v.id]=v
  }
  const load=g=>new World(JSON.parse(JSON.stringify(g.save())))
@@ -97,8 +98,8 @@ for(const packed of [false,true])test('existing rights survive 1200 ticks and an
   const who=copy.add('rowan','Rowan')
   assert.equal(planLock(who,'dread15'),'')
   assert.equal(planLock(who,'baseHut'),'')
-  if(packed){assert.equal(who.workshop.dread14,1);assert.ok(hasPlan(who,'yacht'))}
-  else assert.deepEqual(Object.values(copy.w.province.vehicles).filter(v=>v.kind==='dread').map(v=>v.fuel),[1800])
+  if(packed)assert.equal(who.workshop.dread14,1)
+  else assert.deepEqual(Object.values(copy.w.province.vehicles).filter(v=>v.kind==='dread').map(v=>v.fuel),[420])
   assert.ok(!hasPlan(who,'steam'))
   if(!i){for(let j=0;j<1200;j++)copy.tick();copy=load(copy)}
  }

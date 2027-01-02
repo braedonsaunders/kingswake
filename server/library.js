@@ -85,17 +85,11 @@ export function makeLibrary({root,release='local'}){
   const hashed=/^\/v\/([A-Za-z0-9_-]{8,16})(\/.*)$/.exec(name)
   const wantHash=hashed?hashed[1]:null,rel=hashed?hashed[2]:name
   const relPath=rel==='/'?'/index.html':rel
-  let path=resolve(root,'.'+relPath)
+  const path=resolve(root,'.'+relPath)
   const voice=relPath.startsWith('/sound/voice/')
   let file
   if(path.startsWith(root+sep)&&!relPath.split('/').some(s=>s.startsWith('.'))&&types[extname(path)]){
    try{file=statSync(path,{throwIfNoEntry:false})}catch{}
-   // A bank can still contain MP3s during conversion. In the other
-   // direction an open page can ask for an MP3 we have already replaced.
-   if(!file&&voice&&/\.(mp3|webm)$/.test(path)){
-    path=path.slice(0,-extname(path).length)+(path.endsWith('.mp3')?'.webm':'.mp3')
-    try{file=statSync(path,{throwIfNoEntry:false})}catch{}
-   }
   }
   if(!file?.isFile()){
    res.setHeader('Cache-Control','no-store')

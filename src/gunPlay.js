@@ -15,8 +15,6 @@ export const kicks={
  musket:{back:.81,up:.15,roll:-.057,view:.046,stock:25,rise:11,eye:16,aim:12,shake:[.93,.43,176]},
  pistol:{back:.29,up:.39,roll:-.115,view:.019,stock:52,rise:24,eye:36,aim:24,shake:[.36,.78,79]},
  scatter:{back:1.07,up:.215,roll:.063,view:.061,stock:31,rise:13,eye:20,aim:15,shake:[1,.77,204]},
- repeater:{back:.43,up:.087,roll:-.027,view:.024,stock:42,rise:21,eye:29,aim:20,shake:[.58,.48,94]},
- rifle:{back:.86,up:.098,roll:-.032,view:.042,stock:37,rise:17,eye:25,aim:13,shake:[.82,.61,138]}
 }
 // Exact critical damping. The short travel of the stock should not
 // disappear between frames or kick harder on a faster screen.
@@ -31,7 +29,7 @@ export function spring(){
  }}
 }
 export function gunPlay(g,{send,aim}){
- const s={k:null,fired:-9,shots:0,dry:-9,load:null,done:-9,gun:spring(),rise:spring(),view:spring(),lean:0,tip:new Vector3(),scoped:0,left,trigger,reload,update,answered,thrust}
+ const s={k:null,fired:-9,shots:0,dry:-9,load:null,done:-9,gun:spring(),rise:spring(),view:spring(),lean:0,tip:new Vector3(),left,trigger,reload,update,answered,thrust}
  let sent=[],id=Date.now(),next=0,wanted=-9
  const closed=new Map()
  // Rounds that have left the barrel but are not yet struck off in the last news.
@@ -76,7 +74,7 @@ export function gunPlay(g,{send,aim}){
   const p=g.p,k=p.tool
   if(!isGun(k)||blocked(p)||s.load||left(k)>=guns[k].holds||g.clock<next-.1)return false
   if(!spare(p)){send('combat',{move:'reload'});return false}
-  s.load={k,t:0,T:loadTime(k),i:0,start:null,asked:g.clock,want:want(p,k)}
+  s.load={k,t:0,T:loadTime(k),start:null,asked:g.clock,want:want(p,k)}
   send('combat',{move:'reload'});return true
  }
  const want=(p,k)=>min(guns[k].holds-left(k),spare(p))
@@ -102,7 +100,7 @@ export function gunPlay(g,{send,aim}){
    if(l?.start===null){l.start=r.start;l.T=T}
    else{
     stop()
-    s.load={k,t:min(at,T),T,i:l?l.i+1:r.on?1:0,start:r.start,asked:g.clock,want:want(p,k)}
+    s.load={k,t:min(at,T),T,start:r.start,asked:g.clock,want:want(p,k)}
    }
   }
   // Never wind the hand back, even on a late clock correction. A frozen

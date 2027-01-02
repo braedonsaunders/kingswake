@@ -153,7 +153,7 @@ test('a ball past a watchman alerts the post but never earns a charge',()=>{
   const post=w.watch.posts.get(port.id),g=post.guards[0]
   // Far out, firing past his ear.
   const at={x:g.x-130,y:g.y+1.5,z:g.z+.8}
-  w.marches.emit({type:'combat',shore:true,kind:'report',gun:'rifle',id:p.id,at,yaw:Math.PI/2,pitch:0})
+  w.marches.emit({type:'combat',shore:true,kind:'report',gun:'musket',id:p.id,at,yaw:Math.PI/2,pitch:0})
   assert.equal(post.alarm.kind,'shot')
   assert.ok(!p.justice?.level&&!post.hunts.has(p.id),port.id)
   w.watch.posts.clear()
