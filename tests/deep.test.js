@@ -137,7 +137,7 @@ test('a pair can follow the tide and strike from both water and stone',()=>{
 
 import {below} from '../server/skyWatch.js'
 import {tickWaterMeetings,waterMeetings} from '../server/waterMeetings.js'
-import {meetingAt} from '../shared/waterMeetings.js'
+import {meetingAt,knocking} from '../shared/waterMeetings.js'
 import {thrownBack} from '../server/boarders.js'
 function crossing(rep=0,t=1700,n=1){
  const world=new World(),{w,waterMeetings:st}=world
@@ -167,6 +167,17 @@ test('a quiet stretch of deep water brings a slow boat company, and welcome keep
   assert.equal(b.hp,hp)
  }
 })
+test('the knock stays answerable for the whole watch after the notice fades',()=>{
+ const {start,tick,current,members:[p,o],w}=crossing(-40,1700,2)
+ assert.ok(start());tick(115)
+ const view={time:w.time,meetings:[current()]}
+ for(const who of [p,o])assert.equal(knocking(view,who.id)?.id,current().id)
+ assert.equal(knocking(view,-1),undefined)
+ tick(10)
+ assert.equal(knocking({...view,time:w.time},p.id),undefined)
+ assert.equal(knocking({...view,meetings:[current()]},o.id),undefined)
+})
+
 test('the whole watch hears the answer once, from either hand on board',()=>{
  for(const food of [true,false]){
   const {world,start,tick,current,members:[p,o]}=crossing(-40,1700,2)

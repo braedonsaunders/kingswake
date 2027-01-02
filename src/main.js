@@ -1,3 +1,4 @@
+import {knocking} from '../shared/waterMeetings.js'
 import {firstFire} from '../shared/firstFire.js'
 import {address,gamePage,invited,mark as markGame} from './games.js'
 import {presses,askHere,answered} from './evening.js'
@@ -1528,7 +1529,7 @@ window.addEventListener('keydown',e=>{
    e.preventDefault();return send('blood',{bell:true})
   }
   if(e.code==='Quote'&&!e.target.matches('input,select,textarea')){
-   const raid=g.w.meetings?.find(m=>m.kind==='keel'&&m.state==='knock'&&m.hands.includes(g.p.id))
+   const raid=knocking(g.w,g.p.id)
    if(raid)send('meeting',{id:raid.id,food:e.shiftKey})
    else send('blood',{harpoon:true})
   }

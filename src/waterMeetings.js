@@ -17,7 +17,7 @@ import {buildMailboxVisual,buildSofaVisual,updateMailboxVisual,updateSofaVisual}
 import {buildHatVisual,buildMistVisual,updateHatVisual,updateMistVisual} from './waterMeetingsPair3.js'
 import {buildBeaverVisual,buildKiteVisual,buildLanternsVisual,buildTeaRaftVisual,updateBeaverVisual,updateKiteVisual,updateLanternsVisual,updateTeaRaftVisual} from './waterMeetingsPair45.js'
 import {
- overhead,MEETING_KINDS,MEETING_RADIUS,compassOf,canMeetAction,meetingAt,meetingPrompt
+ knocking,overhead,MEETING_KINDS,MEETING_RADIUS,compassOf,canMeetAction,meetingAt,meetingPrompt
 } from '../shared/waterMeetings.js'
 
 const {sin,cos,atan2,hypot,abs,max,min,sqrt,floor,PI}=Math
@@ -1222,7 +1222,9 @@ export function makeWaterMeetings(scene,chart,g,palette,send){
   }
  }
 
- function fish(){
+ function parley(){
+  const raid=knocking(g.w,g.p.id)
+  if(raid)return {id:raid.id,text:'Knock back under the hull',go:()=>(send||g.send)?.('meeting',{id:raid.id})}
   const e=overhead(g.w,g.p.id)
   if(!e||!['circle','warn'].includes(e.shadow.phase))return
   const id='sky.'+e.id
@@ -1232,7 +1234,7 @@ export function makeWaterMeetings(scene,chart,g,palette,send){
  // Prompt for skiff / swim / shore (used by src/crossing.js).
  function offer(q){
   if(!q)return null
-  const gift=q.row&&fish();if(gift)return gift
+  const gift=q.row&&parley();if(gift)return gift
   const list=g.w?.meetings
   if(!list?.length)return null
   const t=g.w.time
@@ -1317,5 +1319,5 @@ export function makeWaterMeetings(scene,chart,g,palette,send){
   return best
  }
 
- return {update,offer,at,event,sofaShove,live,fish}
+ return {update,offer,at,event,sofaShove,live,parley}
 }

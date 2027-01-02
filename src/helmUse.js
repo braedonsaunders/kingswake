@@ -86,7 +86,7 @@ export function helmPrompt({g,s,chart,camera,yaw,port,foe,wreck,beaten,captain,p
  }
  if(captain&&dock?.near)return {op:'dock',text:'Dock at '+dock.port.name+' · '+Math.round(dock.distance)+' m',id:dock.port.id}
  const danger=foe?range(s,foe):Infinity
- const gift=captain&&g.meetings?.fish?.()
+ const gift=captain&&g.meetings?.parley?.()
  if(gift)return {op:'meeting',...gift}
  if(beaten){
   const off=range(s,beaten),name=beaten.name.replace(/^The /,'the '),now=g.w?.time||0
