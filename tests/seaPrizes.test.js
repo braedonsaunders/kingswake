@@ -169,6 +169,9 @@ test('The key opens the second phase and a friend can open the prison. Neither d
  e.ruse.broken=true
  defeat(w,e,s)
  assert.ok(!f.enemies.some(o=>o.ruse))
+ const wings=f.enemies.filter(o=>o.post&&o.hunt==='tongs')
+ assert.equal(wings.length,2)
+ assert.ok(wings.every(o=>o.run&&o.retreat>w.w.time&&!o.hookAt&&!o.aimAt))
  for(const ship of [s,q.ship])assert.ok(rigged(ship,'tongs'))
  q.ship.snaredUntil=w.w.time+3
  Object.assign(q.ship,offset(s,125,0));act('fitting',{key:'tongs'})

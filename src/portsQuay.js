@@ -1,3 +1,4 @@
+import {slingSound} from './quaySound.js'
 import {waterGlass,stairDrain} from './powderStreet.js'
 import {quarter} from '../shared/peoples.js'
 import {roadbed,bond,laidBy,cartway} from './portsPaving.js'
@@ -361,11 +362,14 @@ export function hoist(site,palette){
  load.position.set(p.x+sin(a)*6.3,p.y,p.z+cos(a)*6.3)
  load.rotation.y=a
  site.root.add(load)
- return {load,update(t){
+ const strike=slingSound(4*Math.PI,[[.45,'rope',.6],[6.7,'rope',.48],[12.35,'set',.56]])
+ const place=()=>({...site.d.world(load.position.x,load.position.z),y:load.position.y})
+ return {load,update(t,sound){
   // Pause at the ends of the lift. The upper block stays at the jib.
   const u=.5+.5*sin(.5*t+p.seed%13)
   const y=.43+4.17*u*u*(3-2*u)
   load.position.y=p.y+y
+  strike(sound,t+2*(p.seed%13)+Math.PI,place)
   rope.position.y=8.21-y
   rope.scale.y=rope.position.y-2.43
  }}

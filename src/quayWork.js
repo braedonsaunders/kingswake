@@ -4,6 +4,7 @@ import * as T from 'three'
 import {vessel} from '../shared/navy.js'
 import {form,hullPlan} from '../shared/hullDeck.js'
 import {Mason,brass,iron,sides} from './portsMason.js'
+import {slingSound} from './quaySound.js'
 import {sling} from './portsQuay.js'
 import {buildShip,cream,honey,oiled,tether,yard} from './shipwright.js'
 import {founder} from '../shared/marine.js'
@@ -62,7 +63,9 @@ function cargo(root,q,crew){
  hand('captain',-sign*.89,k.half*.68,true,'tally',0)
  const goods=base.finish(palette)
  root.add(goods,arm)
- return (time,working)=>{
+ const strike=slingSound(16,[[.32,'rope',.68],[3.5,'rope',.48],[8.5,'cargo',.56],[9.8,'rope',.62],[12,'rope',.42],[15.93,'splash',.35]])
+ const place=()=>load.getWorldPosition(new T.Vector3())
+ return (time,working,sound)=>{
   const u=working?time%16:9
   const raised=smoothstep(u,0,3.4),swing=smoothstep(u,3.4,6.3)-smoothstep(u,11.7,14.5)
   const toDeck=smoothstep(u,6.3,8.5)-smoothstep(u,9.5,11.7)
@@ -72,6 +75,7 @@ function cargo(root,q,crew){
   load.rotation.y=.08*sin(time*1.7)
   rope.position.y=(3.29-load.position.y)/.59
   rope.scale.y=rope.position.y-2.43
+  strike(sound,working?time:null,place)
   for(const {tie,start,end,shore} of bitts)tie(start,shore?root.worldToLocal(end.copy(postAt)):end)
  }
 }
@@ -84,7 +88,7 @@ export function workingShip(l,root,lamps){
  const model=buildShip(s,false,lamps,()=>{work=cargo(model.root,q,crew)})
  root.add(model.root)
  model.root.name='Loading · '+q.name
- return {root:model.root,proto:{crew},dispose:model.dispose,update(t,time,dt,wave,day){
+ return {root:model.root,proto:{crew},dispose:model.dispose,update(t,time,dt,wave,day,sound){
   model.update(s,t,dt,wave,null,false,day,time)
   if(!work)return false
   const m=model.root
@@ -92,7 +96,7 @@ export function workingShip(l,root,lamps){
    const lost=founder(l.damage,time,q.L*.49)
    m.position.y-=lost.drop;m.rotation.z+=lost.roll
   }
-  work(time+seed*3.1,day>.25&&l.damage?.sunk==null)
+  work(time+seed*3.1,day>.25&&l.damage?.sunk==null,sound)
   m.updateMatrixWorld(true)
   return true
  }}
