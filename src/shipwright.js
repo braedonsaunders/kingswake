@@ -707,7 +707,14 @@ function* sew(s,badge,size){
  // No two cloths of a sail were ever quite the same bolt.
  for(let i=0;i<8;i++){g.fillStyle=i%2?`rgba(120,84,44,${.03+r()*.07})`:`rgba(255,250,232,${.03+r()*.09})`;g.fillRect(i*64,0,64,n)}
  // Theirs are sewn from two people's sheets, turn about.
- if(s.fit.paint==='pie')for(let i=0;i<8;i+=2){g.fillStyle='#23272d';g.fillRect(i*64,0,64,n)}
+ if(s.hunt==='queen'){
+  g.fillStyle='#141823';g.fillRect(0,0,n,n)
+  for(const x of [16,478]){
+   g.fillStyle='#9e3329';g.fillRect(x,0,18,n)
+   g.strokeStyle='#ccab73';g.lineWidth=4
+   for(let y=0;y<n;y+=48){g.beginPath();g.ellipse(x+9,y,12,32,0,0,7);g.stroke()}
+  }
+ }else if(s.fit.paint==='pie')for(let i=0;i<8;i+=2){g.fillStyle='#23272d';g.fillRect(i*64,0,64,n)}
  if(s.fit.paint==='warden'){
   for(const x of [32,456]){
    g.fillStyle=trim;g.fillRect(x,0,24,n)
@@ -773,6 +780,14 @@ function* sew(s,badge,size){
  for(let i=0;i<2;i++){
   const x=70+r()*320,y=250+r()*150,w=26+r()*20
   g.save();g.translate(x,y);g.rotate((r()-.5)*.08);g.fillStyle='rgba(236,222,188,.5)';g.fillRect(0,0,w,w*.8);g.strokeStyle='rgba(60,36,18,.6)';g.lineWidth=1;g.setLineDash([3,2]);g.strokeRect(1.5,1.5,w-3,w*.8-3);g.restore()
+ }
+ if(s.pale){
+  g.fillStyle='rgba(72,166,192,.22)';g.fillRect(0,0,n,n)
+  g.globalCompositeOperation='destination-out'
+  for(let i=0;i<24;i++){
+   const x=r()*n,h=r()*r()*230
+   g.beginPath();g.moveTo(x-8,n);g.lineTo(x+9,n-h);g.lineTo(x+15,n);g.fillStyle='#fff';g.fill()
+  }
  }
  const map=new T.CanvasTexture(c)
  map.colorSpace=T.SRGBColorSpace;map.anisotropy=8
@@ -2221,6 +2236,7 @@ function* construction(root,own,sheets,s,detail,lamps){
  own.push(cabin,panes)
  const b=new Mason(),fine=new Mason(),lights=[]
  const turnkey=(s.relics||s.hunt)?prizeRig(b,k,s,lights,root,palette):null
+ if(palette.frost)own.push(palette.frost)
  yield
  if(k.oared){
   const boat=pullingBoat(root,b,s,k,palette)
@@ -2349,7 +2365,7 @@ function* construction(root,own,sheets,s,detail,lamps){
    fitDeck(s,far,t,dt);room.update(s,dt,far,t);lower?.update(s,far)
    plate.name(s.name)
    lift?.(s,t,dt)
-   for(const m of sheets)m.emissiveIntensity=.21*day*smoothstep(far,125,410)
+   for(const m of sheets)m.emissiveIntensity=s.pale?.38:.21*day*smoothstep(far,125,410)
    if(!tent&&(s.freezeWatch||s.winterCamp))tent=deckTent(root,k,palette,sheets[0],lamps)
    if(tent&&!s.winterCamp)sheets[0].emissive.setHex(0xffeed2)
    tent?.(s,t,day)

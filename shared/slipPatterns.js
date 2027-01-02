@@ -23,7 +23,7 @@ export function patternTarget(step,time,w){
  const q=offset({...e,yaw:e.yaw||0},station==='wash'?16:station==='yoke'?15:0,astern?astern+hulls[r.hull].L/2:0)
  return {...q,r:step.r,name:step.label,kind:'reach',yaw:e.yaw||0,ship:e.hunt===id&&!e.post?e.id:null}
 }
-export const hasPrint=(p,id)=>p.seaPrizes?.[id]===true||p.seaFlags?.[id]!=null||p.jobs?.orders?.wakewrights?.prints?.[id]===true
+export const hasPrint=(p,id)=>p.seaPrizes?.[id]===true||p.seaPrizes?.[id]==='cage'||p.seaFlags?.[id]!=null||p.jobs?.orders?.wakewrights?.prints?.[id]===true
 
 // The six columns seen by the quartermaster are port to starboard.
 export function balance(s){

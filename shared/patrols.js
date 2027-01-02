@@ -5,16 +5,22 @@ import {day} from './traffic.js'
 
 // A straight run each way, with a half circle at either end. These reaches
 // were sounded on both sides of the shipping lanes, including the turns.
+function course(x,z,X,Z){
+ const start={x,z},end={x:X,z:Z}
+ return {x,z,len:range(start,end),yaw:bearing(start,end)}
+}
+const pale=course(29400,-1720,36100,2190)
 export const hunts=[
  ['night','Wick’s Lantern','heron',-20700,715,-15100,887,10,28,'Hail Wick’s Lantern after dusk between Still Water and Narrow Port. Follow the wake. Hook the bell rope astern.'],
  ['raid','Jacob Pike','brig',-2586,-7790,-5478,310,7,50,'Hail Pike’s Pardon at dawn on the Crown Shore. Answer the trader before you shoot the copied colours.'],
  ['gold','Grubb’s Payroll','barge',18399,4966,27257,8536,3.2,115,'Grubb pays his crews in silver. Two escorts guard the pay barge off Valnairia.'],
  ['toll','Martha Gate','schooner',36616,3447,37255,3433,5,65,'A longship blocks the narrows west of Lothalen. Run past her guns or take her.'],
- ['queen','Captain Hester Crow','frigate',32707,-7198,27774,6464,8,150,'Hail Crow’s Widow before dusk on the eastern crossing. Slip under the slack end of the burning chain.'],
+ ['queen','The Black Wake','frigate',-22500,828,-19600,495,8,150,'Hail Hester Crow in West Bay before dusk. Duck under the slack chain. Her swivels can clear a deck.'],
  ['warden','The Warden','twodeck',15100,-4500,23400,-4500,6,245,'Hail Captain Abel Flint at noon on the northern track. Cut the two tows, then rake the open ends.']
 ].map(([id,name,hull,x,z,X,Z,speed,bounty,story],i)=>{
- const end={x:X,z:Z},start={x,z},len=range(start,end),yaw=bearing(start,end)
- return {id,name,hull,x,z,len,yaw,speed,bounty,story,phase:(i+1)*367}
+ const r={id,name,hull,...course(x,z,X,Z),speed,bounty,story,phase:(i+1)*367}
+ if(id==='night')r.winter={...r,...pale,pale:true,name:'The Pale Lantern',story:'Wick sails over the ice towards Callander. Hail her after dusk. Her lamp parts fog.'}
+ return r
 })
 export const formation=r=>r.id==='gold'||r.id==='warden'?3:1
 export const captains=[...hunts,...rovers]
@@ -42,7 +48,10 @@ export function nextCaptain(w,p){
  }
 }
 export const challengeFrom=r=>r.name+' · '+answers[r.id]
-export const courseOf=(fleet,r,time)=>fleet.enemies.find(e=>e.hunt===r.id&&!e.post)||(fleet.battle?.roster.some(o=>o.hunt===r.id)?fleet.battle:null)||fleet.hunts?.[r.id]?.course||(r.stops?r:patrolAt(r,time))
+// Wick's old wake is still there in open water. Only her winter watch
+// crosses the eastern ice. Notices, courses and sightings use the same log.
+export const onWatch=(f,r)=>r.winter&&f.hunts?.[r.id]?.winter?r.winter:r
+export const courseOf=(fleet,r,time)=>fleet.enemies.find(e=>e.hunt===r.id&&!e.post)||(fleet.battle?.roster.some(o=>o.hunt===r.id)?fleet.battle:null)||fleet.hunts?.[r.id]?.course||(r.stops?r:patrolAt(onWatch(fleet,r),time))
 export function patrolAt(r,time,i=0){
  const night=r.id==='night',t=time%day,elapsed=night?Math.floor(time/day)*840+Math.min(840,Math.max(0,t-1440)):time
  const radius=43,arc=Math.PI*radius,half=arc+r.len

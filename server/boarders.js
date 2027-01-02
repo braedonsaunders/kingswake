@@ -69,6 +69,10 @@ function muster(world,s,e,keel=false){
   const q=pick(reserve?room[1]:waist.length?waist:plan.spots)
   const kind=keel?(i?'bandit':'outrider'):flagship(e)?['duelist','vanguard','outrider','mauler','vanguard'][i%5]:['corsair','outrider','duelist','vanguard','mauler'][i%5]
   put(kind,q,i,keel?'Gral hook bearer':'Hand of '+the)
+  if(!keel&&e.hunt){
+   const folk=e.hunt==='queen'?['human','orc','dwarf','elf'][i%4]:seaPrizes[e.hunt]?.people
+   if(folk)w.province.enemies.at(-1).people=folk
+  }
   if(keel){
    const o=w.province.enemies.at(-1)
    Object.assign(o,{people:'gral',keel:s.id,full:o.hp})
@@ -94,7 +98,7 @@ function muster(world,s,e,keel=false){
    armCaptain(master,'blade')
    // Keep the same captain even when a different number of hands muster.
    const as={night:'captain',bellows:'deckhand',needle:'captain',queen:'captain',warden:'sailor'}[e.hunt]||'lord'
-   Object.assign(master,{people:seaPrizes[e.hunt]?.people||'human',as,plate:e.hunt==='night'?4:8})
+   Object.assign(master,{name:seaPrizes[e.hunt]?.captain||master.name,people:seaPrizes[e.hunt]?.people||'human',as,plate:e.hunt==='night'?4:8})
    if(flagship(e))Object.assign(master,{flint:true,plate:22,waits:w.time+48})
   }
  }

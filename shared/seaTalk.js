@@ -46,7 +46,7 @@ export const skipper={
   '[to the hands] They’ve wet the trough! Bring the slow match up by hand.',
   '[urgent shout] All three pots together! Mind your sleeves, boys!',
   '[low, face to face] Give me the page with my children’s names. The rest is yours.'),
- crow:challenge('Hester Crow','Crow’s Widow',
+ crow:challenge('Hester Crow','The Black Wake',
   '[across the water] I buried three crews under that toll. Today it’s your turn to pay.',
   '[sharp command] Cut the cloth. Leave the mast.',
   '[winded, conceding] I hear them. All three cogs, sounding for home.',

@@ -1,3 +1,4 @@
+import {patrolTip} from './patrols.js'
 import {crowns} from '../shared/purse.js'
 import {walkDog} from '../shared/dogWalk.js'
 import {absent,townKey,vendorsOf} from '../shared/citizens.js'
@@ -55,6 +56,7 @@ export function innAction(world,p,a){
   return true
  }
  if(a.op==='news'){
+  patrolTip(world,p,k.name)
   if(me.d===today&&me.t>=2)return say('dry')
   if(me.d!==today){me.d=today;me.t=0}
   const id=hear(world,p,q);if(!id)return say('dry')

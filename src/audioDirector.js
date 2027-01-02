@@ -424,6 +424,10 @@ export class Director{
   for(const e of foes){
    if(e.merchant||e.raidFit&&e.quiet)continue
    const d=away(e,ship),id=abs(e.id),at=e,old=this.fleet.get(e.id)
+   if(d<460&&!e.post&&(e.pale||e.hunt==='queen')&&this.due('rig'+e.id,now,18,31)){
+    const note=e.pale?'bell-ship':'anchor-raise'
+    for(const delay of e.pale?[0,1.55]:[0,.38,.76])s.emit(note,{at:{x:e.x,y:8,z:e.z},r:480,v:.68,rate:e.pale?.66:1.28,tune:true,delay})
+   }
    // A passing smuggler gets the lookout's "Sail in sight!" alone.
    // A fight with another boat is no reason to call our hands to quarters.
    if(e.smuggler&&e.chasing!==q.id||e.warrant&&(e.quarry!==q.id||e.withdraw)){

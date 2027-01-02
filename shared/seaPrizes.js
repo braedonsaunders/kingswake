@@ -23,7 +23,7 @@ export const seaPrizes={
   watch:[210,640],threat:['Rudder hooks · Order marines','Screen the spar with smoke','Spar out · Keep moving'],
   stages:['Break the rudder hooks','Shoot the spar in smoke','Hit the footrope inside 115 m'],calls:['Reeve the turning line','Pin the spar to the pontoon'],
   after:'The sailmaker has cut her footrope. She’s on the Rag Fair, mending sails for her passage.'},
- queen:{voice:'crow',ship:'Crow’s Widow',captain:'Hester Crow',end:'stern',name:'Widow’s drum',use:'Draw a disabled foe to the beam for boarding.',
+ queen:{voice:'crow',ship:'The Black Wake',captain:'Hester Crow',end:'stern',name:'Widow’s drum',use:'Draw a disabled foe to the beam for boarding.',
   watch:[980,1380],threat:['Chain shot · Protect the rig','Burning chain · Turn out','The drum hauls your bow'],
   stages:['Shoot the chain lockers','Shoot the brake','Break the drum inside 115 m'],calls:['Cut the sail clear','Slip under the slack end'],
   after:'Three cogs crossed the narrows together. Nobody took a toll.'},
@@ -101,7 +101,7 @@ export function prizeOffer(f,s,t){
   const q=e.ruse
   if(!q){
    if(!prizeWatch(e,t)&&!(s.rematch?.[e.hunt]>t)||range(s,e)>310)continue
-   return {id:e.id,op:'pursue',text:seaPrizes[e.hunt].ship?'Hail '+seaPrizes[e.hunt].ship:e.hunt==='night'?'Hail Wick’s Lantern':'Challenge The Tongs'}
+   return {id:e.id,op:'pursue',text:e.pale?'Hail The Pale Lantern':seaPrizes[e.hunt].ship?'Hail '+seaPrizes[e.hunt].ship:e.hunt==='night'?'Hail Wick’s Lantern':'Challenge The Tongs'}
   }
   if(!q.hands.includes(s.id)){
    if(range(s,e)<=310)return {id:e.id,op:'pursue',text:'Join the chase'}

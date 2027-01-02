@@ -4,7 +4,7 @@ import {camps} from './marches.js'
 import {leader,takings,strongholdRumours} from './outlaws.js'
 import {campStrength} from './campLife.js'
 import {coves,captainAt} from './anchorages.js'
-import {captains,courseOf,nextCaptain,challengeFrom} from './patrols.js'
+import {onWatch,captains,courseOf,nextCaptain,challengeFrom} from './patrols.js'
 import {wareKeys,costs,pays,wares,lot} from './market.js'
 import {shores,ids} from './harbors.js'
 import {callsAt} from './galleys.js'
@@ -30,6 +30,7 @@ export function notices(w,id,eye,p){
   return s?.lost?.[0]?[]:[{x:c.x,z:c.z,id:c.id,name:c.name,who:captainAt(c,s?.round||0),reward:c.bounty,kind:campStrength(c,s)}]
  })),...nearest((rival?[rival]:captains).flatMap(h=>{
   if(f.hunts?.[h.id]?.lost?.[0]||w.factions?.[h.faction]?.gone)return []
+  h=onWatch(f,h)
   const {x,z}=courseOf(f,h,time)
   return [{x,z,name:h.name,who:rival?challengeFrom(h):h.story,reward:h.bounty,kind:'Patrol',track:'hunt',id:h.id}]
  })))

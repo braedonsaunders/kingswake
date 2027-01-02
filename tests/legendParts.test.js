@@ -4,6 +4,13 @@ import {World} from './sailors.js'
 import {fitLegends,legendSlots,legendary} from '../shared/legendParts.js'
 import {seaPrizes} from '../shared/seaPrizes.js'
 import {earnFitting} from '../server/seaPrizes.js'
+import {buildStart,starts} from '../server/starts.js'
+import {lanternLit} from '../shared/legendParts.js'
+import {offset,specs} from '../shared/navy.js'
+import {hasPrint} from '../shared/slipPatterns.js'
+import {courseOf,huntById} from '../shared/patrols.js'
+import {tickBlood} from '../server/greatBeasts.js'
+import {patrolTip} from '../server/patrols.js'
 
 test('a broken flagship shares its part with the hands on board, once per owner',()=>{
  const world=new World(),a=world.add('a','Kit'),b=world.add('b','Bell')
@@ -39,4 +46,56 @@ test('old victories fill ten distinct slots on load without replacing either wor
  }
  assert.equal(owner.ship.relics.bow,'ox')
  assert.equal(owner.ship.relics.stern,'gold')
+})
+
+const pair=id=>buildStart(starts.get('ship-'+id),[{key:'a',name:'Elm'},{key:'b',name:'Oak'}])
+test('the Black Wake comes to West Bay and both winners can load fast swivels with real grape',()=>{
+ const world=pair('queen'),a=world.people.a,s=a.ship,f=world.w.fleet
+ const e=f.enemies.find(o=>o.hunt==='queen')
+ assert.equal(e.name,'The Black Wake')
+ assert.ok(e.x< -19000)
+ e.ruse={broken:true}
+ earnFitting(world,e,[a,world.people.b])
+ for(const p of [a,world.people.b])assert.ok(legendary(p.ship,'swivel'))
+ const gun=specs(s).gun
+ s.ammo='grape';s.mag.grape=1
+ assert.ok(specs(s).gun.load<gun.load)
+ world.action(a,{type:'navy',op:'fire',bank:'deck',target:offset(s,0,-110),rev:s.rev})
+ assert.equal(f.shots.at(-1)?.kind,'grape')
+ assert.equal(s.mag.grape,0)
+ assert.equal(specs(s).gun,gun)
+})
+test('Wick keeps her summer drawing and both sailors can upgrade on the ice without losing a fitted bow',()=>{
+ const world=pair('night'),crew=[world.people.a,world.people.b],f=world.w.fleet
+ const e=courseOf(f,huntById.get('night'),world.w.time)
+ assert.equal(e.name,'The Pale Lantern')
+ assert.ok(e.pale&&e.x>29000)
+ earnFitting(world,{hunt:'night',ruse:{broken:true}},crew)
+ for(const p of crew){
+  assert.ok(hasPrint(p,'night'))
+  assert.equal(p.ship.relics.bow,'night')
+  assert.ok(!lanternLit(p))
+  p.ship.relics.bow='match'
+ }
+ e.ruse={broken:true}
+ earnFitting(world,e,crew)
+ for(const p of crew){
+  assert.ok(lanternLit(p))
+  assert.equal(p.ship.relics.bow,'match')
+  p.awakened=true;p.will=0
+ }
+ const a=crew[0]
+ tickBlood(world)
+ assert.ok(a.will>=.17-1e-6)
+ a.travel={x:0,z:0}
+ assert.ok(!lanternLit(a))
+})
+
+test('a sailor marks a fresh local course once a day and knows the winter name',()=>{
+ const world=pair('night'),p=world.people.a
+ p.hunts={}
+ patrolTip(world,p,'Hand')
+ assert.deepEqual(p.hunts,{night:true})
+ patrolTip(world,p,'Docker')
+ assert.deepEqual(p.hunts,{night:true})
 })

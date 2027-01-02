@@ -26,7 +26,7 @@ export function lee(w){
 }
 export function nightBoat(w,time){
  const fleet=w?.fleet
- return fleet?.enemies&&!fleet.hunts?.night?.lost?.[0]?courseOf(fleet,run,time):patrolAt(run,time)
+ return fleet?.enemies&&!fleet.hunts?.night?.winter&&!fleet.hunts?.night?.lost?.[0]?courseOf(fleet,run,time):patrolAt(run,time)
 }
 export function trickTarget(entry,at,time,w){
  const {record:r,step}=entry,k=step.trick
