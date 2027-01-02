@@ -12,5 +12,6 @@ function sailor(world,p){
  return p
 }
 export class World extends Lake{
- add(key,name){this.w.shanty.phase='after';const fresh=!Object.hasOwn(this.people,key),p=super.add(key,name);return fresh?sailor(this,p):p}
+ constructor(...args){super(...args);this.w.shanty.phase='after'}
+ add(key,name){const fresh=!Object.hasOwn(this.people,key),p=super.add(key,name);return fresh?sailor(this,p):p}
 }
