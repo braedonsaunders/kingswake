@@ -292,6 +292,18 @@ export function bellShip(b,{w,d,f,broken},stage){
   b.tube('oak',tar,[at(-.9),at(.5),at(1)],t=>.24-.15*t,9)
   b.tube('oak',drift,[at(1),[f*1.6,mast+.47,.12]],t=>.11-.1*t,5)
   if(!broken){
+   // One cross-yard survives on each side of the deep channel.
+   // The Gral hang long split lengths of blue sailcloth there.
+   for(const s of sides){
+    const edge=(i,k)=>[s*(1.93+.42*sin(i*.38)+k),mast-.77-i*.5,.35+.17*sin(i*.61)]
+    for(let i=0;i<8;i++){
+     const r=j=>j>5?.59-(j-5)*.14:.59
+     const a=edge(i,0),p=edge(i,-r(i)),c=edge(i+1,-r(i+1)),q=edge(i+1,0)
+     const dye=i===2?salt:i===3?verdigris:0x175c78
+     b.face('canvas',dye,a,p,c,q)
+     b.face('canvas',dye,a,q,c,p)
+    }
+   }
    b.beam('oak',drift,[-2.15,mast-.78,.35],[2.15,mast-.78,.35],.18)
    b.cord([[-1.77,.48,1],at(.74),[1.77,.43,1]],.068,rope)
    b.cord([at(.91),[0,2.74,-1.82],[0,2.22,-3.71]],.048,iron)
@@ -358,6 +370,32 @@ export function gate(b,p,l,stage){
  bells(b.at(0,h-.42,1.87),opening+1,h<7?.38:.94,3,stage)
 }
 
+// Eleven steps on the oldest stair in Drowned Reach. Two strings of
+// recovered glass keep the count, even when snow covers the pavement.
+function firstStair(b){
+ const blue=0x134059,polish=0xc48f4b
+ for(const f of sides){
+  const m=b.at(f*3.57,0,0)
+  m.beam('brass',verdigris,[0,3.78,.13],[0,3.78,.92],.114)
+  m.beam('brass',verdigris,[0,3.22,.12],[0,3.79,.86],.074)
+  float(m,0,3.82,.89,.45)
+  for(let j=0;j<3;j++){
+   const y=1.28+j*.33
+   m.box('brass',polish,0,y,.18,.32+j*.23,.082,.08)
+  }
+  b.box('brass',verdigris,2.24*f,.07,.32,.18,4.43,.24)
+  for(const y of [.24,.53,2.89,3.61,4.18])b.box('brass',polish,2.24*f,y,.32,.29,.115,.33)
+  b.beam('dressed',salt,[f*2.28,4.53,.29],[0,5.85,.29],.28,.71)
+  b.beam('brass',verdigris,[f*2.33,4.72,.29],[0,6.04,.29],.13,.79)
+ }
+ for(let j=-5;j<=5;j++){
+  const x=j*.4,h=1.42-.22*abs(j)
+  b.box('oak',blue,x,4.22,.22,.405,h,.33)
+  b.box('brass',polish,x,4.11+h*.82,.4,.403,.125,.09)
+  b.box('brass',verdigris,x,4.28,.4,.079,.076,.11)
+ }
+ b.box('brass',polish,0,4.21,.42,4.51,.082,.12)
+}
 export function monument(b,p,l,stage){
  const q=greatHall(l.port.id,l.port.kind,p.landmark)
  const {w,d,t,X,Z,door,towers}=q,h=q.h,m=b.at(q.x,0,0)
@@ -391,6 +429,7 @@ export function monument(b,p,l,stage){
     a.box('oak',drift,u,h-.15,.47,.38,.34,1.71)
     a.box('brass',iron,u,h-.24,.99,.46,.58,.22)
     if(w>14)arch(a.at(f*3.57,.93,0),.77,2.94,false)
+    if(f>0&&l.port.id==='white')firstStair(a)
    }
   }
   for(let j=-1;j<=1;j++)arch(a.at(j*len*.145,max(4.78,h*.43),0),len*.052,h*.32,j!==1)
