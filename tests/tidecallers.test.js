@@ -1,3 +1,4 @@
+import {setRank} from '../shared/growth.js'
 import {test} from 'node:test'
 import assert from 'node:assert/strict'
 import {World} from './sailors.js'
@@ -147,8 +148,8 @@ test('From the scow to the wash steps, three answers, two stitches and an open h
 })
 test('Anyone can grow stronger. Relief needs an offer and either hand can end it.',()=>{
  const {lake,p,here,cast}=lesson()
- for(const [i,n] of [0,25,75,150].entries()){
-  p.skills.magic=n
+ for(const [i,n] of [1,34,67,100].entries()){
+  setRank(p,'combatMagic',n)
   assert.equal(casting(p,'fire').force,Math.round(34*(1+.1*i)))
   assert.equal(casting(p,'mend').force,27)
  }
