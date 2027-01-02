@@ -33,3 +33,19 @@ test('fourteen harbour towns keep dry court walks and clear gardens on the way t
  }
  assert.equal(towns.size,14)
 })
+
+test('the steep banks leave the carriageway open and the soil inside the coping',async()=>{
+ const {harbourBanks}=await import('../shared/harbourBanks.js')
+ const {wardSolid}=await import('../shared/anchorWards.js')
+ const {lotIntersects}=await import('../shared/lots.js')
+ const atlas=loadAtlas()
+ for(const q of harbourBanks){
+  const {x,z,w,ledge}=q,y=atlas.height(x,z),name=q.city+' '+x+' '+z
+  assert.ok(!lotIntersects(x,z,w/2)&&wardSolid(x,y+.1,z,.3,atlas),name)
+  for(let i=-3;i<=3;i++)for(const v of [-.9,0,.9]){
+   const p=lotWorld(q,w*i/6,v),h=atlas.height(p.x,p.z)
+   assert.ok(!track(p.x,p.z,1)&&!reserveAt(p.x,p.z),name)
+   assert.ok(h>y-1.85&&h<y+ledge-.1,name)
+  }
+ }
+})
