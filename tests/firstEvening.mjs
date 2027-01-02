@@ -7,7 +7,8 @@ import {district} from '../shared/streets.js'
 import {bearing,offset} from '../shared/navy.js'
 import {quaysNear} from '../shared/traffic.js'
 process.env.VITE_DIAG='1'
-const id=process.argv[2]||'plank',card=starts.get(id)
+const duties=process.argv[2]==='watch'
+const id=duties?'brig':process.argv[2]||'plank',card=starts.get(id)
 let ids,eye,aim,ship
 const v=await voyage('firstEvening',({w,p,world})=>{
  w.time=card.time
@@ -18,7 +19,20 @@ const v=await voyage('firstEvening',({w,p,world})=>{
  ids=quaysNear(c,port.x,port.z,250).map(o=>o.id)
  eye=id==='plank'?d.world(43,117):d.world(25,52)
  aim=id==='plank'?d.world(6,78):d.world(8,31)
-},{width:1600,height:900,quality:'balanced',options:{chosenFor:'benchmark',god:true},preload:'./tests/fightFixture.mjs'})
+},{width:1600,height:900,quality:'balanced',options:{chosenFor:'benchmark',god:true},preload:'./tests/fightFixture.mjs',
+ before:duties?async page=>{
+  await page.route('**/src/navy.js*',async route=>{
+   const reply=await route.fetch()
+   await route.fulfill({response:reply,body:(await reply.text()).replace('if(active&&g.scope.aloft',`
+    if(window.watchEye){
+     const root=marks.get(s.id).model.root,[from,to,lens]=window.watchEye
+     camera.position.copy(root.localToWorld(new T.Vector3(...from)))
+     camera.lookAt(root.localToWorld(new T.Vector3(...to)))
+     camera.fov=lens
+    }
+    if(active&&g.scope.aloft`)})
+  })
+ }:undefined})
 const a=v.page,watch=()=>v.ask('({world,w})=>[w.time,...[...world.active.values()].map(o=>[o.id,o.district,o.travel?.deck,o.travel?.aboard,o.travel?.swim,o.ship.hull,o.ship.port,o.ship.waiting,o.ship.active,o.ship.wheel,o.ship.pilotage?.kind])]')
 try{
  const ctx=await a.context().browser().newContext({viewport:{width:1280,height:720}}),b=await ctx.newPage()
@@ -93,9 +107,33 @@ try{
   await v.face(ship.yaw+Math.PI,-.26)
   await wait(500);await v.snap('wheel')
   console.log('wheel',await a.evaluate(()=>document.querySelector('#prompt')?.textContent))
+  const look=eye=>a.evaluate(o=>window.watchEye=o,eye)
+  const roll=page=>page.evaluate(()=>[...kw.population.live.values()].filter(o=>o.person?.ship?.id===kw.p.ship.id&&o.hand?.shown).map(o=>[o.person.seat,o.person.role,o.clip]))
+  let injury
+  if(duties){
+   // Simulate a single shot at the pier. The casualty, first aid and
+   // return to the watch then run on the ordinary shared clock.
+   injury=await v.ask(`({world,p,harm,neighbours})=>{
+    const s=p.ship;s.order='gun'
+    const hand=neighbours(world,s).find(o=>o.ship===s&&o.seat===1)
+    const c=harm(world,p,hand,44,null,[],null,{gun:'repeater'})
+    return {key:hand.key,hp:c.hp}
+   }`)
+   console.log('Wounded',injury)
+  }
   await v.key('KeyE')
   await v.until(o=>o.nav?.page==='helm',10000)
-  await wait(7400);await v.snap('out')
+  if(duties){
+   const hide=await a.addStyleTag({content:'body > *:not(#game){visibility:hidden!important}'})
+   await look([[-.13,3.62,4.67],[-1.53,2.96,2.7],54])
+   await a.waitForFunction(key=>kw.population.live.get(key)?.clip==='bandage',injury.key,{timeout:12500})
+   await wait(700);await v.snap('dressing')
+   console.log('Bandaging',await roll(a),await roll(b))
+   await hide.evaluate(e=>e.remove());await look(null)
+   await v.ask("({p})=>{p.ship.order='sheet'}")
+   await wait(2300)
+  }else await wait(7400)
+  await v.snap('out')
   await v.until(o=>!o.player.ship.pilotage,44000)
   await b.bringToFront()
   await b.keyboard.press('Shift+KeyK')
@@ -111,6 +149,37 @@ try{
   await a.keyboard.press('Shift+KeyK')
   await v.until(o=>!o.player.ship.wheel,6000)
   await v.key('Space');await wait(1500);await v.snap('anchor')
+  if(duties){
+   const health=await v.ask('({w,arg})=>w.province.casualties[arg]?.hp??57',injury.key)
+   console.log('Treated',health)
+   await a.addStyleTag({content:'body > *:not(#game){visibility:hidden!important}'})
+   await look([[.26,4.46,6.95],[-1.55,3.12,-.25],56])
+   await v.key('KeyC');await wait(350);await v.key('KeyQ')
+   await wait(850);await v.snap('guns')
+   const guns=await roll(a),other=await roll(b)
+   console.log('Guns',guns,other)
+   await v.key('KeyC')
+   await v.ask('({p})=>{p.ship.hp-=18;p.ship.flood=12;p.ship.fire=6}')
+   await wait(1300);await v.snap('pumps')
+   const pumps=await roll(a)
+   console.log('Pumps',pumps)
+   await v.ask("({p,w})=>{const s=p.ship;Object.assign(s,{order:'sheet',hp:s.rating,fire:0,flood:0,repair:0});w.time=1246}")
+   await look([[-.63,1.12,-2.04],[1.69,.58,-5.28],54])
+   await wait(3300);await v.snap('supper')
+   const supper=await roll(a)
+   console.log('Supper',supper)
+   await v.ask('({w})=>{w.time=1660}')
+   await look([[.83,1.14,-4.29],[-1.79,.82,-5.25],51])
+   await wait(3500);await v.snap('hammock')
+   const night=await roll(a)
+   console.log('Off watch',night)
+   assert.equal(health,57)
+   assert.ok(guns.some(([,k])=>['sponge','run','load'].includes(k)))
+   assert.deepEqual(other.map(([i])=>i).sort(),[0,1,2,3,4,5,6,7,8],'short watch on Low')
+   assert.ok(pumps.some(([,k])=>k==='pump'))
+   assert.ok(supper.some(([,k])=>k==='eat')&&supper.some(([,k])=>k==='cook'))
+   assert.ok(night.some(([,,k])=>k==='hammock'))
+  }
  }
  assert.deepEqual(v.errors,[])
  console.log('Finished',await watch())

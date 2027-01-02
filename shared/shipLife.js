@@ -400,11 +400,14 @@ function giveWay(hull,q,players,watch){
  let n
  const above=q.waitAbove??q.down
  if(above){
+  const side=q.approach||q.track.side
   let best=2
   for(const a of hullPlan(hull).spots){
    const dz=(d.top-a.z)*d.dir
    if(a.l!==0||dz<.23||dz>1.8)continue
-   const cost=hypot(abs(a.x-d.x)-.91,dz-.55)
+   // Queue on the side this hand came from. Two hands arriving
+   // together must not trade places across an occupied stair.
+   const cost=hypot(a.x-d.x-side*.91,dz-.55)
    if(cost<best&&clear(a)){n=a;best=cost}
   }
  }else{
@@ -627,6 +630,7 @@ export function changeWatch(s,t,watch,o){
    const path=stoker?[{...start,at:0}]:crewDeck(s.hull).way(start,{x,z:top-dir*.36,y:lip})
    if(!path)continue
    const add=(x,y,z)=>path.push({x,y,z,at:path.at(-1).at+distance(path.at(-1),{x,y,z})})
+   const approach=path.findLast(p=>abs(p.x-x)>.75)
    let wait=0
    if(stoker)add(0,y,start.z)
    else{
@@ -644,14 +648,14 @@ export function changeWatch(s,t,watch,o){
     add(q.x,q.y,q.z)
    }
    while(path[1].at===0)path.shift()
-   route={when,hands,path,wait,long:path.at(-1).at}
+   route={when,hands,path,wait,approach:approach&&Math.sign(approach.x-x),long:path.at(-1).at}
    if(routes.size>=32)routes.clear()
    routes.set(s.id,route)
   }
   const at=max(0,age-route.wait)*1.52
   if(at>=route.long)continue
   const pos=along(route,at,!down)
-  Object.assign(q,pos,{down,job:at?'walk':'wait',walk:at?.69:0,lower:true,hidden:false,below:!!stoker||pos.y<stair.lip-1.7})
+  Object.assign(q,pos,{down,approach:route.approach,job:at?'walk':'wait',walk:at?.69:0,lower:true,hidden:false,below:!!stoker||pos.y<stair.lip-1.7})
  }
  for(const q of watch)if(q?.lower&&q.walk&&!q.below)clearPassage(s.hull,q,watch)
 }
