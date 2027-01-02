@@ -38,33 +38,19 @@ function reeds(c,x,z,y){
 // At arm's length a blackfly has a humped back and a mosquito is all legs.
 // Merge the bands and wings once, then instance the whole cloud in one draw.
 function specimens(kind){
- if(kind==='blackfly')return insect(kind)
- const parts=[],black=kind==='blackfly',worm=kind==='leech'
+ if(kind!=='leech')return insect(kind)
+ const parts=[]
  function bit(x,y,z,a,b,c,col,roll=0,tilt=0){
   const shape=new T.SphereGeometry(1,8,5).scale(a,b,c).rotateX(tilt).rotateZ(roll).translate(x,y,z)
   const rgb=new T.Color(col),data=new Float32Array(3*shape.attributes.position.count)
   for(let i=0;i<data.length;i+=3)rgb.toArray(data,i)
   shape.setAttribute('color',new T.BufferAttribute(data,3));parts.push(shape)
  }
- if(worm){
   for(let i=0;i<19;i++){
    const r=.002+.003*sin(i*PI/18)
    bit(0,0,(i-9)*.0042,r,r*.61,.0034,i%2?0x271e13:0x432919)
    for(const s of [-1,1])bit(s*r*.49,r*.49,(i-9)*.0042,r*.14,.00048,.0031,0xcb6931)
   }
- }else{
-  bit(0,0,0,.0019,black?.0028:.002,.0022,0x291d13)
-  bit(0,0,-.003,.0016,.0014,.0015,0x110e0c)
-  if(!black)bit(0,-.001,-.006,.0002,.0002,.003,0x1c1208,0,-.26)
-  for(let i=0;i<6;i++)bit(0,-.0006,.002+i*(black?.00052:.0012),black?.0016:.00086,.001,.0011,i%2?0x4a3521:0x211c19)
-  for(const s of [-1,1]){
-   bit(s*.0037,.002,.002,.0047,.00022,.0019,0xcbbfa9,s*.37)
-   for(let i=-1;i<2;i++){
-    bit(.003*s,.001,.002*i,.002,.00021,.00024,0x30251f,s*.49)
-    bit(.006*s,-.0008,.003*i,.00021,black?.002:.004,.00021,0x21170e,s*.35,i*.45)
-   }
-  }
- }
  const geo=mergeGeometries(parts)
  for(const part of parts)part.dispose()
  return geo

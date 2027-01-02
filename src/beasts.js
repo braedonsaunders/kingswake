@@ -342,6 +342,24 @@ export function makeBeast(kind,{scale=1,seed=0,index=0,palette,prey,pace,coat,cr
     bones['hand'+side].rotation.y=s*.51*max(0,cos(phase))
    }
   }}
+ if(kind==='woodpecker'||kind==='chickadee'||kind==='grouse'){
+  const grouse=kind==='grouse',downy=kind==='woodpecker'
+  return {group,bones,mesh,kind,dispose(){mesh.skeleton.dispose()},update(t,dt,speed,want={},d=0){
+   mesh.geometry=p.levels[d<10&&close?0:d<30?1:2];mesh.visible=p.ready
+   const lift=want.air?1:want.beat||0,clock=t*(grouse?34:47)+seed
+   const hop=max(0,sin(clock*.39))*min(1,speed)*(!lift?1:0)
+   bones.hips.position.y=joints.hips[2]+(grouse?.026:.014)*hop
+   bones.hips.rotation.x=lift*(downy?-.43:-.22)
+   bones.hips.rotation.z=(want.fall||0)*1.51
+   bones.head.rotation.x=downy&&sin(t*2)>.71?-.27-.26*sin(74*t):.085*sin(t*3+seed)
+   bones.head.rotation.y=.37*sin(t*2+seed)*(1-lift)
+   bones.tail.rotation.x=.13*sin(t*6.1+seed)
+   for(const side of ['+','-']){
+    const w=bones['wing'+side],s=side==='+'?1:-1
+    w.rotation.set(0,s*(1.43-1.29*lift),s*(.15-lift*.91*sin(clock)),'YXZ')
+   }
+  }}
+ }
  if(kind==='frog'||kind==='squirrel'||kind==='chipmunk')return brushPose(kind,group,mesh,bones,p,close,seed)
  const armour=kind==='cinderback'&&siegeIron(bones)
  const island=kind==='sedgemaw'&&roost(bones)

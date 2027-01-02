@@ -1,5 +1,4 @@
 import * as T from 'three'
-import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js'
 import {Mason} from './portsMason.js'
 import {band,norm} from './timbers.js'
 import {markers} from './animalPose.js'
@@ -9,21 +8,6 @@ import {flies,floats} from '../shared/flush.js'
 // with the same marked feathers on the upper and lower surfaces.
 const cache=new Map(),coat=new T.MeshStandardMaterial({vertexColors:true,roughness:.9})
 const {sin,cos,PI}=Math
-function skin(key,draw){
- if(!cache.has(key)){
-  const parts=[]
-  function oval(colour,x,y,z,w,h,l,pitch=0,yaw=0){
-   const g=new T.SphereGeometry(1,12,8).scale(w,h,l).rotateX(pitch).rotateY(yaw).translate(x,y,z)
-   const c=new T.Color(colour),colors=[]
-   for(let i=0;i<g.attributes.position.count;i++)colors.push(...c.toArray())
-   g.setAttribute('color',new T.Float32BufferAttribute(colors,3));parts.push(g)
-  }
-  draw(oval)
-  cache.set(key,mergeGeometries(parts))
-  for(const p of parts)p.dispose()
- }
- return new T.Mesh(cache.get(key),coat)
-}
 const ink=0x18191b,cream=0xf1e7d4
 // A swimming bird rides low. Run cross sections from bill to tail,
 // then turn them upright for the throat, crown and back of the neck.
@@ -129,49 +113,16 @@ function flightFeathers(f,hen,near,swan,canada){
  }
  return cache.get(key)
 }
-function game(o,k){
- const grouse=k==='grouse',downy=k==='woodpecker'
- const dark=grouse?0x604335:ink,belly=grouse?0xbd9668:cream
- o(belly,0,.19,0,.113,.129,.207,-.24)
- o(dark,0,.28,-.134,.094,.104,.103)
- o(ink,0,.266,-.234,.039,.023,downy?.127:.056)
- for(const f of [-1,1]){
-  o(belly,.071*f,.277,-.145,.028,.044,.082)
-  o(ink,.09*f,.306,-.163,.014,.014,.014)
-  o(0x6f5231,.054*f,.051,.027,.012,.063,.012,.2)
-  o(0x62412a,.054*f,.011,0,.023,.009,.061)
-  if(downy)o(ink,.089*f,.288,-.131,.015,.013,.081)
- }
- if(downy)o(0xce2822,0,.357,-.077,.056,.022,.034)
- if(grouse){
-  for(let j=0;j<6;j++)o(0x6e4a2c,0,.376,-.096+j*.006,.045,.015,.073,-.48+j*.066)
-  for(let i=-4;i<=4;i++){
-   o(0x88644b,i*.026,.197,.258,.032,.021,.144,-.23,i*.18)
-   o(ink,i*.039,.218,.343,.036,.022,.026,-.24,i*.18)
-  }
- }else o(ink,0,.146,.271,.057,.025,.202,.22)
-}
-const sizes={canadaGoose:1.77,swan:2.44,grouse:.96,woodpecker:.42,chickadee:.44,merganser:1.17}
+const sizes={canadaGoose:1.77,swan:2.44,merganser:1.17}
 export function little(kind,scale,k=0,detail=true){
  const swan=kind==='swan',canada=kind==='canadaGoose',long=swan||canada
  const group=new T.Group(),hen=k%2!==0,wet=canada||floats(kind),wings=[]
- const mesh=wet?new T.Mesh(afloat(kind,hen,false),coat):skin(kind,o=>game(o,kind))
+ const mesh=new T.Mesh(afloat(kind,hen,false),coat)
  let close=false
- if(kind!=='loon'){
-  if(canada||flies(kind))for(const f of [-1,1]){
-   const wing=wet?new T.Mesh(flightFeathers(f,hen,false,swan,canada),coat):skin('wing'+kind+f,o=>{
-    const main=kind==='grouse'?0x76503a:0x34353a
-    o(main,.133*f,0,.015,.168,.036,.127)
-    for(let i=0;i<8;i++){
-     const u=i*.018
-     o(i%2?main:0x423e37,(.286+u*.38)*f,0,u-.033,.031,.014,.148-u*.41,0,f*(1.03-u*3))
-    }
-    o(cream,.195*f,.028,.05,.098,.012,.056)
-    o(main,.193*f,.035,.04,.097,.01,.041)
-   })
-   wing.position.set((wet?.087:.065)*f,wet?.11:.226,-.073)
-   group.add(wing);wings.push(wing)
-  }
+ if(kind!=='loon'&&(canada||flies(kind)))for(const f of [-1,1]){
+  const wing=new T.Mesh(flightFeathers(f,hen,false,swan,canada),coat)
+  wing.position.set(.087*f,.11,-.073)
+  group.add(wing);wings.push(wing)
  }
  group.add(mesh);group.scale.setScalar(scale*(sizes[kind]||1))
  group.name=kind

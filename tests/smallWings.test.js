@@ -21,7 +21,7 @@ test('a bat banks on a continuous membrane that folds after the arm',()=>{
  assert.equal(b.bones['arm+'].rotation.z,-b.bones['arm-'].rotation.z)
  b.dispose()
 })
-for(const kind of ['bee','wasp','blackfly'])test(kind+' fits one instanced body buffer',()=>{
+for(const kind of ['bee','wasp','blackfly','mosquito'])test(kind+' fits one instanced body buffer',()=>{
  const geo=insect(kind)
  assert.ok(geo.index.count/3<(kind==='bee'?420:1200))
  assert.ok(geo.attributes.position.array.every(Number.isFinite))
