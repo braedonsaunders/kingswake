@@ -76,6 +76,7 @@ function card(group,id,title,line,minutes,options={}){
  starts.set(id,{id,group,title,line,minutes,picture:id,gold:options.opening?0:80,...options})
 }
 const beginning='The beginning',winter='Winter on the lake'
+card(beginning,'spring','Shanty Bay in spring','Chapter one. The ice is out. Make a character and follow the landing to your front door.',15,{opening:true,month:5,day:5})
 card(beginning,'july','Shanty Bay in July','Chapter one. Make a character and follow the landing to your front door.',15,{opening:true})
 card(beginning,'january','Shanty Bay in January','Chapter one in winter. Follow the snowy landing to your front door.',15,{opening:true,month:1})
 card(beginning,'bonfire',firstTitle,'Chapter two. Press B to light a bonfire in West Bay. Stay for the night visitor.',5,{month:1,time:1180,chapter:grove,place:bonfire})

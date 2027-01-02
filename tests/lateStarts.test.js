@@ -118,7 +118,7 @@ test('the second airship finishes climbing with the first, under its own helm',(
  assert.ok(guest.ship.ballast&&!p.ship.ballast)
 })
 
-for(const id of ['july','january','bonfire','millwright','powder','further']){
+for(const id of ['spring','july','january','bonfire','millwright','powder','further']){
  test(id+' joins on foot after the first player walks ahead',()=>{
   const {world,p,join}=start(id),q=p.travel
   world.w.time+=60
@@ -129,7 +129,7 @@ for(const id of ['july','january','bonfire','millwright','powder','further']){
   const guest=join()
   const gap=range(guest.travel,q)
   assert.ok(gap>.6&&gap<6,id+' · '+gap)
-  if(id==='july'||id==='january'){
+  if(starts.get(id).opening){
    assert.equal(guest.travel.yaw,q.yaw)
    assert.ok(Math.cos(bearing(guest.travel,q)-q.yaw)<.7)
   }
