@@ -4,10 +4,36 @@ import {World} from './sailors.js'
 import {berthKey} from '../shared/flotilla.js'
 import {gangway} from '../shared/gangway.js'
 import {tickNavy} from '../server/navy.js'
+import {build,westSlip} from '../server/flotilla.js'
+import {mooring} from '../shared/harbours.js'
 import {plot,range,maxDock} from '../shared/navy.js'
 import {helm} from './helm.js'
 const go=(w,p,op,a={})=>w.action(p,{type:['board','cast'].includes(op)?'expedition':'navy',op,rev:p.ship.rev,...a})
 const tick=w=>{w.w.time+=.1;tickNavy(w)}
+test('a crew returning with the pot can dock with both Still Water slips full',()=>{
+ const w=new World(),a=w.add('1','Aster'),b=w.add('2','Birch')
+ const west=w.atlas.ports.find(o=>o.id==='west'),s=b.ship
+ const skiff=build(a,{hull:'skiff',name:'Thumb Knot'},west)
+ skiff.second=true
+ Object.assign(skiff,mooring(west,skiff,w.atlas))
+ skiff.goods.fish=4
+ a.ships.push(skiff)
+ const other={x:a.ship.x,z:a.ship.z}
+ b.travel=null
+ Object.assign(s,{active:true,anchor:true,x:-34548,z:4594,yaw:.5})
+ westSlip(w,s,west)
+ assert.ok(!skiff.waiting,'leave an unrelated captain’s spare alone')
+ w.action(a,{type:'mate',op:'join',id:b.id})
+ assert.equal(a.mate,b.id)
+ go(w,b,'dock')
+ assert.ok(s.pilotage||s.turnIn)
+ assert.ok(skiff.rented&&skiff.waiting)
+ assert.equal(skiff.goods.fish,4)
+ assert.equal(range(a.own,other),0)
+ for(let i=0;i<2500&&(s.pilotage||s.turnIn);i++)tick(w)
+ assert.ok(!s.active&&s.port==='west')
+ assert.ok(range(skiff,s)>20)
+})
 test('two Daybreaks can be bought, boarded and cast off without sharing a slip',()=>{
  const w=new World(),a=w.add('1','Aster'),b=w.add('2','Birch')
  assert.notEqual(berthKey(a.ship),berthKey(b.ship))
