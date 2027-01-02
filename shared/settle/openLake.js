@@ -38,7 +38,7 @@ const acre={
     trouble:['Somebody will have to bury whoever loses, and I have a bad back.'],
     about:['I was a cook first. Then I was asked to see to the dead, on account of my being used to early mornings. It’s the same work. You do your best for them and nobody writes to thank you.']
    }},
-  {id:'hob',name:'Hob Marlow',sex:'m',age:38,craft:'smith of Shanty Bay',as:'smith',
+  {id:'hob',name:'Hob Marlow',fromShanty:true,sex:'m',age:38,craft:'smith of Shanty Bay',as:'smith',
    looks:'a smith’s arms on a man who has been ill, and a child’s blanket round his neck',temper:'quiet',
    day:[[7,'graves','reads his own name'],[12,'kettle','eats'],[20,'bonehouse','sleeps among friends']],home:'bonehouse',
    lines:{
@@ -182,7 +182,7 @@ const saltStair={
     trouble:['Up here we do not fight. Up here we cannot breathe enough for it.'],
     about:['My people say: what falls in is ours. I say: what falls in is cold. So they gave me this rock, and said, then you look after it.']
    }},
-  {id:'sal',name:'Sal Hake',sex:'f',age:44,craft:'net maker of Shanty Bay',as:'deckhand',
+  {id:'sal',name:'Sal Hake',fromShanty:true,sex:'f',age:44,craft:'net maker of Shanty Bay',as:'deckhand',
    looks:'wrapped in a sail, with raw wrists and very good manners',temper:'polite',
    day:[[7,'fire','warms her hands'],[21,'ribs','sleeps with five others']],home:'ribs',
    lines:{

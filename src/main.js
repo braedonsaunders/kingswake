@@ -229,6 +229,8 @@ g.note=note
 // Whether the hand is still on it.
 g.holding=()=>keys.has('KeyE')||pad.down('interact')
 // A person at a landmark. Their page changes with what you have done and seen.
+import {beforeLines} from '../shared/settle/shantyFolk.js'
+import {buildTalk} from '../shared/settle/kit.js'
 let gone=new Set(),hub='',talkReq=0,talkStack=[],talkNow=null
 const greeted=new WeakMap()
 async function converse(site,mark,node,opts={}){
@@ -238,6 +240,10 @@ async function converse(site,mark,node,opts={}){
   if(g.walker)g.parley.face(mark.face||dweller(site.id+'.'+mark.id))
   try{await ensureSiteText(site)}catch{return}
   if(req!==talkReq)return
+ }
+ if(site.id==='shanty-bay'&&g.w.shanty?.phase==='before'&&beforeLines[mark.personId]){
+  const person=site.settle.people.find(p=>p.id===mark.personId)
+  mark={...mark,talk:buildTalk(site.settle,{...person,lines:beforeLines[mark.personId]})}
  }
  const night=isNight(g.w.time),t=mark.talk
  let visitor=g.p

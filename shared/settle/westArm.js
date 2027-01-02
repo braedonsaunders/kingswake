@@ -1,3 +1,4 @@
+import {taken} from './shantyFolk.js'
 import {fishingMark} from '../shanty.js'
 import {mooring,relief} from '../corkLine.js'
 // The West Arm, where the story starts.
@@ -94,8 +95,8 @@ const westArmFerry={
 // The village the player comes from, two nights after the raid. Annis keeps one fire
 // going. Everybody else was taken east through the cut.
 const shantyBay={
- id:'shanty-bay',size:'village',kind:'Burned village',on:'shore',
- name:'Shanty Bay',x:-36548,z:8036,yaw:2.08,r:62,view:640,ruin:true,fixed:true,
+ id:'shanty-bay',size:'village',kind:'Fishing village',on:'shore',
+ name:'Shanty Bay',x:-36548,z:8036,yaw:2.08,r:62,view:640,detail:240,ruin:true,fixed:true,
  household:{size:'curio',why:'Only Annis and Pip are left.'},
  sight:[[-6,34,19],[-15,32,17],[3,31,12],[-30,8,11],[20,19,12]],
  bare:[[-8,28,10]],
@@ -130,7 +131,7 @@ const shantyBay={
   {id:'shore-rack',type:'fishrack',x:-.6,z:22.5,a:-.75},
   {id:'nets',type:'nets',x:27,z:28,a:.2},
   {id:'rack',type:'fishrack',x:33,z:20,a:.4},
-  {id:'cart',type:'cart',x:-15,z:-3,a:2.1},
+  {id:'cart',type:'cart',x:-15,z:-3,a:3},
   {id:'woodpile',type:'woodpile',x:28,z:-12,a:-.3},
   {id:'garden',type:'garden',x:-2,z:-22,a:0},
   {id:'bench',type:'bench',x:15,z:-5,a:-2.2},
@@ -164,7 +165,8 @@ const shantyBay={
     known:['Did you find any? The red wool?'],
     trouble:['Not here! Annis is asleep!'],
     about:['There’s eleven houses. Ours is the one with the anvil. It was.']
-   }}
+   }},
+  ...taken
  ],
  finds:[
   {id:'axe',x:18,z:22,y:.9,label:'Look under the nets',text:'Under the herring net you find two days’ smoked trout and a roll of linen. A neat red stitch holds the bundle shut.',give:{food:4,dressing:2}},

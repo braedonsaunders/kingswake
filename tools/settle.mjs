@@ -610,13 +610,16 @@ export function validatePlaces(entries,{atlas,baseHeight,onlyRegion=null,allEntr
    else{
     const nn=normLine(p.name),loc=`${region||'?'}/${pid}.${p.id||fi}`
     const prev=seenPersonNames.get(nn)||[]
-    const clash=prev.find(x=>daysOverlap(x.days,p.days))
+    // A captive is at home before the raid and at a later address after.
+    const overlaps=o=>daysOverlap(o.person.days,p.days)&&
+     !(o.person.taken&&p.fromShanty||o.person.fromShanty&&p.taken)
+    const clash=prev.find(overlaps)
     if(clash)add(fc,`duplicate person name "${p.name}" (already in ${clash.loc})`)
-    else if(onlyRegion&&(allPersonNames.get(nn)||[]).some(o=>o.person!==p&&o.region!==region&&daysOverlap(o.person.days,p.days))){
-     const o=allPersonNames.get(nn).find(x=>x.person!==p&&x.region!==region&&daysOverlap(x.person.days,p.days))
+    else if(onlyRegion&&(allPersonNames.get(nn)||[]).some(o=>o.person!==p&&o.region!==region&&overlaps(o))){
+     const o=allPersonNames.get(nn).find(x=>x.person!==p&&x.region!==region&&overlaps(x))
      add(fc,`duplicate person name "${p.name}" (also in ${o.region}/${o.placeId}.${o.personId})`)
     }
-    prev.push({loc,days:p.days})
+    prev.push({loc,person:p})
     seenPersonNames.set(nn,prev)
    }
    if(p.sex&&p.sex!=='m'&&p.sex!=='f')add(fc,`invalid sex "${p.sex}"`)

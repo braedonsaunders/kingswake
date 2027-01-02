@@ -1,3 +1,4 @@
+import {atHome} from '../shanty.js'
 import {slip,deckY,passage,sundayAt} from '../longSlip.js'
 import {movingToWorld} from '../movingSites.js'
 import {roadsideReplies} from './roadTalk.js'
@@ -1214,15 +1215,28 @@ function legAt(site,person,leg,time){
   home=arrive
   if(time<arrive){
    const step=samplePolyline(way,(time-t)*pacing),y=roomFloor(site,step.x,step.z)
-   return {x:step.x,z:step.z,y:spot.elevated&&!spot.building?spot.y:(y??ground(step.x,step.z)),elevated:y!=null||!!spot.jetty||(!!spot.elevated&&!spot.building),a:step.a,indoors:!!spot.indoors,hidden:false,moving:true,building:spot.building,act:'walking',pose:undefined,tool:night?'lantern':null,go:t,stop:arrive,...(spot.jetty?{y:spot.y}:{})}
+   return {x:step.x,z:step.z,y:spot.elevated&&!spot.building?spot.y:(y??ground(step.x,step.z)),elevated:y!=null||!!spot.jetty||(!!spot.elevated&&!spot.building),a:step.a,indoors:!!spot.indoors,hidden:false,moving:true,building:spot.building,act:'walking',pose:undefined,tool:night?'lantern':null,go:t,stop:arrive,...(spot.jetty?{y:spot.y,jetty:spot.jetty}:{})}
   }
   if(q!==spot)return {...q,moving:false,act:q.act??act,pose:q.pose,tool:q.tool??null,since:arrive}
  }
  return {...spot,moving:false,act,pose,tool,since:home}
 }
 
+const workPosts={
+ wren:[1.08,21.33,2.45,'mend'],marrow:[15,27.6,1.05,'hammer'],
+ betsy:[-22,24,-1.3,'mend'],tom:[-25,24,1.3,'hammer']
+}
 // Where a villager is right now.
 function alone(site,person,time,weather,w){
+ if(person.taken&&w?.shanty&&!atHome(w)||person.fromShanty&&atHome(w))return {x:0,y:0,z:0,hidden:true}
+ // Keep the teachers at their work even when it rains.
+ if(site.id==='shanty-bay'&&atHome(w)){
+  const post=workPosts[person.id]
+  if(post){
+   const [x,z,a,pose]=post
+   return {x,z,a,y:site._ground?.(x,z)??0,pose,tool:toolOf('',pose),act:person.day[0][2],hidden:false,moving:false}
+  }
+ }
  if(site.settle?.fogOnly&&!mistHookCycle(time,w?.province?.sites?.state).active)return {x:0,y:0,z:0,hidden:true}
  if(person.days&&site.inDays&&!site.inDays(person.days,w||{time}))return {x:0,y:0,z:0,hidden:true}
  if(person.nightOnly&&site.nightGuest)return site.nightGuest(site,person,time,intention)
@@ -1554,6 +1568,7 @@ function thingsOf(s){
 function view(site,people,time,weather,wet,w){
  // Days are planned differently with no weather given, and with rain.
  let open=weather?wet?'w':'d':''
+ if((site.id==='shanty-bay'||people.some(p=>p.fromShanty))&&atHome(w))open+='home'
  if(site.inDays)for(const p of people)if(p.days)open+=site.inDays(p.days,w||{time})?1:0
  if(site.settle?.fogOnly)open+=JSON.stringify(w?.province?.sites?.state?.['mist-hook.horn'])
  let book=site._beats
@@ -1598,6 +1613,10 @@ function nudge(site,spots,at,time){
  })
 }
 export function personAt(site,person,time=600,weather,w){
+ if(site.id==='shanty-bay'){
+  if(atHome(w))site=beforeFire(site)
+  else if(person.taken)return {hidden:true,x:0,y:0,z:0}
+ }
  if(site.id==='kestrel-mill'&&person.id==='roy'&&w?.province?.jobs?.changes?.['mill.file']?.nightShift){
   const hour=hourOf(time)
   if(hour>=21||hour<4)return {x:0,z:6.53,y:site._ground?.(0,6.53)||0,a:Math.PI,indoors:false,moving:false,hidden:false,pose:'hammer',tool:'hammer',act:'breaks the teeth off the night order'}
@@ -1641,7 +1660,7 @@ export function personAt(site,person,time=600,weather,w){
  if(person.returns&&w&&!w.province?.jobs?.changes?.[person.returns])return {hidden:true,x:0,z:0,y:0}
 
  site.seat?.()
- const people=folkOf(site.settle),index=people.indexOf(person)
+ const people=site.survivors||folkOf(site.settle),index=people.indexOf(person)
  if(index<0||people.length<2)return alone(site,person,time,weather,w)
  const wet=weather&&((weather.rain||0)>.45||(weather.storm||0)>.55)
  let frame=samples.get(site)
@@ -1985,6 +2004,7 @@ export function planPlace(rawPlace,{register=false}={}) {
  // Finds: once per traveller.
  for(const f of finds){
   marks.push({
+   ...(place.id==='shanty-bay'?{when:(_s,_n,w)=>!atHome(w)}:{}),
    id:'find.'+f.id,find:f,x:f.x,z:f.z,y:f.y||0,_y0:f.y||0,_find:f,
    reach:f.reach||2.3,label:f.label,once:f.once===false?false:'player',
    read:typeof f.read==='function'?f.read:[f.label,f.text],
@@ -2070,8 +2090,30 @@ export function planPlace(rawPlace,{register=false}={}) {
   Object.defineProperty(site,'y',{enumerable:true,configurable:true,
    get(){site.seat?.();return height},set(y){height=y}})
  }
+ if(place.id==='shanty-bay'&&place.ruin)site.survivors=people.filter(p=>!p.taken)
  if(register)seatedSites.push(site)
  return site
+}
+
+// Both states use the very same floor plan. The intact walls, roof,
+// doorway and stairs are obtained from the ordinary house builder.
+const intact=new WeakMap()
+export function beforeFire(s){
+ if(!s.settle.ruin)return s
+ s.seat?.()
+ let whole=intact.get(s)
+ if(!whole){
+  const place=s.settle
+  whole=planPlace({...place,ruin:false,buildings:place.buildings.map(b=>({...b,ruin:0,open:true,yard:false})),
+   props:place.props.map(p=>({...p})),finds:[]})
+  whole.index=s.index
+  intact.set(s,whole)
+ }
+ if(!whole._ground||whole.survey!==s._ground){
+  seatSite(whole,groundBase)
+  whole.survey=s._ground
+ }
+ return whole
 }
 
 // Seat every settlement and its buildings onto the real terrain height.

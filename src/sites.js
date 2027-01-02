@@ -19,7 +19,8 @@ import {markReach} from '../shared/stopReach.js'
 import {canOfferInMode,lookTurn,pickSiteMark} from '../shared/stopReach.js'
 import {isNight} from '../shared/talk.js'
 import {seeded} from '../shared/rules.js'
-import {roofsOf,passingLine} from '../shared/settle/kit.js'
+import {atHome} from '../shared/shanty.js'
+import {beforeFire,roofsOf,passingLine} from '../shared/settle/kit.js'
 import {prefetchSiteText} from './dialogueStream.js'
 import {registerDeckHull,unregisterDeckHull} from './deckPeople.js'
 
@@ -169,6 +170,8 @@ export function makeSites(scene,chart,g,quality,renderer){
     if(lines.length)g.sound?.prefetchNearby?.({lines})
    }
    let entry=live.get(s)
+   const plan=s.id==='shanty-bay'&&atHome(g.w)?beforeFire(s):s
+   if(entry&&entry.plan!==plan){drop(s,entry);entry=null}
    const name=s.build||s.id,builders=!entry&&rangeHere<far+200?buildersFor(name,s.id):null
    if(rangeHere>far){
     if(entry){entry.parts?.show(false);entry.inside?.show(false);entry.outside?.show(false);entry.root.visible=false;if(rangeHere>far*1.25)drop(s,entry)}
@@ -179,10 +182,10 @@ export function makeSites(scene,chart,g,quality,renderer){
     const root=new T.Group()
     root.name=s.name;root.position.set(s.x,s.y,s.z);root.rotation.y=s.yaw||0;root.updateMatrix();root.matrixAutoUpdate=false
     scene.add(root);root.updateMatrixWorld(true)
-    entry={root,lights:[]};live.set(s,entry)
+    entry={root,lights:[],plan};live.set(s,entry)
     if(!s.trade){
      const m=new Mason()
-     if(s.settle)builders.distantSettle(m,s,undefined,g.w)
+     if(s.settle)builders.distantSettle(m,plan,undefined,g.w)
      else skyline(m,s)
      entry.far=m.finish(palette)
      entry.near=new T.Group();entry.near.visible=false;entry.near.updateMatrix();entry.near.matrixAutoUpdate=false
@@ -190,7 +193,7 @@ export function makeSites(scene,chart,g,quality,renderer){
      root.add(entry.far,entry.near);entry.near.updateMatrixWorld(true);if(!mobile)freeze(entry.far)
      if(stage)entry.outside=mobile?movingParts(stage,[entry.far]):batch(entry.far)
     }
-    entry.job=raise(s,entry,builders[name])
+    entry.job=raise(plan,entry,builders[name])
     if(slice)yield
    }
    if(s.crawler){
@@ -304,7 +307,7 @@ export function makeSites(scene,chart,g,quality,renderer){
  // Rooms the sky cannot see into.
  const rooms=eye=>{
   const out=[],near=[]
-  for(const [s,e] of live)if(e.root.visible)for(const r of s.settle?s._roofs??=roofsOf(s):s.rooms||[]){
+  for(const [s,e] of live)if(e.root.visible)for(const r of s.settle?e.plan._roofs??=roofsOf(e.plan):s.rooms||[]){
    const pose=(r.pose||s.crawler)?.(g.w?.time??0,g.w)
    if(r.pose&&!pose)continue
    const p=pose?movingToWorld(r.x,r.z,pose):toWorld(s,r.x,r.z)
