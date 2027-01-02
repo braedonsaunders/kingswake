@@ -7,7 +7,7 @@ import {crowns,amountOf} from '../shared/purse.js'
 import {counterReply} from '../shared/orcCounter.js'
 import {waypointAction} from './waypoint.js'
 import {wagonSite} from './dealers.js'
-import {upgrade,forgePrice,greatCaptain,takesOrders} from '../shared/shops.js'
+import {shopPoint,upgrade,forgePrice,greatCaptain,takesOrders} from '../shared/shops.js'
 import {rounds as loaded,isGun} from '../shared/arms.js'
 import {DAY} from '../shared/holds.js'
 import {raiseAlarm,fireBack} from './justice.js'
@@ -69,13 +69,20 @@ export function shopAction(world,p,a){
  const seller=target||s.counters.find(b=>b.role===(o?.role??a.role))||c||s.counters[0]
  const keeper=seller.key??townKey(town.port.id,town.npc.length+town.paths.length+vendorsOf(town).findIndex(v=>v.keeper===seller.keeper))
  if(absent(w,keeper))return world.msg('The keeper is away.','',p.id)
- const reply=(line,text='')=>world.emit({type:'shop',only:p.id,id:s.id,by:seller.keeper.name,line:counterReply(seller.keeper.name,line)||seller.keeper.lines[line],text})
+ const point=shopPoint(here.l,seller.x,seller.z)
+ const at={...town.world(point.x,point.z),y:here.l.y+1}
+ const ring=(sound='coin')=>world.emit({type:'shoreHit',local:true,sound,v:.66,at})
+ const before=p.gold
+ const reply=(line,text='')=>{
+  if(!s.bank&&p.gold!==before)ring()
+  world.emit({type:'shop',only:p.id,id:s.id,by:seller.keeper.name,line:counterReply(seller.keeper.name,line)||seller.keeper.lines[line],text})
+ }
  if(['consider','invest','collect'].includes(a.op)){
   if(s.bank&&c&&seller===c)ventureAction(world,p,s,a)
   return
  }
  if(['deposit','withdraw','donate'].includes(a.op)){
-  if(s.bank&&c&&seller===c)bankAction(world,p,s,a)
+  if(s.bank&&c&&seller===c)bankAction(world,p,s,a,ring)
   return
  }
  if(['weigh','redeem','sellBar','sellMetal'].includes(a.op)){
@@ -92,12 +99,13 @@ export function shopAction(world,p,a){
    return reply(7,'Received '+crowns(gold))
   }
   if(!bar){
-   if(exchange(p,{[k]:lots},{gold}))world.msg('Received '+crowns(gold),'coin',p.id)
+   if(exchange(p,{[k]:lots},{gold})){ring();world.msg('Received '+crowns(gold),'',p.id)}
    return
   }
   const scale=book.scale,held=scale?.until>w.time
   if(a.op==='weigh'){
    if(held&&scale.by!==p.id)return world.msg('Someone else has a bar on the scale.','',p.id)
+   ring('metal')
    book.scale={by:p.id,k,at:w.time,until:w.time+40,id:++w.serial}
    return reply(5,'Redeem for '+crowns(gold))
   }
@@ -106,7 +114,8 @@ export function shopAction(world,p,a){
   if(a.op!=='redeem'||!held||scale.by!==p.id||scale.k!==k||scale.id!==a.quote)return
   if(!exchange(p,{[k]:1},{gold}))return
   delete book.scale
-  world.msg('Received '+crowns(gold),'coin',p.id)
+  ring()
+  world.msg('Received '+crowns(gold),'',p.id)
   return reply(6+book.day%2,'+'+crowns(gold))
  }
  if(a.op==='gift'){
@@ -118,7 +127,7 @@ export function shopAction(world,p,a){
   if(!pay(p,{[a.k]:1}))return
   ;(p.pouchGifts??={})[s.id+c.role]=a.k
   earn(p,{[people]:gift.trust})
-  world.emit({type:'pouch',only:p.id,k:a.k,gift:true})
+  world.emit({type:'pouch',at,k:a.k,gift:true})
   return world.msg(seller.keeper.name+' accepts the gift · '+peoples[people].many+' +'+gift.trust,'',p.id)
  }
  if(rob)return holdUp(world,p,town,s,target,keeper,reply)

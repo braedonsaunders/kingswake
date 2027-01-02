@@ -1993,7 +1993,7 @@ async function start(){
   if(m.type==='isle')g.isle?.event(m)
   if(m.type==='site'){g.sites?.event(m);g.places.event(m)}
   if(m.type==='stockkeeper')g.pens.event(m)
-  if(m.type==='pouch')g.sound?.pouch(m.k,m.gift)
+  if(m.type==='pouch')g.sound?.pouch(m.k,m.gift,m.at)
   if(m.type==='shop')g.shops.event(m)
   if(m.type==='dealer')g.dealers.event(m)
   if(m.type==='way')g.places.event(m)
@@ -2027,7 +2027,10 @@ async function start(){
    if(g.walker&&m.id!==g.p.id)sound.near(m.e.fill?'bank':'dig',m.e,g.walker)
   }
   if(m.type==='shoreHit'&&m.id&&m.id!==g.p.id&&!(g.clock-g.swings[m.id]<.3))g.swings[m.id]=g.clock
-  if(m.type==='shoreHit'&&g.walker)sound.near(m.sound,m.at,g.walker)
+  if(m.type==='shoreHit'){
+   const ear=g.walker||(m.local&&g.helm)
+   if(ear)sound.near(m.sound,m.at,ear,m.local?(sound.talking?.42:1)*m.v:1)
+  }
   if(m.type==='notice'){g.ferry.refused();
    if(m.call)sound.say(m.call.text,{exact:true,voice:skipper[m.call.hunt].who,subtitle:false,wait:1})
    if((m.text==='Move closer and face a resource'||m.text==='Aim at earth within reach')&&(mouseDown||keys.has('KeyX'))&&g.clock-(g.lastHint||0)<3)return
