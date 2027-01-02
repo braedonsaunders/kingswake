@@ -5,6 +5,10 @@ import {ANIMAL_KINDS} from './animals.js'
 import {dens,greatBlows} from './greatBeasts.js'
 const bird=(r,l,h,hp=9)=>({hp,body:[r,l,h],head:[l,h,.078],run:4,meat:1})
 export const quarry={
+ elk:{hp:83,body:[.36,.84,1.48],head:[.84,1.78,.26],run:8.8,meat:11,hide:2},
+ coyote:{hp:26,body:[.17,.39,.57],head:[.41,.58,.15],run:7.5,pelt:1},
+ lynx:{hp:32,body:[.18,.32,.56],head:[.36,.6,.14],run:7.2,furs:3},
+ wolverine:{hp:64,body:[.16,.39,.43],head:[.38,.36,.14],warn:9,stand:5,run:6.4,pelt:3},
  heron:bird(.13,.21,.83,14),eagle:bird(.19,.33,.48,20),osprey:bird(.15,.28,.28,13),cormorant:bird(.14,.28,.31,13),
  mallard:bird(.12,.24,.22),merganser:bird(.13,.31,.26),loon:bird(.16,.36,.33,14),
  grouse:bird(.14,.23,.31),chickadee:bird(.05,.073,.11,4),woodpecker:bird(.061,.091,.16,5),

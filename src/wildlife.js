@@ -38,7 +38,7 @@ import {seasonAt} from '../shared/season.js'
 
 const {sin,cos,hypot,atan2,min,max,abs,floor}=Math
 const wrap=a=>atan2(sin(a),cos(a))
-const voices={loon:'loon',woodpecker:'woodpecker',chickadee:'songbird',squirrel:'squirrel',chipmunk:'chitter',mallard:'duck',merganser:'duck',grouse:'wings',hare:'step-grass',moose:'moose',deer:'step-forest',fox:'fox'}
+const voices={elk:'moose',coyote:'wolf',lynx:'chitter',wolverine:'huff',loon:'loon',woodpecker:'woodpecker',chickadee:'songbird',squirrel:'squirrel',chipmunk:'chitter',mallard:'duck',merganser:'duck',grouse:'wings',hare:'step-grass',moose:'moose',deer:'step-forest',fox:'fox'}
 const birds={heron:550,eagle:700,osprey:400,cormorant:400}
 const _v=new T.Vector3(),_p=new T.Vector3(),_d=new T.Vector3()
 // The birds above the wake and in the furrows have no hunt tracks.
@@ -257,7 +257,11 @@ export function makeWildlife(scene,chart,g,quality,palette){
   }
   if(!k&&d<42&&clock>=(a.call??0)){
    const key=voices[h.kind]
-   if(key&&(!wet||!e.flush))g.sound?.near(key,{x,y:y+.42,z},q,.78)
+   if(key&&(!wet||!e.flush)){
+    const rate={elk:1.52,coyote:1.43,lynx:.61,wolverine:.81}[h.kind]
+    if(rate&&g.sound?.emit)g.sound.emit(key,{at:{x,y:y+.42,z},v:.55,r:48,rate})
+    else g.sound?.near(key,{x,y:y+.42,z},q,.78)
+   }
    a.call=clock+18+23*h.seed
   }
   a.yaw=at.angle??e.yaw
@@ -318,7 +322,7 @@ export function makeWildlife(scene,chart,g,quality,palette){
   const cue=warning?e.warn:e.wind
   if(cue&&cue!==a.cue&&d<36){
    a.cue=cue
-   const key=warning?(bear?'huff':dens[e.kind]?.voice||e.kind):move.sound
+   const key=warning?(bear?'huff':dens[e.kind]?.voice||voices[e.kind]||e.kind):move.sound
    if(e.move!=='whitehart'&&(!warning||e.kind!=='wolf'||!k))g.sound?.near(key,{x,y:y+.9,z},q)
   }
   if(e.kind!=='hollowking'&&d<22&&e.running&&clock>(a.foot||0)){
