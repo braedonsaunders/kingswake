@@ -1,0 +1,63 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import {lotPlan} from '../shared/lotPlan.js'
+import {peoples} from '../shared/peoples.js'
+import {profile,light,shell,cap,room} from '../src/lots/kits/index.js'
+import {Mason} from '../src/portsMason.js'
+import {furnishRoom} from '../src/settle/rooms.js'
+
+const sample={id:'L1.0',x:33040,z:-9100,tier:3,w:10,d:9,floors:2,yaw:.48,seed:4,kind:'inn',people:'human',set:3}
+const triangles=m=>Object.values(m.batches).reduce((n,b)=>n+b.used/3,0)
+const races=[...Object.keys(peoples),'shoal']
+function draw(fn,lot){
+ const a=new Mason(),m=a.at(17,3,8,lot.yaw)
+ fn(m,lot,{height:(x,z)=>-.71+.03*x-.055*z,lights:[]})
+ for(const [name,b] of Object.entries(a.batches)){
+  assert.ok(b.vertices.subarray(0,b.count*11).every(Number.isFinite),lot.people+' '+lot.kind+' '+name)
+  assert.ok(b.indices.subarray(0,b.used).every(i=>i<b.count),name)
+ }
+ return a
+}
+
+test('six street forms at every tier, with pitched roofs and a bounded middle distance batch',()=>{
+ for(const people of races)for(let tier=0;tier<4;tier++){
+  const forms=new Set()
+  for(let seed=0;seed<90;seed++){
+   const lot={...sample,tier,seed,people,floors:1+seed%4,kind:'house'}
+   const p=profile(lot)
+   forms.add(p.form)
+   assert.ok(p.ridge>p.eave+1&&p.roof!=='flat')
+   if(seed<10){
+    const a=draw(light,lot)
+    assert.ok(triangles(a)<150)
+    assert.ok(a.batches.slate)
+   }
+  }
+  assert.equal(forms.size,6)
+ }
+})
+test('street doors, stairs and rooms all use the shared survey',()=>{
+ for(const people of races)for(const [i,kind] of ['house','inn','shop','workshop','smithy','hall','row'].entries()){
+  const lot={...sample,people,kind,tier:i%4,w:i%2?10:5,d:i%2?9:7,seed:4*i+(kind==='row'?3:0)}
+  const plan=lotPlan(lot)
+  assert.ok(triangles(draw(shell,lot))>500)
+  assert.equal(triangles(draw(cap,lot))>0,plan.enter)
+  const inside=draw(room,lot)
+  assert.equal(triangles(inside)>0,plan.enter)
+  if(!plan.enter)continue
+  assert.ok(inside.goods.length)
+  if(kind==='smithy')assert.ok(inside.goods.some(g=>g.name==='anvil'))
+ }
+})
+test('only an inn with a real stair loses the roped-off stair',()=>{
+ function inn(stairs){
+  const m=new Mason(),sp={w:10,d:9,h:3.3,ridge:0,race:'human',door:1.6,stone:0x654321,wood:0x997766}
+  furnishRoom({},m,{type:'inn',id:'test'},sp,{seed:4,place:{id:'inn'},stairs,ridge:0})
+  return m
+ }
+ const village=inn(),alsoVillage=inn(null),ward=inn(lotPlan(sample).stairs)
+ assert.equal(village.batches.hemp.used,192)
+ assert.deepEqual(village.batches,alsoVillage.batches)
+ assert.ok(!ward.batches.hemp)
+ assert.deepEqual(village.goods,ward.goods)
+})

@@ -1792,7 +1792,7 @@ function furnishInn(kit,m,b,sp,ctx,il){
  wovenRug(m,['rug','kilim','faded'][seed%3],0,fy,Z*.14,min(2.6,w*.26),2.2,0)
 
  // 5. Timber stair to upstairs guest rooms with braided hemp rope across bottom (front-right bay, clear of all paths!)
- if(w>=8.2&&d>=6.4){
+ if(!ctx.stairs&&w>=8.2&&d>=6.4){
   const stX0=max(sp.door/2+.75,1.65),stX1=min(w/2-wallIn-.65,4.35),stZ=d/2-wallIn-.95
   if(stX1-stX0>=1.8)innStair(m,stX0,stX1,stZ,fy,min(2.45,h-.7),il)
  }
