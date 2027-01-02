@@ -1,4 +1,5 @@
 import {crowns} from '../shared/purse.js'
+import {sinkingTime} from '../shared/navy.js'
 import {words} from './pad.js'
 import {placeAt,places} from '../shared/gazetteer.js'
 // The moments after she has gone. It ends in a yard with her afloat again, and
@@ -37,7 +38,13 @@ export function makeFoundered(g){
   },
   update(dt){
    const s=g.p?.ship,now=g.w?.time||0,going=g.mode==='nav'&&s?.active&&s.lost?now-s.lost:0
-   if(going){if(seen!==s.lost){seen=s.lost;at=near(s.x,s.z)}el.hidden=false;el.style.setProperty('--k',step(going,8.5,9.5));return}
+   if(going){
+    if(seen!==s.lost){seen=s.lost;at=near(s.x,s.z)}
+    // This screen covers the last dip of the keel and stays up for the rescue.
+    el.hidden=false
+    el.style.setProperty('--k',step(going,sinkingTime-2,sinkingTime-.2))
+    return
+   }
    if(t<0){if(!el.hidden&&!hold){el.hidden=true;el.style.setProperty('--k',0)}return}
    t+=dt;hold=wish&&t>1.6?min(hold,0)-dt:hold-dt;el.classList.toggle('may',t>2.6)
    const out=step(-hold,0,1.1);el.style.setProperty('--k',1-out);if(el.firstChild)el.firstChild.style.opacity=step(t,.35,1.1)*(1-step(-hold,0,.5))

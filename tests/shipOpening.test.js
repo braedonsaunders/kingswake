@@ -2,14 +2,24 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import {buildStart,starts,placePlayer} from '../server/starts.js'
 import {World} from '../server/world.js'
-import {offset,range,sinkingTime,sinkingShade} from '../shared/navy.js'
+import {offset,range,sinkingTime} from '../shared/navy.js'
+import {makeFoundered} from '../src/foundered.js'
 
-test('the sinking stays visible until the last two seconds of the recovery clock',()=>{
- const lost=720,end=lost+sinkingTime
- assert.equal(sinkingShade(lost+10,lost),0)
- assert.equal(sinkingShade(end-2,lost),0)
- assert.ok(sinkingShade(end-1,lost)>0&&sinkingShade(end-1,lost)<1)
- assert.equal(sinkingShade(end,lost),1)
+test('the recovery screen leaves the sinking visible until the last two seconds',t=>{
+ const saved=globalThis.document
+ t.after(()=>{if(saved)globalThis.document=saved;else delete globalThis.document})
+ const style={setProperty(k,v){this[k]=v}}
+ globalThis.document={createElement:()=>({style,setAttribute(){}}),body:{append(){}},addEventListener(){}}
+ const ship={active:true,lost:720,x:21666,z:-4341},w={},screen=makeFoundered({mode:'nav',w,p:{ship}})
+ const shade=age=>{
+  w.time=ship.lost+age
+  screen.update(1/60)
+  return style['--k']
+ }
+ assert.equal(shade(12),0)
+ assert.equal(shade(sinkingTime-2),0)
+ assert.ok(shade(sinkingTime-1)>0&&style['--k']<1)
+ assert.equal(shade(sinkingTime),1)
 })
 
 function start(id='ship-warden'){
