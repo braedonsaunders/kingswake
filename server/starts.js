@@ -76,8 +76,8 @@ card(beginning,'july','Shanty Bay in July','Chapter one. Make a character and fo
 card(beginning,'january','Shanty Bay in January','Chapter one in winter. Follow the snowy landing to your front door.',15,{opening:true,month:1})
 card(beginning,'bonfire',firstTitle,'Chapter two. Press B to light a bonfire in West Bay. Stay for the night visitor.',5,{month:1,time:1180,chapter:grove,place:bonfire})
 card(winter,'ice','Deep winter','Press K to fish through the hut floor. The Runner Skiff waits outside.',10,{month:1,time:680,chapter:'thorn.oars',place:camp})
-card(winter,'freeze','Freeze-up','Watch the November ice come in from Still Water.',5,{month:11,day:12,place:pier})
-card(winter,'thaw','The thaw','Look for open water at the end of March.',5,{month:3,day:12,place:pier})
+card(winter,'freeze','Freeze-up','Watch the December ice close over the shallows at Still Water.',5,{month:12,day:10,time:920,chapter:'thorn.oars',place:pier})
+card(winter,'thaw','The thaw','Look for open water at the end of March.',5,{month:3,day:12,time:810,chapter:'thorn.oars',place:pier})
 
 card(winter,'lanterns','A Lantern on the Ice','Walk up the plank and bring four timber to a crew caught far from shore.',5,{month:1,day:4,time:1210,chapter:'thorn.oars',place:lanterns})
 function lanterns(world,p,i){
@@ -182,7 +182,8 @@ card('Animals','stalls','All aboard at Still Water','E at the plank to load or u
  p.travel.pitch=-.16
 }})
 
-card('Animals','bridle','At the bridle','Name a horse, tend its coat and ride. Minus calls it back.',5,{month:7,time:470,place(world,p,i){
+card('Animals','bridle','At the bridle','Name a horse, tend its coat and ride. Minus calls it back.',5,{month:7,time:470,chapter:'thorn.oars',place(world,p,i){
+ p.tool='hands'
  const {atlas,w}=world,track=roadAt(-31295,2438)
  const point=ahead(track,5+i*8),lane=roadAt(point.x,point.z)
  const h=vehicle(++w.serial,'horse',p.id,{x:lane.x,z:lane.z,y:atlas.height(lane.x,lane.z),yaw:lane.yaw})
@@ -193,7 +194,8 @@ card('Animals','bridle','At the bridle','Name a horse, tend its coat and ride. M
  p.travel.pitch=-.16
 }})
 
-card('Animals','nest','Eggs for breakfast','Gather eggs at the lean-to by the fire. Scatter grain and watch the hens come running.',5,{month:7,time:320,place(world,p,i){
+card('Animals','nest','Eggs for breakfast','Gather eggs at the lean-to by the fire. Scatter grain and watch the hens come running.',5,{month:7,time:320,chapter:'thorn.oars',place(world,p,i){
+ p.tool='hands'
  const x=-31218,z=2471,{w}=world,v=w.province
  p.goods.grain=4
  if(!i){
@@ -213,10 +215,19 @@ card('Animals','nest','Eggs for breakfast','Gather eggs at the lean-to by the fi
  p.travel.pitch=-.42
 }})
 
-function pier(world,p){
+function pier(world,p,i){
  equip(p,3,'fur')
  p.travel=null
  world.action(p,{type:'expedition',op:'land',port:'west'})
+ // Keep the main landing for late arrivals after the lantern crew has gone.
+ if(i==null)return
+ const town=district(world.atlas,portOf(world,'west'))
+ // The two sloops take up the view from both ship berths. Look out from
+ // the ends of the fishing stages beside the painted boathouses instead.
+ const stages=town.walks.filter(d=>d.kind==='plank'&&d.d>d.w)
+ const stage=stages[1-i%2]
+ const q=town.world(stage.x,stage.front-.5-Math.floor(i/2)*1.55)
+ Object.assign(p.travel,q,{y:stage.y,yaw:town.yaw+(i%2?2.2:2.56),pitch:-.21})
 }
 function stand(world,p,x,z,y=world.atlas.height(x,z),yaw=0){
  p.travel={x,y,z,yaw,pitch:0,steps:0};p.district='';p.atYard=false
@@ -296,14 +307,15 @@ function story(world,p,until){
 function target(world,p){
  return stepTarget(readJob(p.jobs.track,p.jobs),world.w.time,world.w,p.id)
 }
-function nearby(world,p,i,at=target(world,p)){
+function nearby(world,p,i,at=target(world,p),yaw=0){
  const {x,z}=at,{w,atlas}=world
  const y=at.y??Math.max(atlas.height(x,z),siteFloor(x,z,12,.62,w.time,w.province.sites?.state))
- p.travel=beside(world,{x,y,z,yaw:i*Math.PI*2/3})
+ p.travel=beside(world,{x,y,z,yaw:yaw+i*Math.PI*2/3})
  p.district='';p.atYard=false
 }
 function chapter(world,p,i,point){
  equip(p,point.tier)
+ p.tool='hands'
  if(point.id==='chapter6'){
   const lead=Object.values(world.people).find(o=>o!==p)
   if(lead){
@@ -312,17 +324,16 @@ function chapter(world,p,i,point){
   }
   pullUp(world,p.ship,portOf(world,'pine'))
   nearby(world,p,i)
-  p.tool='hands'
  }else if(point.port){
   const port=portOf(world,point.port)
   pullUp(world,p.ship,port)
   // The rain takes Kitto indoors. Use the same round the player sees.
   attend(district(world.atlas.source||world.atlas,port),world.w.time,'',world.w.province.justice)
-  nearby(world,p,i)
+  nearby(world,p,i,target(world,p),point.id==='glass'?Math.PI:0)
   p.district=point.port
-  p.tool='hands'
+ }else if(point.id==='auction'){
+  nearby(world,p,i,target(world,p),Math.PI)
  }else if(point.id==='slavers'){
-  p.tool='hands'
   Object.assign(p.jobs.open['drift.things'],{s:3,b:[1]})
   const {x,z}=target(world,p)
   stand(world,p,x+i*2,z+13)
@@ -376,6 +387,9 @@ function lesson(world,p,i,{order,index,tier}){
   const q={x:goal.x+(i%2?1:-1)*.53,z:goal.z+(id==='tide.stair'?1.95:1.29)+Math.floor(i/2)}
   stand(world,p,q.x,q.z,-.59,bearing(q,goal))
   Object.assign(p.travel,{swim:true,depth:0,pitch:-.28})
+ }else if(id==='sunday.penny'||id==='sunday.pads'){
+  // The inn and clerk's room have narrow aisles alongside the counter.
+  nearby(world,p,i,at,Math.PI)
  }else if(step.use){
   const site=siteById.get(step.at),mark=site.marks.find(m=>step.use===site.id+'.'+m.id)
   nearby(world,p,i,markAt(site,mark,w.time,w))
@@ -395,7 +409,11 @@ const firstMoves={
  'tide.press':'Press / to cast Banked Ember on the press.',
  'tide.stair':'Dive with X and ring the bell under the stair.',
  'red.sole':'Crouch before you approach the customer on the quay.',
- 'red.well':'Dive with X under the red float and lift the catch.'
+ 'red.well':'Dive with X under the red float and lift the catch.',
+ 'red.peg':'Take the end of the rack with both hands free.',
+ 'sunday.penny':'Speak to Kee at the Long Slip.',
+ 'sunday.pads':'Ask Mairi Haldane at Cedar Slip.',
+ 'sunday.feet':'Steam the walnut at the silk loft.'
 }
 for(const [order,o] of Object.entries(orders)){
  for(const [act,index] of [0,7,order==='redwake'?13:14].entries()){
@@ -413,8 +431,8 @@ card('Orders','sunday','Launch Sunday','Cast off together. Lift Kee’s red boat
 })
 for(const [id,title,line,job,tier,time,port] of [
  ['slavers','The slavers at Lungehold','Fight your way to Tam Orchard.','drift.things',1,880],
- ['auction','Osric’s auction','Take a good look at Daybreak before you bid.','still.boat',1,990],
- ['blockade','The elven blockade','Sail east under the elven flag.','oak.stone',2,680],
+ ['auction','Osric’s auction','Speak to Osric Grey on the pier to bid for Daybreak.','still.boat',1,990],
+ ['blockade','The elven blockade','Raise sail with W. Head east under the elven flag.','oak.stone',2,680],
  ['chapter3','III · What the drum left out','Meet Lord Thorn at Tusk Water. Count the hired oars.','thorn.oars',4,680,'thorn'],
  ['glass','IV · A good lie','Ask Els Catlow about the glass at Stone Keel.','lamp.glass',6,680,'lamp'],
  ['chapter5','V · Who let go first','Take Old Kitto’s bet at Ashen Spit.','ash.nail',8,680,'ash'],
@@ -508,10 +526,13 @@ function helm(world,p,hull){
  supply(s)
  return s
 }
-function offBow(world,s,point,i){
+function offBow(world,s,point,i,payroll){
  const h=specs(s)
  for(let n=0;n<36;n++){
-  const q=offset({...point,yaw:(point.yaw||0)+n*Math.PI/18},i%2?-38:38,204+Math.floor(i/2)*38)
+  // Approach the pay barge abreast of her escorts. From astern even
+  // full canvas on a brig won't catch her before the card ends.
+  const at={...point,yaw:(point.yaw||0)+n*Math.PI/18}
+  const q=payroll?offset(at,-240-Math.floor(i/2)*52,i%2?-105:-40):offset(at,i%2?-38:38,204+Math.floor(i/2)*38)
   q.yaw=bearing(q,point)
   if(!floatable(world.atlas,q,h)||[...world.active.values()].some(o=>o.ship!==s&&o.ship.active&&range(o.ship,q)<45))continue
   Object.assign(s,q);return
@@ -530,7 +551,7 @@ function duel(world,p,i,{captain:r,hull}){
   tickPatrols(world,[s])
  }
  const enemy=w.fleet.enemies.find(e=>e.hunt===r.id&&!e.post)
- offBow(world,s,enemy||point,i)
+ offBow(world,s,enemy||point,i,r.id==='gold')
  p.hunts??={}
  p.hunts[r.id]=true
  if(enemy)world.action(p,{type:'waypoint',op:'set',x:enemy.x,z:enemy.z,name:r.name,track:'hunt',id:r.id})
@@ -835,7 +856,7 @@ export function placePlayer(world,p,i,point){
  giveTrophies(p)
  // Standalone outings keep a real story to return to. Until then the
  // first page explains the activity the crew actually chose.
- if(point.group==='Animals'||[duel,wanted,petition,lanterns,pier,camp,duty,treasure,bank,investments,metals,further].includes(point.place)){
+ if(point.group==='Animals'||point.id==='blockade'||[duel,wanted,petition,lanterns,pier,camp,duty,treasure,bank,investments,metals,further].includes(point.place)){
   const {id,title,line}=point
   let text=line
   if(i&&point.place===wanted)text='Sail alongside your wanted friend. You have a clean name.'

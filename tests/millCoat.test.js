@@ -3,7 +3,8 @@ import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
 import {Vector3} from 'three'
 import {beast,makeBeast,unpack} from '../src/beasts.js'
-import {millCoat,pads} from '../src/millCoat.js'
+import {Mason} from '../src/portsMason.js'
+import {millCoat,pads,incisors} from '../src/millCoat.js'
 import cast from '../src/wildCast.js'
 
 const raw=readFileSync(new URL('../public/wild/beaver.bin',import.meta.url))
@@ -46,4 +47,24 @@ test('each of the four paws bears weight at rest on the bank',()=>{
   }
  }
  b.dispose()
+})
+
+test('both incisors have smooth outward normals, a back and a worn edge',()=>{
+ const m=new Mason()
+ incisors(m)
+ const {count,vertices:v,used,indices}=m.batches.plain
+ const at=(i,k=0)=>new Vector3().fromArray(v,i*11+k)
+ let short=0,long=0
+ for(let j=0;j<count;j++){
+  const p=at(j),n=at(j,3)
+  assert.ok(Math.abs(n.length()-1)<.0001)
+  if(p.x<0)short=Math.min(short,p.y)
+  else long=Math.min(long,p.y)
+ }
+ assert.ok(short-long>.012)
+ for(let j=0;j<used;j+=3){
+  const [a,b,c]=indices.subarray(j,j+3)
+  const normal=at(b).sub(at(a)).cross(at(c).sub(at(a))).normalize()
+  assert.ok(normal.dot(at(a,3))>0||normal.y<-.6)
+ }
 })

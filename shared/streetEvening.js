@@ -165,4 +165,12 @@ export function* evening(d,{list,dress,path,doors,free,home,passage}){
   yield* post('bread','cook','lift',null,x+2,z,x+2,z-1,2000,2460)
   yield* post('bread','maid','sweep','broom',x+3,z,x+3,z-1,2110,2510)
  }
+ // When the slips freeze up the pair fit knees under cover. The open
+ // side of the bench stays clear for whoever brings in the next pattern.
+ if(d.port.id==='powder'){
+  for(const [as,clip,tool,x,z] of [['smith','caulk','mallet',-73.7,5],['docker','tally','books',-70.22,4.96]]){
+   const q=yield* post('knees',as,clip,tool,x,z,-72,5,162,1320)
+   if(q)q.winter=true
+  }
+ }
 }

@@ -33,7 +33,7 @@ test('individual principals and shared residents never double a part in a place'
  for(const r of rows)check(r.where,r.slot,r.name)
  for(const [,name,,key,,slot] of shared)check(key.split('.')[0],slot,name)
  for(const [id,name,k,part] of handlers)if(k!=='human')check(id.startsWith('livery.')?id.slice(7):id.split('.')[0],part,name)
- assert.equal(handlers.length,35)
+ assert.equal(handlers.length,36)
  assert.ok(rows.some(r=>r.asked>0))
  for(const [slot,people] of Map.groupBy(rows,r=>r.slot))if(slot.includes('-lead'))assert.equal(new Set(people.map(p=>p.name)).size,1)
 })

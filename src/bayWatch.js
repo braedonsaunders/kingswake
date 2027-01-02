@@ -160,3 +160,24 @@ export function makeWarren(scene,chart,g,palette){
  }
  return {update,ships,guards}
 }
+
+// Odo borrowed the same winches and oil cells. The arms point outwards,
+// leaving one navigable gap in the centre. The long lines are batched.
+export function callanderBoom(b,bright){
+ for(const f of [-1,1]){
+  const m=b.at(0,0,0,f===1?0:PI)
+  station(m,10,true)
+  spar(m.at(0,0,10),16)
+  for(let i=0;i<100;i++){
+   const z=26+i*4.1
+   m.tube('oak',ash,[[0,.04,z],[0,.04,z+4.08]],.205,6)
+   m.round('oak',pale,0,-.37,z,.118,2.13,.093,6)
+   if(!bright&&i%12)continue
+   if(i<6)lens(m,0,2.17,z,.6)
+   else{
+    m.round('fire',0xffbc6d,0,1.74,z,.176,.44,.176,6)
+    m.round('brass',brass,0,2.18,z,.226,.191,.053,6)
+   }
+  }
+ }
+}

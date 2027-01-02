@@ -1,5 +1,5 @@
 import {Mason,oak,iron,soot,honey,brass,lime,sides} from './portsMason.js'
-import {gun,slip,slipHeight,keelJob} from '../shared/powderWork.js'
+import {gun,shed,slip,slipHeight,keelJob} from '../shared/powderWork.js'
 
 const red=0x92342a,whiteOak=0xc99860,bronze=0x967047
 const {PI,abs,min,max}=Math
@@ -47,7 +47,38 @@ function carriage(b,k){
   for(const z of [-1.18,-.68,-.18])b.round('plain',iron,-.6,.65,z,.095,.07)
  }
 }
+function benchShelter(b,k){
+ const {half:x,back,front}=shed,mid=(back+front)/2,depth=front-back
+ // Plank roof with the low edge out over the quay. Leave both ends
+ // open so a boat knee can be carried in at full length.
+ if(!k){
+  // The red pattern projects over a trestle at the caulker’s end.
+  b.box('oak',oak,-1.36,-.08,0,.17,1.06,.36)
+  b.box('oak',honey,-1.35,.87,0,.8,.18,.42)
+  for(const z of [back,front]){
+   const h=z===back?3.66:2.79
+   for(const f of sides){
+    b.box('oak',oak,x*f,-.18,z,.24,h+.18,.24)
+    b.beam('oak',honey,[x*f,h-.91,z],[(x-.86)*f,h,z],.16,.16)
+   }
+   b.box('oak',soot,0,h-.16,z,x*2+.74,.2,.25)
+  }
+  const span=depth+.68
+  b.box('oak',0x675243,0,3.255,mid,x*2+.88,.18,span,.86,null,null,span*.87/depth)
+  for(let i=0;i<6;i++)b.box('oak',i%2?oak:honey,0,.12+i*.28,back,x*2,.26,.14)
+ }else if(k===1){
+  for(const f of sides){
+   b.box('plain',red,x*f,.68,front,.254,.21,.254)
+   b.box('brass',brass,x*f,.86,front,.26,.028,.26)
+   for(const y of [1.81,2.48])b.box('oak',soot,f*2.36,y,back+.07,.16,.13,.4)
+  }
+  for(const y of [1.94,2.61])for(let i=0;i<2;i++)
+   b.box('oak',i?oak:whiteOak,.12*i,y+.14*i,back+.21,5.68-i*.6,.135,.21)
+  for(let i=-3;i<=3;i++)b.beam('oak',honey,[i,3.65,back],[i,2.78,front],.13,.22)
+ }
+}
 export function workshopLot(b,p,k){
+ if(p.work==='bench')benchShelter(b,k)
  if(p.work==='stocks')return stocks(b,k)
  if(p.work==='gun')return carriage(b,k)
  if(k>1)return
@@ -74,7 +105,8 @@ export function workshopLot(b,p,k){
    b.round('plain',soot,0,1.05,0,.35,.12)
    for(let y=1.6;y<2.6;y+=.084)b.round('plain',iron,0,y,0,.14,.035)
   }else{
-   for(const i of [-1,0,1])b.box('oak',i?whiteOak:red,0,1.05,i*.31,1.68,.09,.26)
+   for(const i of [-1,1])b.box('oak',whiteOak,0,1.05,i*.31,1.68,.09,.26)
+   b.box('oak',red,-.46,1.05,0,2.6,.09,.26)
    b.put('hammer',.15,1.15,.18,1)
   }
  }

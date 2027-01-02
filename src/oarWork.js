@@ -266,6 +266,7 @@ export const benchWork={thing:true,make(root,say,g,entry){
    say.grip?.(hit.p)
    taps.push(t)
    say.sound(a.sound||'knock',{v:.5,rate:1.14-.16*i})
+   if(a.knocks&&i+1===pieces.length)a.knocks.forEach((s,j)=>say.later(s,()=>say.sound('knock',{v:j<5?.66:.39,rate:j<5?1.3:2.1})))
    if(a.echo&&i===(a.wait?0:1))for(const s of [.88,1.68])say.later(s,()=>say.sound('knock',{v:.72,rate:1.6}))
    if(i===1&&(entry.id==='salt.dawn'||entry.step.work==='jess'))say.later(.23,()=>say.answer?.())
    if(i+1===pieces.length)until=t+(a.duration??(a.echo&&!a.wait?2.65:1.65))
