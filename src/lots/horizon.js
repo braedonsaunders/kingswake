@@ -57,7 +57,7 @@ export function skyline(stage,palette,profile){
    const wall=typeof key==='number'
    const parts=wall?walls(key,palette,false):roof(key,palette)
    const levels=wall?[{object:parts,until:1350},{object:walls(key,palette,true)}]:[{object:parts}]
-   models.set(key,{parts,levels,triangles:parts.reduce((n,m)=>n+m.geometry.index.count/3,0)})
+   models.set(key,{parts,levels,shadow:!wall,triangles:parts.reduce((n,m)=>n+m.geometry.index.count/3,0)})
   }
   return models.get(key)
  }
@@ -80,16 +80,18 @@ export function skyline(stage,palette,profile){
   const group=stage?null:new T.Group()
   let triangles=0
   for(const {model,poses,tints} of batches.values()){
-   const {parts,levels}=model,n=poses.length/16
+   // Beyond 500 m keep the shadow of the pitched roof. The wall
+   // frames and glass below it never need a second shadow draw.
+   const {parts,levels,shadow}=model,n=poses.length/16
    triangles+=model.triangles*n
    const colours=new Float32Array(tints)
    if(stage){
-    handles.push(stage.crowd(parts[0].geometry,parts[0].material,new Float32Array(poses),{colours,levels,shadow:true}))
+    handles.push(stage.crowd(parts[0].geometry,parts[0].material,new Float32Array(poses),{colours,levels,shadow}))
    }else for(const {geometry,material,castShadow} of parts){
     const mesh=new T.InstancedMesh(geometry,material,n)
     mesh.instanceMatrix.array.set(poses)
     mesh.instanceColor=new T.InstancedBufferAttribute(colours,3)
-    mesh.castShadow=castShadow;mesh.receiveShadow=true
+    mesh.castShadow=castShadow&&shadow;mesh.receiveShadow=true
     group.add(mesh)
    }
   }
