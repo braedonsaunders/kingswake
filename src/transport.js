@@ -57,7 +57,11 @@ export function transport(g,ui){
   const name=called(v),trunk=trunkHere(q,v)
   if(trunk)return {text:'Open '+trunk.name.toLowerCase(),go:()=>g.inventory.open(trunk)}
   if(v.hauled)return {text:'Launch from Workshop on thick ice',go:()=>note('Stand on firm ice and open Workshop.')}
-  if(v.owner)return horses.offer(v,q)||rideOffer(g,v,name,send)
+  if(v.owner){
+   const action=horses.offer(v,q)||rideOffer(g,v,name,send)
+   if(v.kind==='horse')action.atHorse=v
+   return action
+  }
   const line='Take '+name.replace(/^The /,'the ')
   const pct=pending?.item.id===v.id?' · '+Math.min(100,Math.round((performance.now()*.001-pending.at)*139))+'%':''
   return {vehicle:true,still:true,text:line+'<br>Hold <kbd>E</kbd>'+pct,go:()=>{

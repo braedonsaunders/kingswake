@@ -34,7 +34,7 @@ export function movingAnimals(group,d,dt,slope=0){
 export function makeFlocks(g){
  const drawn=new Map()
  let call=0,chink=0
- return dt=>{
+ return (dt,night)=>{
   const q=g.walker,live=new Set(),t=g.w.time
   if(q&&g.scenery)for(const p of g.players){
    if(!p.flock)continue
@@ -48,21 +48,22 @@ export function makeFlocks(g){
     if(body.group.parent!==g.scenery)g.scenery.add(body.group)
     const moving=h.v>.16,alert=h.balk>t
     if(h.y<=iceHeight+.02||far>36)o.slope=0
-    else if(o.at!==t){
+    else if(o.x!==h.x||o.z!==h.z||o.yaw!==h.yaw||o.version!==g.shore.version){
      const u=.44*sin(h.yaw),v=.44*cos(h.yaw)
      const rise=g.shore.height(h.x+u,h.z-v)-g.shore.height(h.x-u,h.z+v)
-     o.slope=max(-.35,min(.35,atan2(rise,.88)));o.at=t
+     o.slope=max(-.35,min(.35,atan2(rise,.88)));o.x=h.x;o.z=h.z;o.yaw=h.yaw;o.version=g.shore.version
     }
     movingAnimals(body.group,h,dt,o.slope)
-    body.update(t+h.coat*8,dt,h.v,{alert:+alert,up:+alert,look:sin(t*.73+h.id)*.46,
-      graze:!moving&&!alert&&h.y>.18&&sin(t*.53+h.id)>.12?1:0},far)
+    const resting=night&&!alert&&!moving&&!(p.flock.feed>t)&&!(p.companion?.bark>t-14)
+    body.update(t+h.coat*8,dt,h.v,{alert:+alert,up:+alert,sit:+resting,sleep:+resting,look:resting?0:sin(t*.73+h.id)*.46,
+      graze:!resting&&!moving&&!alert&&h.y>.18&&sin(t*.53+h.id)>.12?1:0},far)
     leather.visible=body.mesh.visible&&far<26
     o.beat+=dt*(3.4+2*h.v)
     chime.rotation.x=.5+min(.69,h.v*.22)*sin(o.beat)
     if(far<22&&moving&&t>chink&&cos(o.beat)>.92){
      g.sound?.emit('bell',{at:h,v:.14});chink=t+1.4+h.coat
     }
-    if(far<18&&t>call){
+    if(!resting&&far<18&&t>call){
      g.sound?.emit('baa',{at:h,v:.42});call=t+7+h.coat*5
     }
    }

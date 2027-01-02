@@ -72,7 +72,27 @@ export const tended=(world,b)=>{const h=holdOf(world,b);return !!h&&!mindOf(worl
 
 function arrive(world,c,n,at){
  const {h,d}=c,{w}=world,names=[]
- for(let i=0;i<n;i++){const q=newcomer(++w.serial+(h.id*31),d.folk,wish(world,c));if(d.invite){q.t=d.invite;d.invite=''}q.c=round(w.time);q.x=r1(at.x+i*.8);q.z=r1(at.z+i*.5);q.at=w.time;q.a='idle';d.folk.push(q);c.dirty.add(q);c.start(q);names.push(q.n)}
+ // A landing is an approach, not a guarantee of room for every passenger.
+ // Older crossings may have lost the shore when a new plan cleared the route.
+ const placed=[]
+ for(let i=0;i<n;i++){
+  const q=newcomer(++w.serial+(h.id*31),d.folk,wish(world,c))
+  if(d.invite){q.t=d.invite;d.invite=''}
+  let x,z,found=false
+  for(let k=0;k<74;k++){
+   const a=k*2.4,r=k?.58*Math.sqrt(k):0
+   x=r1(at.x+i*.8+r*sin(a));z=r1(at.z+i*.5+r*cos(a))
+   if(hypot(x-h.x,z-h.z)<1.18||placed.some(s=>hypot(s.x-x,s.z-z)<.91))continue
+   const spot=c.feet.at(x,z)
+   if(spot.ok&&spot.y>-.07){found=true;break}
+  }
+  if(!found){
+   const s=c.feet.stand(at.x,at.z,10)||c.feet.stand(h.x,h.z,9)
+   if(s){x=s.x;z=s.z}
+  }
+  q.c=round(w.time);q.x=x;q.z=z;q.at=w.time;q.a='idle';placed.push(q)
+  d.folk.push(q);c.dirty.add(q);c.start(q);names.push(q.n)
+ }
  // The founding boat brings enough to get a garden or a fishery working.
  // A second wave, even after everybody moves away, cannot repeat the gift.
  let brought=0
@@ -762,25 +782,30 @@ function seaway(chart,h,to,near,avoid){
   const [i,j]=queue[k],d=hypot(i,j);if(d>best&&wet(...at(i,j),1.4)){best=d;end=[i,j]}if(best>=n-9)break
   for(const [a,b] of [[1,0],[-1,0],[0,1],[0,-1],[1,1],[1,-1],[-1,1],[-1,-1]]){const u=i+a,v=j+b,id=key(u,v);if(abs(u)>n||abs(v)>n||from.has(id)||!wet(...at(u,v),d<2?.4:.9))continue;from.set(id,[i,j]);queue.push([u,v])}
  }
- if(!end||best<4)return null
+ // The nearest wet cell may be a pocket behind a spit. A scout
+ // without a fixed destination can try the other side of the fire.
+ if(!end||best<4){
+  if(!to&&avoid==null)return seaway(chart,h,null,near,bearing(h,land))
+  return null
+ }
  const cells=[];for(let c=end;c;c=from.get(key(...c)))cells.push(at(...c))
  const clear=(a,b)=>{const d=hypot(b[0]-a[0],b[1]-a[1]);for(let k=0;k<=d;k+=3)if(!wet(a[0]+(b[0]-a[0])*k/d,a[1]+(b[1]-a[1])*k/d,.4))return false;return true}
  const keep=[cells[0]];for(let k=0;k<cells.length-1;){let m=cells.length-1;while(m>k+1&&!clear(cells[k],cells[m]))m--;keep.push(cells[m]);k=m}
  // Straight lines are for ferries. Round the corners off.
  const p=keep.length>2?keep.flatMap((a,i)=>i&&i<keep.length-1?[-.22,0,.22].map(t=>{const o=keep[i+(t<0?-1:1)],k=abs(t);return [a[0]+(o[0]-a[0])*k,a[1]+(o[1]-a[1])*k]}):[a]):keep
  let shore=null;for(let r=1;r<22&&!shore;r+=.7)for(let i=0;i<16;i++){const a=i*PI/8,x=land.x+r*sin(a),z=land.z+r*cos(a);if(chart.height(x,z)>.05){shore={x,z};break}}
- return {p:p.flat().map(r1),shore:shore||{x:h.x,z:h.z}}
+ return {p:p.flat().map(r1),landing:land,shore:shore||{x:h.x,z:h.z}}
 }
 function sail(world,c,kind,extra={}){
  const {h,d}=c,b=kind!=='thief'&&c.near().find(b=>b.done&&b.kind==='harbour'),pier=b&&quayside(world,h,b),way=pier&&!iced(world.atlas,pier.p)?pier:c.row(),L=way?lengthOf(way.p):0
- d.boat={k:kind,p:way?.p||[],at:r1(world.w.time),v:4.4,in:r1(world.w.time+L/4.4),stay:kind==='trade'?45:14,...way?.quay?{quay:way.shore}:{},...extra}
+ d.boat={k:kind,p:way?.p||[],at:r1(world.w.time),v:4.4,in:r1(world.w.time+L/4.4),stay:kind==='trade'?45:14,...way?.quay?{quay:way.shore}:{shore:way?.shore},...extra}
  world.emit({type:'hold',op:'boat',id:h.id,boat:d.boat})
 }
 // Nobody asks for what is standing there already, or for what the place is too
 // small to be allowed.
 const wish=(world,c)=>{const t=c.census(),{grade}=c.h;return k=>!wants[k].test?.(t,{},null)&&(roleOf({kind:wants[k].needs})?.grade||0)<=grade}
 function ashore(world,c){
- const {h,d}=c,{w}=world,b=d.boat,at=b.quay||c.way?.shore||h
+ const {h,d}=c,{w}=world,b=d.boat,at=b.quay||b.shore||c.way?.shore||(b.k==='settlers'&&c.row()?.shore)||h
  if(b.k==='thief'||b.k==='raid')return landed(world,c)
  if(b.k==='settlers'){
   const names=arrive(world,c,b.n,at);c.cry(d.folk.at(-1),'ashore')
@@ -856,7 +881,7 @@ export function resyncHold(world,b){const h=b&&holdOf(world,b);if(!h||!world.w.p
 // an existing town belongs to load, before anyone starts walking.
 function refresh(world,c){
  const {h}=c
- const mark=b=>b.id+(b.done?'.':'')+(b.level||'')+(b.joinRev||'')+(b.furniture?.map(f=>'f'+f.id+'.'+(f.rev||0)).join('')||'')+(b.kind==='room'?b.as+b.beds+'/'+(b.ownBeds||0)+(b.things?.map(f=>f.for||'').join('')||''):''),stamp=c.near().map(mark).join()
+ const mark=b=>b.id+(b.done?'.':'')+(b.roost?'nest':'')+(b.level||'')+(b.joinRev||'')+(b.furniture?.map(f=>'f'+f.id+'.'+(f.rev||0)).join('')||'')+(b.kind==='room'?b.as+b.beds+'/'+(b.ownBeds||0)+(b.things?.map(f=>f.for||'').join('')||''):''),stamp=c.near().map(mark).join()
  if(stamp!==c.builds){
   const was=new Set(c.builds.split(',')),is=new Set(stamp.split(','));for(const b of [...c.near(),...c.last||[]])if(!was.has(mark(b))||!is.has(mark(b))){c.feet.forget(b.x,b.z,max(...b.kind==='room'?[b.w,b.d]:size(b))/2+2);if(isPier(b.kind))for(let k=0;k<=(b.jetty||0)+8;k+=6){const e=jettyEnd(b,0,k);c.feet.forget(e.x,e.z,b.kind==='harbour'?16:9)}}
   if(c.builds)for(const b of c.near())if(b.kind==='harbour'&&b.done&&!was.has(mark(b))){world.emit({type:'hold',op:'pier',id:h.id,name:h.name})}

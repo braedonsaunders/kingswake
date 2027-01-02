@@ -416,7 +416,7 @@ export async function crossing(g,view,api){
   syncCart(q)
   const siteLabel=o=>(typeof o.mark.label==='function'?o.mark.label(g):o.mark.label)+(o.mark.steps&&o.site.winds?` <span class="hint">facing ${o.site.winds[g.w.province.sites?.state[o.site.id+'.'+o.mark.id]||0]}</span>`:'')
   const ride=g.transport.offer(q)
-  if(ride){
+  if(ride&&!ride.atHorse){
    if(q.ride&&!danger&&g.transport.canReach?.(q)){
     const spot=g.sites.at()
     if(spot)return {saddle:true,focus:true,text:siteLabel(spot),go:()=>handle(spot)}
@@ -521,6 +521,9 @@ export async function crossing(g,view,api){
   const dry=!q.swim,town=townAt(chart,q.x,q.z)
   const fixture=g.door()||g.workshop.interact()
   if(dry&&!q.deck){
+   // A parked horse used to claim E even when looking past its flank
+   // at the dog or the nest. Score all three against the same sightline.
+   if(ride?.atHorse)add(ride.still?.4:2.8,ride.atHorse,{focus:true,...ride})
    g.pens?.near(q,add)
    if(!danger)g.cook.offer(chart,q,add)
    if(!danger)g.herbs?.offer(q,add,send)
