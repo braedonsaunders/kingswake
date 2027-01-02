@@ -365,7 +365,8 @@ function effects(scene,game) {
       scene.remove(a.object);arrows.delete(id)
     }
     const now=game.w.time,list=game.fighters?.()||[]
-    if(!game.reduceCombat)wake(dt,list,now,(game.day??1)*(1-.62*(game.weather?.rain||0)))
+    const friends=game.friends?.()
+    if(!game.reduceCombat)wake(dt,friends?.length?list.concat(friends):list,now,(game.day??1)*(1-.62*(game.weather?.rain||0)))
     for(const [e,who] of list){
       if((e.danger||e.kind==='mauler')&&distance(e,game.p)<24){
         const slam=e.move==='crush'&&e.kind==='mauler'&&now-e.swung<.26&&who.slam!==e.swung

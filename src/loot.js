@@ -48,7 +48,7 @@ export function lootOffer(g,chart,q){
 }
 export function lootModels(g,scene){
  const models=new Map(),bodies=remains(scene,g)
- return ()=>{
+ const draw=()=>{
   bodies()
   const bags=g.w.province.loot
   if(!bags?.length&&!models.size)return
@@ -65,4 +65,6 @@ export function lootModels(g,scene){
    else m.position.set(b.x,b.y+(b.wet?.03+.055*Math.sin(g.clock*2+b.id):0),b.z)
   }
  }
+ draw.notice=bodies.notice
+ return draw
 }

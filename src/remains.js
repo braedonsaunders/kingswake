@@ -4,7 +4,9 @@ import {outfit} from './wardrobe.js'
 import * as T from 'three'
 import {seeded} from '../shared/rules.js'
 import {watches} from '../shared/justice.js'
-import {uniform} from './watchPath.js'
+import {guardFigure} from './officer.js'
+import {roadFighter} from './road.js'
+import {mountArmour} from './webgpu/armour.js'
 import {makeBeast} from './beasts.js'
 import {makePerson} from './people.js'
 import {wearHat} from './hats.js'
@@ -104,16 +106,36 @@ const SHELF='kingswake-fallen'
 let kept
 function recall(b,seen){
  if(!kept){try{kept=new Map(JSON.parse(localStorage.getItem(SHELF)||'[]'))}catch{kept=new Map()}}
- const key=b.actor+'/'+b.at
+ // Not by the hour of death, which the lake moves on while nobody is there.
+ const key=b.actor+'/'+b.id
  if(seen?.as&&seen.look){
-  kept.delete(key);kept.set(key,{as:seen.as,look:seen.look,hatted:!!seen.hatted,size:seen.size})
+  kept.delete(key);kept.set(key,{as:seen.as,look:seen.look,hatted:seen.hatted,size:seen.size})
   while(kept.size>50)kept.delete(kept.keys().next().value)
   try{localStorage.setItem(SHELF,JSON.stringify([...kept]))}catch{}
  }
- return kept.get(key)||(String(b.actor).startsWith('fan.')?{as:admirer.as,look:admirer.dye,size:admirer.size}:undefined)
+ return kept.get(key)||(String(b.actor).startsWith('fan.')?{as:admirer.as,look:admirer.dye,size:{girth:admirer.size,height:admirer.size}}:undefined)
+}
+// The one who fell, made again. An enemy and a man of the watch are built by the
+// same hands that dressed them alive, so any page can do it. Everybody else is
+// dressed as they were last seen here.
+export function fallen(b,was){
+ if(b.foe){
+  const a=roadFighter(b.foe)
+  // Plate that was broken off and a helm that was knocked away stay gone.
+  a.armour?.(b.foe,0)
+  return a
+ }
+ if(watches[b.port]&&b.kind==='vanguard')return guardFigure({id:b.actor,port:b.port,as:b.as})
+ let look
+ if(b.seed!=null){const r=seeded(b.seed%99991+1);r();look=outfit(b.as,r,b.people)}
+ const a=wear(makePerson(b.kind,was?.as||b.as),b.actor??b.id,was?.look||look)
+ if(was?.look?.plates)mountArmour(a,a.group.children[0].material.userData.look)
+ if(was?.hatted&&was.look.hat)a.fallenHat=wearHat(a.group,was.as,was.look.hat)
+ if(was?.size)a.group.scale.set(was.size.girth,was.size.height,was.size.girth)
+ return a
 }
 const throws={pistol:[1.15,.25],musket:[1.66,.18],scatter:[2.16,.12]}
-function rest(b,age,g,scene,base){
+function rest(b,age,g,scene,base,noticed){
  const root=new T.Group()
  root.name='Body · '+b.by
  if(b.beast&&['heron','eagle','osprey','cormorant'].includes(b.kind)){
@@ -142,25 +164,20 @@ function rest(b,age,g,scene,base){
    animal.update(min(t,duration),dt,0,{fall:min(1,t/duration),plates:b.plates,bows:b.bows,side:b.id%2?1:-1},d)
   }}
  }
- const u=watches[b.port]&&uniform(b.actor,new T.Color(watches[b.port].colour).offsetHSL(0,-.22,-.08).getHex())
- let look=u?.look
- if(b.seed!=null){const r=seeded(b.seed%99991+1);r();look=outfit(b.as,r)}
  // A seated passenger can be well above the floor. Keep those metres
  // in the starting pose and let gravity cover them, even on a moving deck.
- const fighter=age<1&&g.actorOf?.(b.actor)
- const pose=age<1&&lastPose(scene,b,fighter)
- const was=!fighter&&b.actor!=null&&!u&&recall(b,pose)||pose
- const who=fighter||wear(makePerson(b.kind,was?.as||u?.kind||b.as),b.actor??b.id,was?.look||look)
- const hat=!fighter&&was?.hatted&&was.look?.hat&&wearHat(who.group,was.as,was.look.hat)
+ const seen=age<1?noticed||lastPose(scene,b):undefined
+ const was=b.actor!=null&&!b.foe?recall(b,seen):seen
+ const who=fallen(b,was),hat=who.fallenHat
  const floor=new T.Group()
  root.add(floor);floor.add(who.group)
- if(!fighter){
-  who.group.rotation.y=b.angle
-  if(u)who.group.scale.setScalar(u.height)
-  else if(was?.size)who.group.scale.setScalar(was.size)
-  who.update(0,0,0,false,{id:typeof b.actor==='number'?b.actor:b.id},0)
+ who.group.rotation.y=b.angle
+ who.update(0,0,0,false,{id:typeof b.actor==='number'?b.actor:b.id},0)
+ if(seen){
+  seen.put(who,base)
+  // Their own height and breadth, not the crowd's picture of them.
+  if(was?.size)who.group.scale.set(was.size.girth,was.size.height,was.size.girth)
  }
- if(pose)pose.put(who,base)
  delete who.group.shotBones
  // Work in the deck's local frame. Late arrivals use the same seeded
  // impulse but only have the heading and wound to go by.
@@ -168,10 +185,10 @@ function rest(b,age,g,scene,base){
  const dir=b.wound,a=b.bearing||0,over=b.overRail
  // Run down: he sets off from where he stood, and comes down where he lies now.
  const o=b.from&&[b.from[0]-b.x,b.from[1]-b.y,b.from[2]-b.z],far=o&&hypot(o[0],o[2])||0,fly=o&&flight(dir.fling)
- if(o&&!pose)who.group.position.set(...o)
+ if(o&&!seen)who.group.position.set(...o)
  const ground=o?(X,Z)=>o[1]*max(0,min(1,(X*o[0]+Z*o[2])/(far*far||1))):restingFloor(b,g)
  const shot=dir?.ball
- const motion=!b.deck&&!b.boat&&pose?.motion
+ const motion=!b.deck&&!b.boat&&seen?.motion
  const [push,brace]=throws[dir?.gun]||[1.34,.18]
  const support=o||over?0:dir?.part==='leg'?.045:dir?.part==='head'?.08:shot?brace:.14
  const doll=ragdoll({...who,weapon},{
@@ -186,7 +203,7 @@ function rest(b,age,g,scene,base){
   support,knee:dir?.part==='leg'?dir.side:0,random:seeded(b.id)
  },ground)
  if(age>1)for(let i=0;i<min(7,age)*10&&!doll.asleep;i++)doll.update(.1)
- let takeover=!!pose,elapsed=pose?0:1,splashed=age>1.2||!!b.wet
+ let takeover=!!seen,elapsed=seen?0:1,splashed=age>1.2||!!b.wet
  const hadDeck=!!b.deck
  return {root,floor,doll,hadDeck,detached:false,floatAt:null,dispose:()=>{hat?.release?.();doll.dispose()},advance(t,dt,d,g,cur){
   if(who.figure){
@@ -244,7 +261,23 @@ export function remains(scene,g){
  }
  const came=newGround((g.shore?.source||g.shore)?.country,140,500)
  let last=0
- return ()=>{
+ // Called before any renderer gets to work: whoever has just died is still
+ // standing in the last picture, exactly as they were.
+ const noticed=new Map()
+ function notice(){
+  for(const [id,n] of noticed)if(g.w.time-n.at>2)noticed.delete(id)
+  const q=g.walker||g.p.ship
+  for(const b of g.w.province.bodies||[]){
+   if(b.actor==null||b.beast||g.w.time-b.at>=1||visible.has(b.id)||hypot(q.x-b.x,q.z-b.z)>205)continue
+   if(noticed.has(b.id))continue
+   strideAtHit(scene,g.w.time)
+   const seen=lastPose(scene,b)
+   // Kept at once, in case the page is shut before the body is built.
+   if(seen&&!b.foe)recall(b,seen)
+   noticed.set(b.id,{at:b.at,seen})
+  }
+ }
+ const draw=()=>{
   strideAtHit(scene,g.w.time)
   const all=g.w.province.bodies
   if(!all?.length&&!visible.size)return
@@ -269,7 +302,7 @@ export function remains(scene,g){
    if(!a){
     if(built&&age>2)continue
     locate(b,origin,age);origin.updateMatrix()
-    a=rest(b,age,g,scene,origin.matrix);if(!a)continue
+    a=rest(b,age,g,scene,origin.matrix,noticed.get(b.id)?.seen);if(!a)continue
     built=true;visible.set(b.id,a);scene.add(a.root)
    }
    keep.add(b.id)
@@ -280,4 +313,6 @@ export function remains(scene,g){
    a.root.removeFromParent();a.dispose();visible.delete(id)
   }
  }
+ draw.notice=notice
+ return draw
 }

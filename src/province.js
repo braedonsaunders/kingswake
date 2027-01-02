@@ -389,6 +389,7 @@ export async function province(renderer,chart,g,api,ready){
  const lamps=g.lamps=makeLampfield(g),magic=magicView(scene,g)
  let anglingLoad
  const models=new Map(),crew=new Map()
+ g.crewFigures=crew
  // Going over the rail changes the camera, not the ship. Take ownership
  // of the models already in the scene until they leave the normal view.
  function keepHull(id,m,s){
@@ -576,6 +577,8 @@ export async function province(renderer,chart,g,api,ready){
  function* picture(dt,helm,landing){
   seasonView(g.w)
   renderer.info.reset()
+  // Before anyone takes a figure off the stage, see who has just fallen.
+  g.safe('the fallen',()=>g.drawLoot?.notice())
   const under=caveDeep(g.walker),mine=helm.mine&&enclosed(camera),deep=!!(under?.deep||mine),peek=deep&&peeks(renderer.late,camera.position),isDeep=deep&&!peek
   if(mine){
    g.safe('coast',()=>coast(camera.position.x,camera.position.z,false,camera.position.y,true,null,true))
