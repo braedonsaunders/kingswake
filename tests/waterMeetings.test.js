@@ -261,14 +261,18 @@ test('performance: 20 underway boats stays well under 0.05 ms per server tick',(
  }
  // Warmup
  advance(world,5)
+ // The quickest of three stretches. A busy machine slows one, not the work itself.
  const ticks=200 // 20 seconds = 200 ticks (20 full 1 Hz sweeps)
- const t0=performance.now()
- for(let i=0;i<ticks;i++){
-  world.w.time=Math.round((world.w.time+.1)*10)/10
-  tickWaterMeetings(world)
+ let msPerTick=Infinity
+ for(let n=0;n<3;n++){
+  const t0=performance.now()
+  for(let i=0;i<ticks;i++){
+   world.w.time=Math.round((world.w.time+.1)*10)/10
+   tickWaterMeetings(world)
+  }
+  msPerTick=Math.min(msPerTick,(performance.now()-t0)/ticks)
  }
- const msPerTick=(performance.now()-t0)/ticks
- console.log(`20-boat water meetings tick avg: ${msPerTick.toFixed(4)} ms/tick`)
+ console.log(`20-boat water meetings tick: ${msPerTick.toFixed(4)} ms/tick`)
  assert.ok(msPerTick<0.05,`expected < 0.05 ms/tick with 20 boats, got ${msPerTick.toFixed(4)} ms`)
 })
 
