@@ -1,5 +1,6 @@
 // The registry owns who is present and who can be heard. This only keeps
 // the place in a conversation while the listener is passing through.
+import {windSeconds} from '../shared/greatBeasts.js'
 import {introduction,noticed} from '../shared/peopleTalk.js'
 import {readings,streetStories,ownLine,warmSpeech,speaks} from '../shared/strangers.js'
 import {calendar,dayOfYear} from '../shared/season.js'
@@ -23,7 +24,7 @@ export function topics(g,p,recent){
  const w=g.w,q=g.p,d=dayOfYear(w),season=calendar(w).season
  const occasion=d>=123&&d<128?'firstSnow':d>=40&&d<48?'breakIce':d<24||d>=139?'deepWinter':null
  return {standing:band(q.standing?.[p.people]||0),visitor:q.look?.people||'human',work:trade(p),
-  local:p.place,season,occasion,recent,gifts:Object.keys(q.gifts||{}).filter(k=>q.gifts[k]),gear:noticed(q,false,false),waking:/^(sleep|doze|nap)$/.test(p.doing)}
+  local:p.place,season,occasion,recent,windSeconds:windSeconds(q),gifts:Object.keys(q.gifts||{}).filter(k=>q.gifts[k]),gear:noticed(q,false,false),waking:/^(sleep|doze|nap)$/.test(p.doing)}
 }
 export function streetVoices(g,each,say,blocked,remember,recent){
  let next=0,look,started=0,scene,lastJobs,news,until=0

@@ -3,6 +3,7 @@ import {belfry,windVane} from './powderStreet.js'
 import {homeRoom,homeFront,workyard,shoreHouse} from './portsAnchor.js'
 import {trade} from './portsTrades.js'
 import {recovered} from './peoples/gralKeep.js'
+import {makeBeast} from './beasts.js'
 import {marsh} from './peoples/veskHold.js'
 import {palisade} from './peoples/orcStockade.js'
 import {population} from './population.js'
@@ -313,7 +314,27 @@ function ward(site,parts,stage,range){
  site.root.add(group);group.updateWorldMatrix(true,false,true);group.matrixWorldAutoUpdate=false
  const w={group,parts,stage,range,center,point,fx:{}};site.wards.push(w);return w
 }
+// The little turtles bask on the three stones. A snapper paddles in
+// the deep middle, drawing its head beneath the surface now and again.
+function penLife(site,t,dt,eye,frozen){
+ if(!site.snappers)site.snappers=site.d.front.list.filter(o=>o.kind==='pen').map((pen,i)=>{
+  const body=makeBeast('vesksnapper',{scale:i?.56:.62,seed:i?.31:.76})
+  site.root.add(body.group)
+  return {pen,body}
+ })
+ for(const [i,{pen,body}] of site.snappers.entries()){
+  const d=hypot(eye.x-pen.x,eye.z-pen.z),g=body.group
+  g.visible=d<85&&!frozen
+  if(!g.visible)continue
+  const a=t*.35+i*3+.37*sin(t*.76),dive=Math.max(0,sin(t*.31+i*2))
+  g.position.set(pen.x+.31*cos(a),-.17-.41*dive**4+.035*sin(2*a),pen.z+.31*sin(a))
+  g.rotation.y=Math.PI-a
+  body.update(t,dt,.31*(.35+.28*cos(t*.76)),{swim:1,look:.38*sin(a),up:-.35},d)
+ }
+}
 function disposeWharf(site){
+ for(const {body} of site.snappers||[]){body.group.removeFromParent();body.dispose()}
+ site.snappers=null
  if(site.ice){
   for(const m of Object.values(site.ice)){clear(m);m.removeFromParent()}
   site.ice=null
@@ -612,6 +633,7 @@ export function makePorts(scene,chart,quality='balanced',renderer=null){
      }
     }
    }
+   if(port.id==='veil'&&wards[0].done&&(distance<105||site.snappers))penLife(site,t,dt,eye,seasonAt(g.w).ice>.25)
    if(range<650&&wards[0].done){
     if((port.id==='powder'||port.id==='elm')&&range<260)(site.slip??=slipWork(site,palette))(g)
     if(port.id==='crown'){

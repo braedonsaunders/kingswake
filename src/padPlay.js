@@ -1,3 +1,4 @@
+import {rigOf} from '../shared/iceFleet.js'
 import {bowLike} from '../shared/weapons.js'
 import {footHints,hints as controls} from './controlHints.js'
 import {ownsRail} from '../shared/railFishing.js'
@@ -97,7 +98,8 @@ export function makePad(g,h){
    out.attack=out.guard=false
    if(!saddle&&pad.hit('prev'))g.transport.stoke()
    if(!saddle&&pad.hit('next'))g.transport.swivel()
-   if(pad.hit('wheel'))g.transport.service()
+   const rig=rigOf(g.w.province.vehicles[g.walker.ride])
+   if(rig&&!rig.engine&&p.blood?pad.tap('wheel'):pad.hit('wheel'))g.transport.service()
    if(pad.hit('scope'))g.transport.view()
    if(pad.hit('interact'))h.press('KeyE')
    if(pad.hit('map'))h.press('KeyM')
@@ -322,11 +324,20 @@ export function makePad(g,h){
     return
    }
    const q=wheel.drive('wheel')
+   if(q?.code==='blood')return h.note(g.oldBlood.cycle())
    if(q)q.code==='fleet'?g.fleet.open():strike(q.code)
    return
   }
   if(at!=='menu'&&at!=='workshop')leaveMenu()
   if(at!=='menu')panel=false
+  if(at==='foot'&&g.walker?.ride&&g.p.blood&&pad.held('wheel')>=holdFor){
+   const rig=rigOf(g.w.province.vehicles[g.walker.ride])
+   if(rig&&!rig.engine){
+    pad.take('wheel')
+    wheel.show([key('Next gift','hunt','blood'),key('Map','map','KeyM')],g.p.blood)
+    return
+   }
+  }
   if(!g.walker?.ride&&['foot','swim','helm'].includes(at)&&!g.scope.on&&!g.fit.on&&pad.held('wheel')>=holdFor){pad.take('wheel');wheel.show(at==='helm'?aboard():ashore(),g.p.blood);return}
   if(at==='foot'||at==='swim')walk(dt,at==='swim')
   else if(at==='fly')g.soar.hands(dt,out,h.turn,(settings.padSpeed??100)/100)

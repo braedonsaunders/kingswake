@@ -80,3 +80,21 @@ test('another helm sees the three threads, the quills or both, even after a gift
  ship.racing=true
  assert.equal(draw(),0)
 })
+
+test('a long press on comma or the wheel bumper asks for calm once, on release',t=>{
+ const sends=[],g={p:{blood:'windcall'},mode:'nav',w:{time:1},clock:1}
+ const blood=oldBlood(g,(k,o)=>sends.push(o)),previous=pad.on
+ let held=false
+ t.after(()=>{pad.on=previous})
+ t.mock.method(pad,'down',i=>i===5&&held)
+ for(const controller of [false,true]){
+  pad.on=held=controller
+  if(controller)blood.usePad()
+  blood.update(new Set(controller?[]:['Comma']))
+  g.clock+=.6
+  held=false
+  blood.update(new Set())
+  blood.update(new Set())
+ }
+ assert.deepEqual(sends,[{tap:true,calm:true},{tap:true,calm:true}])
+})

@@ -46,7 +46,7 @@ export function ridePanel(g){
   if(panel.hidden)return
   const wagon=v.kind==='wagon',horse=v.kind==='horse',speed=abs(v.v),km=round(speed*3.6)
   const runner=rigOf(v),wind=runner&&sailWind(v,g.w.time)
-  const state=runner?(v.rightAt>g.w.time?'Righting · '+Math.ceil(v.rightAt-g.w.time)+' s':v.haulingUntil>g.w.time?'Hauling out · '+Math.ceil(v.haulingUntil-g.w.time)+' s':(towing(v)?'Towing · ':'')+(runner.engine?boiler(v,g.w.time):'Wind to '+heading(wind.yaw))):v.leaving?(horse?'Stopping to dismount':'Stopping to get off'):v.v<-.05?'Reverse':v.onIce?(machines[v.kind].team?'Sleigh':'On ice'):wagon?(track(v.x,v.z)?'Road':'Off road'):speed<.1?'Still':speed<3?'Walk':speed<6?'Trot':'Gallop'
+  const state=runner?(v.rightAt>g.w.time?'Righting · '+Math.ceil(v.rightAt-g.w.time)+' s':v.haulingUntil>g.w.time?'Hauling out · '+Math.ceil(v.haulingUntil-g.w.time)+' s':(towing(v)?'Towing · ':'')+(runner.engine?boiler(v,g.w.time):wind.speed===0?'Calm':'Wind to '+heading(wind.yaw))):v.leaving?(horse?'Stopping to dismount':'Stopping to get off'):v.v<-.05?'Reverse':v.onIce?(machines[v.kind].team?'Sleigh':'On ice'):wagon?(track(v.x,v.z)?'Road':'Off road'):speed<.1?'Still':speed<3?'Walk':speed<6?'Trot':'Gallop'
   put(readout,'<div class="ride-main"><div><small>'+machines[v.kind].name+'</small><span>'+heading(v.yaw)+' · '+state+'</span></div><strong>'+(runner?round(speed/.44704):km)+' <small>'+(runner?'mph':'km/h')+'</small></strong></div>')
   const still=speed<.45
   const drive=['W',wagon?'Open steam':'Ride','RT']

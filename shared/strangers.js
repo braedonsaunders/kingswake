@@ -203,6 +203,7 @@ export function greet(o,luck,told){
   if(book){
    const entries=book[k]||[]
    if(k==='year')return entries[o.year]?[subtitle(entries[o.year])]:[]
+   if(k==='windcall'&&o.windSeconds>12)return entries.map(subtitle).filter(t=>!t.startsWith('Twelve seconds'))
    return entries.map(subtitle)
   }
   if(k==='year'){
