@@ -1,3 +1,4 @@
+import {birch} from './birch.js'
 import {benchWork,oarVerb,placeWork,workPose} from './oarWork.js'
 import * as T from 'three'
 import {single} from './props.js'
@@ -20,9 +21,74 @@ function picture(w,h,draw,o={}){const c=document.createElement('canvas');c.width
 const build=(g,root,draw)=>{const b=new Mason({},{});draw(b);const o=b.finish(g.sites.palette);o.traverse(m=>{if(m.isMesh)m.castShadow=m.receiveShadow=true});root.add(o);return o}
 const card=()=>document.getElementById('handiwork')||document.body.appendChild(Object.assign(document.createElement('div'),{id:'handiwork',innerHTML:'<p></p><div class="row"></div><s></s>'}))
 
+// The first three lessons use the ordinary workbench. Pieces are local
+// until the player accepts the result, just like the other mend steps.
+function firstCraft(root,say,g,{id}){
+ const line=id==='shanty.line',canoe=id==='shanty.canoe'
+ const red=mat('Wren’s yarn',{color:0xa92521,roughness:1})
+ const parts=[],verbs=[],marks=[]
+ function fit(verb,x,z,...pieces){
+  const group=new T.Group()
+  group.add(...pieces);root.add(group)
+  group.visible=false
+  parts.push(group);verbs.push(verb);marks.push([x,.81,z])
+ }
+ if(line){
+  root.add(rod([-.79,.77,0],[.4,.77,0],.022,wood(),.009))
+  const thread=mat('Twisted line',{color:0xffebb9})
+  fit('Wind three turns round the tip',.34,0,...[0,1,2].map(i=>rod([.34+i*.013,.77,0],[.35+i*.013,.77,0],.016,thread)),
+   rod([.36,.77,0],[-.28,.76,.19],.003,thread))
+  const cork=mesh(new T.SphereGeometry(.035,18,10),wood(),.01,.776,.102)
+  cork.scale.x=1.8;cork.rotation.y=.29
+  fit('Slide on the cork float',.01,.1,cork,rod([.04,.775,.093],[.08,.775,.082],.026,red,.008))
+  const hook=mesh(new T.TorusGeometry(.032,.005,8,20,PI*1.35),brass(),-.34,.75,.16)
+  hook.rotation.x=PI/2;hook.rotation.z=.5
+  fit('Tie on the hook',-.31,.18,hook,rod([-.28,.76,.19],[-.32,.75,.18],.005,brass()))
+  fit('Mark the depth with Wren’s wool',-.1,.13,rod([-.12,.757,.09],[-.09,.757,.18],.009,red))
+ }else if(canoe){
+  // The very same sheathing and ribs as the boat launched at the jetty.
+  const boat=new T.Group()
+  boat.position.y=.54;boat.rotation.y=PI/2
+  root.add(boat)
+  const shell=new Mason(),sets=Array.from({length:4},()=>new Mason())
+  birch(shell,i=>sets[i< -6?0:i>6?1:i<0?2:3])
+  boat.add(shell.finish(g.sites.palette))
+  for(const [j,b] of sets.entries()){
+   fit(j<2?'Set a short rib at the end':'Press a long rib into the middle',[-1,1,-.38,.38][j],0,b.finish(g.sites.palette))
+   boat.add(parts[j])
+  }
+ }else{
+  const steel=mat('Honed edge',{color:0xdde4e7,metalness:.42,roughness:.3})
+  const iron=mat('Heated tang',{color:0x635456,emissive:0xd94e14,emissiveIntensity:.8})
+  const blade=mesh(new T.BoxGeometry(.66,.023,.073),iron,.05,.77,0)
+  root.add(blade,rod([-.48,.77,0],[-.27,.77,0],.017,dark()))
+  fit('Draw out the point',.32,0,rod([.36,.77,0],[.5,.77,-.04],.034,iron,.001))
+  fit('Hammer the edge',.08,0,rod([-.26,.77,.036],[.38,.77,.036],.011,steel))
+  fit('Quench the blade',0,0,rod([-.29,.77,-.11],[-.29,.77,.11],.019,brass()))
+  fit('Drive on the ash grip',-.38,0,rod([-.47,.77,0],[-.3,.77,0],.032,wood()),mesh(new T.SphereGeometry(.034,12,8),brass(),-.48,.77,0))
+ }
+ let n=0,at=-2
+ const show=()=>say.card(verbs[n]|| (line?'The line is ready':canoe?'The bark is taut':'A good edge'),parts.map((_,i)=>[i<n,'']))
+ return {
+  begin:show,tap:()=>verbs[n]||'Done',
+  use(on,t){
+   if(n===parts.length||t-at<.55)return
+   at=t;say.grip(marks[n]);parts[n++].visible=true
+   say.sound(line?'cloth':canoe?'knock':n===3?'hiss':n===4?'knock':'metal',{v:.5,rate:.94+n*.06})
+   show()
+  },
+  update(dt,t){
+   if(!line&&!canoe)paint.get('Heated tang').emissiveIntensity=n>=3?0:.8
+   if(n)parts[n-1].position.y=.18*(1-ease((t-at)/.45))
+   if(n===parts.length&&t-at>1)say.read()
+  },state:()=>({n})
+ }
+}
+
 // Each of these sets something down and says what a hand can do with it. on: the
 // thing has been begun. Every one of them ends in say.read() or say.choose(n).
 const acts={
+ 'bay/tools':{thing:true,make:firstCraft},
  'crossing':benchWork,
  'bell/seam':{thing:true,make(root,say){
   const wool=mat('Prison blue',{color:0x143e66,roughness:1}),lining=mat('Lining',{color:0xbaa783,roughness:1})
@@ -315,6 +381,9 @@ const acts={
 // The optional practical reply sits alongside the written replies. A finished
 // activity goes through the very same choice, distance and tool checks.
 const activities={
+ 'shanty.line':['bay/tools','Tie the line',2],
+ 'shanty.canoe':['bay/tools','Set the ribs',4],
+ 'shanty.morning':['bay/tools','Finish the blade',4],
  'bell.blue':['bell/seam','Unpick the cuff.'],
  'bell.chair':['bell/sights','Set both sights.',3],
  'bell.weight':['cairn/guess','Weigh the tackle.'],
@@ -404,7 +473,7 @@ export function makeHandiwork(scene,g){
   if(entry.step?.yaw!=null){
    placeWork(root,workPose(entry,g.w))
    w.anchor=entry
-  }else if(acts[key].thing)bench(g,root,key)
+  }else if(acts[key].thing&&entry.id!=='shanty.canoe')bench(g,root,key)
   const act=w.act=acts[key].make(root,say,g,entry)
   act.begin?.()
   if(!acts[key].thing)act.use?.(false,g.clock,null)

@@ -230,7 +230,7 @@ export function takeLoot(world,p,a,list,give,fail){
   if(keys&&!keys.includes(k))continue
   const n=all?items[k]:a.n
   if(b.weapon?.key===k){
-   const {tier,condition}=b.weapon,old=+p.gear[k]||(k==='sword'&&p.issued?.sword?1:0)
+   const {tier,condition}=b.weapon,old=+p.gear[k]||0
    if(tier>old||tier===old&&condition>(p.condition?.[k]??100)){
     if(!old&&!fits(p,k)){left=true;continue}
     const gunInfo=isGun(k)?gunUpgradeInfo(p,k,tier,condition):null
