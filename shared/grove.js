@@ -1,5 +1,5 @@
 import {leaveOpen,districtAt} from './lotDistricts.js'
-import {lotCleared,lotAt,groveRevision,lotCuts} from './lots.js'
+import {lotCleared,lotAt,lotsAround,groveRevision,lotCuts} from './lots.js'
 import {inCroft} from './countryFields.js'
 import {archway,lowHouse} from './watchPlaces.js'
 import {mill} from './millwright.js'
@@ -315,17 +315,24 @@ function standing(chart,i,j,tile,within){
  }
  return null
 }
+// An elf house is fitted in between the trunks. None is felled for a view.
+const elfWards=new Set(['bell','oak','pine']),amongTrees=new Set(['white','ash','rook','tarn',...elfWards])
 // A ward may extend into wild country. Thin only occupied blocks, so the
 // forest returns between settlements and when a street is excluded.
 export function inBlock(x,z){
  const ward=districtAt(x,z)
  if(!ward)return 0
- // On the roadless heads the courts are separate clearings among trees.
- const head=ward.city==='white'||ward.city==='ash'||ward.city==='rook'||ward.city==='tarn'
- return lotAt(x,z,head?9:64)?ward.tier:0
+ // The elves build among standing trees, and on the roadless heads the
+ // courts are separate clearings. Only the ground by the walls is open.
+ const near=lotAt(x,z,9)
+ if(near)return ward.tier
+ if(amongTrees.has(ward.city))return 0
+ // Elsewhere a yard has houses on three sides of it. Past the last row
+ // the real wood begins, even when that row is close by.
+ return lotAt(x,z,64)&&lotsAround(x,z,64)>2?ward.tier:0
 }
 function keepTree(n){
- const tier=inBlock(n.x,n.z)
+ const tier=elfWards.has(districtAt(n.x,n.z)?.city)?0:inBlock(n.x,n.z)
  if(tier&&at(floor(n.x*10),floor(n.z*10))>(tier===3?.035:.11))return false
  // Both the measured crowns and procedural boughs need to miss the roof.
  const crown=max(bulk(n),n.diameter/2||3.35*n.s)

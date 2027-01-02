@@ -8,7 +8,7 @@ import {townAt,walkable,nearbyGround} from '../shared/lakeside.js'
 import {World} from '../server/world.js'
 
 const {min,max,ceil,hypot,round}=Math
-export const cities=['crown','lamp','cairn','bell','oak','thorn','salt','saint','elm','pine']
+const cities=['crown','lamp','cairn','bell','oak','thorn','salt','saint','elm','pine']
 const distance=(a,b)=>hypot(a.x-b.x,a.z-b.z)
 const gate=id=>({x:shores[id].landX,z:shores[id].landZ})
 export function along(road,s){
@@ -28,7 +28,7 @@ for(const [road,r] of roadLines.entries()){
   points.push({road,s,ds,...along(road,s)})
  }
 }
-export function streets(id){
+function streets(id){
  const home=gate(id),R=id==='saint'?6900:2500
  const samples=points.filter(p=>Math.abs(p.x-home.x)<=R&&distance(home,p)<=R)
  const area=cities.filter(k=>k!==id&&distance(home,gate(k))<=R*2).map(gate)
@@ -83,12 +83,12 @@ export function walk(world,points){
  }
  return {metres,end:p}
 }
-export function route(q){
+function route(q){
  return Array.from({length:81},(_,i)=>along(q.road,q.s-20+i*.5))
 }
 // Half-metre samples across each old harbour. A blocked sample may be
 // a gate or a wall. Keep the station so it can be inspected from either side.
-export function crossings(t,id){
+function crossings(t,id){
  const home=gate(id),blocks=[]
  for(const [road,r] of roadLines.entries()){
   if(!isRoad(r))continue
