@@ -6,6 +6,18 @@ import {posture} from '../shared/posture.js'
 import {distance} from '../shared/rules.js'
 
 const {min,max}=Math
+// Every animal in range listens to the same walker. Compute clothing noise
+// and posture once per hunt tick, even when a whole flock is in earshot.
+const steps=new WeakMap()
+function footfall(p,now){
+ let sample=steps.get(p)
+ const low=posture(p)
+ if(!sample||sample.at!==now||sample.low!==low){
+  sample={at:now,low,noise:quiet(p)*[1,.68,.48][low]}
+  steps.set(p,sample)
+ }
+ return sample.noise
+}
 // The animal and the person are both transient. Do not send visibility
 // samples to clients or recast a terrain ray for every sense every tick.
 const sight=new WeakMap()
@@ -34,10 +46,10 @@ export function listen(game,e,players,refs,boats){
    hide.ear*=1-.4*sky.rain
   }
   const lamp=hide?.lamp&&hunt.dim
-  const q=boat?1:quiet(p)*[1,.68,.48][posture(p)]
+  const q=boat?1:footfall(p,now)
   let {strength,sense}=notice(e.kind,e,p,gap,pace,q,hunt.wind,hunt.dark,hunt.snow,lamp,()=>boat||clear(game,e,p,refs),hide)
   const charm=(p.keeps?.includes('chord')?.45:1)*(p.tuneEnd>now&&p.tune!=='tune-reel'?.4:1)
-  const shot=p.gunAt>now-1.6,cut=p.cutAt>now-.6
+  const shot=!boat&&p.gunAt>now-1.6,cut=!boat&&p.cutAt>now-.6
   const reach=shy*strength*charm,touch=min(shy*.35,2.9)
   const noise=shot?84-24*sky.rain:cut?11:0
   if(max(touch,noise)>reach)sense=noise>touch?shot?'shot':'blade':'close'
