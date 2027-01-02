@@ -24,7 +24,9 @@ function canoe(lake,p,i=0){
  p.travel={x,z,y:-.5,row:id,seat:i,yaw:1.995,pitch:0,steps:0}
 }
 test('both seats wake on the real water, once, without losing the oars',()=>{
- const lake=new World(),a=lake.add('a','A'),b=lake.add('b','B')
+ const notes=[]
+ const lake=new World(undefined,e=>{if(e.type==='notice'&&/Will powers/.test(e.text))notes.push(e)})
+ const a=lake.add('a','A'),b=lake.add('b','B')
  canoe(lake,a);canoe(lake,b,1)
  const {x,z}=a.travel,h=lake.atlas.height(x,z)
  assert.ok(h<0)
@@ -32,6 +34,8 @@ test('both seats wake on the real water, once, without losing the oars',()=>{
  assert.ok(a.wisp&&b.wisp&&!a.awakened)
  ticks(lake,60)
  assert.ok(a.awakened&&b.awakened)
+ assert.deepEqual(notes.map(m=>m.only).sort(),[a.id,b.id].sort())
+ assert.match(notes[0].text,/Hold R or LB.*Press \/ or hold RB/)
  assert.equal(a.travel.row,b.travel.row)
  assert.equal(lake.atlas.height(x,z),h)
  a.will=2;ticks(lake,15)

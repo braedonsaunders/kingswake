@@ -750,3 +750,16 @@ test('the Snip shows the chain shot, commits to one mark and lays it again on ch
  assert.ok(shot())
  assert.ok(!e.aimAt)
 })
+
+test('the hook crews weather paired deck bows but still lose their rig to chain',()=>{
+ for(const id of ['press','snip']){
+  const {e,s,f,run}=meet(id,'brig',false,8)
+  const shoot=kind=>f.shots.push({id:s.id,bank:'deck',kind,x:e.x,y:1,z:e.z,yaw:0,age:0,life:.3,arc:0,v:9,dmg:3})
+  for(let i=0;i<12;i++)shoot('bolt')
+  run(1)
+  assert.ok(e.rig<100&&!boardable(e))
+  for(let i=0;i<10;i++)shoot('chain')
+  run(1)
+  assert.ok(e.hp>e.rating*.75&&boardable(e))
+ }
+})

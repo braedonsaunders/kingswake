@@ -3,6 +3,8 @@ import assert from 'node:assert/strict'
 import {World} from './sailors.js'
 import {loadAtlas} from '../server/atlas.js'
 import {district} from '../shared/streets.js'
+import {shopPoint} from '../shared/shops.js'
+import {tickThieves} from '../server/cutpurse.js'
 import {rogues,cries,pages,rogueOf,held,pace,locked} from '../shared/cutpurse.js'
 import {keeps} from '../shared/keeps.js'
 
@@ -30,6 +32,29 @@ test('every town has one of the four, and somewhere to put them',()=>{
   for(const e of ['down','grudge','free','watch','again','twice','boards','pear','out'])assert.ok(pages[k][e],k+' '+e)
   assert.ok(pace(k,1)>pace(k,12)&&pace(k,12)>pace(k,40),'nobody can keep it up')
  }
+})
+test('Mrs Dunnock waits outside the general store and can still lift a purse in the street',()=>{
+ const {w,p,d,at,thief}=street('powder')
+ const l=d.shops.find(l=>l.shop.kind==='general'),c=l.shop.counters[0]
+ const counter=shopPoint(l,c.x,c.z+1.5),streetSide=shopPoint(l,0,l.d/2+1.5)
+ at(streetSide.x,streetSide.z)
+ const now=w.w.time,j={...p.travel,id:p.id,d,port:d.port.id,who:rogueOf(d.port.id),kind:'purse',
+  state:'stalk',since:now,at:now,walk:1,angle:0,watched:0,been:[],route:[],routeAt:0}
+ w.jobs.push(j)
+ const door=shopPoint(l,0,l.d/2-.4)
+ for(let i=0;i<20;i++){
+  const s=Math.min(1,i/12)
+  at(door.x+(counter.x-door.x)*s,door.z+(counter.z-door.z)*s)
+  p.travel.yaw=Math.atan2(p.travel.x-j.x,j.z-p.travel.z)
+  w.w.time+=.1;tickThieves(w)
+ }
+ assert.equal(j.state,'stalk')
+ assert.equal(j.walk,0)
+ assert.equal(p.gold,50)
+ at(streetSide.x,streetSide.z)
+ w.w.time+=.1;tickThieves(w)
+ assert.equal(thief('snatch').length,1)
+ assert.equal(j.state,'run')
 })
 test('a purse is taken from somebody walking about, and given back when they are caught',()=>{
  const s=until(()=>{const s=street('west'),j=s.stroll(200);return j&&s})
