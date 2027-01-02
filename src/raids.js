@@ -41,7 +41,7 @@ export function makeRaids(g){
   const dx=e.x-q.x,dz=e.z-q.z,r=hypot(dx,dz);if(r>6||r>1&&(dx*sin(q.yaw)-dz*cos(q.yaw))/r<.5)return null
   return {...u,e}
  }
- const facts=({h,c})=>({men:c.size,souls:g.hearths[h.id].folk.length,price:c.price,settle:c.settle,gold:Math.floor(h.stock.gold),town:h.name,n:c.n,won:c.won,retire:c.retire})
+ const facts=({h,c})=>({men:c.size,souls:g.hearths[h.id].folk.length,price:c.price,settle:c.settle,gold:h.stock.gold,town:h.name,n:c.n,won:c.won,retire:c.retire})
  function talk(u=at(),node){
   if(!u)return
   const f=factions[u.c.faction],grubb=f.id==='grubb',o=facts(u),nodes=Object.fromEntries(Object.entries(pages(o)).map(([k,p])=>[k,{...p,choices:p.choices.filter(c=>!c.off)}]))
@@ -51,7 +51,7 @@ export function makeRaids(g){
    else nodes.first={text:'“'+f.quip+'”',tail:assaults[u.c.stage].hint,choices:[peace,...o.gold>=o.price?[{say:'Pay '+crowns(o.price),op:'pay'}]:[],{say:'Count how many of us there are.',op:'count'},{say:'You will have to take it.',op:'fight'}],leave:'Wait'}
   }
   if(u.c.stage)nodes.first.tail='Refuse openly to keep the prize. Strike during talks and they keep the purse.'
-  nodes.said={text:grubb?said[odds?.k]||'':'They take the crowns and leave.',leave:odds?.k==='settle'?'Goodbye, Captain':'Good day, Captain'}
+  nodes.said={text:grubb?said[odds?.k]||'':'They take the money and leave.',leave:odds?.k==='settle'?'Goodbye, Captain':'Good day, Captain'}
   if(odds?.ok!==undefined)nodes.counted=odds.ok?{...counted(odds,true),leave:'Good day, Captain'}:{...counted(odds,false),choices:[{say:'What would it cost to skip today?',to:'price'},{say:'Then you will have to take it.',op:'fight'}],leave:'Keep him waiting'}
   if(!grubb&&nodes.counted)nodes.counted=odds.ok?{text:'They count the watch and turn back.'}:nodes.first
   ask(u.h,'hear');odds&&(odds.u=u)
@@ -151,7 +151,7 @@ export function makeRaids(g){
    return g.places.say(title,line,{kind:h.name,big:true,urgent:true,now:true,time:9,note:text})
   }
   if(f&&f.id!=='grubb'){
-   const words={sight:'Their boat is heading for the landing.',late:'They are almost ashore.',far:'Their boat is coming.',land:'Hear their terms on the shore.',war:'They are after the store.',yield:'Their leader has yielded.',paid:'They took the crowns and turned back.',away:'Stop the boat. They have '+m.took+'.',lost:'They took '+m.took+'.',some:'They took '+m.took+'.'}
+   const words={sight:'Their boat is heading for the landing.',late:'They are almost ashore.',far:'Their boat is coming.',land:'Hear their terms on the shore.',war:'They are after the store.',yield:'Their leader has yielded.',paid:'They took the money and turned back.',away:'Stop the boat. They have '+m.took+'.',lost:'They took '+m.took+'.',some:'They took '+m.took+'.'}
    if(words[m.ev]){
     g.sound?.play('horn',.74)
     return g.places.say(f.name,words[m.ev],{kind:h.name,now:true,time:7})

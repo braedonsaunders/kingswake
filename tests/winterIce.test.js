@@ -16,7 +16,7 @@ import {flightAt} from '../shared/magpies.js'
 import {bySleigh} from '../shared/layUp.js'
 import {specs,plot,vessel,hulls} from '../shared/navy.js'
 
-const floe={x:-21760,z:400,y:iceHeight,yaw:Math.PI,pitch:0,steps:0}
+const floe={x:-21920,z:480,y:iceHeight,yaw:Math.PI,pitch:0,steps:0}
 function lake(month=1,day=7){
  const world=new World(),w=world.w
  w.time=700;w.yearStart=yearStartFor(w.time,month,day)

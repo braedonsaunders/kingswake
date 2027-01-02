@@ -30,7 +30,7 @@ export const story={
 }
 
 // Six people speak for the eighteen watches. Neighbours never share one.
-export const watchVoice={
+export const watchVoice={powder:'watch-quay',
  west:'watch-quay',oak:'watch-north',veil:'watch-abbey',thorn:'watch-fort',cairn:'watch-pine',elm:'watch-gate',
  lamp:'watch-quay',saint:'watch-abbey',salt:'watch-gate',kiln:'watch-north',rook:'watch-fort',white:'watch-abbey',
  crown:'watch-fort',bell:'watch-quay',pine:'watch-pine',tarn:'watch-gate',drift:'watch-north',ash:'watch-pine'

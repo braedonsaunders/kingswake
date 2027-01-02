@@ -100,7 +100,12 @@ const list=[
   hello:'“Is it raining? Are you on <i>fire?</i> No? Then I don’t mind what you want, you’re the best thing that’s happened since breakfast,” says Thessaly Finch.',
   again:'“Not on fire!” says Thessaly Finch, and makes a mark on the wall. There are not as many marks as you would like.',
   house:'“One spark. It came out of the forge, and it went right across the street, up over the roof and down our chimney. And it lit the fire, all by itself, on the coldest night of the year.” Thessaly Finch beams. “And then the curtains.”',
-  eat:'“Four minutes over the forge. Three if he’s cross about something.”',bed:'“There’s a bucket of water by the bed. It isn’t for washing.”',round:'“Everybody!” yells Thessaly Finch, up on the bar in one jump. She has done this before. The bar has not forgiven her.'}
+  eat:'“Four minutes over the forge. Three if he’s cross about something.”',bed:'“There’s a bucket of water by the bed. It isn’t for washing.”',round:'“Everybody!” yells Thessaly Finch, up on the bar in one jump. She has done this before. The bar has not forgiven her.'},
+ {id:'powder',name:'Ivy Insole',as:'maid',dye:0x436d6b,dish:'Whitefish in a crust',
+  hello:'“Hold still.” Ivy Insole puts a foot beside yours and looks down. “A nine. If you’re going over to the mills, I can lend you a nine.”',
+  again:'“Two nines,” says Ivy. “I had a fellow in here once who took a nine and an eleven. I think about him every time I go up a hill.”',
+  house:'“See the little red shoes? When the old row burned we had a hundred people in here and a baby born on the bar. I made those for her out of my good coat.” Ivy turns a cup over to dry. “Her eldest comes in here for a drink now.”',
+  eat:'“You want the corner. All the butter runs down there.”',bed:'“Last door along. Leave your boots outside it and I’ll do that heel.”',round:'“Mind the little shoes!” Ivy puts out an arm to catch the first man up on the bar.'}
 ]
 export const keepers=list,keeperOf=id=>list.find(k=>k.id===id)
 // Said when there is nothing left to tell that somebody has not told already.

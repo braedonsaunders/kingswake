@@ -13,7 +13,7 @@ export function boatPrices(o,variant,camp){
  return null
 }
 // Passenger packets and player consignments are never generic prizes.
-export const merchant=o=>!!o&&!o.own&&!o.line&&(o.k==='trader'||o.k==='barge')
+export const merchant=o=>!!o&&!o.own&&!o.line&&!o.quay&&(o.k==='trader'||o.k==='barge')
 export const barge=o=>o.seed%4
 export const hailRange=105
 // One of these when somebody is hailed. [the words, how they are said]

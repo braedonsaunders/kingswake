@@ -11,7 +11,7 @@ import {followThrough,tip as workingEnd} from './followThrough.js'
 import {twoHands,arms,melee,trap,isThrown,isAmmo} from '../shared/weapons.js'
 import {shieldOut,wornOf} from '../shared/armour.js'
 import {weaponHand,poseWeapon} from './armsHands.js'
-import {showFind} from './foundGear.js'
+import {showFind,showBite,binding} from './foundGear.js'
 import {dressArm} from './cuffs.js'
 import {fitting} from './people.js'
 const carried=k=>Object.hasOwn(arms,k)||isThrown(k)
@@ -542,6 +542,10 @@ export function makeHands() {
     lastYaw=yaw;lastPitch=view;
     run=damp(run,game.lean?.run?smooth(speed,.65,1):0,9,dt);
     fall=damp(fall,clamp((game.vy||0)*.036,-.27,.21),10,dt);
+    if(equipped==='sword')showBite(p.gear?.steel?model.inlay:model.blade,p,p.gear?.steel?'steel':'sword')
+    else if(carried(equipped))showBite(model.group,p,equipped)
+    const lined=p.stitches?.[p.worn?.body]==='lining'
+    binding(arm,'cuffKnot',lined,10);binding(support,'cuffKnot',lined,10)
     dressArm(arm,plates,p);dressArm(support,otherPlates,p);
     if(lastFind!==model||lastTales!==p.tales?.length||mitts!==wornOf(p,'hands')||coat!==wornOf(p,'body')){
       lastFind=model;lastTales=p.tales?.length;mitts=wornOf(p,'hands');coat=wornOf(p,'body')

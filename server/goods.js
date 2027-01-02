@@ -155,11 +155,12 @@ export const exchange=(at,cost,credit)=>{const a=accounts(at);return settle(a,co
 export const barter=(at,cost,credit,other)=>settle(at,cost,at,credit,[other])
 export const move=(from,to,bundle,credit=bundle)=>settle(accounts(from),bundle,accounts(to),credit)
 export const captain=(world,s)=>world.active.get(s.id)||Object.values(world.people).find(p=>p.id===s.id)
-export function prize(world,s,n){
+export function prize(world,s,n,paid=new Map()){
  const owner=captain(world,s),crew=[...world.active.values()].filter(p=>p.ship===s&&(aboard(p)||!!p.travel?.deck?.hull)&&p!==owner)
- const share=Math.floor(n/(crew.length+1))
- for(const p of crew)give(p,{gold:share})
- give(owner,{gold:n-share*crew.length})
+ const share=Math.floor(n/(crew.length+1)),rest=n-share*crew.length
+ for(const p of crew)if(give(p,{gold:share}))paid.set(p,share)
+ if(give(owner,{gold:rest}))paid.set(owner,rest)
+ return paid
 }
 // Earned goods cannot be lost. This also handles a reward received ashore
 // while the player is sailing aboard somebody else's ship.

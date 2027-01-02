@@ -880,12 +880,14 @@ for(const [speaker,entries] of Object.entries(pendingReplies())){
 const issued=new Set(),recordings=JSON.parse(readFileSync(new URL('../../public/sound/voice/index.json',import.meta.url))).lines
 export const unspoken={test(id){
  if(issued.has(id))return false
+ if(/^(ask\.powder|hello\.folk-\d)/.test(id))return true
  if(id.startsWith('hunt.haul.')||id.startsWith('hunt.mill.'))return true
  if(/^(counter\.(crown-5|elm-4|saint-4)|ask\.(crown|elm|saint)\.bank-\d+)\./.test(id))return true
  if(id.startsWith('near.settle.long-slip.')||id.startsWith('near.rank.long-slip.')||id.startsWith('quest.sunday.'))return true
  if(id.startsWith('near.settle.listening-stone.linden.tide-')||id.startsWith('tide.')||id.startsWith('near.settle.still-pool.')||id.startsWith('near.settle.reef-salvagers.benji.tide-'))return true
  if(/^(passage\.|recast\.|(?:people|hello)\.(?:orc|dwarf|elf|gral|vesk|krell)-)/.test(id))return true
  const at=id.lastIndexOf('.')
+ if(/^(?:cards|inn|stocks)\.powder\./.test(id)||id==='galley.aunt.winifred')return true
  // A vacant part can have a script before the release owner casts it.
  if((id.startsWith('people.')||id.startsWith('hello.'))&&cast[id.slice(id.indexOf('.')+1,at)]?.[0]===null)return true
  return !!pending[id.slice(0,at)]?.split(' ').includes(id.slice(at+1))
@@ -981,6 +983,8 @@ export function script(){
   if(page.text.includes('“')&&!who)throw Error('Who speaks at '+s.id+'.'+m.id+'?')
   tell('place.'+s.id+'.'+m.id+'.'+k,page.text,page.text.includes('“')?{quote:who}:n)
  }
+ cast['Ivy Insole']??=[null,'f','human, grey-haired innkeeper. Sizes up a customer from the feet up.']
+ cast['Kit Plumb']??=[null,'m','human, quiet and careful, knows his knots.']
  for(const r of rivals)for(const k of ['hello','again','start','win','lose','good','bad','spy'])
   [r[k]].flat().forEach((t,i)=>tell('cards.'+r.id+'.'+k+(Array.isArray(r[k])?'-'+(i+1):''),t,t.includes('“')?{quote:r.name}:n,r.name))
  for(const key of ['westair>roundair','westair>eastair','roundair>westair','eastair>westair']){
@@ -1062,6 +1066,7 @@ export function script(){
  cast['Injured oarsman']??=[null,null,'orc, tired, relieved to be listened to']
  cast['Rag Fair sailmaker']??=[null,'f','human sailmaker, economical, busy with needle and palm']
  const voices={
+  'mill.file':'Nora Kestrel','reed.post':'Lissk',
   'tarn.duck':'Lissk','box.lead':'Maren Lindqvist','white.stair':'Moruk','stair.roll':'Sal Hake','stair.tow':'Sal Hake',
   'ash.nail':'Old Kitto','rook.flight':'Hollis Row','kiln.tally':'Ulgan Nineteeth','fair.sail':'Ulgan Nineteeth',
   'thorn.oars':'Lord Thorn','thorn.tub':'Jon Brack','veil.wire':'Tessik','still.coats':'Nell Hake',

@@ -84,3 +84,12 @@ test('See wishes opens an affordable wish before a move or an expensive build',(
  const act=townGoalAction({id:'wishes5'},{id:7,grade:3},d,{}, {stone:3})
  assert.equal(act.focus,3)
 })
+
+test('a harbour light counts the last copper in both progress and the shopping list',()=>{
+ const b={kind:'beacon',paid:{stone:14,wood:8,gold:1.01}}
+ const needs=buildingNeeds(b,{gold:8.989})
+ assert.match(needs.summary,/Coin 10s 10c \/ 100s/)
+ assert.equal(needs.missingText,'Short 1 copper')
+ assert.equal(needs.action.label,'Find coin')
+ assert.equal(buildingNeeds(b,{gold:8.99}).ready,true)
+})

@@ -29,7 +29,7 @@ export function gangway(chart,v,s){
  if(!s||s.active||s.eta||s.hp<=0||v?.damageAtSea?.['m'+s.id]?.sunk!=null)return null
  let cache=plans.get(chart)
  if(!cache)plans.set(chart,cache=new Map())
- const key=(s.waiting?'ladder.'+s.id:s.port)+' '+s.hull+(s.second?' second':''),old=cache.get(key)
+ const key=(s.waiting?(s.rented?'launch.'+s.port+'.':'ladder.')+s.id:s.port)+' '+s.hull+(s.second?' second':''),old=cache.get(key)
  if(old&&old.x===s.x&&old.z===s.z&&old.yaw===s.yaw)return Object.assign(old,{ship:s})
  const port=chart.ports.find(o=>o.id===s.port)||harbour(v,s.port)
  if(!port)return null
@@ -48,7 +48,9 @@ export function gangway(chart,v,s){
  const deck={...offset(s,inside.x,inside.z),y:inside.y}
  const wheel=crewDeck(s.hull).posts.find(o=>o.job==='wheel')
  const helm={...offset(s,wheel.x,wheel.z),y:wheel.at.y+1}
- const d=!s.waiting&&!port.own&&!foot&&district(chart.source||chart,port),end=d&&d.world(0,d.tip)
+ // A rented mooring comes with the same launch as a large hull offshore.
+ // A ship called to open water still needs a swimmer or a skiff.
+ const d=(!s.waiting||s.rented)&&!port.own&&!foot&&district(chart.source||chart,port),end=d&&d.world(0,d.tip)
  const g={ship:s,x:s.x,z:s.z,yaw:s.yaw,at,foot,side,along:z,rail,high,low:foot?.y+.07,outer:abs(o?.x||0),plan,inside,deck,helm,wheel,
   distant:offshore?planks(port):end&&{...end,y:d.level(0,d.tip),yaw:d.yaw}}
  cache.set(key,g);return g

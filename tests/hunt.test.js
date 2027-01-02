@@ -20,9 +20,9 @@ function hunt(kind='bear',range=5){
  const aim=()=>{const d=Math.hypot(q.x-e.x,q.z-e.z);q.yaw=Math.atan2(e.x-q.x,q.z-e.z);q.pitch=Math.atan2(e.y+bodyHeight(e)*.68-q.y-1.61,d)}
  return {world,w:world.w,v,p,q,e,log,tick,until,move,aim}
 }
-test('eight road companies still field archers, including the party by Sylhaven',()=>{
+test('nine road companies still field archers, including the party by Sylhaven',()=>{
  const companies=marches.filter(c=>c.members.includes('archer'))
- assert.equal(companies.length,8)
+ assert.equal(companies.length,9)
  assert.ok(companies.some(c=>c.port.id==='oak'))
  assert.equal(fighters.archer.name,'Archer')
 })

@@ -2,6 +2,11 @@ import {hasGear} from './equipment.js'
 import {rankOf} from './orders.js'
 
 export const blade=p=>['sword','shortsword','longsword','greatsword','knife','boardingaxe','waraxe'].includes(p.tool)?p.tool==='sword'&&p.gear.steel?'steel':p.tool:null
+export const bindings={
+ bite:{name:'Garnet Bite',item:'garnet',price:'1 garnet',hint:'Cuts draw Will'},
+ lining:{name:'Winter Lining',item:'moosehide',price:'1 moose hide',hint:'Thaw on dry ground'},
+ tide:{name:'Silver Tears',item:'silverOre',price:'1 silver ore',hint:'Quench fire every 90s'}
+}
 const atBench=p=>rankOf(p,'tidecallers')>=2&&p.travel&&!p.travel.swim&&!p.travel.row&&!p.travel.ride&&Math.hypot(p.travel.x+12004,p.travel.z+916)<6
 // Wheel and server derive the same short list. The client can send an
 // action and the expected item, never a price, a tier or a target player.
@@ -11,9 +16,16 @@ export function stitches(p,t){
  else if(p.awakened)add('consent',p.offerHand>t?'Withdraw hand':'Offer hand',p.offerHand>t?'End the offer':'Accept Relief · 20s')
  const k=blade(p),coat=p.worn?.body,shield=p.worn?.shield
  if(atBench(p)){
+  const bind=(id,key,picture=key)=>out.push({id,key,picture,...bindings[id]})
+  if(k&&hasGear(p,k)&&!p.stitches?.[k])bind('bite',k)
+  if(coat&&hasGear(p,coat)&&!p.stitches?.[coat])bind('lining',coat)
+  if(p.ship&&!p.shipless){
+   if(!p.ship.tideKnot)bind('tide','figurehead','silverOre')
+   else out.push({id:'untie',key:'figurehead',picture:'silverOre',name:'Unpick Silver Tears',hint:'Remove binding free'})
+  }
   for(const [key,job,type,n,c] of [[shield,'mould','gutter','Rain Gutter',38],['cloak','wash','sleeve','Spare Sleeve',24],[k,'catch','cold','Cold Side',30],[coat,'yards','watch','Short Watch',36]]){
    if(!key||!hasGear(p,key))continue
-   if(p.stitches?.[key])add('remove','Unpick '+n,'Remove stitch free',key)
+   if(p.stitches?.[key])add('remove','Unpick '+(bindings[p.stitches[key]]?.name||n),'Remove stitch free',key)
    else if(p.jobs?.done?.['tide.'+job])add(type,'Sew '+n,key==='cloak'?'Hide your light':key===shield?'Shed wet lightning':key===coat?'Brace your coat':'Cool the edge',key,c)
   }
  }

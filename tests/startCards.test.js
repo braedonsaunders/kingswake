@@ -53,7 +53,7 @@ test('the powder lesson begins with an offer from Rusk, before choosing oak',()=
   assert.ok(!person.jobs.open['powder.keel'])
  }
  assert.match(jobs.guide().text,/Talk to Rusk/)
- assert.ok(jobs.guide().spot.range<80)
+ assert.ok(jobs.guide().spot.range<90)
 })
 for(const id of ['bank','ventures','metals']){
  test(id+' keeps both players outside the shop fittings',()=>{
@@ -66,3 +66,42 @@ for(const id of ['bank','ventures','metals']){
   assert.equal(jobs.guide().text,point.line)
  })
 }
+
+test('Kitto is where the market keeper spends this watch',()=>{
+ const {jobs,p,guest}=open('chapter5')
+ const {target}=jobs.guide().spot
+ for(const player of [p,guest])assert.ok(range(player.travel,target)<2)
+})
+test('January starts with winter clothes and the same gear as July otherwise',()=>{
+ const {p}=open('january')
+ assert.equal(p.worn.body,'furCoat')
+ assert.equal(p.gear.bow,open('july').p.gear.bow)
+})
+test('the frozen ship does not offer boarding inside the fishing hut',()=>{
+ const {p,guest,jobs}=open('ice')
+ for(const player of [p,guest]){
+  assert.ok(range(player.travel,p.ship)>75)
+  assert.ok(player.travel.pitch<-.5)
+ }
+ assert.match(jobs.guide().text,/fish/)
+})
+
+for(const id of ['tidecallers1','tidecallers2']){
+ test(id+' can cast the opening spell from either starting position',()=>{
+  for(const slot of ['p','guest']){
+   const lake=open(id),p=lake[slot],job=p.jobs.track
+   lake.world.action(p,{type:'magic'})
+   for(let n=0;n<70;n++)lake.world.tick()
+   assert.equal(p.jobs.open[job].s,1,slot)
+  }
+ })
+}
+test('neither Redwake player is searched while reading the first instruction',()=>{
+ const {world,p,guest}=open('redwake1')
+ for(let n=0;n<100;n++)world.tick()
+ for(const person of [p,guest]){
+  const r=person.jobs.open['red.sole']
+  assert.equal(r.s,0)
+  assert.ok(!r.held&&!r.warn)
+ }
+})

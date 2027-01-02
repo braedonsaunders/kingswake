@@ -107,7 +107,7 @@ export async function viewport(game,lost){
    }else if(game.farms?.arms?.()){
     own=carrying??=makeArmful(hands.arm,game.sites.palette)
     carrying.update(game,innerWidth/innerHeight,game.farms.arms())
-   }else if((stroke=game.dogs?.hand())){
+   }else if((stroke=game.transport?.stroke()||game.dogs?.hand())){
     own=petting??=makePetHand(hands.swimArm)
     petting.update(game,innerWidth/innerHeight,eye,stroke)
    }else{

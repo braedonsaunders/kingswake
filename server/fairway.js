@@ -1,7 +1,7 @@
 // Two hulls do not fit where one was meant to go. Before anybody is poled off a
 // pier or brought in to one, somebody looks to see who else will be there.
 import {ships,galleyAt,hull as galley} from '../shared/galleys.js'
-import {around,laneBoats,whereAt,craft} from '../shared/traffic.js'
+import {around,laneBoats,whereAt,craft,craftOf} from '../shared/traffic.js'
 import {pose,lasts,outwards} from '../shared/pilotage.js'
 import {specs,beamOf,offset} from '../shared/navy.js'
 import {shape,touching} from '../shared/fending.js'
@@ -21,7 +21,8 @@ function departures(world,s){
  for(const o of around(atlas,w.time,s.x,s.z,950)){
   const d=wreck(land,'t'+o.id)
   if(d?.sunk!=null||d?.seized||d?.plundered)continue
-  add(craft[o.k].L,craft[o.k].B,t=>whereAt(o,escapeTime(d,t),{}),{packet:o})
+  const h=craftOf(o)
+  add(h.L,h.B,t=>whereAt(o,escapeTime(d,t),{}),{packet:o})
  }
  // Another player's ship can be backing out at the same time.
  for(const peer of new Set([...world.active.values()].map(p=>p.ship))){

@@ -8,9 +8,11 @@ const ease=t=>(t=Math.min(1,Math.max(0,t)),t*t*(3-2*t))
 // Seconds, along the shore, out on the water, height, bearing from the village,
 // tilt, lens. The last key is the player's own camera, with the lens they chose.
 const approach=[
- [0,590,377,8,-1.02,-.01,50],
- [4.5,480,310,8,-1.15,0,52],
- [8.5,330,276,9,-1.05,-.01,55],
+ // Follow the channel around the high bank before turning into the bay.
+ [0,605,253,8,-1.81,-.05,50],
+ [4.5,480,281,8,-1.72,-.05,52],
+ [6.5,406,293,9,-1.49,-.04,53],
+ [8.5,330,276,9,-1.27,-.03,55],
  [12,170,232,9,-.72,-.02,58],
  [15,54,128,6.5,-.42,-.02,62],
  [17.2,9,62,3.9,-.14,0,66]

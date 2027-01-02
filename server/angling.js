@@ -8,7 +8,7 @@ import {helmOf} from '../shared/crewmates.js'
 import {benefit} from '../shared/meals.js'
 import {give as credit,reward as award} from './goods.js'
 import {granted} from './holds.js'
-import {clamp,castLane,canStand,openWater,spot,seam,charge,rank,ranks,species,lures,specimen,yieldFor,kept,kg,cupLength,haunt} from '../shared/angling.js'
+import {clamp,castLane,canStand,openWater,spot,seam,charge,rank,ranks,species,lures,specimen,yieldFor,kept,kg,cupLength,haunt,gramsAt,netReach} from '../shared/angling.js'
 
 // Fish, strike time and future runs live only in this lake's transient map.
 // A save can contain a fish already netted, never a resumable fight or RNG.
@@ -122,7 +122,7 @@ function harvest(world,p,choice){
     const stores=p.stores??={},key=mountKey(fish.id)
     stores[key]=(stores[key]||0)+1
    }
-   world.msg(greatFish[fish.id].name+' swims free. '+(first?'Life-size replica in stores · Rooms / Decor. ':'')+'+'+xp+' skill','treasure',p.id)
+   world.msg(greatFish[fish.id].name+' swims free. '+(first?'Life-size replica in stores · Furniture / Decor. ':'')+'+'+xp+' skill','treasure',p.id)
   }else world.msg((kept(fish.id)?'Released':'She goes down slowly, without looking back')+' · +'+xp+' skill'+(old!==rank(book.xp)?' · '+ranks[rank(book.xp)].name+' unlocked':''),'plop',p.id)
  }else return
  book.catch=null
@@ -151,7 +151,7 @@ function cast(world,p,a,line,q){
  // envelope around the server-measured duration of the backswing.
  const duration=Number.isFinite(a.held)?clamp(a.held,Math.max(0,held-.18),held+.18):held
  const power=charge(duration),mark=seam(q,lane,line.at)
- const target=spot(t,q,lane,power,time),accurate=Math.abs(mark-power)<=.104
+ const target=spot(t,q,lane,power,time,world.w),accurate=Math.abs(mark-power)<=.104
  if(!openWater(t,target.x,target.z,!!lane.ice))return lose(world,p,'shore')
  const home=!target.level&&world.w.province?.holds?.find(h=>Math.hypot(h.x-target.x,h.z-target.z)<150);if(home)target.place=home.name
  const {lure}=line,rng=world.anglerRandom||Math.random
@@ -160,12 +160,14 @@ function cast(world,p,a,line,q){
  line.splash=time+flight
  // An optional lift as the bait reaches its fishing depth. Missing it
  // leaves a normal drift. Only one twitch is possible per cast.
- const tugAt=line.splash+.67+Math.min(1.86,target.depth*lures[lure].sink)
+ const id=accurate&&haunt(target,lure)
+ const tale=id&&time-(p.angling.great?.[id]??-Infinity)>=2400?greatFish[id]:null
+ const tugAt=line.splash+Math.max(.48,.67+Math.min(1.86,target.depth*lures[lure].sink)+(tale?.lift||0))
  line.first=tugAt+1.3+rng()*1.12+(accurate?0:.78)
  line.strike=1.38+(benefit(p,'fish')?.7:0)+(accurate?.22:0)+(p.angling.xp>=84?.24:0)
  line.seed=rng()*6.28
  line.lane=lane
- p.fishing={phase:'flight',at:time,flight,lure,...target,accurate,yaw:q.yaw,tugAt}
+ p.fishing={phase:'flight',at:time,flight,lure,...target,accurate,yaw:q.yaw,tugAt,...tale?{trail:id}:{}}
  if(q.rail)p.fishing.rail={...q.rail,yaw:q.yaw-p.ship.yaw}
 }
 function workBait(world,p,line){
@@ -185,7 +187,7 @@ function named(world,p,f){
  for(const l of world.lines.values())if(l.fish?.great&&l.fish.id===id)return
  for(const o of world.active.values())if(o.angling?.catch?.great&&o.angling.catch.id===id)return
  const {cm}=greatFish[id],s=species[id]
- return {id,cm,g:Math.round(s.body*cm**3/100),points:Math.round(1000*(cm/s.max)**3),trophy:true,great:true}
+ return {id,cm,g:Math.round(gramsAt(s,cm)),points:Math.round(1000*(cm/s.max)**3),trophy:true,great:true}
 }
 function approach(world,f,line,p){
  const fish=line.fish=named(world,p,f)||specimen(f,f.lure,f.accurate,line.rng,f.worked,p.keeps?.includes('scute')?.12:0)
@@ -204,7 +206,7 @@ function hook(world,p,line){
  line.force=s.power*(.83+Math.min(1.18,line.fish.points/1000)*.5)
  line.change=now+.73
  line.slack=0
- Object.assign(f,{phase:'fight',at:now,id:line.fish.id,cm:line.fish.cm,precise,run:0,side:line.seed<3?-1:1,
+ Object.assign(f,{phase:'fight',at:now,id:line.fish.id,cm:line.fish.cm,precise,drag:0,run:0,...f.ice?{down:f.depth}:{},side:line.seed<3?-1:1,
   ...line.fish.great?{great:true}:{},tension:.42,energy:precise?.91:1,reeling:true,lean:0,range:f.distance})
 }
 export function anglingAction(world,p,a){
@@ -214,6 +216,16 @@ export function anglingAction(world,p,a){
  if(p.angling.catch)return
  const line=world.lines.get(p.id),f=p.fishing
  if(!line){
+  if(a.op==='assist'){
+   const owner=world.active.get(a.who),other=world.lines.get(a.who)
+   if(!other||!owner||!netReach(origin(world,p),owner.fishing)||owner.fishing.until<world.w.time||
+      owner.fishing.at!==a.at||!inPlace(world,owner,other))return
+   land(world,owner,other)
+   owner.angling.catch.netter=p.name
+   p.angling.xp+=3
+   world.msg(p.name+' netted the fish for '+owner.name+' · +3 skill for the net','success')
+   return
+  }
   if(a.op==='wind')wind(world,p,a)
   return
  }
@@ -223,6 +235,7 @@ export function anglingAction(world,p,a){
  if(a.op==='tug'&&f.phase==='wait')return workBait(world,p,line)
  if(a.op==='strike'&&['wait','nibble','bite'].includes(f.phase))return hook(world,p,line)
  if(a.op==='play'&&f.phase==='fight'){
+  if([-1,0,1].includes(a.drag))f.drag=a.drag
   f.reeling=a.reeling===true
   f.lean=a.lean===1?1:a.lean===-1?-1:0
  }
@@ -261,7 +274,10 @@ function play(world,p,line,now){
  const surge=f.run?pull*(hard?1.21:1)*(counter?.49:against?1.27:1):0
  const lift=f.reeling?.317+.09*pull:-.294
  const pulse=Math.sin(age*(style==='dart'?6.6:3.3)+line.seed)*.056
- const drift=lift+surge*.335+pulse-(counter?.044:0)
+ // Light drag slips under load. Tight drag retrieves faster, at the
+ // cost of a sharp rise in tension on a run. The centre notch is the
+ // original reel, including on clients that never send a drag setting.
+ const drift=lift+surge*.335+pulse-(counter?.044:0)+f.drag*(.085+.103*surge)
  f.tension=clamp(f.tension+.1*drift)
  if(f.tension>=1)return lose(world,p,'snap')
  line.slack=f.tension<.115?line.slack+.1:Math.max(0,line.slack-.17)
@@ -273,9 +289,14 @@ function play(world,p,line,now){
  const helper=partner(world,p,line)
  f.helper=helper
  const landAt=Math.min(f.distance,line.lane.min+(helper?1.8:.46))
- const gain=f.reeling?(green?3.9:2.22)*drag*(1-f.energy*.56):0
- f.range=clamp(f.range+.1*(surge*1.8-gain),landAt,line.lane.end)
- if(f.energy<.09&&f.range<=landAt+.08){
+ const gain=f.reeling?(green?3.9:2.22)*drag*(1-f.energy*.56)*(1+.25*f.drag):0
+ const slip=surge*1.8*(1-.41*f.drag)-gain
+ // Through a hole the line moves vertically, never across the ice.
+ const before=f.ice?f.down:f.range
+ if(f.ice)f.down=clamp(f.down+.1*slip,0,f.depth)
+ else f.range=clamp(f.range+.1*slip,landAt,line.lane.end)
+ f.payout=Math.round(100*Math.max(0,(f.ice?f.down:f.range)-before))/10
+ if(f.energy<.09&&(f.ice?f.down<=.08:f.range<=landAt+.08)){
   f.phase='net'
   f.at=now
   f.until=now+(helper?5:3.4)

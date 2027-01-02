@@ -23,7 +23,7 @@ function start(){
  w.time=680;w.yearStart=yearStartFor(w.time,1,7);checkIce(world)
  const notices=[];world.emit=m=>notices.push(m)
  const act=(op,options={},who=p)=>world.action(who,{type:'transport',op,...options})
- stand(p,{x:-21760,z:400})
+ stand(p,{x:-23000,z:850})
  const bench={kind:'deck',owner:p.id,id:++w.serial,done:true,...p.travel,furniture:[{kind:'table',x:p.travel.x,z:p.travel.z,id:++w.serial,r:0}]}
  w.province.builds.push(bench)
  Object.assign(p.goods,{wood1:3,metal1:1,cloth1:3,wood3:3,metal3:1,cloth3:2})
@@ -92,7 +92,7 @@ test('A crew camps, shares a hole, packs its furniture and finds it after thaw a
  lake.emit=m=>notes.push(m);tickTransport(lake);tickTransport(lake)
  assert.equal(notes.filter(m=>m.text?.includes('came ashore')).length,1)
  lake.w.yearStart=yearStartFor(lake.w.time,1,7);checkIce(lake)
- stand(again,{x:-21760,z:400})
+ stand(again,{x:-23000,z:850})
  lake.action(again,{type:'transport',op:'launch',id})
  const rig=lake.w.province.vehicles[id]
  assert.ok(!rig.hauled&&towing(rig))

@@ -108,7 +108,7 @@ export function gableFront(b,sp=buildingSpec(b)){
 
 const seedOf=str=>Array.from(String(str||'')).reduce((n,c)=>(n*31+c.charCodeAt(0))%65521,7)
 const dyes=[0x79423a,0x315f65,0x975729,0x3a5844,0x654560,0x405877,0x88492c,0x5a4c3b]
-const goodLabel=k=>k==='gold'?'crowns':(cargoNames[k]||k)
+const goodLabel=k=>k==='gold'?'coin':(cargoNames[k]||k)
 const SHAKEN_LINES=[
  'Keep that iron put away. Folks here are still jumpy after that shot.',
  'Easy with that gun. Nobody here wants trouble.',
@@ -1597,6 +1597,10 @@ function nudge(site,spots,at,time){
  })
 }
 export function personAt(site,person,time=600,weather,w){
+ if(site.id==='kestrel-mill'&&person.id==='roy'&&w?.province?.jobs?.changes?.['mill.file']?.nightShift){
+  const hour=hourOf(time)
+  if(hour>=21||hour<4)return {x:0,z:6.53,y:site._ground?.(0,6.53)||0,a:Math.PI,indoors:false,moving:false,hidden:false,pose:'hammer',tool:'hammer',act:'breaks the teeth off the night order'}
+ }
  if(site.id==='long-slip'&&w){
   const state=w.province?.sites?.state,run=state?.[passage]
   const witness=state?.['long-slip.witness']
