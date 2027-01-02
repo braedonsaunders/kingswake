@@ -1,3 +1,4 @@
+import {harbourBanks} from './harbourBanks.js'
 // Ward seats are bearings on the street survey, or the old landing on an
 // island. The radius bounds each catchment. No streets are cut by this plan.
 import {peoples} from './peoples.js'
@@ -165,7 +166,7 @@ const fairs=new Map([
  ['The Amber Fair',[0,6.6,1,2,3,5,6,7]],
  ['The Eel Weirs',[0,6.6,1,2,3,5,6,7]]
 ])
-export const otherCivic=[],otherSquares=[],otherMarkets=[]
+export const otherCivic=[...harbourBanks],otherSquares=[],otherMarkets=[]
 for(const {city,name,people,x,z,wx,wz,radius,colour} of otherSeats){
  const yaw=Math.atan2(x-wx,z-wz)
  otherCivic.push({kind:'well',city,x:wx,z:wz,w:3,h:3.5,yaw,colour})

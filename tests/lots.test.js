@@ -8,6 +8,7 @@ import {lotSheetSteps,lotSheets,loadedLots,addLotSheet,dropLotSheet,lotAt,lotByI
 import {wheelSite} from '../shared/countryPlaces.js'
 import {millBank} from '../shared/countryFields.js'
 import {marketRows} from '../shared/marketRows.js'
+import {harbourJoins} from '../shared/harbourJoins.js'
 import {harbourCourts} from '../shared/harbourCourts.js'
 import {surveySill,lotWorld} from '../shared/lotPlan.js'
 import {isPeople} from '../shared/peoples.js'
@@ -80,7 +81,8 @@ test('a claim takes the entire plan out of one game, including its path, without
  })
 })
 test('all packed lots have stable addresses, a real street or harbour court and open doorways',()=>{
- const addresses=new Set(),courts=new Set([...marketRows,...harbourCourts].map(l=>l.x+' '+l.z))
+ const byFootway=harbourJoins.filter(p=>Math.abs(Math.hypot(p.x-p.road.x,p.z-p.road.z)-p.d/2-p.set)<.02)
+ const addresses=new Set(),courts=new Set([...marketRows,...harbourCourts,...byFootway].map(l=>l.x+' '+l.z))
  const kinds=new Set('house row shop inn hall smithy workshop warehouse barn farm mill stable chapel school bath market tower gate boathouse shed'.split(' '))
  const courtsAllowed=new Set([null,'green','orchard','yard','vegetables'])
  const directory=JSON.parse(readFileSync('public/lake/lots/sheets.json'))
@@ -195,6 +197,17 @@ test('all ten market fronts open onto the edges of the paved square',()=>{
   keys.add(q.id)
  }
  assert.equal(keys.size,10)
+})
+
+test('all surveyed harbour joins survive the fit around existing buildings',()=>{
+ const ids=new Set()
+ for(const p of harbourJoins){
+  const q=lotAt(p.x,p.z)
+  assert.ok(q)
+  assert.deepEqual([q.x,q.z,q.road],[p.x,p.z,p.road])
+  ids.add(q.id)
+ }
+ assert.equal(ids.size,harbourJoins.length)
 })
 
 test('even narrow brooks stay clear of the whole building and its inner court',()=>{

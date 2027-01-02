@@ -1,7 +1,7 @@
 // The two rows on a harbour rock share one paved court. Each house owns
 // just its share along the front, so the paving leaves with the building.
 // Nothing extends past the last door to make a road across open ground.
-import {lotsNear} from './lots.js'
+import {lotsNear,lotAt} from './lots.js'
 import {roadAt} from './roads.js'
 import {anchorSquares} from './anchorWards.js'
 import {shores} from './harbors.js'
@@ -21,8 +21,12 @@ export function courtWalks(x,z,r){
   const key=u+','+v
   if(seen.has(key)||roadAt(u,v,1)?.gap<.02)continue
   seen.add(key)
-  const half=q.w/2+.5,a=Math.cos(q.yaw)*half,b=-Math.sin(q.yaw)*half
-  lines.push([u-a,v-b,2*a,2*b,1.53])
+  // Where a workshop closes the end of a court, stop the rounded
+  // cobbles at its foot rather than carrying them under the corner.
+  const c=Math.cos(q.yaw),s=-Math.sin(q.yaw),radius=1.53
+  let half=q.w/2+.5
+  while(half>0&&(lotAt(u-c*half,v-s*half,radius)||lotAt(u+c*half,v+s*half,radius)))half-=.25
+  if(half>0)lines.push([u-c*half,v-s*half,2*c*half,2*s*half,radius])
  }
  return lines
 }

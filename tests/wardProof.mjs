@@ -98,7 +98,7 @@ function inspect(world,list,limit=100){
  }
  return {lots:list.length,enterable:doors.length,tried,flights,kinds,wards,counts,examples}
 }
-function groups(){
+export function groups(){
  const all=new Map()
  for(const [i,j] of lotSheets){
   const list=lotsNear((i+.5)*sheetSide,(j+.5)*sheetSide,sheetSide*Math.SQRT1_2)
