@@ -106,6 +106,7 @@ export function makeQuickArms(g,{send,select,pose,note}){
  function change(n){page=(page+pages.length+n)%pages.length;draw()}
  function end(accept=false){
   const item=device?items[index]:null
+  if(device==='pad')pad.releaseWheel()
   device='';pending=0;el.hidden=true
   if(!accept||!item||!allowed())return
   if(item.action){
