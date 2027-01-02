@@ -118,6 +118,7 @@ for(const pair of [false,true])test('human memories, both endings of each job '+
  assert.equal(sites.size,15)
 })
 
+const inTown=['shore-cache','shore-sill','shore-keg','shore-plate']
 test('each working place is on open ground and will point a passer-by to its human teller',()=>{
  const world=new World(),p=world.add('a','Rowan'),w=world.w
  w.time=600
@@ -127,9 +128,12 @@ test('each working place is on open ground and will point a passer-by to its hum
   const [home,personId]=job.giver.split('.'),site=siteById.get(home)
   assert.equal(site?.settle?speaker(site,{personId}):resident(home,personId),'human',job.giver)
   const who=resolvePerson(job.giver,'',w.time,false,w)
-  for(const {stone,x,z,yaw} of job.steps){
+  for(const {stone,work,x,z,yaw} of job.steps){
    if(!stone)continue
-   assert.ok(!reserveAt(x,z)&&!lotAt(x,z,4)&&!world.atlas.water(x,z),stone)
+   assert.ok(!reserveAt(x,z)&&!world.atlas.water(x,z),stone)
+   // In a town the work stands against a house; whoever handles it does not.
+   if(inTown.includes(work))assert.ok(lotAt(x,z,2.5)&&!lotAt(x-Math.sin(yaw)*.98,z+Math.cos(yaw)*.98,.3),stone)
+   else assert.ok(!lotAt(x,z,4),stone)
    p.jobs=emptyJobs()
    p.travel={x,z,y:world.atlas.height(x,z),yaw,pitch:0}
    const offer=ui.offer()

@@ -233,8 +233,7 @@ function cache({part,spot}){
    cask(b,f*1.35,-.08,.04)
    for(let i=0;i<4;i++)sack(b,-.93+i*.61,-.08,-.65+f*.35,.32,.77)
   }
-  for(let i=0;i<9;i++)block(b,'oak',i%2?pine:oak,0,2.15-.048*i,-1.39+.18*i,3.18,.088,.205)
-  for(let i=0;i<6;i++)block(b,'oak',ash,0,.11+.23*i,-1.26,2.65,.214,.09)
+  // It hangs under the loft roof of the scene round it.
   for(const x of [-1.1,1.1])beam(b,[x,1.14,-.65],[x,1.79,.12],.117,pine)
   block(b,'oak',oak,0,1.47,-.57,2.41,.14,.17)
   for(let i=0;i<6;i++)pin(b,-.9+i*.36,1.44,-.481)
@@ -293,27 +292,19 @@ function lift({part,spot}){
  }}
 }
 function sill({part,spot}){
+ // The middle of the sill on its trestles before the house wall, and the key
+ // hung on a post beside it.
  part(b=>{
   for(const f of sides){
-   const x=f*1.35
-   block(b,'stone',0x88755c,x,.15,-.47,1.32,.78,.77)
-   for(let i=0;i<8;i++)block(b,'oak',i%2?oak:pine,x,.59+i*.205,-.55,1.29,.196,.142)
-   block(b,'oak',ash,f*.74,1.17,-.32,.19,2.54,.23)
-   beam(b,[f*.74,1.64,-.32],[f*1.29,2.19,-.32],.109)
-   beam(b,[0,2.86,-.4],[f*2.23,2.13,-.4],.17,ash)
+   const x=.66*f
+   for(const s of sides)beam(b,[x,-.32,-.35+.34*s],[x,.64,-.35+.08*s],.09,ash)
+   block(b,'oak',oak,x,.64,-.35,.14,.08,.56)
   }
-  block(b,'oak',pine,0,2.24,-.34,4.31,.22,.28)
-  for(let i=0;i<7;i++)block(b,'oak',i%2?oak:ash,-.525+.18*i,1.23,-.57,.177,1.95,.09)
-  block(b,'stone',0x81725b,0,-.085,-.37,1.52,.55,.69)
-  block(b,'oak',oak,0,1.35,-.48,1.31,.081,.11)
-  beam(b,[.35,1.31,-.51],[.35,1.31,.25],.034)
-  for(const f of sides){
-   block(b,'oak',ash,.79*f,.31,-.07,.14,.89,.16)
-   pin(b,.79*f,.4,.01)
-  }
+  beam(b,[1.25,-.4,.05],[1.25,1.32,.05],.11,ash)
+  beam(b,[1.25,1.22,.05],[1.25,1.22,.16],.03)
   block(b,'oak',pine,-1.24,.49,.015,.54,.089,.37)
+  for(const s of sides)beam(b,[-1.24+.2*s,-.3,.015],[-1.24+.2*s,.46,.015],.07,ash)
   lantern(b,-1.25,.535,.02)
-  for(let i=0;i<19;i++)block(b,'oak',tar,.98+hash(i)*1.2,.07,.13+hash(i,3)*.38,.43*hash(i),.13,.064)
  })
  const lintel=part(b=>{
   block(b,'oak',0x342622,0,0,0,1.74,.32,.265)
@@ -321,14 +312,16 @@ function sill({part,spot}){
    const x=-.77+i%25*.064+j*.019,y=.103-.066*Math.floor(i/25)
    beam(b,[x,y,.136],[x+.01,y-.038,.136],.007,flax)
   }
- },0,.7,.02)
+ },0,.84,-.35)
  const key=part(b=>{
   b.tube('brass',brass,path(22,t=>[.044*sin(t*tau),.05*cos(t*tau),0]),.009)
   block(b,'brass',brass,0,-.121,0,.017,.149,.016);block(b,'brass',brass,.024,-.17,0,.04,.035,.016)
- },.35,1.27,.23)
- spot(0,.7,.15,'Seat the charred sill');spot(.35,1.24,.23,'Hang the key on the last cut')
+ },1.25,1.18,.17)
+ spot(0,.86,-.19,'Seat the charred sill');spot(1.25,1.13,.18,'Hang the key on the last cut')
  return {hint:['Push the sill into the joint.','Take the little brass key.'],result:'Two hundred cuts, in pairs.',move(n,k){
-  lintel.position.y=.7-.39*k(0);key.position.y=1.27-.9*k(1);key.position.x=.35+.43*k(1);key.position.z=.23-.082*k(1)
+  // Lifted, carried back and let down into its place in the wall.
+  lintel.position.y=.84-.44*k(0)+.18*sin(PI*k(0));lintel.position.z=-.35-1.07*k(0)
+  key.position.y=1.18-.62*k(1)+.2*sin(PI*k(1));key.position.x=1.25-.72*k(1);key.position.z=.17-1.38*k(1)
  }}
 }
 function ford({part,spot}){
@@ -478,16 +471,12 @@ function dogs({part,spot}){
 }
 function plate({part,spot}){
  part(b=>{
-  for(let i=0;i<10;i++)for(let j=-2;j<=2;j++)if((i<4||j)&&i<9-j*j+hash(i,j)*2){
-   block(b.at(j*.37+(i%2)*.15,.091+.213*i,-.84,hash(i,j)*.11),'brick',i%2?0x8b6a60:0xa08276,0,0,0,.362,.206,.51)
-  }
   for(let i=0;i<22;i++){
    const x=sides[i%2]*(.77+hash(i)*.75)
    block(b.at(x,.021+.074*hash(i,6),.19+hash(i,5)*.47,i),'brick',0x8d6d62,0,0,0,.25,.13,.17)
   }
   block(b,'rock',0x726759,0,.186,0,1.61,.94,.82)
   block(b,'rock',0x99917f,0,.705,0,1.77,.099,.88)
-  for(let i=0;i<7;i++)beam(b,[.09*i-.42,.06,-.54],[.11*i-.28,.16,-.95],.12,tar)
  })
  // The same ragged crack is cut into both halves.
  const crack=z=>.044*sin(z*39)+.026*sin(z*97+1.3)+.01*sin(z*217)

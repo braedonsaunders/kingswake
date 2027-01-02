@@ -7,15 +7,15 @@ const places={
  thorn:['voyageur-hawthorns',38514.26,-1339.71,5.498,1.56],
  bale:['hbc-sturgeon-river',-1282.26,-10052.4,3.142,1.63],
  raft:['callander-raft',42133.11,2284.79,4.32,0.45],
- keg:['ferguson-nails',34267.11,-7708.9,3.927,8.53],
- cache:['cache-bay-name',-6287.1,-14031.11,2.749,7.6],
+ keg:['ferguson-nails',34291.67,-7817.71,4.119,11.54],
+ cache:['cache-bay-name',-6263.61,-14020.13,.363,9.92],
  lift:['jackladder',41465.98,4540.51,0.393,6],
- sill:['cache-bay-fire',-6360,-13709,4.32,2.4],
+ sill:['cache-bay-fire',-6323.6,-13689.05,.99,2.75],
  ford:['drowned-shore',37414.29,-977.57,4.32,0.29],
  wall:['west-bay-camps',-24496,3100,0,2.56],
  belle:['northern-belle',33708.67,-7680.44,2.749,0.62],
  dogs:['nurse-dogteam',43365.26,1818.6,1.178,36.41],
- plate:['fallen-chimneys',34423,-7637,3.927,8.2],
+ plate:['fallen-chimneys',34444.64,-7642.38,4.159,8.37],
  hatch:['shadflies',33856.44,-7552.54,3.534,0.4],
 }
 function work(k,label,text){
@@ -112,7 +112,7 @@ export const shoreStories=[
  story('plate','italian-navvy-camp.marco','The Blue Plate','crafting',
   'The night the chimneys fell, our bed danced half across the room. That’s how Grandmother told it. Then she’d take out a blue plate. Will you fit the broken pieces by the old hearth? I’d like to know why she kept it.',
   'I’ll match the edges.',[
-   work('plate','Fit the pieces under the fallen chimney','The blue line makes a river. Halfway across, the two ends of a painted bridge meet for the first time in years.')
+   work('plate','Fit the pieces on the new hearth','The blue line makes a river. Halfway across, the two ends of a painted bridge meet for the first time in years.')
   ],'Under the glaze, two sets of initials. One cut while the clay was wet, one scratched in much later.',
   answer('Bind the pieces together with wire.','One crossing','You twist the ends flat. The bridge will hold as long as nobody asks the plate to hold soup.',{bar:2,cloth:2}),
   answer('Set one half on either side of the hearth.','Two banks','You sit between them to warm your hands. From here the river runs straight across your knees.',{willowtea:3}))

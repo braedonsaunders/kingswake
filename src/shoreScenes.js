@@ -9,6 +9,7 @@ import {tau,sides} from './portsMason.js'
 import {stool,sack} from './shoreWork.js'
 import {carry,carryRests} from '../shared/shoreScenes.js'
 import {lift,sluice,bale} from './shoreRiver.js'
+import {cache,sill,keg,plate} from './shoreYards.js'
 
 const {sin,cos,PI,min,max,hypot,floor}=Math
 export const bark=[0x9a7d62,0xab8a6b,0x87705c,0xb0956f],char=[0x2e2825,0x3a322c,0x25211f,0x453a32]
@@ -525,7 +526,7 @@ function turnedLean(b,x,y,z,a,lean){
  }
 }
 
-const drawings={raft,belle,thorn,lift,sluice,bale}
+const drawings={raft,belle,thorn,lift,sluice,bale,cache,sill,keg,plate}
 export function* shorescene(kit){
  const {b,site,palette}=kit
  palette.tuft??=new T.MeshLambertMaterial({name:'Shore · grass',vertexColors:true,side:T.DoubleSide})

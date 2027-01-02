@@ -15,6 +15,38 @@ export const carryRests=[[-22,3],[-38,-9.5]]
 
 export const shoreScenes=[
  {
+  // A flour loft built on the back of a shop, stocked for a burnt-out town.
+  id:'shore-scene.cache',scene:'cache',name:'The Flour Loft',x:-6263.61,z:-14020.13,y:0,yaw:-.363,r:9,
+  floors:[],
+  solids:[...[-3.15,3.15].map(x=>post(x,.42,.16,14)),box(-2.4,-1.2,1.6,1.2,13),box(2.35,-1.2,1.3,1.2,13),box(4.55,1.3,1.3,2.4,11.5,-.5),post(-4.3,1.1,.14,12),box(0,-1.3,2.9,.6,12)],
+  clear:[{x:0,z:0,r:7,lawn:true},{x:0,z:.6,w:10,d:5}],
+  dirt:[[0,1.6,-1,6,1],[-2.5,.4,2.5,.4,.9]],
+ },
+ {
+  // A house mending its side wall with the sill it saved from the fire.
+  id:'shore-scene.sill',scene:'sill',name:'The Black Sill',x:-6323.6,z:-13689.05,y:0,yaw:-.99,r:10,
+  floors:[],
+  solids:[box(0,-1.45,7.8,.4,6),box(3.95,-1,2.2,.9,5.5),box(-5.4,-.8,2.4,.9,3.6),box(5.5,.75,2.4,.9,3.6),post(1.25,.05,.1,4.2)],
+  clear:[{x:0,z:0,r:8,lawn:true},{x:0,z:1,w:13,d:5}],
+  dirt:[[0,1.5,.5,7,1],[-3.5,.2,3.5,.2,.9]],
+ },
+ {
+  // The first keg, hung over an inn door with its address to the street.
+  id:'shore-scene.keg',scene:'keg',name:'The Keg over the Door',x:34291.67,z:-7817.71,y:0,yaw:-4.119,r:10,
+  floors:[],
+  solids:[box(-3.1,-.6,2.8,.8,14),box(4.7,-.5,1.5,.9,13),box(6.4,-.5,1.9,.5,12.5),box(-5.3,1.35,1.5,2.2,12.7,.35)],
+  clear:[{x:0,z:0,r:9,lawn:true},{x:0,z:1,w:14,d:5}],
+  dirt:[[1.5,.2,2.3,6,1.2]],
+ },
+ {
+  // A gable chimney going up again out of its own fallen bricks.
+  id:'shore-scene.plate',scene:'plate',name:'The Mended Chimney',x:34444.64,z:-7642.38,y:0,yaw:-4.159,r:9,
+  floors:[],
+  solids:[box(0,-.73,2.6,.76,22),box(-2.85,-.74,1.6,.5,9.6),...[1.6,2.7].map(x=>post(x,-.35,.1,12)),post(-4,-.65,.4,10)],
+  clear:[{x:0,z:0,r:8,lawn:true},{x:0,z:.8,w:11,d:4.5}],
+  dirt:[[0,1.4,-1,7,.9],[-3,.4,3,.4,.8]],
+ },
+ {
   // A household raft of whole pine, grounded by the stern, and the camp
   // they made the first night.
   id:'shore-scene.raft',scene:'raft',name:'The Crossing Raft',x:42132.2,z:2285.17,y:0,yaw:-4.32,r:20,
