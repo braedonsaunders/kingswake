@@ -63,7 +63,12 @@ function finish(world,t){
    p.beat.push(r.id)
    for(const k of r.wins)if(giveCard(world,p,k,true))end.prize.push(k)
    const rank=standings.find(s=>s.n===p.beat.length)
-   if(rank){end.rank=rank.title;if(rank.n>1)p.honor=rank.title;end.gold+=rank.gold||0;credit(p,{gold:rank.gold||0});if(rank.marks&&p.ship)credit(p,{gold:rank.marks})}
+   if(rank){
+    end.rank=rank.title
+    if(rank.n>1)p.honor=rank.title
+    const gold=(rank.gold||0)+(p.ship?rank.marks||0:0)
+    if(gold&&credit(p,{gold}))end.gold+=gold
+   }
    world.msg(p.name+' beat '+r.name+' at Three Waters','success')
   }else if(t.stake){
    const k=[...r.wins,...r.also].find(k=>count(p.cards,k)<cards[k].copies)
