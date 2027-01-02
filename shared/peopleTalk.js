@@ -1,3 +1,4 @@
+import {storyAt} from './handStories.js'
 import {armedTool} from './arms.js'
 import {armour} from './armour.js'
 import {greet,called,voiceOf,readings,ownLine,warmSpeech} from './strangers.js'
@@ -134,6 +135,8 @@ export function reply(p,c,heard){
  const ship=c.ship
  if(p.deck!=null&&ship?.morale!=null&&!ship.escort&&!c.news&&!c.french&&!ship.board&&!ship.fire&&!ship.flood&&
   !(ship.hitAt>c.time-15||ship.hp<ship.rating*.85||ship.rig<75)&&!(c.times%3)){
+  const tale=storyAt(ship,p.index)
+  if(tale&&!heard.has(tale))return {heap:'crew',text:tale}
   const mood=ship.morale<40?['low','weary']:ship.morale>=85?['high','eager']:['fair','steady']
   if(p.index%2)mood.reverse()
   for(const key of mood)if(!heard.has(watchWords[key]))return {heap:'crew',text:watchWords[key]}
