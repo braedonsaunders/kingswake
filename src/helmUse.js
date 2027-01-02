@@ -137,6 +137,18 @@ export function galleyInView(s,list,look,own,asked,clock){
   return {l,score}
 }
 
+// T locks onto a ship in a fight. Offer the glass only while it will
+// actually open, and leave short approaches to the docking prompts.
+export function passageHints(s,enemies){
+ const end=s.route.at(-1)
+ if(!s.pilot||!end||range(s,end)<650||s.pilotage||s.hawser||s.board||s.aground||s.fire||s.ballast||s.lift)return
+ const rows=[]
+ if(!s.passage)rows.push(['N','Fast passage','Wheel'])
+ if(!enemies.some(e=>e.hp>0&&range(s,e)<900))rows.push(['T','Scout the shore','R3'])
+ rows.push(['Tab','Orders · Crew book','Wheel'])
+ return rows
+}
+
 // A new snapshot of the same ship must not restart the three seconds.
 // A volley can come from another ship, even with the camera locked.
 export function combatWatch(){
