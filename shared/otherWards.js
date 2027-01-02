@@ -204,13 +204,15 @@ for(const p of [...otherSquares,...otherCivic]){
  if(p.kind==='stall')continue // already inside the square
  const k=key(cell(p.x),cell(p.z))
  if(!open.has(k))open.set(k,[])
- open.get(k).push({x:p.x,z:p.z,r:p.r??p.w/2+2})
+ open.get(k).push({x:p.x,z:p.z,r:p.r??p.w/2+2,bank:p.kind==='bank'})
 }
-export function otherOpen(x,z,pad=0){
+// Banks were fitted to finished door paths. The circular tree clearance
+// is wider than their masonry and must not move the addresses at bake.
+export function otherOpen(x,z,pad=0,includeBanks=true){
  const reach=pad+11
  for(let i=cell(x-reach);i<=cell(x+reach);i++)for(let j=cell(z-reach);j<=cell(z+reach);j++){
   const group=open.get(key(i,j))
-  if(group)for(const p of group)if((x-p.x)**2+(z-p.z)**2<(pad+p.r)**2)return true
+  if(group)for(const p of group)if((includeBanks||!p.bank)&&(x-p.x)**2+(z-p.z)**2<(pad+p.r)**2)return true
  }
  return false
 }
