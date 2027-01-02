@@ -1,6 +1,10 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {World} from './sailors.js'
+import {travelSeat,vehicle} from '../shared/transport.js'
+import {tickTransport} from '../server/transport.js'
+import {watches} from '../server/watch.js'
+import {toWorld} from '../shared/sites.js'
 import {campPoint} from '../shared/combat.js'
 import {hideouts} from '../shared/marches.js'
 import {teams} from '../shared/warAnimals.js'
@@ -123,4 +127,75 @@ test('a hawk gives away its line, misses the sidestep and comes back up',()=>{
  assert.ok(e.y>q.y+3)
  for(let i=0;i<88&&!hits.length;i++)step()
  assert.deepEqual(hits,[attacks.talons.damage])
+})
+
+test('each Krell bird waits for its own keeper, and a welcome breaks the dive',()=>{
+ for(const s of watches){
+  const world=new World(),p=world.add('one','First'),v=world.w.province
+  const q=toWorld(s,0,9)
+  p.travel={...q,y:world.atlas.height(q.x,q.z),yaw:0,pitch:0,steps:0}
+  const step=n=>{while(n--)world.tick()}
+  step(56)
+  const group='watch:'+s.id,keeper=v.enemies.find(e=>e.group===group)
+  const flock=()=>Object.values(v.tracks).filter(e=>e.team&&e.group.startsWith(group+':'))
+  assert.equal(flock().length,1)
+  const [e]=flock()
+  assert.equal(world.marches.hunt.herds.get(e.id).driver,keeper.id)
+  assert.ok(e.y>keeper.y+2&&!e.target&&!e.wind)
+  assert.equal(p.hp,100)
+  for(let i=0;i<75&&!e.wind;i++)step(1)
+  assert.equal(e.target,p.id,s.id)
+  assert.equal(e.move,teams[e.team].move)
+  assert.ok(e.wind>world.w.time+1)
+  p.standing.krell=1
+  step(2)
+  assert.ok(!e.target&&!e.wind)
+  hitAnimal(world.marches,e,p.travel,e.hp)
+  step(20)
+  assert.equal(flock().length,0)
+  assert.ok(keeper.calm&&!keeper.target)
+ }
+})
+test('a friendly rider earns one lookout and it only cries for a real threat',()=>{
+ const world=new World(),p=world.add('one','First'),v=world.w.province
+ const at=toWorld(watches.find(s=>s.id==='gale-roost'),0,10)
+ const mount=vehicle(++world.w.serial,'horse',p.id,{...at,y:world.atlas.height(at.x,at.z),yaw:0})
+ v.vehicles[mount.id]=mount
+ p.travel=travelSeat(mount)
+ world.tick()
+ assert.ok(!mount.bond)
+ p.standing.krell=1
+ world.tick()
+ assert.equal(mount.bond,'falcon')
+ const foe=v.enemies.find(o=>o.group==='watch:gale-roost')
+ foe.target=p.id
+ tickTransport(world)
+ assert.equal(mount.cried,undefined)
+ foe.calm=false
+ tickTransport(world)
+ const when=world.w.time
+ assert.equal(mount.cried,when)
+ world.w.time++
+ tickTransport(world)
+ assert.equal(mount.cried,when)
+ const saved=new World(JSON.parse(JSON.stringify(world.save())))
+ assert.equal(saved.w.province.vehicles[mount.id].bond,'falcon')
+})
+
+test('a start near a watch moves its animals ahead of distant scenery before play',async()=>{
+ const {setCurtain,enqueue}=await import('../src/streamQueue.js')
+ const {approachDens}=await import('../src/greatBeasts.js')
+ const order=[]
+ setCurtain(true)
+ try{
+  const skins=['eaglefly','ravenfly','wolverine','elk','buck','wolf','moose','warbear','horse']
+  const jobs=skins.map(k=>enqueue({key:'beast:'+k,afterCurtain:true,run:()=>order.push(k)}))
+  approachDens(watches.find(s=>s.id==='high-pinion'))
+  await new Promise(resolve=>setImmediate(resolve))
+  assert.deepEqual(order,['eaglefly'])
+  for(const c of [...hideouts,...watches])approachDens(c)
+  await new Promise(resolve=>setImmediate(resolve))
+  assert.deepEqual(order.sort(),skins.sort())
+  await Promise.all(jobs)
+ }finally{setCurtain(false)}
 })

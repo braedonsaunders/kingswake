@@ -7,7 +7,7 @@ import {dyed} from './figures.js'
 import {outfit} from './wardrobe.js'
 import {seeded} from '../shared/rules.js'
 import {likeness} from './visages.js'
-import {enqueue,PRI} from './streamQueue.js'
+import {enqueue,PRI,bump} from './streamQueue.js'
 import {offset} from '../shared/navy.js'
 const {sin,cos,PI,atan2,hypot,min,max}=Math
 const gold=0xdca34d,hide=0x6d3625
@@ -82,6 +82,7 @@ export function tow(m,palette){
  for(const s of wild?[0]:[-1,1]){
   const pike=s===1&&m.pike
   const b=makeBeast(pike?'ironjaw':'sturgeon',{seed:s+1,scale:pike?.46:1}),rope=wild?null:line.clone()
+  bump(pike?'beast:ironjaw':'beast:sturgeon',PRI.FIRST)
   if(!wild){
    const band=yoke.clone()
    if(pike)band.scale.set(3,3,3)

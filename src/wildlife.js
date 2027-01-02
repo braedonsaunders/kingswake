@@ -1,3 +1,4 @@
+import {teams} from '../shared/warAnimals.js'
 import {marshLife} from './marshLife.js'
 import {timberHound} from './dog.js'
 import {dressPatrol,watchBird} from './workingBeasts.js'
@@ -190,7 +191,7 @@ export function makeWildlife(scene,chart,g,quality,palette){
    root.add(fowl.group);return {body:fowl,fowl,h,k,ox:0,oz:0,scare:0}
   }
   const kind=h.kind==='deer'?k?'doe':'buck':h.kind,scale=h.scale??beastScale(h,k)
-  body=h.team==='hawk'?watchBird(h.team,scale):h.team==='hound'?timberHound(scale):winter.fighter(kind)||makeBeast(kind,{crowns:g.crowns,seed:h.seed*10+k,scale,index:k,prey:h.prey,close:quality!=='low'})
+  body=teams[h.team]?.air?watchBird(h.team,scale):h.team==='hound'?timberHound(scale):winter.fighter(kind)||makeBeast(kind,{crowns:g.crowns,seed:h.seed*10+k,scale,index:k,prey:h.prey,close:quality!=='low'})
   if(!body)return null
   if(dens[kind]?.deep)dressDeep(body,palette)
   if(h.team)body.tack=dressPatrol(body,h.team)

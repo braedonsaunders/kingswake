@@ -1,8 +1,9 @@
+import {bump,PRI} from './streamQueue.js'
 import {dressHorse} from './rides.js'
 import {beast,statue} from './beasts.js'
 import {Mason} from './portsMason.js'
 import {yard} from './shipwright.js'
-import {makeBird} from './wildfowl.js'
+import {highBird,makeBird} from './wildfowl.js'
 
 const {sin,cos,PI}=Math
 const leather=0x593227,iron=0x53616b,brass=0xcf9539
@@ -85,6 +86,7 @@ function fittings(kind){
 export function prepareTeams(){
  for(const k of ['elk','wolverine','buck','moose','warbear','barrowhound','marshdrake','sedgemaw','vesksnapper','hooded','ravenfly','eaglefly','eagleperch'])beast(k)
  for(const k of ['buck','moose','horse','elk','wolverine','wolf'])fittings(k)
+ jesses()
  prepareSeat()
 }
 export function fitTeam(animal,root){
@@ -130,21 +132,46 @@ export function dressPatrol(animal,team){
  }
 }
 
+// Two short leather jesses, each looped through its own brass swivel.
+let ties
+function jesses(){
+ if(ties)return ties
+ const b=new Mason()
+ for(const s of [-1,1]){
+  const x=.046*s
+  b.tube('oak',leather,[[x,0,.048],[x,-.069,.077],[x,-.095,.094]],.013,6)
+  b.tube('brass',brass,Array.from({length:11},(_,i)=>[x,-.105+.017*cos(i*PI/5),.101+.017*sin(i*PI/5)]),.0042,5)
+  b.tube('oak',0x983c22,[[x,-.116,.108],[x*1.1,-.14,.17],[x*1.4,-.148,.208],[x*1.7,-.13,.265+s*.025]],.008,5)
+ }
+ ties=b.finish(yard())
+ return ties
+}
 // Bank on the long wing, fold the hand at the wrist and show the
 // breast as the feet come forward. Share both feather maps and poses.
 export function watchBird(team,scale){
- const bird=makeBird('eagle',{scale})
- bird.air.scale.set(.81,.61,.61)
- bird.air.material.color.setHex(0xd59e68)
+ const hawk=team==='hawk',falcon=team==='falcon'
+ const bird=falcon?highBird('peregrine',scale,1):makeBird(hawk?'eagle':team,{scale})
+ bump('beast:'+bird.form.fly,PRI.FIRST)
+ if(hawk){
+  bird.air.scale.set(.81,.58,.52)
+  bird.air.material.color.setHex(0xf6f9ff)
+ }
+ if(team==='eagle')bird.air.material.color.setHex(0xc58b46)
+ const straps=jesses().clone()
+ straps.scale.setScalar(hawk||team==='eagle'?1.41:.84)
+ bird.air.add(straps)
  bird.pose.air=true
  return {group:bird.group,bones:bird.bones,dispose:bird.dispose,
   update(t,dt,speed,{wind=0,swing=0}={},d){
    const fold=Math.max(0,sin((wind-.37)*5))*Math.min(1,wind*3)
+   straps.visible=d<32
+   straps.rotation.x=.08*sin(11*t)+.4*fold-.32*swing
    bird.pose.power=(1-fold)*(.49+.42*sin(t*2.8))
    bird.pose.tuck=fold*.91
    bird.air.rotation.x=-fold*.72+swing*.42
    bird.air.rotation.z=.32*(1-wind)
-   bird.draw(dt,d)
+   if(falcon)bird.update(t,dt,speed,{beat:bird.pose.power,tuck:bird.pose.tuck},d)
+   else bird.draw(dt,d)
   }}
 }
 

@@ -239,6 +239,8 @@ export function transport(g,ui){
    if(own)same(m,mine.s,v);else followRide(m,v,chart,dt,g.clock,v.id<0?g.w.time-g.w.stamp:null)
    const a=m.at,see=m.see,player=v.id<0?driver(m,v):own?g.p:driverOf(v,g.players)||undefined
    if(v.kind==='horse'){
+    see.bond=player?.id===v.owner?v.bond:null
+    if(see.bond){see.wingTime=g.w.time;see.alarm=v.cried==null?-1:g.w.time-v.cried}
     see.nuzzle=v.nuzzle>g.w.time&&!player
     see.grazing=see.nuzzle&&v.grazing
     if(v.coming&&d<35&&movingHorse(m,g.clock))g.sound.emit('hoof',{v:.45,at:a})

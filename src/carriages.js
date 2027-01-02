@@ -1,10 +1,11 @@
 import {shop,vector} from './coachShop.js'
 export {shop}
+import {teams} from '../shared/warAnimals.js'
 import {rigs} from '../shared/iceFleet.js'
 import {skiff} from './runnerSkiff.js'
 import {makePerson} from './people.js'
 import {dressed as uniform} from './figures.js'
-import {fitTeam,dressPatrol} from './workingBeasts.js'
+import {fitTeam,dressPatrol,watchBird} from './workingBeasts.js'
 import {absent,reactionAt} from '../shared/citizens.js'
 import {reactFigure} from './reactFigure.js'
 import {reek} from './reek.js'
@@ -191,7 +192,7 @@ export function coach(kind,look,tier){
  const steam=wagon?exhaust(root,...spec.vent):rig?.vent?exhaust(root,...rig.vent):null,spun=[0,0,0,0],names=['wheel_fl','wheel_fr','wheel_rl','wheel_rr']
  const axle=spec?.wheels&&spec.wheels[2][2]-spec.wheels[0][2]
  const seat=vector(),rise=vector()
- let person,steering=0,leaning=0,still=0,lastSwing=NaN
+ let watcher,person,steering=0,leaning=0,still=0,lastSwing=NaN
  let lx=NaN,ly=NaN,lz=NaN,lrx=NaN,lry=NaN,lrz=NaN
  function update(p,t,dt,v,d,day,first,players,wind){
   const speed=abs(v.v),stride=sin(t*10)*Math.min(1,speed*.16)
@@ -238,6 +239,21 @@ export function coach(kind,look,tier){
    }
    if(spec.helm)base.turn('helm',o=>{const ry=-steering*.91;if(o.rotation.y!==ry){o.rotation.y=ry;dirty=true}})
   }
+  if(p&&v.bond&&!watcher){
+   watcher=watchBird(v.bond,teams[v.bond].scale)
+   root.add(watcher.group)
+  }
+  if(watcher){
+   const b=watcher.group
+   b.visible=!!(p&&v.bond&&!p.down)
+   if(b.visible){
+    const f=v.wingTime*.76+v.id,run=Math.min(1,speed*.18)
+    const call=v.alarm>=0&&v.alarm<3?sin(v.alarm*PI/3):0
+    b.position.set(4*sin(f),5.6+.79*sin(f*2)-2.07*call,4*cos(f)-3.8*run-3)
+    b.rotation.y=-Math.atan2(3.04*cos(f),speed+3.04*sin(f))
+    watcher.update(t,dt,speed,{wind:call*.47},d)
+   }
+  }
   const original=players&&p&&eldest(players,p)
   if(person&&(!p||players&&!same(person,p,original,runner))){person.hat?.release?.();person.group.removeFromParent();person=null;dirty=true}
   if(!p){
@@ -281,5 +297,5 @@ export function coach(kind,look,tier){
  }
  return {root,animal,update,passengers,get rider(){return person},
   gather(){if(animal&&person)for(const s of [-1,1])rein(root,lines,s,animal,person.bones['hand'+(mount==='buck'?-1:s)],spec?.over)},
-  dispose(){tack?.dispose?.();person?.hat?.release?.();for(const seat of places||[])seat.model?.hat?.release?.();base?.dispose();steam?.dispose();animal?.dispose();lines?.dispose();traces?.dispose();root.removeFromParent()}}
+  dispose(){watcher?.dispose();tack?.dispose?.();person?.hat?.release?.();for(const seat of places||[])seat.model?.hat?.release?.();base?.dispose();steam?.dispose();animal?.dispose();lines?.dispose();traces?.dispose();root.removeFromParent()}}
 }
