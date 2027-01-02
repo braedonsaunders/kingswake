@@ -1,3 +1,5 @@
+import {handStories,onWatch,canListen} from '../shared/handStories.js'
+import {shores} from '../shared/harbors.js'
 import {watchWords} from '../shared/crewCalls.js'
 import {specs} from '../shared/navy.js'
 import {legendary} from '../shared/legendParts.js'
@@ -12,8 +14,18 @@ export function signHands(world,p,settler){
  const full=specs(s).hands,n=Math.min(settler?1:4,full-s.crew)
  if(n<1){say('Every hammock is taken.');return false}
  s.crew+=n
- if(settler)(s.signed??=[]).push(settler.n)
- if(p.jobs?.outing?.id==='sign-on'&&s.crew===full)p.jobs.outing.text='Open Crew in the pause menu. Bring rations aboard and speak to a hand on deck.'
+ let left=n
+ for(const [key,story] of Object.entries(handStories)){
+  if(!left)break
+  if(s.handStories?.[key])continue
+  const name=settler?settler.n:story.names[(s.id-1)%story.names.length]
+  if(s.signed?.includes(name)||s.ashore?.includes(name))continue
+  ;(s.signed??=[]).push(name)
+  ;(s.handStories??={})[key]={name,step:'ask'}
+  left--
+ }
+ if(settler&&left)(s.signed??=[]).push(settler.n)
+ if(p.jobs?.outing?.id==='sign-on'&&s.crew===full)p.jobs.outing.text='Board your ship, open Crew and speak to a hand about a stop on the lake.'
  say((settler?settler.n:n===1?'One hand':n+' hands')+' signed for a share aboard '+s.name+' · '+s.crew+'/'+full)
  return true
 }
@@ -38,6 +50,7 @@ export function loseHands(world,s,n,boarding=false){
  s.crew-=loss
  if(lead&&loss){
   if(s.signed?.length>s.crew)s.signed.length=s.crew
+  for(const [key,h] of Object.entries(s.handStories||{}))if(!onWatch(s,h)&&!s.ashore?.includes(h.name))delete s.handStories[key]
   spirits(s,-4*loss)
  }
  return loss
@@ -65,4 +78,31 @@ export function mess(world,p,s,dt){
  const voice=s.signed?.[0]||s.officers?.bosun?.name||'The watch'
  if(s.morale!==before&&(s.morale<50||before<80&&s.morale>=80))
   world.msg(voice+' · “'+(!fed?watchWords.hungry:!warm?watchWords.cold:watchWords.fed)+'”','',p.id)
+}
+
+function sayAboard(world,s,text){
+ for(const q of world.active.values())if(q.ship===s)world.msg(text,'canvas',q.id)
+}
+export function handCall(world,s,port){
+ if(!s.handStories||world.active.get(s.id)?.ship!==s)return
+ for(const [key,h] of Object.entries(s.handStories)){
+  const story=handStories[key]
+  if(h.step!=='bound'||story.port!==port.id||!onWatch(s,h))continue
+  h.step='back'
+  sayAboard(world,s,h.name+' is back from '+port.name+'. Open Crew aboard to hear what happened.')
+ }
+}
+export function hearHand(world,p,a){
+ const s=p.ship
+ if(!canListen(p)||world.active.get(p.id)!==p||s.uid!==a.uid)return
+ if(!Object.hasOwn(handStories,a.key))return
+ const story=handStories[a.key],h=s.handStories?.[a.key]
+ if(!onWatch(s,h)||a.name!==h.name||h.step!==a.step)return
+ if(h.step==='ask'){
+  h.step='bound'
+  sayAboard(world,s,h.name+' · “'+story.bound+'”  ·  Dock at '+shores[story.port].name)
+ }else if(h.step==='back'&&Number.isInteger(a.choice)&&story.choices[a.choice]&&story.ready(s)){
+  h.step='done';h.choice=a.choice
+  sayAboard(world,s,h.name+' · “'+story.choices[a.choice][1]+'”  ·  '+story.effect)
+ }
 }

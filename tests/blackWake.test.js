@@ -2,6 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import {Group,MeshStandardMaterial} from 'three'
 import {Mason} from '../src/portsMason.js'
+import {cabinOf} from '../shared/cabins.js'
 import {lines} from '../src/shipLines.js'
 import {prizeRig} from '../src/prizeRig.js'
 import {sailPlan} from '../src/navyLoft.js'
@@ -25,6 +26,7 @@ test('Crow keeps the boarding gap and the working gear stays below the courses',
   assert.ok(spar.head-spar.fall>(i===2?k.floorY+2:k.H+2.7))
  }
  const [chains]=root.children
+ for(const {a,b} of cabinOf(ship.hull).lights)assert.ok(chains.position.z+.52<a||chains.position.z-.52>b)
  move(ship,0,400)
  assert.equal(chains.visible,false)
  move(ship,1,10)
