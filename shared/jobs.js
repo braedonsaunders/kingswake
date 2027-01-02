@@ -661,17 +661,28 @@ export function stepTask(entry,p,w){
   default:return job.title
  }
 }
-// The compass points back to the boat until the paddle is in hand.
-// After forty metres the canoe can be put in again from shallow water.
-export function cutPassage(q,boat,key,w){
+// Aim into the bends. A straight bearing on the camp takes the canoe
+// into the north bank twice, especially hard to read in snow at dusk.
+const bends=[[-35966,4774],[-35877,4850],[-35860,4868],[-35824,4866],[-35764,4853],
+ [-35700,4853],[-35676,4866],[-35544,4861],[-35525,4869],[-35508,4880],[-35479,4894],[-35450,4908],[-35406,4918]]
+export function cutPassage(q,boat,key,w,home=false){
  if(!q||q.aboard||q.deck||q.gang)return
- const cut=bySite.get('big-cut')
- if(!cut||distance(q,cut)>165)return
- const way=calendar(w).season==='Winter'?'east along the dark water':'east'
- const goal=way+' to Corkwater’s long pier'
+ const from=bySite.get(home?'shanty-bay':'big-cut')
+ const winter=calendar(w).season==='Winter'
+ if(home&&q.row){
+  if(q.x<from.x-90||q.x> -35430||Math.abs(q.z-from.z)>220)return
+  const [x,z]=bends.find(([x])=>x>q.x+10)
+  if(Math.abs(q.z-z)>110)return
+  const name=q.x< -35525?'The Big Cut':'The narrows'
+  const text=name+' · '+(q.x>=-35525?'Keep to the middle':winter?'Follow the dark water east':'Follow the channel east')
+  return {text,target:{x,z,y:.5,name},person:false}
+ }
+ if(!from||distance(q,from)>(home?100:165))return
+ const way=winter?'east along the dark water':'east'
+ const goal=way+(home?' to the Big Cut':' to Corkwater’s long pier')
  if(q.row)return {text:'Paddle '+goal+' · Find Sella'}
  const d=boat?distance(q,boat):Infinity
- if(d<40){
+ if(d<(home?90:40)){
   const dir=d>3?' '+compass(boat.x-q.x,boat.z-q.z):''
   return {text:'Canoe · '+metres(d)+dir+' · '+key+' to board · Paddle '+goal,
    target:{x:boat.x,z:boat.z,y:(boat.y||0)+.8,name:'Canoe'},person:false}
@@ -713,7 +724,8 @@ export function guideLine(entry,p,w,live,town,talkKey){
  const pay=entry.job.main||entry.job.personal?'':bundleText(entry.reward)
  const room=spot.target?.room
  const place=spot.range>120&&spot.area&&!task.includes(spot.area)?spot.area:room&&!task.includes(room)?room:''
- const parts=[task,place,dist,pay?'For '+pay:''].filter(Boolean)
+ const firstDoor=entry.id==='shanty.morning'&&entry.index===0&&spot.range>14&&p.travel?.z>4748
+ const parts=[firstDoor?'Keep left off the pier':null,task,place,dist,pay?'For '+pay:''].filter(Boolean)
  return {title:entry.job.title,text:parts.join(' · '),target:door||(spot.target&&!spot.target.anywhere?{x:spot.target.x,z:spot.target.z,name:spot.name}:null),person:!!spot.who,spot}
 }
 

@@ -1,3 +1,4 @@
+import {distance} from '../shared/rules.js'
 import {makeEvening} from './duskWatch.js'
 import {padStart} from './startGroups.js'
 import {pad,buttonNames} from './pad.js'
@@ -79,8 +80,17 @@ export function createJobs(g,api){
   }
   return {id:'~outing',kind:'Expedition',tag:'Starting point',title:o.title,text:pad.on?padStart(text):text}
  }
- function passage(){
-  return cutPassage(g.walker,g.w.province?.skiffs?.[ownId(g.p)],pad.on?buttonNames[pad.map.interact]:'E',g.w)
+ function passage(home=false){
+  const boats=g.w.province?.skiffs,q=g.walker
+  let boat=boats?.[ownId(g.p)]
+  // The stern passenger may have left their own canoe at Shanty Bay.
+  if(q&&!q.row&&(!boat||distance(q,boat)>=40)&&!home){
+   for(const p of g.players||[]){
+    const other=boats?.[ownId(p)]
+    if(other&&distance(q,other)<40&&(!boat||distance(q,other)<distance(q,boat)))boat=other
+   }
+  }
+  return cutPassage(q,boat,pad.on?buttonNames[pad.map.interact]:'E',g.w,home)
  }
  function guide(town,talkKey,fighting=false){
   const first=outing()
@@ -91,15 +101,15 @@ export function createJobs(g,api){
   if(!e||fighting&&e.step?.do!=='clear')return null
   const line=guideLine(e,player(),g.w,g.population?.live,town,talkKey)
   if(e.id==='haddo.light'&&evening.ready())line.text='Light the ridge lamp now'
-  if(e.id==='corkwater.line'&&e.index===0&&g.p.gear?.skiff&&line.spot.range>100&&g.walker){
-   const leg=passage()
+  if((e.id==='corkwater.line'||e.id==='shanty.cut')&&e.index===0&&g.p.gear?.skiff&&line.spot.range>65&&g.walker){
+   const leg=passage(e.id==='shanty.cut')
    if(leg)return {...line,...leg}
   }
   if(fighting&&!(line.spot.range<=45))return null
   if(e.id==='tide.crossing'&&e.step?.rite==='light'&&line.spot.here&&g.p.spell==='light')
    line.text=(pad.on?'Hold RB':'Press /')+' to cast Weak Light on the glow in the water'
   const fire=e.step?.fire
-  if(e.offer&&line.spot.range>60){
+  if(e.offer&&line.spot.range>60&&line.spot.range<240){
    if(e.id==='powder.keel')line.text='Turn left off the pier · '+line.text
    if(e.id==='elm.proof')line.text='Turn left past the inn · '+line.text
   }
@@ -194,6 +204,7 @@ export function createJobs(g,api){
   // arrive before the journal does, while the old pin is still in place.
   const next=b.track===id?from.onward:b.track
   if(!next||b.done[next])return ''
+  if(id==='shanty.morning'&&next==='shanty.cut'&&g.p.gear?.skiff)return passage(true)?.text||''
   if(id==='shanty.cut'&&next==='corkwater.line'&&g.p.gear?.skiff)return passage()?.text||''
   const job=jobById(next)
   if(!job?.main&&!job?.personal)return ''

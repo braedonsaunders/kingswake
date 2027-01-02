@@ -53,3 +53,29 @@ test('Ida’s entry on the wire and in the journal agree for all three first mor
   assert.equal(notices.at(-1)?.log,last,card)
  }
 })
+
+test('Fire to canoe, round the headland and through the Cut with a passenger',async()=>{
+ const {starts,buildStart}=await import('../server/starts.js')
+ const {createJobs}=await import('../src/jobs.js')
+ const {ownId}=await import('../shared/skiffs.js')
+ const world=buildStart(starts.get('january'),[{key:'iris',name:'Iris'},{key:'rowan',name:'Rowan'}])
+ const {iris:p,rowan:other}=world.people,{w}=world
+ const q=p.travel,jobs=createJobs({w,p,walker:q,players:[p,other]},{chart:()=>world.atlas})
+ assert.match(jobs.guide().text,/Keep left.*door/)
+ const track=id=>{p.jobs.open={[id]:{b:[],s:0}};p.jobs.track=id}
+ track('shanty.cut')
+ Object.assign(q,{x:-36041,z:4735})
+ assert.match(jobs.guide().text,/Canoe.*E to board.*dark water.*Big Cut/)
+ Object.assign(q,{row:ownId(other),x:-35880,z:4833})
+ assert.ok(jobs.guide().target.z>4860)
+ assert.match(jobs.guide().text,/dark water/)
+ assert.doesNotMatch(cutPassage(q,null,'E',spring,true).text,/dark water/)
+ Object.assign(q,{x:-35404,z:4918})
+ assert.match(jobs.guide().text,/Scavengers/)
+ track('corkwater.line')
+ delete q.row
+ Object.assign(q,{x:-35396,z:4932})
+ w.province.skiffs[ownId(other)]={x:-35399,z:4922}
+ assert.match(jobs.guide().text,/Canoe.*E to board/)
+ assert.equal(jobs.guide().target.z,4922)
+})
