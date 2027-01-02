@@ -19,16 +19,21 @@ export const monsters={
   page:'It lies on the bottom of the deep water between Narrow Port and Iron Island, and comes up under a ship. The gulls leave first. Then the water goes flat. Turn away then and it lets you go. Arms come over the rail to strike the deck and to wrap the mast. Cut them with a blade or an axe, or sweep them with the bow gun. When arms are lost it lifts its head. That is the time for a broadside.',
   goods:{krakenink:6},part:['frame','krakenplate'],gift:'tidegrip'},
 }
-// A game day on the water is long. One meeting in two or three evenings.
-export const often=2700,rest=5400,firstWater=40000,sighting=30
+// One meeting for so many metres sailed over their water, so that a fast passage
+// counts for as much as slow sailing. It comes out at one in two or three
+// evenings for a captain who trades across the middle of the lake.
+export const often=21000,rest=5400,firstWater=40000,sighting=30
+// By the soundings, as a captain reads them on the gauge. The lake is shoal:
+// four metres is open water, eight is a deep.
+export const shoal=3,open=4
 const iron=places.find(q=>q.name==='Iron Island'),narrow=shores.elm
 const along=(a,b,x,z)=>{const u=b.x-a.x,v=b.z-a.z,t=clamp01(((x-a.x)*u+(z-a.z)*v)/(u*u+v*v));return hypot(x-a.x-u*t,z-a.z-v*t)}
 export const nearTown=(x,z,d=1200)=>ports.some(q=>hypot(q.x-x,q.z-z)<d)
 // Which monster's water this is, and how deep in it.
 function zoneAt(chart,x,z){
  if(nearTown(x,z))return null
- const h=chart.height(x,z)
- if(h<-11&&along(narrow,iron,x,z)<3400&&hypot(x-narrow.x,z-narrow.z)>2400)return {kind:'kraken',weight:h<-14?1.35:1}
+ const d=chart.sounding(x,z)
+ if(d>=open&&along(narrow,iron,x,z)<3400&&hypot(x-narrow.x,z-narrow.z)>2400)return {kind:'kraken',weight:d>=8?3:1}
  return null
 }
 // Worse after dark and in a blow.

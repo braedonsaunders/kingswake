@@ -3,7 +3,7 @@
 // sinks a ship itself. It takes her strength, and a ship with none left goes
 // down the way any other does. Only one is ever about, and with none about
 // this costs a look at the depth once a second.
-import {monsters,often,rest,firstWater,sighting,likely,nearTown,krakenHealth,armHealth,hullSize,toShip,toWorld} from '../shared/monsters.js'
+import {monsters,often,rest,firstWater,sighting,likely,nearTown,shoal,open,krakenHealth,armHealth,hullSize,toShip,toWorld} from '../shared/monsters.js'
 import {armPath,armCount,windup,slam,lie,lift,radius,headCentre,reared,body,deckAt,alive,headRadius} from '../shared/kraken.js'
 import {specs,range,offset,wrap} from '../shared/navy.js'
 import {shipLocal} from '../shared/cabins.js'
@@ -25,7 +25,9 @@ const shipOf=(world,id)=>ships(world).find(s=>s.id===id)
 const people=(world,s)=>[...world.active.values()].filter(p=>p.ship===s)
 const tell=(world,s,text,sound='')=>{for(const p of people(world,s))world.msg(text,sound,p.id)}
 const harbour=s=>nearTown(s.x,s.z,700)
-const shallow=(world,s)=>world.atlas.height(s.x,s.z)>-5
+const shallow=(world,s)=>world.atlas.sounding(s.x,s.z)<shoal
+// Where each ship was when last looked at.
+const trail=new WeakMap()
 // Where somebody aboard is standing, in her frame, or nothing if they are not aboard.
 function standingOn(world,p,s=p.ship){
  const q=p.travel
@@ -46,6 +48,10 @@ function standingOn(world,p,s=p.ship){
 function roll(world){
  const {w}=world
  for(const s of ships(world)){
+  // A passage covers ground fast, so it is the ground that is counted. A ship
+  // set down somewhere else has not sailed there.
+  const was=trail.get(s),moved=was?min(400,range(was,s)):0
+  trail.set(s,{x:s.x,z:s.z})
   const p=world.active.get(helmsman(world,s)??s.id)||world.active.get(s.id)
   if(!p||s.anchor||abs(s.speed)<1||s.board||s.pilotage||s.racing||s.winterCamp||s.tow||world.still.has(p.id))continue
   const q=likely(world.atlas,w.time,s.x,s.z)
@@ -53,7 +59,7 @@ function roll(world){
   const book=record(p)
   book.sea++
   if((s.total||0)<firstWater&&book.sea<5400)continue
-  if(people(world,s).some(o=>record(o).rest>w.time)||Math.random()>=q.weight/often)continue
+  if(people(world,s).some(o=>record(o).rest>w.time)||Math.random()>=q.weight*moved/often)continue
   if(w.fleet.enemies.some(e=>e.hp>0&&!e.quiet&&range(e,s)<700)||iceState(world.atlas)?.level>.3)continue
   return begin(world,s,q.kind)
  }
@@ -86,8 +92,8 @@ function signs(world,m,s){
  m.turned=abs(wrap(s.yaw-m.yaw0))>2&&s.speed>2?m.turned+dt:0
  if(!m.testing&&(m.turned>2.5||shallow(world,s)||harbour(s)))return leave(world,m,'Whatever it was lets you go.')
  if(now-m.at<m.dur)return
- const deep=side=>{const q=offset(s,side*offBeam,0);return world.atlas.height(q.x,q.z)}
- m.side=deep(1)<=deep(-1)?1:-1
+ const deep=side=>{const q=offset(s,side*offBeam,0);return world.atlas.sounding(q.x,q.z)}
+ m.side=deep(1)>=deep(-1)?1:-1
  Object.assign(m,{phase:'rise',at:now,dur:5},offset(s,m.side*offBeam,-2))
  tell(world,s,monsters[m.kind].name+' · Coming up alongside.','toll')
  for(const p of world.active.values()){
@@ -367,6 +373,6 @@ export function summon(world,p,kind){
  }
  if(p.mate||!afloat(s)||p.travel&&!p.travel.aboard)return 'Take your ship out first.'
  if(m)return 'One is already about.'
- if(world.atlas.height(s.x,s.z)>-6)return 'Find deeper water first.'
+ if(world.atlas.sounding(s.x,s.z)<open)return 'Find deeper water first.'
  return begin(world,s,kind,true)?monsters[kind].name+' · Watch the water':'Not here.'
 }

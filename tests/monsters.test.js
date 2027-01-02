@@ -4,16 +4,10 @@ import {World} from './sailors.js'
 import {summon,tickMonsters,monsterShot,monsterAction} from '../server/monsters.js'
 import {likely,krakenHealth,toWorld} from '../shared/monsters.js'
 import {armPath,headCentre} from '../shared/kraken.js'
-import {places} from '../shared/gazetteer.js'
-import {shores} from '../shared/harbors.js'
 
 const world=new World(null,()=>{}),{w}=world,p=world.add('one','Test'),s=p.ship
-const iron=places.find(q=>q.name==='Iron Island'),deep=(()=>{
- for(let k=.5;k<1;k+=.01){
-  const x=shores.elm.x+(iron.x-shores.elm.x)*k,z=shores.elm.z+(iron.z-shores.elm.z)*k
-  if(likely(world.atlas,0,x,z)&&world.atlas.height(x,z)<-14)return {x,z}
- }
-})()
+// One of the real deeps by Iron Island.
+const deep={x:2800,z:-1100}
 // A trader under way over the deep water, with nobody else about.
 function sail(){
  delete w.monster;delete p.monsters;delete p.gifts;delete p.blood;delete s.doom
@@ -31,14 +25,15 @@ const strike=(x,z,alt)=>monsterShot(world,{...toWorld(s,x,z),alt,kind:'round',dm
 test('a meeting comes by chance over deep water, and not again straight after',t=>{
  sail()
  t.mock.method(Math,'random',()=>0)
- run(2)
+ assert.equal(likely(world.atlas,0,s.x,s.z)?.kind,'kraken')
+ run(2,()=>{s.z-=.3})
  assert.equal(w.monster?.kind,'kraken')
  assert.equal(w.monster.phase,'signs')
  s.yaw=2.6
  run(4)
  assert.ok(!w.monster,'a hard turn away gets her clear')
  s.yaw=0
- run(3)
+ run(3,()=>{s.z-=.3})
  assert.ok(!w.monster,'nothing comes while she is still resting from it')
 })
 
