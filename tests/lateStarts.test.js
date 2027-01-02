@@ -1,3 +1,4 @@
+import {district} from '../shared/streets.js'
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import {starts,buildStart,placePlayer} from '../server/starts.js'
@@ -51,4 +52,44 @@ test('the fishing invitation works after the hut is hitched again',()=>{
  assert.ok(range(guest.travel,p.travel)<3)
  assert.equal(guest.worn.body,'furCoat')
  assert.match(guest.jobs.outing.text,/hut has moved/)
+})
+
+for(const id of ['six-stars','ship-warden']){
+ test(id+' a minute later puts the guest alongside the moving captain',()=>{
+  const {world,p,join}=start(id),s=p.ship
+  world.w.time+=60
+  Object.assign(s,{z:s.z-240,anchor:false,sail:2,speed:5})
+  const guest=join()
+  assert.ok(range(s,guest.ship)>=40&&range(s,guest.ship)<110)
+  assert.equal(guest.ship.sail,s.sail)
+  assert.equal(guest.ship.yaw,s.yaw)
+  assert.ok(!guest.justice?.level)
+ })
+}
+
+test('the guest can free a captured skipper immediately',()=>{
+ const {world,p,join}=start('six-stars')
+ const port=world.atlas.ports.find(o=>o.id==='ash')
+ const {boards}=district(world.atlas,port)
+ world.w.time+=60
+ Object.assign(p,{travel:{x:boards.x,z:boards.z,y:boards.y,yaw:boards.yaw},district:port.id})
+ Object.assign(p.justice,{boards:true,until:world.w.time+35})
+ const guest=join()
+ assert.match(guest.jobs.outing.text,/stocks/)
+ world.action(guest,{type:'justice',op:'free',id:p.id,until:p.justice.until})
+ assert.ok(!p.justice.boards)
+})
+
+test('the Warden invitation follows a rescued captain to the same port',()=>{
+ const {world,p,join}=start('ship-warden')
+ const s=p.ship
+ s.hp=0
+ for(let n=0;n<600&&!p.atYard;n++)world.tick()
+ assert.ok(p.atYard)
+ world.w.time+=60
+ const guest=join()
+ assert.ok(guest.atYard)
+ assert.equal(guest.ship.port,s.port)
+ assert.ok(range(guest.ship,s)>30&&range(guest.ship,s)<500)
+ assert.match(guest.jobs.outing.text,/Cast off/)
 })

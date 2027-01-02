@@ -1,5 +1,5 @@
 import {giveTrophies} from './workshop.js'
-import {pullUp,portOf} from './navy.js'
+import {pullUp,portOf,layBy,haven} from './navy.js'
 import {gang} from '../shared/icebound.js'
 import {callsAt,galleyAt} from '../shared/galleys.js'
 import {plank,toWorld as onKetch} from '../shared/galleyDeck.js'
@@ -594,12 +594,31 @@ function offBow(world,s,point,i,payroll){
  }
  throw Error('No clear water')
 }
-function duel(world,p,i,{captain:r,hull}){
+// The first captain can be on a different shore by the time an
+// invitation opens. Match a live crew, never an old saved position.
+function skipper(world,p){
+ return [...world.active.values()].find(o=>o!==p&&!o.mate)
+}
+function meetAshore(world,p,lead){
+ if(lead.travel){
+  pullUp(world,p.ship,haven(world,lead.travel))
+  p.tool='hands'
+  p.travel=beside(world,lead.travel)
+  p.atYard=false
+  p.district=lead.district
+  return lead.justice?.boards?'Open the pause menu and free your friend from the stocks.':'Your friend is ashore. Walk together or return to the pier.'
+ }
+ if(lead.atYard&&!lead.ship.active){
+  const port=portOf(world,lead.ship.port)
+  if(!port)return
+  pullUp(world,p.ship,port)
+  outside(world,p.ship,port)
+  p.atYard=true
+  return 'Your friend is at '+port.name+'. Cast off together when both crews are ready.'
+ }
+}
+function duel(world,p,i,{captain:r,hull,time}){
  const {w}=world,s=helm(world,p,hull),tier=hulls[hull].tier
- // Pirates read grace in seconds and ambush in metres. Leave the
- // opening three minutes to the named captain and her own escorts.
- s.grace=w.time+180
- s.ambush=(s.total||0)+180
  equip(p,Math.min(15,tier*2-2),r.id==='ox'?'fur':tier<=3?'quilt':tier<=5?'hide':'mail')
  p.gear.sword=p.gear.steel
  const point=r.stops?{...r,yaw:0}:patrolAt(r,w.time)
@@ -610,13 +629,23 @@ function duel(world,p,i,{captain:r,hull}){
   tickPatrols(world,[s])
  }
  const enemy=w.fleet.enemies.find(e=>e.hunt===r.id&&!e.post)
- offBow(world,s,enemy||point,i,r.id==='gold')
+ const lead=i&&r.id==='warden'&&w.time>time+10&&skipper(world,p)
+ const ashore=lead&&meetAshore(world,p,lead)
+ if(!ashore&&!(lead&&lead.ship.active&&layBy(world,s,lead.ship)))offBow(world,s,enemy||point,i,r.id==='gold')
+ // Pirates read grace in seconds and ambush in metres. Leave the
+ // opening three minutes to the named captain and her own escorts.
+ s.grace=w.time+180
+ s.ambush=(s.total||0)+180
+ // A wreck should return to a nearby port, within reach of the hunt.
+ if(r.id==='warden'&&s.active)s.port=haven(world,s).id
  p.hunts??={}
  p.hunts[r.id]=true
  // These sails are already on the starting chart. A second sighting
  // announcement over the selected captain suggests the wrong pursuit.
  for(const e of w.fleet.enemies)if(!e.warrant&&e.hunt&&range(s,e)<620)p.hunts[e.hunt]=true
  if(enemy)world.action(p,{type:'waypoint',op:'set',x:enemy.x,z:enemy.z,name:r.name,track:'hunt',id:r.id})
+ if(ashore)return ashore
+ if(lead&&enemy&&range(s,enemy)>=310)return 'Follow the chart mark with your friend. Close to hail Captain Abel Flint.'
 }
 const intercept={
  night:['swift',1497],raid:['swift',122],gold:['brig',600],toll:['schooner',680],queen:['brig',1140],warden:['frigate',720],
@@ -634,12 +663,20 @@ for(const captain of captains){
 }
 // The first skipper signed the prize receipt. A friend can run alongside
 // without starting with a warrant of their own.
-function wanted(world,p,i,{stars,hull}){
+function wanted(world,p,i,{stars,hull,time}){
  const s=helm(world,p,i?'heron':hull),now=world.w.time
  equip(p,stars===6?11:6)
  Object.assign(s,{x:5000+(i%2?1:-1)*Math.ceil(i/2)*62,z:i?75:0,yaw:stars===6?0:-.58})
  s.total=9000
- if(i)return
+ if(i){
+  const lead=now>time+5&&skipper(world,p)
+  if(lead){
+   const ashore=meetAshore(world,p,lead)
+   if(ashore)return ashore
+   if(lead.ship.active)layBy(world,s,lead.ship)
+  }
+  return 'Sail alongside your wanted friend. You have a clean name.'
+ }
  const t=recordOffence(world,p,territory(s).id,'piracy',stars*7,stars)
  t.nextSail=now+5
  p.justice.grace=now+5
@@ -976,7 +1013,6 @@ export function placePlayer(world,p,i,point){
   if(i&&id==='stalls')text='Board the barge at the plank. The skipper tends the sheep.'
   if(p.mate&&['stalls','brig'].includes(id))text='You are aboard. Take a station or ask the skipper for the wheel.'
   if(id==='apart')text=i%2?'Sail with The Lock. Your rival flies the colours of The Tongs.':'Sail with The Tongs. Your rival flies the colours of The Lock.'
-  if(i&&point.place===wanted)text='Sail alongside your wanted friend. You have a clean name.'
   if(i&&id==='harbour-office')text='Wait by the stocks. Lift the pin if your friend is arrested.'
   p.jobs.outing={id,title,text,track:p.jobs.track,until:world.w.time+120}
  }
