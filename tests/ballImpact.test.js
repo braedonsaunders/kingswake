@@ -46,6 +46,7 @@ const rig=()=>{
  return a
 }
 const head=a=>a.bones.head.getWorldPosition(new Vector3())
+const lying=scene=>scene.children.find(o=>o.name.startsWith('Body · ')).getObjectByName('head').getWorldPosition(new Vector3())
 test('the torso goes with the ball on the next frame and the reply does not repeat the kick',()=>{
  for(const [x,z] of [[0,1],[0,-1],[-1,0],[1,0]]){
   const a=rig(),b=rig(),twin=rig(),wound={...strike('chest',42),x,z,time:1.1}
@@ -84,14 +85,14 @@ test('the fall takes the actual running pose without advancing a stale frame',()
  a.group.position.set(b.x+.15,b.y,b.z)
  scene.add(a.group)
  a.update(1.05,1,0,false,actor,1.05)
+ a.group.shotId=actor.id
  const original=head(a)
- g.actorOf=()=>a
  const draw=remains(scene,g)
  draw()
- assert.notEqual(a.group.parent,scene)
- close(original.distanceTo(head(a)),0)
+ assert.equal(a.group.visible,false,'the living figure gives way to the body')
+ close(original.distanceTo(lying(scene)),0)
  for(let i=1;i<=150;i++){g.clock=g.w.time=1+i/60;draw()}
- const p=head(a)
+ const p=lying(scene)
  assert.ok(Math.abs(p.y-g.shore.height(p.x,p.z))<.31)
 })
 
@@ -141,15 +142,15 @@ test('a standing victim takes a step before falling, with a different throw for 
    a.update(2+i/60,0,0,false,actor)
   }
   scene.updateMatrixWorld(true)
-  const g={w:{time:1,province:{builds:[],bodies:[e]}},clock:1,walker:e,actorOf:()=>a},draw=remains(scene,g)
+  const g={w:{time:1,province:{builds:[],bodies:[e]}},clock:1,walker:e},draw=remains(scene,g)
   let down,advance
   for(let i=0;i<=180;i++){
    g.clock=g.w.time=1+i/60;draw()
-   const p=head(a)
+   const p=lying(scene)
    if(i===12){assert.ok(p.y>1.28);advance=p.z}
    if(!down&&p.y<.25)down=i
   }
-  const p=head(a)
+  const p=lying(scene)
   assert.ok(p.y<.31&&down>30&&down<105,gun+' '+part+' '+down)
   return {down,advance,x:p.x}
  }

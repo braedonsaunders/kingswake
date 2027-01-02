@@ -19,6 +19,7 @@ import {camps as marches,byRoad} from '../shared/marches.js'
 import {looksLike} from '../shared/raids.js'
 import {distance} from '../shared/rules.js'
 import {makeCombat,dodgeStep} from './combat.js'
+import {canGuard} from '../shared/duel.js'
 import {outfitCaptain} from './heavy.js'
 import {heavy,signature} from '../shared/heavy.js'
 import {outfit} from './wardrobe.js'
@@ -184,6 +185,16 @@ export function road(scene,chart,g){
  // Who is out there, for the blows to land on; and one taken off our hands.
  const live=[]
  lens.fighters=()=>g.watchmen?.length?live.concat(g.watchmen):live
+ // Other players cut with the same edge as a foe, and leave the same trace.
+ const friends=[]
+ lens.friends=()=>{
+  friends.length=0
+  for(const [id,who] of g.crewFigures||[]){
+   const at=g.swings?.[id],tool=at!=null&&g.clock-at<.3&&who.group.visible&&g.players.find(o=>o.id===id)?.tool
+   if(tool&&tool!=='hands'&&canGuard(tool))friends.push([{id:'p'+id,swung:g.w.time},who])
+  }
+  return friends
+ }
  lens.uncast=id=>{const a=actors.get(id);actors.delete(id);return a}
  g.actorOf=id=>actors.get(id)
  // Cut owned patterns and the arms of the next camp in the same
