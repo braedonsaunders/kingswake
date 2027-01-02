@@ -1,3 +1,4 @@
+import {perk} from './growth.js'
 import {cutAt,cutCourse} from './cuts.js'
 import {trained} from './handStories.js'
 import {tiers} from './ladder.js'
@@ -171,6 +172,7 @@ export const ammo={
  grape:{name:'Grape',desc:'Sweeps decks',reach:.52,dmg:.25,room:12,lot:4,cost:3,sold:'A bag of iron walnuts. Close in, it empties a deck before you board.'},
  hot:{name:'Hot shot',desc:'Starts fires',reach:.92,dmg:.82,room:9,lot:3,cost:4,sold:'Round shot out of the oven. Sets her alight, and lights up the night.'}
 }
+export const salvageReach=p=>perk(p,'longHook')?60:42
 export const special=Object.keys(ammo).filter(k=>ammo[k].lot)
 export const lockerRoom=(s,k)=>ammo[k].room*(s.fit.hold==='locker'?2:1)
 export const missing=(s,k)=>Math.max(0,lockerRoom(s,k)-(s.mag?.[k]||0))

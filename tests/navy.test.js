@@ -1,3 +1,4 @@
+import {newGrowth} from '../shared/growth.js'
 import {foreRail,gunSeat,gunMount,trainedGun} from '../shared/hullDeck.js'
 import {district} from '../shared/streets.js'
 import {helm} from './helm.js'
@@ -25,7 +26,7 @@ function fixture(chart=blue){
  return {w,p,s:p.ship,f:w.w.fleet,act:(op,a)=>act(w,p,op,a)}
 }
 function join(w,id){
- const p={...newPockets(),id,tales:[],gold:28,goods:{wood:12,ore:3},skills:{sailing:0},x:48,z:-3}
+ const p={...newPockets(),id,tales:[],gold:28,goods:{wood:12,ore:3},growth:newGrowth(),hp:100,x:48,z:-3}
  w.active.set(id,p);joinNavy(w,p,true);return p
 }
 // Off the pier, or on to it, with nobody watching the whole of it.

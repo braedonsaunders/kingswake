@@ -128,7 +128,7 @@ export function makeNavy(scene,g,chart,{send,note,ashore,wave,pause}){
   else html=helmUI()
   ui.innerHTML=html
   if(page==='map'){
-   get('selection').innerHTML=chartInfo(s,aimed(),chart,routePreview);keysNow=''
+   get('selection').innerHTML=chartInfo(s,aimed(),chart,routePreview,g.p);keysNow=''
    const canvas=get('map');chartControls(canvas,map,pickMap)
    canvas.chartKeys=()=>{
     if(pad.hit(3)){handle('book/'+g.book.tab);return true}
@@ -377,7 +377,7 @@ export function makeNavy(scene,g,chart,{send,note,ashore,wave,pause}){
    if(planOrigin!==origin||page!=='map'||!enabled)return
    origin.pending=false
    routePreview=path
-   get('selection').innerHTML=chartInfo(ship(),selected,chart,routePreview)
+   get('selection').innerHTML=chartInfo(ship(),selected,chart,routePreview,g.p)
    get('card').cardSize=null
    if(origin.command){
     get('route-error').textContent=''
