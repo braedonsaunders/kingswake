@@ -288,6 +288,12 @@ test('both airships can lift at once',()=>{
  delete p.ship.ballast
  p.ship.lift=190
  assert.match(jobs.guide().text,/Press W to fly.*Press U to land/)
+ p.ship.anchor=false
+ assert.match(jobs.guide().text,/Space to anchor.*U to land/)
+ p.ship.anchor=true
+ p.ship.wheel=-1
+ assert.match(jobs.guide().text,/Explore the cabin/)
+ p.ship.wheel=0
  assert.equal(jobs.pin(),null)
  world.action(p,{type:'navy',op:'ballast'})
  assert.match(jobs.guide().text,/^Landing/)
