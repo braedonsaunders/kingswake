@@ -119,6 +119,42 @@ function drums(m,w,d,kind){
  }
 }
 
+// A lidded ready rack keeps spray off weapons and sparks out of
+// the pitch. The spare sail is rolled above the spindle instead.
+function rack(m,kind,w,d,h){
+ const silk=kind==='silk',pot=kind==='pitch'
+ if(silk){
+  for(let i=0;i<2;i++){
+   const x=(i-.5)*w*.89
+   m.tube('oak',i?0x637757:0xcdbe95,[[x,h-.234,-d],[x,h-.234,d]],.19,15)
+   for(const e of [-1,1]){
+    const z=e*d*.64
+    m.tube('oak',tar,[[x,h-.234,z-.029],[x,h-.234,z+.029]],.205,12)
+    m.tube('oak',end,[[x,h-.234,d*e],[x,h-.234,d*e*1.08]],.053,8)
+   }
+  }
+ }
+ const tint=silk?0x365448:pot?0x57261e:kind==='quiver'?0x3d474b:0x443126
+ for(const e of [-1,1]){
+  const x=e*(w-.032)
+  for(const v of [-1,1]){
+   const z=v*d*.83
+   m.beam('oak',tar,[x,.11,z],[x,h,z],.08)
+   for(const y of [.22,h-.12])m.tube('brass',brass,[[x,y,z],[x+.059*e,y,z]],.019,7)
+  }
+  if(!silk){
+   // Staggered louvres leave a hand's width to reach the rack.
+   for(let j=0;j<3;j++){
+    const y=h-.123-j*.181
+    m.beam('oak',j===2?oak:tint,[x,y,-d*.89],[x,y,d*.89],.051,.136)
+   }
+   m.beam('oak',tint,[-w,h-.11,e*.86*d],[w,h-.11,e*.86*d],.16,.063)
+  }
+  m.beam('oak',oak,[x*.51,h-.029,-d],[x*.51,h-.029,d],w-.016,.068)
+  m.beam('brass',iron,[-w,h,e*d*.78],[w,h,e*d*.78],.031,.065)
+ }
+}
+
 function capstan(m,w,d){
  bin(m,w,d,.48,tar)
  lathe(m,'oak',oak,0,.47,0,[[.44,0],[.47,.11],[.28,.18],[.28,.63],[.46,.69],[.46,.8],[0,.8]],16)
@@ -206,7 +242,7 @@ export function prizeCargo(b,s){
  if(!loads)return
  const z={assize:-5.26,tongs:2.26,raid:-3.34,ox:3.7}[s.hunt]
  if(z)grate(b.at(0,form(s.hull).sheer(z/form(s.hull).half),z),.59,.77)
- for(const {x,y,z,w,d,kind} of loads){
+ for(const {x,y,z,w,d,h,kind} of loads){
   if(kind==='treasury')continue // built with its roof and hoist in customsGear
   const m=b.at(x,y,z)
   if(kind==='seizure'){
@@ -223,5 +259,6 @@ export function prizeCargo(b,s){
   else if(kind==='oil'||kind==='powder'||kind==='pitch')drums(m,w,d,kind)
   else if(kind==='winch')capstan(m,w,d)
   else freight(m,kind,w,d)
+  if(kind==='pitch'||kind==='silk'||kind==='blades'||kind==='quiver')rack(m,kind,w,d,h)
  }
 }
