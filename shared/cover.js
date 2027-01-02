@@ -1,5 +1,5 @@
-import {lotBlocked} from './lotRules.js'
-import {siteBlocked} from './sites.js'
+import {lotBlocked,buildingsAlong} from './lotRules.js'
+import {siteBlocked,sitesAlong} from './sites.js'
 import {cut,wildGround,granite,timber} from './greatBeasts.js'
 import {distance,structureCollision} from './rules.js'
 import {campObstacle,campReach} from './combat.js'
@@ -20,13 +20,14 @@ export function obstacle(game,a,b,nodesAt=game.nodes){
   // Test the whole segment against a generous box once. Long landings
   // and staging extend beyond the footprint, even over open water.
   const all=len<=16&&game.buildsAt?.(a.x,a.z)||game.w.builds
+  const buildings=buildingsAlong(a,b,len),sites=sitesAlong(a,b)
   const quarry=across(cut,42)&&wildGround(game.w,cut)
   const builds=all?.filter(o=>o.done&&across(o,20+(o.jetty||(o.stage?30:0))))
   for(let i=1,n=Math.ceil(len/.18);i<=n&&i/n<=limit;i++){
     const q={x:a.x+v.x*i/n,y:a.y+v.y*i/n,z:a.z+v.z*i/n}
     // Test the shaft at its current height, not a walker's shoulders.
     // The same gate state applies to sight, arrows, shot and spells.
-    if(lotBlocked(game.t,q.x,q.y,q.z,0,0)||siteBlocked(q.x,q.y,q.z,game.w.sites,'shot'))return {...q,what:'w'}
+    if(buildings&&lotBlocked(game.t,q.x,q.y,q.z,0,0)||sites&&siteBlocked(q.x,q.y,q.z,game.w.sites,'shot'))return {...q,what:'w'}
     if(quarry&&granite(game.w,q.x,q.z,.05,q.y,true))return {...q,what:'s'}
     if(timber(game.w,q.x,q.z,.05)&&q.y<game.t.height(q.x,q.z)+1.77)return {...q,what:'t'}
     if(builds?.some(b=>structureCollision(b,q,.09))||campObstacle(game.w,q,game.t,true,camps)||nodes.some(o=>q.y>=o.y-.1&&q.y<=o.y+(o.type==='pine'?5*o.s:o.height??.92*o.s)&&

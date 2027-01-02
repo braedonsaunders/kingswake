@@ -1,5 +1,5 @@
-import {yardBlocked} from './backlots.js'
-import {wardSolid} from './anchorWards.js'
+import {yardBlocked,yardAlong} from './backlots.js'
+import {wardSolid,wardReserved} from './anchorWards.js'
 import {lotAt,lotsNear} from './lots.js'
 import {lotBase,lotCounter,lotLocal,lotPlan,lotWorld,stairGap} from './lotPlan.js'
 const {abs,min,max,hypot,floor,round}=Math
@@ -31,6 +31,13 @@ export function lotFloor(chart,x,z,feet){
  return y+h*max(0,min(lot.floors-1,floor(level+.2)))
 }
 
+// Most short lines of sight in the open miss every house. A disk
+// containing the ray rules out houses and ward works at every height.
+export function buildingsAlong(a,b,len){
+ if(len>16)return true
+ const x=(a.x+b.x)/2,z=(a.z+b.z)/2,r=len/2+.01
+ return !!lotAt(x,z,r)||wardReserved(x,z,r)||yardAlong(a,b)
+}
 export function lotBlocked(chart,x,y,z,pad=.18,head=1.7){
  if(wardSolid(x,y,z,pad,chart))return true
  if(yardBlocked(chart,x,y,z,pad,head))return true

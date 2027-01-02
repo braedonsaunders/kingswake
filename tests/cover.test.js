@@ -1,3 +1,4 @@
+import {buildingsAlong,lotBlocked} from '../shared/lotRules.js'
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {World} from './sailors.js'
@@ -17,7 +18,7 @@ test('the whole discharge gets one answer, even for a mixed pattern',()=>{
  assert.equal(shotResult({what:'wsb',far:[1,2,9]}),'hit')
 })
 
-import {siteBlocked,siteById,toWorld} from '../shared/sites.js'
+import {siteBlocked,sitesAlong,siteById,toWorld} from '../shared/sites.js'
 import {approach,visible} from '../server/combat.js'
 import {putFighter} from '../server/muster.js'
 
@@ -55,4 +56,24 @@ test('pursuing guards use the ice house door from all four sides',()=>{
   }
   game.w.enemies.pop()
  }
+})
+
+test('short sight lines only skip empty ground across house, yard, ward and site boundaries',()=>{
+ const {marches:g}=new World(),chart=g.t
+ const bay=siteById.get('shanty-bay')
+ let empty=0,solid=0,site=0
+ for(const [x,z] of [[33900,-9000],[33174,-8697],[5364,2846],[bay.x,bay.z]]){
+  for(let i=0;i<140;i++){
+   const a={x:x-27+(i*37%55),z:z-28+(i*11%57)}
+   const dx=15*Math.cos(i),dz=15*Math.sin(i),b={x:a.x+dx,z:a.z+dz}
+   const buildings=buildingsAlong(a,b,15),sites=sitesAlong(a,b)
+   if(!buildings)empty++
+   for(let j=0;j<=30;j++){
+    const u=a.x+dx*j/30,v=a.z+dz*j/30,y=chart.height(u,v)+1
+    if(lotBlocked(chart,u,y,v,0,0)){assert.ok(buildings);solid++}
+    if(siteBlocked(u,y,v,g.w.sites,'shot')){assert.ok(sites);site++}
+   }
+  }
+ }
+ assert.ok(empty&&solid&&site,[empty,solid,site].join('/'))
 })
