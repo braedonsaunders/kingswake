@@ -1,3 +1,4 @@
+import {lotBlocked} from './lotRules.js'
 import {siteBlocked} from './sites.js'
 import {cut,wildGround,granite,timber} from './greatBeasts.js'
 import {distance,structureCollision} from './rules.js'
@@ -25,7 +26,7 @@ export function obstacle(game,a,b,nodesAt=game.nodes){
     const q={x:a.x+v.x*i/n,y:a.y+v.y*i/n,z:a.z+v.z*i/n}
     // Test the shaft at its current height, not a walker's shoulders.
     // The same gate state applies to sight, arrows, shot and spells.
-    if(siteBlocked(q.x,q.y,q.z,game.w.sites,'shot'))return {...q,what:'w'}
+    if(lotBlocked(game.t,q.x,q.y,q.z,0,0)||siteBlocked(q.x,q.y,q.z,game.w.sites,'shot'))return {...q,what:'w'}
     if(quarry&&granite(game.w,q.x,q.z,.05,q.y,true))return {...q,what:'s'}
     if(timber(game.w,q.x,q.z,.05)&&q.y<game.t.height(q.x,q.z)+1.77)return {...q,what:'t'}
     if(builds?.some(b=>structureCollision(b,q,.09))||campObstacle(game.w,q,game.t,true,camps)||nodes.some(o=>q.y>=o.y-.1&&q.y<=o.y+(o.type==='pine'?5*o.s:o.height??.92*o.s)&&

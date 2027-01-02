@@ -1,3 +1,4 @@
+import {lotClaims} from '../shared/lotClaims.js'
 import {knocking} from '../shared/waterMeetings.js'
 import {firstFire} from '../shared/firstFire.js'
 import {address,gamePage,invited,mark as markGame} from './games.js'
@@ -1879,6 +1880,7 @@ async function start(){
   const {w}=heard;g.w={...w,province:{...w.province},stamp:w.time};g.players=heard.players.map(p=>({...p}))
   g.line.hear(w.time);g.motion(g.w,g.line.transit)
   shopClock(g.w)
+  lotClaims(g.w.province,g.earth)
   const p=g.players.find(x=>x.id===g.p.id)
   if(!p)return
   if(invitation&&p.pair?.u!==invitation.until){invitation.el.remove();invitation=null}
@@ -1920,6 +1922,7 @@ async function start(){
    const mine=await born;if(mine&&mine!==m.release)return comeBack()
    g.earth=m.earth||[]
    receiveEarth(g.earth,m.earthPage)
+   lotClaims(m.w.province,g.earth)
    g.w=m.w;g.players=m.players;g.p={...m.players.find(p=>p.id===m.id),...m.lore};hydratePlayerJobs(g.p.jobs);localStorage.kwName=g.p.name
    g.hearths=m.hearths||{}
    g.company.recall(m.said)
@@ -2023,9 +2026,10 @@ async function start(){
   if(m.type==='boarders')g.boarders.event(m)
   if(m.type==='tune'&&m.id===g.p.id)note('♪  '+tunes[m.n].name)
   if(m.type==='adrift'||m.type==='fished'||m.type==='map'||m.type==='hoard')g.drift?.event(m)
-  if(m.type==='earthPage')receiveEarth(g.earth,m,g.shore)
+  if(m.type==='earthPage'){receiveEarth(g.earth,m,g.shore);lotClaims(g.w.province,g.earth,true)}
   if(m.type==='earth'&&m.index>g.earth.length){
    receiveStroke(g.earth,m,g.shore)
+   lotClaims(g.w.province,g.earth)
    if(g.walker&&m.id!==g.p.id)sound.near(m.e.fill?'bank':'dig',m.e,g.walker)
   }
   if(m.type==='shoreHit'&&m.id&&m.id!==g.p.id&&!(g.clock-g.swings[m.id]<.3))g.swings[m.id]=g.clock
@@ -2106,6 +2110,7 @@ async function welcomeBack(m){
  if(m.game?.turn!==game?.turn||m.game?.id!==game?.id||m.id!==g.p.id||m.release!==g.release||(m.earthPage?.count??m.earth?.length??0)!==g.earth.length)return comeBack()
  if(m.earthPage){g.earth=[];receiveEarth(g.earth,m.earthPage,g.shore)}
  else if(m.earth){g.earth=m.earth;g.shore?.replay(g.earth)}
+ lotClaims(m.w.province,g.earth)
  if(soar.on)soar.leave()
  const q={...m.players.find(p=>p.id===m.id),...m.lore}
  for(const k in g.p)if(!(k in q))delete g.p[k]

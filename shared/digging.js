@@ -1,3 +1,4 @@
+import {lotReserved} from './lotClaims.js'
 import {trackDistance} from './mineWorks.js'
 import {brushAt,digTarget,fillTarget,levelTarget,distance,inside,laneTargets,heading} from './rules.js'
 import {hung} from './torches.js'
@@ -84,6 +85,7 @@ export function checkStroke({atlas,v,q,tool,hit,level,fill,earthCount=0,people=[
  }
  const site=siteAt(hit.x,hit.z,hit.r)
  if(site?.id==='big-cut'||bigCutBank(hit.x,hit.z,hit.r))return stop('cut',cutWarning)
+ if(lotReserved(hit.x,hit.z,hit.r))return stop('town','Leave the house and its approach intact.')
  if(site)return stop('site','Protected ground · Dig clear of this site')
  const own=reserveAt(hit.x,hit.z)
  if(own)return {ok:false,reason:'reserve',hit,depth:0,
