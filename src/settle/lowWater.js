@@ -1,3 +1,4 @@
+import {sign} from '../backwoods.js'
 import {rankOf} from '../../shared/orders.js'
 import {brass,iron} from '../portsMason.js'
 const gold=0xf9af15,pine=0xac7042,tar=0x4c3021,white=0xffefb7,blue=0x185468
@@ -27,10 +28,62 @@ function onion(m){
  m.round('plain',0xe1ae68,0,.45,0,.16,.12,.058)
  for(let i=0;i<7;i++)m.at(0,.56,0,i*2.4).tube('plain',i%2?0x578621:0x7eab32,[[0,0,0],[0,.24,.06],[0,.31+i*.05,.17]],.024)
 }
+// The assayer strikes one, two or three bars below the shoulder.
+// The iron eye swings on a pin. Only the rim and foot polish up in use.
+function weight(m,i,h){
+ const body=[0x996132,0xc2853c,0xa87233][i],worn=0xe6b55a
+ m.facets('brass',0x623b23,0,0,0,.122,.02,.136,12)
+ m.facets('brass',worn,0,.02,0,.136,.012,.133,12)
+ m.facets('brass',body,0,.032,0,.133,h-.057,.112,12)
+ m.facets('brass',worn,0,h-.025,0,.112,.025,.082,12)
+ m.box('plain',iron,0,h,0,.052,.052,.053)
+ const eye=Array.from({length:21},(_,j)=>{
+  const a=Math.PI*j/10
+  return [.067*Math.sin(a),h+.094-.067*Math.cos(a),.017*Math.cos(a)*(i-1)]
+ })
+ m.tube('brass',worn,eye,.015,7)
+ for(let j=0;j<=i;j++){
+  const x=(j-i/2)*.036
+  m.beam('plain',0x43271a,[x,h*.5-.028,.123],[x,h*.5+.026,.116],.018,.012)
+  m.box('brass',worn,x,h*.5-.03,.125,.017,.008,.006)
+ }
+ for(let j=0;j<6;j++){
+  const a=m.at(0,0,0,Math.sin(j*3.7+i)*1.37)
+  a.box('plain',tar,0,.017,.134,.008+.006*(j%3),.014,.003)
+ }
+}
 export function balance(kit){
  const {site,b,ground,moving}=kit
  if(!moving)return
  const water=-site.y,roof=moving(frontage,0,ground(0,4),4)
+ // The weighing house keeps its own scales even when the awning goes to sea.
+ const lintel=2.54
+ sign(kit,'LOW WATER',{x:0,y:lintel,z:3.65,w:2.52,h:.41,border:true,lit:true,wood:['#22515b','#13353f']})
+ for(const f of sides){
+  b.beam('oak',tar,[f*.93,lintel+.16,3.59],[f*1.42,lintel+.51,2.43],.09)
+  b.box('brass',gold,f*1.29,lintel-.21,3.65,.054,.42,.078)
+ }
+ // The counters have feet on the slope. One sells net twine, the other
+ // keeps the brass weights, from a handful of salt to a sack of meal.
+ const counter=moving(m=>{
+  for(const f of sides){
+   const a=m.at(f*1.97,0,1.36)
+   for(const u of [-.46,.46]){
+    a.box('oak',tar,u,-.86,0,.13,2.08,.16)
+    for(const h of [.13,1.07])a.box('brass',gold,u,h,.09,.144,.053,.041)
+   }
+   a.box('oak',pine,0,.06,.02,1.11,.1,.24)
+   a.beam('oak',pine,[-.41,.18,.1],[.41,1.05,.1],.078)
+   for(let i=0;i<3;i++){
+    const x=(i-1)*.31,h=.14+i*.059
+    if(f<0)weight(a.at(x,1.28,0,.42-i*.14),i,h)
+    else{
+     a.round('canvas',[white,blue,gold][i],x,1.28,0,.127,h,.106,10)
+     a.round('oak',pine,x,1.28+h,0,.136,.047)
+    }
+   }
+  }
+ },0,ground(0,4),4)
  const axle=moving(m=>{
   for(const z of [-1.86,1.86]){
    m.box('oak',tar,0,-.16,z,13.2,.36,.28)
@@ -43,6 +96,21 @@ export function balance(kit){
   m.box('oak',blue,0,1.16,0,.38,.33,4.7)
   m.round('brass',brass,0,1.48,0,.38,.93,.076)
  },0,water+6.05,22)
+ // Two yellow swallowtails make the gap under the balance visible from the lake.
+ for(const side of sides){
+  const m=b.at(side*2.32,water,23.86)
+  m.round('oak',pine,0,3.88,0,.12,4.8,.078)
+  m.round('brass',gold,0,8.68,0,.15,.26,.058)
+  m.lamp(0,4.02,.24,1.4)
+  const flag=m.at(0,8.44,0,side<0?Math.PI:0)
+  for(let i=0;i<8;i++){
+   const at=(j,y)=>[j*.48,y+.13*Math.sin(j*.83)-j*.046,.26*Math.sin(j*1.22)]
+   for(const f of [-1,1]){
+    const inner=j=>j<5?0:(j-5)*.225
+    flag.face('flag',i===1?blue:i===2?white:gold,at(i,.77*f),at(i+1,.77*f),at(i+1,inner(i+1)*f),at(i,inner(i)*f))
+   }
+  }
+ }
  const pans=[]
  for(const side of sides){
   const x=side*5.88
@@ -85,6 +153,6 @@ export function balance(kit){
   key.visible=rank>=3;pocket.visible=rank>=4
   pots.visible=!!jobs?.done?.['shoal.onion']
   slate.visible=pots.visible
-  roof.visible=!pots.visible&&!(jobs?.open?.['shoal.onion']?.s>0)
+  counter.visible=roof.visible=!pots.visible&&!(jobs?.open?.['shoal.onion']?.s>0)
  }
 }

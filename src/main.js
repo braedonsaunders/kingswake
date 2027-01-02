@@ -1803,6 +1803,7 @@ function frame(ms){
  safe('night',()=>g.night.update(dt))
  if(view){
   if(g.mode==='loading')return
+  if(veiled&&g.opening.active&&!g.p.look&&g.mirror.ready)safe('mirror room',g.mirror.prepare)
   if(g.mirror.on)safe('looks',()=>g.mirror.draw(dt))
   else if(!g.cards.shown&&(g.mode!=='dialog'||g.parley.busy||ms-lastWorld>85)){safe('world',()=>paintWorld(dt));lastWorld=ms}
   turnAimed();removeAimed();if((laying||pad.down(7))&&!g.survey?.pin&&raising())g.survey.run=null;else layOn(g,laying||pad.down(7),plan)

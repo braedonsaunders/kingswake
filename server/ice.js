@@ -1,3 +1,4 @@
+import {legendary} from '../shared/legendParts.js'
 import {rigOf} from '../shared/iceFleet.js'
 import {winterFleet,deckThaw} from './icebound.js'
 import {landRig} from './iceRig.js'
@@ -169,7 +170,7 @@ export function winterTrade(world,p){
 const watches=new WeakMap()
 export function freezeIn(world,s,crew){
  if(s.winterCamp)return true
- if(hulls[s.hull]?.breaker||s.lift){if(s.boundUntil)release(world,s);return false}
+ if(hulls[s.hull]?.breaker||legendary(s,'ram')||s.lift){if(s.boundUntil)release(world,s);return false}
  const {w,atlas:t}=world,now=w.time,v=w.province,day=dayOfYear(w),clock=now%2400
  if(s.boundUntil){
   if(s.boundUntil>now&&winterWild(t,v,s.x,s.z,45)){

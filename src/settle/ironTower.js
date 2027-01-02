@@ -20,10 +20,27 @@ export function bankSteps(b){
   const h=y*(1-(i+.5)/n),u=x-d/2+(i+.5)*d/n
   b.box('granite',rock,u,-4.66,z,d/n+.01,h+4.51,w-.16)
   b.box('dressed',i%3?0xb1a691:0x978c79,u,h-.16,z,d/n+.012,.16,w)
+  if(i%4===3){
+   // Copper nosings and tide marks run up to the last dry tread.
+   b.box('brass',copper,u-d/(2*n)+.035,h+.001,z,.064,.009,w-.12)
+   for(const f of [-1,1]){
+    b.box('marble',green,u,h-.135,z+f*.77,d/n,.149,.35)
+    for(let j=-1;j<=1;j++)b.box('brass',gold,u+j*.084,h+.014,z+f*.77,.025,.009,j?.095:.22)
+   }
+  }
   if(i%4===3)for(const side of [-1,1]){
    const a=b.at(u,h,z+side*(w/2-.16))
    a.box('granite',ash,0,-.36,0,.32,1.05,.32)
    a.round('brass',copper,0,.69,0,.23,.16,.11,8)
+   a.round('marble',green,0,.09,0,.178,.41,.178,8)
+   for(const v of [.07,.48])a.round('brass',gold,0,v,0,.192,.045,.192,8)
+   if(i===23||i===11){
+    a.round('brass',copper,0,.83,0,.107,.22,.107,8)
+    a.round('lit',0xffc877,0,1.05,0,.144,.337,.144,8)
+    a.round('brass',green,0,1.39,0,.22,.18,.022,8)
+    a.round('brass',gold,0,1.57,0,.052,.109,.01,8)
+    for(let k=0;k<4;k++)a.at(0,0,0,k*PI/2).box('brass',copper,0,1,.15,.03,.42,.03)
+   }
   }
  }
  for(const side of [-1,1]){

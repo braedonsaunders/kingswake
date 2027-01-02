@@ -1,3 +1,4 @@
+import {seatGate,gateMark,seatKinds} from './clanGates.js'
 import * as T from 'three'
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js'
 import {weathered,rockMaterial} from './wildRocks.js'
@@ -199,7 +200,8 @@ export function* furnish(b,c,ground,line,cloth=0xc79a8b,ridgeTent,base,root){
     a.lamp(f*1.28,2.8,4.32,1.4)
    }
    for(let i=-5;i<=7;i++)a.box('oak',0x473422,0,.01,i*.75,1.81,.1,.2)
-   for(let j=0;j<8;j++)a.put('boulder'+(1+j%4),.25*sin(j),3.1,3.47-j,2*j,1.13,0x665e58)
+   if(c.kind==='mine')seatGate(a,c.kind,factions[c.faction])
+   for(let j=c.kind==='mine'?3:0;j<8;j++)a.put('boulder'+(1+j%4),.25*sin(j),3.1,3.47-j,2*j,1.13,0x665e58)
   }
   if(kind==='mill'){
    for(const f of [-1,1]){
@@ -265,17 +267,8 @@ export function* furnish(b,c,ground,line,cloth=0xc79a8b,ridgeTent,base,root){
    a.box('oak',0x573828,0,3.98,0,6.4,.49,2.11)
    for(let j=-9;j<=9;j++)a.round('bark',0x95623c,.3*j,4.2,.52,.165,.66,.016,6)
    if(c.kind==='gate')a.put('shield',0,3.52,1.11,0,.78,0xb34531)
-   else{
-    const f=factions[c.faction]
-    a.box('oak',f?.colour||0x223c40,0,3.86,1.09,4.05,.69,.13)
-    for(const k of [-1,1]){
-     a.box('brass',f?.trim||0xd5ac55,1.33*k,4.16,1.17,1.14,.064,.05)
-     if(f?.mark==='wing')a.beam('oak',f.trim,[0,3.96,1.24],[.68*k,4.39,1.24],.12,.06)
-     else if(f?.mark==='ring'){
-      if(k===1)a.tube('oak',f.trim,Array.from({length:17},(_,i)=>[.24*cos(i*Math.PI/8),4.2+.24*sin(i*Math.PI/8),1.24]),.059,6)
-     }else a.beam('brass',f?.trim||0xd5ac55,[-.59*k,3.94,1.24],[.59*k,4.46,1.24],.083,.055)
-    }
-   }
+   else if(v>0&&seatKinds.has(c.kind))seatGate(a,c.kind,factions[c.faction])
+   else if(factions[c.faction])gateMark(a,factions[c.faction])
   }
   if(kind==='block'){
    for(let j=0;j<19;j++)a.box('oak',c.kind==='keep'&&j>4?0xb6a585:j%2?0x653d29:0x704831,0,j*.244-.29,0,w,.24,d)
@@ -324,6 +317,10 @@ export function* furnish(b,c,ground,line,cloth=0xc79a8b,ridgeTent,base,root){
    }
    a.box('oak',0x4b3020,0,.22,-1.52,.38,.12,.42)
    a.tube('brass',0xc79a40,[[0,.98,-.82],[0,1.01,-.15],[0,1.03,.55],[0,1.04,1.32]],t=>.19-.065*t,12)
+   // The dark bore and turned lip are visible before a shot comes down the road.
+   for(const z of [-.63,.11,1.19])a.tube('brass',0xefd178,[[0,1.015,z],[0,1.015,z+.114]],.197,14)
+   a.tube('brass',0xd29b39,[[0,1.04,1.28],[0,1.04,1.48]],.194,16)
+   a.tube('plain',0x160f0e,[[0,1.04,1.48],[0,1.04,1.493]],.127,16)
    a.round('brass',0xa97e2f,0,.97,-.88,.11,.1,.11,10)
    a.box('brass',0x997028,0,.98,.05,.62,.1,.1)
    a.put('crate',-1.45,0,-.4,.3,.95)
@@ -370,6 +367,24 @@ export function* furnish(b,c,ground,line,cloth=0xc79a8b,ridgeTent,base,root){
    hull.round('oak',0x724e34,0,2.58,4.4,.14,4.8,.14,8)
    hull.beam('oak',0x80583a,[0,3.6,4.4],[-2.1,5.2,2.4],.12,.12)
    hull.cord([[0,7.1,4.4],[-2.1,5.2,2.4]],.025,0xb99d6e)
+   // A broken yard caught in the stack stays. Keep the ladder and the
+   // gangway to port clear. The torn purple sail shows above the stockade.
+   hull.beam('oak',oak,[0,7,4.4],[0,10.42,4.4],.161)
+   hull.beam('oak',oak,[0,10.28,1.5],[0,9.78,6.8],.154)
+   hull.cord([[0,7,1.5],[0,10.42,4.4],[0,2.61,7.12]],.043)
+   const f=factions[c.faction]
+   for(let j=0;j<11;j++){
+    const z=1.55+.46*j,y=10.21-.044*j
+    const at=(k,down)=>[.37*down+.09*sin(j+k),y-.044*k-down*(1.52+.58*cos((j+k)*2)+.95*sin((j+k)*.49)),z+k*.46]
+    for(const e of [0,1])hull.face('canvas',j===2||j===8?f.trim:f.colour,at(e,0),at(1-e,0),at(1-e,1),at(e,1))
+   }
+   for(let j=0;j<5;j++){
+    const z=j*2.22-4.32
+    hull.box('brass',0x69493f,2.52,.28,z,.16,2.31,.16)
+    for(let k=0;k<5;k++)hull.box('brass',0xb69366,2.61,.46+.37*k,z,.07,.079,.086)
+    hull.box('brass',0x947044,2.54,2.93,z+.21,.13,.14,1.74)
+   }
+   for(const y of [3.38,4.77,6.71])hull.round('brass',0x92643c,0,y,1.5,.766,.118,.766,16)
    hull.put('crate',1.2,2.58,3.6,.3,1.1)
    hull.put('barrel',-1.2,2.58,3.9,0,1.05)
    hull.lamp(-2.1,4.9,2.4,1.45)

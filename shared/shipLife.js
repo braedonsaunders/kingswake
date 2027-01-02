@@ -393,7 +393,7 @@ export function shipLife(s,t,i,o=orders(s,t),previous){
 
 // A tray cannot pass a shoulder in the companion. Reserve the whole
 // flight while a player is using it and wait off centre at the near end.
-function giveWay(hull,q,players,watch){
+function giveWay(hull,q,players,watch,ship){
  const d=lowerDeck(hull)
  if(abs(q.x-d.x)>.82||(q.z-d.top)*d.dir<-.82||(q.z-d.foot)*d.dir>.83)return false
  const blocker=players.find(p=>abs(p.x-d.x)<.76&&(p.z-d.top)*d.dir>-1.52&&(p.z-d.foot)*d.dir<.58&&abs(p.y-d.height(p.z))<.65)
@@ -404,7 +404,7 @@ function giveWay(hull,q,players,watch){
  if(above){
   const side=q.approach||q.track.side
   let best=2
-  for(const a of hullPlan(hull).spots){
+  for(const a of hullPlan(hull,ship).spots){
    const dz=(d.top-a.z)*d.dir
    if(a.l!==0||dz<.23||dz>1.8)continue
    // Queue on the side this hand came from. Two hands arriving
@@ -465,7 +465,7 @@ export function makeRoom(hull,watch,players,ship){
  const d=hullPlan(hull,ship)
  for(const [i,q] of watch.entries()){
   if(!q||q.hidden)continue
-  if(q.lower&&q.down!=null&&players.length&&giveWay(hull,q,players,watch))continue
+  if(q.lower&&q.down!=null&&players.length&&giveWay(hull,q,players,watch,ship))continue
   if(players.length&&(q.cabin||q.lower&&q.place&&q.down==null)&&standClear(hull,q,players,watch,ship))continue
   if(q.cabin||q.lower||q.height){
    if(players.some(p=>distance(q,p)<.55))q.hidden=true
@@ -659,13 +659,13 @@ export function changeWatch(s,t,watch,o){
   const pos=along(route,at,!down)
   Object.assign(q,pos,{down,approach:route.approach,job:at?'walk':'wait',walk:at?.69:0,lower:true,hidden:false,below:!!stoker||pos.y<stair.lip-1.7})
  }
- for(const q of watch)if(q?.lower&&q.walk&&!q.below)clearPassage(s.hull,q,watch)
+ for(const q of watch)if(q?.lower&&q.walk&&!q.below)clearPassage(s,q,watch)
 }
 
 // A hand at a gun sees the watch coming. Step to the near side of
 // their course, only as far as the clear boards beside the carriage.
-function clearPassage(hull,q,watch){
- const d=hullPlan(hull)
+function clearPassage(s,q,watch){
+ const d=hullPlan(s.hull,s)
  for(const p of watch){
   // A hand waiting for the bell is still on the open deck. Leave
   // the approach clear even if their next destination is below.
@@ -918,6 +918,14 @@ export function gunDetail(post,t,s,o,players){
   if(abs(p.z-z)>=.84||hypot(p.x-x,p.z-z,p.y-y)>=.88)continue
   const reach=mate?1.6:1.38
   x=post.x-side*((post.x-p.x)*side>reach*.5?0:reach)
+ }
+ // The powder runner turns back at the stowed goods. Shorten the
+ // whole trip so the stride still ends at the lifting animation.
+ const loads=mate&&deckLoads(s)
+ if(loads){
+  let reach=1.6
+  for(const p of loads)if(abs(z-p.z)<p.d+.31)reach=min(reach,side*(post.x-p.x)-p.w-.35)
+  x=post.x+(x-post.x)*clamp(reach/1.6,0,1)
  }
  const run=clip==='walk'?age*(mate?.95:1.08):age
  if(clip==='walk'&&prop)clip=prop==='sack'?'shoulder':'pail'

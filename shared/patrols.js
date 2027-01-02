@@ -12,9 +12,9 @@ function course(x,z,X,Z){
 const pale=course(29400,-1720,36100,2190)
 export const hunts=[
  ['night','Wick’s Lantern','heron',-20700,715,-15100,887,10,28,'Hail Wick’s Lantern after dusk between Still Water and Narrow Port. Follow the wake. Hook the bell rope astern.'],
- ['raid','Jacob Pike','brig',-2586,-7790,-5478,310,7,50,'Hail Pike’s Pardon at dawn on the Crown Shore. Answer the trader before you shoot the copied colours.'],
+ ['raid','The Iron-Ledger','brig',-2586,-7790,-5478,310,7,50,'Hail Pike on the Iron-Ledger at dawn on the Crown Shore. Answer the trader before you shoot the copied colours.'],
  ['gold','Grubb’s Payroll','barge',18399,4966,27257,8536,3.2,115,'Grubb pays his crews in silver. Two escorts guard the pay barge off Valnairia.'],
- ['toll','Martha Gate','schooner',36616,3447,37255,3433,5,65,'A longship blocks the narrows west of Lothalen. Run past her guns or take her.'],
+ ['toll','Martha Gate','schooner',36616,3447,37255,3433,5,65,'Martha collects a toll in the far eastern narrows. Pay, run her guns or take her.'],
  ['queen','The Black Wake','frigate',-22500,828,-19600,495,8,150,'Hail Hester Crow in West Bay before dusk. Duck under the slack chain. Her swivels can clear a deck.'],
  ['warden','The Keel-Ripper','twodeck',25091,-2448,33871,-2448,6,245,'Hail the Keel-Ripper off Drowned Reach at noon. Cut the two tows, then rake the open ends.']
 ].map(([id,name,hull,x,z,X,Z,speed,bounty,story],i)=>{

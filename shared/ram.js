@@ -28,7 +28,7 @@ export function collision(s,h,v,g){
    shift:t*depth*r.mass/(m.mass+r.mass),
    damage:closing>3?min(190,.16*(closing-2)**2*min(2.25,sqrt(r.mass/m.mass))*(ram?3:1)*(braced?.55:1)):0}
  }
- const ram=prow&&(h.ram||s.fit?.frame==='beak'),counter=other&&(g.ram||v.fit?.frame==='beak')
+ const ram=prow&&(h.ram||h.tusk||s.fit?.frame==='beak'),counter=other&&(g.ram||g.tusk||v.fit?.frame==='beak')
  return {x:s.x+a.x*A+a.r*nx,z:s.z+a.z*A+a.r*nz,nx,nz,closing,prow,other,
   a:response(a,-1,A,b,counter,ram),b:response(b,1,B,a,ram,counter)}
 }

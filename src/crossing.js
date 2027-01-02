@@ -1,3 +1,4 @@
+import {orderEntry} from './orderEntry.js'
 import {watchPlace} from '../shared/watchPlaces.js'
 import {millOffer} from './millwright.js'
 import {lineOffer} from './lastHaul.js'
@@ -934,7 +935,7 @@ export async function crossing(g,view,api){
   }
   const begin=g.boarders.guide()||g.galley.guide()||g.raids.guide()||!danger&&g.farms.guide(),pin=!begin&&!seek&&(site||v.builds.find(b=>b.id===g.shorePin)||(g.hunt&&hunt)||g.lakePin)
   const now=offer(danger)
-  const clue=!pin&&!danger&&g.jobs?.guide?.(town,now?.talkKey??null)
+  const clue=!pin&&g.jobs?.guide?.(town,now?.talkKey??null,!!danger)
   // The route to a distant speaker begins at the plank, then the wheel.
   if(clue?.spot?.range>500&&!p.ship.total&&!p.ship.active&&!boatless(p)&&!p.mate){
    const dock=g.dock(),onShip=q.aboard||q.gang
@@ -1051,6 +1052,7 @@ export async function crossing(g,view,api){
   if(now?.id&&String(now.id).startsWith('own.')&&p.jobs?.track==='shanty.morning'&&p.jobs.open?.['shanty.morning']?.s===0&&clue?.target&&clue.spot.range>40&&
    (clue.target.x-q.x)*Math.sin(q.yaw)-(clue.target.z-q.z)*Math.cos(q.yaw)>clue.spot.range*.75)
    prompt=(pad.on?'Left stick forward':g.touch?'Walk':'<kbd>W</kbd> Walk')+' up the pier &nbsp; · &nbsp; '+prompt
+  if(!prompt&&!danger&&!boating&&!now)prompt=orderEntry(p,q)
   if(!prompt&&!danger&&!boating&&!document.pointerLockElement&&!g.pace&&!pad.on&&!g.touch&&!now?.saddle)prompt='Click to look around &nbsp; · &nbsp; WASD move'
   const up=g.balloons.ends()
   if(up)prompt=g.clock-sleepy<4&&up.left>34?'<kbd>E</kbd> Again, to sleep until '+up.name:up.t<30&&up.t>9?'WASD lean out &nbsp; · &nbsp; <kbd>T</kbd> Spyglass':''

@@ -7,7 +7,7 @@ import {iceState,iceMargin,trackGap} from './ice.js'
 const {sin,cos,abs,sign}=Math
 const rim=[[0,-.47],[.36,-.3],[-.36,-.3],[.46,0],[-.46,0],[.4,.3],[-.4,.3],[0,.46]]
 // How much of it an engine or a press of sail will go through.
-const breaks=h=>h.breaker?Infinity:(h.steam||h.kind==='steam'?.13:.035)+.003*(h.iceSkill||0)
+const breaks=h=>h.breaker||h.tusk?Infinity:(h.steam||h.kind==='steam'?.13:.035)+.003*(h.iceSkill||0)
 export function beset(chart,h,s,ice=iceState(chart)){
  const c=cos(s.yaw),n=sin(s.yaw),push=breaks(h),out={fast:0,thin:0,gap:0}
  if(!ice)return out

@@ -1,4 +1,5 @@
 import './parley.css'
+import {speakerPortrait} from './cloth.js'
 import {eyes as eyeHeight} from '../shared/posture.js'
 import * as T from 'three'
 import {seatAt,approach,acrossFace} from './parleySeat.js'
@@ -9,6 +10,7 @@ import {direct,act,rest} from './stageDirections.js'
 // themselves come from towns and landmarks; this only sets the scene.
 const {sin,cos,atan2,tan,min,max,PI}=Math,ease=k=>k*k*(3-2*k),turnTo=a=>atan2(sin(a),cos(a))
 export function makeParley(g){
+ let releasePortrait
  let who=null,k=0,going=false,side=1,line='',pretend=0,reading='',heard=false,spans=[],body=null,seat=null
  const H=new T.Vector3(),P=new T.Vector3(),E=new T.Vector3(),eyes=new T.Vector3(),look=new T.Euler(0,0,0,'YXZ'),turn=new T.Quaternion(),lens={k:0,from:2,to:9}
  const headAt=()=>{who.head.getWorldPosition(H);H.y+=.155;if(g.walker?.deck){H.x+=g.galley.step.x;H.z+=g.galley.step.z}return H}
@@ -55,6 +57,8 @@ export function makeParley(g){
   face(o){
    if(!o?.group||!o.group.getObjectByName('head'))return false
    if(who?.group===o.group){going=false;return true}
+   releasePortrait?.()
+   releasePortrait=speakerPortrait(o.group.children[0])
    who={group:o.group,head:o.group.getObjectByName('head'),speak:o.speak,still:o.still,wild:!!o.key,q:o.q};going=false;line='';reading='';seat=null;eyes.set(g.walker.x,g.walker.y+eyeHeight(g.walker,g.p?.look),g.walker.z)
    side=o.side||(Math.random()<.5?-1:1)
    return true
@@ -127,7 +131,7 @@ export function makeParley(g){
    act(g.clock)
    const target=who&&!going?1:0
    k=target?min(1,k+dt/1.05):max(0,k-dt/.55)
-   if(k===0){if(going){who=null;going=false}lens.k=0;return}
+   if(k===0){if(going){releasePortrait?.();releasePortrait=null;who=null;going=false}lens.k=0;return}
    E.copy(camera.position);headAt()
    if(target&&k>.5&&q){q.yaw+=turnTo(atan2(H.x-E.x,E.z-H.z)-q.yaw)*(1-Math.exp(-9*dt));q.pitch+=(max(-.5,min(.5,atan2(H.y-E.y,Math.hypot(H.x-E.x,H.z-E.z))))-q.pitch)*(1-Math.exp(-9*dt))}
    // Work from where the player stands, unless that is behind somebody who will not turn round.
@@ -153,7 +157,10 @@ export function makeParley(g){
    camera.quaternion.slerp(turn.setFromEuler(look),e);camera.fov+=(seat.fov-camera.fov)*e
    eyes.copy(camera.position)
    lens.k=e;lens.from=seat.far+.35;lens.to=seat.far+8
-   g.keyLight={x:P.x+cos(seat.a)*.55*side,y:P.y+.5,z:P.z-sin(seat.a)*.55*side,k:e}
+   // Keep the key at the same distance from the face even when the
+   // lens backs into a wall. Lift the brow and model the nearer cheek.
+   const key=seat.a+.58*side
+   g.keyLight={x:H.x+sin(key)*1.48,y:H.y+.58,z:H.z+cos(key)*1.48,k:e}
    if(blocked)seat=null
    camera.updateProjectionMatrix()
   }
