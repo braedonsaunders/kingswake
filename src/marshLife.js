@@ -114,7 +114,7 @@ export function marshLife(root,chart,g){
    mesh.instanceMatrix.needsUpdate=true
    if(t>=next){
     next=t+(worm?30:14)
-    g.sound?.emit(worm?'plop':'flies',{at:pose.position.clone(),v:worm?.21:.13,rate:kind==='mosquito'?1.41:.93,r:5})
+    g.sound?.emit?.(worm?'plop':'flies',{at:pose.position.clone(),v:worm?.21:.13,rate:kind==='mosquito'?1.41:.93,r:5})
    }
   }
  }
