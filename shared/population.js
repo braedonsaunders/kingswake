@@ -1,3 +1,4 @@
+import {anchorMarket} from './anchorMarketPeople.js'
 import {wardCast} from './lotPeople.js'
 import {traveller} from './rook.js'
 import {boatAt} from './getaway.js'
@@ -172,6 +173,7 @@ export function worldPose(c,p,w,atlas,o={},players,plan,eye){
  return o
 }
 
+anchorMarket(cast)
 iceFair(cast)
 postCasts(cast)
 campCasts(cast)

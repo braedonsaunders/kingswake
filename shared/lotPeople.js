@@ -2,7 +2,7 @@
 // server's stops and witnesses. No second roll of people in a save or a
 // simulation of the part of the city nobody can see.
 import {gameScope} from './gameScope.js'
-import {lotsNear,lotRevision} from './lots.js'
+import {lotsNear,lotCuts,groveRevision} from './lots.js'
 import {lotWorld} from './lotPlan.js'
 import {lotKin} from './lotKeeper.js'
 import {lotShop} from './lotShops.js'
@@ -49,22 +49,22 @@ function appointment(to,home,cache){
  let seats=cache.guests.get(to)
  if(!seats){
   seats=new Map()
-  const homes=block(to,cache).filter(h=>h!==to&&dwelling(h)&&d2(h,to)<=66**2)
+  const homes=block(to,cache).filter(h=>h.id!==to.id&&dwelling(h)&&d2(h,to)<=66**2)
   homes.sort((a,b)=>d2(a,to)-d2(b,to)||(a.id<b.id?-1:1))
   for(const h of homes){
    if(!streetPath(h,to,0,track))continue
-   seats.set(h,seats.size)
+   seats.set(h.id,seats.size)
    if(seats.size===(trade(to)?8:4))break
   }
   cache.guests.set(to,seats)
  }
- return seats.get(home)
+ return seats.get(home.id)
 }
 
 function neighbours(home,cache){
  const work=[],market=[],inn=[]
  if(distance(home,home.road)<=32)for(const to of block(home,cache)){
-  if(to===home||d2(home,to)>66**2)continue
+  if(to.id===home.id||d2(home,to)>66**2)continue
   if(to.kind==='inn')inn.push(to)
   else if(trade(to))market.push(to)
   else work.push(to)
@@ -123,22 +123,48 @@ function household(lot,cache){
 // Use a small moving window. The longest errand is 66 m from home.
 // Only the current neighbourhood, plus people who can walk into it, is
 // considered for fights. Sleeping families need no per-frame allocation.
-function roster(w,atlas,q,reach){
- const scope=gameScope()||atlas
+function neighbourhood(atlas){
+ // Loading a distant immutable sheet must not restart every street on
+ // the server. A replaced survey or a new clearing in this lake must.
+ const scope=gameScope()||atlas,cuts=lotCuts()
  let cache=localPeople.get(scope)
- if(!cache||cache.revision!==lotRevision){
-  cache={revision:lotRevision,blocks:new Map(),homes:new WeakMap(),guests:new WeakMap(),windows:new Map()}
+ if(!cache||cache.revision!==groveRevision||cache.cuts!==cuts){
+  cache={revision:groveRevision,cuts,blocks:new Map(),homes:new WeakMap(),guests:new WeakMap(),windows:new Map(),approach:new WeakMap()}
   localPeople.set(scope,cache)
  }
+ return cache
+}
+function familyOf(lot,cache){
+ let family=cache.homes.get(lot)
+ if(!family)cache.homes.set(lot,family=household(lot,cache))
+ return family
+}
+
+// Survey the next stretch a few doors at a time. Keep the synchronous
+// lookup for a shot or a greeting on the very tick of arrival.
+export function approachWard(atlas,player,q){
+ const cache=neighbourhood(atlas)
+ let job=cache.approach.get(player)
+ if(!job||d2(job,q)>16**2){
+  job={x:q.x,z:q.z,index:0,lots:lotsNear(q.x,q.z,198)}
+  cache.approach.set(player,job)
+  return
+ }
+ if(job.index===job.lots.length)return
+ const end=performance.now()+.08
+ do{
+  familyOf(job.lots[job.index++],cache)
+ }while(job.index<job.lots.length&&performance.now()<end)
+}
+function roster(w,atlas,q,reach){
+ const cache=neighbourhood(atlas)
  const r=min(80,reach),x=floor(q.x/16)*16+8,z=floor(q.z/16)*16+8
  const key=x+','+z+','+r
  let group=cache.windows.get(key)
  if(!group){
   group=[]
   for(const lot of lotsNear(x,z,r+90)){
-   let family=cache.homes.get(lot)
-   if(!family)cache.homes.set(lot,family=household(lot,cache))
-   for(const p of family){
+   for(const p of familyOf(lot,cache)){
     const b=p.bounds
     if(b?(Math.max(0,b.x0-x,x-b.x1)**2+Math.max(0,b.z0-z,z-b.z1)**2>(r+17)**2):distance(p.counter,{x,z})>r+12)continue
     group.push(p)
