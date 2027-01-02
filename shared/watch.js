@@ -10,7 +10,9 @@ const letter=field('wickets',22732,14061,50.813,0,'Climb the south stile. Pull t
  'The bottom boards come away in your hands. A pair of boots comes through heels first, followed by a very large man with a very small file behind his ear. He goes back for a sack. It takes four men to carry it.',
  'The smiths came out under the fence. They’ve brought a sack of wrist irons to Kestrel Mill.',
  {won:{beast:'cinderback',text:'Since you brought down Cinder-Back they could have used the front gate. You help them through the boards anyway. One of them has a very small file behind his ear. Four carry a sack between them.'}})
-const link=field('ratchet',15278.088,14502.848,57.721,-2.06335,'Try a wrist iron on the wheel at Kestrel Mill','Thaw the wheel at Kestrel Mill. Try a wrist iron.',
+// Stand on the far side of the mill grindstone, facing back towards
+// the saw. The two sawyers cross between the door and the trestle.
+const link=field('ratchet',15278.960,14505.810,57.378,Math.PI/2-2.06335,'Try a wrist iron on the wheel at Kestrel Mill','Thaw the wheel at Kestrel Mill. Try a wrist iron.',
  'The teeth on the inside are gone. You can put it on. You can slip it off. It looks shut either way. “I asked them how many they did,” says Nora. “They told me how many they didn’t.” She sets four aside. The two smallest fit inside one another.',
  'The smiths filed the locks smooth. Four still held. Two of the four were very small.',{reach:1.22})
 export const smiths={id:'mill.file',personal:true,requires:['stair.tow'],giver:'nora',title:'A Sack of Loose Teeth',kind:'rescue',
@@ -51,8 +53,8 @@ export const gale={id:'gale.quiet',personal:true,requires:['pine.lock'],giver:'w
  {do:'ask',who:'gale-roost.whirra',text:'“The Bellows sends a bird up from Flintlock, counts till the bell goes, then shoots that far. Let them out at the fort if you like. I’ve caught the stragglers on the lee line here. You take their bells off. I’ll do the listening.”',log:'Hush the Bellows’ ranging birds on the lee line at Gale-Roost.',
  won:{flag:'bellows',text:'“With the Bellows gone I can put a bird up again. But how are you supposed to hear anything with that awful clanging? Get those bells off the lee line.”'}},
  birds,choose(birds,'The smallest one tries again','“They’re expecting somebody,” says Whirra. “I think I know who.”',
- answer('Give the knock for clear.','clear','The six knocks come again. There’s only one small one at the end now. Whirra lowers his wing and you see he’s knocking too. Iris Quill has their blankets on the quay at High-Anchor.'),
- answer('Wait for the last one.','wait','Once more. The little one gets it right first time. Whirra takes the striker out of the biggest bell. “We’ll give them a quiet night.” Ask Iris Quill at High-Anchor where the blankets went.'))],
+ answer('Give the knock for clear.','clear','The six knocks come again. There’s only one small one at the end now. Whirra lowers his wing and you see he’s knocking too. At High-Anchor, ask Clemency Vale for the key. Iris Quill has their blankets.'),
+ answer('Wait for the last one.','wait','Once more. The little one gets it right first time. Whirra takes the striker out of the biggest bell. “We’ll give them a quiet night.” Ask Clemency Vale at High-Anchor about the boom. Then ask Iris Quill where the blankets went.'))],
  reward:{gold:24,cloth:4},after:'The little one knows the answer.'}
 
 export const thumb={work:'thumb',x:33117.447,z:-8446.975,yaw:3.37881,floor:1.29,r:1.24,reach:1.15,

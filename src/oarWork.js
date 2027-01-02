@@ -224,6 +224,17 @@ function litter({part,spot,cold}){
 const patterns={...watchWork,...towWork,...easternWork,...warmPatterns,...yardPatterns,hem,joint,tub,flue,coat,map:ctx=>coat(ctx,true),litter}
 const verbs={...warmVerbs,...yardVerbs,joint:'Take the knife.',tub:'Lift the tub.',flue:'Wind up the pipe.',coat:'Draw in the line.',map:'Open the coat.',litter:'Rig the poles.'}
 export const oarVerb=key=>verbs[key]||'Take a closer look.'
+// Keep the piece in front of both players through the question. The gun
+// port comes before the first blow. The other questions follow the work.
+export function workAtChoice(e){
+ const {step,index,job}=e
+ if(step.do!=='choose'||step.work||step.x==null)return
+ for(const i of [index-1,index+1]){
+  const piece=job.steps[i]
+  if(piece?.work&&piece.yaw!=null&&piece.x===step.x&&piece.z===step.z)
+   return {...e,step:piece,settled:i<index}
+ }
+}
 export function workPose(entry,w){
  const s=entry.step,t=stepTarget(entry,w.time,w)
  const yaw=s.yaw,r=s.reach??.98,x=t.x+r*sin(yaw),z=t.z-r*cos(yaw)

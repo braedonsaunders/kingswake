@@ -144,7 +144,7 @@ const acre={
        then:[{do:'ask',who:'kiln.market',text:'“Badly?” says the clay treader. “I’ve been treading clay for thirty years. I don’t know how to do it badly.” It takes two tries and a good deal of advice from the children. The bricks come out the right colour. When you knock on one it says tock, like an empty box. “There,” says the clay treader, and has to sit down. “Oh, that’s awful. Don’t tell my mother.”',log:'Nine hundred bricks are on their way to the warm bay, and the first thing that leans on them will find out.'}]}
      ]}
    ],
-   reward:{gold:50,tools:2},after:'“Silver from down there,” says the kiln captain. “So somebody went and got it. There’s one people on this lake that could, and they don’t have a front door.” The captain points with a chin like an anvil, north and east, to where the water is darkest. “Drowned Reach. Knock anyway.”',next:'white.stair'}
+   reward:{gold:50,tools:2},after:'“Silver from down there,” says the kiln captain. “So somebody went and got it. There’s one people on this lake that could, and they don’t have a front door.” The captain points with a chin like an anvil, north and east, to where the water is darkest. “Drowned Reach. Knock anyway.”',next:'white.stair',onward:'ash.nail'}
  ]
 }
 // A shelf of rock on the Manitous, where the Gral put what they do not want.

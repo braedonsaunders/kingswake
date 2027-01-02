@@ -13,7 +13,8 @@ import {checkIce} from '../server/ice.js'
 import {postDecks} from '../shared/seaDecks.js'
 import {floatingPoint} from '../shared/floatingDeck.js'
 import {walkable,nearbyGround} from '../shared/lakeside.js'
-import {benchWork,placeWork,workPose} from '../src/oarWork.js'
+import {benchWork,placeWork,workAtChoice,workPose} from '../src/oarWork.js'
+import {createJobs} from '../src/jobs.js'
 import {makeHandiwork} from '../src/handiwork.js'
 
 const crew=[{key:'one',name:'Pip'},{key:'two',name:'Sal'}]
@@ -45,6 +46,10 @@ function stand(world,p,id){
   q.y=nearbyGround(world.atlas,{x,z,y:q.y+4},x,z,world.w.province)
   assert.ok(walkable(world.atlas,q,x,z,world.w.province),s.work+' underfoot')
   assert.ok(Math.abs(q.y-(t.y??s.floor))<.12,s.work+' '+q.y)
+ }
+ if((s.work||workAtChoice(e))&&p.jobs.track===id){
+  const ui=createJobs({w:world.w,p,walker:q},{chart:()=>world.atlas})
+  assert.ok(ui.offer()?.go,id+' '+e.index+' has no interaction prompt')
  }
  return e
 }
@@ -143,6 +148,7 @@ for(const month of [1,7])test('Both ends of the same tow, month '+month,()=>{
  const id='stair.tow'
  for(const p of [a,b]){
   p.jobs.open={'white.stair':{s:0,n:0,b:[]}}
+  p.jobs.track='white.stair'
   for(const page of ['white.stair','stair.roll']){
    assert.ok(p.jobs.open[page],page)
    for(let i=0;p.jobs.open[page]&&i<6;i++){
@@ -171,6 +177,7 @@ for(const month of [1,7])test('Both ends of the same tow, month '+month,()=>{
  }
  for(const p of [a,b]){
   assert.equal(p.jobs.done[id]?.castOff,w.time)
+  assert.equal(p.jobs.track,'mill.file')
   assert.ok(p.jobs.open['pine.lock'])
  }
 })
@@ -321,9 +328,13 @@ import {bearingIce,iceHeight} from '../shared/ice.js'
 import {narrows} from '../shared/watchPlaces.js'
 for(const month of [1,7])test('Six come home, with Rook present or by letter, month '+month,()=>{
  const {world,w,a,b}=start(month,'chapter6'),answer=+(month===7)
- for(const id of ['pine.lock','crown.keys','vane.chart','rook.pay','spire.glass'])follow(world,id,answer)
+ for(const id of ['mill.file','reed.post','pine.lock','gale.quiet','crown.keys','vane.chart','rook.pay','spire.glass']){
+  for(const p of [a,b])assert.equal(p.jobs.track,id)
+  follow(world,id,answer)
+ }
  const id='night.door'
  for(const p of [a,b]){
+  assert.equal(p.jobs.track,id)
   const step=readJob(id,p.jobs,true).step
   assert.ok(step.text.includes(answer?'sergeant':'polishing'))
   assert.equal(step.afloat,true)
@@ -343,6 +354,7 @@ for(const month of [1,7])test('Six come home, with Rook present or by letter, mo
   p.ship.active=false
  }
  follow(world,id,answer)
+ for(const p of [a,b])assert.equal(p.jobs.track,'night.watch')
  for(let i=0;i<2;i++){
   const e=stand(world,a,'night.watch')
   stand(world,b,'night.watch')
@@ -427,4 +439,135 @@ for(const card of ['chapter5','chapter6'])test(card+' gives both players time to
  send(game,a,id)
  assert.equal(a.jobs.open[id].s,1)
  assert.equal(b.jobs.open[id].s,1)
+})
+
+for(const month of [1,7])test('The piece stays in sight while each player decides, month '+month,()=>{
+ const {w,a}=start(month)
+ for(const id of [...leads,'tarn.duck','box.lead','mill.file','reed.post','gale.quiet','vane.chart','rook.pay','night.door']){
+  const book={open:{[id]:{s:0,b:[]}},done:{}}
+  const index=readJob(id,book).job.steps.findIndex(s=>s.do==='choose')
+  book.open[id].s=index
+  const e=readJob(id,book),view=workAtChoice(e)
+  assert.ok(view,id)
+  assert.equal(view.settled,id!=='ash.nail')
+  const root=new Group(),pose=workPose(view,w)
+  assert.ok(Number.isFinite(pose.y),id)
+  placeWork(root,pose)
+  benchWork.make(root,{},{p:a,w,sites:{palette}},view).update(0,0)
+  let faces=0
+  root.traverseVisible(o=>{if(o.isMesh)faces+=o.geometry.attributes.position.count})
+  assert.ok(faces>30,id)
+  root.traverse(o=>o.geometry?.dispose())
+  assert.equal(e.step.do,'choose')
+ }
+})
+
+for(const card of ['chapter3','glass','stair','chapter6'])test(card+' opens with the question before the reply',async()=>{
+ const {world,w,a}=start(7,card)
+ const id=a.jobs.track,e=readJob(id,a.jobs),[place,person]=e.step.who.split('.')
+ let mark
+ const jobs=createJobs({w,p:a,walker:a.travel},{chart:()=>world.atlas,converse:(site,m)=>{mark=m}})
+ const talk=jobs.conversations(place,person).find(o=>o.job.id===id)
+ await talk.run()
+ const {first,answer}=mark.talk.nodes
+ assert.equal(first.text,e.job.offer)
+ assert.equal(first.choices[0].say,e.job.ask)
+ assert.equal(first.choices[0].to,'answer')
+ assert.equal(answer.text,e.step.text)
+ assert.equal(mark.pick(first.choices[0]),false)
+ assert.equal(a.jobs.open[id].s,0)
+ await talk.run()
+ assert.equal(mark.talk.nodes.first.text,e.step.text)
+ assert.doesNotMatch(jobs.guide().text,/For .*silver/)
+})
+
+test('The gun port clears the quay. At the mill, look at the wheel to work, turn away to trade.',()=>{
+ const {world,w,a}=start()
+ const d=district(world.atlas,world.atlas.ports.find(p=>p.id==='ash'))
+ for(const [id,s] of [['ash.nail',1],['ash.nail',2],['mill.file',2],['mill.file',3]]){
+  a.jobs.track=id
+  a.jobs.open={[id]:{s,b:id==='ash.nail'&&s===2?[0]:[],n:0}}
+  const e=stand(world,a,id),q=a.travel,work=workAtChoice(e)||e
+  q.y=nearbyGround(world.atlas,{...q,y:q.y+4},q.x,q.z,w.province)
+  if(id==='ash.nail'){
+   const at=workPose(work,w)
+   for(const x of [-1.2,0,1.2]){
+    assert.ok(!d.runner(at.x+x,at.z))
+    const local=d.local(at.x+x,at.z)
+    assert.equal(d.level(local.x,local.z),at.y)
+   }
+  }
+  const jobs=createJobs({w,p:a,walker:q},{chart:()=>world.atlas})
+  assert.ok(jobs.offer()?.urgent,id+' '+s)
+  q.yaw+=Math.PI
+  assert.ok(!jobs.offer()?.urgent)
+ }
+})
+
+test('Last pages name the next speaker on the pinned road, even during cast-off',()=>{
+ const {world,w,a}=start()
+ const b=a.jobs
+ let note
+ const jobs=createJobs({w,p:a,places:{say:(title,text,o)=>{note=o.note}}},{chart:()=>world.atlas})
+ function finish(id){
+  note=''
+  jobs.event({op:'done',id})
+  return note
+ }
+ for(const [id,next,who] of [
+  ['cairn.brothers','thorn.oars',/Lord Thorn at Tusk Water/],
+  ['elm.chain','lamp.glass',/Els Catlow at Stone Keel/],
+  ['kiln.bricks','ash.nail',/Old Kitto at Ashen Spit/],
+  ['box.lead','white.stair',/Uruul/],
+  ['white.stair','stair.roll',/Sal Hake/],
+  ['stair.tow','mill.file',/Nora Kestrel at Kestrel Mill/],
+  ['reed.post','pine.lock',/Hart Oxley at Valnairia/],
+  ['gale.quiet','crown.keys',/Clemency Vale at High-Anchor/]
+ ]){
+  b.open={[next]:{s:0,n:0,b:[]}}
+  b.done={[id]:1}
+  b.track=next
+  assert.match(finish(id),who)
+ }
+ b.track='stair.tow'
+ b.open={[b.track]:{s:5,n:0,b:[]}}
+ b.done={}
+ assert.match(finish('stair.tow'),/Nora Kestrel at Kestrel Mill/)
+ b.track=''
+ assert.equal(finish('night.watch'),'')
+})
+
+test('Two readers at Sal’s first page cannot skip her second page by both pressing Go on',async()=>{
+ const {world,w,a,b}=start(7,'stair'),id='stair.tow'
+ for(const p of [a,b]){
+  p.jobs.open={[id]:{s:0,b:[],n:0}}
+  p.jobs.track=id
+  stand(world,p,id)
+ }
+ let mark
+ const jobs=createJobs({w,p:b,walker:b.travel},{chart:()=>world.atlas,
+  converse:(site,m)=>{mark=m},send:(type,m)=>world.action(b,{type,...m}),resume(){}})
+ await jobs.conversations('salt-stair','sal').find(t=>t.current).run()
+ const {first,answer}=mark.talk.nodes
+ mark.pick(first.choices[0])
+ send(world,a,id)
+ assert.equal(b.jobs.open[id].s,1)
+ mark.pick(answer.choices[0])
+ assert.equal(b.jobs.open[id].s,1)
+ assert.equal(a.jobs.open[id].s,1)
+ assert.equal(mark.talk.nodes.first.text,readJob(id,b.jobs).step.text)
+})
+
+test('Both approaches to the iron are clear of the sawyers on every shift',()=>{
+ const {world,w,a}=start(7,'chapter6')
+ const id='mill.file'
+ a.jobs.open[id].s=2
+ const e=stand(world,a,id),at=workPose(e,w),q=a.travel
+ for(let time=0;time<2400;time+=5){
+  for(const person of ['wallace','alistair','roy','nora']){
+   const npc=stepTarget({...e,step:{do:'ask',who:'kestrel-mill.'+person}},time,w,a.id)
+   if(!npc||npc.hidden)continue
+   for(const spot of [q,at])assert.ok(Math.hypot(spot.x-npc.x,spot.z-npc.z)>.75,person+' at '+time)
+  }
+ }
 })

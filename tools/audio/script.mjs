@@ -2,7 +2,7 @@ import {quarrels,iceCalls,replies} from '../../shared/clanWars.js'
 import {contacts as portJobs,quests as shoalJobs,leads as shoalLeads,order as shoalOrder} from '../../shared/orders/shoalwalkers.js'
 import {places as villages} from '../../shared/settle/index.js'
 import {orders,orderJobs} from '../../shared/orders.js'
-import {resolvePerson} from '../../shared/jobs.js'
+import {resolvePerson,openingQuestions} from '../../shared/jobs.js'
 import {warren} from '../../shared/sluice.js'
 import {fireVisit} from '../../shared/firstFire.js'
 import {wizard,visits,reading} from '../../shared/rook.js'
@@ -1092,9 +1092,10 @@ export function script(){
    for(const reply of option.then)line(option.end+'-reply',reply.text,residents.crown.market.name)
   }
   const pageStory=['rook.pay','vane.chart','spire.glass','night.door','night.watch'].includes(job.id)||job.personal||job.id.startsWith('stair.')
-  if(pageStory){
+  const roadside=job.id==='mill.file'||job.id==='vane.chart'
+  if(pageStory||openingQuestions.has(job.id)){
    if(job.id.startsWith('stair.')||job.id==='box.lead')line('after',job.after,n)
-   line('offer',job.offer,who,['carry.cradle','boompoint.pin'].includes(job.id)?who:'')
+   line('offer',job.offer,job.id==='white.stair'?residents.white.court.name:who,roadside||['carry.cradle','boompoint.pin'].includes(job.id)?who:'')
    line('lead',job.lead,who,['carry.cradle','boompoint.pin'].includes(job.id)?who:'')
   }
   for(const [i,page] of job.steps.entries()){
@@ -1112,7 +1113,7 @@ export function script(){
    }
    if(step.won)line(i+'-won',step.won.text,speaker)
    line(i+'-work',step.before,job.id==='salt.casks'?'Adel March':speaker)
-   const named=step.who==='kestrel-mill.nora'||step.who==='escaped-drummer-camp.phineas'
+   const named=roadside&&step.who
    line(i+'-read',step.text,job.id==='carry.cradle'&&i===2||job.id==='boompoint.pin'?n:speaker,named?who:'')
    for(const [end,t] of Object.entries(step.memory||{}))if(end!=='id')line(i+'-'+end,t+'\n\n'+step.text,speaker)
    for(const opt of step.options||[]){
