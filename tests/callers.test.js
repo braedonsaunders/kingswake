@@ -67,7 +67,10 @@ test('when nobody is at home there is only something to read about at breakfast'
 test('after the second time they want to know what is to be done about it',()=>{
  const t=town();t.d.bear={n:2};const s=span(t.world.w.time);t.world.w.time+=((1300-s)+DAY)%DAY;t.d.callAt=1e9;assert.ok(t.run(300,()=>t.d.matter?.id==='bear'))
  t.world.action(t.p,{type:'hold',op:'settle',hold:t.h.id,n:0});assert.equal(t.d.bear.pact,'fish');assert.ok(matterById.get('bear').only)
- t.night();assert.ok(t.run(300,()=>t.call()?.tame));assert.ok(t.run(220,()=>!t.call()));assert.ok(t.stock.food>30);assert.equal(t.d.bear.n,2)
+ t.night();assert.ok(t.run(300,()=>t.call()?.tame));assert.ok(t.run(220,()=>!t.call()));assert.ok(t.stock.food>30)
+ // It has had its plate and does not come back for the larder that night, whatever else is due.
+ t.d.callAt=t.world.w.time;assert.ok(!t.run(60,()=>t.call()?.k==='bear'),'the bear came back for the larder')
+ assert.equal(t.d.bear.n,2)
  assert.ok(!JSON.stringify(t.v).includes('"nerve"'))
 })
 test('a child who has to make room for a new building goes back to playing, not to work',()=>{
