@@ -669,6 +669,7 @@ function helm(world,p,hull){
  Object.assign(s,{hull,active:true,anchor:true,victories:8,sail:0,canvas:0,speed:0,grace:world.w.time+25,ambush:world.w.time+180})
  if(hulls[hull].tier>=5)s.powder=true
  delete s.mag
+ s.crew=specs(s).hands
  supply(s)
  return s
 }

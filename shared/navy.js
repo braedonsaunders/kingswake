@@ -243,12 +243,25 @@ export function boardCheck(s,e,now=0){
 // Seconds from the fatal hit until the keel disappears. The recovery
 // action can still take a lone captain straight back to the yard.
 export const sinkingTime=28
+// On a smaller hull give named hands the first hammocks. Those without
+// a berth wait ashore for a refit instead of vanishing from the book.
+export function fitWatch(s,h=specs(s)){
+ if(s.morale==null||s.escort){s.crew=h.hands;return}
+ s.watchHull=s.hull
+ const names=[...s.signed||[],...s.ashore||[]]
+ s.crew=Math.min(h.hands,s.crew+(s.ashore?.length||0))
+ if(names.length){
+  s.signed=names.slice(0,s.crew)
+  if(names.length>s.crew)s.ashore=names.slice(s.crew)
+  else delete s.ashore
+ }
+}
 export const supply=s=>{
  delete s.breaches;delete s.mastAt;delete s.mastSide;delete s.scorched
  // A new ship comes with her lockers full. After that they hold what was put in them.
  const h=specs(s),mag=Object.fromEntries(special.map(k=>[k,s.id<0?ammo[k].lot:Math.min(lockerRoom(s,k),s.mag?.[k]??lockerRoom(s,k))]))
- if(s.watchHull&&s.hull!==s.watchHull){s.watchHull=s.hull;delete s.signed;s.crew=h.hands}
- Object.assign(s,{rating:h.hp,hp:h.hp,rig:100,crew:s.watchHull===s.hull&&!s.escort?Math.min(h.hands,s.crew):h.hands,kits:h.kits,mag,ammo:'round',
+ fitWatch(s,h)
+ Object.assign(s,{rating:h.hp,hp:h.hp,rig:100,kits:h.kits,mag,ammo:'round',
   fire:0,repair:0,flood:0,breath:1,burst:false,ready:{left:0,right:0,deck:0,stern:0},shroud:0,fouled:0,board:null,brace:0})
 }
 export function builder(hull,port){
@@ -287,7 +300,7 @@ export function sailing(s,t,h=specs(s)){
  const efficiency=h.steam||h.oared||fair?1:s.trim==null?.93:clamp(1.09-Math.abs(trim-wanted)*.009,.23,1.09)
  const polar=s.fit.rig==='square'?.15+1.08*run+.25*reach:s.fit.rig==='lateen'?.34+.46*run+.53*reach:.21+.79*run+.42*reach
  // The boarding master keeps a depleted watch at the braces.
- const crew=1-(.34-.012*rank(s,'boarding'))*(1-s.crew/h.hands)
+ const crew=Math.max(s.morale!=null&&!s.escort?.8:0,1-(.34-.012*rank(s,'boarding'))*(1-s.crew/h.hands))
  // Between racing buoys it blows the same for everybody, from wherever is kindest.
  // The wind helps those who use it. It never leaves anybody standing.
  const pull=h.oared?1:h.steam?1.12:s.racing?1.06:fair?1.28:.76+.32*Math.min(1.3,polar*(.42+.58*w.speed/10))
@@ -303,9 +316,11 @@ export const astern=(h,k=Math.sqrt(22/h.mass))=>h.oared?h.speed*.43:h.steam?Math
 // velocity lags hull yaw, so hard over costs speed and throws the stern out.
 // Work under the player's flag. Raiders and independently captained
 // escorts retain their own balance. One hand can always fire a gun.
-export const watchRate=(s,h=specs(s))=>s.morale==null||s.escort||s.hull!==s.watchHull?1:
+const manning=(s,h)=>s.morale==null||s.escort||s.hull!==s.watchHull?1:
  (.35+.65*Math.min(1,s.crew/h.hands))*(1+(s.morale-75)/250)
-export const answering=(s,h,n=h.broadside)=>n?clamp(Math.round(n*watchRate(s,h)),1,n):0
+// Even alone the skipper can tend the sheets, oars and a patch.
+export const watchRate=(s,h=specs(s))=>Math.max(.55,manning(s,h))
+export const answering=(s,h,n=h.broadside)=>n?clamp(Math.round(n*manning(s,h)),1,n):0
 export function watchLine(s,h=specs(s)){
  const guns=h.broadside?' · '+answering(s,h)+'/'+h.broadside+' guns per side':''
  return s.crew+'/'+h.hands+' hands · '+(s.morale<40?'Low':s.morale>=85?'High':'Content')+' morale '+Math.round(s.morale??75)+
