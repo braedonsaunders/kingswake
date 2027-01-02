@@ -23,3 +23,20 @@ test('customs gives an escape when hiding a parcel is impossible',()=>{
  delete ship.pocket
  assert.match(searchAdvice(ship,p),/Sail beyond/)
 })
+
+test('the loose board is only a way out if it hides everything the watch would seize',()=>{
+ const s={goods:{redWax:parcelSize}},p={goods:{nightGlass:1}}
+ const exposed=()=>{
+  const words=searchAdvice(s,p)
+  assert.match(words,/Sail beyond 480 m from port/)
+  assert.doesNotMatch(words,/in Orders/)
+ }
+ exposed()
+ p.goods={}
+ s.goods.redWax=parcelSize*2
+ exposed()
+ s.goods={redWax:parcelSize/2,nightGlass:parcelSize/2}
+ exposed()
+ s.goods={nightGlass:parcelSize}
+ assert.match(searchAdvice(s,p),/hide 10 in Orders/)
+})
