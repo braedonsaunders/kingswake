@@ -235,6 +235,7 @@ export function makeNavy(scene,g,chart,{send,note,ashore,wave,pause}){
     if(k==='land')putIn()
     else send('winter',{op:k})
     return
+   case 'crewBook':g.aside(()=>{g.navPaused=true;g.fleet.crew()});return
    case 'decide':if(s.prizeChoice)show('prize');return
    case 'prize':
     if(s.prizeChoice)act('prize',{serial:s.prizeChoice.serial,choice:k})
@@ -1309,7 +1310,9 @@ export function makeNavy(scene,g,chart,{send,note,ashore,wave,pause}){
    pilot:[['P','Follow course','Wheel']],
    helm:op?[['A D','Steer','LS']]:[['A D','Steer','LS'],['E','Leave helm','X']]
   }[context]
-  const tip=critical?'':focus.aimRange?focus.aimRange:close&&!fight.brief?'':hints(g,'nav/'+context+'/'+pad.on,rows).map(([key,label,b])=>
+  const short=!aim&&!deck.pos&&!close&&!s.board&&!s.pilotage&&s.id===g.p.id&&s.crew<specs(s).hands
+  if(short)rows.unshift(['Tab','Short-handed · Sign hands at an inn or your fire','Wheel'])
+  const tip=critical?'':focus.aimRange?focus.aimRange:close&&!fight.brief?'':hints(g,'nav/'+(short?'short':context)+'/'+pad.on,rows).map(([key,label,b])=>
    (pad.on?(b==='Wheel'?'Hold ':'')+cap(b):'<kbd>'+key+'</kbd>')+' '+label).join(' &nbsp; · &nbsp; ')
   set('crew',crewLine(s))
   ui.dataset.hints=g.options.controlHints
