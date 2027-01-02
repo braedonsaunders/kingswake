@@ -32,7 +32,10 @@ export function flight(chart,f,now,home){
  const {start,yaw,span,run,dive,wet}=f,t=max(0,now-f.at)
  const sx=sin(yaw),sz=-cos(yaw)
  let x=start.x,y=start.y,z=start.z,phase,beat=0
- if(dive){
+ if(f.paddle){
+  const d=run*(1-(1-min(1,t/span))**2)
+  x+=sx*d;z+=sz*d;y=0;phase='swim'
+ }else if(dive){
   const m=ease(min(1,t/span)),depth=ease(min(1,t/.82,max(0,(span-t)/1.1)))
   x+=sx*run*m;z+=sz*run*m;y=-depth*1.14
   phase=t<.82?'dive':t<span-1.1?'below':'rise'

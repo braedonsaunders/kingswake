@@ -1,7 +1,8 @@
+import {family} from './fieldcraft.js'
 import {skyKinds,skySites,onWing,flightLine} from './frostFlights.js'
 import {fishingSites,fishingPosition,eaglePosition} from './fishingBirds.js'
 import {isNight} from './talk.js'
-import {southForWinter,frozenFields} from './season.js'
+import {southForWinter,frozenFields,dayOfYear} from './season.js'
 import {siteCleared} from './sites.js'
 import banks from './pastures.js'
 import {deep,wide,lotEdge,frontageGap} from './farmland.js'
@@ -371,6 +372,7 @@ function* settle(chart,i,j){
  furRuns(chart,i,j,out)
  reedBanks(chart,i,j,out)
  skySites(out,i,j,roll)
+ for(const h of out){const f=family(h);if(f)h.brood=f}
  return out
 }
 // A travelling camera may ask for just the finished cells and queue
@@ -409,6 +411,11 @@ export function herdById(chart,id){
  if(!Number.isInteger(i)||!Number.isInteger(j)||abs(i)>200||abs(j)>200)return
  return herds(chart,(i+.5)*cell,(j+.5)*cell,cell*.71).find(h=>h.id===id)
 }
+export function herdSize(h,w){
+ if(!h.brood)return h.n
+ const d=dayOfYear(w)-h.seed*4
+ return h.n+Number(d>=h.brood[0]&&d<h.brood[1])
+}
 // Some of them like to stay where they are.
 const patient={mink:.44,fisher:.65,muskrat:.8,lynx:1.5,coyote:.49,elk:1.29,wolverine:.77,heron:3.4,turtle:9,sheep:1.8,otter:.5,hare:1.3,bear:1.5,deer:1.25}
 // A round of a few stops, walked over and over with a rest at each.
@@ -436,8 +443,8 @@ function round(chart,h){
  // Keep the formation on the bank, even on a narrow spit. Calculate
  // an offset once per animal, not again each time somebody sees it.
  const offsets=[[0,0]]
- for(let k=1;k<h.n;k++){
-  const radius=(apart[h.kind]||2.6)*(1+.4*k)
+ for(let k=1;k<h.n+(h.brood?1:0);k++){
+  const radius=k===h.n?(h.kind==='bear'||h.kind==='deer'?1.55:.85):(apart[h.kind]||2.6)*(1+.4*k)
   let offset=[0,0],space=0
   for(let t=0;t<18;t++){
    const a=k*2.4+h.seed*6+t*2.39996,d=radius*(1-.048*t),dx=d*sin(a),dz=d*cos(a)
@@ -494,7 +501,7 @@ export function roam(chart,h,k,time){
  if(h.fishing)return fishingPosition(h,time)
  if(h.kind==='eagle')return eaglePosition(chart.source||chart,h,time)
  const {legs,total,offsets}=round(chart.source||chart,h),file=h.kind==='skunk'
- const t=((time+h.seed*900-k*(file?1.25:2.6))%total+total)%total
+ const t=((time+h.seed*900-(k===h.n?.78:k*(file?1.25:2.6)))%total+total)%total
  let leg=legs[0];for(const l of legs)if(l.t<=t)leg=l
  const u=t-leg.t-leg.rest,going=u>0&&leg.go>0,f=going?min(1,u/leg.go):0,s=f*f*(3-2*f)*.35+f*.65
  let x=leg.a[0]+(leg.b[0]-leg.a[0])*s,z=leg.a[1]+(leg.b[1]-leg.a[1])*s
@@ -527,6 +534,7 @@ const venison=new Set(['deer','moose','hare','grouse','turkey','beaver','porcupi
 export function activeHerd(h,w){
  // The same families shelter in cover all winter. Keep the fixed herds
  // at landmarks, domestic flocks and the dangers along the trails.
+ if(h.kind==='frog'&&isNight(w.time)&&!southForWinter(w))return h.bank&&dayOfYear(w)<102
  if((h.woods||h.open)&&venison.has(h.kind)&&h.activity>=.36&&frozenFields(w))return false
  const night=isNight(w.time),t=(w.time%2400+2400)%2400,edge=t<180||t>1150&&t<1530||t>2180
  const cold=frozenFields(w)

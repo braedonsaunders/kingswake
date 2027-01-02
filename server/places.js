@@ -15,7 +15,7 @@ import {wanted,jurisdiction,clear} from './justice.js'
 import {peopleNear,witnesses} from './citizens.js'
 import {newItem,initKit} from '../shared/kit.js'
 import {roadThreat} from '../shared/marches.js'
-import {herdById,roam,perchHeight,activeHerd,habitat,roomForAnimal} from '../shared/wildlife.js'
+import {herdById,roam,perchHeight,herdSize,activeHerd,habitat,roomForAnimal} from '../shared/wildlife.js'
 import {clearSight,visualHeight} from '../shared/sight.js'
 import {beastScale} from '../shared/hunt.js'
 import {eyes} from '../shared/posture.js'
@@ -294,7 +294,7 @@ export function spotBeast(world,p,a){
  const reach=onFoot?95:a.scope===false?40:h.kind==='eagle'?1100:h.kind==='heron'?930:765
  const ey=(q.y??world.atlas.height(q.x,q.z))+eyes(q)
  let found=false
- for(let k=0;k<h.n;k++){
+ for(let k=0;k<herdSize(h,world.w);k++){
   const id=h.id+'/'+k,v=world.w.province
   if(v.taken?.[id]>world.w.time)continue
   const tr=v.tracks?.[id],at=tr||roam(world.atlas,h,k,world.w.time)
