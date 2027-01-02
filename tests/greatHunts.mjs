@@ -157,7 +157,7 @@ export function huntPlan(kind,w,{careful=true,mistakes=0,stone=[0],cracks=new Se
  }
 }
 
-export function play(kind,n=2,top=false,careful=true,starter=false,{delay=100,mistakes=0,level}={}){
+export function play(kind,n=2,top=false,careful=true,starter=false,{delay=100,mistakes=0,level,trial}={}){
  const tier=level??(starter||kind==='borrower'&&!top?1:top?BEST:({longcarry:5,galebreaker:7,ironjaw:9,cinderback:10,hollowking:15,frostking:15}[kind]||regionTier(dens[kind].x,dens[kind].z))-1)
  const still=import.meta.main&&process.env.PLAY==='still'
  const log=[],world=new World(null,m=>log.push(m)),{w}=world,v=w.province,h=dens[kind],id='den:'+kind+'/0'
@@ -200,10 +200,11 @@ export function play(kind,n=2,top=false,careful=true,starter=false,{delay=100,mi
   }
   return p
  })
+ if(trial)crew.forEach(trial.equip)
  let i=0,e,last,checked=0
  const cracks=new Set(),gone=new Set()
  const stone=crew.map(()=>0)
- const moves=new Set(),stages=new Set(),low=crew.map(()=>100)
+ const moves=new Set(),stages=new Set(),low=crew.map(p=>p.hp)
  const pending=[]
  const plan=huntPlan(kind,w,{careful,mistakes,stone,cracks,gone})
  world.tick()
@@ -225,7 +226,10 @@ export function play(kind,n=2,top=false,careful=true,starter=false,{delay=100,mi
   if(e?.hp===0||crew.every(p=>gone.has(p.id))||i>12&&!e)break
   if(still&&low.some(hp=>hp<100))break
   const packets=crew.map((p,k)=>{
-   if(!still||!moves.size)return plan(p,k,i,e)
+   if(!still||!moves.size){
+    const actions=plan(p,k,i,e)
+    return trial?trial.direct(actions,p,e,w.time,i):actions
+   }
    const q=row?v.skiffs[p.travel.row]:p.travel
    return [{type:row?'skiff':'expedition',op:'move',tool:'hands',guard:false,x:q.x,z:q.z,v:0,look:q.yaw,yaw:q.yaw,pitch:0,depth:q.depth||0}]
   })
@@ -240,7 +244,7 @@ export function play(kind,n=2,top=false,careful=true,starter=false,{delay=100,mi
  const hits=crew.map(p=>log.filter(m=>m.beast&&m.enemy===id&&m.id===p.id&&m.n>0).length)
  if(import.meta.main)console.log(kind,n,starter?'starter':top?'top':'local',tier,still?'still':careful?'read':'rush',still&&low.some(hp=>hp<100)?'hurt':won?'win':i>=+(process.env.TICKS||3600)?'stop':'lost',i/10,Math.round(last?.hp??-1),low.map(Math.round).join('/'),hits.join('/'),[...moves].join(','),[...stages].join(','))
  const result={world,w,crew,log,e:last,seconds:i/10,moves,stages,cracks,low,hits,won,body,bag}
- if(import.meta.main&&process.env.BEFORE)return result
+ if(trial||import.meta.main&&process.env.BEFORE)return result
  if(still){
   assert.ok(moves.size&&low.some(hp=>hp<100),kind+' never reached the stationary hunter')
   return result

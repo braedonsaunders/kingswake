@@ -7,7 +7,7 @@ import {gunPlay} from '../src/gunPlay.js'
 
 function range(k){
  const p={gear:{[k]:true},goods:{ammo:20},loaded:{},tool:k}
- const world={w:{time:40},load(){
+ const world={w:{time:40},combat:{stances:new Map()},load(){
   if(!spare(p))return false
   for(const key in p.goods)p.goods[key]--
   return true

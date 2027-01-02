@@ -35,7 +35,7 @@ import {seats} from '../shared/seats.js'
 import {toWorld} from '../shared/galleyDeck.js'
 import {trafficNear} from './marine.js'
 import {company} from '../shared/greatFolk.js'
-import {vendorsOf,profileOf,child,streetKey,townKey,workerKey,absent,reactionAt} from '../shared/citizens.js'
+import {vendorsOf,profileOf,child,streetKey,townKey,workerKey,absent,reactionAt,streetClock} from '../shared/citizens.js'
 import {whereIs,DAY} from '../shared/holds.js'
 import {rounds,flightAt} from '../shared/rounds.js'
 import {atPost} from '../shared/attend.js'
@@ -109,7 +109,7 @@ export function streetPeople(d,w,players=[],crowd=false){
   out.push({...d.world(lot.x+x,lot.z+z),y:lot.y+(more.y||0),key:'great-'+d.port.id+'.'+id,as,name,size:more.size,angle:atan2(x-lx,z-lz)-d.yaw,saved:true})
  }
  const moved={}
- for(const t of out)if(flightAt(w.province.justice?.flights?.[t.key],now,moved)){
+ for(const t of out)if(flightAt(w.province.justice?.flights?.[t.key],streetClock(w,t.key,now),moved)){
   Object.assign(t,d.world(moved.x,moved.z))
   t.y=d.level(moved.x,moved.z);t.angle=moved.a-d.yaw
   if(moved.clip==='run'||moved.clip==='walk')delete t.counter
@@ -276,7 +276,14 @@ export function harm(world,p,t,n,d,list,clear,msg){
  if(c.back<=now){delete c.back;delete c.at;delete c.returned;delete c.heal}
  const hp=c.full=57
  const before=c.heal>now?min(hp,c.hp):hp
- c.hp=max(msg?.spellWarning?1:0,before-n);c.heal=now+40
+ const brawl=msg?.at?.brawl&&!t.foe
+ c.hp=max(msg?.spellWarning||brawl?1:0,before-n);c.heal=now+40
+ if(brawl&&c.hp===1){
+  msg.n=before-1
+  c.wound.hard=c.wound.grave=true
+  if(!(c.knockedUntil>now))c.knockedAt=now
+  c.knockedUntil=now+4
+ }
  notify(!c.hp)
  if(msg?.spellWarning){msg.n=before-c.hp;return c}
  if(t.foe&&t.ship?.id<0){

@@ -125,6 +125,12 @@ export function cutSleeve(arm,quilt,p){
 // shoulder end (including the widest coat) below the lower edge of their lens.
 // Rotate towards the body only as far as necessary, never stretch the cloth.
 const inward=new T.Vector3(),across=new T.Vector3()
+// The furthest a wrist can rise before even a fully extended arm
+// would show the open end of the sleeve at the bottom of the lens.
+export function sleeveDrop(heel,fov){
+ const a=fov*PI/360
+ return max(0,heel.y+(1.04-6.6-heel.z*sin(a))/cos(a))
+}
 export function tuckSleeve(heel,axis,fov=58){
  const a=fov*PI/360
  inward.set(0,-cos(a),sin(a))

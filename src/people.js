@@ -1,3 +1,7 @@
+import {zoneOf,offhand,canGuard,duelRules} from '../shared/duel.js'
+import {styleOf,mannerOf,tempoOf,fightingStep} from './fightingStep.js'
+import {contactOf} from './fencing.js'
+import {linePose,lead as lineSide} from './bladeMotion.js'
 import {showBite,binding} from './foundGear.js'
 import {fitted} from './webgpu/bowyer.js'
 import {tierOf} from '../shared/ladder.js'
@@ -10,8 +14,7 @@ import {weaponHand} from './armsHands.js'
 import {weaponRoll} from './propGrips.js'
 import {isGun,bayonet} from '../shared/arms.js'
 import {wornOf,shieldOut} from '../shared/armour.js'
-import {fighters,replyTime} from '../shared/combat.js'
-import {impactTime} from '../shared/reach.js'
+import {fighters} from '../shared/combat.js'
 import {firearm} from './firearms.js'
 import * as THREE from 'three';
 import { portrait, coiffure } from './peopleFaces.js';
@@ -1167,6 +1170,7 @@ function reachSolver() {
 
 // Release the knees, sit back on the hips, roll through the shoulders.
 // The elbows and the knees settle at different times after ground contact.
+const plainLine=z=>z,mirroredLine=z=>z==='left'?'right':z==='right'?'left':z
 function collapse(bones,limbs,t) {
   const {hips,chest,head,mantle,hem}=bones;
   const sink=smoothstep(t,0,.49),fall=smoothstep(t,.21,.79);
@@ -1411,6 +1415,8 @@ export function makePerson(kind, as, aboard, carries,carriedTier=1) {
     jolt.hx=THREE.MathUtils.damp(jolt.hx,jolt.x,15,dt);jolt.hz=THREE.MathUtils.damp(jolt.hz,jolt.z,15,dt);
     jolt.ache=max(0,jolt.ache-dt*1.35);
   }
+  const frameKey=[],watchKey=[]
+  let mate,watchLine='right',oldLine='right',changeAt=-9
   let held,lastTime=0,blendWalk=0,blendGuard=0,cycle=phase,lead=0,measured=false,draw=0,lastAngle,initialized=false;
   // The network root is 59 cm below the surface. Rotate about the neck
   // so the head stays out of the water as the legs lift into the glide.
@@ -1484,8 +1490,38 @@ export function makePerson(kind, as, aboard, carries,carriedTier=1) {
     if(k<1)hips.position.lerp(broke,1-k)
     seat.copy(hips.position)
   }
+  const stance={weight:0,step:0,heel:0,trip:0}
+  let feet,readyUntil=-1,loose
+  // Keep the original fitting hidden while disarmed. A detached copy
+  // shares its geometry and takes the wrist's last transform on release.
+  function releaseBlade(actor,now){
+    const age=now-actor.finishedAt
+    if(actor.finishedBy!=='disarm'||!(age>=0&&age<.78&&actor.disarmed>now)){
+      if(loose){group.remove(loose.blade);loose=null}
+      return
+    }
+    if(!loose){
+      const m=armament()
+      if(!m?.parent||age>.23)return
+      m.updateWorldMatrix(true,false)
+      const blade=m.clone(),mat=new THREE.Matrix4().copy(group.matrixWorld).invert().multiply(m.matrixWorld)
+      mat.decompose(blade.position,blade.quaternion,blade.scale)
+      loose={blade,origin:blade.position.clone(),turn:blade.quaternion.clone(),rest:keep.clone().setFromEuler(new THREE.Euler(0,-1.14,1.57))}
+      blade.visible=true;group.add(blade)
+    }
+    const {blade,origin,turn,rest}=loose
+    const t=min(.69,age)
+    blade.position.set(origin.x+1.16*t,max(.04,origin.y+1.33*t-5.9*t*t),origin.z+.48*t)
+    blade.quaternion.copy(turn)
+    blade.rotateX(t*8.1)
+    blade.rotateZ(t*5.2)
+    const land=smoothstep(t,.46,.66)
+    blade.quaternion.slerp(rest,land)
+  }
   function update(...a){
+    stance.solve=false
     posedBody(group)
+    if(loose||a[4]?.disarmed)releaseBlade(a[4]||{},a[5]??a[0])
     // A fighter can fall on the tick the wound arrives. Keep the
     // last stride even when there is no further walking update.
     if(typeof group.shotId==='number'&&group.parent?.isScene){
@@ -1499,6 +1535,11 @@ export function makePerson(kind, as, aboard, carries,carriedTier=1) {
     string=null
     if(pose(...a)!==true){
       if(flip)turnOver()
+      group.userData.fencing=stance.solve
+      if(stance.solve){
+        feet??=fightingStep()
+        feet(a[0],stance.dt,group,mesh,bones,stance,a[6],a[4],a[7])
+      }
       if(contact){
         const k=1-smoothstep(lastTime-jolt.until,0,.13)
         if(k){
@@ -1537,8 +1578,17 @@ export function makePerson(kind, as, aboard, carries,carriedTier=1) {
     if(!o.cape){grasp(1,0);grasp(-1,figure?0:1);}
     else if(!o.player&&figure)for(const s of sides)grasp(s,1);
     const unarmed=o.player&&tool==='hands';
-    if(unarmed){attack=0;guard=false;}
-    const sleeping=actor.act==='sleep',weaponsOff=sleeping||actor.act==='surrender'||actor.act==='bound',quietAct=!actor.target&&!actor.wind&&['sleep','eat','cook','cards','clean','chop','water','quarrel','warm','surrender','bound'].includes(actor.act);
+    const fencing=hostile||o.player&&canGuard(actor.tool)||actor.zone&&!!(actor.wind||actor.swung||guard)
+    const fists=unarmed||actor.unarmed
+    const dual=o.player&&!unarmed&&offhand(actor)
+    if(unarmed&&!guard&&!(actor.cutAt>now-.8||actor.masterAt>now-.6||actor.clinchAt>now-.6||actor.grappleAt>now-.6))attack=0
+    if(mate&&(!dual||mate.name!==dual||mate.userData.tier!==tierOf(actor,dual))){left.remove(mate);mate=null}
+    if(dual&&!mate){
+      const tier=tierOf(actor,dual)
+      mate=weaponHand(dual,tier);mate.name=dual;mate.userData.tier=tier;mate.position.y=-.07;left.add(mate)
+    }
+    const disarmed=actor.disarmed>now
+    const sleeping=actor.act==='sleep',weaponsOff=disarmed||actor.unarmed||sleeping||actor.act==='surrender'||actor.act==='bound',quietAct=!actor.target&&!actor.wind&&['sleep','eat','cook','cards','clean','chop','water','quarrel','warm','surrender','bound'].includes(actor.act);
     const close=o.archer&&(actor.close||actor.move!=='arrow'&&(actor.wind||now-actor.swung<.76));
     if(previous&&time-bullet.at>.45)previous=null
     if(bullet&&time-bullet.at>1)bullet=null
@@ -1569,7 +1619,7 @@ export function makePerson(kind, as, aboard, carries,carriedTier=1) {
     if(!hasBow&&bow)bow(false);
     if(o.player){
       for(const s of sides){
-        const open=unarmed||(s>0&&!buckler.visible&&!hasBow&&!gun&&!twoHands);
+        const open=unarmed?!(guard||attack||actor.cutAt>now-.7||actor.practice||actor.spar):s>0&&!dual&&!buckler.visible&&!hasBow&&!gun&&!twoHands;
         grip[s]=open?THREE.MathUtils.damp(grip[s],0,27,dt):1;
         grasp(s*over,grip[s]);
       }
@@ -1582,7 +1632,8 @@ export function makePerson(kind, as, aboard, carries,carriedTier=1) {
         if(trap(tool))held.scale.setScalar(.34);
         right.add(held);held.position.y=-.07;
       }
-      if(held)held.visible=!hasBow&&!gun;
+      if(held)held.visible=!hasBow&&!gun&&!disarmed;
+      if(mate)mate.visible=!disarmed;
       if(held?.visible)showBite(held,actor,tool);
     }
     const released=o.player&&attack>0;
@@ -1600,9 +1651,29 @@ export function makePerson(kind, as, aboard, carries,carriedTier=1) {
     const stagger=bullet||wound?.ball&&ageHit<2.4?0:smoothstep((actor.stun||actor.stagger||0)-now,0,.36);
     const fake=actor.move==='feint'&&actor.wind?smoothstep(until,.39,.68)*(1-smoothstep(until,.7,1.08)):0;
     const shove=actor.move==='shove';
-    const rip=actor.move==='return';
+    const master=actor.masterAt>now-.48&&!(actor.cutAt>actor.masterAt)
+    const rip=actor.move==='return'||master||actor.replyAt!=null&&actor.replyAt===actor.cutAt&&now-actor.cutAt<.49
+    const paired=actor.pairAt===actor.cutAt&&actor.cutAt>now-.38
+    const finishing=actor.finishWind&&actor.cutAt>now-1.4&&!(actor.finishAt>=actor.cutAt)?actor.finishWind:
+      actor.finishAt>=actor.cutAt&&actor.finishAt>now-.62?actor.finisher:null
+    const struck=actor.finishedAt>now-.66?actor.finishedBy:null
+    const recoil=struck?sin(PI*smoothstep(now-actor.finishedAt,0,.66)):0
+    const kindred=actor.look?.people||mesh?.material.userData.look?.people||actor.people
+    const style=styleOf(kindred),way=mannerOf(kindred)
+    const [,,bend,blade,transfer,,elbowHeight]=style
+    // Poses are mirrored onto the right-handed skeleton below. A blow
+    // marked left needs to enter from the observer's left.
+    const visibleLine=flip?mirroredLine:plainLine
+    const zone=visibleLine(zoneOf(actor))
+    if(zone!==watchLine){oldLine=watchLine;watchLine=zone;changeAt=now}
+    const feint=actor.fromZone&&actor.feintAt>now-.18
+    const flipAt=feint?smoothstep(now-actor.feintAt,0,.12):1
+    const guardTurn=smoothstep(now-changeAt,0,.124)
+    const handSide=lerp(lineSide(feint?visibleLine(actor.fromZone):oldLine),lineSide(zone),feint?flipAt:guardTurn)
+    const grapple=actor.grappleAt>now-.62,clinch=actor.clinchAt>now-.48
+
     const heavy=actor.move==='crush';
-    if(hostile){
+    if(hostile||actor.wind&&fencing){
       // Gather, hold the silhouette, commit, and carry the weight through.
       // A false cut shows the tip and pulls it back before the real one.
       const load=heavy?.68:rip?.28:.47,slash=heavy?.29:shove?.14:.21;
@@ -1610,16 +1681,26 @@ export function makePerson(kind, as, aboard, carries,carriedTier=1) {
       if(actor.wind)attack=.31*smoothstep(1-until/duration,0,load)+.22*smoothstep(slash-until,0,slash)-.19*fake;
       else attack=since>=0&&since<recovery?.53+.47*smoothstep(since,0,recovery):0;
       if(arch||stagger)attack=0;
-    }else if(sword&&actor.cutAt!=null){
-      const age=now-actor.cutAt, at=actor.replyAt===actor.cutAt?replyTime:impactTime('sword',actor.heavyAt===actor.cutAt);
+    }else if(fencing&&(actor.cutAt!=null||master)){
+      const age=now-(master?actor.masterAt:actor.cutAt)
+      const at=contactOf(actor,paired,rip)
       const gather=at*.55;
       attack=age<at?.31*smoothstep(age,0,gather)+.22*smoothstep(age,gather,at):.53+.47*smoothstep(age-at,0,.36);
-      if(actor.fakeAt>=actor.cutAt)attack=.28*(1-smoothstep(now-actor.fakeAt,0,.13));
+      if(!master&&actor.fakeAt>=actor.cutAt)attack=.28*(1-smoothstep(now-actor.fakeAt,0,.13));
       if(attack>=1)attack=0;
     }else if(o.player&&attack)attack=1-attack;
     draw=THREE.MathUtils.damp(draw,drawBow?1:0,drawBow?5:13,dt);
     level=THREE.MathUtils.damp(level,gun&&!flinch&&(actor.aim||actor.wind||since<.24)?1:0,flinch?18:9,dt);
-    if(hasBow||bash||gun||stagger||flinch)attack=0;
+    // A hard hit can interrupt the windup before the release packet
+    // arrives. Never resume the back half of that same stroke.
+    const interrupted=bullet?.hard&&hostile&&!actor.wind&&since>=time-bullet.at-.32
+    if(hasBow||bash||gun||stagger||flinch||interrupted)attack=0;
+    const blow=fencing&&attack>0&&attack<1
+    if(blow)attack=tempoOf(attack,way)
+    // How far into the draw, and how far into the blow itself.
+    const drawn=blow?smoothstep(attack,0,.27)*(1-smoothstep(attack,.34,.53)):0
+    const landed=blow?smoothstep(attack,.34,.53)*(1-smoothstep(attack,.7,.97)):0
+    const sunk=way.sink[0]*drawn+way.sink[1]*landed
     now_.flinch=!!flinch;now_.stagger=stagger>0;now_.wind=!!actor.wind;now_.swung=actor.swung;now_.wound=actor.fall!=null||wound?.ball?jar.wound:wound?.time
     // Nobody stands about with a point at somebody's throat for no reason.
     const roused=sleeping||quietAct?0:o.captain||hostile&&!('target' in actor)?1:actor.target||actor.wind||since<2.4||stagger||guard||attack||bash||pain>.2?1:0;
@@ -1632,7 +1713,7 @@ export function makePerson(kind, as, aboard, carries,carriedTier=1) {
     }
     if(!stowed&&weapon)weapon.visible=!weaponsOff&&!gun;
     blendWalk=THREE.MathUtils.damp(blendWalk,actor.wind||stagger||flinch?0:walk,swimmer?4:flinch?23:12,dt);
-    blendGuard=THREE.MathUtils.damp(blendGuard,guard?1:0,16,dt);
+    blendGuard=THREE.MathUtils.damp(blendGuard,guard?1:0,guard&&fencing?32:16,dt);
     walk=blendWalk;
     const target=group.rotation.y;
     if(figure&&!hostile&&!o.player&&lastAngle!=null&&dt){
@@ -1655,8 +1736,11 @@ export function makePerson(kind, as, aboard, carries,carriedTier=1) {
       if(jolt.ache>.05&&said<.5){said=.75*jolt.ache;saidAt=time;}
       face(time,dt,actor.fall!=null?1:.62*max(pain,jolt.ache));
     }
-    if(actor.fall!=null){
-      collapse(bones,limbs,actor.fall);
+    if(actor.fall!=null||actor.knockedUntil>now){
+      // A living fighter gets the second half of the beat to tuck and rise.
+      const left=actor.knockedUntil-now
+      const prone=wound?.time!=null?ageHit:duelRules.down-left
+      collapse(bones,limbs,actor.fall??min(prone*1.74,left*1.92));
       ease(time)
       if(hasBow)string=[true,0,0,true];
       return;
@@ -1715,14 +1799,36 @@ export function makePerson(kind, as, aboard, carries,carriedTier=1) {
     const reach = sin(PI*smoothstep(attack,.3,.59));
     const busy = wind+cut, block = blendGuard*(1-busy);
     const poised=hostile?(1-busy-block)*(1-stagger)*alert:0;
-    const crush=actor.move==='crush'||sword&&actor.chain===3, stab=actor.move==='thrust'||actor.move==='knife';
+    const crush=zone==='top',stab=zone==='low';
     const stabLeft=o.bandit&&actor.move==='knife';
-    const reverse=sword&&actor.cutSide===-1||stabLeft||rip;
+    // Feet start the transfer. Turn the pelvis before the ribcage and
+    // release the hand last. Heavier fighters begin the transfer earlier.
+    if(attack||guard||bash||actor.target||actor.practice||actor.spar||struck)readyUntil=now+.94
+    const fighting=figure&&fencing&&!gun&&!hasBow&&!quietAct&&now<readyUntil&&!actor.shown&&!actor.travel?.swim
+    stance.dt=dt
+    stance.weight=THREE.MathUtils.damp(stance.weight,fighting?1:0,fighting?22:11,dt)
+    if(stance.weight<.002)stance.weight=0
+    stance.solve=!!(stance.weight&&figure&&fencing&&!gun&&!hasBow&&!quietAct)
+    const loaded=smoothstep(attack,0,.24),back=1-smoothstep(attack,.67,1)
+    const plant=smoothstep(attack,.21,.506)**transfer
+    const swingHip=smoothstep(attack,.215,.514)**transfer
+    const swingChest=smoothstep(attack,.287,.545)**transfer
+    const thrusting=finishing==='gap'||stab
+    const driving=finishing==='knockback'
+    const reaping=finishing==='down'
+    stance.style=style
+    stance.step=plant*back
+    stance.heel=max(stance.step*(thrusting?1:.78),bash*.68)
+    stance.trip=reaping?smoothstep(attack,.29,.56)*back:0
+    const lowering=fencing&&zone==='low'?wind*.16+block*.065:0
+    const hook=finishing==='disarm'?cut:0,drive=finishing==='knockback'?reach:0
+    const grappleWeight=grapple?sin(PI*smoothstep(now-actor.grappleAt,0,.62)):0
+
     const shotPitch=actor.aimY!=null?Math.atan2(actor.aimY-actor.y-1.5,
       Math.hypot(actor.aimX-actor.x,actor.aimZ-actor.z))+.096:.08;
     const aim=draw*(o.archer?shotPitch:actor.pitch||0);
-    const turn = (reverse?-1:twoHands?.17:crush?.36:1)*(.48*wind-.57*cut)-.23*block+.26*poised+.47*draw+.34*pain*(actor.hitSide<0?-1:1)-.33*fake+(gun&&gun!=='pistol'?.56:.31)*level;
-    const lean = -.022-.097*walk-.11*run-.12*block+.072*wind-.27*cut-.071*poised+.18*pain+.31*stagger-.31*dodge-.18*bash-.05*level;
+    const turn = (stabLeft?-1:fencing?(handSide|| (crush?.33:.54))*(paired?-1:1):twoHands?.17:1)*(.48*wind-.57*cut)-(.23+.26*handSide)*block+.43*hook+.72*grappleWeight+.26*poised+.47*draw+.34*pain*(actor.hitSide<0?-1:1)-.33*fake+(gun&&gun!=='pistol'?.56:.31)*level;
+    const lean = -.022-.13*drive-.18*grappleWeight-(finishing==='down'?.28*cut:0)-.097*walk-.11*run-.12*block+.072*wind-.27*cut-.071*poised+.18*pain+.31*stagger-.31*dodge-.18*bash-.05*level;
     const spread = (.16*block+.16*wind+.245*cut+.172*poised+.12*draw+.13*level)*(1-.65*walk);
     // During contact the foot goes back by the distance travelled. On
     // the free half of the step it swings forward in a smooth arc.
@@ -1736,11 +1842,11 @@ export function makePerson(kind, as, aboard, carries,carriedTier=1) {
     const lateral=side*across*travel;
     const strideZ=travel*along+spread;
     let low=0;
-    for(const leg of limbs){
+    if(!stance.solve)for(const leg of limbs){
       const x=at.x+leg.s*(side*(width-lateral)*cos(heading)-strideZ*sin(heading));
       const z=at.z-leg.s*(side*(width-lateral)*sin(heading)+strideZ*cos(heading));
-      const h=terrain&&!actor.boat&&!actor.deck?terrain.height(x,z):at.y;
-      const valid=terrain&&abs(h-at.y)<.46&&!actor.boat;
+      const h=terrain&&!actor.boat&&!actor.deck&&!actor.travel?.deck?terrain.height(x,z):at.y;
+      const valid=terrain&&abs(h-at.y)<.46&&!actor.boat&&!actor.deck&&!actor.travel?.deck;
       const toe=valid?terrain.height(x-.19*sin(heading),z-.19*cos(heading)):h;
       const edge=valid?terrain.height(x+.16*cos(heading),z-.16*sin(heading)):h;
       leg.ground=THREE.MathUtils.damp(leg.ground,valid?THREE.MathUtils.clamp(h-at.y,-.21,.245):0,22,dt);
@@ -1757,16 +1863,44 @@ export function makePerson(kind, as, aboard, carries,carriedTier=1) {
     const sink=(1-knee)*((bullet?buckle(bullet,time,1):0)+(previous?buckle(previous,time,residual):0))
     const bad=actor.limp>now&&actor.limpSide?actor.limpSide*side:0
     const hobble=bad?walk*max(0,bad*swing)*min(1,(actor.limp-now)*2):0
-    const drop = .853+run*(.11*stride*stride-.045)-.39*knee-.135*(wound?.part==='leg'?j:0)-.36*duck - .059*walk*walk*stride*stride - .068*block - .08*busy-.069*poised-.073*stagger-.14*dodge+low*.82-.085*hobble-sink;
+    const drop = .853-lowering-.12*grappleWeight-(finishing==='down'?.14*cut:0)+run*(.11*stride*stride-.045)-.39*knee-.135*(wound?.part==='leg'?j:0)-.36*duck - .059*walk*walk*stride*stride - .068*block - .08*busy-.069*poised-.073*stagger-.14*dodge+low*.82-.085*hobble-sink;
     const weight=figure&&!hostile&&!o.player&&!actor.boat&&!actor.deck
       ? .037*(1-min(1,walk*3))*(1-busy)*(1-duck)*Math.tanh(2.6*sin(time*.48+phase+(Number(actorId)||0)*.31)):0
-    hips.position.set(weight+.016*walk*swing-.019*wind+.018*cut,drop+.08,-.13*reach-.06*cut+.062*wind+.07*pain-.14*bash);
+    // Step through the cross-body cut to carry the short edge across the centre.
+    const stepIn=fencing&&zone==='left'?.055*cut:0
+    hips.position.set(weight-.044*handSide*wind+.093*handSide*cut+.016*walk*swing-.019*wind+.018*cut,drop+.08,-(fencing?.21:.13)*reach-.06*cut+.062*wind+.07*pain-.14*bash-.1*drive-stepIn);
     hips.rotation.set(0,.065*walk*stride,-weight*.95);
     chest.position.y = .14+.0036*breath;
     chest.rotation.set(lean+.009*breath,turn-.17*walk*stride+.019*look,weight*1.55+.033*walk*swing-.06*wind+.18*stagger+.13*pain,'YXZ');
     head.rotation.set(-lean*.76+.026*sin(time*1.64+phase)+.22*pain-.35*stagger+aim,-.84*turn+.085*walk*stride+
       (.115*look+.058*sin(time*.47))*(1-busy-block),-.022*look-.027*walk*swing,'YXZ');
 
+    if(stance.solve){
+      const k=stance.weight,coil=(paired?-.58:crush?.24:stab?.31:-handSide)*loaded
+      const hipTurn=-blade*.68+back*(coil*.65*(1-swingHip)-.24*swingHip)
+      const upper=-blade+back*(coil*1.04*(1-swingChest)-(.49+.16*handSide)*swingChest)
+      const shove=driving?.13:0
+      const forward=stance.step*(thrusting?.362:.294+shove)
+      const offBalance=struck==='knockback'?recoil*.33:struck==='gap'?-.26*recoil:0
+      hips.position.x=lerp(hips.position.x,.059*wind-.094*stance.step+.027*handSide+.035*walk*stride,k)
+      hips.position.z=lerp(hips.position.z,.057*wind-forward-.104*bash+.13*recoil,k)
+      hips.position.y=lerp(hips.position.y,.93-bend-.055*loaded*back-(thrusting?.078:.036)*stance.step-.097*recoil-.06*stance.trip-.13*dodge-.36*duck-.34*knee+low*.72,k)
+      hips.rotation.y=lerp(hips.rotation.y,hipTurn+.48*stance.trip-.47*grappleWeight,k)
+      chest.rotation.y=lerp(chest.rotation.y,upper-hipTurn+.41*hook-.85*stance.trip-.61*grappleWeight+(struck==='disarm'?.69*recoil:0),k)
+      chest.rotation.x+=k*(.06-bend+.055*wind-.07*stance.step+offBalance)
+      chest.rotation.z+=k*(.135*coil*(1-swingChest)-.13*handSide*stance.step+.23*stance.trip)
+      head.rotation.y=lerp(head.rotation.y,-upper*.78-.28*hook+.21*stance.trip+.32*grappleWeight,k)
+      head.rotation.x+=k*(bend-.05+.19*recoil)
+    }
+    if(drawn||landed){
+      const tip=way.lean[0]*drawn+way.lean[1]*landed
+      // A straight back stays straight: take the common lean out first.
+      chest.rotation.x+=tip-lean*way.upright*min(1,drawn+landed)
+      chest.rotation.y*=lerp(1,way.turn,min(1,drawn+landed))
+      chest.rotation.z+=way.tilt[0]*drawn+way.tilt[1]*landed
+      head.rotation.x-=tip*.7;head.rotation.z-=(way.tilt[0]*drawn+way.tilt[1]*landed)*.6
+      hips.position.y+=sunk
+    }
     if(figure){
       const people=mesh.material.userData.look?.people
       if(people==='orc'){chest.rotation.x-=.075;head.rotation.x+=.059}
@@ -1900,27 +2034,25 @@ export function makePerson(kind, as, aboard, carries,carriedTier=1) {
         reachHand(limb,hips,chest,palm,direction,draw);
       }
       string=[true,draw,aim,since<.52||released];
-    }else if(hostile||sword){
-      // Author the attack in character space. The final few frames carry
-      // the edge across eye level and down past the opposite knee.
-      const a=smoothstep(attack,0,.29), pass=smoothstep(attack,.32,.545), finish=smoothstep(attack,.54,.68);
-      const rest=smoothstep(attack,.68,1);
-      palm.set(-.36,1.11+.033*breath+.05*walk*stride,-.46);
-      direction.set(-.33,.68,-.74);
-      palm.lerp(key.set(-.26,1.37,-.5),block);
-      direction.lerp(key.set(.89,.42,-.22),block);
-      if(attack){
-        const x=palm.x,y=palm.y,z=palm.z;
-        palm.lerp(key.set(crush?-.085:reverse?.11:stab?-.46:-.5,crush?1.835:stab?1.18:1.64,
-          crush?-.235:reverse?-.41:-.22),a)
-          .lerp(key.set(-.09,stab?1.25:1.39,-.79),pass)
-          .lerp(key.set(stab?-.13:crush?-.01:reverse?-.53:.14,stab?1.18:crush?.82:.93,
-            stab?-.74:crush?-.54:-.42),finish)
-          .lerp(key.set(x,y,z),rest);
-        direction.lerp(key.set(crush?-.15:reverse?.88:stab?.17:-.63,crush?.8:stab?.09:1,crush?.63:stab?-1:-.12),a)
-          .lerp(key.set(.064,-.04,-1),pass)
-          .lerp(key.set(stab?.1:crush?.015:reverse?-.79:.79,stab?-.11:-.55,-.62),finish)
-          .lerp(key.set(-.33,.68,-.74),rest);
+    }else if(fencing&&(hostile||sword||attack||bash||block>.001||paired||clinch||grapple||dual||fists&&(actor.practice||actor.spar))){
+      const a=smoothstep(attack,0,.29),pass=THREE.MathUtils.clamp((attack-.31)/.22,0,1),finish=THREE.MathUtils.clamp((attack-.53)/.19,0,1)
+      const rest=smoothstep(attack,.68,1),work=a*(1-rest)
+      linePose(watchKey,false,zone,0,guardTurn,oldLine,false,false,null,true)
+      const low=maul||twoHands
+      palm.set(low?-.21:-.36,1.11+.033*breath+.05*walk*stride,low?-.36:-.46)
+        .lerp(key.fromArray(watchKey),block)
+      direction.set(low?.52:-.33,.68,-.74).lerp(key.fromArray(watchKey,3),block)
+      if(attack&&!paired){
+        linePose(frameKey,false,zone,.5*(pass+finish),flipAt,visibleLine(actor.fromZone),rip,master,finishing,false,maul||tool==='maul')
+        palm.lerp(key.fromArray(frameKey),work)
+        direction.lerp(key.fromArray(frameKey,3),work)
+        if(low&&!((maul||tool==='maul')&&crush)){
+          // The guiding palm needs room between the head and the rear hand.
+          palm.x*=.76;palm.z+=(maul&&!rip?.292:.17)*work
+        }
+        // A return crosses the chest with a bent elbow. The thrust's
+        // extra reach comes from the step already taken in the world.
+        if(hostile||close)palm.z+=work*(rip?(maul?.038:.064):stab&&!stabLeft?.088:0)
         // An archer's knife comes up across the chest before it goes out, where one can see it.
         if(close&&stab){
           const show=a*(1-pass);
@@ -1935,81 +2067,138 @@ export function makePerson(kind, as, aboard, carries,carriedTier=1) {
           direction.lerp(key.set(.1,.17,-1),fake);
         }
         if(shove){
-          palm.set(-.39,1.06+.17*wind,-.39+.26*cut);
-          direction.set(-.76,.47,-.39);
+          palm.lerp(key.set(-.39,1.06+.17*wind,-.39+.26*cut),work);
+          direction.lerp(key.set(-.76,.47,-.39),work);
         }
         if(stabLeft){
           palm.set(-.37,1.1+.22*wind,-.46+.38*cut);
           direction.set(-.54,.48,-.68);
         }
       }
-      if(maul){
-        // Keep both palms on the haft. The head passes through the
-        // target at .53 and hangs low until the shoulders rise again.
-        const lift=shove?0:a,fall=shove?0:finish,sweep=shove?0:pass;
-        palm.set(-.21,1.08+.03*breath,-.36)
-          .lerp(key.set(-.04,1.7,-.29),lift)
-          .lerp(key.set(-.04,1.37,-.51),sweep)
-          .lerp(key.set(-.035,.96,-.385),fall)
-          .lerp(key.set(-.21,1.08,-.36),rest);
-        const wide=actor.den==='frostking'
-        direction.set(wide?.89:.52,wide?.34:.81,-.33)
-          .lerp(key.set(.08,.93,.36),lift)
-          .lerp(key.set(.03,-.04,-1),sweep)
-          .lerp(key.set(.1,-.72,-.72),fall)
-          .lerp(key.set(wide?.89:.52,wide?.34:.81,-.33),rest);
-        if(shove)palm.z-=.27*pass*(1-rest);
+      if(!fists&&!paired&&!finishing&&(drawn||landed)){
+        // The shift of the hand goes with the trunk that carries it.
+        palm.x+=way.wind[0]*drawn+way.blow[0]*landed
+        palm.y+=way.wind[1]*drawn+way.blow[1]*landed+sunk*.7
+        palm.z+=way.wind[2]*drawn+way.blow[2]*landed
+        direction.normalize()
+        direction.x+=way.aimWind[0]*drawn+way.aimBlow[0]*landed
+        direction.y+=way.aimWind[1]*drawn+way.aimBlow[1]*landed
+        direction.z+=way.aimWind[2]*drawn+way.aimBlow[2]*landed
+        direction.normalize()
       }
-      palm.lerp(key.set(-.54,.88,.13),stagger*.94);
+      if(fists){
+        const press=clinch?sin(PI*smoothstep(now-actor.clinchAt,0,.48)):grappleWeight
+        for(const limb of limbs){
+          const s=limb.s,punch=(zone==='left'?s>0:s<0)?work:0
+          grasp(s*over,press?.45:1)
+          palm.set(s*(.245-.093*block-.20*punch*pass),1.32+.13*block-lowering+.15*punch*wind,-.34-.13*block)
+          palm.x+=.13*handSide*block+.18*grappleWeight
+          palm.z+=.14*punch*wind-.46*punch*pass-.35*max(press,bash)
+          direction.set(.14*s,.11,-1);knuckles.set(s*.84,-.28,-.2)
+          reachHand(limb,hips,chest,palm,direction,1,knuckles)
+        }
+      }else{
+      if(struck==='disarm'){
+        palm.lerp(key.set(-.54,1.67,.03),recoil)
+        direction.lerp(key.set(-.61,.74,.31),recoil)
+        grasp(-over,1-recoil)
+      }
+      if(bash&&!fists){
+        palm.lerp(key.set(-.17,1.29,-.72),bash)
+        direction.lerp(key.set(.95,.26,-.16),bash)
+      }
+      palm.lerp(key.set(-.54,.88,.13),stagger*.94*(struck?1-recoil:1));
       direction.lerp(key.set(-.51,-.8,-.4),stagger);
       palm.x-=pain*.13-.5*jolt.x;palm.z+=pain*.12+.5*jolt.z;palm.y-=.16*jolt.ache;
       const braced=hostile?alert:1;
       reachHand(limbs[0],hips,chest,palm,direction,braced);
-      if(maul){
-        palm.addScaledVector(direction,.215-.07*a*(1-rest));
+      if(maul||twoHands||needsBoth(carries)){
+        // A foe has no tool, only the arm he carries, and grips it the same way.
+        const arm=o.player?tool:carries
+        palm.addScaledVector(direction,arm==='greatsword'?-.164:arm==='spear'?.34:.215-.07*work);
         reachHand(limbs[1],hips,chest,palm,direction,braced*(1-stagger));
       }else if(o.captain&&crush&&attack){
         // Slide the second gauntlet up to the long grip just below the
         // sword hand. Release it as the point comes back to guard.
-        palm.addScaledVector(direction,-.117);
+        palm.addScaledVector(direction,-.098);
         reachHand(limbs[1],hips,chest,palm,direction,a*(1-rest));
       }
-      if(hostile&&!shield&&!o.captain){
-        // Free hand protects the chest at rest. A cutthroat carries a
-        // short blade here, driving it forward while the main arm recoils.
-        palm.set(.229,1.2+.031*breath,.19*walk*stride-.43);
-        direction.set(-.47,.21,-.8);
-        palm.lerp(key.set(.13,1.29,-.39),wind);
-        if(stabLeft){
-          palm.lerp(key.set(.43,1.07,-.23),wind)
-            .lerp(key.set(.05,1.16,-.77),pass*(1-rest));
-          direction.lerp(key.set(-.08,.04,-1),a*(1-rest));
+      if(!shield&&!buckler?.visible&&!dual&&!twoHands&&!maul&&!needsBoth(carries)&&!(o.captain&&crush&&attack)){
+        const brace=crush&&!reaping&&!way.off||finishing==='gap'||finishing==='disarm'
+        if(brace){
+          palm.addScaledVector(direction,finishing==='gap'?.292:finishing==='disarm'?.115:-.094)
+          palm.lerp(key.set(.229,1.2+elbowHeight,-.43),1-work)
+          direction.lerp(key.set(-.47,.21,-.8),1-work)
+          reachHand(limbs[1],hips,chest,palm,direction,braced)
+          grasp(over,work)
         }else{
-          palm.lerp(key.set(.48,.88,.09),cut);
-          direction.lerp(key.set(.32,-.31,-.94),cut);
+          // Free hand protects the chest at rest. A cutthroat carries a
+          // short blade here, driving it forward while the main arm recoils.
+          palm.set(.229,1.2+.031*breath,.19*walk*stride-.43);
+          direction.set(-.47,.21,-.8);
+          palm.y+=elbowHeight
+          if(stab)palm.lerp(key.set(.33,1.29+elbowHeight,-.34),wind)
+          else if(handSide>0)palm.lerp(key.set(.53,1.04+elbowHeight,-.52),wind)
+          else palm.lerp(key.set(.394,1.19+elbowHeight,-.39),wind)
+          if(block)palm.lerp(key.set(.115,1.22+elbowHeight,-.32),block)
+          if(stabLeft){
+            palm.lerp(key.set(.43,1.07,-.23),wind)
+              .lerp(key.set(.05,1.16,-.77),pass*(1-rest));
+            direction.lerp(key.set(-.08,.04,-1),a*(1-rest));
+          }else{
+            if(struck==='gap')palm.lerp(key.set(-.05,1.13,-.256),recoil)
+            else if(driving)palm.lerp(key.set(.06,1.29,-.85),cut)
+            else if(reaping)palm.lerp(key.set(.06,1.52,-.7),cut)
+            else if(stab)palm.lerp(key.set(.55,1.02,.38),cut)
+            else if(handSide<0)palm.lerp(key.set(.56,1.03,.19),cut)
+            else palm.lerp(key.set(.149,1.29,-.3),cut)
+            direction.lerp(key.set(.32,-.31,-.94),cut);
+          }
+          if(shove&&attack){
+            const push=pass*work
+            palm.lerp(key.set(.23-.15*push,1.23+.12*push,-.29-.47*push),work)
+            direction.lerp(key.set(.12,.08,-1),work)
+          }
+          if(struck==='knockback')palm.lerp(key.set(.6,1.46,.16),recoil)
+          // The free hand is where each people keeps it, on guard and in the blow.
+          if(way.off&&!finishing&&!struck&&!stabLeft&&!shove){
+            const out=max(min(1,drawn+landed),.8*(1-block))
+            palm.lerp(key.set(...way.off),out);palm.y+=sunk*.7*out
+            direction.lerp(key.set(.5,way.off[1]>1.4?.5:way.off[2]>0?-.8:0,-.6),out)
+          }
+          palm.lerp(key.set(.37,.86,.12),stagger*(struck?1-recoil:1));
+          direction.lerp(key.set(.65,-.57,-.24),stagger);
+          reachHand(limbs[1],hips,chest,palm,direction,braced);
         }
-        palm.lerp(key.set(.37,.86,.12),stagger);
-        direction.lerp(key.set(.65,-.57,-.24),stagger);
-        reachHand(limbs[1],hips,chest,palm,direction,braced);
       }
-      if(buckler?.visible){
+      if(dual){
+        const stab=paired?work*pass:0
+        palm.set(.34-.33*stab,1.12+.24*stab+.07*block,-.36-.47*stab)
+        direction.set(.36*(1-stab),.74*(1-stab),-.68-.32*stab)
+        reachHand(limbs[1],hips,chest,palm,direction,1)
+      }else if(buckler?.visible){
         palm.set(.39-.23*block,1.04+.23*block+.11*bash,-.33-.17*block-.31*bash);
+        palm.x-=.19*block*handSide;palm.y+=block*(crush?.26:stab?-.25:0)
+        palm.z-=.24*bash
         direction.set(.36-.42*block,0,-1);
         reachHand(limbs[1],hips,chest,palm,direction,1);
       }
       if(shield){
         const recoil=1-smoothstep(now-(actor.braced??-5),-.18,.08);
         palm.set(.36-.31*block,1.08+.18*block,-.32-.24*block+.12*recoil);
+        palm.x-=.19*block*handSide;palm.y+=block*(crush?.26:stab?-.25:0)
+        palm.z-=.24*bash
         direction.set(.47-.42*block,0,-1);
         reachHand(limbs[1],hips,chest,palm,direction,braced);
         shield.rotation.set(.04,-.52*(1-block),.09);
       }
       // The shield rim or free palm leads a shove. Keep the sword out wide.
-      if((shove&&attack)||(bash&&!buckler?.visible)){
+      if((shove&&attack&&(shield||buckler?.visible||maul||needsBoth(carries)))||(bash&&!buckler?.visible&&!twoHands)){
         const push=shove?pass*(1-rest):bash;
         palm.set(.23-.15*push,1.23+.12*push,-.29-.47*push);
         direction.set(.12,.08,-1);
         reachHand(limbs[1],hips,chest,palm,direction,shove?a*(1-rest):bash);
+      }
       }
     }else if(o.player&&held){
       // Companion tools have the same working end and grips as the view

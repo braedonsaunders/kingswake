@@ -1,5 +1,6 @@
 import {shoreStories} from '../shared/shoreMemories.js'
 import {mornings} from '../shared/shanty.js'
+import {annisLesson} from './fencing.js'
 import {startFrame} from '../shared/start.js'
 import {distance} from '../shared/rules.js'
 import {helmOf} from '../shared/crewmates.js'
@@ -711,6 +712,12 @@ export function createJobs(g,api){
   if(m.op==='offer'){
    offered.set(m.id,{...m,until:performance.now()+300000})
    g.places?.say?.(m.title,m.name+' has taken this on. You can do it together.',{kind:jobById(m.id)?.main?'Main story':'Side quest',reading:true,time:7,note:'Stand beside '+m.name+' to join, or join in the menu',aside:true})
+  }
+  // Right after the blade, once the player has their hands back.
+  if(m.op==='done'&&m.id==='shanty.morning'){
+   let tries=12
+   const ask=()=>{if(g.mode==='play')annisLesson(g);else if(--tries)setTimeout(ask,2000)}
+   setTimeout(ask,7500)
   }
   if(m.op==='done'&&g.mode!=='dialog'){
    // The last grip lets the boats go without a dialogue box. Give Sal

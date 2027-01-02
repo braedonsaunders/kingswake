@@ -4,6 +4,7 @@ import {nearbyGrove} from '../shared/grove.js'
 import {uniformOf} from '../shared/armourRack.js'
 import test from 'node:test'
 import assert from 'node:assert/strict'
+import {bladeShare} from '../server/footwork.js'
 import {World} from './sailors.js'
 import {tiers,focusPower,cloakPower,markets,powerAt,regionTier} from '../shared/ladder.js'
 import {costOf,useError} from '../shared/workshop.js'
@@ -51,10 +52,12 @@ for(const [id,tier] of [['road-west',3],['road-rook',8]])test('two tier '+tier+'
  }
  const e=foes.find(e=>e.kind==='bandit'||e.kind==='duelist')
  const {x,y,z}=crew[0].travel
- Object.assign(e,{x:x+.25,y,z:z-1.5,angle:Math.PI,next:lake.w.time+3,guard:false})
+ Object.assign(e,{x:x+.25,y,z:z-1.5,angle:Math.PI,next:lake.w.time+3,guard:false,disarmed:lake.w.time+3})
  lake.tick()
  for(const p of crew)lake.action(p,{type:'expedition',op:'attack'})
  for(let i=0;i<4;i++)lake.tick()
- assert.ok(Math.round(46*powerAt(tier))<e.full)
- assert.equal(e.hp,e.full-2*Math.round(46*powerAt(tier)))
+ // Two blows arrived, each less what dress and training turned.
+ const cut=Math.ceil(Math.round(46*powerAt(tier))*bladeShare(crew[0],e,false))
+ assert.ok(cut<e.full)
+ assert.equal(e.hp,e.full-2*cut)
 })

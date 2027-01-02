@@ -556,14 +556,14 @@ export function makeThrong(scene,{quality='balanced',room=160,close=quality==='l
    d.painted=!skin
    bare(d);d.man.group.children[0].material=q.cloth;if(q.suit)mountArmour(d.man,q.look);if(q.hat&&!q.flat&&!q.look.forgedHat)d.hat=wearHat(d.man.group,q.kind,q.hat);d.fresh=true;d.prop=null;doubles.set(q,d)
   }
-  const {man,habit}=d,{group}=man,clip=doing(q),c=clips[clip],walking=c.walk
+  const {man,habit}=d,{group}=man,clip=q.knockedUntil>t?'idle':doing(q),c=clips[clip],walking=c.walk
   const body=group.children[0]
   if(!d.fresh&&submitted(body))d.painted=true
   if(body.living)body.living.speaking=q.speaking
   group.shotId=little(q)?false:q.shotId
   group.visible=true;group.matrixWorldAutoUpdate=true;group.position.set(q.x,q.y,q.z);group.rotation.set(q.flat?PI/2:0,q.a,0,'YXZ');group.scale.set(q.breadth,q.size,q.breadth)
   if(walking)man.beat((q.run/(c.step||step)+q.offset)*2*PI)
-  const pose={id:q.offset*10|0,wound:q.wound?.ball?null:q.wound}
+  const pose={id:q.offset*10|0,knockedUntil:q.knockedUntil,wound:q.wound?.ball?null:q.wound}
   if(q.bow)Object.assign(pose,{x:q.x,y:q.y,z:q.z,move:'arrow',duration:1.45,target:!!q.draw},q.draw)
   man.update(t+q.offset,walking?c.gait||gait:0,0,false,pose,q.bow?q.lakeTime:t)
   if(walking&&q.wound?.part==='leg')d.bones.hips.position.y-=.074*max(0,Math.sin((t-q.wound.time)*6))
@@ -776,7 +776,8 @@ export function makeThrong(scene,{quality='balanced',room=160,close=quality==='l
    q.prevRun=q.run;q.prevClip=name
    if(q.last)q.lastPhase=((clips[q.last].walk?q.lastRun/(clips[q.last].step||step)+q.offset:(q.lastRun+(apart.has(q.last)?0:q.offset))/clips[q.last].secs)%1+1)%1
    if(q.shot&&t-q.shot.time>.8)q.shot=null
-   const wound=q.shot||casualties?.[q.shotId]?.wound
+   const hurt=casualties?.[q.shotId],wound=q.shot||hurt?.wound
+   q.knockedUntil=hurt?.knockedUntil
    q.wound=wound&&t-wound.time<9?wound:null
    // The crowd pose cannot grip a musket. Budget armed defenders with
    // the wounded, so the gun stays in hand across the width of the yard.

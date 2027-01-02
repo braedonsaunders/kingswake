@@ -28,7 +28,7 @@ export function followThrough(model,key,grip,left,game,s){
  const p=game.p,stab=key==='musket'&&p?.gear?.bayonet
  if(!p||game.toss||!edgeOf(key,p)||key==='hands'||key==='musket'&&!stab)return
  const heavy=!stab&&game.power,t=stab?game.w.time-p.thrustAt:s*swingTime(key,heavy)
- const f=key==='sword'&&game.cut?(s?MathUtils.smoothstep(game.edgePhase,.22,.5)*(1-MathUtils.smoothstep(game.edgePhase,.5,.82)):0):landing(key,heavy,t/swingTime(key,heavy))
+ const f=game.cut?.tool===key?(s?MathUtils.smoothstep(game.edgePhase,.22,.5)*(1-MathUtils.smoothstep(game.edgePhase,.5,.82)):0):landing(key,heavy,t/swingTime(key,heavy))
  if(!f)return
  v.copy(tip(model,key==='sword'&&p.gear?.steel?'steel':key)).applyQuaternion(model.group.quaternion).applyQuaternion(grip.quaternion)
  const length=v.length()
@@ -40,13 +40,26 @@ export function followThrough(model,key,grip,left,game,s){
   // At work: from where the hands naturally are, onto the thing itself.
   to.copy(mark).setLength(Math.min(mark.length(),far*stretch))
   axis.copy(to).sub(hands).normalize()
- }else axis.set(-.115,.085,-1).normalize()
+ }else{
+  const c=game.cut
+  // The tip still arrives on the mark. Change the angle of approach,
+  // leaving the wrist on the side that actually made this cut.
+  if(c?.finisher)return
+  if(c?.master)axis.set(.41,.38,-1)
+  else if(c?.reply)axis.set(-.4,.123,-1)
+  else if(c?.zone==='top')axis.set(-.27,.06,-1)
+  else if(c?.zone==='left')axis.set(.64,.169,-1)
+  else if(c?.zone==='right')axis.set(-.644,.119,-1)
+  else if(c?.zone==='low')axis.set(-.098,.49,-1)
+  else axis.set(-.115,.085,-1)
+  axis.normalize()
+ }
  turn.setFromUnitVectors(v.normalize(),axis)
  turn.slerp(identity,1-f)
  if(!mark)to.set(.15,-.62,-far)
  to.addScaledVector(axis,-length)
  grip.position.lerp(to,f);grip.quaternion.premultiply(turn)
- if(left.visible){
+ if(left?.visible){
   left.position.sub(start).applyQuaternion(turn).add(grip.position)
   left.quaternion.premultiply(turn)
  }

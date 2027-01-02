@@ -240,7 +240,7 @@ const shantyBay={
    offer:'“They went out the way they came in. There’ll be something left lying about. There always is, with people in a hurry.”',
    ask:'I am going to the cut.',
    steps:[
-    {do:'clear',at:'big-cut',x:-4,z:6,who:'Scavengers',n:3,grade:1,r:44,
+    {do:'clear',at:'big-cut',x:-4,z:6,who:'Scavengers',n:3,grade:1,r:44,gentle:true,
      text:'',log:'Three scavengers were picking over the camp at the Big Cut. They are not any more.'},
     {do:'find',at:'big-cut',x:26,z:16.4,r:3.5,label:'Look at the drilled boulder',
      text:'Somebody drilled it first. The holes go in by the dozen, neat as a comb and slanting to the left. But no powder did the rest. Black glass runs down from the lip of each hole, like candle wax. All on the lake side. You can see where the light struck. It is still warm.',

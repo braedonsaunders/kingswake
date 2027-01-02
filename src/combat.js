@@ -1,4 +1,6 @@
 import {maxStamina,perk} from '../shared/growth.js'
+import {drawGuard,finishes,lessonLine,moveNames,opponent} from './fencing.js'
+import {canGuard,perfectWindow,offhand,zoneOf} from '../shared/duel.js'
 import {friendlySight} from './bodySpace.js'
 import {dens,galeTrack} from '../shared/greatBeasts.js'
 import {bowLike} from '../shared/weapons.js'
@@ -21,9 +23,10 @@ import {kicks} from './gunPlay.js'
 import {gunEffects} from './gunEffects.js'
 import * as T from 'three'
 import {makeCamp} from './camps.js'
-import {arc as trajectory,looseArrow,arrowSpeed,bowVelocity,chainWindow,costs,fighters,focusTime,gravity,parryWindow,replyWindow} from '../shared/combat.js'
+import {arc as trajectory,looseArrow,arrowSpeed,bowVelocity,chainWindow,costs,fighters,focusTime,gravity,replyWindow} from '../shared/combat.js'
 import {distance} from '../shared/rules.js'
 import {FLASH,GLOW,SMOKE,vapour} from './vapour.js'
+import {smear} from './smear.js'
 
 const {sin,cos,PI,max,min,atan2}=Math
 const {smoothstep,damp,clamp}=T.MathUtils
@@ -135,7 +138,7 @@ const mailed=/captain|vanguard|outrider|guard/
 function course(game,m){
   const p=m.id===game.p.id?game.p:game.players?.map(q=>q.travel?{...q,...q.travel}:q).find(q=>q.id===m.id)||game.p
   const from=m.pos||p,dx=m.at.x-from.x,dz=m.at.z-from.z,d=Math.hypot(dx,dz)||1
-  const side=melee(p.tool)&&!['smash','head','pierce'].includes(m.kind)?p.chain===2?1:p.chain===3?0:-1:0
+  const side=melee(p.tool)&&!['smash','head','pierce'].includes(m.kind)?({left:1,right:-1})[m.zone||zoneOf(p)]||0:0
   const x=dx/d+cos(p.yaw||0)*side*.62,z=dz/d+sin(p.yaw||0)*side*.62,l=Math.hypot(x,z)||1
   return m.wound?{x:m.wound.x,z:m.wound.z,side,p}:{x:x/l,z:z/l,side,p}
 }
@@ -150,40 +153,27 @@ function fallen(game){
  },slow:()=>game.clock-slow}
 }
 
-// A streak of light behind an edge that is not ours to swing.
+// The smear behind an edge that is not ours to swing.
 function wakes(scene){
-  const pool=[],N=11,index=[]
-  for(let i=1;i<N;i++){const k=i*2;index.push(k-2,k-1,k,k,k-1,k+1)}
+  const pool=[]
   const a=V(),b=V()
-  function make(){
-    const g=new T.BufferGeometry(),position=new T.BufferAttribute(new Float32Array(N*6),3).setUsage(T.DynamicDrawUsage),shade=new Float32Array(N*6)
-    for(let i=0;i<N;i++){const k=(1-i/(N-1))**1.7;for(let c=0;c<3;c++){shade[i*6+c]=.1*k;shade[i*6+3+c]=k}}
-    g.setAttribute('position',position);g.setAttribute('color',new T.BufferAttribute(shade,3));g.setIndex(index)
-    const mesh=new T.Mesh(g,new T.MeshBasicMaterial({vertexColors:true,transparent:true,depthWrite:false,side:T.DoubleSide,blending:T.AdditiveBlending}))
-    mesh.name='Blade wake';mesh.frustumCulled=false;mesh.visible=false;scene.add(mesh)
-    const w={mesh,position,id:null,n:0,fade:0};pool.push(w);return w
-  }
-  return (dt,list,now)=>{
+  return (dt,list,now,day=1)=>{
     for(const w of pool)w.seen=false
     for(const [e,who] of list){
-      const cutting=e.move!=='arrow'&&(now-(e.swung??-9)<.2||e.wind&&e.wind-now<.14)
+      const cutting=e.move!=='arrow'&&(now-(e.swung??-9)<.12||e.wind&&e.wind-now<.14&&now-e.wind<.12)
       if(!cutting||!who.edge?.(a,b))continue
       let w=pool.find(o=>o.id===e.id)||pool.find(o=>o.id===null)
-      if(!w){if(pool.length>5)continue;w=make()}
-      if(w.id!==e.id){w.id=e.id;w.n=0}
-      w.seen=true;w.fade=1
-      const p=w.position.array;p.copyWithin(6,0,(N-1)*6);p.set([a.x,a.y,a.z,b.x,b.y,b.z],0)
-      w.n=min(N,w.n+1);w.position.needsUpdate=true
-      w.mesh.material.color.setHex(e.move==='crush'?0xff7a30:0xbfd2e6)
+      if(!w){if(pool.length>5)continue;pool.push(w={trace:smear(scene),id:null})}
+      if(w.id!==e.id){w.id=e.id;w.trace.clear()}
+      w.seen=true
+      // Only the outer third of the edge leaves anything behind it.
+      a.lerp(b,.5)
+      w.trace.step(dt,a,b,1,day,e.move==='crush'?0xb86a30:0x808a99)
     }
     for(const w of pool){
-      if(w.id===null)continue
-      if(!w.seen){
-        w.fade-=dt*7
-        if(w.fade<=0){w.id=null;w.n=0;w.mesh.visible=false;continue}
-      }
-      w.mesh.visible=w.n>2;w.mesh.geometry.setDrawRange(0,(w.n-1)*6)
-      w.mesh.material.opacity=.5*w.fade
+      if(w.id===null||w.seen)continue
+      w.trace.step(dt,null,null,0,day)
+      if(!w.trace.mesh.visible)w.id=null
     }
   }
 }
@@ -229,11 +219,12 @@ function effects(scene,game) {
     for(let i=0;i<3;i++)puff(SMOKE,x+rnd(),y+.34,z+rnd(),[k*(1.4+2*rnd()),k*(.6+Math.random()),2*k*rnd()],
      [.79,.62,.54],k*(.68+.56*Math.random()),1.02+.51*Math.random(),{alpha:.47,grow:1.94,drag:1.45})
   }
-  function shower(o,way,n,speed){
+  function shower(o,way,n,speed,life=.62){
+    const lift=speed<4?.7:1.5
     for(let i=0;i<n;i++){
       const v=V().randomDirection().multiplyScalar(speed*(.25+Math.random()*.75))
-      v.x+=way.x*speed*.45;v.z+=way.z*speed*.45;v.y+=1.5
-      bits.push({v,p:o.clone(),life:.16+Math.random()**2*.62,paint:i%4===0?0xfff3d0:i%2?0xffb84c:0xff8a2a})
+      v.x+=way.x*speed*.45;v.z+=way.z*speed*.45;v.y+=lift
+      bits.push({v,p:o.clone(),life:Math.min(.16,life*.5)+Math.random()**2*life,paint:i%4===0?0xfff3d0:i%2?0xffb84c:0xff8a2a})
     }
     if(bits.length>170)bits.splice(0,bits.length-170)
   }
@@ -249,6 +240,11 @@ function effects(scene,game) {
   const flash=(o,k,warm=true)=>{
     puff(FLASH,o.x,o.y,o.z,[0,0,0],[1,1,1],.28*k,.09,{alpha:.55,grow:.8})
     puff(GLOW,o.x,o.y,o.z,[0,0,0],warm?[1.5,.7,.2]:[.7,.8,1],1.1*k,.13,{alpha:.5,grow:.4})
+  }
+  // Where two edges bite: a few centimetres for a couple of frames.
+  const nick=(o,k)=>{
+    puff(FLASH,o.x,o.y,o.z,[0,0,0],[1,1,1],.07*k,.06,{alpha:.34,grow:.5})
+    puff(GLOW,o.x,o.y,o.z,[0,0,0],[1,.62,.26],.11*k,.07,{alpha:.4,grow:.3})
   }
   function event(m){
     if(m.kind==='burst'){
@@ -287,7 +283,7 @@ function effects(scene,game) {
       if(m.wood){
         puff(SMOKE,origin.x,origin.y,origin.z,[way.x,.4,way.z],[.67,.42,.2],.2,.28,{alpha:.45,grow:1.6})
       }else if(blow?.clash){
-        shower(origin,way,heavy?38:24,heavy?7:5.4);flash(origin,heavy?1.25:.8)
+        shower(origin,way,heavy?16:10,heavy?3.1:2.4,.2);nick(origin,heavy?1:.75)
       }else if(m.wound?.ball){
         // Fibres kick out towards the eye. A few darker flecks carry
         // through the coat in the direction the ball was travelling.
@@ -305,9 +301,9 @@ function effects(scene,game) {
         if(m.wound.hard)bleed(at,way,Math.round(2+3*k),speed*.68)
       }else{
         if(!blow?.blunt)bleed(origin,way,m.fatal?20:heavy?15:9,heavy?3.4:2.6)
-        if(foe&&mailed.test(foe.kind||''))shower(origin,way,heavy?16:9,4.6)
+        if(foe&&mailed.test(foe.kind||''))shower(origin,way,heavy?9:5,2.6,.2)
         puff(SMOKE,origin.x,origin.y,origin.z,[way.x*.9,.2,way.z*.9],[.62,.55,.45],heavy?.15:.1,.4,{alpha:.13,grow:2})
-        if(heavy)flash(origin,.7)
+        if(heavy)nick(origin,.6)
       }
     }
   }
@@ -369,7 +365,8 @@ function effects(scene,game) {
       scene.remove(a.object);arrows.delete(id)
     }
     const now=game.w.time,list=game.fighters?.()||[]
-    if(!game.reduceCombat)wake(dt,list,now)
+    const friends=game.friends?.()
+    if(!game.reduceCombat)wake(dt,friends?.length?list.concat(friends):list,now,(game.day??1)*(1-.62*(game.weather?.rain||0)))
     for(const [e,who] of list){
       if((e.danger||e.kind==='mauler')&&distance(e,game.p)<24){
         const slam=e.move==='crush'&&e.kind==='mauler'&&now-e.swung<.26&&who.slam!==e.swung
@@ -389,7 +386,7 @@ function effects(scene,game) {
           }
         }
       }
-      const left=e.wind-now,due=e.wind&&e.target===game.p.id&&e.move!=='arrow'&&parryCue(game.p,e.move,left,atan2(e.x-game.p.x,game.p.z-e.z)-game.p.yaw)
+      const left=e.wind-now,due=e.wind&&e.target===game.p.id&&e.move!=='arrow'&&parryCue(game.p,e.move,left,atan2(e.x-game.p.x,game.p.z-e.z)-game.p.yaw,e)
       if(!game.reduceCombat&&due&&warned.get(e.id)!==e.wind&&who.edge?.(hilt,tip)){
         warned.set(e.id,e.wind);glint(who,tip,e.move==='crush');game.sound?.emit?.('glint',{v:e.move==='crush'?.75:.5,at:{x:e.x,y:e.y+1.4,z:e.z}})
       }
@@ -397,10 +394,10 @@ function effects(scene,game) {
     if(warned.size>40)warned.clear()
     for(let i=glints.length-1;i>=0;i--){
       const q=glints[i];q.age+=dt
-      const u=q.age/.26
+      const u=q.age/.18
       if(u>=1){scene.remove(q.m);q.m.material.dispose();glints.splice(i,1);continue}
       if(q.who.edge?.(hilt,tip))q.m.position.copy(tip)
-      const k=sin(PI*min(1,u*1.05))**.6*(q.harsh?1.15:.9);q.m.scale.setScalar(max(.01,k));q.m.material.rotation=.5*u;q.m.material.opacity=min(1,k*1.2)
+      const k=sin(PI*min(1,u*1.05))**.6;q.m.scale.setScalar(max(.01,k*(q.harsh?.44:.3)));q.m.material.rotation=.5*u;q.m.material.opacity=k*.8
     }
     let n=0
     for(const b of bits){
@@ -506,6 +503,7 @@ function combatHUD(game,scene) {
   canvas.style.pointerEvents='none'
   if(hud)hud.append(canvas)
   const ctx=canvas.getContext('2d'),coord=V(),lag=new Map(),tally=[]
+  const named=moveNames(globalThis.localStorage)
   // While a gun is out: where the shots will go, and how many are left. Down the
   // sights the sights themselves say it.
   let bar={x:0,y:0},measured=-9,shy=1,dotless=false,still=null
@@ -546,7 +544,9 @@ function combatHUD(game,scene) {
     const bell=activeBell(game)
     const inHand=!p.down&&!game.swim&&!game.walker?.ride&&!game.walker?.rung&&(!game.walker?.row||game.skiffs?.armed())&&!game.balloons?.riding&&!game.scope?.on
     const blood=p.blood&&(p.untilBlood>t||will(p).now<will(p).max||t-p.gifts?.[p.blood]?.at<3.2)
-    const shown=game.mode==='play'&&(blood||bell||tally.length||p.stamina<maxStamina(p)||near.length||inHand&&(isGun(p.tool)||isThrown(p.tool)||bowLike(p.tool))||hit<.73||incoming)
+    const foe=inHand&&opponent(game,near)
+    const lesson=lessonLine(game,pad.on)
+    const shown=game.mode==='play'&&(foe||lesson||blood||bell||tally.length||p.stamina<maxStamina(p)||near.length||inHand&&(isGun(p.tool)||isThrown(p.tool)||bowLike(p.tool))||hit<.73||incoming)
     canvas.hidden=!shown
     document.getElementById('reticle')?.classList.toggle('friendly',game.mode==='play'&&!p.down&&friendlySight(scene,camera,w))
     // The sights are the mark then, and the dot would only lie on top of them.
@@ -582,6 +582,7 @@ function combatHUD(game,scene) {
       ctx.fillStyle=color;ctx.fillText(msg,x,y)
     }
     for(const id of lag.keys())if(!near.some(e=>e.id===id))lag.delete(id)
+    const parryWindow=perfectWindow(p)
     const boxes=[]
     let warning,deadline=Infinity
     const warn=(from,remaining,move,r,progress)=>{
@@ -590,7 +591,7 @@ function combatHUD(game,scene) {
       // A roll on foot is no help in a canoe. Keep the actual
       // manoeuvre on screen right through the last beat.
       const water=dens[from.den]?.water
-      const timed=!water&&parryCue(p,move,remaining,bearing+PI/2)
+      const timed=!water&&parryCue(p,move,remaining,bearing+PI/2,from)
       const color=timed?safe:move==='crush'?hazard:accent
       const off=bearing+PI/2-Math.round((bearing+PI/2)/(2*PI))*2*PI
       arc(r,bearing-.61,bearing+.61,'#180f09cc',timed?9:5)
@@ -612,8 +613,8 @@ function combatHUD(game,scene) {
       if(remaining>=deadline)return
       deadline=remaining
       const label=(attacks[move]?.label||tells[move]?.[4]||'').toUpperCase()
-      const dodge=!water&&!['crosswind','stoop','wingbeat'].includes(move)&&(move==='shot'||!melee(p.tool)||!timed&&remaining<=parryWindow)
-      warning={side:Math.abs(off)<.8?'':Math.abs(off)>2.3?'BEHIND · ':off>0?'RIGHT · ':'LEFT · ',label:timed?'PARRY':dodge?'DODGE':label,color}
+      const dodge=!water&&!['crosswind','stoop','wingbeat'].includes(move)&&(move==='shot'||!canGuard(p.tool)||!timed&&remaining<=parryWindow)
+      warning={side:Math.abs(off)<.8?'':Math.abs(off)>2.3?'BEHIND · ':off>0?'RIGHT · ':'LEFT · ',label:timed?'PARRY':dodge?'DODGE':label,color,at:from.wind||Math.round(t+remaining)}
     }
     if(incoming)warn(incoming.pos,incoming.remain,'arrow',69,1-clamp(incoming.remain,0,1))
     near.sort((a,b)=>distance(a,p)-distance(b,p))
@@ -631,7 +632,7 @@ function combatHUD(game,scene) {
       const rush=e.den&&e.wind&&attacks[e.move]?.speed
       const remain=rush?max(0,e.launch-t)+max(0,d-attacks[e.move].reach)/rush:e.wind-t
       const progress=clamp(1-remain/(e.duration||.8),0,1)
-      const color=parryCue(p,e.move,remain,atan2(e.x-p.x,p.z-e.z)-p.yaw)?safe:e.move==='crush'?hazard:accent
+      const color=parryCue(p,e.move,remain,atan2(e.x-p.x,p.z-e.z)-p.yaw,e)?safe:e.move==='crush'?hazard:accent
       const aimed=active&&e.wind&&remain>-.04
       // In the gap between Grubb's two cuts there is still time to
       // step away. Only the actual wind-up gets the parry signal.
@@ -653,7 +654,7 @@ function combatHUD(game,scene) {
       const runner=alarm?.runner===e.id&&!alarm.rang&&!alarm.silent&&alarm.hunt>t
       const label=runner?'BELL RUNNER':e.danger?'Dangerous · '+e.name:e.name
       // Leave the names over the watch and their opponent's captain.
-      if(e.boss||!e.group?.startsWith?.('raid:'))text((label||'')+(e.hp<maxHP?'  '+e.hp+' / '+maxHP:''),x,y-7,runner?hazard:ivory,15)
+      if(e.boss||!e.group?.startsWith?.('raid:'))text(label||'',x,y-7,runner?hazard:ivory,15)
       const width=clamp(cy*.26,58,102)*min(1,11/d)
       const tail=damp(lag.get(e.id)??e.hp,e.hp,4.4,dt)
       lag.set(e.id,tail)
@@ -665,14 +666,22 @@ function combatHUD(game,scene) {
         if(e.wind){
           ctx.fillStyle=color;ctx.fillRect(x-width/2,y+6,width*progress,2)
         }
-        if(d<9&&e.open>t)text('OPEN',x,y+22,safe,13)
+        if(d<9&&e.open>t&&named(p,'OPEN',e.id+':'+e.open))text('OPEN',x,y+22,safe,13)
       }
+    }
+    if(foe&&!game.quick?.active)drawGuard(ctx,cx,cy,game,foe)
+    if(lesson){
+      const size=clamp(cy*.037,15,31),y=cy*.65
+      ctx.save();ctx.font='600 '+size+'px "Barlow Condensed",sans-serif'
+      const w=ctx.measureText(lesson).width+size*2
+      ctx.fillStyle='#100e0cd9';ctx.fillRect(cx-w/2,y-size*1.27,w,size*1.82)
+      text(lesson,cx,y,ivory,size);ctx.restore()
     }
     if(hit<.73){
       // Leave clear air around the floating hit result.
       for(const box of boxes)if(Math.abs(box.x-cx)<98&&Math.abs(box.y-cy+79)<37)box.conflict=true
     }
-    if(!p.down&&(p.stamina<maxStamina(p)||near.length&&(melee(p.tool)||bowLike(p.tool)))){
+    if(!p.down&&(p.stamina<maxStamina(p)||near.length&&(canGuard(p.tool)||bowLike(p.tool)))){
       const y=Math.round(cy*1.53),width=122
       const stamina=p.stamina??maxStamina(p)
       ctx.fillStyle='#080b0bb0';ctx.fillRect(cx-width/2-2,y-2,width+4,8)
@@ -681,11 +690,13 @@ function combatHUD(game,scene) {
       for(let i=1;i<=3;i++){
         ctx.fillStyle='#101813';ctx.fillRect(cx-width/2+i*width*.25,y,2,4)
       }
-      if(p.tool==='sword'&&game.replyUntil>clock){
-        text('RIPOSTE',cx,y-6,safe,13)
-      }else if(melee(p.tool)&&p.guard&&perk(p,'roundGuard')){
+      if(canGuard(p.tool)&&game.replyUntil>clock){
+        if(named(p,'RIPOSTE',game.replyUntil))text('RIPOSTE',cx,y-6,safe,13)
+      }else if(p.guard&&offhand(p)){
+        if(named(p,'OFF HAND',p.cutAt))text('OFF HAND',cx,y-6,ivory,13)
+      }else if(p.tool==='sword'&&p.guard&&perk(p,'roundGuard')){
         const delay=(p.bashAt??-5)+2.3-t
-        text(delay>0?'BASH  '+delay.toFixed(1):stamina>=costs.bash?'BASH READY':'RECOVER',cx,y-6,ivory,13)
+        if(named(p,'BASH',p.bashAt))text(delay>0?'BASH  '+delay.toFixed(1):stamina>=costs.bash?'BASH READY':'RECOVER',cx,y-6,ivory,13)
       }else if(melee(p.tool)&&p.chain&&p.cutAt+chainWindow>t){
         ctx.globalAlpha=1-smoothstep(t-p.cutAt,.69,chainWindow)
         for(let i=0;i<3;i++){
@@ -790,9 +801,9 @@ function combatHUD(game,scene) {
         arc(97,angle-.36,angle+.36,color,bad?6:3)
         arc(bad?106:102,angle-.18,angle+.18,color,bad?4:1)
       }
-      const label=cues[kind]||''
-      if(label||kind==='hurt'&&n)text(label||'-'+n,
-        cx+(boxes.some(b=>b.conflict)?108:0),cy-73-24*hit,color,label?19:17)
+      const label=feedback.master?'Master strike':finishes[feedback.finisher]||cues[kind]||''
+      if(label&&named(p,label,feedback.time))text(label,
+        cx+(boxes.some(b=>b.conflict)?108:0),cy-73-24*hit,color,19)
       ctx.globalAlpha=1
     }
     if(inHand&&isGun(p.tool)){
@@ -814,7 +825,7 @@ function combatHUD(game,scene) {
       if(draw.stop)arc(9,0,2*PI,hazard,2)
     }
     if(bell)drawBell(ctx,game,bell,camera,cx,cy,text)
-    if(warning){
+    if(warning&&(warning.at==null||named(p,warning.label,warning.at))){
       ctx.fillStyle='#140e09ed';ctx.fillRect(cx-128,cy+69,256,27)
       text(warning.side+warning.label,cx,cy+88,warning.color,16)
     }
@@ -873,6 +884,12 @@ export function makeCombat(scene,game) {
     for(const m of events)event(m)
   }
   function event(m){
+    if(m.kind==='lesson'){
+      if(m.id!==game.p.id)return
+      game.lesson=m.lesson==='leave'?null:{at:game.clock,step:m.lesson,changed:m.lesson==='reply'||!!game.lesson?.changed}
+      if(m.lesson==='done')game.sound?.play('success',.48)
+      return
+    }
     if(m.kind==='alarm'){
       if(m.bell)game.sound?.emit?.('bell-alarm',{at:m.at})
       else game.sound?.bark?.('watch-fort','strike',{at:m.at,rank:3})
@@ -925,16 +942,19 @@ export function makeCombat(scene,game) {
         const stop=game.reduceCombat||m.kind==='hurt'?0:edge?edge.stop:blow?.stop||.04
         // Wounds already sends the blade's stop to the controller.
         if(!game.reduceCombat&&blow&&!told&&!edge)pad.rumble(.37*strength,m.kind==='parry'?.96:.48,m.kind==='parry'?180:82)
-        if(m.kind==='parry'&&m.move!=='arrow')game.replyUntil=game.clock+replyWindow
+        if(m.kind==='parry'&&m.move!=='arrow'){
+          game.replyUntil=m.master?0:game.clock+replyWindow
+          if(m.master&&!game.reduceCombat)pad.rumble(.74,.97,165)
+        }
         if(m.kind==='crack')game.replyUntil=0
         const c=game.cut
-        if(c&&!c.hit&&!c.cancel&&game.p.tool==='sword'&&game.swing&&['cut','heavy','counter','break','deflect'].includes(m.kind)){
-          c.hit=game.clock;c.stop=stop;c.turned=m.kind==='deflect'
+        if(c&&!c.hit&&!c.cancel&&c.tool===game.p.tool&&game.swing&&['cut','heavy','counter','break','deflect'].includes(m.kind)){
+          c.finisher=m.finisher;c.hit=game.clock;c.stop=stop;c.turned=m.kind==='deflect'
           if(!c.turned&&m.n&&m.kind!=='break')c.blood=true
         }
         // Shown when it was fired. A kill, or a head nobody saw, is marked again.
         if(told&&game.feedback?.shot===told)game.feedback={...game.feedback,kind:m.kind,head:m.head,n:m.n,fatal:m.fatal,stop:0,mark:m.fatal||m.head&&!told.head?game.clock:game.feedback.mark}
-        else game.feedback={kind:m.kind,head:m.head,n:m.n,fatal:m.fatal,time:game.clock,mark:game.clock,shot:m.early?m:null,strength,direction,stop,weapon:edge?weapon:null,side:blow&&m.kind!=='hurt'?course(game,m).side:0}
+        else game.feedback={master:m.master,finisher:m.finisher,kind:m.kind,head:m.head,n:m.n,fatal:m.fatal,time:game.clock,mark:game.clock,shot:m.early?m:null,strength,direction,stop,weapon:edge?weapon:null,side:blow&&m.kind!=='hurt'?course(game,m).side:0}
         if(m.n&&m.kind!=='hurt'&&m.kind!=='crack'){
           tally.push({n:m.n,at:{x:m.at.x,y:m.at.y+.35,z:m.at.z},big:blow?.power>1.4||m.fatal||m.head,fatal:m.fatal,time:game.clock,lean:Math.random()-.5})
           if(tally.length>8)tally.shift()

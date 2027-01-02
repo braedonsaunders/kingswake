@@ -16,6 +16,7 @@ import {tieSkiffToMovingSite,carrySkiffOnMovingSite,isTiedToMovingSite,movingSit
 import {bearingIce} from '../shared/ice.js'
 import {allowance,correct} from './footsteps.js'
 import {distance} from '../shared/rules.js'
+import {guardPose} from './sword.js'
 import {holdTool} from '../shared/kit.js'
 import {townAt} from '../shared/lakeside.js'
 import {roadThreat} from '../shared/marches.js'
@@ -34,7 +35,7 @@ function sit(world,p,id,s,seat){
  const at=spotOn(s,seats[seat].u,seats[seat].v)
  const cave=s.cave||(id.startsWith('cave:')?id.split(':')[1]:'')
  Object.assign(p.travel,{x:at.x,z:at.z,y:(s.y||0)-.5,row:id,seat,swim:false,depth:0,pool:0,...(cave?{cave}:{})})
- if(!seat||!armedAtOars(world.w,p))p.guard=p.aim=false
+ if(!armedAtOars(world.w,p))p.guard=p.aim=false
 }
 export function leaveSkiff(p){if(p.travel?.row){delete p.travel.row;delete p.travel.seat}}
 function embark(world,p,id,s,crew){
@@ -202,9 +203,9 @@ export function skiffAction(world,p,a){
 // The oarsman says where she is, and no faster than two arms could do it.
 function oars(world,p,a){
  if(armedAtOars(world.w,p)&&(a.tool==='sword'||bowLike(a.tool))&&holdTool(p,a.tool)){
-  p.guard=p.tool==='sword'&&a.guard===true
+  guardPose(p,a,world.w.time)
   p.aim=bowLike(p.tool)&&a.aim===true
- }else holdTool(p,'hands')
+ }else{holdTool(p,'hands');p.guard=p.aim=false}
 }
 function move(world,p,a){
  const q=p.travel,s=skiffs(world)[q.row],now=world.w.time
@@ -243,7 +244,8 @@ export function rideSkiff(world,p,a){
  if(q.seat){
   holdTool(p,a.tool);sit(world,p,q.row,s,q.seat)
   p.aim=a.aim===true&&bowLike(p.tool)
-  p.guard=a.guard===true&&p.tool==='sword'&&armedAtOars(world.w,p)
+  if(armedAtOars(world.w,p)&&p.tool==='sword')guardPose(p,a,world.w.time)
+  else p.guard=false
  }else oars(world,p,a)
  if(Number.isFinite(a.yaw)&&Number.isFinite(a.pitch))Object.assign(q,{yaw:a.yaw,pitch:Math.max(-1.45,Math.min(1.45,a.pitch))})
 }

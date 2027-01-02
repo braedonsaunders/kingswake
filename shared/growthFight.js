@@ -8,7 +8,7 @@ export const perks={
   gift('looseWrist','Loose wrist','A dodge keeps your place in a string of cuts.'),
   [finish('stopCut','Stop cut','right low top','knockback'),
    gift('drawBreath','Draw breath','A counter fills enough breath for a dodge.')],
-  gift('recoverPoint','Point up','Change the direction of a one-handed feint later.'),
+  gift('recoverPoint','Point up','Start a one-handed feint earlier in the swing.'),
   gift('backBeat','Back beat','A third cut readies a quick dodge.'),
   [gift('steadyWrist','Steady wrist','A counter steadies your hand against the next stagger.'),
    gift('narrowMiss','Narrow miss','Keep your place in the chain after a missed sword cut.')],
@@ -28,16 +28,16 @@ export const perks={
   gift('secondWindCut','Second wind','A killing blow fills your stamina.')
  ],
  dualWield:[
-  gift('crossEdge','Crossed edges','A cut from your second blade draws blood.'),
-  gift('twinTurn','Twin turn','The short blade catches a foe in mid-swing and spoils their aim.'),
+  gift('crossEdge','Crossed edges','A hit with your other hand draws blood.'),
+  gift('twinTurn','Twin turn','Catch a foe mid-swing with your other hand to spoil their aim.'),
   [finish('twinSnag','Snag','right left','disarm'),
-   gift('twinSlip','Slip','Landing the dagger resets your dodge.')],
-  gift('twinBreath','Between blades','The dagger restores a light cut’s worth of breath.'),
-  gift('twinHeel','Heel cut','The dagger slows a bleeding foe.'),
-  [gift('twinAnswer','Second answer','The dagger readies a sword riposte.'),
+   gift('twinSlip','Slip','A hit with your other hand resets your dodge.')],
+  gift('twinBreath','Between blades','Your other hand restores a light cut’s worth of breath.'),
+  gift('twinHeel','Heel cut','Your other hand slows a bleeding foe.'),
+  [gift('twinAnswer','Second answer','A hit with your other hand readies a sword riposte.'),
    gift('twinWatch','Close watch','Feint with two weapons until release.')],
   finish('twinKnot','Tied steel','left right low','gap'),
-  gift('twinDance','Dance','Land the dagger to ready a free sword stroke.')
+  gift('twinDance','Dance','Land a hit with your other hand to ready a free sword stroke.')
  ],
  blade:[
   gift('bladeLine','Long measure','The third sword cut sweeps two foes.'),

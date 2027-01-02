@@ -18,25 +18,33 @@ export function escorted(w,key){
  return false
 }
 export const absent=(w,key)=>w.province?.casualties?.[key]?.back>w.time||escorted(w,key)
+// Pause both the walk and any flight from the watch. After standing
+// up, close the gap with the day's schedule gradually.
+export function streetClock(w,key,time){
+ const c=w?.province?.casualties?.[key]
+ if(!c?.knockedUntil||time<c.knockedAt)return time
+ if(time<c.knockedUntil)return c.knockedAt
+ return time-Math.max(0,c.knockedUntil-c.knockedAt-(time-c.knockedUntil)*.32)
+}
 export function reactionAt(w,key){
  const c=w.province?.casualties?.[key]
  if(!c||c.back>w.time||!(c.alarm>w.time))return
- const t=w.time-c.hit
+ const now=streetClock(w,key,w.time),t=now-c.hit
  // Stopped by the sight of somebody dead: hands to the face, and no closer.
  if(c.grief){
   const stare={a:c.face,clip:t%8<3.5?'gaze':'huddle',run:t}
-  return c.ox==null?{x:0,z:0,...stare}:{ox:c.ox,oz:c.oz,x:0,z:0,returning:Math.max(0,1-(c.alarm-w.time)/3),...stare}
+  return c.ox==null?{x:0,z:0,...stare}:{ox:c.ox,oz:c.oz,x:0,z:0,returning:Math.max(0,1-(c.alarm-now)/3),...stare}
  }
  if(c.ox==null&&(c.raised||c.brave))return {x:0,z:0,a:c.face,clip:c.brave?'shout':t<.28?'gaze':'surrender',run:t}
  if(c.ox!=null){
   const d=Math.hypot(c.dx,c.dz),step=Math.min(d,Math.max(0,t-.12)*4.3)
-  const u=d?step/d:0,back=Math.max(0,1-(c.alarm-w.time)/3)
+  const u=d?step/d:0,back=Math.max(0,1-(c.alarm-now)/3)
   const clip=c.brave?'shout':c.raised?t<.18?'gaze':'surrender':t<.12?'huddle':step<d?'run':'crouch'
   return {ox:c.ox,oz:c.oz,x:c.dx*u,z:c.dz*u,returning:back,
    a:clip==='run'?Math.atan2(-c.dx,-c.dz):c.face,clip,run:clip==='run'?step:t}
  }
  if(!c.dx&&!c.dz)return {x:0,z:0,a:c.face||0,clip:t<.35?'gaze':'crouch',run:t}
- const u=Math.min(1,Math.max(0,(t-.35)/1.9),(c.alarm-w.time)/3)
+ const u=Math.min(1,Math.max(0,(t-.35)/1.9),(c.alarm-now)/3)
  return {x:c.dx*u,z:c.dz*u,a:Math.atan2(-c.dx,-c.dz)+(t>4?Math.PI:0),clip:t<.35?'gaze':t<2.25?'run':t>4?'walk':'idle',run:t}
 }
 // Who plays each named resident: court, market and local.

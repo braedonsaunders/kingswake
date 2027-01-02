@@ -1,3 +1,4 @@
+import {pressTime} from './fencing.js'
 import {onFoot,skipBrush,firmStep,bendLow,iceStop,jumpFromLow} from '../shared/life.js'
 import {maxHealth} from '../shared/growth.js'
 import {orderEntry,hallEntry} from './orderEntry.js'
@@ -398,7 +399,7 @@ export async function crossing(g,view,api){
  // Only take the walk controls while the server has us at the handles.
  function offer(danger){
   const q=g.walker,p=g.p
-  if(!q||g.sitting.busy)return null
+  if(!q||g.sitting.busy||p.practice)return null
   if(!danger){
    const work=lineOffer(g,q,send)||millOffer(g,q,send)
    if(work)return work
@@ -694,7 +695,7 @@ export async function crossing(g,view,api){
  function pose(off){
   if(boarding>g.clock)return
   const {x,y,z,yaw,pitch,depth}=g.walker
-  move('move',{x,z,y,yaw,pitch,depth,seen:Math.round(actorTime(g.w)*1000)/1000,sprint:!!g.sprinting,posture:posture(g.walker),...g.footsteps.packet(g.walker),...g.walker.rung?{rung:rungAt(g.walker),...typeof off==='string'?{off}:{}}:{},deck:g.walker.deck?{id:g.walker.deck.id,x:g.walker.deck.x,z:g.walker.deck.z,y:g.walker.deck.y,yaw:g.walker.deck.yaw,velocity:g.walker.velocity}:undefined,tool:g.p.tool,guard:g.p.guard,aim:!!g.aim})
+  move('move',{x,z,y,yaw,pitch,depth,seen:Math.round(actorTime(g.w)*1000)/1000,sprint:!!g.sprinting,posture:posture(g.walker),...g.footsteps.packet(g.walker),...g.walker.rung?{rung:rungAt(g.walker),...typeof off==='string'?{off}:{}}:{},deck:g.walker.deck?{id:g.walker.deck.id,x:g.walker.deck.x,z:g.walker.deck.z,y:g.walker.deck.y,yaw:g.walker.deck.yaw,velocity:g.walker.velocity}:undefined,tool:g.p.tool,zone:g.zone,pressSeen:pressTime(g),guard:g.p.guard,aim:!!g.aim})
   last=g.clock
  }
  // Pushing and getting nowhere. Against a wall that is only fair. In a corner

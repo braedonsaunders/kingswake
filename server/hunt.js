@@ -187,7 +187,8 @@ export function hitAnimal(game,e,p,n,knife=false){
  }
  for(const o of Object.values(game.hunt.animals)){
   if(o.hp<=0||o.group!==e.group)continue
-  if(o.young||!s.warn||!e.hp&&e.kind==='wolf'){bolt(o,p,now);continue}
+  // A wild pack keeps at it until one is left on its own.
+  if(o.young||!s.warn||!e.hp&&e.kind==='wolf'&&(e.den||Object.values(game.hunt.animals).filter(q=>q.group===e.group&&q.hp>0).length<2)){bolt(o,p,now);continue}
   if(!o.wind){
    if(!o.target||o.warn)o.next=now+.52
    o.target=p.id;o.warn=0;o.alert=now+12;o.flee=0
@@ -260,6 +261,13 @@ function stride(game,e,yaw,amount,straight=false){
   return true
  }
  return false
+}
+// A wolf that is not committed to a pounce is gone before the blade arrives.
+export function spring(game,e,p){
+ const yaw=e.yaw
+ const moved=stride(game,e,Math.atan2(e.x-p.x,p.z-e.z),1.15)
+ e.yaw=yaw
+ return moved
 }
 function stridePlace(game,e,yaw,amount){
  const {t}=game,meta=placeMeta.get(e),s=meta?.site,book=siteBookOf(game)

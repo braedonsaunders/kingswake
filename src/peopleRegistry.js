@@ -1,3 +1,4 @@
+import {practiceReady} from './fencing.js'
 import {maxHealth} from '../shared/growth.js'
 import {berthStory,handStories} from '../shared/handStories.js'
 import {firstFire,fireVisit,rookReach} from '../shared/firstFire.js'
@@ -109,6 +110,13 @@ export function makePeople(g,{send,note}={}){
     return api.contact(p.place,role)
    }}
   }
+  if(p.role==='guard'&&practiceReady(g)&&!g.p.practice)return {text:'Greet  ·  '+introduction(p).name+'  ·  Practice',open:()=>{
+   const c=introduction(p)
+   g.converse({id:p.place},{id:p.id,face:p.who,talk:{name:c.name,nodes:{first:{
+    text:'Watch the shoulder. When it drops, meet the blade. We can try it here. Nobody gets hurt.',
+    choices:[{say:'Show me how to parry.',train:true},{say:'Another time.'}]
+   }}},pick(choice){if(choice.train)g.practice();else g.resume();return true}},'first')
+  }}
   if(p.hold!=null)return {text:p.name.split(' ')[0]+'  ·  '+g.holds.titleOf(p.resident),priority:1.2,open:()=>g.town.resident(p)}
   if(p.inn){
    const k=keeperOf(p.place)

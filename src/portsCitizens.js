@@ -28,7 +28,7 @@ import {visage,likeness} from './visages.js'
 
 const {hypot,sin,cos,min,max,atan2,PI}=Math
 
-import {profileOf,women,folk,townKey,reactionAt} from '../shared/citizens.js'
+import {profileOf,women,folk,townKey,reactionAt,streetClock} from '../shared/citizens.js'
 export {folk}
 const trades={
  west:'ladle',oak:'hammer',veil:'basket',thorn:'drum',cairn:'sheets',
@@ -374,7 +374,7 @@ export function actor(site,i,palette,successor=0){
   const beat=max(0,min(.1,t-seenAt));seenAt=t
   if(answer&&(t>=answer.end||blow))answer=null
   held=stopped(g?.w?.province?.justice,key,now)||answer
-  const f=g?.w?.province?.justice?.flights?.[key],escape=flightAt(f,now,flight)
+  const f=g?.w?.province?.justice?.flights?.[key],escape=flightAt(f,streetClock(g?.w,key,now),flight)
   if(escape){
    answer=held=null;busy=0;regard=null
    group.position.set(escape.x,d.level(escape.x,escape.z),escape.z)

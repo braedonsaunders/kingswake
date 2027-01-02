@@ -70,11 +70,14 @@ export function finishHits(scene,now){
  }
 }
 
-export function lastPose(scene,b,fighter){
+// Everything about somebody as they stand: their clothes, hat, size and joints.
+// It is all copied, because the renderers may take this figure away, or give it
+// to somebody else, before the body is built.
+export function lastPose(scene,b){
  if(b.actor==null)return
- const seen=fighter?{live:fighter.group,matrix:fighter.group.matrixWorld}:find(scene,b.actor)
+ const seen=find(scene,b.actor)
  if(!seen)return
- const {live,person,mesh,i,matrix}=seen
+ const {live,person:q,mesh,i}=seen,matrix=seen.matrix.clone()
  const cloth=live?.children[0]?.material?.userData
  const motion=hits.get(scene)?.get(b.actor)||live?.stride
  hits.get(scene)?.delete(b.actor)
@@ -82,21 +85,27 @@ export function lastPose(scene,b,fighter){
  const position=new Vector3().setFromMatrixPosition(matrix)
  // No pose belonging to a later appearance of the same person.
  if(Math.hypot(position.x-b.x,position.z-b.z)>12&&!b.from)return
- const hatted=person||bones.head?.children.some(o=>o.visible&&o.release)
- return {hatted,as:cloth?.kind||person?.kind,look:cloth?.look||person?.look,motion,size:new Vector3().setFromMatrixScale(matrix).y,
+ const pose={}
+ for(const [name,from] of Object.entries(bones))if(from?.matrixWorld)
+  pose[name]={local:from.isBone?from.matrix.clone():null,world:from.matrixWorld.clone()}
+ // In a crowd the hat is a thing of its own, and the size is kept by the person.
+ const scale=new Vector3().setFromMatrixScale(matrix)
+ const hatted=q?!!q.hat&&!q.flat&&!q.look.forgedHat:!!bones.head?.children.some(o=>o.visible&&o.release)
+ return {motion,hatted,as:cloth?.kind||q?.kind,look:cloth?.look||q&&(q.hat&&!q.flat?{...q.look,hat:q.hat}:q.look),
+  size:q?{girth:q.breadth,height:q.size}:{girth:scale.x,height:scale.y},
   put(who,base){
    const group=who.group
    base.clone().invert().multiply(matrix).decompose(group.position,group.quaternion,group.scale)
    for(const [name,to] of Object.entries(who.bones)){
-    const from=bones[name]
+    const from=pose[name]
     if(!from||!to.isBone)continue
-    if(from.isBone){
-     from.matrix.decompose(to.position,to.quaternion,to.scale)
+    if(from.local){
+     from.local.decompose(to.position,to.quaternion,to.scale)
     }else{
-     const parent=bones[to.parent.name]?.matrixWorld||matrix
-     parent.clone().invert().multiply(from.matrixWorld).decompose(to.position,to.quaternion,to.scale)
+     const parent=pose[to.parent.name]?.world||matrix
+     parent.clone().invert().multiply(from.world).decompose(to.position,to.quaternion,to.scale)
     }
    }
-   if(live&&live!==group)live.visible=false
+   if(live&&live!==group&&live.shotId===b.actor)live.visible=false
   }}
 }

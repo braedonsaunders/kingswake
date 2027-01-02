@@ -109,6 +109,9 @@ function landing(world,e){
  }
  return to
 }
+// What a fighter is dressed by. The living and the fallen are built from the same facts.
+const dress=['id','kind','name','sailor','as','danger','people','worn','gear','keeps','chief','faction','leader','weapon','tier','handler','special','index','group','den','keel','command','boss','helm','plate']
+const dressed=e=>Object.fromEntries(dress.flatMap(k=>e[k]===undefined?[]:[[k,e[k]]]))
 export const layDown=(world,e)=>leaveLoot(world,e,null)
 export function leaveLoot(world,e,goods){
  const {w}=world,v=w?.province;if(!v)return null
@@ -118,6 +121,7 @@ export function leaveLoot(world,e,goods){
   const prior=v.bodies?.find(b=>b.actor===e.id&&b.at===w.time)
   if(prior)return bags.find(b=>b.id===prior.id)||{id:prior.id}
  }
+ const foe=!e.beast&&v.enemies?.includes(e)?dressed(e):undefined
  let from
  if(e.wound?.fling&&!e.deck&&!e.boat&&!(e.y<0)){
   const to=landing(world,e)
@@ -132,7 +136,7 @@ export function leaveLoot(world,e,goods){
  const deck=d&&deckPose(world,d)
  const over=d&&overRailCheck(d,e.wound,deck?.yaw||0)
  const b={id,by,kind,actor:e.id,bearing:deck?.yaw,wound:e.wound,at:w.time,scale:e.scale,as:e.as,seed:e.seed,port:e.maxHp?e.port:undefined,
-  beast:e.beast,angle:e.beast?-e.yaw:(e.angle||0)+(deck?.yaw||0),...(over?{overRail:over}:{}),...position}
+  beast:e.beast,angle:e.beast?-e.yaw:(e.angle||0)+(deck?.yaw||0),...(foe?{foe}:{}),...(e.people?{people:e.people}:{}),...(over?{overRail:over}:{}),...position}
  if(from)b.from=from.map(n=>Math.round(n*100)/100)
  if(goods===null){(v.bodies??=[]).push(b);return b}
  const surface=wet||e.beast?position:place(world,e,bags)

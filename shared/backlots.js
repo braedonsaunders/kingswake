@@ -295,6 +295,14 @@ export function yardClearance(x,z,pad=0){
  }
  return false
 }
+// A straight segment stays inside the rectangle of its two ends.
+// Use the very same buckets as the narrow collision check.
+export function yardAlong(a,b){
+ const i=floor(a.x/24),j=floor(a.z/24),u=floor(b.x/24),v=floor(b.z/24)
+ for(let x=Math.min(i,u);x<=Math.max(i,u);x++)
+  for(let z=Math.min(j,v);z<=Math.max(j,v);z++)if(cell(x,z).list.length)return true
+ return false
+}
 export function yardBlocked(chart,x,y,z,pad,head){
  for(const {o,q,c,s} of cell(floor(x/24),floor(z/24)).list){
   const dx=x-o.x,dz=z-o.z,t=-s*dx-c*dz

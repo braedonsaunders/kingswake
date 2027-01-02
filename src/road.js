@@ -1,3 +1,5 @@
+import {nearbyGround} from '../shared/lakeside.js'
+import {dressAs} from './folk.js'
 import {newGround} from './newGround.js'
 import {campBlade} from '../shared/weapons.js'
 import {regionTier,tierOf} from '../shared/ladder.js'
@@ -18,6 +20,7 @@ import {camps as marches,byRoad} from '../shared/marches.js'
 import {looksLike} from '../shared/raids.js'
 import {distance} from '../shared/rules.js'
 import {makeCombat,dodgeStep} from './combat.js'
+import {canGuard} from '../shared/duel.js'
 import {outfitCaptain} from './heavy.js'
 import {heavy,signature} from '../shared/heavy.js'
 import {outfit} from './wardrobe.js'
@@ -27,7 +30,7 @@ import {uniformOf} from '../shared/armourRack.js'
 import {wear,master,dressed} from './figures.js'
 import {shouldered} from './throng.js'
 import {errand} from './errands.js'
-import {deckStand,deckStandYaw} from './deckPeople.js'
+import {deckStand,deckStandYaw,deckGrade} from './deckPeople.js'
 
 const {sin,PI}=Math
 const colours={
@@ -109,6 +112,11 @@ function applyCampAct(a,e,t){
 const spoils={'den-mouth':'lakeguard','den-depot':'stove','den-wreck':'storm'}
 export function roadFighter(e){
  if(e.beast)return makeDog({...dogOf('thorn'),name:e.name,size:1.08})
+ if(e.trainer&&e.as){
+  const a=master(makePerson(e.kind,e.as),e.id)
+  dressAs(a.group,e.as,e.name)
+  return a
+ }
  if(e.sailor&&e.as&&!e.danger&&!e.people){
   const a=master(makePerson(e.kind,e.as),e.id)
   if(e.worn)dressArmour(a,e)
@@ -158,6 +166,10 @@ function aftermath(scene,chart,g){
 }
 
 export function road(scene,chart,g){
+ const footing=g.fightFloor={
+  grade:(deck,out)=>deckGrade(g,deck,out),
+  height:(x,z,y)=>y==null?chart.height(x,z):nearbyGround(chart,{y},x,z,g.w.province)
+ }
  const news=aftermath(scene,chart,g)
  const sluice=marches.find(c=>c.kind==='mouth'),chain=riverChain(scene,sluice)
  const actors=new Map(),debris=impacts(scene,g)
@@ -167,7 +179,7 @@ export function road(scene,chart,g){
  // Strike timing, ballistic effects and camera work, in the travel frame.
  const lens=Object.create(g)
  lens.t=chart;lens.camps=marches;lens.debris=debris.strike
- for(const k of ['dodge','recoil','bash','replyUntil','feedback','drawWeight','reduceCombat','rockDust','coldMist']){
+ for(const k of ['lesson','dodge','recoil','bash','replyUntil','feedback','drawWeight','reduceCombat','rockDust','coldMist']){
   Object.defineProperty(lens,k,{get:()=>g[k],set:value=>{g[k]=value}})
  }
  function sync(){
@@ -179,6 +191,16 @@ export function road(scene,chart,g){
  // Who is out there, for the blows to land on; and one taken off our hands.
  const live=[]
  lens.fighters=()=>g.watchmen?.length?live.concat(g.watchmen):live
+ // Other players cut with the same edge as a foe, and leave the same trace.
+ const friends=[]
+ lens.friends=()=>{
+  friends.length=0
+  for(const [id,who] of g.crewFigures||[]){
+   const at=g.swings?.[id],tool=at!=null&&g.clock-at<.3&&who.group.visible&&g.players.find(o=>o.id===id)?.tool
+   if(tool&&tool!=='hands'&&canGuard(tool))friends.push([{id:'p'+id,swung:g.w.time},who])
+  }
+  return friends
+ }
  lens.uncast=id=>{const a=actors.get(id);actors.delete(id);return a}
  g.actorOf=id=>actors.get(id)
  // Cut owned patterns and the arms of the next camp in the same
@@ -274,7 +296,7 @@ export function road(scene,chart,g){
    const action=actorAction(a,e,g.w.time)
    const cut=Math.max(0,1-(g.w.time-(action.swung??-5))/.52)
    if(e.beast)a.update(g.w.time,dt,at.speed,{bow:e.wind?1:0,lie:e.stun>g.w.time?.6:0},distance(e,p))
-   else a.update(g.w.time,e.act==='sleep'||e.flight&&e.flight.pose!=='run'?0:Math.min(1,at.speed*.32),cut?1-cut:0,e.guard,a.startleUntil>g.clock&&!e.wind?{...action,startled:true}:action,g.w.time,chart)
+   else a.update(g.w.time,e.act==='sleep'||e.flight&&e.flight.pose!=='run'?0:Math.min(1,at.speed*.32),cut?1-cut:0,e.guard,a.startleUntil>g.clock&&!e.wind?{...action,startled:true}:action,g.w.time,footing,e.deck?at:null)
    applyCampAct(a,e,g.clock)
    if(e.people==='krell'){
     wingPose(a,e,dt,g.w.time)

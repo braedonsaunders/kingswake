@@ -10,10 +10,13 @@ import {byRoad} from '../shared/marches.js'
 import {nearbyGrove} from '../shared/grove.js'
 import {stride} from '../shared/lakeside.js'
 import {dodgeStep} from '../src/combat.js'
+import {bladeShare} from '../server/footwork.js'
 import {makeHands,makeTool} from '../src/hands.js'
 import {makePerson} from '../src/people.js'
 import {guns,rounds,loadTime,pellets} from '../shared/arms.js'
 
+// What is left of a hand blow once the foe's dress and training have had it.
+const through=(p,e,n,opening=false)=>Math.ceil(n*bladeShare(p,e,opening))
 // The level ground beside the camp near Ash, with the trees down. Nobody is
 // at the fire unless a test asks for them.
 const camp=byRoad.get('road-ash'),field={x:camp.x+9,z:camp.z+9}
@@ -77,7 +80,7 @@ test('camp clear, morale break and a single shared cache persist across crew cha
   assert.ok(w.enemies.every(e=>e.wild&&!campObstacle(w,e,game.atlas)))
   const captain=w.enemies.find(e=>e.kind==='captain')
   // Fight the last sliver of the captain's health in open ground.
-  captain.hp=1;Object.assign(captain,{x:p.travel.x,z:p.travel.z-1.3,y:p.travel.y})
+  captain.hp=1;Object.assign(captain,{x:p.travel.x,z:p.travel.z-1.3,y:p.travel.y,disarmed:game.w.time+3})
   attack();tick(2)
   assert.ok(captain.hp<=0)
   assert.ok(w.enemies.every(e=>e.stun>game.w.time))
@@ -122,10 +125,12 @@ test('a parry gives a counter window, holding and facing away are different',()=
   assert.ok(e.open>game.w.time)
   p.guard=false
   attack();tick(2)
-  assert.equal(e.hp,73)
+  const countered=120-through(p,e,47,true)
+  assert.equal(e.hp,countered)
   assert.ok(events.some(m=>m.kind==='counter'))
+  e.disarmed=game.w.time+3
   tick(2);attack();tick(2)
-  assert.equal(e.hp,44)
+  assert.equal(e.hp,countered-through(p,e,29))
   assert.equal(events.filter(m=>m.kind==='counter').length,1)
   const b=opponent();b.p.guard=true;b.tick(8)
   assert.equal(b.p.stamina,100-costs.block)
@@ -137,12 +142,12 @@ test('a parry gives a counter window, holding and facing away are different',()=
 test('heavy overheads chip through an early guard, a timed block interrupts and rewards Riposte',()=>{
   const a=opponent('captain')
   a.p.guard=true;a.tick(14)
-  assert.equal(a.p.hp,88)
+  assert.equal(a.p.hp,86)
   const b=opponent('captain')
   setRank(b.p,'block',20)
   b.tick(11);b.p.guard=true;b.tick(3)
   assert.equal(b.p.hp,100)
-  assert.equal(b.e.hp,96)
+  assert.equal(b.e.hp,120-through(b.p,b.e,24,true))
   assert.ok(b.e.stun>b.game.w.time)
   assert.ok(b.e.pushZ<0)
 })
@@ -157,12 +162,12 @@ test('the knife follows a close cut, parry interrupts it and retreat beats its r
       assert.equal(p.hp,100)
       continue
     }
-    assert.equal(p.hp,87)
+    assert.equal(p.hp,100-fighters.bandit.damage)
     assert.equal(e.move,'knife')
     assert.ok(e.wind)
     if(answer==='back')p.travel.z+=1.5
     tick(7)
-    assert.equal(p.hp,answer==='stay'?79:87)
+    assert.equal(p.hp,100-fighters.bandit.damage-(answer==='stay'?8:0))
     assert.ok(events.some(m=>answer==='stay'?m.move==='knife':m.kind==='miss'))
   }
 })
@@ -198,7 +203,7 @@ test('a committed cut can be sidestepped and is never transferred to a new targe
   place(p.travel.x,p.travel.z,r);r.tool='sword'
   attack(r)
   place(e.x+1.5,e.z);tick(2)
-  assert.equal(e.hp,91)
+  assert.equal(e.hp,120-through(r,e,29))
   assert.equal(e.target,p.id)
   tick(2)
   assert.equal(r.hp,100);assert.equal(p.hp,100)
@@ -385,7 +390,9 @@ test('the road companies field nine fighting styles and take turns winding up',(
  let second=false
  for(let i=0;i<55;i++){
   tick(1)
-  assert.ok(!e.wind||!other.wind)
+  // Two of a band may press together, but never so close that one guard
+  // cannot answer both.
+  assert.ok(!e.wind||!other.wind||Math.abs(e.wind-other.wind)>=.39)
   if(other.wind)second=true
  }
  assert.ok(second)
@@ -577,7 +584,7 @@ test('a feint costs breath, draws a guard and cannot land a second hit later',()
   assert.equal(p.chain,0)
   tick(2);move('attack',{side:-1});tick(3)
   assert.equal(p.cutSide,-1)
-  assert.equal(e.hp,73)
+  assert.equal(e.hp,120-through(p,e,47,true))
   assert.equal(e.wound.part,'arm')
 })
 test('the same cut can lead with either edge in a crowd and follows a last turn',()=>{
@@ -599,7 +606,7 @@ test('a spent guard cracks and cannot parry, a clean parry answers in one tick',
   const b=opponent()
   b.tick(6);b.p.guard=true;b.tick(2)
   b.move('attack');b.tick(1)
-  assert.equal(b.e.hp,73)
+  assert.equal(b.e.hp,120-through(b.p,b.e,47,true))
   assert.equal(b.p.replyAt,b.p.cutAt)
 })
 

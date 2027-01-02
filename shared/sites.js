@@ -298,6 +298,10 @@ function hits(o,x,z,girth=.27){
  const c=o.a?cos(o.a):1,n=o.a?sin(o.a):0,dx=x-o.x,dz=z-o.z
  return abs(c*dx-n*dz)<o.w/2+girth&&abs(n*dx+c*dz)<o.d/2+girth
 }
+export function sitesAlong(a,b){
+ if(floor(a.x/cell)!==floor(b.x/cell)||floor(a.z/cell)!==floor(b.z/cell))return true
+ return sitesNear(a.x,a.z).length>0
+}
 export function siteBlocked(x,y,z,state,sight=false){
  const shot=sight==='shot'
  for(const s of sitesNear(x,z)){

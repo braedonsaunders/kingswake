@@ -4,21 +4,25 @@ import {blockedBy} from './outlaws.js'
 
 // Angles on opponents are Three.js rotations (zero faces north). Players'
 // existing yaw convention is clockwise. Distances are metres, times seconds.
+// guard: how often a blade on a line they were not watching is met. The line
+// struck at last time is always met. coat: the share of a hand blow that gets
+// through dress and training, and glance: how much less of it when it is not
+// into an opening. tell: how long the blow they
+// answer a block with can be seen coming.
 export const fighters = {
-  duelist:  {name:'Duelist',dress:'lord',body:'outrider',hp:69,speed:3.8,damage:13,reach:2.43},
-  mauler:   {name:'Breaker',dress:'smith',body:'captain',hp:129,speed:2.34,damage:21,reach:2.36},
-  musketeer:{name:'Musketeer',dress:'guard',body:'outrider',gun:'musket',hp:56,speed:2.58,damage:12,reach:2.35},
-  corsair:  {name:'Corsair',dress:'deckhand',body:'bandit',gun:'pistol',hp:72,speed:3.35,damage:14,reach:2.12},
-  bandit:   {name:'Cutthroat', hp:62, speed:3.15, damage:13, wind:.7, reach:2.25, recovery:1.25},
-  captain:  {name:'Bandit captain', hp:148, speed:2.6, damage:20, wind:.85, reach:2.55, recovery:1.1},
-  archer:   {name:'Archer', hp:52, speed:2.8, damage:14, wind:1.35, reach:15, recovery:1.95},
-  vanguard: {name:'House knight', hp:120, speed:2.65, damage:17, wind:.8, reach:2.5, recovery:1.25},
-  outrider: {name:'Man-at-arms', hp:79, speed:3.25, damage:15, wind:.75, reach:2.35, recovery:1.35}
+  duelist:  {name:'Duelist',dress:'lord',body:'outrider',hp:69,speed:3.8,damage:17,reach:2.43,guard:.75,coat:.28,tell:.4},
+  mauler:   {name:'Breaker',dress:'smith',body:'captain',hp:129,speed:2.34,damage:21,reach:2.36,guard:.3,coat:.4,tell:.7},
+  musketeer:{name:'Musketeer',dress:'guard',body:'outrider',gun:'musket',hp:56,speed:2.58,damage:12,reach:2.35,guard:.4,coat:.4,tell:.5},
+  corsair:  {name:'Corsair',dress:'deckhand',body:'bandit',gun:'pistol',hp:72,speed:3.35,damage:17,reach:2.12,guard:.55,coat:.29,tell:.48},
+  bandit:   {name:'Cutthroat', hp:62, speed:3.15, damage:18, wind:.7, reach:2.25, recovery:1.25,guard:.5,coat:.22,glance:.5,tell:.5},
+  captain:  {name:'Bandit captain', hp:148, speed:2.6, damage:24, wind:.85, reach:2.55, recovery:1.1,guard:.7,coat:.27,tell:.44},
+  archer:   {name:'Archer', hp:52, speed:2.8, damage:14, wind:1.35, reach:15, recovery:1.95,guard:.25,coat:.45,tell:.5},
+  vanguard: {name:'House knight', hp:120, speed:2.65, damage:22, wind:.8, reach:2.5, recovery:1.25,guard:.72,coat:.3,glance:.5,tell:.4},
+  outrider: {name:'Man-at-arms', hp:79, speed:3.25, damage:20, wind:.75, reach:2.35, recovery:1.35,guard:.65,coat:.28,tell:.42}
 }
 export const costs=rules
 export const parryWindow=rules.perfect
 export const replyWindow=rules.reply
-export const replyTime=rules.replyTime
 export const chainWindow=rules.chain
 export const focusTime = .62
 export const gravity = 9.81
@@ -59,6 +63,21 @@ export function shelter(w,p) {
 // Standing actors have a shoulder radius. Arrows can skim over a chest
 // or the fire, but not through the pitched canvas or its closed back.
 export const campReach=c=>c.kind==='toll'?24:c.radius?c.radius*1.45:c.objects?.length?14:4
+// The survey includes space for patrols. Most sight samples through
+// that space are outside all the props. Only sample the ground under
+// a possible hit. Rotation cannot increase this enclosing radius.
+const propRadii=new WeakMap()
+function propRadius2(objects){
+ let radius=propRadii.get(objects)
+ if(radius!==undefined)return radius
+ let far=0
+ for(const [kind,x,z,w,d] of objects){
+  const reach=kind==='tent'?Math.hypot(x,z)+3.33:Math.hypot(Math.abs(x)+w/2+.28,Math.abs(z)+d/2+.28)
+  if(reach>far)far=reach
+ }
+ radius=far*far;propRadii.set(objects,radius)
+ return radius
+}
 export function campObstacle(w,p,terrain,projectile=false,camps=terrain.camps){
   if(blockedFort(p.x,p.z,w)&&(!projectile||p.y<5))return true
   for(const c of camps){
@@ -67,7 +86,7 @@ export function campObstacle(w,p,terrain,projectile=false,camps=terrain.camps){
     const dx=p.x-c.x,dz=p.z-c.z
     const u=dx*Math.cos(c.facing)-dz*Math.sin(c.facing)
     const v=dx*Math.sin(c.facing)+dz*Math.cos(c.facing)
-    if(c.objects?.length&&blockedBy(c,u,v,p.y-terrain.height(p.x,p.z),projectile,w.encounters?.[c.id]))return true
+    if(c.objects?.length&&dx*dx+dz*dz<=propRadius2(c.objects)&&blockedBy(c,u,v,p.y-terrain.height(p.x,p.z),projectile,w.encounters?.[c.id]))return true
     if(Math.abs(u)>4||Math.abs(v)>4)continue
     const base=terrain.height(c.x,c.z)
     if(base<=.15||p.y<base-1.8||p.y>base+3)continue

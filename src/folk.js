@@ -94,6 +94,8 @@ export function shade(from,u){
 // their daily path by lake time; fixed actors keep to their spot and habit.
 // a faces along the plan's own angles. pose: stand, sit, lute, fiddle, drum,
 // sing, dance, clap, lean, tend, sleep.
+// The dress somebody of that name would be wearing, for a second body of them.
+export const dressAs=(group,as,who)=>outdoors(group,as,likeness(who,as),who)
 export function makeFolk(kit,list){
  const all=list.map((o,i)=>{
   const as=present(o.as,women.has(o.as)),{group,update,grasp,speak}=makePerson(o.kind||'settler',as,false,o.carries)

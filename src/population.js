@@ -51,6 +51,8 @@ export function population(throng){
   }
   players.length=0
   for(const p of g.players||[])if((p.travel||p.flight)&&!p.soar)players.push(p)
+  // Whoever is holding a blade up for you is not also by the fire.
+  const away=g.p?.practice&&g.w?.province?.enemies?.find(e=>e.id===g.p.practice)?.stand
   for(const c of castsNear(g.shore,eye,140,g.w)){
    if(c.id===pool&&!crossed(g.p))continue
    const plan=c.prepare?.(g.w,g.shore,players)
@@ -58,7 +60,7 @@ export function population(throng){
     // Landmarks draw their keepers with rigs of their own, from the same plan.
     if(p.rig)continue
     const key=p.key
-    if(patchAway(g,key))continue
+    if(key===away||patchAway(g,key))continue
     let q=live.get(key)
     if(q?.station||q?.group)q=null
     if(q&&p.deckHull?.kind==='ship'&&p.name!==q.person.name){

@@ -5,13 +5,8 @@ import {blows as tells} from '../shared/combat.js'
 import {crowns} from '../shared/purse.js'
 import {pursuer,range} from '../shared/navy.js'
 import * as T from 'three'
-import {uniform} from './watchPath.js'
-import {uniformOf} from '../shared/armourRack.js'
-import {makes} from '../shared/armour.js'
-import {dressArmour} from './armourFit.js'
+import {guardFigure} from './officer.js'
 import {actorAction,actorStep} from './tread.js'
-import {makePerson} from './people.js'
-import {dyed} from './figures.js'
 import {parryCue} from './edgeFeel.js'
 import {wayOut,watchColour,stars,wantedTitle,shortOfFine} from './watchBook.js'
 import {territory,watches,charges,armed,decisionTime,arrestMoveTime,justicePhase} from '../shared/justice.js'
@@ -36,14 +31,9 @@ const seal=`<svg viewBox="0 0 34 42" aria-hidden="true" fill="none" stroke="curr
  <path d="M7 22q4 5 8 0m4 0q4 5 8 0M15 30h4" fill="currentColor"/>
 </svg>`
 
-// The garrison wears its own red over everything, whichever town called it out.
-const garrison={soldier:1,captain:1,marksman:1}
 // An officer of the watch, in the colours of their own town.
 function officer(e){
- const coat=garrison[e.as]?0x7a2a22:new T.Color(watches[e.port].colour).offsetHSL(0,-.22,-.08).getHex()
- const {kind,look,height}=uniform(e.id,coat)
- const a=makePerson('vanguard',kind),mesh=a.group.children[0]
- a.group.scale.setScalar(height)
+ const a=guardFigure(e),mesh=a.group.children[0]
  const head=a.group.getObjectByName('head')
  let ease=1
  // On a quiet beat they look about them.
@@ -53,11 +43,6 @@ function officer(e){
   ease=T.MathUtils.damp(ease,ready?0:1,ready?9:2,dt)
   head.rotation.y+=ease*(.3*sin(clock*.61+e.id)+.16*sin(clock*1.37+e.id*2))
  }
- mesh.material=dyed(kind,look)
- // The officer on the first beat wears the local outfitter's best work.
-  const suit=Object.entries(makes).find(([,m])=>m.port===e.port)?.[0]
-  if(e.as==='captain'||e.as==='sergeant')dressArmour(a,uniformOf(e.as==='captain'?'storm':'lakeguard',3))
-  else if(suit&&Math.abs(e.id)%100===1)dressArmour(a,uniformOf(suit,3))
  a.group.name=watches[e.port].name
  a.group.position.set(e.x,e.y,e.z)
  a.group.rotation.y=e.angle
@@ -268,7 +253,7 @@ export function makeJustice(scene,g){
    group.children[0].castShadow=r<29
    group.position.copy(at)
    group.rotation.y=at.angle??e.angle
-   a.update(now,min(1,at.speed*.32),0,e.block,actorAction(a,e,now),now)
+   a.update(now,min(1,at.speed*.32),0,e.block,actorAction(a,e,now),now,g.fightFloor)
    a.group.shotId=e.id
    if(!e.down)standing.push([e,a])
    a.relax(e,dt,now,g.clock)

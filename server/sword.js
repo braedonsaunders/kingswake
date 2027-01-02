@@ -1,23 +1,66 @@
-import {maxStamina} from '../shared/growth.js'
-import {costs,parryWindow,replyWindow} from '../shared/combat.js'
+import {duelRules as r,perfectWindow,masterWindow,canGuard,offhand,zones,zoneOf,giantBlow} from '../shared/duel.js'
+import {maxStamina,perk} from '../shared/growth.js'
+import {replyWindow} from '../shared/combat.js'
 import {blockShare,blockWidth,shieldOut,setOf} from '../shared/armour.js'
 
 const {min,max,abs,sin,cos,hypot}=Math
-// The same answer on the road, on watch and in a friendly bout.
-// Tapping the guard costs nothing. Holding it against a blow costs breath.
-export function meet(p,s,now,move,front){
- if(!s?.guard||!p.guard||p.stagger>now||s.committed>now||now-s.last<=.32||move==='shot'||front<=.12-blockWidth(p))return
- const hard=move==='crush'||move==='shove'||move==='hook'
- const cost=(hard?costs.crush:costs.block)*blockShare(p)
- if(now-s.guardAt<=parryWindow&&p.stamina>=costs.block*blockShare(p)){
-  s.guardAt=-10;p.stamina=min(maxStamina(p),p.stamina+14)
-  if(move!=='arrow'||setOf(p)==='lakeguard')s.riposte=now+replyWindow
+// Keep the displayed instant with the rising edge, never the next pose.
+// This is private to the connection. A reconnect gets a fresh walker.
+const reports=new WeakMap()
+export function guardPose(p,a,now){
+ const q=p.travel,was=p.guard
+ p.guard=a.guard===true&&canGuard(p.tool)&&!(p.stagger>now||p.disarmed>now)
+ if(zones.includes(a.zone))p.zone=a.zone
+ const seen=a.pressSeen
+ if(!Number.isFinite(seen)&&!reports.has(q))return
+ const report=reports.get(q)||{}
+ report.at=now
+ if(p.guard&&!was){
+  report.press=Number.isFinite(seen)&&seen>=now-r.lag-.001&&seen<=now+r.tick+.001?min(now,seen):now-r.perfect-.01
+  report.received=now;report.zone=p.zone
+ }
+ reports.set(q,report)
+}
+export function raise(p,s,now){
+ const report=reports.get(p.travel||p)
+ s.guardAt=report?.press!=null&&report.received>=now-r.lag-.001?report.press:now
+ s.guardZone=report?.press!=null&&report.received>=now-r.lag-.001?report.zone:p.zone
+ if(report)delete report.press
+ s.ready=now+r.press
+}
+// Take the geometry at contact. Only the guard press may still be in
+// flight. No later change of heading, step or dodge can move the target.
+export function awaitingGuard(p,s,now){
+ return !s.guard&&!(s.committed>now||s.ready>now||p.stagger>now)&&reports.get(p.travel||p)?.at>=now-.5
+}
+// One press can catch only one blow. A matched last-instant press is
+// both a block and a strike. The wider window leaves time for a reply.
+export function meet(p,s,now,move,front,e,contact=now){
+ if(!s)return
+ s.master=false
+ if(!s.guard||!p.guard||p.stagger>now||s.committed>contact||contact-s.last<=.32||move==='shot'||front<=.12-blockWidth(p))return
+ if(s.guardAt>contact+.001)return
+ const giant=giantBlow(p,e)
+ const hard=giant||move==='crush'||move==='shove'||move==='hook'
+ const zone=e&&zoneOf(e),line=s.guardZone??p.zone
+ const wrong=zone&&line&&zone!==line&&move!=='arrow'
+ const cost=(giant?r.giant:hard?r.crush:r.block)*blockShare(p)*(offhand(p)?r.dualBlock:1)*(wrong?1.35:1)
+ const elapsed=contact-s.guardAt
+ if(!giant&&elapsed<=perfectWindow(p)+.001&&p.stamina>=r.block*blockShare(p)){
+  s.guardAt=-10
+  s.master=!!(!wrong&&zone&&line===zone&&move!=='arrow'&&elapsed<=masterWindow(p)+.001)
+  if(s.master)p.masterAt=now
+  if(move==='hook'&&perk(p,'shieldCatch'))p.stamina=maxStamina(p)
+  if(!s.master&&(move!=='arrow'||setOf(p)==='lakeguard'))s.riposte=now+replyWindow
   return 'parry'
  }
- const spent=p.stamina<cost
- p.stamina=max(0,p.stamina-cost);s.rest=now+.74
- if(spent||hard){
-  s.guard=p.guard=false;p.stagger=now+(spent?.68:.38)
+ const spent=p.stamina<=cost
+ const hold=move==='crush'&&perk(p,'shieldStone')&&p.stamina>=maxStamina(p)||move==='shove'&&perk(p,'shieldShove')
+ if(move==='arrow'&&shieldOut(p)&&perk(p,'shaftGuard'))return 'block'
+ p.stamina=max(0,p.stamina-cost);s.rest=now+r.rest
+ if(spent||hard&&!hold){
+  s.guard=p.guard=false;p.stagger=now+(spent?r.breakTime:.38)
+  if(spent)p.brokenUntil=now+r.open
   s.ready=now+.82;s.riposte=0
   return 'crack'
  }
@@ -37,8 +80,8 @@ export function inArc(e,q){
 // the false cut is lost, and only an early withdrawal can still parry.
 export function withdraw(game,p,s,visible){
  const now=game.w.time
- const cut=game.combat.cuts.find(c=>c.p===p&&c.weapon==='sword'&&!c.cancelled&&c.at>now+.065)
- if(!cut||p.tool!=='sword'||s.faked>now)return
+ const cut=game.combat.cuts.find(c=>c.p===p&&c.weapon===p.tool&&!c.bash&&!c.pair&&!c.reply&&!c.changed&&!c.cancelled&&c.at>now+.065)
+ if(!cut||!canGuard(p.tool)||s.faked>now)return
  cut.cancelled=true;s.faked=now+.85;s.last=now-.34;s.committed=0
  s.step=p.chain=0;p.fakeAt=now
  game.cool.set(p.id,now+.16)

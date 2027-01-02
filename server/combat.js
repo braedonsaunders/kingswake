@@ -1,3 +1,8 @@
+import {commitCut,changeLine,caught,pattern,finish,clinch,wearGuard,glance,shotFactor} from './duel.js'
+import {loadPenalty} from '../shared/armour.js'
+import {practice,endPractice,teach,practiceGuard} from './practice.js'
+import {raise,awaitingGuard} from './sword.js'
+import {duelRules as r,canGuard,zones,zoneOf,offhand} from '../shared/duel.js'
 import {detect,observed} from './concealment.js'
 import {maxStamina,perk} from '../shared/growth.js'
 import {forceOf,cutCount,edgeTree} from '../shared/fighting.js'
@@ -32,11 +37,12 @@ import {isNight as afterDark} from '../shared/talk.js'
 import {remember,cameraRay,targetsAt} from './shotPose.js'
 import {volley,tally} from '../shared/shot.js'
 import {meet,timber,withdraw,inArc} from './sword.js'
+import {footman,gentle,regroup,wolfSlip,meets,answer,bite,bladeShare,giveGround} from './footwork.js'
 import {inFight,unseen} from './relief.js'
 import {reaction,recoil,interrupt} from './reactions.js'
 import {ballImpact} from '../shared/ballImpact.js'
 import {eyes,posture,stature} from '../shared/posture.js'
-import {contactHeight,edgeOf,gap,impactTime} from '../shared/reach.js'
+import {contactHeight,edgeOf,gap} from '../shared/reach.js'
 import {boatTrace,damageBoat} from './marine.js'
 import {blow,away} from '../shared/fling.js'
 import {under} from '../shared/bodies.js'
@@ -54,11 +60,11 @@ import {cutSilk} from './hollows.js'
 import {decoy} from './borrowedStep.js'
 import {hideDamage} from './greatBeasts.js'
 import {teams} from '../shared/warAnimals.js'
-import {hitAnimal,scatter,survey,tickHunt,leaveHunt} from './hunt.js'
+import {hitAnimal,scatter,survey,tickHunt,leaveHunt,spring} from './hunt.js'
 import {animalSpec,bodyHeight} from '../shared/hunt.js'
 import {guns,isGun,bayonet,rounds,spare,loadTime} from '../shared/arms.js'
-import {blows,choice,windUp,replyTime} from '../shared/combat.js'
-import {cylinder,arc,bowVelocity,looseArrow,bowRange,campObstacle,campPoint,chainWindow,costs,fighters,focusTime,gravity,shelter} from '../shared/combat.js'
+import {blows,choice,windUp} from '../shared/combat.js'
+import {cylinder,arc,bowVelocity,looseArrow,bowRange,campObstacle,campPoint,costs,fighters,focusTime,gravity,shelter} from '../shared/combat.js'
 import {campTask,coverSpots} from '../shared/campLife.js'
 import {waypoint} from '../shared/bell.js'
 import {outlawTick,ignite,cutRope,alarm,checkMorale,freePrisoner,spikeGun,tripChute} from './outlaws.js'
@@ -87,7 +93,7 @@ const exposed=(game,players)=>game.below?.size?players.filter(p=>!game.below.has
 // Only persistent results belong in the save. A guard edge, an arrow in
 // flight, or an outstanding attack must never be inherited on reconnect.
 export function initCombat(game){
-  game.w.enemies=game.w.enemies.filter(e=>!e.shadow)
+  game.w.enemies=game.w.enemies.filter(e=>!e.shadow&&!e.trainer)
   game.w.encounters??={}
   for(const c of camps)game.w.encounters[c.id]??={}
   // A reconnect must never take damage from a windup it couldn't see.
@@ -102,21 +108,21 @@ export function initCombat(game){
   game.stun=stun
   game.hit=(...a)=>impact(game,...a)
   game.clearTo=(a,b)=>!obstacle(game,point(a,.48),point(b,.65))
-  game.combat={stances:new Map(),shots:[],cuts:[],serial:0}
+  game.combat={stances:new Map(),contacts:[],shots:[],cuts:[],serial:0}
 }
 export function stance(game,p){
   const map=game.combat.stances
   p.stamina??=maxStamina(p)
   if(!map.has(p.id))map.set(p.id,{last:-10,guardAt:-10,ready:0,step:0,aimAt:null})
   const state=map.get(p.id),now=game.w.time
-  if(p.stagger>now){p.guard=p.aim=false}
-  if(p.guard&&melee(p.tool)){
+  if(p.stagger>now||p.disarmed>now){p.guard=p.aim=false}
+  if(p.guard&&canGuard(p.tool)){
     if(!state.guard&&now>=state.ready){
-      state.guardAt=now
-      state.ready=now+.65
+      raise(p,state,now)
     }
     state.guard=true
   }else state.guard=false
+  if(state.interrupted>now)p.aim=false
   if(!p.aim||!bowLike(p.tool)&&!isGun(p.tool))state.aimAt=null
   else state.aimAt??=now
   return state
@@ -180,7 +186,7 @@ export function stung(e,now){
 export const riposte=(e,now,soon)=>{e.next=max(now+.3,min(e.next??now,now+soon))}
 // One of them at a time, and somebody new to it is given time to breathe.
 export function impact(game,e,p,n,kind,at,force=0,gun,origin=p){
-  if(e.submerged)return
+  if(e.submerged||e.trainer)return
   if(e.hp<=0)return
   // Only a guard close enough to step between them can take a blow.
   // A bash, a counter or a shot from behind gets past the shield.
@@ -191,7 +197,7 @@ export function impact(game,e,p,n,kind,at,force=0,gun,origin=p){
       return impact(game,guard,p,n,kind,point(guard,1.15),force,gun,origin)
     }
   }
-  if(e.casting&&n>0)delete e.casting
+  if(e.casting&&n>0){delete e.casting;e.open=game.w.time+r.open}
   if(e.roadParty){
    const warning=at?.spell&&n>0&&warnSpell(game.world,game.world.active.get(p.id),e)
    if(warning)n=min(2,e.hp-1)
@@ -203,7 +209,9 @@ export function impact(game,e,p,n,kind,at,force=0,gun,origin=p){
   }
   if(e.danger&&!e.surrendered&&!e.yield&&!e.leaving&&!e.fled){
     const head=kind==='head'||gun&&(at.part?at.part==='head':at.y-e.y>1.5*e.size)
-    if(kind!=='ram')n=damageAgainst(e,n,dot(e,p,e.angle),head,game.w.time,kind,gun)
+    const gap=(gun||kind==='pierce')&&shotFactor(e,at)===r.joint||at.gap
+    if(!gun&&p.tool==='maul'&&(kind==='heavy'||kind==='break'||kind==='cut'||kind==='counter')&&e.plate>0)e.plate=max(0,e.plate-r.hammerPlate)
+    if(kind!=='ram'&&!gap)n=damageAgainst(e,n,dot(e,p,e.angle),head,game.w.time,kind,gun)
     if(!n){
       emit(game,'deflect',{id:p.id,enemy:e.id,at,gun})
       e.braced=game.w.time+.19
@@ -214,6 +222,13 @@ export function impact(game,e,p,n,kind,at,force=0,gun,origin=p){
     if(head)stun(e,game.w.time,.85)
   }
   const wound=reaction(e,p,at,n,kind,game.w.time,!!gun)
+  // A light cut does not turn aside a blow somebody has already begun.
+  // Only a hand cut says how hard it was swung. Shots land as they always have.
+  // A heavy one breaks a swing once. Somebody who has felt that sets their
+  // feet, and the next few do not stop them either.
+  const heavyHand=at.power&&footman(e)&&!e.danger,set=heavyHand&&e.steady>game.w.time
+  if(heavyHand&&!set)e.steady=game.w.time+6
+  const committed=e.wind&&(at.power===false||set)&&!wound.grave&&footman(e)
   const head=gun&&(e.danger?(at.part?at.part==='head':at.y-e.y>1.5*e.size):wound.part==='head')
   if(head&&distance(e,p)<9&&!e.beast&&!e.danger)n=max(154,n)
   if(gun&&!e.beast&&!e.contact){
@@ -232,7 +247,8 @@ export function impact(game,e,p,n,kind,at,force=0,gun,origin=p){
       e.limpSide=wound.side
     }
     force*=wound.hard?.82:.25
-  }else if(!e.contact&&(!e.danger||head||e.open>game.w.time))recoil(e,wound,game.w.time)
+  }else if(committed)e.wound=wound
+  else if(!e.contact&&(!e.danger||head||e.open>game.w.time))recoil(e,wound,game.w.time)
   if(e.beast){
     if(teams[e.team]?.iron&&!(e.open>game.w.time)&&kind!=='smash'&&p.tool!=='maul')n=Math.max(1,Math.round(n*(kind==='pierce'?.34:.67)))
     if(kind==='pierce'&&bowLike(p.tool)&&!e.target&&!(e.flee>game.w.time)&&n>=35)n+=14
@@ -277,6 +293,11 @@ export function impact(game,e,p,n,kind,at,force=0,gun,origin=p){
   }
   emit(game,kind,{id:p.id,enemy:e.id,at,n,gun,head:head||undefined,wound,fatal:e.hp<=0})
   if(e.hp<=0){
+    // Seeing one of their own go down, the rest draw off and gather themselves.
+    if(footman(e)&&e.group)for(const o of game.w.enemies)if(o!==e&&o.hp>0&&o.group===e.group&&footman(o)&&!o.danger&&!o.gentle&&distance(o,e)<9){
+      giveGround(o,game.w.time,regroup)
+      o.next=max(o.next||0,game.w.time+regroup)
+    }
     if(e.danger&&nightWatch.some(c=>c.id===e.group)){
       game.w.encounters[e.group]={back:time+3*DAY}
       game.spoils({id:e.group,name:e.name,rank:3},p,{marks:42,goods:{ammo:5}})
@@ -313,7 +334,14 @@ function strike(game,cut){
   if(cut.cancelled||weapon&&p.tool!==weapon)return
   const arm=arms[weapon]
   const {w}=game
-  if(game.active.get(p.id)!==p||game.away?.(p)||p.down||p.stagger>w.time||(pointed?!bayonet(p):!melee(p.tool))||p.hp<=0||!p.deck?.id&&distance(p,origin)>2.3)return
+  if(game.active.get(p.id)!==p||game.away?.(p)||p.down||p.stagger>w.time||(pointed?!bayonet(p):!canGuard(p.tool))||p.hp<=0||!p.deck?.id&&distance(p,origin)>2.3)return
+  if(caught(game,p,cut)){
+    const state=stance(game,p)
+    p.lastCuts=null;state.step=p.chain=0
+    emit(game,'surface',{id:p.id,at:point(p,1.35),yaw:p.yaw,pitch:0,reach:1.1})
+    game.msg('No room for the swing.','',p.id)
+    return
+  }
   if(!bash&&game.hunt&&cutSilk(game,p))return
   if(!bash&&game.world&&weapon!=='maul'&&weapon!=='hands'&&cutRope(game,p,edgeOf(weapon,p),visible))return
   // Swing a short fan out from the blade. There is some forgiveness beside
@@ -322,8 +350,8 @@ function strike(game,cut){
   let closing=false
   for(const e of opponents(game,p)){
     const d=distance(p,e),front=dot(p,e,-p.yaw)
-    if(e.hp<=0||abs(p.y-e.y)>(e.den==='longcarry'?3.35:2.25)||front<(d<.85?-.28:step===2?.58:.44))continue
-    const short=gap(p,e)-(bash?1.61:edgeOf(weapon,p))
+    if(e.trainer&&e.trainer!==p.id||e.hp<=0||abs(p.y-e.y)>(e.den==='longcarry'?3.35:2.25)||front<(d<.85?-.28:step===2?.58:.44))continue
+    const short=gap(p,e)-(bash?1.61:edgeOf(cut.hand||weapon,p))
     if(short>0&&(bash||e.den!=='longcarry'||!cutsPainter(e,p))){
       if(!bash&&short<1.35&&front>.84&&distance(origin,e)>d+.05)closing=true
       continue
@@ -348,11 +376,14 @@ function strike(game,cut){
   // The last sample of a forward step may come in the next walk packet.
   // Allow one more tick, but repeat the entire range and visibility check.
   if(!targets.length&&closing&&!cut.waited){cut.waited=true;cut.at=w.time+.09;return}
-  if(!targets.length&&weapon==='sword'&&!perk(p,'narrowMiss')){
+  if(!targets.length&&(weapon!=='sword'||!perk(p,'narrowMiss'))){
     const s=stance(game,p)
-    s.step=p.chain=0
-    s.last=w.time
-    game.cool.set(p.id,max(game.cool.get(p.id)||0,w.time+(power?.65:.44)))
+    p.lastCuts=null
+    if(weapon==='sword'){
+      s.step=p.chain=0
+      s.last=w.time
+      game.cool.set(p.id,max(game.cool.get(p.id)||0,w.time+(power?.65:.44)))
+    }
   }
   if(!targets.length&&game.world){
     if(!bash&&actor){
@@ -364,19 +395,29 @@ function strike(game,cut){
   targets.sort((a,b)=>a.score-b.score)
   if(!bash&&game.world)coolCut(game,p,targets[0]?.e,edgeOf(weapon,p),visible)
   const heavy=step===3
-  const count=bash?1:cutCount(p,weapon,heavy)
+  const count=bash||cut.pair?1:cutCount(p,weapon,heavy)
   let struck=0
   for(const {e} of targets.slice(0,count)){
     const spar=e.spar===p.id,counter=(spar?e.exposed:e.open)>w.time
     const back=!spar&&dot(e,p,e.beast?-e.yaw:e.angle)<-.42,behind=weapon==='knife'&&back
     const tree=edgeTree(weapon),trained=opponent(game,p,e),attacking=!!e.wind
-    const base=Math.round((pointed?27:arm?.damage||(p.gear.steel?46:29))*edgeFactor(p,weapon)*(behind?2:1)*forceOf(p,tree||(weapon==='hands'?'unarmed':null)))
+    const base=Math.round((pointed?27:cut.pair?arms[cut.hand].damage:weapon==='hands'?r.hands.damage:arm?.damage||(p.gear.steel?46:29))*edgeFactor(p,cut.hand||weapon)*(behind?2:1)*forceOf(p,tree||(weapon==='hands'?'unarmed':null)))
     const raw=base+(counter?(tree==='blade'&&perk(p,'bladePoint')||heavy&&tree==='hammer'&&perk(p,'maulPower')?base:18):power?19:heavy?10:0)
-    const damage=bash?(shove?6:14):p.workshop?.edge>w.time?Math.round(raw*1.2):raw
-    if(spar){
-      sparHit(game,p,e,damage,bash?'shove':heavy||weapon==='maul'?'crush':weapon==='boardingaxe'?'hook':'cut')
+    let damage=bash?(shove?6:14):p.workshop?.edge>w.time?Math.round(raw*1.2):raw
+    if(e.brokenUntil>w.time)damage=Math.ceil(damage*r.broken)
+    if(cut.repeats>=2&&!counter)damage=Math.ceil(damage*r.glanceForce)
+    if(e.trainer){
+      if(cut.reply&&counter)endPractice(game,p,true)
+      else emit(game,'deflect',{id:p.id,enemy:e.id,at:point(e,1.25)})
       continue
     }
+    if(spar){
+      sparHit(game,p,e,damage,bash?'shove':heavy||weapon==='maul'?'crush':weapon==='boardingaxe'||weapon==='waraxe'?'hook':cut.zone==='low'?'thrust':'cut',cut)
+      continue
+    }
+    // Footmen read the blade. Captains in plate and beasts of the great
+    // hunts hold the guard they chose.
+    const foot=footman(e)&&!e.danger
     const at=point(e,e.beast?contactHeight(e):1.27)
     if(weapon==='sword'&&!e.beast){
       at.y=e.y+max(.57,min(1.61,1.34+sin(p.pitch||0)*1.58+(power?.16:0)))
@@ -384,9 +425,22 @@ function strike(game,cut){
       at.x+=offset*cos(p.yaw);at.z+=offset*sin(p.yaw)
     }
     const hit=(n,kind,force)=>{
-      const before=e.hp
-      impact(game,e,p,n,kind,at,force)
-      if(trained&&e.hp<before)landed(game,p,e,stance(game,p),{...cut,attacking,back,counter,broken:kind==='break',second:++struck===2},stun)
+      const before=e.hp,s=stance(game,p)
+      const effect=clinch(p,e,s,w.time,cut)||pattern(p,e,cut,w.time)
+      // A finishing stroke on somebody whose guard is broken ends it.
+      if(effect&&foot&&e.brokenUntil>w.time&&!e.boss)n=Math.max(n,e.hp)
+      const gap=effect==='gap'
+      if(gap)at.gap=true
+      if(weapon==='hands')at.brawl=true
+      impact(game,e,p,gap?Math.ceil(n*r.gap):n,gap?'counter':kind,at,force)
+      if(e.hp===before)p.lastCuts=null
+      if(effect&&e.hp<before&&!e.contact)finish(p,e,effect,w.time,stun)
+      if(shove&&e.deck&&!e.boss&&!e.flagCaptain&&e.hp>0)e.shoved=true
+      if(trained&&e.hp<before)landed(game,p,e,s,{...cut,attacking,back,counter,broken:kind==='break',second:++struck===2},stun)
+    }
+    // Take a wolf as it comes in, or after it has missed or been stopped.
+    if(!bash&&e.kind==='wolf'&&!e.den&&e.target===p.id&&!e.wind&&!(e.open>w.time||e.stun>w.time)&&Math.random()<wolfSlip&&spring(game,e,p)){
+      emit(game,'miss',{enemy:e.id,at:point(e,.6)});continue
     }
     if(bash){
       if(e.beast&&e.wind&&e.kind!=='wolf'){hit(damage,'smash');continue}
@@ -395,30 +449,58 @@ function strike(game,cut){
       hit(damage,'smash',.84)
       continue
     }
-    const blocked=e.guard&&!e.yield&&!e.surrendered&&!e.fled&&!e.leaving&&dot(e,p,e.angle)>.03&&!counter
-    if(blocked&&(weapon==='boardingaxe'||weapon==='maul'||weapon==='waraxe')){
+    const held=e.guard&&!(e.covering>w.time)
+    const guarding=!counter&&(foot?meets(e,p,cut,w.time,dot(e,p,e.angle)):e.guard&&!e.yield&&!e.surrendered&&!e.fled&&!e.leaving&&dot(e,p,e.angle)>.03)
+    const matched=foot||!e.zone||e.zone===cut.zone
+    const blocked=guarding&&matched&&!wearGuard(e,w.time,cut,true,stun)
+    if(!guarding||!matched)wearGuard(e,w.time,cut,false,stun)
+    if(guarding&&!matched&&!cut.changed&&cut.zone!=='low'&&weapon!=='maul')damage=Math.ceil(damage*r.glanceForce)
+    // A man who has just had his head rung keeps his feet for a while.
+    const steeled=!e.beast&&!e.boss&&(e.shaken>w.time||e.steady>w.time)
+    if(blocked&&!steeled&&(power||!foot||held)&&(weapon==='boardingaxe'||weapon==='maul'||weapon==='waraxe')){
+      e.shaken=w.time+5
       stun(e,w.time,weapon==='maul'?1.5:weapon==='waraxe'?.8:1.04)
       e.open=e.stun
-      const through=weapon==='maul'?damage:weapon==='waraxe'?Math.round(damage*.6):9
+      const through=Math.ceil((weapon==='maul'?damage:weapon==='waraxe'?Math.round(damage*.6):9)*bladeShare(p,e,counter))
       hit(through,'break',.26)
       continue
     }
+    if(blocked&&weapon==='hands'&&heavy&&perk(p,'fistPalm')){stun(e,w.time,.85);e.open=e.stun}
     const bind=tree==='blade'&&step===2&&e.bleed?.until>w.time&&perk(p,'bladeBind')
-    if(blocked&&!heavy&&!bind){
+    // Only a blow meant to break a guard goes through a footman's.
+    if(blocked&&!(foot?power&&!steeled:heavy)&&!bind){
+      const s=stance(game,p)
+      p.lastCuts=null
+      glance(p,s,w.time,r.glanceCost)
       emit(game,'deflect',{id:p.id,enemy:e.id,at,wood:e.kind==='vanguard'})
       e.braced=w.time+.19
-      riposte(e,w.time,.45)
+      // Stopping a blade is being attacked all the same: the fire hears of it.
+      if(e.wild&&!e.deck&&!e.post)rouse(game,e,p)
+      if(foot)answer(e,cut.zone,w.time)
+      else riposte(e,w.time,.45)
       continue
     }
-    if(counter&&!e.danger&&!e.den)e.open=0
-    if(!e.den&&weapon==='spear'&&(power||distance(p,e)>2.45)&&(e.wild||e.beast)){
+    // One opening, one full blow: then they cover up and get out from under.
+    if(counter&&!e.danger&&!e.den){
+      e.open=0
+      if(foot&&e.stun>w.time){e.stun=Math.min(e.stun,w.time+.3);e.next=w.time+1.9;giveGround(e,w.time,1.2)}
+    }
+    // A knife in the back finds nothing in its way.
+    // The knife that follows is quick, and a great weight thrown at somebody
+    // ready for it is half wasted. Both want the way open first.
+    const unready=!foot||counter?1:cut.pair||power&&weapon!=='sword'?.65:weapon==='maul'?.75:1
+    if(!behind)damage=Math.ceil(damage*bladeShare(p,e,counter)*unready)
+    at.power=power
+    if(!e.den&&weapon==='spear'&&(power||distance(p,e)>2.45)&&(e.wild||e.beast)&&!steeled){
       stun(e,w.time,power?1.24:.58);e.open=e.stun
+      if(!e.beast)e.shaken=w.time+5
     }
-    if(!e.den&&weapon==='maul'&&(e.wild||e.beast)&&(!e.wind||heavy)){
+    if(!e.den&&weapon==='maul'&&(e.wild||e.beast)&&(!e.wind||heavy)&&!steeled&&(e.beast||heavy||counter)){
       stun(e,w.time,heavy?1.36:.73);e.open=e.stun
+      if(!e.beast)e.shaken=w.time+5
     }
-    if(e.wild&&!arm){
-      if(heavy&&(!e.plate||blocked)||!e.danger&&!e.wind&&e.kind!=='captain'&&e.kind!=='vanguard')stun(e,w.time,heavy?.66:.27)
+    if(e.wild&&!arm&&weapon!=='hands'){
+      if(heavy&&(!e.wind||power||!foot)&&(!e.plate||blocked)||!e.danger&&!e.wind&&e.kind!=='captain'&&e.kind!=='vanguard')stun(e,w.time,heavy?.66:.27)
     }
     const hp=e.hp
     hit(damage,counter?'counter':blocked?'break':heavy?'heavy':'cut',heavy?.41:.15)
@@ -455,7 +537,7 @@ function expend(p,state,now,cost){
 function activeMove(game,p,state,a){
   const now=game.w.time
   const dodge=a.move==='dodge'
-  if(!dodge&&(!melee(p.tool)||!p.guard||a.move==='bash'&&!perk(p,'roundGuard')))return
+  if(!dodge&&(!canGuard(p.tool)||!p.guard||a.move==='bash'&&!perk(p,'roundGuard')))return
   if(dodge&&(p.y<-.28&&!p.cave||state.dodgeReady>now||state.bashUntil>now))return
   if(!dodge&&(state.bashReady>now||game.cool.get(p.id)>now))return
   const real=game.world?.active?.get(p.id),grabbed=dodge&&!!real?.justice?.grab
@@ -471,26 +553,26 @@ function activeMove(game,p,state,a){
   if(dodge){
     if(!Number.isFinite(a.right)||!Number.isFinite(a.fwd)||abs(a.right)>2||abs(a.fwd)>2)return
     const len=hypot(a.right,a.fwd)
-    const f=len>.12?a.fwd/len:-1,r=len>.12?a.right/len:0
-    const x=sin(p.yaw)*f+cos(p.yaw)*r,z=-cos(p.yaw)*f+sin(p.yaw)*r
+    const f=len>.12?a.fwd/len:-1,right=len>.12?a.right/len:0
+    const x=sin(p.yaw)*f+cos(p.yaw)*right,z=-cos(p.yaw)*f+sin(p.yaw)*right
     // The burst uses the normal client collision solver. The server grants
     // only the first quarter second of evasion, never a new position.
     state.evadeUntil=now+.27
-    state.dodgeReady=now+.72
+    state.dodgeReady=now+r.dodgeTime*(1+.42*loadPenalty(p))
     state.aimAt=null
-    if(!perk(p,'looseWrist'))state.step=p.chain=0
+    if(!perk(p,'looseWrist')){state.step=p.chain=0;p.lastCuts=null}
     game.combat.cuts=game.combat.cuts.filter(c=>c.p!==p)
     if(grabbed)breakFree(game.world,real)
     game.cool.set(p.id,max(game.cool.get(p.id)||0,now+.25))
     p.dodgeAt=now
-    emit(game,'dodge',{id:p.id,x,z,r})
+    emit(game,'dodge',{id:p.id,x,z,r:right})
   }else{
     state.bashReady=now+2.3
     state.bashUntil=now+.44
     state.last=now
     state.step=p.chain=0
     game.cool.set(p.id,now+.49)
-    game.combat.cuts.push({p,origin:point(p),at:now+.12,bash:true,shove:a.move==='shove'})
+    game.combat.cuts.push({p,origin:point(p),at:now+.12,bash:true,weapon:p.tool,zone:'low',shove:a.move==='shove'})
     p.bashAt=now
     emit(game,'bash',{id:p.id})
   }
@@ -501,14 +583,17 @@ export function combatAction(game,p,a){
   const {w}=game,now=w.time
   const state=stance(game,p)
   if(game.away?.(p))return
+  if(a.move==='practice')return practice(game,p,visible)
+  if(p.practice&&!canGuard(p.tool))endPractice(game,p)
+  if(p.disarmed>now&&a.move!=='dodge')return
   if(a.move==='escape'&&p.bound>now&&game.hunt)return cutSilk(game,p)
-  if(a.move==='feint'&&!(p.stagger>now))return withdraw(game,p,state,visible)
+  if(a.move==='feint'&&!(p.stagger>now))return a.zone==null?withdraw(game,p,state,visible):changeLine(game,p,state,a.zone)
   if(a.move==='arrowKind'){
     if(!arrows.includes(a.k)||a.k!=='plain'&&!(p.goods[a.k]>0))return
     p.arrowKind=a.k
     return
   }
-  if(a.move==='spar')return challenge(game,p,a.id)
+  if(a.move==='spar'&&!p.practice)return challenge(game,p,a.id)
   if(a.move==='free')return freePrisoner(game,p,a.camp)
   if(a.move==='spike')return spikeGun(game,p,a.camp)
   if(a.move==='chute')return tripChute(game,p,a.camp,impact)
@@ -516,18 +601,20 @@ export function combatAction(game,p,a){
   const power=a.move==='heavy',pointed=a.move==='bayonet'&&bayonet(p)
   if(a.type==='combat'){
     if(a.move==='dodge'||a.move==='bash'||a.move==='shove'){interruptEating(game.world,p,'act');return activeMove(game,p,state,a)}
-    if(!power&&!pointed&&a.move!=='attack'&&a.move!=='reload'&&a.move!=='throw')return
+    if(!power&&!pointed&&a.move!=='attack'&&a.move!=='pair'&&a.move!=='reload'&&a.move!=='throw')return
     interruptEating(game.world,p,'act')
   }
   if(game.cool.get(p.id)>now)return
+  if(a.move==='pair'&&(!offhand(p)||!p.guard))return
   if(a.move==='throw'||isThrown(p.tool)){
     if(a.move!=='attack'&&a.move!=='throw'||!isThrown(p.tool)&&p.tool!=='spear'||!game.world)return
     return placeField(game,p,p.tool,{obstacle,opponents,intercept})
   }
   if(arms[p.tool]&&!p.gear[p.tool])return
-  if(power&&!melee(p.tool))return
+  if(power&&!canGuard(p.tool))return
   if(isGun(p.tool)&&!pointed)return gunAction(game,p,state,a)
-  if(a.move==='reload'||!pointed&&!bowLike(p.tool)&&!melee(p.tool))return
+  if(a.move==='reload'||!pointed&&!bowLike(p.tool)&&!canGuard(p.tool))return
+  if(state.interrupted>now&&bowLike(p.tool))return
   if(bowLike(p.tool)&&!p.gear[p.tool])return game.msg('Make a bow first  ·  C','',p.id)
   if(bowLike(p.tool)){
     const cross=p.tool==='crossbow',focused=state.aimAt!=null&&now-state.aimAt>=focusTime
@@ -542,20 +629,7 @@ export function combatAction(game,p,a){
     const range=(cross?arms.crossbow.reach:bowRange)*(arrow==='hawkfeather'?1.6:1)
     fire(game,p,point(p,1.61),v,range/speed,Math.round((cross?focused?56:40:focused?35:21)*edgeFactor(p,p.tool)*(p.workshop?.edge>now?1.2:1)*forceOf(p,'marksman',true)),arrow,focused)
   }else{
-    const arm=arms[p.tool],cost=(power?costs.heavy:costs.light)*(p.tool==='maul'?1.34:p.tool==='knife'?.66:1)
-    if(p.stamina<cost)return
-    expend(p,state,now,cost)
-    const reply=p.tool==='sword'&&state.riposte>now&&!power
-    state.riposte=0
-    state.step=p.chain=reply?1:power?3:pointed?1:now-state.last<=chainWindow?state.step%3+1:1
-    p.cutSide=a.side===1||a.side===-1?a.side:state.step===2?-1:1
-    if(reply)p.replyAt=now
-    if(power)p.heavyAt=now
-    if(pointed){p.thrustAt=now;p.reload=null}
-    state.last=p.cutAt=now
-    state.committed=now+(power?impactTime(p.tool,true)+.1:.32)
-    game.cool.set(p.id,now+(arm?(power?arm.power:arm.delay):power?.91:pointed?.71:.37))
-    game.combat.cuts.push({p,weapon:p.tool,step:state.step,pointed,power,origin:point(p),at:now+(reply?replyTime:impactTime(p.tool,power)),reply})
+    if(!commitCut(game,p,state,a,power,pointed,point(p)))return
   }
   game.emit({type:'swing',id:p.id,tool:p.tool,step:state.step})
 }
@@ -686,12 +760,14 @@ function advance(game,shot){
     if(y>0&&at.y-y<3)onFire(game,{...at,y},source.id)
   }
   if(!hit||stop)return false
-  if(victim.spar===source.id)sparHit(game,source,victim,shot.damage,'arrow')
+  if(victim.spar===source.id)sparHit(game,source,victim,shot.damage*shotFactor(victim,hit,shot.arrow==='bodkin'),'arrow')
   else if(source.wild)defend(game,victim,source,shot.damage,'arrow',pos)
   else{
     const head=!victim.beast&&hit.y-victim.y>eyes(victim)*(victim.danger?victim.size:1)-.16&&shot.damage>21
     const armored=['vanguard','captain'].includes(victim.kind)
-    if(shot.arrow!=='bodkin'&&!(victim.bleed?.until>w.time&&perk(source,'shaftBreak'))&&victim.guard&&dot(victim,pos,victim.angle)>0&&!head){
+    const piercing=shot.arrow==='bodkin'||victim.bleed?.until>w.time&&perk(source,'shaftBreak')
+    // A blade held up against a blade is no shield against what flies.
+    if(!piercing&&victim.guard&&!(victim.parrying>w.time)&&dot(victim,pos,victim.angle)>0&&!head){
       emit(game,'deflect',{id:source.id,enemy:victim.id,at:hit})
       return false
     }
@@ -699,35 +775,46 @@ function advance(game,shot){
     if(precise&&victim.wild)stun(victim,w.time,.52)
     if((shot.arrow==='broadhead'||shot.arrow==='hemlockarrow')&&(victim.beast||victim.wild))victim.bleed=shot.arrow==='broadhead'?{until:w.time+4.05,at:w.time+1,by:source.id}:{until:w.time+10.05,at:w.time+1,by:source.id,n:4}
     const far=distance(pos,hit)>=14,hp=victim.hp,trained=opponent(game,source,victim)
-    impact(game,victim,source,shot.damage+(shot.arrow==='bodkin'&&(armored||victim.guard)?21:0)+(precise?23:0)+(far&&precise&&perk(source,'shaftFar')?shot.damage:0),precise?'head':'pierce',hit,.14)
+    impact(game,victim,source,Math.round(shot.damage*shotFactor(victim,hit,piercing))+(shot.arrow==='bodkin'&&(armored||victim.guard)?21:0)+(precise?23:0)+(far&&precise&&perk(source,'shaftFar')?shot.damage:0),precise?'head':'pierce',hit,.14)
     if(trained&&victim.hp<hp)shotHit(game,source,victim,hit,precise,far,stun)
   }
   return false
 }
 const damageKind=move=>move==='arrow'||move==='shot'?move:move==='crush'||move==='shove'?'blunt':move==='thrust'?'pierce':'cut'
-function defend(game,p,e,damage,move,from=e){
+function defend(game,p,e,damage,move,from=e,pending){
   const now=game.w.time,state=stance(game,p)
   if(game.away?.(p))return
-  if(now<state.evadeUntil){
+  if(!pending&&now<state.evadeUntil){
     if(opponent(game,p,e))defended(game,p,e,state,move,'evade')
     emit(game,'evade',{id:p.id,enemy:e.id,at:point(p,1.1)})
     if(move!=='arrow'&&move!=='shot')e.open=now+.69
     return 'evade'
   }
-  if(move==='tines'&&p.guard)state.guardAt=-10
-  const result=meet(p,state,now,move==='tines'?'hook':move,dot(p,from,-p.yaw)),parry=result==='parry',block=result==='crack'
+  const front=pending?.front??dot(p,from,-p.yaw)
+  if(!pending&&front>0&&move!=='shot'&&awaitingGuard(p,state,now)){
+    game.combat.contacts.push({p,e,damage,move,from:point(from),front,time:now})
+    return
+  }
+  const result=meet(p,state,now,move==='tines'?'hook':move,front,e,pending?.time),parry=result==='parry',block=result==='crack'
+  if(e.trainer){
+    if(result)emit(game,result,{id:p.id,enemy:e.id,at:point(p,1.32),from:point(from),move,master:state.master})
+    return practiceGuard(game,p,e,result,state.master)
+  }
   const armour=opponent(game,p,e)&&defended(game,p,e,state,move,result)
   const at=point(p,1.32)
   if(parry||result==='block'){
-    emit(game,result,{id:p.id,enemy:e.id,at,blow:incoming(p,e,move,damage),from:point(from),move,wood:timber(p,result)})
+    emit(game,result,{id:p.id,enemy:e.id,at,blow:incoming(p,e,move,damage),from:point(from),move,master:state.master,zone:zoneOf(e),wood:timber(p,result)})
     if(parry&&move!=='arrow'){
       stun(e,now,1.22)
       e.open=e.stun
     }
-    if(perk(p,'shieldReply')&&parry&&move!=='arrow')impact(game,e,p,24,'riposte',point(e,1.18),.22)
+    if((state.master||perk(p,'shieldReply'))&&parry&&move!=='arrow')impact(game,e,p,Math.ceil(r.answer*bladeShare(p,e,true)),'riposte',point(e,1.18),.22)
     return result
   }
   if(p.safe>game.w.time)return
+  // Struck in the middle of your own swing: it lands deeper and stops you.
+  const midSwing=!block&&footman(e)&&!e.gentle&&!e.sailor&&move!=='shot'&&move!=='arrow'&&(state.committed>now||now-state.last<.45)
+  if(midSwing){damage*=1.7;p.stagger=max(p.stagger||0,now+.38);for(const c of game.combat.cuts)if(c.p===p&&!c.gun)c.cancelled=true}
   if(move==='crush'&&e.danger==='hammer'){p.stagger=now+.9;p.stamina=0;p.guard=false}
   const stone=(e.beast||move==='arrow')&&awake(game.world?.active?.get(p.id),'stoneskin',now)
   const protection=1-soak(p,e.beast?'bite':damageKind(move))
@@ -735,6 +822,12 @@ function defend(game,p,e,damage,move,from=e){
     e.danger==='axe'?(move==='crush'||e.lastStand?.42:.2):
     e.danger==='marksman'?(move==='shot'?.75:e.lastStand?.6:0):0
   const share=(1-protection*(1-pierce))*(guarded(p,'pain')?.85:1)*(stone?.16:1)
+  if(!block&&p.brokenUntil>now)damage*=r.broken
+  if(!block&&move!=='shot'&&move!=='arrow'){
+    const glancing=front>.1&&front<.6
+    if(glancing)damage*=r.glanceForce
+    if(glancing||move==='crush')glance(p,state,now,r.block)
+  }
   const full=move==='shove'?6:damage,raw=full*damageShare(share),n=Math.ceil(full*damageShare(share*(block?.4:1)))
   // A clean bite lets her roll the vulnerable side away. A cracked
   // shield still checked the blow. The answering cast can always hit.
@@ -746,7 +839,7 @@ function defend(game,p,e,damage,move,from=e){
   interruptEating(game.world,p,'hit')
   if(!block&&e.kind==='rattlesnake'&&move==='fang')afflict(game,p,'poison',22)
   p.fellBy=e.beast?'beast':move==='shot'?'shot':move==='arrow'?'arrow':'fight'
-  if(!armour?.bound&&!block&&n>=15&&(e.beast?e.kind==='wolf'||e.kind==='bear':['knife','cut','pair','thrust'].includes(move)))afflict(game,p,'bleeding',1)
+  if(!armour?.bound&&!block&&n>=(e.beast?15:19)&&(e.beast?e.kind==='wolf'||e.kind==='bear':['knife','cut','pair','thrust'].includes(move)))afflict(game,p,'bleeding',1)
   // One bandit archer in five dips the heads in water hemlock.
   if(!block&&move==='arrow'&&e.kind==='archer'&&!e.sailor&&e.id%5===2)afflict(game,p,'poison',34)
   emit(game,block?'crack':'hurt',{id:p.id,enemy:e.id,at,blow:incoming(p,e,move,block?Math.ceil(raw)-n:0),from:point(from),n,move,wound,fatal:p.hp<=0})
@@ -1003,27 +1096,46 @@ export function readGuard(e,p,d,now){
   if(d>1.85&&(p.reload||p.stamina<costs.block)&&e.kind!=='mauler')return 'thrust'
   return base
 }
+// Somebody waiting for a turn circles for a while, then stands and watches.
+const waits=(e,now)=>(now*.4+e.index*.37)%1>.4&&footman(e)
 function planAttack(game,e,p,d,clear){
+  if(e.disarmed>game.w.time)return
   if(!p.guard)e.guarded=null
   else e.guarded??=game.w.time
   const now=game.w.time,archer=e.kind==='archer',bow=archer&&d>3.75
   const shot=e.gun&&!e.lastStand&&d>4&&d<shotReach(e,now)&&!(e.gunReady>now)
   const second=e.follow>now&&d<2.28
-  const move=shot?'shot':bow?'arrow':second?e.second:readGuard(e,p,d,now)
+  // Having stopped a blade, answer it while it is still out of the way.
+  const answering=e.answers>now&&!shot&&!bow&&!second
+  let move=shot?'shot':bow?'arrow':second?e.second:answering?(e.beat%3===2?'thrust':'cut'):readGuard(e,p,d,now)
+  // A raider has to be practised before drawing a guard with a false line.
+  if(move==='feint'&&(e.gentle||e.kind==='bandit'&&footman(e)&&(e.tier||1)<5))move='cut'
   const range=shot?shotReach(e,now):archer&&!bow?1.78:fighters[e.kind].reach
   // No blow is begun from further off than it can land, step and all.
   const reach=shot||bow?range:min(range+(move==='thrust'?.42:0),bladeLength(e,move)+.6+lunge(move))
   // Yield the next opening to a different attacker. A blocked or
   // stranded ally can only hold the turn for six simulation steps.
-  const rhythm=stance(game,p)
-  const yieldTurn=!second&&rhythm.previous===e.id&&now<rhythm.pause+.6
-  const occupied=Object.values(game.w.tracks||{}).some(o=>o.wind&&o.target===p.id)||game.w.enemies.some(a=>a!==e&&a.hp>0&&a.target===p.id&&
-    (a.wind||yieldTurn&&a.next<=now&&!(a.stun>now)&&distance(a,p)<3.7))
+  const rhythm=game.combat.stances.get(p.id)||stance(game,p)
+  const yieldTurn=!second&&!answering&&rhythm.previous===e.id&&now<rhythm.pause+.6
+  // Two of a band may press at once, far enough apart on any one person that
+  // a guard can meet both. The others circle and wait for a turn.
+  const due=now+(answering?fighters[e.kind].tell:blows[move][0])
+  let pressing=0,crowded=false
+  const foot=footman(e),quick=!foot||e.gentle
+  for(const a of game.w.enemies){
+    if(a===e||!(a.hp>0))continue
+    if(a.target!==p.id){if(a.wind&&foot&&a.group===e.group)pressing++;continue}
+    if(a.wind){pressing++;if(quick||abs(a.wind-due)<.4)crowded=true}
+    else if(yieldTurn&&a.next<=now&&!(a.stun>now)&&distance(a,p)<3.7)crowded=true
+  }
+  const occupied=pressing>1||crowded||Object.values(game.w.tracks||{}).some(o=>o.wind&&o.target===p.id)
   const ready=d<reach&&clear&&(bow||shot||abs(e.y-p.y)<1.9)
-  if(ready&&e.next<=now&&!occupied&&(!(rhythm.pause>now)||second)){
+  if(ready&&e.next<=now&&!occupied&&(!(rhythm.pause>now)||second||answering||pressing)){
     e.follow=0
     if(!second&&!shot&&!bow&&move!==choice(e))e.adapt=now+4.5
     windUp(e,move,now)
+    if(answering){delete e.answers;e.wind=now+(e.duration=fighters[e.kind].tell)}
+    else if(e.gentle)e.wind=now+(e.duration*=gentle.slow)
     if(!shot&&!bow)announce(e,p,now)
     if(e.kind==='mauler'&&move==='crush'){e.duration+=.24;e.wind+=.24}
     if(second)e.beat--
@@ -1032,6 +1144,7 @@ function planAttack(game,e,p,d,clear){
   }
   if(now<e.swung+.42)return null
   e.guard=(e.covering>now&&!(e.open>now))||(e.flagCaptain||e.kind==='vanguard'||e.kind==='duelist'||e.kind==='captain'&&e.beat%2||e.kind==='outrider'&&e.beat%3===2)&&clear&&d<6&&(e.flagCaptain||now>=e.next-.48)&&!(e.open>now)
+  if(e.guard)e.zone=zones[(e.beat||0)%zones.length]
   return {reach,occupied,ranged:archer||e.kind==='musketeer'}
 }
 function aimAt(e,p){
@@ -1042,14 +1155,14 @@ function release(game,e,p,stats){
   const now=game.w.time
   if(e.battle&&p.battle){
     e.wind=0;e.next=now+3.5;e.swung=now
-    if(distance(e,p)<stats.reach+.3&&!p.guard)game.strike(p,{ally:true},now-game.world.w.fleet.battle.start>185?stats.damage:2)
+    if(distance(e,p)<stats.reach+.3&&!p.guard)game.strike(p,{ally:true},now-game.world.w.fleet.battle.start>165?stats.damage:2)
     return
   }
   const rhythm=stance(game,p)
   // A seasoned solo fighter can face three watches at once. Leave time
   // to lower the shield and draw breath, even at the top fighting rank.
   const alone=e.squad&&!e.deck&&!Array.from(game.active.values()).some(o=>o!==p&&o.hp>0&&!o.down&&distance(o,p)<32)
-  const recovery=alone?p.stamina<40?1.85:1.1:e.squad?.35:1.6
+  const recovery=alone?p.stamina<40?1.85:1.1:e.squad?.35:footman(e)&&!e.gentle&&!e.danger?.8:1.6
   rhythm.previous=e.id
   e.wind=0;e.next=now+blows[e.move][1]*(e.kind==='duelist'?.76:e.kind==='mauler'?1.22:1);e.swung=now
   if(e.lastStand)e.next=now+.73
@@ -1084,7 +1197,8 @@ function release(game,e,p,stats){
     return
   }
   const damage=e.shadow?6:e.danger==='hammer'?47:e.danger==='axe'?45:e.danger==='blade'?32:e.danger==='marksman'?(e.lastStand?44:39):knife?8:stats.damage+(crush?10:0)
-  defend(game,p,e,damage*enemyPower(e.tier),e.move)
+  defend(game,p,e,damage*bite(e)*enemyPower(e.tier),e.move)
+  if(footman(e)&&!e.danger&&Math.min(100,(e.stamina??100)+max(0,now-(e.rest??now))*r.recovery)<45)giveGround(e,now,.9)
   if((e.command==='gate'||e.danger==='axe')&&e.move==='shove'&&e.target===p.id&&!(now<e.open)){
     e.follow=now+1.42;e.second=e.danger==='axe'?'cut':'crush';e.next=now+.42
   }
@@ -1149,6 +1263,13 @@ export function fight(game,e,c,players){
   e.y=y
   if(now<e.stun)return
   if(e.kind==='mauler'&&e.move==='crush'&&now<e.swung+1.15&&e.open>now)return
+  // Eyes on the other, feet going back, until the breath returns.
+  const from=e.backoff>now&&!e.wind&&players.find(q=>q.id===e.target)
+  if(from){
+    e.angle=bearing(e,from)
+    if(distance(e,from)<2.9)move(game,e,sin(e.angle)*.16,cos(e.angle)*.16,false)
+    return
+  }
   if(e.retreat>now&&e.wound){
     const {x,z}=e.wound;e.angle=atan2(-x,-z)
     move(game,e,x*.24,z*.24);return
@@ -1246,8 +1367,15 @@ export function fight(game,e,c,players){
   const {reach,occupied,ranged}=action
   if(!clear||!ranged&&d>reach-.42&&(!occupied||d>3.5)||ranged&&d>reach){
     const rate=e.lastStand?4.9:e.danger&&d>4?4.25:e.command==='keep'&&e.move==='shot'?4.6:stats.speed
-    const mates=!ranged&&clear&&d>2.5&&d<12&&!e.lastStand?w.enemies.filter(o=>o.hp>0&&o.target===p.id&&!o.fled&&!o.surrendered&&!o.beast&&!o.gun&&o.kind!=='archer').sort((a,b)=>e.faction&&((b.kind==='vanguard')-(a.kind==='vanguard'))||a.id-b.id):[]
-    const slot=mates.indexOf(e)
+    // Count those ahead of this fighter. Sorting the same flank for
+    // every member of a company multiplied the work at the first clash.
+    let slot=0
+    if(!ranged&&clear&&d>2.5&&d<12&&!e.lastStand&&!e.gun&&!e.beast&&!e.fled&&!e.surrendered){
+      for(const o of w.enemies){
+        if(o===e||o.hp<=0||o.target!==p.id||o.fled||o.surrendered||o.beast||o.gun||o.kind==='archer')continue
+        if(e.faction&&(o.kind==='vanguard')!==(e.kind==='vanguard')?o.kind==='vanguard':o.id<e.id)slot++
+      }
+    }
     if(slot>0){
       const side=slot%2?1:-1,a=bearing(e,p)+side*(.85+.25*(slot>>1))
       approach(game,e,{x:p.x+sin(a)*max(2.1,d*.6),z:p.z+cos(a)*max(2.1,d*.6)},rate*(e.limp>now?.56:1)*(e.guard?.7:1),false)
@@ -1264,9 +1392,10 @@ export function fight(game,e,c,players){
     // Flank the guard, or fall back to shooting distance after a knife cut.
     const orbit=e.index%2?1:-1
     const back=(ranged&&d<6.7&&d>1.85?1.9:d<(e.covering>now?2.3:occupied?2.9:1.48)?1.17:0)
-    const across=(occupied?1.54:e.kind==='duelist'?1.65:e.kind==='mauler'?.27:.72)*orbit
+    const across=(occupied?waits(e,game.w.time)?0:1.54:e.kind==='duelist'?1.65:e.kind==='mauler'?.27:.72)*orbit
+    // Circling tries one step: a blocked place in the ring is simply waited in.
     move(game,e,(cos(e.angle)*across+sin(e.angle)*back)*.1,
-      (-sin(e.angle)*across+cos(e.angle)*back)*.1)
+      (-sin(e.angle)*across+cos(e.angle)*back)*.1,!!back||!occupied)
   }
 }
 // The same fight on a floor that is going somewhere. Whoever owns the deck
@@ -1275,6 +1404,7 @@ export function duel(game,e,p,{gap,same,chase,shift}){
   const {w}=game,now=w.time,stats=fighters[e.kind]
   if(e.kind==='mauler'&&e.move==='crush'&&now<e.swung+1.15&&e.open>now)return
   if(e.retreat>now&&e.wound){shift(.14*e.wound.x,.14*e.wound.z);return}
+  if(e.backoff>now&&!e.wind){e.angle=bearing(e,p);if(gap<2.9)shift(sin(e.angle)*.16,cos(e.angle)*.16);return}
   if(e.target!==p.id){e.wind=0;e.target=p.id;e.next=max(e.next,now+.5)}
   if(e.wind){
     if(e.wind-now>blows[e.move][2])aimAt(e,p)
@@ -1290,7 +1420,7 @@ export function duel(game,e,p,{gap,same,chase,shift}){
   if(!action)return
   const {occupied,reach}=action
   if(!clear||gap>reach-.42&&(!occupied||gap>3.2))return chase(stats.speed*(e.limp>now?.56:1)*(e.guard?.7:1))
-  const across=(occupied?1.3:.6)*(e.index%2?1:-1),back=gap<(occupied?2.4:1.3)?1.1:0
+  const across=(occupied?waits(e,now)?0:1.3:.6)*(e.index%2?1:-1),back=gap<(occupied?2.4:1.3)?1.1:0
   shift((cos(e.angle)*across+sin(e.angle)*back)*.1,(-sin(e.angle)*across+cos(e.angle)*back)*.1)
 }
 export const outlawOps={ground,approach,fight,defend,place,campRoutine,wake,sight:(game,a,b,h)=>!obscured(game,a,b)&&!obstacle(game,point(a,1.55),{x:b.x,y:b.y+h,z:b.z})}
@@ -1301,7 +1431,10 @@ function onIce(game,e,players){
     const p=world.active.get(o.id)
     return p?.travel&&companyTarget(world,b,e,p)
   })
-  const rival=target||b.age>60&&game.w.enemies.find(o=>o.battle&&o.battle.side!==e.battle.side&&o.hp>0&&o.battle.slot===e.battle.slot)
+  // Each takes their opposite number. Once the fight has turned in earnest,
+  // whoever has put theirs down goes to help, so it does not drag.
+  const across=b.age>60?game.w.enemies.filter(o=>o.battle&&o.battle.side!==e.battle.side&&o.hp>0):[]
+  const rival=target||across.find(o=>o.battle.slot===e.battle.slot)||b.age>165&&across.sort((a,c)=>distance(e,a)-distance(e,c))[0]
   if(!rival)return approach(game,e,musterPoint(b,e.battle,b.age),2.4)
   duel(game,e,rival,{gap:distance(e,rival),same:true,
     chase:speed=>approach(game,e,rival,speed),shift:(x,z)=>move(game,e,x,z)})
@@ -1310,7 +1443,7 @@ export function tickCombat(game){
   const {w,combat}=game,everyone=standing(game),players=exposed(game,everyone)
   for(const p of game.active.values())if(p.reload&&(p.down||game.away?.(p)))p.reload=null
   if(!everyone.length){
-    combat.cuts.length=combat.shots.length=0
+    combat.contacts.length=combat.cuts.length=combat.shots.length=0
     if(game.hunt)for(const p of game.active.values())leaveHunt(game,p.id)
     for(const e of w.enemies)if(e.wind){e.wind=0;e.next=w.time+.7}
     return
@@ -1322,6 +1455,15 @@ export function tickCombat(game){
     if(p.challenge?.until<w.time)p.challenge=null
     advanceReload(game,p)
     if(!(state.rest>w.time))p.stamina=min(maxStamina(p),p.stamina+(state.guard?.4:2.3)*(p.fed>w.time?1.35:1)*breathing(p)*(benefit(p,'breath')?1.3:1))
+  }
+  for(let i=0;i<combat.contacts.length;){
+    const c=combat.contacts[i],{p,e}=c
+    if(game.active.get(p.id)===p&&!p.down&&p.hp>0&&e.hp>0){
+      if(!p.guard&&w.time+.001<c.time+r.lag){i++;continue}
+      if(c.spar)sparHit(game,e,p,c.damage,c.move,c.cut,c)
+      else defend(game,p,e,c.damage,c.move,c.from,c)
+    }
+    combat.contacts.splice(i,1)
   }
   if(game.hunt)survey(game,players)
   for(const cut of combat.cuts)if(cut.at<=w.time)strike(game,cut)
@@ -1350,6 +1492,10 @@ export function tickCombat(game){
   outlawTick(game,players,outlawOps)
   const wires=w.fields?.some(f=>f.spell==='run')
   for(const e of w.enemies){
+    if(e.move==='feint'&&e.wind&&!e.fromZone&&e.wind-w.time<=(footman(e)?fighters[e.kind].tell:.35)){
+      e.fromZone=zoneOf(e);e.zone='low';e.feintAt=w.time
+    }
+    if(e.trainer){if(e.hp>0)teach(game,e,visible,defend);continue}
     if(e.rooted>w.time){e.walk=0;continue}
     if(e.hp<=0||e.contact||e.flight||e.shadow)continue
     if(e.bank){swimAshore(game,e,approach);continue}
@@ -1369,11 +1515,15 @@ export function tickCombat(game){
 }
 
 export function resetCombat(game,p){
+  endPractice(game,p)
+  for(const key of ['practice','zone','fromZone','feintAt','masterAt','finisher','finishAt','lastCuts','finishWind','finishedBy','finishedAt','pairAt','clinchAt','grappleAt','brokenUntil','knockedUntil','disarmed'])delete p[key]
+  game.combat.contacts=game.combat.contacts.filter(c=>c.p.id!==p.id&&(!c.spar||c.e.id!==p.id))
   for(const e of game.w.enemies)if(e.wild&&e.target===p.id){
     e.wind=0;e.target=0
     e.next=max(game.w.time+.75,e.next||0)
   }
   p.stamina??=maxStamina(p)
+  delete p.freeLight;delete p.freeHeavy
   delete p.bashAt;delete p.dodgeAt
   delete p.cutAt;delete p.chain;delete p.cutSide;delete p.replyAt;delete p.fakeAt
   p.reload=null;p.challenge=null;p.stagger=0;p.exposed=0
@@ -1392,6 +1542,7 @@ const partner=(game,p)=>{
  return q?.spar===p.id&&q.hp>0&&!q.down&&!game.away?.(q)&&distance(q,p)<40?q:null
 }
 function opponents(game,p){
+ if(p.practice)return game.w.enemies.filter(e=>e.trainer===p.id)
  const q=partner(game,p)
  const targets=p.ally||!game.hunt?game.w.enemies:game.w.enemies.concat(Object.values(game.hunt.animals))
  const road=p.ally?[]:game.world?.traffic?.size?roadTargets(game.world,p):[]
@@ -1420,20 +1571,39 @@ function endSpar(game,p,winner){
   game.msg(winner?winner+' won the bout.':'Sparring ended.','',a.id)
  }
 }
-function sparHit(game,p,q,n,move){
+function sparHit(game,p,q,n,move,cut,pending){
  if(partner(game,p)!==q)return
  const now=game.w.time,s=stance(game,q),at=point(q,1.3),from=point(p)
- const tell=(kind,n=0,wound)=>emit(game,kind,{id:q.id,enemy:p.id,at,from,n,move,wound,wood:timber(q,kind)})
- if(now<s.evadeUntil)return tell('evade')
+ const tell=(kind,n=0,wound)=>emit(game,kind,{id:q.id,enemy:p.id,at,from,n,move,wound,master:kind==='parry'&&s.master,wood:timber(q,kind)})
+ if(!pending&&now<s.evadeUntil)return tell('evade')
+ const front=pending?.front??dot(q,p,-q.yaw)
+ if(!pending&&front>0&&move!=='shot'&&awaitingGuard(q,s,now)){
+  game.combat.contacts.push({p:q,e:p,damage:n,move,cut,front,time:now,spar:true})
+  return
+ }
  const counter=q.exposed>now
- const result=!counter&&meet(q,s,now,move,dot(q,p,-q.yaw)),guard=result==='crack'
+ if(q.brokenUntil>now)n*=r.broken
+ const result=!counter&&meet(q,s,now,move,front,cut||p,pending?.time),guard=result==='crack'
  if(result==='parry'||result==='block'){
-  if(result==='parry'&&move!=='arrow'){p.stagger=now+.75;p.exposed=now+1.22}
+  if(cut)p.lastCuts=null
+  if(result==='parry'&&move!=='arrow'){p.stagger=now+.75;p.exposed=now+r.open}
+  if(s.master&&result==='parry'){
+   const attacker=stance(game,p)
+   attacker.score-=r.answer
+   emit(game,'riposte',{id:q.id,enemy:p.id,at:point(p,1.18),n:r.answer})
+   if(attacker.score<=0)endSpar(game,q,q.name)
+  }
   tell(result);return emit(game,'deflect',{id:p.id,enemy:q.id,at,wood:timber(q,result)})
  }
  const hard=move==='crush'||move==='shove'||move==='hook'&&guard
  if(move==='hook'&&guard||move==='shove'&&!steady(q)){q.stagger=now+.65;q.exposed=now+1.08}
  else q.exposed=0
+ if(cut){
+  const a=stance(game,p),effect=clinch(p,q,a,now,cut)||pattern(p,q,cut,now)
+  if(effect)finish(p,q,effect,now,stun,true)
+  if(effect==='gap')n*=r.gap
+  if(!guard)glance(q,s,now,cut.weapon==='maul'?r.maul:r.glanceCost)
+ }
  n=Math.ceil(n*damageShare(soak(q,damageKind(move))*(guard?.4:1)))
  s.score-=n
  const wound=reaction(q,p,at,n,move,now,move==='shot')
@@ -1447,7 +1617,7 @@ export function advanceReload(game,p){
  const now=game.w.time,r=p.reload
  // Loading is a consequence of holding the gun. No single packet has to survive.
  const k=p.tool
- if(!isGun(k)||!p.gear?.[k]||p.swim||p.row||p.ride||p.rung||p.stagger>now||p.sprintUntil>now||!spare(p)||rounds(p,k)>=guns[k].holds){
+ if(!isGun(k)||game.combat.stances.get(p.id)?.interrupted>now||!p.gear?.[k]||p.swim||p.row||p.ride||p.rung||p.stagger>now||p.sprintUntil>now||!spare(p)||rounds(p,k)>=guns[k].holds){
   if(r)p.reload=null
   return
  }
@@ -1483,7 +1653,7 @@ function gunAction(game,p,state,a){
  const k=p.tool,g=guns[k],now=game.w.time,have=rounds(p,k)
  // Whoever fired has shown the shot already, and waits to hear that it was counted.
  if(a.move==='attack'&&Number.isSafeInteger(a.shot))p.shot=a.shot
- if(!p.gear[k]||p.swim||p.row||p.ride||p.rung)return
+ if(state.interrupted>now||!p.gear[k]||p.swim||p.row||p.ride||p.rung)return
  if(a.move==='reload'){
   if(!p.reload&&have<g.holds)startLoading(game,p,k,now)
   return
@@ -1535,7 +1705,7 @@ function discharge(game,shot){
   }
   if(!e)continue
   const prev=hits.get(e),head=hit.part?hit.part==='head':e.beast?hit.snout:hit.y-e.y>1.5*(e.danger?e.size:e.spar?stature(e)/1.9:1)
-  hits.set(e,{hit:prev?.head?prev.hit:hit,head:head||prev?.head,n:(prev?.n||0)+g.damage*edgeFactor(p,gun)*(1-g.fall*hit.u)*(head?1.6:1)})
+  hits.set(e,{hit:prev?.head?prev.hit:hit,head:head||prev?.head,n:(prev?.n||0)+g.damage*shotFactor(e,hit)*edgeFactor(p,gun)*(1-g.fall*hit.u)*(head?1.6:1)})
  }
  emit(game,'report',{gun,id:p.id,at:origin,yaw,pitch,seed,steady,skill,sighted,...tally(balls)})
  for(const [e,{hit,n,head}] of hits){

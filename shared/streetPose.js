@@ -1,3 +1,4 @@
+import {streetClock} from './citizens.js'
 import {seasonAt} from './season.js'
 import {whereabouts,dash} from './streetLife.js'
 import {streetTime,stopped} from './rounds.js'
@@ -7,7 +8,7 @@ const rooted=new Set(['sit','dangle','angle','lute','fiddle','row','paddle','pad
 const slow=as=>as==='elder'||as==='crone'
 function clock(w,key){
  const law=w.province?.justice
- return law?.flights?.[key]?.resume??streetTime(law,key,w.time)
+ return law?.flights?.[key]?.resume??streetTime(law,key,streetClock(w,key,w.time))
 }
 export function streetPose(d,w,key,q,n,until=Infinity){
  const time=Math.min(until,clock(w,key)),at=t=>whereabouts(q,t)
