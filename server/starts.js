@@ -63,7 +63,8 @@ import {refit} from '../shared/joinery.js'
 import {plans} from '../shared/rules.js'
 import {ownId,launch} from '../shared/skiffs.js'
 import {flattenSteps,storyStart,jobById,emptyJobs,allJobs,readJob,stepTarget} from '../shared/jobs.js'
-import {dens,bell} from '../shared/greatBeasts.js'
+import {pool as hatchPool} from '../shared/wingHunts.js'
+import {dens,bell,roosts} from '../shared/greatBeasts.js'
 import {regionTier,BEST} from '../shared/ladder.js'
 import {armour} from '../shared/armour.js'
 
@@ -94,7 +95,7 @@ function lanterns(world,p,i){
 }
 
 // Each visitor gets one bay, with a solid back to hang the carving on.
-card('Animals','one-that-got-away','The one that got away','K or Fish. Cast a worm in gold for Brass Button. A friend can net him. Release and hang him behind you.',5,{time:965,place(world,p,i){
+card('Animals','one-that-got-away','The one that got away','Press K and cast a worm in the gold zone for Brass Button. A friend can help with the net.',5,{time:965,chapter:'thorn.oars',place(world,p,i){
  const {w,atlas}=world,x=greatFish.perch.x+i*3,z=greatFish.perch.z-12
  const bay={id:++w.serial,kind:'deck',x,z,r:0,owner:p.id,done:true,trestle:true,joinRev:1,
   joinery:{floor:{kind:'pine'},e02:{kind:'wall',mat:'timber'}},furniture:[]}
@@ -436,7 +437,7 @@ for(const [id,title,line,job,tier,time,port] of [
  ['chapter3','III · What the drum left out','Meet Lord Thorn at Tusk Water. Count the hired oars.','thorn.oars',4,680,'thorn'],
  ['glass','IV · A good lie','Ask Els Catlow about the glass at Stone Keel.','lamp.glass',6,680,'lamp'],
  ['chapter5','V · Who let go first','Take Old Kitto’s bet at Ashen Spit.','ash.nail',8,680,'ash'],
- ['chapter6','VI · The wrong end of the rope','Meet Nora at Kestrel Mill. She has a pin for you.','mill.file',11,680],
+ ['chapter6','VI · The wrong end of the rope','Meet Nora at Kestrel Mill. She has a pin for you.','mill.file',11,690],
  ['stair','The Twelfth Step','Speak to Uruul at the White Stair.','white.stair',11,680]
 ])card('Story',id,title,line,15,{time,chapter:job,tier,port,place:chapter})
 function hunt(world,p,i,{id}){
@@ -460,16 +461,28 @@ function hunt(world,p,i,{id}){
   Object.assign(p.travel,{row:key,seat:0,y:-.5})
  }
  if(h.bell)Object.assign(p.travel,{swim:true,y:-.59,depth:0})
- if(h.fog)p.tool='hands'
- if(id==='borrower'){track(p,'haddo.light',1);p.gear.bow=1;p.belt[5]='bow';return}
+ p.tool='hands'
+ if(id==='lasthatch'){
+  // The nymph begins in the shallows, behind the adult's flight path.
+  p.travel.yaw=bearing(p.travel,hatchPool)
+  p.travel.pitch=-.2
+ }
+ if(id==='borrower'){
+  const {tipX:x,tipZ:z}=roosts[0]
+  p.travel.yaw=bearing(p.travel,{x,z})
+  p.travel.pitch=.29
+  track(p,'haddo.light',1)
+  p.gear.bow=1;p.belt[5]='bow'
+  return
+ }
  const tier=({longcarry:5,galebreaker:7,ironjaw:9,cinderback:10,hollowking:15,frostking:15}[id]||regionTier(h.x,h.z))-1
  equip(p,Math.max(1,tier),h.ice?'warden':'mail')
 }
 for(const [id,time,line,chapter] of [
- ['borrower',1440,'Cast Light on the long shadow at Haddo.','haddo.light'],
- ['reddrummer',1060,'Follow the drumming into the trees.','oak.stone'],
- ['lasthatch',1432,'Look up above the shingle mill.','oak.stone'],
- ['longcarry',27,'Take the trail before sunrise.','bell.blood'],
+ ['borrower',1440,'Step aside and press / to cast Light on the long shadow at Haddo.','haddo.light'],
+ ['reddrummer',1060,'Jump the wave of leaves. Strike when the drumming stops.','oak.stone'],
+ ['lasthatch',1432,'Dodge the rush from the shallows. Watch for wings above the mill.','oak.stone'],
+ ['longcarry',27,'Follow the trail at first light.','bell.blood'],
  ['galebreaker',660,'Pull hard for open water.','elm.chain'],
  ['cinderback',1220,'Hunt the beast at dusk.','salt.casks'],
  ['pineweaver',660,'Take a bow into Pine Hollow.','lamp.glass'],
@@ -652,13 +665,14 @@ function duty(world,p,i){
 }
 card('Fleet','customs','The loose board','Press Tab for Orders and hide ten before the search. Sail east to the yellow pennant to sell.',5,
  {time:580,chapter:'lamp.glass',place:duty})
-card('Fleet','quays','The morning cargo','Stand on the main pier at Narrow Port as the crews take in cargo.',5,{
+card('Fleet','quays','The morning cargo','Watch the crews unload at Narrow Port. Follow a porter up the pier.',5,{
  time:680,chapter:'lamp.glass',
  place(world,p,i){
   const port=world.atlas.ports.find(o=>o.id==='elm')
-  const d=district(world.atlas.source,port),x=-2+i%3,z=38+2*Math.floor(i/3),at=d.world(x,z)
+  const d=district(world.atlas.source,port),x=-1+i%3,z=32+2*Math.floor(i/3),at=d.world(x,z)
   if(!i)pullUp(world,p.ship,port)
   stand(world,p,at.x,at.z,d.level(x,z),d.yaw-1.15)
+  p.tool='hands'
   p.district=port.id
  }
 })
@@ -667,7 +681,7 @@ function shallows(world,p,i){
  const s=helm(world,p,'brig')
  Object.assign(s,{x:2448+42*(i%4),z:3612+42*Math.floor(i/4),yaw:0})
 }
-card('Fleet','jolly','Two lines to shore','Lower the jolly boat at anchor. Join a friend’s crew to take the other line, then row to the shallows.',5,
+card('Fleet','jolly','Two lines to shore','Press F at anchor to lower the jolly boat. Join a friend’s crew to take the other line.',5,
  {hull:'brig',place:shallows,chapter:'lamp.glass',time:680})
 
 function company(world,p,i,{hull,id}){
@@ -856,7 +870,7 @@ export function placePlayer(world,p,i,point){
  giveTrophies(p)
  // Standalone outings keep a real story to return to. Until then the
  // first page explains the activity the crew actually chose.
- if(point.group==='Animals'||point.id==='blockade'||[duel,wanted,petition,lanterns,pier,camp,duty,treasure,bank,investments,metals,further].includes(point.place)){
+ if(point.group==='Animals'||['blockade','quays'].includes(point.id)||[shallows,duel,wanted,petition,lanterns,pier,camp,duty,treasure,bank,investments,metals,further].includes(point.place)){
   const {id,title,line}=point
   let text=line
   if(i&&point.place===wanted)text='Sail alongside your wanted friend. You have a clean name.'
