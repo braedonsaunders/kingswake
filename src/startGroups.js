@@ -25,6 +25,7 @@ export function padStart(line){
   .replace('Use Z for smoke','Hold Y and choose Stern for smoke')
   .replace('Press Esc','Press Menu')
   .replace('Press Tab for Orders','Hold Y, choose Orders')
+  .replace('Press F to hail','Tap X to hail')
   .replace('Press F at anchor','At anchor, tap X')
   .replace('Press J for the Lake Book','Use D-pad left for the Lake Book')
   .replace('Both press J','Both use D-pad left')
@@ -35,4 +36,11 @@ export function padStart(line){
   .replace('Hold R or LB','Hold LB')
   .replace('Scroll or tap RB','Tap RB')
   .replace('Choose your focus, release','Tap X for focus, tilt LS, release LB')
+}
+// What a new visitor sees first: the real beginnings, then one good taste of each kind.
+const tastes=['bonfire','powder','brig','six-stars','millwright','ship-warden','ice','further','stalls','airship']
+export function frontPage(cards){
+ const byId=new Map(cards.map(c=>[c.id,c])),first=['july','january'].map(id=>byId.get(id)).filter(Boolean)
+ const picks=tastes.map(id=>byId.get(id)).filter(Boolean)
+ return {first,picks,rest:cards.length-first.length-picks.length}
 }

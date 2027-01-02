@@ -52,14 +52,21 @@ export function gamePage({modal,btn,escaped,show,exit,play,current}){
   }
  }
  pad.onchange(instructions)
+ // The lake begins at Shanty Bay. Everything else is a shortcut for trying one
+ // part of it, so the long list stays folded until somebody asks for it.
  function pick(){
   section='pick'
-  const groups=startGroups(data.cards)
-  const tab=(name,n,i)=>`<button type="button" aria-pressed="${i===category}" data-do="game-section-${i}">${name} <small>${n}</small></button>`
-  const tabs=groups.map(([name,cards],i)=>tab(name,cards.length,i)).join('')+tab('Everything',data.cards.length,-1)
   const card=c=>`<button class="game-card" data-do="game-pick-${c.id}">${picture(c)}<strong>${c.title}</strong><small>${c.minutes} min · ${crowns(c.gold)}</small><span class="game-instructions"></span></button>`
-  const rows=groups.filter((_,i)=>category===-1||category===i).map(([group,cards])=>`<h3>${group}</h3><div class="game-grid">${cards.map(card).join('')}</div>`).join('')
-  page('New game',btn('Back to games','game-list')+'<nav class="game-sections" aria-label="Starting points">'+tabs+'</nav>'+rows,'.game-card',true)
+  const shelf=(title,cards)=>`<h3>${title}</h3><div class="game-grid">${cards.map(card).join('')}</div>`
+  if(category===-1){
+   const {first,picks,rest}=frontPage(data.cards)
+   page('New game',btn('Back to games','game-list')+shelf('Start from the beginning',first)+shelf('Or try something',picks)+
+    btn('Jump to another part of the game<span class="desc">'+rest+' more places to start, sorted by kind</span>','game-section-0','secondary'),'.game-card',true)
+   return instructions()
+  }
+  const groups=startGroups(data.cards)
+  const tabs=groups.map(([name,cards],i)=>`<button type="button" aria-pressed="${i===category}" data-do="game-section-${i}">${name} <small>${cards.length}</small></button>`).join('')
+  page('Jump to a part of the game',btn('Back','game-new')+'<nav class="game-sections" aria-label="Starting points">'+tabs+'</nav>'+shelf(...groups[category]),'.game-card',true)
   instructions()
  }
  function details(c){
@@ -139,6 +146,7 @@ export function gamePage({modal,btn,escaped,show,exit,play,current}){
  }
  function back(){
   if(section==='details')return pick()
+  if(section==='pick'&&category>=0){category=-1;return pick()}
   if(['pick','rename','delete','copy-main'].includes(section))return list()
   exit()
  }

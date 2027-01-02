@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import {starts} from '../server/starts.js'
-import {startGroups,padStart} from '../src/startGroups.js'
+import {startGroups,padStart,frontPage} from '../src/startGroups.js'
 
 test('the picker keeps each starting point once and the opening chapters first',()=>{
  const cards=[...starts.values()],groups=startGroups(cards)
@@ -23,4 +23,11 @@ test('card and outing directions use the controls at the destination',()=>{
  for(const {id} of starts.values())assert.doesNotMatch(line(id),/\b(?:Minus|Backslash|Tab|Esc)\b|(?:[Pp]ress|with) (?:[WJKF]|\/)(?: |\.)/,id)
  assert.equal(line('chapter6'),starts.get('chapter6').line)
  assert.equal(padStart('Sail alongside your wanted friend.'),'Sail alongside your wanted friend.')
+})
+
+test('the first page shows the two beginnings and ten tastes, and counts the rest',()=>{
+ const cards=[...starts.values()],{first,picks,rest}=frontPage(cards)
+ assert.deepEqual(first.map(c=>c.id),['july','january'])
+ assert.equal(picks.length,10)
+ assert.equal(rest,cards.length-12)
 })
