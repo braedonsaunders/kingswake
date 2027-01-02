@@ -1,3 +1,4 @@
+import {shoreStories} from './shoreMemories.js'
 import {cutWay} from './shanty.js'
 import {lampJob,lampHint} from './corkLine.js'
 import {watchPlace} from './watchPlaces.js'
@@ -780,11 +781,11 @@ export function personMark(placeId,personId,book,w,playerId=0,targets=null){
 
 // Register all region settlements and level pay on load.
 setPlaces(settlePlaces,{level:true})
-for(const j of [...townJobs,...orderJobs,...powderJobs]){
+for(const j of [...townJobs,...orderJobs,...powderJobs,...shoreStories]){
  if(byJob.has(j.id))throw Error('Duplicate job '+j.id)
  const [place,id]=j.giver.split('.')
  if(j.contact&&!castMember(place,id))throw Error('Unknown port contact '+j.giver)
- const reward=j.order?j.reward:{standing:{[resident(place,id)]:5},...j.reward}
+ const reward=j.order||j.id.startsWith('shore.')?j.reward:{standing:{[resident(place,id)]:5},...j.reward}
  byJob.set(j.id,{...j,reward,_place:place,_giver:{place,id}})
 }
 // A posting uses the same eligibility, live target and journal id as

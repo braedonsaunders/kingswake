@@ -1,3 +1,4 @@
+import {familyStory} from '../shared/shoreTalk.js'
 import {atBar} from '../shared/handStories.js'
 import {specs} from '../shared/navy.js'
 import {crowns} from '../shared/purse.js'
@@ -32,6 +33,8 @@ export function makeKeeper(g,{converse,send,note,resume,names}){
   if(c)menu.splice(2,0,{say:'Who is robbing travellers?',op:'bounty',camp:c})
   // Keep the berth offer on the first page, even where there are rumours.
   if(free>0)menu.unshift({say:'Sign on '+Math.min(free,4)+(free===1?' hand':' hands')+' <span class="lr-note">'+s.crew+'/'+specs(s).hands+' aboard · One tenth of prizes for the crew</span>',op:'hands'})
+  const family=familyStory(k.id,'inn-'+k.id)
+  if(family)menu.push({say:family[2],to:'shore'})
   const leaving=atBar(g.p,k.id)
   if(leaving)menu.unshift({say:leaving.name+' has a bag packed <span class="lr-note">Talk before parting</span>',to:'farewell'})
   const i=floor(g.w.time/97)%dry.length
@@ -42,7 +45,7 @@ export function makeKeeper(g,{converse,send,note,resume,names}){
     {say:'Keep the berth open for now',to:'menu'},
     {say:'Shake hands and say farewell',op:'farewell',name:leaving.name,uid:s.uid}
    ]}),
-   house:page(k.house),eat:page(k.eat,{tail:'Health and hunger restored  ·  Well fed for four minutes'}),
+   shore:family&&page(family[3]),house:page(k.house),eat:page(k.eat,{tail:'Health and hunger restored  ·  Well fed for four minutes'}),
    bed:page(guest?innReply(k.id,'bar-guest')||barTalk.guest:k.bed,{choices:[...(day>150?[{say:'Wake me in the morning',op:'bed',till:'dawn'}]:[]),...(day<1150?[{say:'Wake me when the lamps are lit',op:'bed',till:'dusk'}]:[]),{say:'On second thoughts',to:'menu'}]}),
    news:page(told,{choices:[{say:'Anything else?',op:'news'},...back]}),dry:page(innReply(k.id,'dry-'+(i+1))||dry[i]),
    round:page(k.round+(told?'<br><br>And then, since you are buying, somebody leans over. '+told:'')),
