@@ -1,3 +1,4 @@
+import {maxStamina,perk} from '../shared/growth.js'
 import {friendlySight} from './bodySpace.js'
 import {dens,galeTrack} from '../shared/greatBeasts.js'
 import {bowLike} from '../shared/weapons.js'
@@ -545,7 +546,7 @@ function combatHUD(game,scene) {
     const bell=activeBell(game)
     const inHand=!p.down&&!game.swim&&!game.walker?.ride&&!game.walker?.rung&&(!game.walker?.row||game.skiffs?.armed())&&!game.balloons?.riding&&!game.scope?.on
     const blood=p.blood&&(p.untilBlood>t||will(p).now<will(p).max||t-p.gifts?.[p.blood]?.at<3.2)
-    const shown=game.mode==='play'&&(blood||bell||tally.length||p.stamina<100||near.length||inHand&&(isGun(p.tool)||isThrown(p.tool)||bowLike(p.tool))||hit<.73||incoming)
+    const shown=game.mode==='play'&&(blood||bell||tally.length||p.stamina<maxStamina(p)||near.length||inHand&&(isGun(p.tool)||isThrown(p.tool)||bowLike(p.tool))||hit<.73||incoming)
     canvas.hidden=!shown
     document.getElementById('reticle')?.classList.toggle('friendly',game.mode==='play'&&!p.down&&friendlySight(scene,camera,w))
     // The sights are the mark then, and the dot would only lie on top of them.
@@ -560,7 +561,7 @@ function combatHUD(game,scene) {
     // A steady reticle and an unchanged round count can stay on the glass.
     const gun=game.gun
     if(gun&&inHand&&isGun(p.tool)&&!game.aim&&!p.guard&&!gun.load&&!game.lean?.run&&shy<.001&&!gun.gun.x&&clock-gun.dry>2&&
-      !blood&&!bell&&!near.length&&!tally.length&&p.stamina>=100&&hit>=.73&&!incoming){
+      !blood&&!bell&&!near.length&&!tally.length&&p.stamina>=maxStamina(p)&&hit>=.73&&!incoming){
       const n=gun.left(p.tool),more=spare(p)
       if(still&&still.k===p.tool&&still.n===n&&still.more===more&&still.fov===camera.fov&&clock>=measured&&clock-measured<=.5)return
       still={k:p.tool,n,more,fov:camera.fov}
@@ -671,18 +672,18 @@ function combatHUD(game,scene) {
       // Leave clear air around the floating hit result.
       for(const box of boxes)if(Math.abs(box.x-cx)<98&&Math.abs(box.y-cy+79)<37)box.conflict=true
     }
-    if(!p.down&&(p.stamina<100||near.length&&(melee(p.tool)||bowLike(p.tool)))){
+    if(!p.down&&(p.stamina<maxStamina(p)||near.length&&(melee(p.tool)||bowLike(p.tool)))){
       const y=Math.round(cy*1.53),width=122
-      const stamina=p.stamina??100
+      const stamina=p.stamina??maxStamina(p)
       ctx.fillStyle='#080b0bb0';ctx.fillRect(cx-width/2-2,y-2,width+4,8)
       ctx.fillStyle=stamina<costs.dodge?hazard:safe
-      ctx.fillRect(cx-width/2,y,stamina*width/100,4)
+      ctx.fillRect(cx-width/2,y,stamina*width/maxStamina(p),4)
       for(let i=1;i<=3;i++){
         ctx.fillStyle='#101813';ctx.fillRect(cx-width/2+i*width*.25,y,2,4)
       }
       if(p.tool==='sword'&&game.replyUntil>clock){
         text('RIPOSTE',cx,y-6,safe,13)
-      }else if(melee(p.tool)&&p.guard&&p.skills?.fighting>=2){
+      }else if(melee(p.tool)&&p.guard&&perk(p,'roundGuard')){
         const delay=(p.bashAt??-5)+2.3-t
         text(delay>0?'BASH  '+delay.toFixed(1):stamina>=costs.bash?'BASH READY':'RECOVER',cx,y-6,ivory,13)
       }else if(melee(p.tool)&&p.chain&&p.cutAt+chainWindow>t){
