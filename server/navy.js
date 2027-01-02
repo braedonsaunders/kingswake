@@ -1277,7 +1277,10 @@ function hit(w,v,attacker,damage,kind,x=v.x,z=v.z,ball){
  if(attacker){v.last=attacker.id;if(v.id<0)wounded(v,attacker.id)}
  if((v.raidFit||v.ruse||v.hunt==='gold'||v.hunt==='toll')&&attacker?.id>0)creditCrew(w,v,attacker)
  const rig=v.fit.cloth==='silk'?1.5:v.fit.cloth==='hemp'?.5:1
- if(kind==='bolt'&&ball?.bank==='deck')v.rig=Math.max(0,v.rig-9*rig*brace)
+ // A pair of deck bows used to dismast even a fresh captain before
+ // the first hooks landed. Chain still parts the stays in a few hits.
+ const stays=v.id<0&&(v.raidFit==='cutter'||v.raidFit==='boarders')&&!v.post&&!v.ruse
+ if(kind==='bolt'&&ball?.bank==='deck')v.rig=Math.max(0,v.rig-(stays?2:9)*rig*brace)
  if(kind==='chain')v.rig=Math.max(0,v.rig-(line?5:attacker?.warrant?2+attacker.stars*2:chainRaider(attacker)?18:33)*rig*brace)
  if(!closed&&(kind==='bolt'&&!covered&&!plated||kind==='grape'))v.crew=Math.max(1,v.crew-(kind==='grape'?Math.ceil((line?1:3)*brace):1))
  const crewLost=Math.max(0,hands-v.crew)
@@ -1625,7 +1628,7 @@ function skipper(w,e,targets){
  // Beaten is beaten. The sails come down, she loses her way, and she waits.
  if(boardable(e)){
   opening.delete(e)
-  if(!e.struck){e.struck=true;e.aimAt=0;msg(w,s,e.name+' is dead in the water  ·  Come alongside and board her','success')}
+  if(!e.struck){e.struck=true;e.aimAt=e.hookAt=0;msg(w,s,e.name+' is dead in the water  ·  Come alongside and board her','success')}
   Object.assign(e,{sail:0,oars:0,anchor:false,tactic:'Dead in the water'})
   e.speed*=1-.5*dt;return step(w,e,specs(e),0)
  }
