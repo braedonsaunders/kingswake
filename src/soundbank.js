@@ -133,6 +133,8 @@ splutter:b('splutter',.5,24,{late:1}),
 }
 // What should be ready before it is needed.
 export const sets={
+ angling:['swing','plop','strike','reel','lock','fish','slap','bubbles','splash','catch','landed','snap'],
+ proof:['cannon-near','cannon-far','ball-splash','bell-town','knock'],
  spells:['match','hiss','metal','bone-chimes','lantern','cloth','rope'],
  foot:[...cries,'flesh','thump','step-grass','step-forest','step-wood','step-stone','step-gravel','page','swing'],
  fight:['draw-cut', 'draw-heavy', 'draw-point', 'draw-false', 'draw-shove', 'draw-pair', 'lock-cock', 'paper-charge', 'powder-pour', 'rod-seat', 'pistol-fire', 'musket-fire', 'scatter-fire', 'rifle-fire','gun-lever-open','gun-lever-close','gun-case-out','gun-case-land','gun-break','gun-shut','gun-drum-out','gun-drum-in','gun-spin','gun-block-open','gun-block-close','gun-gate','gun-shell','gun-hammer','gun-dry','gun-slide','repeater-fire','clash','parry','block','flesh','armor','swing-heavy','thump','collapse','bow-loose','arrow-wood','arrow-earth','arrow-flesh','arrow-by','last-blow','glint','sword-drop','heartbeat'],
@@ -259,4 +261,24 @@ export const openAir=(d,r)=>Math.min(1,Math.max(0,(d-14)/110)+(r>=300?.35:0))
 export function fade(d,r){
  const x=Math.min(1,Math.max(0,(r-d)/r))
  return {gain:x*x/(1+3*d/r),tone:Math.max(700,19000*Math.exp(-2.1*d/r))}
+}
+
+// The recorded beds have 100 ms of matching sound either side of the
+// splice. After mp3 decoding pick a quiet join in that margin without
+// changing the period or copying a second buffer.
+export function loopEdges(b,[a,z]){
+ const hz=b.sampleRate,x=Math.round(a*hz),end=Math.round(z*hz)
+ const margin=Math.min(Math.floor(.005*hz),x-1,b.length-end-1)
+ if(margin<1)return [a,z]
+ const data=Array.from({length:b.numberOfChannels},(_,i)=>b.getChannelData(i))
+ let offset=0,best=Infinity
+ for(let i=-margin;i<=margin;i++){
+  let error=0
+  for(const q of data){
+   const first=q[x+i],last=q[end+i-1]
+   error=Math.max(error,Math.abs(first-last)+.5*Math.abs(first-q[end+i])+.5*Math.abs(last-q[x+i-1]))
+  }
+  if(error<best){best=error;offset=i}
+ }
+ return [(x+offset)/hz,(end+offset)/hz]
 }
