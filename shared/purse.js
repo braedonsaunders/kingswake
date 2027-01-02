@@ -2,7 +2,15 @@
 // including change, and project back to the same gold field for game rules.
 const silverPerCrown=10
 const perSilver=100,unit=perSilver*silverPerCrown
-export const copper=n=>Math.round(n*unit)
+export const coinRate='1 silver = '+perSilver+' copper'
+export function copper(n){
+ const scaled=n*unit
+ // Once the product has only quarter-copper precision or less, multiplying first
+ // can turn .484375 into 484.5 copper and round it up a second time.
+ if(Math.abs(scaled)<2**50||!Number.isFinite(scaled))return Math.round(scaled)
+ const whole=Math.trunc(n)
+ return whole*unit+Math.round((n-whole)*unit)
+}
 export const silver=n=>copper(n)/perSilver
 export const amountOf=n=>n/unit
 export const exactCoin=n=>Number.isFinite(n)&&Number.isSafeInteger(copper(n))&&amountOf(copper(n))===n

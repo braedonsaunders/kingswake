@@ -83,7 +83,7 @@ try{
    }
   })
   await v.snap('wheel')
-  assert.equal(hint,'Take their burden')
+  assert.equal(hint,'Aim at an open grip or a friend using Offer hand.')
  }finally{await v.page.keyboard.up('KeyR')}
  await wait(450)
  assert.equal(await v.ask('({p})=>p.spell'),'relief')

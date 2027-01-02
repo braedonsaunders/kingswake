@@ -1,6 +1,8 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {World} from '../server/world.js'
+import {tickManitou} from '../server/manitou.js'
+import {copper} from '../shared/purse.js'
 import {siteById,markAt} from '../shared/sites.js'
 import {opening,choices,isNight} from '../shared/talk.js'
 import {mishaps,most,isles,isleAt,hexes,hushed,silenced,spared,room12} from '../shared/manitou.js'
@@ -55,6 +57,23 @@ test('it starts with a root, takes little, and never more than it means to give 
  assert.equal(p.gold,gold+had);assert.equal(p.goods.food,food+ate);assert.equal(p.isle.gold+p.isle.food,0)
  assert.deepEqual(luck().at(-1),{...luck().at(-1),op:'lost',gold:had,food:ate})
 })
+test('the Speaking Holes cannot return change they never took',()=>{
+ const {w,p,luck}=party()
+ const [x,z]=[25965,-3925]
+ p.travel={x,z,y:w.atlas.height(x,z)}
+ const last=Object.keys(mishaps).filter(k=>k!=='pocket')
+ for(let i=0;i<12;i++){
+  p.gold=50.001
+  Object.assign(p.isle,{gold:10.999,n:2,last,next:0})
+  w.w.time=Math.floor(w.w.time)+1
+  tickManitou(w)
+  const e=luck().at(-1)
+  assert.equal(e.kind,'pocket')
+  assert.equal(copper(p.gold),50001-copper(e.n))
+  assert.equal(copper(p.isle.gold)+copper(p.gold),61000)
+ }
+})
+
 test('it leaves people alone in the town, in the water, and with a stone in their pocket',()=>{
  const {w,p,luck}=party()
  p.keeps.push('holed');pace(w,p,25965,-3925,260);assert.equal(luck().length,0)

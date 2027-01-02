@@ -20,6 +20,10 @@ test('one rate for the counter, change, pocket and journal',()=>{
  assert.equal(crowns(.101,true),'1s 1c')
  assert.equal(bundleText({marks:2,gold:.1}),'21 silver')
  const p=newPockets()
+ assert.match(pocketLine({},p),/0 silver/)
+ assert.match(pocketLine({},p),/1 silver = 100 copper/)
+ p.gold=.004
+ assert.match(pocketLine({},p),/4 copper/)
  p.gold=1.999
  assert.equal(missingText(p,{gold:2}),'Need 1 copper')
  assert.match(pocketLine({},p),/19s 99c/)
@@ -142,4 +146,15 @@ test('one invalid calculation never stops the lake saving or changes a neighbour
  assert.deepEqual(disk(coinSave(live)),saved)
  assert.ok(Number.isNaN(raw.w.shops.two.gold))
  assert.equal(readCoins({w:{},people:{a:{gold:1.23456}}}).people.a.gold,1.235)
+})
+
+test('large finite balances never round twice into an unreadable save',()=>{
+ for(const whole of [2**41,2**42,4452949572935,2**43]){
+  for(const sign of [1,-1]){
+   const w={gold:sign*(whole+.484375)}
+   const saved=coinSave({w})
+   assert.equal(saved.w.gold,sign*(whole*1000+484))
+   assert.deepEqual(coinSave(readCoins(disk(saved))),saved)
+  }
+ }
 })

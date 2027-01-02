@@ -1,3 +1,5 @@
+import {crowns} from './purse.js'
+
 // One dog to a town. Nobody remembers getting them. They keep no hours and hold
 // no office, and in every one of these places they are the best known citizen.
 export const dogs={
@@ -43,4 +45,4 @@ export const dogs={
 export const dogOf=id=>dogs[id]&&{id,seed:[...id].reduce((s,c)=>s*31+c.charCodeAt(0)|0,7)%97/9.7,...dogs[id]}
 export const allDogs=Object.keys(dogs)
 // What a dog gives somebody it has met on three different days.
-export const gifts={stick:'It is a very good stick.',crown:'It is a crown, and it is extremely wet.',bun:'It is a bun. Somebody will be looking for it.',button:'It is a gold button. Somebody at the market gives you three crowns for it, and asks no questions.'}
+export const gifts={stick:'It is a very good stick.',crown:'It is '+crowns(1)+', and it is extremely wet.',bun:'It is a bun. Somebody will be looking for it.',button:'It is a gold button. Somebody at the market gives you '+crowns(3)+' for it, and asks no questions.'}
