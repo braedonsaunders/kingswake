@@ -505,7 +505,8 @@ export function createJobs(g,api){
   // warning sits beneath them only while the lake is open.
   if(id==='corkwater.line'&&step.who==='corkwater.sella'&&entry.index===job.steps.length-1&&!seasonAt(w).ice)
    mark.talk.nodes.first.tail='“Sail east soon. Last time winter caught us, we walked home carrying the oars.”'
-  if(!entry.index&&step.do==='ask'&&openingQuestions.has(id)&&!asked.has(id)){
+  const home=id==='shanty.morning'&&entry.index===3
+  if(step.do==='ask'&&!asked.has(id)&&(home||!entry.index&&(openingQuestions.has(id)||mornings.includes(id)))){
    const nodes=mark.talk.nodes
    nodes.answer=nodes.first
    nodes.first={text:job.offer,leave:'Leave',choices:[{say:job.ask,to:'answer',step:true},...choices.slice(1)]}

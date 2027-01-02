@@ -218,7 +218,7 @@ const shantyBay={
    ],reward:{},after:'Smoke over Shanty Bay. Get back to the landing.',next:'shanty.morning'},
   {id:'shanty.morning',main:1,giver:'annis',title:'The Morning After',kind:'mystery',
    offer:'Annis does not get up. “The light came through first. Black as the inside of the stove. Then the lake broke its back. Where the wall had been since my grandmother’s day there was water. Their boats were in the bay before the dust was down. They took twenty-three of us. Me they left. Not worth the rope, I heard one say.”',
-   ask:'I will look around.',
+   ask:'What have you got in your apron?',
    steps:[
     {do:'find',at:'shanty-bay',x:-4,z:-5.4,r:4,label:'Look at the door of your house',
      text:'The door has been lifted off its pins and leaned against the wall, almost carefully. Somebody has drawn a ring on the post in chalk, with a dot inside it. You look up the lane. Every house has a door. Only yours has a ring.',
@@ -230,7 +230,7 @@ const shantyBay={
      text:'You stack it square, the way your father did. Annis watches you do it. “That’ll see us through to Thursday,” she says. “Your canoe’s still there. They thought it was driftwood.”',
      log:'Annis and Pip have firewood for a few days. My canoe is at the landing.'},
     {do:'ask',who:'shanty-bay.annis',personal:true,give:{ore:1,wood:1},
-     text:'“Twenty-three.” Annis unfolds her apron. In it lies a strip of iron, still hot. “They broke the Cut with black light. Took the whole street away in chains. I found this in the ashes of the forge. Pip’s father was beating out a blade. Finish it. Then go and find them.”',
+     text:'Annis unfolds her apron. In it lies a strip of iron, still hot. “I found this in the ashes of the forge. Pip’s father was beating out a blade. Finish it. Then go and find them.”',
      log:'Annis counted twenty-three taken. The smith left one blade unfinished.'},
     {do:'mend',at:'shanty-bay',x:25,z:14,r:4,good:{ore:1,wood:1},personal:true,label:'Hammer out the blade and fit a grip',
      text:'The last heat in the coals is enough. A dozen blows bring the edge down fine. You quench it in the rain barrel and drive the tang through a handle of ash.',
