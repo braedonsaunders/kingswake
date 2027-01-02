@@ -19,3 +19,14 @@ export function lotKeeper(lot){
  p.voice=defaultVoice({...p,id:lot.id+'.keeper'})
  return p
 }
+
+// The quays send traders up to the square. Their parts follow the stall
+// number, including after another awning goes up between two of them.
+const traders=['human','dwarf','human','orc','elf','human','gral','human','vesk','krell','human']
+export function stallKeeper(o){
+ const key='anchor-market.booth'+o.trader,seed=Math.imul(o.trader+31,0x9e3779b1)>>>0
+ const people=traders[o.trader%traders.length]
+ const p=lotKeeper({id:key,people,kind:'market',seed})
+ p.voice=defaultVoice({...p,id:key})
+ return {...p,key}
+}
