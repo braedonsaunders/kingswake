@@ -166,3 +166,24 @@ test('the right bunk seats move with their beds in a stair house only',()=>{
  assert.equal(old.seats[1].x,ward.seats[1].x)
  for(const q of ward.seats)assert.ok(m.goods.seats.some(([x,y,z])=>y<1&&Math.abs(x-p.offset-q.x)<.01&&Math.abs(q.z-z)<.5))
 })
+
+test('snow replaces flowers with spruce and keeps washing and crops indoors without changing the summer kit',()=>{
+ for(const court of ['green','vegetables','orchard']){
+  const lot={...sample,w:11,set:25,kind:'row',court}
+  let flowers=false,spruce=false,linen=false
+  for(let seed=0;seed<9;seed++){
+   const q={...lot,seed},before=new Mason(),snow=new Mason(),after=new Mason()
+   shell(before,q)
+   shell(snow,q,{winter:true})
+   shell(after,q)
+   assert.equal(triangles(before),triangles(after))
+   assert.ok(!snow.batches.washing&&!snow.batches.green)
+   assert.ok(!snow.goods.some(g=>['cabbage','pumpkin','carrots'].includes(g.name)))
+   flowers||=!!before.batches.green
+   linen||=!!before.batches.washing
+   spruce||=!!snow.batches.bough
+  }
+  assert.ok(flowers&&spruce)
+  if(court==='green')assert.ok(linen)
+ }
+})

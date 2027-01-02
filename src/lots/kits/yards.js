@@ -1,7 +1,7 @@
 // A narrow doorstep on the through street. Where the survey found a
 // second house behind it the same walk opens into a working court.
 import {streetRandom} from '../../../shared/streets.js'
-import {plant,crown} from '../../portsGreens.js'
+import {plant,crown,winterSprigs} from '../../portsGreens.js'
 import {washing,woodpile,bed} from '../../portsYards.js'
 import {boundary} from '../../peoples/fittings.js'
 import {sides} from '../../portsMason.js'
@@ -18,7 +18,9 @@ function row(m,g,x,w,z,rng,what){
  }
  for(let u=x-w/2+.36;u<x+w/2-.21;u+=.54+.12*rng()){
   const v=z+.1*rng()-.05
-  m.put(what,u,g(u,v)+.108,v,rng()*6.28,.71+.29*rng())
+  const turn=rng()*6.28,size=.71+.29*rng()
+  if(m.style.winter)m.beam('oak',0x8f754c,[u,g(u,v)+.08,v],[u+.07,g(u,v)+.26*size,v],.025)
+  else m.put(what,u,g(u,v)+.108,v,turn,size)
   plant(m,10,u+.08,g(u,v)+.096,v,.31,.41,rng()*6)
  }
 }
@@ -32,7 +34,7 @@ function linen(m,g,x,w,z,wood,rng){
   for(const k of [-1,0,1])m.round('hemp',0xb7a683,u,y+k*.028,z,.078,.026,.078,6,false)
  }
  m.cord(Array.from({length:11},(_,i)=>line(i/10)),.014,0xc9b992,5)
- washing(m,line,w,rng)
+ if(!m.style.winter)washing(m,line,w,rng)
 }
 
 function gate(m,g,z,p){
@@ -56,12 +58,13 @@ export function yard(m,lot,p,height){
  if(!(set>1.6))return
  const a=m.at(0,0,d/2),g=(x,z)=>height(x,z+d/2)
  const S=w/2-.24,W=S-1.54,X=S-W/2
- const {wood}=p.l.style,rng=streetRandom(dice(seed,12))
- const side=rng()<.5?1:-1,urban=tier>=2
+ const {wood}=p.l.style,plan=streetRandom(dice(seed,12))
+ const side=plan()<.5?1:-1,urban=tier>=2
  const fuel=lot.kind==='smithy'||lot.kind==='mill'||lot.kind==='inn'
- const crops=lot.kind==='farm'||!urban&&!p.trade&&rng()<.68
+ const crops=lot.kind==='farm'||!urban&&!p.trade&&plan()<.68
  const goods=p.trade||fuel||p.use==='warehouse'
  for(const f of sides){
+  const rng=streetRandom(dice(seed,14+f))
   const x=X*f,z=.94+rng()*.27
   if(f===side&&W>1.08&&(fuel||rng()<(urban?.19:.52))){
    // Rotate the harbour woodstack to put the split ends towards the road.
@@ -83,13 +86,17 @@ export function yard(m,lot,p,height){
    const y=g(x,z)
    a.round('oak',wood,x,y-.13,z,.168,.47,.278,9)
    a.round('oak',p.l.style.rim,x,y+.27,z,.286,.069,.289,9)
-   for(let j=0;j<5;j++)plant(a,j%2?10:seed%5,x,y+.32,z,.36+.22*rng(),.48,j*1.28,{lean:.18})
+   if(a.style.winter){
+    a.round('plain',0xced9df,x,y+.32,z,.268,.074,.21,10)
+    winterSprigs(a.at(x,y+.38,z),streetRandom(seed+f),.41)
+   }else for(let j=0;j<5;j++)plant(a,j%2?10:seed%5,x,y+.32,z,.36+.22*rng(),.48,j*1.28,{lean:.18})
   }
  }
  if(!court)return
  const end=min(7,set-.5)
  if(set>11&&seed%3!==1)gate(a,g,set-3.5,p)
  for(const f of sides){
+  const rng=streetRandom(dice(seed,17+f))
   const x=X*f
   const posts=[]
   for(let z=2.4;z<end;z+=1.84){
