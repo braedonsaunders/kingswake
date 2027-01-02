@@ -33,6 +33,8 @@ test('a rotated doorway, three storeys and a clear return to the road',t=>{
   u=i;v=j
  }
  walk(0,3)
+ const partition=at(l.w/2-1.5,0)
+ assert.ok(lotBlocked(chart,partition.x,y,partition.z))
  assert.equal(q.y,y)
  assert.ok(lotRooms(chart,q).length)
  for(let floor=1;floor<=2;floor++){
