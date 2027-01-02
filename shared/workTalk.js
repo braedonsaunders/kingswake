@@ -1,3 +1,4 @@
+import {familyStory} from './shoreTalk.js'
 import {banks} from './banking.js'
 import {calendar} from './season.js'
 import {weatherAt} from './skies.js'
@@ -361,6 +362,11 @@ export function workTalk(g,people,voice,town,kind){
  const moment=sky.rain>.3||sky.storm>.35?'wet':hour<200?'morning':hour>=1160?'late':calendar(w).season
  const done=p.jobs?.done||{},heard=town?done[news[town]?.[0]]:Object.keys(done).length>0
  const options=workLines(people,town,kind),nodes={},choices=[]
+ const family=people==='human'&&familyStory(town,voice)
+ if(family){
+  choices.push({say:family[2],to:'shore'})
+  nodes.shore={text:family[3],voice,choices:[{say:'I had another question.',to:'first'}]}
+ }
  for(const key of [heard&&'news',kind==='crew'?'watch':'work',moment,p.look?.people||'human','home']){
   const pair=options.get(key)
   if(!pair)continue

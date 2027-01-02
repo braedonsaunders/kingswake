@@ -1,3 +1,4 @@
+import {shoreStories} from '../shared/shoreMemories.js'
 import {mornings} from '../shared/shanty.js'
 import {startFrame} from '../shared/start.js'
 import {distance} from '../shared/rules.js'
@@ -373,7 +374,7 @@ export function createJobs(g,api){
    {say:job.ask||'I will do it.',accept:1,step:true,extra:pay||''},
    ...(more?[{say:'Something else',more:1}]:[])
   ]
-  const voice=job.guest||(place.roadside||job.order==='redwake'||job.order==='tidecallers'&&!job.contact?person.name:undefined)
+  const voice=job.guest||(job.id.startsWith('shore.')||place.roadside||job.order==='redwake'||job.order==='tidecallers'&&!job.contact?person.name:undefined)
   api.converse(site,{id:person.id,face,story:!!(job.main||job.personal),
    talk:{exact:!!voice,voice,name:title,title:job.title,tale:job.title,nodes:{first:{lead:lead||'',line:offer,text:lead?lead+' '+offer:offer||'Could you lend a hand?',leave:'Not right now',choices}}},
    leave(){sendOp(job.id,'decline')},
@@ -471,7 +472,7 @@ export function createJobs(g,api){
   }
 
   let say='Continue',reason='',extra='',cost=null
-  if(step.do==='find'){say=step.label&&!step.label.startsWith('Look at ')?step.label:'Note it down'}
+  if(step.do==='find'&&!step.stone){say=step.label&&!step.label.startsWith('Look at ')?step.label:'Note it down'}
   else if(step.do==='ask'){say='Go on'}
   else if(step.do==='bring'){
    cost=stepCost(step)
@@ -596,6 +597,15 @@ export function createJobs(g,api){
    const s=v+d+turn*.9
    if(at&&(d>1&&turn>1.35)||s>=score)return
    score=s;best={at,...item}
+  }
+  // A traveller can come across the remains before meeting the teller.
+  for(const job of shoreStories){
+   if(b.track===job.id||b.open?.[job.id]||b.done?.[job.id])continue
+   for(const step of job.steps){
+    if(!step.stone||hypot(step.x-q.x,step.z-q.z)>2.6)continue
+    const who=resolvePerson(job.giver,'',w.time,false,w)
+    if(who)consider(1,workPose({job,step},w),{focus:true,text:'Find '+who.name+'  ·  '+job.title,go:()=>sendOp(job.id,'track')})
+   }
   }
   if(atPost(q)&&rankOf(p,'wakewrights')>=3&&!p.shipless&&!p.mate){
    const s=p.ship,keys=Object.keys(hullRunes),key=keys[(keys.indexOf(s.rune)+1)%keys.length]
@@ -913,6 +923,17 @@ export function makeJobMarks(scene,chart,g,palette){
     const kind=step.work+'-away-'+!!stepTarget(e,w.time,w)?.ice
     want.set('land:'+step.work,{kind,entry:e,fixed:true,...workPose(e,w)})
    }
+  }
+  // Leave the physical object beside the stone even without an errand.
+  // The working copy occupies exactly the same spot while handled.
+  for(const job of shoreStories)for(const [index,step] of job.steps.entries()){
+   if(!step.stone||abs(step.x-q.x)>100||abs(step.z-q.z)>100)continue
+   const id=job.id,record=b?.open?.[id],done=b?.done?.[id]
+   if(want.get('work:'+id)?.entry?.step===step||hands.job===id&&record?.s===index)continue
+   const settled=!!done||record?.s>index
+   const entry={step,job,id,index,settled,record:done||record}
+   const kind=step.work+(settled?'-kept':'-waiting')
+   want.set(step.work,{kind,entry,fixed:true,...workPose(entry,w)})
   }
   tricks.end()
   // Visible carried parcels (dropped on ground, stowed in a vehicle, or carried on a player's back)

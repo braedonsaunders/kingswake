@@ -1,4 +1,4 @@
-import {discover,pace} from '../shared/growth.js'
+import {discover,pace,learn} from '../shared/growth.js'
 import {giveCanoe,morning,tickShanty} from './shanty.js'
 import {atShanty,mornings} from '../shared/shanty.js'
 import {shipless} from '../shared/start.js'
@@ -443,6 +443,7 @@ function completeJob(world,p,id,book,rec,flat,job,companions){
  if(flat.end)compact.e=flat.end
  book.done[id]=Object.keys(compact).length?compact:1
  discover(world,p,pace.quest)
+ if(job.skill&&id.startsWith('shore.'))learn(world,p,job.skill,90,id)
  if(id==='elm.chain')fleetLog(world,p)
  delete book.open[id]
  const tracked=book.track===id
