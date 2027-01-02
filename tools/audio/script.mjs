@@ -74,6 +74,7 @@ const n='narrator'
 const accent='thick Québécois accent'
 // Wording that has changed since the last recording session.
 const pending={
+ 'quest.tide.soles':'1 2', 'quest.tide.noon':'1 2', 'quest.tide.heels':'1 2',
  'captain.flint':'hail call beaten away fire last stand',
  'captain.tooth':'hail call beaten away fire last stand',
  'captain.reed':'hail call beaten away fire last stand',

@@ -2,7 +2,10 @@ import {test} from 'node:test'
 import assert from 'node:assert/strict'
 import {World} from './sailors.js'
 import {siteById,toWorld,siteFloor} from '../shared/sites.js'
-import {readJob,stepTarget,stepTask,ready,jobById} from '../shared/jobs.js'
+import {yearStartFor} from '../shared/season.js'
+import {district} from '../shared/streets.js'
+import {attend} from '../shared/attend.js'
+import {boardJobs,readJob,stepTarget,stepTask,ready,jobById} from '../shared/jobs.js'
 import {casting,learned} from '../shared/spells.js'
 import {rankOf} from '../shared/orders.js'
 import {willingPace} from '../shared/stitches.js'
@@ -637,3 +640,39 @@ test('A smoke pot between the bank and the gangplank covers Hush in daylight',()
  cast('hush',keel,8,24,.52)
  assert.equal(state(id).index,2)
 })
+
+for(const [id,key] of [['tide.soles','light'],['tide.noon','borrow'],['tide.heels','hush']]){
+ for(const month of [1,7])test(id+' · the visiting teacher needs a real cast from each student · month '+month,()=>{
+  const {p,w,lake,stand,cast,state,next}=lesson(),j=jobById(id)
+  w.yearStart=yearStartFor(w.time,month,9)
+  const town=district(lake.atlas,lake.atlas.ports.find(q=>q.id===j._place))
+  attend(town,w.time)
+  const standing=p.jobs.orders.tidecallers.standing
+  assert.ok(!ready(j,p.jobs))
+  p.jobs.done[j.requires[0]]=1
+  assert.ok(boardJobs(j._place,p,w).some(o=>o.id===id))
+  next(id,'accept')
+  assert.ok(p.jobs.open[id])
+  next(id)
+  assert.equal(state(id).index,0)
+  const s=state(id).step
+  assert.ok(!town.blocked(s.x,s.z))
+  stand(s)
+  const other=lake.add('b','Briar')
+  w.clans=[{id:++w.serial,name:'Two',lead:p.id,with:[p.id,other.id],asked:[]}]
+  other.travel={...p.travel,x:s.x-2}
+  other.awakened=true
+  other.jobs.orders={tidecallers:{state:'joined',standing:1}}
+  other.jobs.done[j.requires[0]]=1
+  lake.action(other,{type:'job',id,op:'join',rev:other.jobs.rev})
+  const [x,z]=s.aim||[s.x,s.z]
+  cast(key,null,x,z,lake.atlas.height(x,z))
+  assert.equal(state(id).index,1)
+  assert.equal(other.jobs.open[id]?.s,0)
+  assert.equal(state(id).step.guest,j.guest)
+  next(id)
+  assert.ok(p.jobs.done[id])
+  assert.equal(p.jobs.orders.tidecallers.standing,standing)
+  assert.ok(!ready(j,p.jobs))
+ })
+}

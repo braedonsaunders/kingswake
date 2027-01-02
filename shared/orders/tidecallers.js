@@ -267,3 +267,31 @@ export const quests=[
      {say:'Keep a bed here for anyone who needs an hour.',end:'refuge',after:'A woman comes in with a sleeping boy. She asks how much. Nim holds out both hands.'}]}
   ],'The hand is yours.',{requires:['tide.linen'],rank:5})
 ]
+
+// Visiting teachers take a place at the local counter. Each demonstration
+// uses a spell the student already knows, outside the school's practice area.
+export const contacts=[{
+ id:'tide.soles',giver:'elm.local',guest:'Nim Rill',board:'Tidecallers',kind:'mystery',
+ title:'On the soles of your boots',requires:['tide.kettle'],
+ offer:'I’m teaching the ferrymen to count their passengers in the dark. A lamp overhead gets you hats. I need the feet. Take a light down to the quay, will you?',
+ ask:'How low do you want it?',
+ steps:[lesson(null,[-13436.4,831.8],4,'On the quay, look straight down and cast Weak Light','carry',null,
+  'One pair of boots has four soles. There’s a little pair tied to the big ones.')],
+ turnIn:'Ah. That’s my grandson. His dad lets him stand on his toes to learn the steps. We’d better count hats as well.',reward:{gold:12}
+},{
+ id:'tide.noon',giver:'saint.market',guest:'Vara Pell',board:'Tidecallers',kind:'mystery',
+ title:'The short measure',requires:['tide.wash'],
+ offer:'The cloth men measure a yard by the shadow of the arch at noon. Yesterday my yard of linen came up to here. See where I’ve had to let the hem down?',
+ ask:'Let’s keep the shadow for once.',
+ steps:[lesson(null,[-6522.1,-12496.2],4,'Cast Borrowed Light on the paving at the mark','borrow',[-6521.1,-12496,3],
+  'One edge stays put. The other runs over the paving. By evening I could buy a sail for the price of a handkerchief.')],
+ turnIn:'They’ve put a brass rule in the square. I had to stand there till four to get them to do it. Would you like some linen?',reward:{cloth:3}
+},{
+ id:'tide.heels',giver:'crown.local',guest:'Hess Rush',board:'Tidecallers',kind:'mystery',
+ title:'One man behind',requires:['tide.here'],
+ offer:'There’s somebody a pace behind the watch. I hear him every time they come up from the lake. I’ve counted the men. Nobody missing, nobody over.',
+ ask:'I’ll give him a quiet stretch of road.',
+ steps:[lesson(null,[33136.4,-8519.6],4,'Cast Hush on the road at the mark','hush',[33136.7,-8520.6,3],
+  'The boots go quiet. One last footfall comes back from the wall. Then a little cough.')],
+ turnIn:'I tried it myself. That cough is mine. All these years I’ve been collecting echoes and this is the first one to follow me home.',reward:{gold:18}
+}]
