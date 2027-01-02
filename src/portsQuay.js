@@ -1,3 +1,4 @@
+import {quayside} from './portsLanding.js'
 import {slingSound} from './quaySound.js'
 import {waterGlass,stairDrain} from './powderStreet.js'
 import {quarter} from '../shared/peoples.js'
@@ -135,6 +136,7 @@ function knee(b,p,stage){
  }
 }
 export function deck(b,p,stage,town){
+ if(stage===1&&!p.x)quayside(b,p,town)
  if(p.type==='knee')return knee(b,p,stage)
  if(p.breakwater)for(const wall of p.breakwater)breakwater(b,p,wall,stage)
  if(p.cross)return deck(b.at(0,0,0,-p.cross*PI/2),{...p,w:p.d,d:p.w,cross:0},stage,town)
