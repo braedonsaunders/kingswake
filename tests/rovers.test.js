@@ -19,7 +19,7 @@ function meet(id,hull='brig',friend=false,victories=0){
  const g=new World(),p=g.add('test','Test'),s=p.ship,r=roverById.get(id),f=g.w.fleet
  g.w.time=640;p.shipless=false;p.travel=null;p.atYard=false
  Object.assign(s,{hull,victories,active:true,anchor:true,x:r.x+240,z:r.z,grace:1e9,ambush:1e9})
- supply(s);g.helms.get(p.id).calm=0
+ s.crew=specs(s).hands;supply(s);g.helms.get(p.id).calm=0
  const run=n=>{for(let i=0;i<n;i++){g.w.time+=.1;tickNavy(g)}}
  if(friend){
   const other=g.add('mate','Mate')
