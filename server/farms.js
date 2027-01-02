@@ -1,4 +1,4 @@
-import {learn,perk} from '../shared/growth.js'
+import {learn,perk,maxHealth} from '../shared/growth.js'
 import {give as credit,reward as award} from './goods.js'
 import {homeNear} from '../shared/farms.js'
 import {jobs,jobOf,pickings,mowPoint,hayBed,reach,ladder} from '../shared/farmFolk.js'
@@ -27,7 +27,7 @@ export function farmAction(world,p,a){
   if(roadThreat(w,q))return fail('Not with steel drawn on you')
   const s=((w.time%DAY)+DAY)%DAY,left=((34-s)%DAY+DAY)%DAY
   if(s<1180&&s>60)return fail('It is the middle of the day, and there is a cat in it')
-  p.hp=100;p.resting='farm:'+h.id
+  p.hp=maxHealth(p);p.resting='farm:'+h.id
   const up=[...world.active.values()].filter(o=>!o.resting&&!world.still?.has(o.id))
   if(up.length)world.msg(p.name+' has gone to bed in a barn. The night will pass when '+up.map(o=>o.name).join(' and ')+' turns in as well.','')
   else{world.rest={till:w.time+left,hold:p.resting};world.emit({type:'rest',on:true,till:world.rest.till,from:w.time,hold:p.resting})}

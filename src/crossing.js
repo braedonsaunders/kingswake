@@ -1,4 +1,5 @@
 import {digSkill} from '../shared/kit.js'
+import {maxHealth} from '../shared/growth.js'
 import {orderEntry,hallEntry} from './orderEntry.js'
 import {watchPlace} from '../shared/watchPlaces.js'
 import {millOffer} from './millwright.js'
@@ -967,7 +968,7 @@ export async function crossing(g,view,api){
   // The sound captions and the crew's names sit above however many lines there are here.
   const extra=wrong.length+(willing?1:0);if(extra!==ailing)document.body.style.setProperty('--ills',ailing=extra)
   const reserve=willing?`<div class="stat will">Will<div class="track"><i style="background:linear-gradient(90deg,#3f80a0,#a0ece7);width:${100*power.now/power.max}%"></i></div>${Math.ceil(power.now)}</div>`:''
-  write('vitals',wrong.map(o=>`<div class="ill ${o.key}">${icon(o.key)}<b>${o.name}</b>${o.left==null?'':`<i>${minutes(Math.ceil(o.left))}</i>`}<span>${o.help}</span></div>`).join('')+`<div class="stat">${icon('hp')}<div class="track"><i style="width:${p.hp}%"></i></div>${Math.floor(p.hp)}</div><div class="stat fare ${p.fed>w.time?'fed':p.food<25?'low':''}">${icon('food')}<div class="track"><i style="width:${p.food}%"></i></div>${p.fed>w.time?'Well fed':p.food<25?'Hungry'+(quickFood(p)?' '+(pad.on?cap(buttonNames[pad.map.food]):'<kbd>Q</kbd>'):''):Math.ceil(p.food)}</div>`+reserve)
+  write('vitals',wrong.map(o=>`<div class="ill ${o.key}">${icon(o.key)}<b>${o.name}</b>${o.left==null?'':`<i>${minutes(Math.ceil(o.left))}</i>`}<span>${o.help}</span></div>`).join('')+`<div class="stat">${icon('hp')}<div class="track"><i style="width:${100*p.hp/maxHealth(p)}%"></i></div>${Math.floor(p.hp)}</div><div class="stat fare ${p.fed>w.time?'fed':p.food<25?'low':''}">${icon('food')}<div class="track"><i style="width:${p.food}%"></i></div>${p.fed>w.time?'Well fed':p.food<25?'Hungry'+(quickFood(p)?' '+(pad.on?cap(buttonNames[pad.map.food]):'<kbd>Q</kbd>'):''):Math.ceil(p.food)}</div>`+reserve)
   const where=document.getElementById('coords'),fix=coords.lat.toFixed(4)+'° N &nbsp; '+(-coords.lon).toFixed(4)+'° W';if(where.kw!==fix)where.innerHTML=where.kw=fix
   const aloft=g.balloons.ends()
   const boating=q.row&&g.skiffs.keys(),log=boating?null:aimLog(v,q,chart)

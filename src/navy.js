@@ -1,3 +1,4 @@
+import {maxHealth} from '../shared/growth.js'
 import {cutAt,cuts} from '../shared/cuts.js'
 import {prizeOffer,shipParts,ownsPart,chaseHint,prizeShot} from '../shared/seaPrizes.js'
 import {gigNear,searchAdvice} from '../shared/tradeGoods.js'
@@ -1350,7 +1351,7 @@ export function makeNavy(scene,g,chart,{send,note,ashore,wave,pause}){
   const bend=bound&&(s.sail||s.pilot||Math.abs(s.speed)>1)&&bendHint(s,focus.course)
   // Sea starts share the same short-lived directions as the quest book.
   const outing=!deck.pos&&!aim&&g.jobs?.outing?.()
-  hudUI(set,s,depthAt(chart,s),g.w.time,flow,port,text,alert,focus.bank,tip,!!(close||aim||['left','right','deck'].some(k=>s.ready[k]>g.w.time)),bend?{...bound,tip:bend}:bound,g.p.hp,!!deck.pos,deck.job,freight,focus.berth,outing?.text||(!deck.pos&&!aim&&!close&&g.jobs?.crossingHint?.()))
+  hudUI(set,s,depthAt(chart,s),g.w.time,flow,port,text,alert,focus.bank,tip,!!(close||aim||['left','right','deck'].some(k=>s.ready[k]>g.w.time)),bend?{...bound,tip:bend}:bound,g.p.hp,!!deck.pos,deck.job,freight,focus.berth,outing?.text||(!deck.pos&&!aim&&!close&&g.jobs?.crossingHint?.()),maxHealth(g.p))
   if(deck.pos){
    const post=deck.label()
    if(post)set('use',post)

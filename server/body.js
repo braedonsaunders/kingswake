@@ -1,3 +1,4 @@
+import {maxHealth} from '../shared/growth.js'
 import {quickFood} from '../shared/consume.js'
 import {cargoNames} from '../shared/goods.js'
 import {townHere,manages,stockOf} from '../shared/stores.js'
@@ -8,7 +9,7 @@ import {tickConditions} from './conditions.js'
 // Hunger and mending. Nobody starves out here, but a body with nothing in it
 // heals slowly and not all the way. After a meal it heals fast.
 const seen=new WeakMap(),{min,max,round}=Math
-export const mend=p=>{const o=p.food<25?{rate:.25,upto:60}:p.fed>0?{rate:1.5,upto:100}:{rate:.6,upto:100};if(chilled(p))o.rate/=2;return o}
+export const mend=p=>{const o=p.food<25?{rate:.25,upto:.6*maxHealth(p)}:p.fed>0?{rate:1.5,upto:maxHealth(p)}:{rate:.6,upto:maxHealth(p)};if(chilled(p))o.rate/=2;return o}
 export function tickBody(world){
  const now=world.w.time
  if(round(now*10)%5)return
@@ -41,8 +42,8 @@ export function tickBody(world){
    m.told=true;world.msg('You are hungry, and wounds close slowly for it  ·  '+meal,'food',p.id)
   }
   if(p.food>40)m.told=false
-  if(p.hp>=100||now-m.at<7||p.ills?.bleeding||p.ills?.poison||roadThreat(world.w,q))continue
-  const {rate,upto}=mend({food:p.food,fed:p.fed>now?1:0,chill:p.chill})
+  if(p.hp>=maxHealth(p)||now-m.at<7||p.ills?.bleeding||p.ills?.poison||roadThreat(world.w,q))continue
+  const {rate,upto}=mend({growth:p.growth,food:p.food,fed:p.fed>now?1:0,chill:p.chill})
   if(p.hp<upto){p.hp=min(upto,round((p.hp+rate*.5)*100)/100);m.hp=p.hp}
  }
 }

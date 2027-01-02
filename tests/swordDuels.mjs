@@ -1,3 +1,4 @@
+import {setRank} from '../shared/growth.js'
 // Repeatable bouts with a starter's gear, rank and health. Only player
 // decision time, aim and timing vary. Full watch AI and server collision.
 import {World} from './sailors.js'
@@ -17,7 +18,7 @@ function duel(n,skill,i){
  seed=i*349+1
  resetCombat(w.marches,p);w.cool.clear()
  const now=w.w.time
- p.tool='sword';p.hp=p.stamina=100;p.skills.fighting=0
+ p.tool='sword';p.hp=p.stamina=100;setRank(p,'oneHanded',1)
  p.justice={level:3,port:d.port.id,grace:0,pursuit:true}
  Object.assign(q,d.world(0,18),{y:d.level(0,18),yaw:0,pitch:0})
  post.reserve=0;post.quiet=now+99

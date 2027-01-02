@@ -1,3 +1,4 @@
+import {setRank} from '../shared/growth.js'
 // A first-person fight in a natural clearing, using the actual belt and
 // the network. The camera turns via pointer events. No enemies are injected.
 import assert from 'node:assert/strict'
@@ -9,7 +10,7 @@ const kind=process.env.GAME||'bear',delay=Number(process.env.DELAY??150)
 let point
 const v=await voyage('hunt',({world,p})=>{
  point=clearing(world,p,kind,kind==='deer'?19:kind==='wolf'?20:9)
- p.skills.fighting=3;p.gear.steel=true;p.gear.bow=true
+ setRank(p,'oneHanded',20);p.gear.steel=true;p.gear.bow=true
  p.belt=['axe','pick','shovel','sword','bow','hammer',null,'lantern']
 },{width:1280,height:720,init:fakePad,network:delay?{latency:delay,downloadThroughput:-1,uploadThroughput:-1}:undefined})
 const {page,key,snap}=v,pad=thumbs(page,snap)

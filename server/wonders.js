@@ -1,3 +1,4 @@
+import {maxStamina} from '../shared/growth.js'
 import {lessonCast} from './jobs.js'
 import {flagFinds,hasFlag} from '../shared/colours.js'
 import {giveFlag} from './colours.js'
@@ -616,7 +617,7 @@ export function doWonder(world,p,s,m,{say,fail,tell,a={}}){
    isWinter:calendar(w).season==='Winter',
    hasHearthStone:!!p.keeps?.includes('veuve-hearth-stone')
   })
-  p.stamina=100
+  p.stamina=maxStamina(p)
   if(res.rewardKeep){
    if(!p.keeps.includes(res.rewardKeep)){p.keeps.push(res.rewardKeep);tell(world,p)}
   }
@@ -714,7 +715,7 @@ export function doWonder(world,p,s,m,{say,fail,tell,a={}}){
  if(inOrder&&d.heard&&!p.heard.includes(d.heard)){p.heard.push(d.heard);tell(world,p)}
  if(s.id==='black-pool'&&['sit-pool','skim-stone'].includes(d.id))lessonCast(world,p,d.id==='sit-pool'?'sit':'skim')
  if(s.id==='inland-light'&&d.id==='flash-shutter')lessonCast(world,p,'shutter')
- if(d.do==='drink')p.stamina=100
+ if(d.do==='drink')p.stamina=maxStamina(p)
  if(d.do==='wave')signAction(world,p,{k:d.do})
  if(secs){
   const k=d.do==='dance'?'dance':'sit'

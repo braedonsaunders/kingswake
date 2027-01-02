@@ -1,3 +1,4 @@
+import {maxHealth} from '../shared/growth.js'
 import {hulls,bearing,wrap,clamp,offset,specs,range,nearest,draught,channel,plot,boardable,flagship} from '../shared/navy.js'
 import {rank,talent,learn} from '../shared/officers.js'
 import {cloakPower,focusPower} from '../shared/ladder.js'
@@ -216,8 +217,8 @@ export function watchWork(w,s,h,dt){
  }
  if(!o.mage||s.fire||s.hitAt>now-5||Math.floor(now/7)===Math.floor((now-dt)/7))return
  const captain=w.active.get(s.id),heal=p=>{
-  if(!p||p.travel||p.hp<=0||p.hp>=100)return false
-  p.hp=Math.min(100,p.hp+rank(s,'mage')+2);learn(s,'mage',2);return true
+  if(!p||p.travel||p.hp<=0||p.hp>=maxHealth(p))return false
+  p.hp=Math.min(maxHealth(p),p.hp+rank(s,'mage')+2);learn(s,'mage',2);return true
  }
  if(talent(s,'mage',5)===0&&s.crew<h.hands||!heal(captain)&&s.crew<h.hands){s.crew++;learn(s,'mage',4)}
  if(talent(s,'mage',10)===1)for(const p of w.active.values())if(p!==captain&&p.ship===s)heal(p)

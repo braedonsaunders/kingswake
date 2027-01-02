@@ -1,4 +1,4 @@
-import {discover} from '../shared/growth.js'
+import {discover,maxHealth} from '../shared/growth.js'
 import {tendHouse} from './redwake.js'
 import {pool,crossed} from '../shared/stillPool.js'
 import {hush,giveBack,findLost,knocked} from './manitou.js'
@@ -53,7 +53,7 @@ function reward(world,p,o){
  for(const k of [o.maps].flat())if(k)grantMap(world,p,k)
  if(o.card)giveCard(world,p,o.card)
  if(o.mascot&&p.ship)(p.own||p.ship).mascot=o.mascot
- if(o.heal)p.hp=Math.min(100,p.hp+o.heal)
+ if(o.heal)p.hp=Math.min(maxHealth(p),p.hp+o.heal)
 }
 
 // Village stores lock up for the night. Nobody is locked in: whoever is inside,
@@ -203,7 +203,7 @@ export function siteAction(world,p,a){
   if(c.bed){
    const left=((34-w.time)%2400+2400)%2400
    if(left<120)return fail('It is as good as morning already')
-   p.hp=100
+   p.hp=maxHealth(p)
    p.resting='inn:'+site.id
    if([...world.active.values()].some(o=>!o.resting&&!world.still?.has(o.id)))world.msg(p.name+' has turned in at '+site.name+'.','')
    else{world.rest={till:w.time+left,hold:p.resting};world.emit({type:'rest',on:true,till:world.rest.till,from:w.time,hold:p.resting})}

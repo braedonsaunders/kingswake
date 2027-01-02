@@ -1,3 +1,4 @@
+import {maxHealth,maxStamina} from '../shared/growth.js'
 import {endFitting} from './armourRack.js'
 import {safeThaw} from './ice.js'
 import {easternLimit} from '../shared/mattawa.js'
@@ -97,7 +98,7 @@ export function soarAction(world,p,a){
 }
 export function tickSoar(world){
  for(const p of world.active.values()){
-  if(p.god){p.hp=100;p.food=Math.max(p.food,70);p.stamina=100}
+  if(p.god){p.hp=maxHealth(p);p.food=Math.max(p.food,70);p.stamina=maxStamina(p)}
   // Nothing happens to a body that has been left behind, good or bad.
   else if(p.soar){p.hp=p.soar.hp??p.hp;p.food=p.soar.food??p.food}
  }

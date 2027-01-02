@@ -1,3 +1,4 @@
+import {setRank} from '../shared/growth.js'
 // Two people at a bandit camp. One goes down and is helped up; then it is the
 // other one's turn, and nobody comes. node tests/fallen.mjs
 process.env.VITE_DIAG='1'
@@ -11,7 +12,7 @@ const v=await voyage('fallen',({world,w,p})=>{
  w.time=+(process.env.T||640)
  const spot=(p,r,i)=>{p.travel={x:c.x+r*Math.sin(i),z:c.z+r*Math.cos(i),y:0,yaw:-i,pitch:0,steps:0};p.travel.y=world.atlas.height(p.travel.x,p.travel.z);p.district='';p.ship.active=false}
  const b=world.add('iris','Iris');spot(b,3.4,.4);b.hp=4;world.remove(b)
- spot(p,30,.62);p.god=true;if(mine){spot(p,30,.62);p.god=false;p.hp=4;spot(b,33,.62);b.god=true;b.hp=100};p.gear.steel=p.gear.coat=true;p.skills.fighting=6
+ spot(p,30,.62);p.god=true;if(mine){spot(p,30,.62);p.god=false;p.hp=4;spot(b,33,.62);b.god=true;b.hp=100};p.gear.steel=p.gear.coat=true;setRank(p,'oneHanded',60)
 },{width:1280,height:800,quality:process.env.Q||'balanced'})
 const st=v.state,me=()=>v.page.evaluate(()=>{const p=window.kw.p;return {hp:p.hp,down:p.down,lifting:p.lifting,prompt:document.querySelector('#prompt').innerText,fallen:document.querySelector('#fallen').innerText,shown:!document.querySelector('#fallen').hidden}})
 try{

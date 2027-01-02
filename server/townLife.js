@@ -1,3 +1,4 @@
+import {maxHealth,maxStamina} from '../shared/growth.js'
 import {firstFire,tillDark} from '../shared/firstFire.js'
 import {crowns,plusCoin} from '../shared/purse.js'
 import {returnKit} from './kitOut.js'
@@ -299,7 +300,7 @@ function rest(world,p,c,fail){
 }
 export function wake(world,early){
  if(!world.rest)return
- world.rest=null;for(const o of crew(world)){delete o.resting;if(!early){o.hp=min(100,o.hp+60);o.stamina=100}}
+ world.rest=null;for(const o of crew(world)){delete o.resting;if(!early){o.hp=min(maxHealth(o),o.hp+60);o.stamina=maxStamina(o)}}
  world.emit({type:'rest',on:false,early:!!early})
 }
 // How many steps of the clock to take at once. Sixty makes a night a dozen seconds.
