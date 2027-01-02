@@ -2,6 +2,8 @@
 // through their coat, and when they give ground. Great beasts, heavy
 // captains' plate and the people of a town have their own rules.
 import {fighters} from '../shared/combat.js'
+import {rank} from '../shared/growth.js'
+import {gripTree} from '../shared/fighting.js'
 
 export const footman=e=>!!(e.wild&&!e.swim&&!e.beast&&!e.contact&&!e.den&&!e.trainer&&fighters[e.kind])
 // Seconds a band holds off after losing one.
@@ -38,6 +40,15 @@ export function answer(e,zone,now){
  e.answers=now+1.4
  e.next=Math.max(now+.12,Math.min(e.next??now,now+.18))
 }
+// How well each finds the gaps in a coat, beside a sword. A bare hand has no
+// edge or metal to grow with, so practice does that work for it.
+const heftOf={waraxe:{base:1.2,grow:.004,wolf:1.3},boardingaxe:{base:1.3,grow:.003,wolf:1.1},maul:{base:1.15,grow:.007,wolf:1.2},
+ spear:{base:1.4,grow:.008,wolf:1.3},hands:{base:2,grow:.022,wolf:1.3}}
+// Named captains keep the coat they have always had.
+function heft(p,e){
+ const h=!e.boss&&heftOf[p.tool]
+ return h?h.base*(1+(rank(p,gripTree(p.tool))-1)*(h.grow||0))*(e.kind==='wolf'?h.wolf??1:1):1
+}
 // The share of a hand blow that tells. A riposte into an opening counts for
 // more than a cut that merely finds a way past sleeve and collar. Gear and
 // skill already grow faster than anybody's health, so the share does not.
@@ -45,7 +56,7 @@ export function answer(e,zone,now){
 export function bladeShare(p,e,opening){
  const coat=e.kind==='wolf'&&!e.den&&e.target===p.id?.18:!footman(e)?0:e.danger?e.sailor?1:.69:(lesser(e)||fighters[e.kind]).coat
  // Somebody who has given up has also given up covering.
- return !coat||e.surrendered||e.yield?1:opening||e.danger?coat:coat*(lesser(e)?.65:fighters[e.kind]?.glance??.65)
+ return !coat||e.surrendered||e.yield?1:Math.min(e.danger?4:1,heft(p,e)*(opening||e.danger?coat:coat*(lesser(e)?.65:fighters[e.kind]?.glance??.65)))
 }
 // Had the worst of an exchange: back out of reach and get their breath.
 export function giveGround(e,now,time){

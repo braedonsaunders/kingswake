@@ -1,5 +1,6 @@
 import {predictFinish,canGuard,canSwitch,tempo,duelRules,feintWindow,zoneOf,zones} from '../shared/duel.js'
 import {impactTime,swingTime} from '../shared/reach.js'
+import {bayLesson} from '../shared/start.js'
 
 // The guard edge uses lake time, independently of interpolated reach.
 // Never predict beyond the tick following the last received snapshot.
@@ -71,7 +72,16 @@ export function stroke(tool,power,reply,pair,p={tool}){
 }
 export function practiceReady(g){
  const q=g.walker
- return !!(g.p.practice||q&&g.townAt?.()&&!q.row&&!q.ride&&!q.deck&&!q.swim&&!q.rung&&!g.p.spar&&!g.p.down&&!g.p.justice?.level)
+ return !!(g.p.practice||q&&(g.townAt?.()||bayLesson(g.p,q))&&!q.row&&!q.ride&&!q.deck&&!q.swim&&!q.rung&&!g.p.spar&&!g.p.down&&!g.p.justice?.level)
+}
+
+// The cutlass is hardly cold when Annis asks to see it held.
+export function annisLesson(g){
+ if(g.mode!=='play'||g.p.practice||!g.walker||!bayLesson(g.p,g.walker)||!practiceReady(g))return
+ g.converse({id:'shanty-bay'},{id:'annis',talk:{name:'Annis Holt',nodes:{first:{
+  text:'“Stop there. You hold that like a ladle. Before you take it up the Cut, let me see you stop a blow with it.” She lifts the old hanger down from her door.',
+  choices:[{say:'Show me.',train:true}]
+ }}},pick(){g.practice();return true}},'first')
 }
 
 // A move is named while the trainer is teaching it, and the first few times

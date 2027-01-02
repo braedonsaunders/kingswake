@@ -5,6 +5,12 @@ import {placeWorld} from './jobs.js'
 import {floats} from './skiffs.js'
 import {siteFloor} from './sites.js'
 export const startPlace='shanty-bay'
+// Annis Holt will show anybody who has finished the cutlass how to stop a
+// blow. There is no watch here to ask.
+export const bayLesson=(p,q)=>{
+ const home=places.find(o=>o.id===startPlace)
+ return !!p?.jobs?.done?.['shanty.morning']&&Math.hypot(q.x-home.x,q.z-home.z)<70
+}
 export const shipless=p=>!!p?.shipless
 // Nobody needs a boat of their own while they sail with a friend.
 export const boatless=p=>!p?.mate&&shipless(p)
