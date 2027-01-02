@@ -236,7 +236,7 @@ function yellowPurse(s,w){
   if(gig.port!=='elm'||s.search?.passed)for(const [key,price] of Object.entries(gig.sell))if(held.includes(key)||lot?.key===key)buttons.push(buttonFor('sell:'+key,'Sell '+n+' · '+forbidden[key].name+' · '+crowns(price)))
   for(const [key,price] of Object.entries(gig.buy))buttons.push(buttonFor('buy:'+key,'Buy '+n+' · '+forbidden[key].name+' · '+crowns(price)))
  }
- if(buttons.length)lines.push('Ease below 5 mph. One loose board hides ten. Customs searches the hold and your pack.')
+ if(buttons.length)lines.push('Below 5 mph, hide ten from the hold under one board. Narrow Port searches your pack and hold. Loose goods cost you the cargo and a fine.')
  const list=fences.map(o=>{
   const quote=(book,what)=>Object.entries(book).map(([k,price])=>what+' '+forbidden[k].name.toLowerCase()+' · '+crowns(price)).join(' ')
   return '<p><b>'+spot(o)+'</b><br>'+quote(o.buy,'Sells')+' '+quote(o.sell,'Buys')+'</p>'

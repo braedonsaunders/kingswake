@@ -13,7 +13,7 @@ import {actorAction,actorStep} from './tread.js'
 import {makePerson} from './people.js'
 import {dyed} from './figures.js'
 import {parryCue} from './edgeFeel.js'
-import {wayOut,watchColour,stars} from './watchBook.js'
+import {wayOut,watchColour,stars,wantedTitle,shortOfFine} from './watchBook.js'
 import {territory,watches,charges,armed,decisionTime,arrestMoveTime,justicePhase} from '../shared/justice.js'
 import '../shared/lawPlaces.js'
 import './justice.css'
@@ -117,7 +117,7 @@ function panel(g,status,voice,now,sea){
    tone='chased';progress=0
   }else if(wanted){
    const stow=armed(p)
-   const pay=j.level===6?wayOut(j):p.gold>=j.fine?(pad.on?cap(buttonNames[pad.map.map]):'<kbd>P</kbd>')+' '+(stow?'Put it away and pay ':'Pay ')+crowns(j.fine):'You are '+(j.fine-p.gold)+' short of the fine'
+   const pay=j.level===6?wayOut(j):p.gold>=j.fine?(pad.on?cap(buttonNames[pad.map.map]):'<kbd>P</kbd>')+' '+(stow?'Put it away and pay ':'Pay ')+crowns(j.fine):shortOfFine(p,j.fine)
    // Whose warrant, what for, and what can be done about it.
    label=law+'  ·  '+(charges[j.charge]||'Wanted');tone=phase.tone
    if(phase.phase==='arrest'){
@@ -146,6 +146,7 @@ function panel(g,status,voice,now,sea){
    progress=j.heat/watches[j.port].patience
    tone='warn'
   }
+  if(wanted&&!inCustody)label=wantedTitle(j,label,now)
   const rank=wanted?stars(j.level):''
   const html=small?seal+'<div><strong>'+(phase?.short||'Wanted')+rank+'</strong></div>':seal+'<div><strong>'+label+rank+'</strong><span>'+hint+'</span></div>'
   if(status.last!==html){

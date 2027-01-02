@@ -1,3 +1,4 @@
+import {archway,lowHouse} from './watchPlaces.js'
 import {mill} from './millwright.js'
 import {dens as greatDens,galeTrack} from './greatBeasts.js'
 import {measured as surfaceHeight} from './lidar.js'
@@ -64,6 +65,9 @@ function workings(x,z){
 const reservations=new WeakMap()
 const [sx,sz,yaw]=dens.mouth,ac=Math.cos(yaw),as=Math.sin(yaw)
 export function reserved(chart,x,z,pad=0,low=false){
+ // Keep the walk between the two jambs clear down to the landing.
+ if(Math.abs(x-archway.x)<6+pad&&Math.abs(z-archway.z+3)<12+pad)return true
+ if(Math.abs(x-lowHouse.x)<4.2+pad&&Math.abs(z-lowHouse.z)<4.2+pad)return true
  // The Millwright takes the young birches and brush along her run to the
  // water. Leave the surveyed bank alone and keep both ends of the boom clear.
  if(Math.abs(x-mill.x-7)<14&&Math.abs(z-mill.z+10)<13)return true

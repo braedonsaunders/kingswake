@@ -6,6 +6,22 @@ const dice=seed=>()=>{seed=Math.imul(seed^seed>>>15,seed|1);seed^=seed+Math.imul
 const some=c=>Object.fromEntries(Object.entries(c).filter(([,n])=>n>0))
 const keys=cargoKeys
 
+test('a loot purse keeps the last copper through packing, sorting and moving',()=>{
+ const counts={gold:100.001}
+ const l=settle([],counts)
+ assert.deepEqual(l,[['gold',100.001]])
+ assert.deepEqual(sorted(counts),l)
+ assert.deepEqual(settle([null,['gold',100],['gold',.001]],counts),[null,...l])
+ assert.ok(!arrange(l,0,2,1))
+ assert.ok(arrange(l,0,2))
+ lift(l,2,'gold',100)
+ assert.deepEqual(l,[null,null,['gold',.001]])
+ place(l,'gold',.099,2)
+ place(l,'gold',.2,2)
+ assert.deepEqual(tally(l),{gold:.3})
+ assert.deepEqual(sorted({gold:1000000000.001}),[['gold',1000000000.001]])
+})
+
 test('a layout always adds up to what is there, whatever is done to either',()=>{
  for(let seed=1;seed<=40;seed++){
   const r=dice(seed*104729),pick=()=>keys[Math.floor(r()*keys.length)];let counts=Object.fromEntries(keys.map(k=>[k,0])),lay=[]

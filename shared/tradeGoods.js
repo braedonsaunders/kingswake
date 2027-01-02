@@ -25,3 +25,13 @@ export const fences=[
 export const distanceTo=(s,o)=>Math.hypot(s.x-o.x,s.z-o.z)
 export const gigNear=(s,d=74)=>fences.find(o=>distanceTo(s,o)<=d)
 export const illicit=k=>typeof k==='string'&&Object.hasOwn(forbidden,k)
+
+// Only the hold can supply a parcel. A second parcel (or a single item
+// in the pack) is still exposed even with the board shut.
+export function searchAdvice(s,p){
+ const loose=banned.some(k=>s.goods?.[k]||p.goods?.[k])
+ if(!loose)return 'Keep the board shut until they pass'
+ if(!s.pocket&&banned.some(k=>s.goods?.[k]>=parcelSize))
+  return 'Below 5 mph, hide '+parcelSize+' in Orders or sail beyond 480 m'
+ return 'Goods in sight · Sail beyond 480 m'
+}
