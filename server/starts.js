@@ -10,7 +10,7 @@ import {nestX,nestZ} from '../shared/pens.js'
 import {roostPrice} from '../shared/campHens.js'
 import {roadAt} from '../shared/roads.js'
 import {quay} from './stockShips.js'
-import {gangway} from '../shared/gangway.js'
+import {gangway,dockStep} from '../shared/gangway.js'
 import {kinfolk} from './clans.js'
 import {drove} from './flocks.js'
 import {witness} from '../shared/millwright.js'
@@ -703,6 +703,28 @@ card('Fleet','plank','Fifty silver a head','Board the galley at Powder Quay. Vis
   p.district=s.port
  }
 })
+card('Fleet','brig','One wheel between us','Board the Lake Brig at High-Anchor. Take turns at the wheel with your clan, then lower the jolly boat.',10,{
+ time:680,hull:'brig',chapter:'lamp.glass',place(world,p,i){
+  const port=world.atlas.ports.find(o=>o.id==='crown'),s=helm(world,p,'brig')
+  pullUp(world,s,port)
+  const lead=i&&Object.values(world.people).find(o=>o!==p)
+  if(lead){
+   outside(world,s,port)
+   world.action(lead,{type:'clan',op:'invite',id:p.id})
+   world.action(p,{type:'clan',op:'join',clan:clanOf(world.w,lead)?.id})
+  }
+  const g=gangway(world.atlas,world.w.province,lead?.ship||s)
+  if(!g?.foot){world.action(p,{type:'expedition',op:'land',port:port.id});return}
+  // Start on the first tread, clear of the porters passing along the pier.
+  const q=i?offset(g,g.side*(g.outer+1.3),g.along+i*1.25):g.foot
+  stand(world,p,q.x,q.z,g.foot.y,g.yaw-g.side*Math.PI/2)
+  if(!i){
+   const step=offset(g,g.side*(g.outer-.25),g.along)
+   dockStep(g,p.travel,step.x,step.z,false)
+  }
+  p.district=port.id
+ }
+})
 
 function shallows(world,p,i){
  const s=helm(world,p,'brig')
@@ -901,7 +923,7 @@ export function placePlayer(world,p,i,point){
  giveTrophies(p)
  // Standalone outings keep a real story to return to. Until then the
  // first page explains the activity the crew actually chose.
- const outing=point.group==='Animals'||['blockade','quays','plank','irontusk','redthroat','frostking'].includes(point.id)||
+ const outing=point.group==='Animals'||['blockade','quays','plank','brig','irontusk','redthroat','frostking'].includes(point.id)||
   [shallows,duel,wanted,petition,lanterns,pier,camp,duty,treasure,bank,investments,metals,further,master].includes(point.place)
  if(outing){
   const {id,title,line}=point
