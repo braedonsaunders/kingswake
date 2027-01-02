@@ -1,4 +1,4 @@
-import {handcarPos,sawPos,churnPos} from '../shared/pair.js'
+import {treadCartPos,sawPos,churnPos} from '../shared/pair.js'
 import {handles,climbing} from './peerPose.js'
 import {Vector3} from 'three'
 import {poses} from './folk.js'
@@ -89,7 +89,7 @@ export function posture(o,p,t,q,thief,w){
  else if(k==='witness')poses.witness(b,t,o,{role:d?.track?.role||0})
  else if(k==='duet')poses.duet(b,t,o,{role:d?.track?.role||0})
  else if(k==='signal')poses.signal(b,t,o,{role:d?.track?.role||0})
- else if(k==='handcar'){const hc=handcarPos(w?.province?.sites?.state?.[d?.track?.site+'.trolley'],o.time??t);poses.handcar(b,t,o,{role:d?.track?.role||0,beam:hc.beam,brake:hc.brake,scale:o.group?.scale?.y||1})}
+ else if(k==='treadCart'){const hc=treadCartPos(w?.province?.sites?.state?.[d?.track?.site+'.trolley'],o.time??t);poses.treadCart(b,t,o,{role:d?.track?.role||0,beam:hc.beam,brake:hc.brake,scale:o.group?.scale?.y||1})}
  else if(k==='saw'){const sw=sawPos(w?.province?.sites?.state?.[d?.track?.site+'.saw'],o.time??t);poses.saw(b,t,o,{role:d?.track?.role||0,sawX:sw.x,cut:sw.c,scale:o.group?.scale?.y||1})}
  else if(k==='churn'){const ch=churnPos(w?.province?.sites?.state?.[d?.track?.site+'.churn'],o.time??t);poses.churn(b,t,o,{role:d?.track?.role||0,crank:ch.crank,scale:o.group?.scale?.y||1})}
  else if(k==='row')afloat(o,b,t,o.aboard)

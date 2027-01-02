@@ -1,7 +1,7 @@
 // Whatever a person is at when they are not on their feet, so that whoever is
 // with them sees it too. A place on a bench takes one.
 import {untie,crossLine} from './wonders.js'
-import {leavePair,tickPair,handcarInput,sawInput,diveInput,churnInput} from './pair.js'
+import {leavePair,tickPair,treadCartInput,sawInput,diveInput,churnInput} from './pair.js'
 import {tell} from './places.js'
 const {hypot}=Math,kinds=new Set(['sit'])
 export function doingAction(world,p,a){
@@ -9,7 +9,7 @@ export function doingAction(world,p,a){
  if(a.k==='pump'&&p.doing?.k==='dive'){diveInput(world,p,'pump',tell);return}
  if(a.k==='haul'&&p.doing?.k==='dive'){diveInput(world,p,'haul',tell);return}
  if(a.k==='salvage'&&p.doing?.k==='dive'){diveInput(world,p,'salvage',tell);return}
- if(a.k==='pump'||a.k==='brake'){handcarInput(world,p,a.k,a.on);return}
+ if(a.k==='pump'||a.k==='brake'){treadCartInput(world,p,a.k,a.on);return}
  if(a.k==='pull'){sawInput(world,p,tell);return}
  if(a.k==='pedal'&&p.doing?.k==='churn'){churnInput(world,p,tell);return}
  if(!kinds.has(a.k)||![a.x,a.y,a.z,a.yaw].every(Number.isFinite)||!p.travel||p.down||p.hp<=0||p.flight)return

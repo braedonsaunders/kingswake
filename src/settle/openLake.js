@@ -765,8 +765,8 @@ function buildWanigan(kit){
  })
 }
 
-// Weathered painted wooden tug name board ("WAHNAPITAE · 1884") readable at 4-6 m through the bell porthole.
-function makeWahnapitaeBoardTex(){
+// Weathered painted wooden tug name board ("WESTERN HILLS") readable at 4-6 m through the bell porthole.
+function makeWesternHillsBoardTex(){
  const c=document.createElement('canvas');c.width=512;c.height=128
  const g=c.getContext('2d')
  const bg=g.createLinearGradient(0,0,0,128)
@@ -785,8 +785,8 @@ function makeWahnapitaeBoardTex(){
  }
  g.textAlign='center';g.textBaseline='middle'
  g.font='bold 58px Georgia, serif'
- g.fillStyle='rgba(6,10,8,.9)';g.fillText('WAHNAPITAE',259,55)
- g.fillStyle='#f6e8c2';g.fillText('WAHNAPITAE',256,52)
+ g.fillStyle='rgba(6,10,8,.9)';g.fillText('WESTERN HILLS',259,55)
+ g.fillStyle='#f6e8c2';g.fillText('WESTERN HILLS',256,52)
  g.font='bold 21px Georgia, serif'
  g.fillStyle='#d4c290';g.fillText('LAKE NIPISSING · SOUTH',256,95)
  const alg=g.createLinearGradient(0,94,0,128)
@@ -1116,7 +1116,7 @@ function buildSurveyBarge(kit){
 
  const rRockParts=[],rMetalParts=[],rWoodParts=[]
  const rRng=makeRng(909)
- // 1. Half-awash Shield granite shoal & canted riveted iron steam-boiler off the port bow!
+ // 1. Half-awash Shield granite shoal & snapped yard off the port bow!
  for(const [rx,ry,rz,sx,sy,sz] of [
   [-3.2,-1.05,15.6,6.8,2.1,5.6],[-6.0,-1.35,14.2,4.2,1.8,3.6],
   [-.6,-1.45,16.4,4.0,1.7,3.8],[-2.6,-.62,14.8,2.8,1.2,2.4]
@@ -1129,13 +1129,14 @@ function buildSurveyBarge(kit){
   }
   g.translate(rx,ry,rz);addPart(rRockParts,g,0x555a61,wet)
  }
- const bx=-3.1,by=-.28,bz=15.3
- addHorizCyl(rMetalParts,.62,.62,3.6,18,bx,by,bz,0x6e4230,wet,0,.42,PI/2-.22)
- for(const off of [-1.05,0,1.05]){
-  addHorizCyl(rMetalParts,.66,.66,.13,18,bx+off*.88,by-off*.20,bz-off*.39,0x3c271f,wet,0,.42,PI/2-.22)
+ // A snapped yard with the swollen sail still bent on, caught in the ribs.
+ const snag=(x,y=0)=>[-3.1+x,-.21-x*.23+y,15.3-x*.43]
+ addPart(rWoodParts,beamGeo(snag(-2.38),snag(2.38),.17,.14,10),0x563926,wet)
+ for(let i=-5;i<=5;i++){
+  const x=.31*i
+  addPart(rWoodParts,beamGeo(snag(x-.16,.23),snag(x+.16,.23),.34,.31,10),i%2?0xb69562:0x91794e,wet)
+  addPart(rMetalParts,beamGeo(snag(x-.17,.23),snag(x-.12,.23),.35,.35,10),0x49321f,wet)
  }
- addCyl(rMetalParts,.28,.31,.46,14,bx-.15,by+.42,bz+.05,0xa88440,wet)
- addCyl(rMetalParts,.33,.33,.07,14,bx-.15,by+.84,bz+.05,0x486e5f) // green patina flange
  for(let i=0;i<6;i++){
   const rz=13.8+i*.68,hTop=.08+sin(i*.55)*.14
   addPart(rWoodParts,beamGeo([-5.3,-.85,rz],[-4.1,hTop,rz+.15],.09,.075,7),0x6b533d,wet)
@@ -1149,7 +1150,7 @@ function buildSurveyBarge(kit){
   addPart(rMetalParts,beamGeo([wx,wy,wz],[wx+cos(a)*.66,wy+sin(a)*.36,wz+sin(a)*.48],.024,.02,6),0xaa843a,wet)
  }
 
- // 2. WORTH DIVING 13 METRES FOR: Granite Canyon, Sunken Paddle-Tug "Wahnapitae" + Name Board, Light Shafts, Sturgeon & Salvage!
+ // 2. WORTH DIVING 13 METRES FOR: Granite Canyon, Sunken Lighter "Western Hills" + Name Board, Light Shafts, Sturgeon & Salvage!
  // floorY = -11.25 places the granite canyon floor right beneath the bell bottom landing (bellY = -11.05)!
  const fx0=DIVE_BELL_X,fz0=DIVE_BELL_Z,floorY=-11.25
  for(const [rx,ry,rz,sx,sy,sz] of [
@@ -1168,7 +1169,7 @@ function buildSurveyBarge(kit){
   g.translate(rx,ry,rz);addPart(rRockParts,g,0x4c545d)
  }
 
- // Readable sunken 1880s wooden paddle-tug "WAHNAPITAE" resting 4.8 m directly ahead of the bell porthole!
+ // Readable sunken wooden timber lighter "WESTERN HILLS" resting 4.8 m directly ahead of the bell porthole!
  // Note: looking +Z from the bell, +X is screen-LEFT and -X is screen-RIGHT!
  const tugGroup=new T.Group()
  tugGroup.position.set(fx0+.10,floorY+.12,fz0+4.95)
@@ -1191,7 +1192,7 @@ function buildSurveyBarge(kit){
   addPart(twParts,beamGeo([rx,.18,-.28],[rx,2.12+sin(i*.5)*.16,-.32],.095,.075,6),0x483829)
   addPart(twParts,beamGeo([rx,.18,1.95],[rx,1.95+cos(i*.5)*.2,2.1],.095,.075,6),0x3f3124)
  }
- // Pilothouse frame, spoked brass helm & engine telegraph atop the deck (slightly right-of-center)
+ // Steering canopy, brass helm and compass atop the deck (slightly right-of-center)
  for(const [px2,pz2] of [[-1.65,.2],[-.15,.2],[-1.65,1.5],[-.15,1.5]]){
   addBox(twParts,.13,1.55,.13,px2,.86,pz2,0x644e39)
  }
@@ -1201,9 +1202,9 @@ function buildSurveyBarge(kit){
  addPart(tmParts,hRim,0xb89248)
  addCyl(tmParts,.14,.19,1.08,10,-2.15,.86,.45,0x8a723e)
  addCyl(tmParts,.18,.18,.22,10,-2.15,1.92,.45,0x4c7866)
- // Fallen riveted iron smokestack leaning aft from the boiler deck
- addPart(tmParts,beamGeo([.45,.95,.95],[1.85,2.75,1.55],.34,.31,12),0x3b3532)
- // Upright 3.1 m spoked iron-and-oak side paddlewheel on the left (+X = screen-LEFT) framing the name board!
+ // Broken mast and the diver’s great rope drum under the ledge.
+ addPart(twParts,beamGeo([.45,.95,.95],[2.68,3.12,1.72],.18,.11,12),0x613e27)
+ for(const s of [-1,1])addPart(twParts,beamGeo([2.68,3.12,1.72],[3*s,.87,.15],.029,.03,6),0x997d5a)
  const pwx=2.05,pwy=1.74,pwz=-.68
  for(const dzOff of [-.34,.34]){
   const pwRim=new T.TorusGeometry(1.48,.07,8,24);pwRim.translate(pwx,pwy,pwz+dzOff)
@@ -1214,14 +1215,16 @@ function buildSurveyBarge(kit){
   const a=i*PI/5,ca=cos(a),sa=sin(a)
   addPart(tmParts,beamGeo([pwx,pwy,pwz-.32],[pwx+ca*1.48,pwy+sa*1.48,pwz-.32],.042,.035,6),0x5a4e42)
   addPart(tmParts,beamGeo([pwx,pwy,pwz+.32],[pwx+ca*1.48,pwy+sa*1.48,pwz+.32],.042,.035,6),0x5a4e42)
-  addBox(twParts,.11,.34,.76,pwx+ca*1.42,pwy+sa*1.42-.17,pwz,0x765c42)
+  const turn=new T.TorusGeometry(.89+.05*sin(i),.044,6,18)
+  turn.translate(pwx,pwy,pwz-.32+i*.07)
+  addPart(twParts,turn,i%2?0x766044:0x907758)
  }
  const twGeo=mergeParts(twParts),tmGeo=mergeParts(tmParts),tpGeo=mergeParts(tpParts)
  disposables.push(twGeo,tmGeo,tpGeo)
  tugGroup.add(new T.Mesh(twGeo,timberMat),new T.Mesh(tmGeo,metalMat),new T.Mesh(tpGeo,paintMat))
 
- // Crisp weathered painted wooden NAME BOARD ("WAHNAPITAE · 1884") centered dead-ahead of the front porthole!
- const boardTex=makeWahnapitaeBoardTex()
+ // Crisp weathered painted wooden NAME BOARD ("WESTERN HILLS") centered dead-ahead of the front porthole!
+ const boardTex=makeWesternHillsBoardTex()
  const boardMat=new T.MeshStandardMaterial({map:boardTex,roughness:.55,metalness:.06,emissive:0x322918,emissiveIntensity:.34})
  const boardBack=new T.Mesh(new T.BoxGeometry(2.32,.56,.08),timberMat)
  boardBack.position.set(-.68,1.50,-.52)
@@ -1252,7 +1255,7 @@ function buildSurveyBarge(kit){
  const rWoodM=new T.Mesh(rWoodGeo,timberMat);rWoodM.castShadow=true;rWoodM.receiveShadow=true
  bedrockHost.add(rRockM,rMetalM,rWoodM)
 
- // SOMETHING TO FIND: The Wahnapitae's gleaming sealed brass log-tube resting on the open salvage box!
+ // SOMETHING TO FIND: The Western Hills’ gleaming sealed brass log-tube resting on the open salvage box!
  const findGroup=new T.Group()
  findGroup.position.set(slx,sly+.26,slz-.05)
  findGroup.rotation.set(.18,.42,-.10)
@@ -1732,7 +1735,7 @@ function buildSurveyBarge(kit){
    p.m.scale.set(sc,sc*.72,1)
   }
 
-  // Interactive bottom salvage find (Wahnapitae brass log-tube) glinting softly until hooked!
+  // Interactive bottom salvage find (Western Hills brass log-tube) glinting softly until hooked!
   findGroup.visible=!dp.found
   if(findGroup.visible){
    const tw=.5+.5*sin(t*3.8)
@@ -1766,7 +1769,7 @@ function buildSurveyBarge(kit){
    b.m.scale.set(sc,sc*(b.pop?1:.80),sc)
   }
 
-  // Ancient Lake Nipissing sturgeon gliding calmly in side-profile past the front porthole & sunken paddle-tug!
+  // Ancient Lake Nipissing sturgeon gliding calmly in side-profile past the front porthole & sunken lighter!
   for(const st of sturgeons){
    const a=st.ph+t*st.spd
    const sx=st.cx+cos(a)*st.rx,sz=st.cz+sin(a)*st.rz

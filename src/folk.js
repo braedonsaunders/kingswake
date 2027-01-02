@@ -369,9 +369,9 @@ export const poses={
    q?.grasp?.(-1,.65);q?.grasp?.(1,.2)
   }
  },
- // Pumping the High Trestle handcar opposite a partner: both hands locked onto
+ // Pumping the High Trestle tread cart opposite a partner: both hands locked onto
  // the rocking wooden crossbar via IK, flexing knees and leaning into each stroke.
- handcar(b,t,q,o){
+ treadCart(b,t,q,o){
   const role=o?.role?1:0,beam=o?.beam??0,brake=o?.brake?1:0,scale=o?.scale||q?.scale||1,inv=1/scale
   const side=role?-1:1
   const barY=1.12+side*.66*sin(beam)

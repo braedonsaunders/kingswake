@@ -1,8 +1,8 @@
-// The Floating Farmhouse ("No. 14 Concession Road, In Transit") & Steam Launch "La Petite Puissance":
+// The Floating Farmhouse ("Crown Post, In Transit") & Forge Launch "La Petite Puissance":
 // Complete two-storey weathered clapboard Ontario farmhouse cribbed on a 19.2 m timber scow with
-// white picket fence, copper rural mailbox, flapping clothesline, smoking red brick kitchen chimney,
+// white picket fence, copper courier chest, flapping clothesline, smoking red brick kitchen chimney,
 // enterable stove-lit kitchen & parlour (twine-tied teacups, chained grandfather clock, cellar
-// trapdoor), granite cellar-stone ballast, taut 3-strand hemp towline, and straining 8.8 m steam
+// trapdoor), granite cellar-stone ballast, taut 3-strand hemp towline, and straining 8.8 m dwarven forge
 // launch ahead puffing heroic coal smoke and churning white stern wake across open Lake Nipissing.
 // All 5 residents come strictly through shared/population.js (villageCasts), never drawn in scenery.
 import * as T from 'three/webgpu'
@@ -105,17 +105,17 @@ function makeTugNameTex(){
  })
 }
 
-function makeMailboxTex(){
+function makePostSeal(){
  return makeTex(256,128,(c,w,h)=>{
-  c.fillStyle='#a8b0b4'
+  c.fillStyle='#cfaa61'
   c.fillRect(0,0,w,h)
   c.fillStyle='rgba(70,76,80,0.22)'
   for(let y=0;y<h;y+=8)c.fillRect(0,y,w,2)
   c.fillStyle='#1e1c1a';c.textAlign='center';c.textBaseline='middle'
   c.font='bold 28px Georgia,serif'
-  c.fillText('NO. 14',w/2,44)
+  c.fillText('CROWN POST',w/2,44)
   c.font='bold 20px Georgia,serif'
-  c.fillText('CONCESSION RD',w/2,84)
+  c.fillText('IN TRANSIT',w/2,84)
  })
 }
 
@@ -332,7 +332,7 @@ function buildHouseBarge(kit){
   ironRust:skinned('HB Rusted Iron','iron',{unit:.8,tone:[.35,.19,.11],own:.18,bump:1.28,rough:.80},{metalness:.34}),
   brass:skinned('HB Brass','iron',{unit:.6,tone:[.82,.62,.24],own:.06,bump:.45,rough:.30},{metalness:.86}),
   copper:skinned('HB Copper','iron',{unit:.7,tone:[.66,.36,.22],own:.10,bump:.52,rough:.36},{metalness:.74}),
-  galvTin:skinned('HB Hammered Copper','iron',{unit:.8,tone:[.66,.69,.71],own:.10,bump:.70,rough:.46},{metalness:.55}),
+  milkCopper:skinned('HB Hammered Copper','iron',{unit:.8,tone:[.66,.69,.71],own:.10,bump:.70,rough:.46},{metalness:.55}),
   redPaint:skinned('HB Red Paint','plaster',{unit:1.0,tone:[.64,.16,.13],own:.08,bump:.85}),
   blueLinen:skinned('HB Blue Gingham','linen',{unit:.6,tone:[.22,.39,.56],own:.08,bump:.90,rough:.90}),
   whiteLinen:skinned('HB White Linen','linen',{unit:.6,tone:[.88,.85,.78],own:.06,bump:.85,rough:.92}),
@@ -559,7 +559,7 @@ function buildHouseBarge(kit){
  addHouseWindow(house,mats,-2.18,H_Y0+1.42,H_Z0-.11,PI,1.02,1.22,true,true)
  addHouseWindow(house,mats,2.18,H_Y0+1.42,H_Z0-.11,PI,1.02,1.22,true,true)
  addHouseWindow(house,mats,0,H_Y0+5.32,H_Z0-.11,PI,.82,.95,true,true)
- // Port & Starboard side windows (visible broadside from passing steamers!)
+ // Port & Starboard side windows (visible broadside from passing galleys!)
  for(const wz of [-3.4,.6]){
   addHouseWindow(house,mats,-HW/2-.11,H_Y0+1.42,wz,-PI/2,1.04,1.22,true,true)
   addHouseWindow(house,mats,HW/2+.11,H_Y0+1.42,wz,PI/2,1.04,1.22,true,true)
@@ -572,7 +572,7 @@ function buildHouseBarge(kit){
  addBox(house,.86,3.45,.86,mats.chimneyBrick,CH_X,7.78,CH_Z,0,0,0,1.2)
  addBox(house,1.02,.18,1.02,mats.chimneyBrick,CH_X,CH_TOP-.12,CH_Z,0,0,0,1.0)
  addCyl(house,.22,.24,.32,10,mats.iron,CH_X,CH_TOP+.08,CH_Z)
- // 4 taut iron telegraph guy-wires steadying Hector's brick chimney against the chop!
+ // 4 taut tarred stays steadying Hector's brick chimney against the chop!
  const addWire=(p0,p1,rad=.014)=>{
   const curve=new T.LineCurve3(new T.Vector3(...p0),new T.Vector3(...p1))
   const m=new T.Mesh(new T.TubeGeometry(curve,4,rad,5,false),mats.iron)
@@ -632,8 +632,8 @@ function buildHouseBarge(kit){
   addBox(rocker,.05,.05,.82,mats.mahogany,rx,.04,0)
  }
  porch.add(rocker)
- addCyl(porch,.14,.17,.48,12,mats.galvTin,-3.12,H_Y0+.24,4.45) // findable milk-can!
- addCyl(porch,.09,.12,.14,10,mats.galvTin,-3.12,H_Y0+.54,4.45)
+ addCyl(porch,.14,.17,.48,12,mats.milkCopper,-3.12,H_Y0+.24,4.45) // findable milk-can!
+ addCyl(porch,.09,.12,.14,10,mats.milkCopper,-3.12,H_Y0+.54,4.45)
  for(const gx of [-2.45,2.45]){
   addCyl(porch,.14,.11,.22,10,mats.chimneyBrick,gx,H_Y0+.98,5.10)
   addCyl(porch,.18,.12,.16,8,mats.leafGreen,gx,H_Y0+1.14,5.10)
@@ -648,8 +648,8 @@ function buildHouseBarge(kit){
  b.lamp(0,H_Y0+2.10,4.78,.72,{glow:1.15})
  lights.push({x:0,y:H_Y0+2.05,z:4.78,power:11,colour:0xffcf84})
 
- // --- 4D. WHITE PICKET FENCE, HINGED FRONT GATE & RURAL MAILBOX (THE TRAVELLING FARM!) ---
- const fence=new T.Group();fence.name='Picket Fence & Mailbox';vessel.add(fence)
+ // --- 4D. WHITE PICKET FENCE, HINGED FRONT GATE & COURIER CHEST (THE TRAVELLING FARM!) ---
+ const fence=new T.Group();fence.name='Picket Fence & Post Chest';vessel.add(fence)
  const addPicketRun=(x0,z0,x1,z1)=>{
   const len=hypot(x1-x0,z1-z0),ang=Math.atan2(x1-x0,z1-z0)
   const g=new T.Group();g.position.set((x0+x1)/2,HOUSE_DECK_Y,(z0+z1)/2);g.rotation.y=ang
@@ -675,16 +675,23 @@ function buildHouseBarge(kit){
  fence.add(gate)
  // Stern backyard picket fence (where Clement fishes for pickerel!)
  addPicketRun(-4.85,-9.10,4.85,-9.10)
- // Galvanized Rural Tin Mailbox on a cedar post beside the front picket gate + Red Flag!
+ // The courier’s coffer is strapped to the fence beside the front gate.
  const mbox=new T.Group();mbox.position.set(-2.65,HOUSE_DECK_Y,7.18)
  addBox(mbox,.12,1.18,.12,mats.cedarCrib,0,.59,0)
- addBox(mbox,.28,.24,.58,mats.galvTin,0,1.24,0)
- addCyl(mbox,.14,.14,.58,12,mats.galvTin,0,1.36,0,PI/2,0,0)
- const mbSide=new T.Mesh(new T.PlaneGeometry(.52,.22),new T.MeshStandardMaterial({map:makeMailboxTex(),roughness:.62}))
- mbSide.position.set(-.145,1.25,0);mbSide.rotation.y=-PI/2;mbox.add(mbSide)
- const mbSide2=mbSide.clone();mbSide2.position.x=.145;mbSide2.rotation.y=PI/2;mbox.add(mbSide2)
+ addBox(mbox,.32,.29,.69,mats.mahogany,0,1.28,0)
+ addBox(mbox,.36,.065,.71,mats.copper,0,1.45,0)
+ for(const s of [-1,1]){
+  addBox(mbox,.34,.36,.044,mats.brass,0,1.31,s*.293)
+  for(const y of [1.2,1.36])addBox(mbox,.36,.024,.024,mats.iron,0,y,s*.293)
+ }
+ addBox(mbox,.087,.17,.039,mats.brass,0,1.38,.354)
+ const stamp=new T.MeshStandardMaterial({map:makePostSeal(),roughness:.62})
+ for(const s of [-1,1]){
+  const side=new T.Mesh(new T.PlaneGeometry(.49,.23),stamp)
+  side.position.set(s*.166,1.29,0);side.rotation.y=s*PI/2;mbox.add(side)
+ }
  // Hinged bright red copper mail-flag!
- const mailFlag=new T.Group();mailFlag.position.set(.155,1.28,.12)
+ const mailFlag=new T.Group();mailFlag.position.set(.201,1.28,.12)
  addBox(mailFlag,.02,.28,.035,mats.redPaint,0,.14,0)
  addBox(mailFlag,.02,.10,.13,mats.redPaint,0,.24,-.06)
  mbox.add(mailFlag)
@@ -858,9 +865,9 @@ function buildHouseBarge(kit){
  vessel.add(new T.Mesh(ropeGeometry(turns(0,HOUSE_TUG_Y+.18,HOUSE_TUG_Z-3.65,.18,.040,4.0),.040,6),mats.ropeMat))
 
  // ==========================================================================
- // 6. SCOACHING 8.8 m STEAM LAUNCH "LA PETITE PUISSANCE" (lz = +16.6..+25.4)
+ // 6. DWARVEN FORGE LAUNCH "LA PETITE PUISSANCE" (lz = +16.6..+25.4)
  // ==========================================================================
- const tug=new T.Group();tug.name='Steam Launch La Petite Puissance'
+ const tug=new T.Group();tug.name='Forge Launch La Petite Puissance'
  tug.position.set(0,0,HOUSE_TUG_Z)
  tug.rotation.x=-.045 // straining slightly bow-up under the 16-ton tow!
  vessel.add(tug)
@@ -888,11 +895,11 @@ function buildHouseBarge(kit){
  for(const px of [-.98,.98])for(const pz of [-1.02,1.02]){
   addBox(cabin,.09,1.18,.09,mats.mahogany,px,1.48,pz)
  }
- // Spoked brass helm wheel & engine telegraph
+ // Spoked brass helm wheel & compass
  addCyl(cabin,.08,.10,.88,10,mats.mahogany,0,.46,.55)
  addCyl(cabin,.36,.36,.04,14,mats.brass,0,.92,.44,PI/2,0,0)
  addCyl(cabin,.05,.05,.86,8,mats.brass,.65,.46,.35)
- addCyl(cabin,.14,.14,.08,12,mats.brass,.65,.94,.35,0,0,PI/2)
+ addCyl(cabin,.14,.14,.08,12,mats.brass,.65,.94,.35)
  // Port (red) & Starboard (green) mahogany navigation light-boards with recessed glass lenses
  for(const [sx,mat] of [[1,mats.redNav],[-1,mats.greenNav]]){
   addBox(cabin,.08,.24,.36,mats.mahogany,sx*1.12,1.94,.58)
@@ -901,20 +908,28 @@ function buildHouseBarge(kit){
   addCyl(cabin,.055,.055,.12,10,mat,sx*1.17,1.94,.66)
  }
 
- // Heroic upright steam boiler + glowing firebox + tall brass-banded black smokestack + whistle!
- const boiler=new T.Group();boiler.position.set(0,HOUSE_TUG_Y,-1.45);tug.add(boiler)
- addCyl(boiler,.68,.72,1.65,14,mats.iron,0,.82,0)
- addCyl(boiler,.58,.68,.38,14,mats.copper,0,1.76,0) // copper steam dome
- addBox(boiler,.36,.28,.08,mats.ember,0,.38,-.70)    // glowing coal firebox!
- // Tall black-iron smokestack with twin polished brass bands
- addCyl(boiler,.24,.28,3.25,12,mats.iron,0,3.25,0)
- addCyl(boiler,.27,.27,.10,12,mats.brass,0,4.25,0)
- addCyl(boiler,.29,.29,.12,12,mats.brass,0,4.78,0)
- // Brass steam whistle & live steam puff mesh!
- addCyl(boiler,.055,.055,.52,10,mats.brass,.34,2.45,.15)
+ // Archie's dwarven forge launch. A squat, stone-lined hearth feeds a
+ // faceted copper pot. Four gold split peaks bind the flue to the crown.
+ const forge=new T.Group();forge.position.set(0,HOUSE_TUG_Y,-1.45);tug.add(forge)
+ addCyl(forge,.82,.91,.56,8,mats.graniteBallast,0,.28,0)
+ addCyl(forge,.64,.79,1.17,8,mats.copper,0,1.1,0)
+ addCyl(forge,.31,.66,.34,8,mats.iron,0,1.82,0)
+ for(const [h,r] of [[.52,.83],[1.62,.7],[1.99,.36],[3.4,.48]])
+  addCyl(forge,r,r,.092,8,mats.brass,0,h,0)
+ for(let i=0;i<4;i++){
+  const facet=new T.Group();facet.rotation.y=PI*(.25+.5*i);forge.add(facet)
+  addBox(facet,.34,.21,.066,mats.ember,0,.27,.816)
+  for(const s of [-1,1])for(const d of [-1,1])
+   addBox(facet,.046,.42,.092,mats.brass,s*.108,1.09+d*.162,.687,-.12,0,s*d*.58)
+  addBox(facet,.052,.62,.084,mats.brass,0,1.09,.69,-.12)
+  addBox(facet,.12,1.38,.12,mats.iron,.45,1.07,.58,-.11)
+ }
+ addCyl(forge,.38,.31,1.46,8,mats.copper,0,2.7,0)
+ addCyl(forge,.21,.46,.25,8,mats.iron,0,3.57,0)
+ addCyl(forge,.066,.085,.77,8,mats.brass,.41,2.42,.15)
  const whistlePuff=new T.Mesh(new T.SphereGeometry(.48,10,8),mats.whistleSteam)
- whistlePuff.position.set(.34,3.12,.15)
- boiler.add(whistlePuff)
+ whistlePuff.position.set(.41,3.12,.15)
+ forge.add(whistlePuff)
 
  // Nameboards ("LA PETITE PUISSANCE") on both flanks of the steam launch
  const tugNameMat=new T.MeshStandardMaterial({map:makeTugNameTex(),roughness:.66})
@@ -941,7 +956,7 @@ function buildHouseBarge(kit){
   // 1. Cozy kitchen woodsmoke curling steadily from the farmhouse's red brick chimney!
   kit.chimneys.push({x:CH_X,y:CH_TOP+.22,z:CH_Z,r:.34,stoked:true})
   // 2. Heroic stoked coal smoke pouring out of La Petite Puissance's tall stack ahead!
-  kit.chimneys.push({x:0,y:HOUSE_TUG_Y+4.92,z:HOUSE_TUG_Z-1.45,r:.42,stoked:true})
+  kit.chimneys.push({x:0,y:HOUSE_TUG_Y+3.71,z:HOUSE_TUG_Z-1.45,r:.42,stoked:true})
  }
 
  // ==========================================================================
@@ -976,7 +991,7 @@ function buildHouseBarge(kit){
  // ==========================================================================
  // 9. LIVE ANIMATION TICK (CLOTHESLINE BILLOW, STERN-WHEEL, BELL, WHISTLE, WAKE)
  // ==========================================================================
- const disposeList=[clapTex,wakeGeo]
+ const disposeList=[clapTex,wakeGeo,stamp.map,stamp]
  onKitClose(kit,()=>{
   for(const d of disposeList)d?.dispose?.()
   for(const m of Object.values(mats))if(m?.dispose)m.dispose()
@@ -998,7 +1013,7 @@ function buildHouseBarge(kit){
     it.g.rotation.z=.09*sin(t*2.4+it.ph)
    }
 
-   // 3. Porch brass dinner-bell & mailbox flag gentle heave + active ring during fullSteam
+   // 3. Porch brass dinner-bell & post chest flag gentle heave + active ring during fullSteam
    porchBell.rotation.z=pose.steaming?.32*sin(t*14.0):.04*sin(t*1.8)
    mailFlag.rotation.x=pose.steaming?0:(.12+.06*sin(t*1.3))
 
@@ -1025,7 +1040,7 @@ function buildHouseBarge(kit){
 
 registerProp(HOUSE_BARGE_ID,buildHouseBarge)
 
-// Batched <= 3 draw distant stand-in so passing steamers spot the two-storey farmhouse,
+// Batched <= 3 draw distant stand-in so passing galleys spot the two-storey farmhouse,
 // steep gable roof, tall brick chimney, picket fence, colourful laundry & steam launch at 1.2 km!
 export function distantHouseBarge(m,s){
  if(s.id!==HOUSE_BARGE_ID)return
@@ -1040,8 +1055,9 @@ export function distantHouseBarge(m,s){
  // White picket fence & red laundry quilt accent
  m.box('plain',0xeeeae0,0,1.08,6.95,9.6,.9,.22)
  m.box('plain',0xa62e26,-4.0,3.4,-4.2,.35,1.4,3.6)
- // Straining dark-green steam launch & tall black iron stack ahead on towline
+ // Straining dark-green steam launch & copper forge ahead on towline
  m.box('oak',0x224636,0,.10,HOUSE_TUG_Z,3.4,1.1,8.6)
  m.box('plain',0x58301c,0,1.1,HOUSE_TUG_Z+1.2,2.2,1.6,2.2)
- m.box('plain',0x1e1f22,0,2.2,HOUSE_TUG_Z-1.45,.6,3.8,.6)
+ m.round('plain',0xa25332,0,.88,HOUSE_TUG_Z-1.45,.88,1.9,.59,8)
+ m.round('plain',0xc6924a,0,2.78,HOUSE_TUG_Z-1.45,.31,1.7,.43,8)
 }

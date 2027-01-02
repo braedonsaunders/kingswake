@@ -373,12 +373,12 @@ export default [
  size:"stop",
  kind:"Roadside curiosity",
  on:"road",
- name:"The Four-Metre Bear-Proof Mailbox",
+ name:"The Four-Metre Bear-Proof Post",
  x:-8754.65,
  z:-16264.4,
  yaw:0.01063,
  r:16,
- text:"A shiny wrought rural mailbox sits bolted atop a four-metre cedar pole beside the king’s road, accompanied by a rickety stepladder that falls two metres short and a pulley rope tied to the red copper flag.",
+ text:"A brass-bound courier chest sits bolted atop a four-metre cedar pole beside the king’s road, accompanied by a rickety stepladder that falls two metres short and a pulley rope tied to the red copper flag.",
  props:[
   {"id":"mailbox","type":"sign","custom":"bear-proof-mailbox","x":0,"z":0,"a":0}
  ],
@@ -389,7 +389,7 @@ export default [
   {"id":"tall-mailbox-cleat","x":-0.6,"z":0.4,"y":0.6,"label":"Check the copper box wired under the bottom ladder rung","text":"Inside a dry biscuit copper wired to the ladder cleat rest two oatcakes, a copper of lantern oil, and two silver coins marked FOR STILTS.","give":{"oatcakes":2,"oil":1,"gold":2}}
  ],
  doings:[
-  {"id":"pull-mailbox-flag","do":"signal","x":0.2,"z":1.2,"reach":3.2,"sound":"wood","shared":true,"flag":"hwy17-tall-mailbox.flag","label":"Pull the pulley cord to snap the sky-high red mail flag","lines":["Hemp rope squeaks up four metres of cedar pole as the red copper mail flag snaps upright into the breeze, ready for a postman with remarkable legs.","The green board nailed at eye level states cheerfully: RURAL ROUTE 3. MOUNTED ABOVE BEAR REACH. POSTMAN PLEASE BRING STILTS."]}
+  {"id":"pull-mailbox-flag","do":"signal","x":0.2,"z":1.2,"reach":3.2,"sound":"wood","shared":true,"flag":"hwy17-tall-mailbox.flag","label":"Pull the pulley cord to snap the sky-high red mail flag","lines":["Hemp rope squeaks up four metres of cedar pole as the red copper mail flag snaps upright into the breeze, ready for a postman with remarkable legs.","The green board nailed at eye level states cheerfully: CROWN POST. MOUNTED ABOVE BEAR REACH. POSTMAN PLEASE BRING STILTS."]}
  ],
  race:"human",
  roadside:true

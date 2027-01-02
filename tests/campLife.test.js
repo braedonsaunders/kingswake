@@ -244,17 +244,17 @@ test('The Iron Grounding pressurized boiler detonates on gunshot and awards the 
  Object.assign(q,{x:chestAt.x,y:w.atlas.height(chestAt.x,chestAt.z),z:chestAt.z})
  w.w.time+=2;occupy(w.marches,c,[q],outlawOps)
  assert.equal(s.looted,true)
- assert.equal(p.stores.telegraph,1,'the bronze signal horn placed in player stores')
+ assert.equal(p.stores.signalHorn,1,'the bronze signal horn placed in player stores')
  // Cannot buy trophy directly, CAN place it from stores in a home deck.
  const gy=w.atlas.height(c.x,c.z)
  const deck={id:999,kind:'cottage',x:c.x,y:gy,z:c.z,r:0,done:true,owner:p.id,furniture:[]}
  w.w.province.builds.push(deck)
  Object.assign(q,{x:c.x+2,y:gy,z:c.z+2});p.gold=999
- workshopAction(w,p,{op:'place',base:999,kind:'telegraph',source:'buy',x:c.x-1,z:c.z-1,r:0})
+ workshopAction(w,p,{op:'place',base:999,kind:'signalHorn',source:'buy',x:c.x-1,z:c.z-1,r:0})
  assert.equal(deck.furniture.length,0,'trophy cannot be bought directly')
- workshopAction(w,p,{op:'place',base:999,kind:'telegraph',source:'stores',x:c.x-1,z:c.z-1,r:0})
+ workshopAction(w,p,{op:'place',base:999,kind:'signalHorn',source:'stores',x:c.x-1,z:c.z-1,r:0})
  assert.equal(deck.furniture.length,1,'trophy placed in home from stores')
- assert.equal(p.stores.telegraph,0)
+ assert.equal(p.stores.signalHorn,0)
 })
 
 test('Red Sluice spawns an armed sloop at its jetty and repopulates with a new captain after days',()=>{

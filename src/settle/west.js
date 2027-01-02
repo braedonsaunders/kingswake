@@ -157,20 +157,22 @@ function drawMudhenDrydock(kit,pr){
  m.box('oak',0x2e4c3c,0,4.28,1.35,2.45,.18,2.28,.86)
  m.box('lit',0xffe09a,0,3.25,2.34,1.35,.58,.08,1)
  for(const f of sides)m.box('lit',0xffe09a,f*1.09,3.25,1.35,.08,.58,1.1,1)
- // Engine/boiler casing aft of the wheelhouse
- m.box('oak',0x6c5844,0,2.34,-1.35,2.05,1.25,2.65,.84)
- m.box('plain',0x555d60,0,3.58,-1.35,2.15,.14,2.75,.82)
- m.round('brass',brass,0,3.68,-.65,.34,.55,.28,10)
- m.round('brass',brass,.45,3.68,-.4,.06,.85,.05,8)
-
- // Tall iron smokestack with red band and 4 iron guy-wires
- m.round('plain',0x2c2e30,0,3.68,-1.65,.34,3.1,.31,12)
- m.round('plain',0x8f3328,0,5.75,-1.65,.355,.42,.355,12)
- for(const fx of sides)for(const fz of sides){
-  m.cord([[fx*.32,6.25,-1.65+fz*.32],[fx*1.65,2.45,-1.65+fz*2.2]],.016,iron)
+ // A warping drum rides athwartships behind the steering shelter.
+ for(const f of sides){
+  m.box('oak',0x603821,f*.91,2.34,-1.35,.17,1.55,1.92)
+  for(const y of [2.53,3.63])m.box('plain',iron,f*.91,y,-1.35,.19,.11,1.96)
+  m.tube('brass',brass,[[f*.81,3.17,-1.35],[f*1.23,3.17,-1.35]],.23,10)
+  m.beam('oak',0x956739,[f*1.18,3.17,-1.35],[f*1.18,3.74,-1.05],.087)
+  m.beam('oak',0x644021,[f*1.18,3.74,-1.05],[f*1.53,3.74,-1.05],.07)
+  m.beam('oak',0x6b4728,[f*1.36,2.34,-2.64],[0,6.6,-2.64],.14)
+  m.cord([[0,6.5,-2.64],[f*1.65,2.45,-.38]],.026)
  }
+ for(let i=0;i<12;i++)m.tube('hemp',0xaf8c54,[[i*.13-.78,3.17,-1.35],[i*.13-.66,3.17,-1.35]],.68,14)
+ m.beam('oak',0x882b21,[-.83,5.77,-2.64],[.83,5.77,-2.64],.18)
+ m.cord([[0,3.73,-1.72],[0,6.26,-2.64],[0,4.55,-3.65]],.049)
+ m.tube('brass',brass,[[0,4.55,-3.65],[0,4.14,-3.65],[.24,4.16,-3.65],[.26,4.31,-3.65]],.058,8)
 
- // Vertical steam warping capstan on the foredeck wound with hemp hawser
+ // Foredeck capstan
  m.round('plain',iron,0,2.34,3.35,.46,.14,.42,10)
  m.round('hemp',0xb59b6d,0,2.48,3.35,.36,.78,.36,10)
  m.round('plain',iron,0,3.26,3.35,.45,.16,.4,10)

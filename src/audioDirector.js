@@ -347,7 +347,7 @@ export class Director{
   // The rush along the side rises and falls with the actual heave.
   const surge=1+clamp(g.seaWave?.(ship.x,ship.z,g.clock)||0,-1,1)*.36
   put('bow',.1*Math.sqrt(speed)*(1-.35*speed)*surge);put('wash',(.13*speed*speed+.012*speed+.1*rush)*(.6+.4*surge))
-  // A steamer is heard before anything else on her is.
+  // A forge boat is heard before anything else on her is.
   const steam=!!hulls[q.hull]?.steam
   const plant=hulls[q.hull]?.plant
   if(steam&&!q.lost){
@@ -368,7 +368,7 @@ export class Director{
   // Nobody gives orders on a ship that is going down.
   if(!was||q.lost||q.hp<=0)return
   const n=this.was,crew=(who,event,o)=>s.bark(who,event,{at:part(who==='topman'?.6:who==='gunner'?-1.4:1.2,who==='topman'?-L*.2:L*.35,who==='topman'?12:2.6),rank:2,...o})
-  // A steamer's orders go down to the engine by bell, and nobody hauls on anything.
+  // A forge boat's orders go down to the engine by bell, and nobody hauls on anything.
   if(steam&&n.sail!==was.sail){
    for(let i=0;i<min(3,abs(n.sail-was.sail)+1);i++)s.emit('engine-bell',{delay:i*.24,at:part(0,L*.3,2)})
    if(n.sail&&!was.sail&&!n.anchor)s.emit(plant==='liner'?'steam-whistle':'tug-whistle',{rate:plant==='tug'?.78:1,delay:.9,at:part(0,-L*.1,6)})

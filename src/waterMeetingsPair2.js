@@ -98,15 +98,15 @@ function getPair2Mats(){
  const cushionTex=new T.CanvasTexture(cc)
  cushionTex.colorSpace=T.SRGBColorSpace;cushionTex.needsUpdate=true
 
- // 3. Brushed galvanized zinc steel for the rural mailbox (with crisp "R.R. 4" stencil).
+ // 3. Oiled cedar for the letter chest (with crisp "POST" stencil).
  const mc=document.createElement('canvas');mc.width=256;mc.height=256
  const mctx=mc.getContext('2d')
- mctx.fillStyle='#9fa6ad';mctx.fillRect(0,0,256,256)
- // Zinc crystalline spangle patches.
+ mctx.fillStyle='#cf985a';mctx.fillRect(0,0,256,256)
+ // Short strokes of exposed grain.
  for(let i=0;i<420;i++){
   const x=hash2(i,3)*256,y=hash2(i,9)*256,sz=5+hash2(i,17)*14
   const shade=floor(136+hash2(i,29)*52)
-  mctx.fillStyle=`rgba(${shade},${shade+3},${shade+7},0.34)`
+  mctx.fillStyle=`rgba(${shade},${shade-43},${shade-86},0.34)`
   mctx.fillRect(x,y,sz,sz*.7)
  }
  // Subtle rust & rain streaks near the bottom flange.
@@ -117,28 +117,28 @@ function getPair2Mats(){
  // Rivet seam line.
  mctx.fillStyle='rgba(48,52,58,0.42)'
  for(let x=12;x<250;x+=24){mctx.beginPath();mctx.arc(x,244,2.2,0,PI*2);mctx.fill()}
- // Painted black rural route stencil ("R.R. 4").
+ // Painted post mark ("POST").
  mctx.fillStyle='rgba(26,28,32,0.78)'
  mctx.font='700 42px Georgia, serif'
  mctx.textAlign='center'
- mctx.fillText('R.R. 4',128,156)
+ mctx.fillText('POST',128,156)
  const mailSideTex=new T.CanvasTexture(mc)
  mailSideTex.colorSpace=T.SRGBColorSpace;mailSideTex.needsUpdate=true
 
- // Plain galvanized zinc (roof & door, without stencil text).
+ // Hammered copper (roof & door, without stencil text).
  const mrc=document.createElement('canvas');mrc.width=256;mrc.height=256
  const mrctx=mrc.getContext('2d')
- mrctx.fillStyle='#a8afb6';mrctx.fillRect(0,0,256,256)
+ mrctx.fillStyle='#a65c33';mrctx.fillRect(0,0,256,256)
  for(let i=0;i<520;i++){
   const x=hash2(i,41)*256,y=hash2(i,53)*256,sz=5+hash2(i,61)*14
   const shade=floor(144+hash2(i,73)*56)
-  mrctx.fillStyle=`rgba(${shade},${shade+3},${shade+7},0.35)`
+  mrctx.fillStyle=`rgba(${shade},${shade-43},${shade-86},0.35)`
   mrctx.fillRect(x,y,sz,sz*.75)
  }
  mrctx.strokeStyle='rgba(255,255,255,0.16)';mrctx.lineWidth=2
  for(let y=12;y<256;y+=32){mrctx.beginPath();mrctx.moveTo(0,y);mrctx.lineTo(256,y);mrctx.stroke()}
- const mailZincTex=new T.CanvasTexture(mrc)
- mailZincTex.colorSpace=T.SRGBColorSpace;mailZincTex.wrapS=mailZincTex.wrapT=T.RepeatWrapping;mailZincTex.needsUpdate=true
+ const mailCopperTex=new T.CanvasTexture(mrc)
+ mailCopperTex.colorSpace=T.SRGBColorSpace;mailCopperTex.wrapS=mailCopperTex.wrapT=T.RepeatWrapping;mailCopperTex.needsUpdate=true
 
  // Weathered silvered cedar post.
  const pc=document.createElement('canvas');pc.width=128;pc.height=256
@@ -188,11 +188,11 @@ function getPair2Mats(){
   brass:new T.MeshStandardMaterial({name:'Meeting · aged brass',color:0xc99c46,roughness:.28,metalness:.86}),
   tinMug:new T.MeshStandardMaterial({name:'Meeting · enamel mug',color:0xd8ded8,roughness:.24,metalness:.35}),
   post:new T.MeshStandardMaterial({name:'Meeting · cedar post',map:postTex,roughness:.86,metalness:.02}),
-  mailSide:new T.MeshStandardMaterial({name:'Meeting · mailbox side',map:mailSideTex,roughness:.38,metalness:.66}),
-  mailZinc:new T.MeshStandardMaterial({name:'Meeting · mailbox zinc',map:mailZincTex,roughness:.34,metalness:.70}),
-  mailDark:new T.MeshStandardMaterial({name:'Meeting · mailbox inside',color:0x1b1e22,roughness:.82,metalness:.35,side:T.DoubleSide}),
+  mailSide:new T.MeshStandardMaterial({name:'Meeting · letter chest side',map:mailSideTex,roughness:.38,metalness:.66}),
+  mailCopper:new T.MeshStandardMaterial({name:'Meeting · letter chest copper',map:mailCopperTex,roughness:.34,metalness:.70}),
+  mailDark:new T.MeshStandardMaterial({name:'Meeting · letter chest inside',color:0x1b1e22,roughness:.82,metalness:.35,side:T.DoubleSide}),
   mailFlag:new T.MeshPhysicalMaterial({
-   name:'Meeting · mailbox red flag',color:0xd62018,roughness:.24,metalness:.20,
+   name:'Meeting · letter chest red flag',color:0xd62018,roughness:.24,metalness:.20,
    clearcoat:.42,clearcoatRoughness:.24
   }),
   letter:new T.MeshStandardMaterial({name:'Meeting · wax letter',map:letterTex,roughness:.76,metalness:0})
@@ -520,11 +520,11 @@ export function updateSofaVisual(e,at,t,dt,d,wave,sampleWave,updateWakeRibbon,g)
 }
 
 // ---------------------------------------------------------------------------
-// 2. Floating Mailbox on a Lashed Cedar Float Collar (with somebody's letter)
+// 2. Floating letter chest on a Lashed Cedar Float Collar (with somebody's letter)
 // ---------------------------------------------------------------------------
 export function buildMailboxVisual(seed){
  const mats=getPair2Mats()
- const root=new T.Group();root.name='WaterMeeting · mailbox'
+ const root=new T.Group();root.name='WaterMeeting · letter chest'
  const floatGrp=new T.Group();root.add(floatGrp)
 
  // Buoyant square lashed cedar log collar (1.46 m x 1.46 m) with notched overlaps.
@@ -570,70 +570,58 @@ export function buildMailboxVisual(seed){
  brace.position.set(0,1.06,-.16);brace.rotation.x=-.62
  brace.castShadow=true;postGrp.add(brace)
 
- // Horizontal plank cleat supporting the rural mailbox.
+ // Horizontal plank cleat supporting the letter chest.
  const cleat=new T.Mesh(new T.BoxGeometry(.30,.055,.68),mats.plank)
  cleat.position.set(0,1.32,-.04);cleat.castShadow=cleat.receiveShadow=true
  postGrp.add(cleat)
 
- // Galvanized rural vaulted-top mailbox (0.28 m W x 0.32 m H x 0.64 m L), facing -Z.
+ // Galvanized rural vaulted-top letter chest (0.28 m W x 0.32 m H x 0.64 m L), facing -Z.
  const boxGrp=new T.Group()
  boxGrp.position.set(0,1.35,-.04)
  postGrp.add(boxGrp)
 
- const bw=.28,bh=.19,bl=.64,archR=bw*.5
+ const bw=.28,bh=.284,bl=.64
  // Lower side walls + floor + dark interior lining.
- const floorMesh=new T.Mesh(new T.BoxGeometry(bw,.02,bl),mats.mailZinc)
+ const floorMesh=new T.Mesh(new T.BoxGeometry(bw,.02,bl),mats.mailCopper)
  floorMesh.position.set(0,.01,0);boxGrp.add(floorMesh)
  const sideGeo=new T.BoxGeometry(.016,bh,bl)
  for(const sx of [-bw/2+.008,bw/2-.008]){
   const sideMats=sx>0
-   ?[mats.mailSide,mats.mailDark,mats.mailZinc,mats.mailZinc,mats.mailZinc,mats.mailZinc]
-   :[mats.mailDark,mats.mailSide,mats.mailZinc,mats.mailZinc,mats.mailZinc,mats.mailZinc]
+   ?[mats.mailSide,mats.mailDark,mats.mailCopper,mats.mailCopper,mats.mailCopper,mats.mailCopper]
+   :[mats.mailDark,mats.mailSide,mats.mailCopper,mats.mailCopper,mats.mailCopper,mats.mailCopper]
   const sm=new T.Mesh(sideGeo,sideMats)
   sm.position.set(sx,bh/2+.01,0);sm.castShadow=sm.receiveShadow=true
   boxGrp.add(sm)
  }
- // Vaulted galvanized half-cylinder barrel roof (open ends, double-sided with dark interior).
- const roofGeo=new T.CylinderGeometry(archR,archR,bl,16,1,true,0,PI)
- roofGeo.rotateZ(PI/2);roofGeo.rotateY(PI/2)
- const roofOuter=new T.Mesh(roofGeo,mats.mailZinc)
- roofOuter.position.set(0,bh+.01,0);roofOuter.castShadow=roofOuter.receiveShadow=true
- boxGrp.add(roofOuter)
- const roofInner=new T.Mesh(roofGeo.clone(),mats.mailDark)
- roofInner.scale.set(.95,.95,.99)
- roofInner.position.set(0,bh+.01,0)
- boxGrp.add(roofInner)
-
- // Rear solid galvanized end cap (square lower + semicircular upper).
- const backLo=new T.Mesh(new T.BoxGeometry(bw,bh,.018),mats.mailZinc)
- backLo.position.set(0,bh/2+.01,bl/2);backLo.castShadow=true;boxGrp.add(backLo)
- const backHiGeo=new T.CircleGeometry(archR,16,0,PI)
- const backHi=new T.Mesh(backHiGeo,mats.mailZinc)
- backHi.position.set(0,bh+.01,bl/2+.009);boxGrp.add(backHi)
-
- // Hinged front galvanized door pivoting at bottom front edge (-Z) with brass latch tab!
+ // A square cedar coffer with a copper lid, two straps and a working hasp.
+ const panel=(parent,w,h,d,x,y,z,mat)=>{
+  const part=new T.Mesh(new T.BoxGeometry(w,h,d),mat)
+  part.position.set(x,y,z);part.castShadow=true;parent.add(part)
+ }
+ panel(boxGrp,bw+.036,.034,bl+.036,0,bh+.023,0,mats.mailCopper)
+ panel(boxGrp,bw,bh,.018,0,bh/2+.01,bl/2,mats.mailCopper)
+ for(const s of [-1,1]){
+  panel(boxGrp,bw+.046,.021,.035,0,bh+.048,s*.23,mats.brass)
+  for(const side of [-1,1]){
+   panel(boxGrp,.014,bh+.054,.035,side*(bw/2+.01),bh*.5+.03,s*.23,mats.brass)
+   for(const y of [.043,bh-.01])panel(boxGrp,.019,.014,.014,side*(bw/2+.013),y,s*.23,mats.mailDark)
+  }
+ }
  const doorPivot=new T.Group()
  doorPivot.position.set(0,.02,-bl/2)
  boxGrp.add(doorPivot)
- const doorLo=new T.Mesh(new T.BoxGeometry(bw+.016,bh,.018),mats.mailZinc)
- doorLo.position.set(0,bh/2,0);doorLo.castShadow=true;doorPivot.add(doorLo)
- const doorHiGeo=new T.CircleGeometry(archR+.008,16,0,PI)
- const doorHiF=new T.Mesh(doorHiGeo,mats.mailZinc)
- doorHiF.rotation.y=PI;doorHiF.position.set(0,bh,-.009);doorPivot.add(doorHiF)
- const doorHiB=new T.Mesh(doorHiGeo,mats.mailZinc)
- doorHiB.position.set(0,bh,.009);doorPivot.add(doorHiB)
- const doorRim=new T.Mesh(new T.CylinderGeometry(archR+.008,archR+.008,.018,16,1,true,0,PI),mats.mailZinc)
- doorRim.rotation.set(0,PI/2,PI/2);doorRim.position.set(0,bh,0);doorPivot.add(doorRim)
- const latch=new T.Mesh(new T.BoxGeometry(.055,.042,.032),mats.brass)
- latch.position.set(0,bh+archR-.018,-.018);doorPivot.add(latch)
+ panel(doorPivot,bw+.016,bh,.018,0,bh/2,0,mats.mailCopper)
+ panel(doorPivot,.048,.085,.026,0,bh-.027,-.016,mats.brass)
+ panel(doorPivot,.016,.025,.015,0,bh-.045,-.031,mats.mailDark)
+ for(const s of [-1,1])panel(doorPivot,.034,.14,.015,s*.098,.069,-.015,mats.brass)
 
- // Cream wax-sealed envelope resting inside the mailbox (slides forward as door opens!).
+ // Cream wax-sealed envelope resting inside the letter chest (slides forward as door opens!).
  const letter=new T.Mesh(new T.BoxGeometry(.18,.012,.25),mats.letter)
  letter.position.set(0,.032,-.04)
  letter.rotation.y=.12
  boxGrp.add(letter)
 
- // Tall bright vermilion-red pivoting tin flag on starboard side (readable from 100 m!).
+ // Tall bright vermilion-red pivoting copper flag on starboard side (readable from 100 m!).
  const flagPivot=new T.Group()
  flagPivot.position.set(bw/2+.018,.14,-.14)
  boxGrp.add(flagPivot)

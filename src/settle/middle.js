@@ -1,5 +1,5 @@
-// One-off landmarks for Region C villages: Cinder Switch's tilted locomotive boiler
-// and semaphore mast, Harrow Cove's giant pine-stump bandstand, and Pinebar Point's
+// One-off landmarks for Region C villages: Cinder Switch's cabbage wagon
+// and road standard, Harrow Cove's giant pine-stump bandstand, and Pinebar Point's
 // upturned Mary Bell schooner roof. All static geometry is merged through Mason (b).
 import {tau,brass,iron} from '../portsMason.js'
 import {boulder,log,shingles,grey} from '../backwoods.js'
@@ -8,42 +8,46 @@ import {registerProp} from './registry.js'
 import './southStops.js'
 const {sin,cos,PI}=Math
 
-// Tilted cast-iron locomotive boiler half-buried in cinders with cabbages in its smokebox.
-function cinderBoiler(b,x,y,z,a=0){
+// Hugh’s cabbage bed.
+function cinderWagon(b,x,y,z,a=0){
  const m=b.at(x,y,z,a),rust=0x4a352c,dark=0x2d2928,band=0x3a322e
- // Cinder mound & wooden cribbing wedges holding the boiler at a slant.
+ // Cinder mound & wooden cribbing wedges under the broken axle.
  for(let i=0;i<7;i++){
   const u=-2.1+i*.7,w=.9+.2*hash(i,1)
   boulder(m,u,-.04,.2*(hash(i,2)-.5),w,.48,1.5,{seed:i+4,fine:1,moss:.05,tint:0x363230})
  }
  for(const u of [-1.4,1.2])log(m,[u,.16,-1.05],[u,.34,1.05],.14,{tint:grey[1],sides:6})
- // Main horizontal boiler drum tilted slightly upward toward the open smokebox.
- const q=m.at(0,1.05,0,0)
- q.tube('plain',dark,[[-2.2,-.14,0],[2.1,.28,0]],.88,14)
- // Riveted iron bands & steam dome on top.
- for(const u of [-1.6,-.5,.6,1.65]){
-  const dy=-.14+(u+2.2)/4.3*.42
-  q.tube('plain',band,[[u-.06,dy,0],[u+.06,dy+.01,0]],.92,14)
+ // A broken freight wagon, its bed planted to the very corners.
+ for(let i=-2;i<=2;i++)m.box('oak',grey[1],0,.51,i*.31,4.14,.14,.30)
+ for(const s of [-1,1]){
+  for(let j=0;j<3;j++){
+   m.box('oak',j===1?0x873627:grey[0],0,.66+j*.19,s*.72,4,.18,.09)
+   m.box('oak',grey[j],s*2,.66+j*.19,0,.1,.18,1.52)
+  }
+  for(const u of [-1.89,0,1.89]){
+   m.box('plain',iron,u,.53,s*.78,.12,.72,.064)
+   for(const h of [.73,1.11])m.box('brass',brass,u,h,s*.82,.047,.047,.03)
+  }
+  const wheel=m.at(-1.26,.61,s*.87,0)
+  const rim=i=>[.59*cos(i*tau/12),.59*sin(i*tau/12),0]
+  wheel.tube('oak',band,Array.from({length:13},(_,i)=>rim(i)),.071,7)
+  for(let i=0;i<12;i++)wheel.beam('oak',rust,[0,0,0],rim(i),.047)
+  wheel.tube('plain',iron,[[0,0,-.13],[0,0,.13]],.14,9)
  }
- q.round('plain',rust,-.45,.86,0,.38,.52,.36,12)
- q.round('brass',brass,-.45,1.38,0,.22,.16,.14,10)
- // Squat iron smokestack stub.
- q.tube('plain',dark,[[1.55,.85,0],[1.65,1.72,0]],.22,10)
- q.round('plain',rust,1.65,1.70,0,.28,.12,.26,10)
- // Open smokebox lip filled with dark soil and five bright Brunswick cabbages.
- q.tube('plain',0x3d2e22,[[1.96,.27,0],[2.24,.29,0]],.76,12)
- const cab=[0x587c45,0x678c4e,0x4c703c]
- for(let i=0;i<5;i++){
-  const ang=i*tau/5+.3,r=.3
-  q.tube('plain',cab[i%3],[[2.18,.29+r*sin(ang),r*cos(ang)],[2.42,.29+r*sin(ang),r*cos(ang)]],t=>.18*sin(PI*(.15+.7*t)),8)
+ m.box('plain',dark,0,.66,0,3.9,.43,1.34)
+ for(let i=0;i<10;i++){
+  const u=(i%5-2)*.74,v=i<5?-.33:.33,h=1.09+.12*hash(i,27)
+  m.round('plain',0x739353,u,h,v,.26,.29,.15,9)
+  for(let j=0;j<6;j++){
+   const leaf=m.at(u,h,v,j*PI/3+i)
+   leaf.face('plain',j%2?0x567943:0x4b6834,[-.07,0,.1],[.07,0,.1],[.19,.24,.32],[-.15,.3,.32])
+   leaf.beam('plain',0x96ae62,[0,0,.12],[0,.27,.33],.015)
+  }
  }
- // Firebox door frame on the back end (box y is sill/bottom).
- q.box('plain',rust,-2.28,-.82,0,.24,1.35,1.1)
- q.box('plain',iron,-2.42,-.52,0,.06,.7,.62)
 }
 
-// 9-metre red-painted railway semaphore mast with twin signal arms, ladder and lamp head.
-function cinderSemaphore(b,x,y,z,a=0){
+// The west road standard hangs from its own block above the ladder.
+function cinderMast(b,x,y,z,a=0){
  const m=b.at(x,y,z,a),red=0x9a3529,white=0xe3dac6,wood=0x634d39
  // Heavy timber crib base sunk slightly into ground so it never floats on slope.
  m.box('oak',wood,0,-.06,0,1.6,.5,1.6)
@@ -54,22 +58,20 @@ function cinderSemaphore(b,x,y,z,a=0){
  // Iron maintenance ladder climbing the back face.
  for(const s of [-.2,.2])m.tube('plain',iron,[[s,.52,-.24],[s,8.1,-.24]],.025,6)
  for(let r=0;r<19;r++)m.box('plain',iron,0,.85+r*.39,-.24,.42,.03,.03)
- // Upper red home blade (horizontal / stop) and lower distant blade (angled clear).
- const top=m.at(0,7.9,.14,0)
- top.box('plain',iron,0,-.15,0,.3,.3,.14)
- top.box('oak',red,.95,-.17,.04,1.85,.34,.05)
- top.box('oak',white,1.42,-.17,.05,.22,.34,.06)
- top.box('plain',0xc93b2b,-.24,-.11,.06,.22,.22,.05)
- const low=m.at(0,6.6,.14,0)
- low.box('plain',iron,0,-.13,0,.26,.26,.14)
- const arm=low.at(.15,0,.04,0)
- arm.beam('oak',0xd2a43c,[0,0,0],[1.45,-.58,0],.28,.05)
- // Pull rods and counterweights at foot of mast.
- m.tube('plain',iron,[[.16,.58,.16],[.16,7.9,.16]],.018,5)
- m.box('plain',iron,.34,.58,.16,.28,.36,.22)
+ m.beam('oak',wood,[-.54,8.55,0],[1.89,8.55,0],.15)
+ m.beam('oak',wood,[0,7.64,0],[.87,8.55,0],.1)
+ m.tube('brass',brass,[[1,8.3,-.09],[1,8.3,.09]],.16,10)
+ m.cord([[.29,1,.25],[.84,8.41,.17],[1.16,8.41,.17],[1,7.95,.17]],.027)
+ m.box('oak',wood,.22,.92,.19,.54,.12,.14)
+ m.beam('oak',wood,[.21,7.95,.17],[1.79,7.95,.17],.07)
+ for(let i=0;i<8;i++){
+  const edge=(k,h)=>[.28+k*.18,7.95-h*(2.12+.42*Math.abs(k-4)/4),.19+.09*sin(k*1.4+h)]
+  for(const s of [0,1])for(const [a,d,c] of [[0,.34,red],[.34,.48,white],[.48,1,red]])
+   m.face('canvas',c,edge(i+s,a),edge(i+1-s,a),edge(i+1-s,d),edge(i+s,d))
+ }
  // Signal lantern housing at top.
  m.box('plain',iron,-.26,8.02,.08,.34,.46,.34)
- m.box('plain',0xf2c96b,-.26,8.13,.26,.2,.24,.03)
+ m.box('fire',0xf2c96b,-.26,8.13,.26,.2,.24,.03)
 }
 
 // 5-metre white-pine stump roofed into Harrow Cove's bandstand, pulpit and auction deck.
@@ -165,8 +167,8 @@ function pinebarSchoonerHull(b,x,y,z,a=0){
 }
 
 const models={
- 'cinder-boiler':cinderBoiler,
- 'cinder-semaphore':cinderSemaphore,
+ 'cinder-wagon':cinderWagon,
+ 'cinder-mast':cinderMast,
  'harrow-stump-bandstand':harrowStumpBandstand,
  'pinebar-schooner-hull':pinebarSchoonerHull
 }

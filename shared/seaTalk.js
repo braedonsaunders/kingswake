@@ -262,7 +262,7 @@ export const drop={
   '[relieved] Come stand behind me again. You bring me luck.',
   '[candid] When you see the Sedge-Barge, look behind you.',
   '[exploding] Tabarnak! You told her with your eyebrows!'),
- stew:regular('Dura Mudlark','The diner',
+ stew:regular('Dura Mudlark','The supper guest',
   '[pleasant] Sit a spell. The gravy’s still moving.',
   '[curious] Is that a bay leaf or a bit of chart?',
   '[pleased] I know you. You take the onions.',

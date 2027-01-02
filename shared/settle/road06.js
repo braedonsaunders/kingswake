@@ -262,7 +262,7 @@ export default [
  z:-16012.28,
  yaw:3.12308,
  r:22,
- text:"A four-foot length of cast-off steel rail sits spiked atop a broad tamarack block in a northern clearing, beside a small coal hearth worn bright by travelling smiths.",
+ text:"A cast-off wagon axle with one end forged flat sits spiked atop a broad tamarack block in a northern clearing, beside a small coal hearth worn bright by travelling smiths.",
  sight:[
   [0,22,12]
  ],
@@ -275,7 +275,7 @@ export default [
   [0,-2,0,14,1.2]
  ],
  doings:[
-  {"id":"ring-rail","do":"ring","x":0,"z":1.9,"sound":"parry","label":"Tap the steel rail with a loose bolt","lines":["A high clear note rings off the rail and carries straight across the spruce tops.","Strike {n}. The steel hums under your knuckles for five full seconds."]}
+  {"id":"ring-rail","do":"ring","x":0,"z":1.9,"sound":"parry","label":"Tap the steel axle with a loose bolt","lines":["A high clear note rings off the axle and carries straight across the spruce tops.","Strike {n}. The steel hums under your knuckles for five full seconds."]}
  ],
  finds:[
   {"id":"rail-anvil-box","x":3,"z":-1,"y":0.6,"label":"Open the tinker’s horseshoe nail box","text":"Inside a charred pine box lie spare steel bars, iron spikes, and a crisp lump of hardwood charcoal.","give":{"nsteel":1,"spikes":2,"charcoal":2}}

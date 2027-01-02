@@ -5,7 +5,7 @@ import {registerProp} from './registry.js'
 const {sin,cos,PI}=Math
 const maxHalf=t=>.55+1.35*Math.sqrt(Math.max(0,t))
 
-// Cedar Slip: half-planked 38-ft steamboat hull (Lady of Tarn) on cribbing + brass whistle on smithy roof.
+// Cedar Slip: half-planked 38-ft sailing boat hull (Lady of Tarn) on cribbing + bronze bell on smithy roof.
 function cedarSlip(kit,pr){
  const {b,ground}=kit,x=pr?.x??0,z=pr?.z??-2,a=pr?.a??.08
  const y0=ground(x,z),m=b.at(x,y0,z,a)
@@ -48,6 +48,8 @@ function cedarSlip(kit,pr){
    if(i<6){
     const rz2=(i+1)*.84,t2=1-((i+1)/6.8)**2,h2=maxHalf(t2)
     for(const s of sides){
+     m.beam('oak',0x664228,[s*half,2.41,rz],[s*h2,2.41,rz2],.14,.15)
+     m.beam('brass',brass,[s*half,2.49,rz],[s*h2,2.49,rz2],.035)
      m.beam('oak',0x9b7449,[s*half*.42,.98,rz],[s*h2*.42,.98,rz2],.07,.24)
      m.beam('oak',0x8e6840,[s*half*.76,1.38,rz],[s*h2*.76,1.38,rz2],.07,.24)
     }
@@ -72,11 +74,17 @@ function cedarSlip(kit,pr){
    line.position.set(x+4.26*cos(a)+.8*sin(a),y0+.85,z-4.26*sin(a)+.8*cos(a))
   }
  }else build(m.at(0,.57,0))
- // Brass steam-whistle pipe rising through Kerr's smithy roof
- const sy=ground(-15,6),sm=b.at(-15,sy,6,.45)
- sm.round('plain',iron,1.6,3.2,-.6,.065,2.1,.065,8)
- sm.round('brass',brass,1.6,5.3,-.6,.12,.58,.12,10)
- sm.round('brass',0xd8b150,1.6,5.88,-.6,.16,.1,.14,10)
+ // Kerr calls the shipwrights with a cast bell under an ash yoke.
+ const sm=b.at(-15,ground(-15,6),6,.45)
+ for(const s of sides){
+  sm.box('oak',grey[0],1.6+s*.49,3.2,-.6,.13,2.65,.16)
+  sm.beam('oak',grey[1],[1.6+s*.49,5.32,-.6],[1.6+s*.18,5.88,-.6],.08)
+ }
+ sm.box('oak',grey[1],1.6,5.82,-.6,1.36,.17,.22)
+ for(const [y,r,h,t] of [[5.12,.38,.09,.35],[5.21,.35,.12,.25],[5.33,.25,.32,.19],[5.65,.19,.17,.08]])
+  sm.round('brass',brass,1.6,y,-.6,r,h,t,14)
+ sm.round('plain',iron,1.6,4.98,-.6,.08,.14,.07,8)
+ sm.cord([[1.6,5,-.6],[1.68,4.45,-.57],[2.09,3.37,-.56]],.021)
 }
 
 // Claybank: 20-ft cast-iron dinner-bell tripod + painted cedar cheese-press frame on the green.

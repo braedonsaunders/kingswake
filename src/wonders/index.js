@@ -38,7 +38,7 @@ import {laVaseDivideStone,laVaseStreetWear} from './divideCairn.js'
 import {vernerCheeseGallows,vernerFailedPlans,vernerYardQueue,vernerVatHall} from './vernerCheese.js'
 import {escarpmentTower,escarpmentYard,escarpmentSignalShack} from './escarpmentTower.js'
 import {mileZeroQuarryDerrick,mileZeroQuarryShed,mileZeroQuarryYard,distantMileZeroQuarry} from './mileZeroQuarry.js'
-import {veuveTrestleAbutment,veuveFlagmanBox,veuveTrestleYard,distantVeuveTrestle} from './veuveTrestle.js'
+import {veuveTrestleAbutment,wagonerWatchBox,veuveTrestleYard,distantVeuveTrestle} from './veuveTrestle.js'
 import {tollArchMonument,tollArchAlcove,tollArchYard,distantTollArch} from './tollArch.js'
 import {mooseVanityMirror,greatPotholeMonument,honestyPieSafe,overlyHonestFingerpost,bearProofMailbox,fenceGateNoFence} from './northFinds.js'
 import {upsideDownCanoeShelter,oldBootCedar,beaversLumberStack,giantLoonWatchChair,anvilPineStump,kettleBoilFireArch,pineLogHorse,bottleWindOrgan,wheelbarrowGraniteCairn,copperFoghornTripod} from './hwy654Finds.js'
@@ -511,7 +511,7 @@ registerBuilding('mile-zero-quarry-derrick',mileZeroQuarryDerrick)
 registerBuilding('quarry-tool-shed',mileZeroQuarryShed)
 registerProp('mile-zero-quarry-yard',mileZeroQuarryYard)
 registerBuilding('veuve-trestle-abutment',veuveTrestleAbutment)
-registerBuilding('veuve-flagman-box',veuveFlagmanBox)
+registerBuilding('wagoner-watch-house',wagonerWatchBox)
 registerProp('veuve-trestle-yard',veuveTrestleYard)
 registerBuilding('toll-arch-monument',tollArchMonument)
 registerBuilding('toll-arch-alcove',tollArchAlcove)

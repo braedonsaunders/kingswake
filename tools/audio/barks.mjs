@@ -327,7 +327,7 @@ const more={
   relief:['[weakly] Would you look at that. My hands are shaking.']},
  'folk-4':{
   greet:['[bright] I like your boots! Where did you get your boots?','You’re the one with the boat! Are you the one with the boat?','[out of breath] Can’t stop! I’m late! Hello!'],
-  talk:['I counted all the hens. Then they moved.','I’m saving up for a telescope. I’ve got a crown and a half, and a nice stone.','There’s a pig in the yard called Admiral. He knows it, too.','I swam to the rock and back. Don’t tell my aunt.','The echo stones talk if you’re quiet. I’m not very good at that part.','I’m not lost. I’m having a look round.','Somebody said the captain of the steamer cries at songs. I’ve been practising songs.'],
+  talk:['I counted all the hens. Then they moved.','I’m saving up for a telescope. I’ve got a crown and a half, and a nice stone.','There’s a pig in the yard called Admiral. He knows it, too.','I swam to the rock and back. Don’t tell my aunt.','The echo stones talk if you’re quiet. I’m not very good at that part.','I’m not lost. I’m having a look round.','Somebody said the captain of the galley cries at songs. I’ve been practising songs.'],
   rain:['[delighted] There’s a puddle by the well you could sail in!','I’m not cold. I’m only shaking.'],
   night:['[whispers] There’s an owl on the inn. It’s looking right at us.','[whispers] You can see every single star from the end of the pier. I counted up to supper.','[yawns] I’m not tired. That was a stretch.'],
   morning:['[excited] I’ve been up for ages! I’ve done everything already!','Is it breakfast? It smells like breakfast.'],
@@ -448,7 +448,7 @@ const qcBarks={
   tool:['[sympathetic, thick Québécois accent] Ouch, crisse! English steel, eh? Broke clean in two!']
  },
  'qc-don':{
-  bump:['[annoyed, thick Québécois accent] Hey, crisse! The road is thirty feet wide, tabarnac!','[sarcastic, thick Québécois accent] Pardon, ostie! You want to borrow my boots too?','[grumbling, thick Québécois accent] Envoye, push! I’m only an old man, câlisse!','[dry, thick Québécois accent] You steer like the steamboat, là. Crisse!','[annoyed, thick Québécois accent] Ayoye, tabarnac! My bad knee!'],
+  bump:['[annoyed, thick Québécois accent] Hey, crisse! The road is thirty feet wide, tabarnac!','[sarcastic, thick Québécois accent] Pardon, ostie! You want to borrow my boots too?','[grumbling, thick Québécois accent] Envoye, push! I’m only an old man, câlisse!','[dry, thick Québécois accent] You steer like the barge, là. Crisse!','[annoyed, thick Québécois accent] Ayoye, tabarnac! My bad knee!'],
   shot:['[alarmed, thick Québécois accent] Câlisse! You deafen the whole bay, maudit fou!','[shouting, thick Québécois accent] Viarge! We are not ducks, tabarnac!'],
   dock:['[sarcastic, thick Québécois accent] Bravo, ostie! You parked inside my boathouse!','[shouting, thick Québécois accent] Attention au quai, crisse! Use an oar, pas le nez!'],
   horse:['[shouting, thick Québécois accent] Crisse de jument! Somebody shut the garden gate!','[alarmed, thick Québécois accent] Câlisse! Hold the lines before she jumps the fence!'],

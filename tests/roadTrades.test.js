@@ -1,5 +1,6 @@
 import {cargoNames} from '../shared/goods.js'
-import {siteById} from '../shared/sites.js'
+import {tickPair,treadCartInput} from '../server/pair.js'
+import {siteById,markAt} from '../shared/sites.js'
 import {doWonder} from '../server/wonders.js'
 import test from 'node:test'
 import assert from 'node:assert/strict'
@@ -34,6 +35,34 @@ function makePlayer(id,name,site,lx=1.4,lz=-1.8){
   travel:{x:site.x+lx,y:site.y,z:site.z+lz,yaw:0}
  }
 }
+
+test('High Cart Bridge pairs opposite strokes and either rider can brake',()=>{
+ const site=siteById.get('trestle-handcar'),mark=site.marks.find(m=>m.doing?.id==='handcar-ride')
+ const {world}=makeWorld(site),{w}=world
+ for(const id of [1,2]){
+  const p=makePlayer(id,'Rider '+id,site)
+  Object.assign(p.travel,markAt(site,mark,w.time,w))
+  world.active.set(id,p)
+ }
+ const [a,b]=world.active.values()
+ for(const p of [a,b])doWonder(world,p,site,mark,{fail:assert.fail,tell:()=>{}})
+ assert.equal(a.doing.k,'treadCart')
+ assert.equal(b.doing.track.pair,a.id)
+ const cart=w.province.sites.state[site.id+'.trolley']
+ for(const p of [a,b]){
+  assert.ok(treadCartInput(world,p,'pump',true))
+  w.time+=.25
+  tickPair(world)
+ }
+ assert.equal(cart.sync,2)
+ assert.ok(cart.u>0)
+ for(const rider of [a,b]){
+  treadCartInput(world,rider,'brake',true)
+  assert.equal(cart.b,1)
+  treadCartInput(world,rider,'brake',false)
+  assert.equal(cart.b,0)
+ }
+})
 
 const wolseleyTimberSlide=siteById.get('wolseley-timber-slide').settle
 test('Casimir misery-whip saw state and 2-player cooperative session work solo and paired',()=>{

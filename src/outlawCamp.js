@@ -357,7 +357,7 @@ export function* furnish(b,c,ground,line,cloth=0xc79a8b,ridgeTent,base,root){
    a.beam('plain',0xb43222,[-1.65,1.35,-2.1],[-2.15,2.25,-2.1],.1,.1)
    a.cord([[-1.65,1.4,-2.1],[1.45,1.5,-2.1]],.032,0xcab080)
   }
-  if(kind==='steamer'){
+  if(kind==='forgeHull'){
    const hull=a.at(0,0,0,-.14)
    hull.box('brass',0x4b2c22,0,-.35,.2,4.8,1.15,11.2)
    hull.box('brass',0x31363b,0,.78,.2,5.0,1.65,11.4)
@@ -371,10 +371,25 @@ export function* furnish(b,c,ground,line,cloth=0xc79a8b,ridgeTent,base,root){
    hull.box('brass',0x2c3136,-2.42,2.62,3.4,.16,.85,4.8)
    hull.box('brass',0x2c3136,-2.42,2.62,-3.6,.16,.85,3.8)
    hull.beam('oak',0x8d613e,[-2.35,2.52,-.2],[-4.65,.05,-.2],1.35,.16)
-   hull.box('plain',0xd4cab8,0,2.62,-2.9,3.1,2.2,3.2)
+   hull.box('plain',0x744330,0,2.62,-2.9,3.1,2.2,3.2)
    hull.box('oak',0x3b2c24,0,4.82,-2.9,3.5,.22,3.6)
    for(const f of [-1,1])hull.box('brass',0x1d252b,f*1.56,3.75,-2.9,.08,.62,2.1)
    hull.box('brass',0x1d252b,0,3.75,-1.28,2.2,.62,.08)
+   // Copper seams and split mountain marks of the dwarven forge fleet.
+   for(const side of [-1,1]){
+    const plate=hull.at(side*2.51,1.01,0,side*Math.PI/2)
+    for(let j=-3;j<=3;j++){
+     const x=j*1.5
+     plate.box('brass',0x99522e,x-.74,0,0,.07,1.4,.064)
+     for(const h of [.12,1.17])plate.box('brass',0xe1b672,x-.74,h,.035,.09,.09,.056)
+     for(const s of [-1,1]){
+      plate.beam('brass',0xcf9153,[x,.18,.045],[x+s*.42,.72,.045],.057)
+      plate.beam('brass',0xcf9153,[x+s*.42,.72,.045],[x,1.22,.045],.057)
+     }
+     plate.beam('brass',0xe5bd70,[x,.44,.045],[x,1.22,.045],.052)
+    }
+    hull.cord([[0,6.72,1.5],[side*1.21,4,2.29],[side*2.3,2.61,3.32]],.049)
+   }
    hull.round('brass',0x222224,0,2.58,1.5,.68,4.6,.68,14)
    hull.round('plain',0x8f2e22,0,5.35,1.5,.7,.9,.7,14)
    hull.round('brass',0x1a1a1c,0,6.25,1.5,.72,.6,.72,14)

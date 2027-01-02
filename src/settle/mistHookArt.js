@@ -345,18 +345,24 @@ function buildMistBoat(spec,disposables,timberMat,paintMat,metalMat,glowTex){
   addCyl(hParts,.24,.21,.48,10,-.36,.04,.82,0x242120)
   addCyl(hParts,.24,.21,.48,10,.32,.04,.76,0x242120)
  }else if(kind==='tender'){
-  // 7. PILOTHOUSE COAL-SCOW TENDER: enclosed wooden half-cab pilothouse (h = 1.92 m) + glowing cab window + 2.75 m iron smokestack!
+  // 7. IRONMONGER’S TENDER: enclosed wooden half-cab deck shelter (h = 1.92 m) + glowing cab window + lashed sprit rig!
   addBox(hParts,1.24,1.46,1.38,0,.28,.45,0x35322f)
   addBox(hParts,1.38,.12,1.52,0,1.74,.45,0x22201e)
-  // Glowing amber pilothouse cabin window pane!
+  // Glowing amber deck shelter cabin window pane!
   const winMat=new T.MeshStandardMaterial({color:0xffd47a,emissive:0xff9a28,emissiveIntensity:1.6,roughness:.3})
   const winMesh=new T.Mesh(new T.BoxGeometry(1.28,.40,.72),winMat)
   winMesh.position.set(0,1.32,.36)
   grp.add(winMesh);disposables.push(winMesh.geometry,winMat)
-  // Tall black iron smokestack + gleaming brass steam whistle!
-  addCyl(mParts,.16,.19,2.55,10,0,.35,1.48,0x1f2124)
-  addCyl(mParts,.19,.19,.12,10,0,2.55,1.48,0x9e3226)
-  addCyl(mParts,.035,.040,.58,8,.20,1.95,1.48,0xd4a848)
+  // The little sprit rig stays lashed while the tools are being landed.
+  addCyl(tParts,.056,.084,3.48,9,0,.12,1.48,0x805535)
+  for(const s of [-1,1]){
+   addPart(tParts,beamGeo([0,3.24,1.48],[s*.77,.33,-.88],.017,.017,6),0xb39564)
+   addBox(tParts,.078,1.5,.089,s*.63,.26,.05,0x815832)
+   addBox(tParts,.078,1.5,.089,s*.63,.26,.68,0x815832)
+  }
+  addPart(tParts,beamGeo([0,3.39,1.48],[0,2.07,-1.48],.06,.06,8),0x805535)
+  addPart(hParts,beamGeo([0,3.26,1.48],[0,1.94,-1.48],.13,.074,9),0xc8b383)
+  for(let i=0;i<5;i++)addCyl(mParts,.14,.14,.046,8,0,3.18-i*.26,1.31-i*.58,0x623921)
   addBox(mParts,.72,.38,.52,0,.04,-.92,0x3b3f46)
  }else if(kind==='yawl'){
   // 8. TWO-MASTED GAFF SAILING YAWL: tall 4.55 m mainmast, angled gaff boom with furled white sail, bowsprit & 2.25 m mizzen mast!

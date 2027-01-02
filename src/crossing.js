@@ -412,7 +412,7 @@ export async function crossing(g,view,api){
     if(!track.role&&dp.touchdown&&!dp.found)return {text:'Hook the salvage · '+stat,go:()=>send('doing',{k:'salvage'})}
     return {text:'Leave · Forward to pump, back to haul · '+stat,go:()=>send('doing')}
    }
-   const action={churn:'pedal',saw:'pull',handcar:'pump, back to brake'}[k]
+   const action={churn:'pedal',saw:'pull',treadCart:'pump, back to brake'}[k]
    return {text:'Step away'+(action?' <span class="hint">Forward or jump to '+action+'</span>':''),go:()=>send('doing')}
   }
   if(q.floatPost){
@@ -773,12 +773,12 @@ export async function crossing(g,view,api){
    if(tr.start!==hcStart){
     hcStart=tr.start;wasPump=wasBrake=false;pumpHold=stepOff=0
     const st=siteById.get(tr.site)
-    if(st&&['dive','handcar','churn','saw'].includes(k)){
-     q.yaw=-(st.yaw||0)+(k==='dive'||k==='handcar'?(tr.role?0:Math.PI):(tr.role?-1:1)*Math.PI/2)
+    if(st&&['dive','treadCart','churn','saw'].includes(k)){
+     q.yaw=-(st.yaw||0)+(k==='dive'||k==='treadCart'?(tr.role?0:Math.PI):(tr.role?-1:1)*Math.PI/2)
      q.pitch=-.12
     }
    }
-   const action={churn:'pedal',saw:'pull',handcar:'pump',dive:'pump'}[k]
+   const action={churn:'pedal',saw:'pull',treadCart:'pump',dive:'pump'}[k]
    const held=input.jump||input.fwd>.45,back=input.fwd<-.5
    if(!held)pumpHold=0
    else if(action){
@@ -786,10 +786,10 @@ export async function crossing(g,view,api){
     const repeat=k==='churn'?.62:k==='saw'?.72:k==='dive'?.58:.64
     if(!wasPump||pumpHold>=repeat&&(k!=='dive'||tr.role)){send('doing',{k:action});pumpHold=0}
    }
-   if(k==='handcar'&&back!==wasBrake)send('doing',{k:'brake',on:back?1:0})
+   if(k==='treadCart'&&back!==wasBrake)send('doing',{k:'brake',on:back?1:0})
    if(k==='dive'&&back&&!wasBrake)send('doing',{k:'haul'})
    wasPump=held;wasBrake=back
-   stepOff=Math.abs(input.right)>.6||back&&k!=='dive'&&k!=='handcar'?stepOff+dt:0
+   stepOff=Math.abs(input.right)>.6||back&&k!=='dive'&&k!=='treadCart'?stepOff+dt:0
    if(stepOff>.42){stepOff=0;send('doing')}
    vx=vz=jump=0;g.pace=0;q.lift=0;return
   }
