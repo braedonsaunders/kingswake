@@ -6,7 +6,7 @@ import {seaPrizes} from '../shared/seaPrizes.js'
 import {earnFitting} from '../server/seaPrizes.js'
 import {buildStart,starts} from '../server/starts.js'
 import {lanternLit} from '../shared/legendParts.js'
-import {offset,specs} from '../shared/navy.js'
+import {offset,specs,vessel,drive} from '../shared/navy.js'
 import {hasPrint} from '../shared/slipPatterns.js'
 import {courseOf,huntById} from '../shared/patrols.js'
 import {tickBlood} from '../server/greatBeasts.js'
@@ -98,4 +98,17 @@ test('a sailor marks a fresh local course once a day and knows the winter name',
  assert.deepEqual(p.hunts,{night:true})
  patrolTip(world,p,'Docker')
  assert.deepEqual(p.hunts,{night:true})
+})
+
+test('Urvek’s wheel answers faster by hand and limits leeway in a gale',()=>{
+ const steer=(wheel,helm,wind=20)=>{
+  const s=vessel(1,{id:1,x:0,z:0},'brig')
+  Object.assign(s,{speed:5,sail:3,canvas:1,anchor:false,relics:wheel?{wheel:'warden'}:{}})
+  const h=specs(s)
+  for(let i=0;i<10;i++)drive(s,h,{rel:Math.PI/2,top:5,crew:1,wind:{speed:wind}},helm,.05)
+  return s
+ }
+ assert.ok(steer(true,1).turn>1.15*steer(false,1).turn)
+ assert.ok(steer(true,0).sway<.4*steer(false,0).sway)
+ assert.ok(steer(true,0).sway<steer(true,0,5).sway)
 })

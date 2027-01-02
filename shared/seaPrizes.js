@@ -7,7 +7,7 @@ export const seaPrizes={
   watch:[970,1320],threat:['Steam trail · Turn off the ram','Vent scald · Keep off the bow','Twin bubbles · Clear the lane'],
   stages:['Shoot the horn valves','Hit the vent floats','Strike the boiler inside 115 m'],calls:['Open the blowpipe','Jam the diving vanes'],
   after:'The Ox blew a hole in the shelf. There’s a little time to make the sounding line.'},
- warden:{voice:'flint',ship:'The Warden',captain:'Captain Abel Flint',end:'stern',name:'Flint’s yoke',use:'Tow a drifting fleet ship to safety.',
+ warden:{voice:'flint',ship:'The Keel-Ripper',people:'gral',captain:'Captain Urvek',mate:'Abel Flint',matePeople:'human',end:'stern',name:'Flint’s yoke',use:'Tow a drifting fleet ship to safety.',
   watch:[600,950],threat:['Port guns · Bailiff screens','Lower guns · Cut the far tow','Both decks · Face the bow'],
   stages:['Shoot Bailiff’s fairlead','Shoot Turnkey’s tow float','Fire down the ends inside 115 m'],calls:['Cast Bailiff loose','Send the wounded home'],
   after:'Bailiff put in at the first landing with the wounded under clean sheets.'},
@@ -51,6 +51,16 @@ export const shipParts={...seaPrizes,
 }
 // A flag from before the fittings were made still proves a victory.
 // A copied Wakewright drawing does not.
+const crowHands=['human','orc','dwarf','elf']
+export function prizeMate(s,i){
+ if(s.hunt&&!s.warrant&&!s.post&&i===0)return seaPrizes[s.hunt]?.mate
+}
+export function prizePeople(s,i){
+ if(!s.hunt||s.warrant)return
+ if(s.hunt==='queen')return crowHands[i%4]
+ const prize=seaPrizes[s.hunt]
+ return prizeMate(s,i)?prize.matePeople:prize?.people
+}
 export const ownsPart=(p,k)=>!!p?.seaPrizes?.[k]||!seaPrizes[k]&&p?.seaFlags?.[k]!=null
 export function prizeWatch(e,t){
  if(!seaPrizes[e.hunt]||e.warrant||e.battle)return false

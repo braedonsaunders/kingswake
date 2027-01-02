@@ -294,7 +294,7 @@ act.push(
   ask:'What am I looking for?',steps:[
    trace('warden','trail','Take the timber lighter in tow behind Flint’s convoy','Two armed cogs. A man in a good coat lying flat on the logs.',
     guard(...iceRigs.warden,'the ambush on the wages sled')),
-   trace('warden','yoke','Within a minute, slow below 4 m/s on the Warden’s quarter and slip the tow','The light end swings clear. I mark the angle on the tiller.',
+   trace('warden','yoke','Within a minute, slow below 4 m/s on the Keel-Ripper’s quarter and slip the tow','The light end swings clear. I mark the angle on the tiller.',
     rig(...iceRigs.warden,'Uncouple the wages sled and trace the towing fork','A long arm on the empty side. The last sled runs free.','warden')),
    aboard(-3,4,'Hang the short end inboard and take up the tow','The lighter comes alongside. Each barrel of silver is a different weight.'),
    decide(may,'He wanted the lift for pulling down gates. He’s quite taken with the barrel rig now. Says it would do for his quarry. I owe him thirty pounds.',

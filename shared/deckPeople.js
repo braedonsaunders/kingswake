@@ -1,3 +1,4 @@
+import {prizeMate,prizePeople} from './seaPrizes.js'
 import {coldSnap} from './winter.js'
 import {officerKind} from './cast.js'
 import {hulls,crossing,clashTime} from './navy.js'
@@ -151,7 +152,7 @@ export function shipDeckPeople(w,s,players=[],fleet=[],opts={}){
    if(absent(w,key))continue
    const world=toWorld(s,arc.x,arc.z),as=theirKinds[i%theirKinds.length]
    out.push(vesselPerson({
-    id:i,key,as,role:'sailor',seed:abs(s.id)*13+i+7,foe:true,friend:false,ship:s,seat:i,
+    id:i,key,as,people:prizePeople(s,i),role:'sailor',seed:abs(s.id)*13+i+7,foe:true,friend:false,ship:s,seat:i,
     deck:{id:deckId,hull:s.hull,x:arc.x,y:arc.y,z:arc.z},
     deckHull:{kind:'ship',id:s.id,yaw:s.yaw,overboard:true},
     ...shipDeckLook(i,s.hull,true,false,false),
@@ -177,7 +178,7 @@ export function shipDeckPeople(w,s,players=[],fleet=[],opts={}){
    if(absent(w,key))continue
    const world=toWorld(s,seat.x,seat.z),as=theirKinds[seat.i%theirKinds.length]
    out.push(vesselPerson({
-    id:seat.i,key,as,role:'sailor',seed:abs(s.id)*17+seat.i+3,foe:true,friend:false,ship:s,seat:seat.i,
+    id:seat.i,key,as,people:prizePeople(s,seat.i),role:'sailor',seed:abs(s.id)*17+seat.i+3,foe:true,friend:false,ship:s,seat:seat.i,
     deck:{id:deckId,hull:s.hull,x:seat.x,y:seat.y,z:seat.z},
     deckHull:{kind:'ship',id:s.id,yaw:s.yaw},
     ...shipDeckLook(seat.i,s.hull,true,false,false),
@@ -227,7 +228,7 @@ export function shipDeckPeople(w,s,players=[],fleet=[],opts={}){
    const f=form(s.hull),hx=0,hy=f.floorY+.02,hz=hulls[s.hull].L*.38+.4
    const world=toWorld(s,hx,hz),duck=hitAge<.95
    out.push(vesselPerson({
-    id:'helm',key,as:'raider',role:'helmsman',seed:abs(s.id)*19+5,foe:true,friend:false,ship:s,seat:-1,
+    id:'helm',key,people:prizePeople(s,1),as:'raider',role:'helmsman',seed:abs(s.id)*19+5,foe:true,friend:false,ship:s,seat:-1,
     deck:{id:deckId,hull:s.hull,x:hx,y:hy,z:hz},
     deckHull:{kind:'ship',id:s.id,yaw:s.yaw},
     look:{top:0x4b342d,bottom:0x2b2928,second:0x343c42},hat:{name:'felt',tint:0x2a2624},
@@ -263,7 +264,7 @@ export function shipDeckPeople(w,s,players=[],fleet=[],opts={}){
   const {look,hat}=shipDeckLook(i,s.hull,foe,!!at.wet,!!at.cabin)
   const talk=!foe?{ship:s.id,index:i,officer,seed:i,x:at.x,y:at.y,z:at.z,activity:at.job}:undefined
   out.push(vesselPerson({
-   id:i,key,as,name:officer?.name||s.signed?.[i],people:s.relief?'dwarf':s.watchBoat?'elf':officer?.people,role:at.job||'crew',seed:abs(s.id)*13+i+1,
+   id:i,key,as,name:officer?.name||s.signed?.[i]||prizeMate(s,i),people:s.relief?'dwarf':s.watchBoat?'elf':officer?.people||prizePeople(s,i),role:at.job||'crew',seed:abs(s.id)*13+i+1,
    size:(woman?.93:.96)+.08*hash(i,s.id),
    foe,friend:!foe,ship:s,seat:i,talk,
    deck:{id:deckId,hull:s.hull,x:at.x,y:at.y,z:at.z},
