@@ -249,10 +249,6 @@ ws.on('connection',c=>{
     })
    }else if(!elsewhere(c,a)){
     const room=c.room
-    if(a.type==='eveningNote'){
-     const result=await room.run(()=>room.report.note(c,a))
-     return send(c,{type:'eveningNote',saved:result===true,text:result===true?'Note saved.':result})
-    }
     if(a.type==='repeatPrompt')return room.run(()=>room.report.prompt(c,a))
     if(!room.game.testing&&['testing','soar','season','wardrobe'].includes(a.type))return
     room.run(()=>room.report.action(c,a))

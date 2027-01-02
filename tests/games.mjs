@@ -23,7 +23,7 @@ async function enter(){
 const state=p=>p.evaluate(()=>JSON.parse(window.render_game_to_text()))
 const click=(p,id)=>p.click('[data-do="'+id+'"]:visible')
 async function ready(p,main=false){
- if(!main)await p.waitForSelector('#game-mark')
+ if(!main)await p.waitForSelector('#game-mark',{state:'attached'})
  await p.waitForSelector('#loading',{state:'hidden'})
  await p.waitForFunction(()=>document.querySelector('#opening,#dialog.mirror .mr')||JSON.parse(render_game_to_text()).mode==='play')
  if(await p.locator('#opening').count()){
@@ -73,12 +73,7 @@ try{
  await ready(a)
  console.log('First ashore',(Date.now()-t)/1000)
  await a.keyboard.press('Escape')
- const field=a.getByLabel('Something wrong here?')
- await field.fill('The landing needs a light.')
- await field.press('Enter')
- await a.locator('#evening-note').getByText('Note saved.').waitFor()
- assert.equal(await field.inputValue(),'')
- await snap(a,'note')
+ await a.locator('#dialog [data-do="soar"]').waitFor()
  await click(a,'game-invite')
  const link=await a.inputValue('#game-link')
  await a.keyboard.press('Escape');await click(a,'resume')

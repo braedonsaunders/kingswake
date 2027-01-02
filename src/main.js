@@ -1,7 +1,7 @@
 import {knocking} from '../shared/waterMeetings.js'
 import {firstFire} from '../shared/firstFire.js'
 import {address,gamePage,invited,mark as markGame} from './games.js'
-import {presses,askHere,answered} from './evening.js'
+import {presses} from './evening.js'
 import {crowns} from '../shared/purse.js'
 import {skipper} from '../shared/seaTalk.js'
 import {bowLike} from '../shared/weapons.js'
@@ -166,10 +166,9 @@ watchVersion(()=>{menuPage='stale';modal('New version of Kingswake',`<p>There is
 const save=()=>saveOptions(settings)
 // Flying is for looking round and for building. It is not part of the voyage, so
 // nobody meets it who has not asked for it.
-const wings=()=>document.body.classList.toggle('flying',!!settings.flying)
-wings()
-const canTest=()=>game?.id&&game.id!=='main'?game.testing:settings.flying||g.p?.god
-const grounded=()=>{if(canTest())return false;note(game?.testing===false?'Testing tools are off in this game.':'Flying is off. Turn it on under Settings.');return true}
+// Each game says whether it has the testing tools. Flying is one of them.
+const canTest=()=>!!game?.testing
+const grounded=()=>{if(canTest())return false;note('Testing tools are off in this game.');return true}
 const send=(type,extra={})=>{if(g.waking&&type!=='still'&&type!=='awake')return;if(ws?.readyState===1)ws.send(JSON.stringify({type,...extra,...extra.op==='move'&&['expedition','skiff','transport'].includes(type)?{placed:g.placed}:{}}))}
 const shelf=Object.keys(goods)
 const stock=(cost,s={},check=false,named='')=>`<div class="stock ${named}">${Object.entries(cost).filter(([k])=>shelf.includes(k)).sort(([a],[b])=>shelf.indexOf(a)-shelf.indexOf(b)).map(([k,n])=>`<span title="${goods[k]}" class="${check&&s[k]<n?'short':''}">${icon(k)}${k==='gold'?crowns(n,true):n}</span>`).join('')}</div>`
@@ -652,7 +651,7 @@ function pause(){
   if(!boatless(g.p))go.push(['Crew','fleet-crew','ship'])
   if(!g.p.mate&&!boatless(g.p))go.push(['Fleet','fleet-open','ship'])
   if(!sea)go.push(['Workshop','workshop','tools','O'])
-  if(canTest())go.push(['Take the raven’s view','soar','feather','F4'])
+  if(canTest())go.push(['Fly','soar','feather','F4'])
  }
  const flips=[canTest()?['God mode','god',g.p.god]:0,fly?['Place names','soar-names',soar.choices().names]:0,month?[month+' preview','soar-date',true]:0].filter(Boolean)
  const rest=[['Change game','games'],['Invite a friend','game-invite'],...game?.owner?[['Save a copy','game-copy'],['Start this over','game-restart']]:[],[g.clan.clan?'Clan '+escaped(g.clan.clan.name):'Clan','clan'],...sea||fly?[]:[['How you look','mirror']],['Settings','settings'],['Controls','guide'],['Title screen','exit']]
@@ -661,10 +660,6 @@ function pause(){
  <div class="pm-top">${btn(sea?'Return to helm':fly?'Fly on':'Continue','resume','action')}<button class="pm-tile" data-do="fullscreen" title="Alt + Enter">${icon('whole')}<b>${fullLabel()}</b></button></div>
  <div class="pm-go n${go.length}">${go.map(tile).join('')}</div>${flips.length?`<div class="pm-flips">${flips.map(flip).join('')}</div>`:''}
  <div class="pm-rest">${rest.map(link).join('')}</div>${g.players.length>1||sea?`<div class="hint">${sea&&g.players.length<2?'If someone joins, your crew drops anchor and play resumes.':'The game pauses when everyone has a page open.'}</div>`:''}`,'Paused')
- if(game?.testing){
-  const view=fly?'Flying':sea?ocean?.state()?.cameraView:g.walker?.swim?'Swimming':g.walker?.row?'Rowing':'On foot'
-  askHere($('dialog').firstChild,send,view,ocean?.eye())
- }
  $('dialog').firstChild.classList.add('pm')
  $('dialog').firstChild.classList.add('start')
 }
@@ -687,7 +682,7 @@ const thumbs=[
  ['Right stick','Press the right stick for a heavy attack or bayonet thrust. With a bow, it switches arrows. With bare hands or a tool, it raises the spyglass.']]
 // Everything there is to know about the hands. One subject at a time.
 const lessons={
- 'On foot':{keys:[['W A S D','Walk'],['Shift','Run'],['Space','Jump'],['E','Talk, open, sit, pick up'],['1 – 8','Take out a tool'],['R','Put it away, or draw it again. Reloads a gun'],['0','Put a gun away'],['Tab','Map, quests, gear, skills'],['J','Lake Book'],['T','Spyglass, tap or held'],['N','Open the shipyard or return to your ship at sea'],['Z','Wave, cheer, clap or dance'],['Enter','Write to everybody on the lake. Shift Enter while flying'],['Middle click or .','Mark a spot for the others'],['F4','Take the raven’s view']],
+ 'On foot':{keys:[['W A S D','Walk'],['Shift','Run'],['Space','Jump'],['E','Talk, open, sit, pick up'],['1 – 8','Take out a tool'],['R','Put it away, or draw it again. Reloads a gun'],['0','Put a gun away'],['Tab','Map, quests, gear, skills'],['J','Lake Book'],['T','Spyglass, tap or held'],['N','Open the shipyard or return to your ship at sea'],['Z','Wave, cheer, clap or dance'],['Enter','Write to everybody on the lake. Shift Enter while flying'],['Middle click or .','Mark a spot for the others'],['F4','Fly over the lake']],
   text:[['On foot','Look with the mouse or the arrow keys. Select a thing in your gear and press 1–8 to give it a slot. Walk under the striped awning beside a port’s gate to enter the inn. G opens the Town Book in a town of your own.'],
    ['Gather','Face a pine or rock and hold left click or X with the axe or pick. Split fallen trunks with the axe. Press K near water to fish. Hold a click or Space and release to cast. Eat with Q. C is crafting, Tab the journal.'],
    ['Dig','You start with a spade for earth and a pick for rock. Outcrops give stone and iron. For a passage through either earth or rock, take the spade and tap R. Choose Tunnel. Stand at the foot of a slope and hold left click facing into it. Step forward as you cut. Scroll to change the width from 2.5 m. Leave a lantern on your belt for light.'],
@@ -725,20 +720,14 @@ function options(){
  <div class="hint" id="quality-hint"></div><label class="pick"><span>Resolution</span><select id="resolution"><option value="auto">Automatic</option><option value="full">Native</option><option value="quality">Quality</option><option value="balanced">Balanced</option><option value="performance">Performance</option><option value="75" hidden>75%</option></select></label>
  <div class="hint" id="resolution-hint"></div><label class="pick"><span>Text size</span><select id="uiSize">${textSizes.map(([n,label])=>`<option value="${n}">${label}</option>`).join('')}</select></label>${bar(['fov','Field of view',55,95])+bar(['crowd','People in the towns',0,100])+tick('hudFull','Always show gear, stores and keys')+tick('blood','Blood')+btn(fullLabel(),'fullscreen')}
  <h3>Coming alongside</h3><label class="tick"><span>Refill supplies from hold and stores on docking</span><input type="checkbox" id="autoRefill" ${(g.p?g.p.autoRefill!==false:settings.autoRefill!==false)?'checked':''}></label><label class="tick"><span>Spend coin to buy missing supplies and shot on docking</span><input type="checkbox" id="refillBuy" ${(g.p?!!(g.p.refillBuy??g.p.ship?.refill):!!settings.refillBuy)?'checked':''}></label>
- <h3>For looking round</h3>${tick('flying','Flying and god mode')}
- <div id="preview-month" ${settings.flying?'':'hidden'}><label class="pick"><span>Preview month</span><select id="preview"><option value="0">Lake time</option>${months.map((name,i)=>`<option value="${i+1}">${name}</option>`).join('')}</select></label>
+ <div id="preview-month" ${!game||canTest()?'':'hidden'}><h3>For looking round</h3><label class="pick"><span>Preview month</span><select id="preview"><option value="0">Lake time</option>${months.map((name,i)=>`<option value="${i+1}">${name}</option>`).join('')}</select></label>
  <div class="hint">${view?'Only you see this month, in the air and on the ground. You can walk on its ice. The date of the lake stays the same for everybody.':'You can choose a month once you are on the lake.'}</div></div>
  </div>
  <div><h3>Mouse &amp; controller</h3>${[['sensitivity','Mouse speed',20,220],['padSpeed','Stick speed',20,220]].map(bar).join('')+tick('invert','Invert look')+tick('steadyDeck','Reduce boat motion')+tick('vibration','Controller vibration')}
  <h3>Sound</h3>${[['volume','Everything',0,100],['music','Music',0,100],['voice','Voices',0,100]].map(bar).join('')+tick('subtitles','Subtitles')}<label class="pick"><span>Describe sounds</span><select id="captions"><option value="muted">When muted</option><option value="on">Always</option><option value="off">Never</option></select></label>
  <h3>Buttons &amp; keys</h3><label class="pick"><span>Control hints</span><select id="controlHints"><option value="brief">Brief</option><option value="always">Always</option><option value="off">Off</option></select></label>${btn('Controller buttons','bind')+btn('Controls & guide','guide')}${view&&g.mode!=='nav'&&g.walker&&!g.walker.deck?btn('Stuck? Move me to open ground','free'):''}</div></div>${btn('Done','back','action')}`,'Kingswake',true)
  $('controlHints').value=settings.controlHints
- if(game&&game.id!=='main'){
-  $('flying').checked=game.testing
-  $('flying').disabled=true
-  $('preview-month').hidden=!game.testing
- }
- $('preview').value=view&&g.p?.preview||0;$('preview').disabled=!view||game?.testing===false
+ $('preview').value=view&&g.p?.preview||0;$('preview').disabled=!view
  $('quality').value=settings.quality;$('captions').value=settings.captions||'muted';$('uiSize').value=textSize(account.name);$('resolution').value=settings.resolution==='50'?'performance':settings.resolution||'auto'
  const chip=graphics(),hint=()=>{$('quality-hint').innerHTML=(view&&settings.quality!==view.drawn?btn('Restart with this setting','redraw','small'):'')+`Drawn by ${chip.name||'an unknown chip'}. ${chip.rank?'Performance prioritizes frame rate.':switchOver(chip)}`}
  // What is really being drawn, in points, so that nobody has to guess.
@@ -767,7 +756,7 @@ function options(){
   if(el.id==='volume')settings.mute=false
   if(el.id==='quality')hint()
   if(el.id==='resolution'){view?.refit();if(view)view.pace=0;drawn()}
-  saveOptions(settings,el.id==='quality');sound.volume();if(el.id==='flying'){wings();$('preview-month').hidden=!settings.flying}
+  saveOptions(settings,el.id==='quality');sound.volume()
   if(el.id==='vibration')pad.rumble(.5,.6,200)
  })
 }
@@ -1564,7 +1553,7 @@ function turnAimed(){
  if(!dir||!g.trackPlan?.track||shift){turnedAt=now;return}
  if(now-turnedAt>350){const n=Math.floor((now-turnedAt-350)/18);if(n>0){turnedAt+=n*18;g.trackTurn=(g.trackTurn||0)+dir*n*Math.PI/180}}
 }
-const pads=makePad(g,{settings,save,note,btn,modal,press,turn,cycle,plan,trigger,resume,page:k=>menuPage=k,
+const pads=makePad(g,{settings,canTest,save,note,btn,modal,press,turn,cycle,plan,trigger,resume,page:k=>menuPage=k,
  // A browser may want a real click before it will play anything at all.
  wake(){sound.unlock();if(muted||!view)return;muted=setTimeout(()=>{if(sound.ctx&&sound.ctx.state!=='running')note('Click the mouse once to turn the sound on')},2500)}})
 function standing(){
@@ -1899,7 +1888,6 @@ async function start(){
   Object.assign(g.p,p,{mount:p.mount,flock:p.flock,shipless:p.shipless,waking:p.waking,cast:p.cast,wisp:p.wisp,outline:p.outline,sounding:p.sounding,relief:p.relief,offerHand:p.offerHand,cold:p.cold,air:p.air,tool:!owns(p,tool)&&(arms[tool]||isThrown(tool)||tool==='grain')&&!g.swing?'hands':tool,guard,mate:p.mate,deckhand:p.deckhand,race:lead?lead.race:p.race,down:p.down,lifting:p.lifting,doing:p.doing,course:p.course,pair:p.pair,eating:p.eating,farm:p.farm,kin:p.kin});g.clan.hear();soar.hear();g.night.hear(p,g.w)
  }
  async function onmessage(m){
-  if(m.type==='eveningNote')return answered(m)
   if(m.type==='renamed'){game.name=m.name;markGame(game);return}
   if(m.type==='restart'||m.type==='deleted'){
    if(m.type==='deleted')address()
@@ -1923,7 +1911,7 @@ async function start(){
    g.placed=g.waking=0
    // This is going to take a while, and a busy page does not answer. Say so.
    g.reading=g.waiting=true;send('still',{value:true,loading:true});g.release=m.release
-   game=m.game
+   game=m.game;document.body.classList.toggle('flying',canTest())
    joining=null;address(game?.id);markGame(game)
    newcomer=m.fresh===true
    // A new player can skip the approach on its first frame.

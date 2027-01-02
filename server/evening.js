@@ -12,24 +12,17 @@ const tag=s=>typeof s==='string'&&/^[\w.-]{1,40}$/.test(s)?s:''
 const line=row=>JSON.stringify(row)+'\n'
 
 // Keep a little history beside each lake, independent of its generations.
-// Reserve space for notes even on an evening with many repeated commands.
 function book(file){
- const rows=[],notes=[]
- let bytes=0,letters=0
+ const rows=[]
+ let bytes=0
  function add(row){
-  const text=line(row),size=Buffer.byteLength(text)
-  if(row.kind==='note'){notes.push(text);letters+=size}
-  else rows.push(text)
-  bytes+=size
+  const text=line(row)
+  rows.push(text)
+  bytes+=Buffer.byteLength(text)
   fit(limit)
  }
  function fit(max){
-  while(bytes>max){
-   const note=!rows.length||letters>60000
-   const size=Buffer.byteLength((note?notes:rows).shift())
-   if(note)letters-=size
-   bytes-=size
-  }
+  while(bytes>max)bytes-=Buffer.byteLength(rows.shift())
  }
  try{
   if(statSync(file).size>limit)throw Error()
@@ -48,7 +41,7 @@ function book(file){
    const current=visits().map(line).join('')
    fit(limit-Buffer.byteLength(current))
    try{
-    await writeFile(file+'.new',notes.join('')+rows.join('')+current,{mode:0o600,flush:true})
+    await writeFile(file+'.new',rows.join('')+current,{mode:0o600,flush:true})
     await rename(file+'.new',file)
    }catch(e){
     console.error('Could not write evening report',e.code)
@@ -157,15 +150,6 @@ export function evening(room,now=Date.now){
    if(!text||now()<(c.promptAfter||0))return
    c.promptAfter=now()+2000
    event(c.p,'repeat',{text})
-  },
-  async note(c,a){
-   const text=clean(a.text,240)
-   if(!game.testing||!text||!visits.has(c.p))return 'Cannot save that note.'
-   if(now()<(c.noteAfter||0))return 'Wait a moment before sending another note.'
-   c.noteAfter=now()+5000
-   const eye=Array.isArray(a.eye)?a.eye.slice(0,5).map(n=>Number.isFinite(n)?Math.round(n*100)/100:null):undefined
-   event(c.p,'note',{text,view:clean(a.view,32),eye})
-   return await flush()?true:'Could not save the note. Try again.'
   },
   // Only a private, unvoiced reply made while handling this very action.
   // A silent return is normal for movement, poses and most successful actions.
