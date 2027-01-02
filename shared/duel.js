@@ -2,7 +2,8 @@
 // these names through wind-up, contact, replay and the fighting lesson.
 import {attr,perk,rank} from './growth.js'
 import {edgeTree,gripTree} from './fighting.js'
-import {melee} from './weapons.js'
+import {shieldOut} from './armour.js'
+import {melee,twoHands} from './weapons.js'
 
 export const zones=['top','left','right','low']
 export const canGuard=k=>k==='hands'||melee(k)
@@ -45,3 +46,8 @@ export const zoneOf=e=>zones.includes(e?.zone)?e.zone:strikeZone(e?.move)
 export function feintWindow(p){
  return r.feint+(perk(p,'recoverPoint')&&gripTree(p.tool)==='oneHanded'?r.wrist:0)
 }
+
+function massive(e){
+ return e?.kind==='quarrywarden'||e?.beast&&['keel','hewer','quake','rockfall','maul','charge','breach','rush','trample'].includes(e.move)
+}
+export const giantBlow=(p,e)=>!!(massive(e)&&(p.tool==='knife'||p.tool==='hands'||(e.den||!e.beast)&&!twoHands(p.tool)&&!shieldOut(p)))

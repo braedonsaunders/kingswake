@@ -1,6 +1,5 @@
-import {duelRules as r,perfectWindow,masterWindow,canGuard,offhand,zones,zoneOf} from '../shared/duel.js'
+import {duelRules as r,perfectWindow,masterWindow,canGuard,offhand,zones,zoneOf,giantBlow} from '../shared/duel.js'
 import {maxStamina,perk} from '../shared/growth.js'
-import {twoHands} from '../shared/weapons.js'
 import {replyWindow} from '../shared/combat.js'
 import {blockShare,blockWidth,shieldOut,setOf} from '../shared/armour.js'
 
@@ -34,9 +33,6 @@ export function raise(p,s,now){
 export function awaitingGuard(p,s,now){
  return !s.guard&&!(s.committed>now||s.ready>now||p.stagger>now)&&reports.get(p.travel||p)?.at>=now-.5
 }
-export function massive(e){
- return e?.kind==='quarrywarden'||e?.beast&&['keel','hewer','quake','rockfall','maul','charge','breach','rush','trample'].includes(e.move)
-}
 // One press can catch only one blow. A matched last-instant press is
 // both a block and a strike. The wider window leaves time for a reply.
 export function meet(p,s,now,move,front,e,contact=now){
@@ -44,7 +40,7 @@ export function meet(p,s,now,move,front,e,contact=now){
  s.master=false
  if(!s.guard||!p.guard||p.stagger>now||s.committed>contact||contact-s.last<=.32||move==='shot'||front<=.12-blockWidth(p))return
  if(s.guardAt>contact+.001)return
- const giant=massive(e)&&(p.tool==='knife'||p.tool==='hands'||(e.den||!e.beast)&&!twoHands(p.tool)&&!shieldOut(p))
+ const giant=giantBlow(p,e)
  const hard=giant||move==='crush'||move==='shove'||move==='hook'
  const zone=e&&zoneOf(e),line=s.guardZone??p.zone
  const wrong=zone&&line&&zone!==line&&move!=='arrow'
