@@ -7,6 +7,8 @@ import {chilled} from '../shared/armour.js'
 import {bearingIce} from '../shared/ice.js'
 import {ownId,floats} from '../shared/skiffs.js'
 import {district} from '../shared/streets.js'
+import {laneBoats,whereAt} from '../shared/traffic.js'
+import {barge,boatPrices} from '../shared/afloat.js'
 
 const crew=['Rowan','Teal'].map(name=>({name,key:name.toLowerCase()}))
 
@@ -52,4 +54,22 @@ test('ten minutes in January starting clothes, one on the pier and one in a cano
    assert.ok(!chilled(p)&&!p.exposure&&p.hp===100)
   }
  }
+})
+
+test('a barge laid up without crew cannot answer or take money',()=>{
+ const heard=[]
+ const game=buildStart(starts.get('freeze'),crew,m=>heard.push(m))
+ const {atlas,w,people:{rowan:p}}=game
+ const boat=laneBoats(atlas).find(o=>{
+  if(o.k!=='barge')return false
+  const s=whereAt(o,w.time)
+  return s.laid&&!s.gone&&!s.speed
+ })
+ const {id}=boat,{x,z}=whereAt(boat,w.time)
+ Object.assign(p.travel,{x:x+6,z})
+ const gold=p.gold,what=Object.keys(boatPrices(boat,barge(boat)))[0]
+ game.action(p,{type:'hail',id})
+ assert.ok(!heard.some(m=>m.type==='hailed'))
+ game.action(p,{type:'swap',at:'boat',id,what,n:1})
+ assert.equal(p.gold,gold)
 })
