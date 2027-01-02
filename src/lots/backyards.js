@@ -1,3 +1,4 @@
+import {courtDetail} from './workCourts.js'
 import {backlot,yardEnd,yardHeight,behind} from '../../shared/backlots.js'
 import {streetRandom} from '../../shared/streets.js'
 import {bed,woodpile,washing} from '../portsYards.js'
@@ -135,6 +136,7 @@ export function* backyardSteps(m,q,chart,near,winter){
    return (chart.source||chart).height(a.x,a.z)-ground.y
   }
   switch(o.type){
+   default:courtDetail(b,o,p,near,winter,g);break
    case 'wall':case 'rail':fence(b,o,ground,near,wood);break
    case 'shed':case 'run':case 'privy':hut(b,o,p,near);break
    case 'apple':tree(b,near,winter,rng);break

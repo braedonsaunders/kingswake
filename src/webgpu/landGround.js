@@ -630,6 +630,10 @@ export function shoreMaterial(pit,roads,sky,tiles){
   // From further off, and from the air, a pale line through the trees.
   const ribbon=roadFar.mul(uncut).toVar()
   ribbon.assign(max(ribbon.mul(sub(1,roadNear)),max(way.mul(roadNear),ribbon.mul(.8)).mul(away)))
+  // Beyond the detailed paving, carry the same court plan up to
+  // the road ribbon. Otherwise the stones vanish in the gap between
+  // the 68 m grit cut and the distant road pass.
+  ribbon.assign(max(ribbon,court.mul(uncut,smoothstep(44,68,range))))
   soilC.assign(mix(soilC,mix(vec3(.27,.205,.13),vec3(.29,.27,.246),farStone.max(stone)).mul(add(.72,mul(.56,mid.g))),ribbon.mul(.9)))
   // Crossfall and the worn troughs share the line used by the wet
   // patches above. Break the lip of each rut into clods of varying height.

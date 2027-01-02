@@ -4,6 +4,8 @@ import * as T from 'three'
 import {texture,uniform,smoothstep} from 'three/tsl'
 import {lotRevision,loadedLots,lotCuts,lotExcluded,lotsAround} from '../../shared/lots.js'
 import {reserveAt,reserves} from '../../shared/reserves.js'
+import {courtPath} from '../../shared/workCourts.js'
+import {courtMap} from '../../shared/courtMap.js'
 import {backlot,rearWard,yardEnd} from '../../shared/backlots.js'
 
 const {min,max,abs,floor,cos,sin,round}=Math
@@ -21,17 +23,17 @@ export function yardSoil(p,origin){
 // Red removes the distant forest canopy. Green is beaten earth, blue
 // cobbles, alpha garden soil. Maxima make overlapping paths independent
 // of the order that the city sheets came in.
-function stamp(buf,q,X,Z,chart){
+function* stamp(buf,q,X,Z,chart){
  const c=cos(q.yaw),s=sin(q.yaw),x=(q.x-X)/scale+n/2,z=(q.z-Z)/scale+n/2
  const r=q.d/2,w=q.w/2,p=backlot(q)
- function brush(u,v,a,b,channel,strength,blur){
+ function brush(u,v,a,b,channel,strength,blur,C=c,S=s){
   const h=x+(c*u+s*v)/scale,k=z+(-s*u+c*v)/scale
-  const dx=(abs(c)*a+abs(s)*b+blur)/scale,dz=(abs(s)*a+abs(c)*b+blur)/scale
+  const dx=(abs(C)*a+abs(S)*b+blur)/scale,dz=(abs(S)*a+abs(C)*b+blur)/scale
   const x0=max(0,floor(h-dx)),x1=min(n,h+dx),z1=min(n,k+dz)
   for(let j=max(0,floor(k-dz));j<z1;j++){
    const B=(j+.5-k)*scale
-   let A=(x0+.5-h)*scale,l=c*A-s*B,t=s*A+c*B
-   for(let i=x0,index=(j*n+x0)*4+channel;i<x1;i++,index+=4,l+=scale*c,t+=scale*s){
+   let A=(x0+.5-h)*scale,l=C*A-S*B,t=S*A+C*B
+   for(let i=x0,index=(j*n+x0)*4+channel;i<x1;i++,index+=4,l+=scale*C,t+=scale*S){
     const d=min(a-abs(l),b-abs(t))
     const value=strength*min(1,.5+d/blur)
     if(value>buf[index])buf[index]=value
@@ -41,7 +43,39 @@ function stamp(buf,q,X,Z,chart){
  // An open green extends past the last fence. The shoulder thins
  // gradually, leaving the original grass outside the settled streets.
  if(p){
-  for(const o of p.items)if(o.common){
+  // Connect the threshold to the work, following the actual turns
+  // in a resident's route. Leave the gate and open aisles worn through.
+  if(p.parcels)for(const a of p.parcels){
+   yield
+   const l=a.size+1.82,u=a.u,v=-r-a.t
+   brush(u,v,l+3,l+3,0,255,7)
+   brush(u,v,l+1,l+1,1,a.paved?232:a.kind==='orchard'?83:158,2.1)
+   if(a.paved)brush(u,v,l+.65,l+.46,2,255,1.8)
+   brush(u,v+a.size+.77,l+1.1,1.15,1,252,1.4)
+   if(a.kind==='orchard'){
+    brush(u,v,1,l,1,237,1.18)
+    if(q.tier===3)brush(u,v-a.size-1.38,l+.9,1.28,2,255,1.5)
+   }
+   if(!a.walk){
+    const side=u<0?-1:1,edge=side*(w+1.24)
+    const lane=v<0?-r-1.5:r+1.65
+    brush(edge,(lane+r)/2,.94,abs(lane-r)/2+1,1,240,1.32)
+    brush((u+edge)/2,lane,abs(u-edge)/2+1,1.1,1,245,1.62)
+    brush(u,(lane+v)/2,1.12,abs(lane-v)/2+.9,1,224,1.76)
+   }
+   if(a.walk){
+    let A=0,B=r
+    for(const point of courtPath(q,a)){
+     const U=(point.x-q.x)*c-(point.z-q.z)*s,V=(point.x-q.x)*s+(point.z-q.z)*c
+     const dx=U-A,dz=V-B,d=Math.hypot(dx,dz)
+     if(d>.1)brush((U+A)/2,(V+B)/2,1.04,d/2+.76,1,255,1.56,(c*dz-s*dx)/d,(s*dz+c*dx)/d)
+     A=U;B=V
+    }
+   }
+  }
+  for(const o of p.items)if(o.court){
+   if(o.type==='bed'||o.type==='apple')brush(o.u,-r-o.t,o.type==='bed'?o.w/2:1.25,.86,3,213,1.35)
+  }else if(o.common){
    brush(o.u,-r-o.t,7,7,0,255,11)
    brush(o.u,-r-o.t,1.55,1.55,3,141,1.85)
   }
@@ -81,8 +115,8 @@ export function* impression(buf,X,Z,rows,chart){
  }
  let i=0,ink=false
  for(const q of rows){
-  if(rearWard(q)&&abs(q.x-X)<span/2+48&&abs(q.z-Z)<span/2+48){
-   stamp(buf,q,X,Z,chart);ink=true
+  if((rearWard(q)||courtMap[q.id])&&abs(q.x-X)<span/2+76&&abs(q.z-Z)<span/2+76){
+   yield* stamp(buf,q,X,Z,chart);ink=true
    yield
   }else if(++i%256===0)yield
  }

@@ -10,6 +10,7 @@ import {yardMap} from './yardSoil.js'
 import {woodsmoke} from './smoke.js'
 import {skyline} from './horizon.js'
 import {newGround} from '../newGround.js'
+import {straw} from '../farmYard.js'
 import {Mason,pigments} from '../portsMason.js'
 import {atmosphere} from '../portsAir.js'
 import {sceneStage} from '../webgpu/stage.js'
@@ -71,6 +72,7 @@ export function makeLots({scene,chart,renderer,quality,g,source=survey,kit=kits,
  const root=new T.Group(),lamp=new T.PointLight(0xffb562,0,10)
  root.name='Wards';scene.add(root,lamp)
  const soil=source===survey?yardMap(chart):null
+ if(soil)straw(palette)
  const streets=works.streets?.({scene,chart,renderer,quality,g})
  const country=works.country?.({scene,chart,renderer,quality,g})
  const land=chart.source||chart,came=newGround(land.country,200,1200)
@@ -138,21 +140,21 @@ export function makeLots({scene,chart,renderer,quality,g,source=survey,kit=kits,
    let b=fresh.get(k)
    if(!b)fresh.set(k,b={x:i*side+half,z:j*side+half,lots:[]})
    b.lots.push(lot)
-   if(++n%192===0)yield
+   if(++n%64===0)yield
   }
   for(const [k,b] of blocks){
    const next=fresh.get(k)
    if(!next){
     cancel(b);release(b.view);close.delete(b);blocks.delete(k)
    }else if(next.lots.length===b.lots.length&&next.lots.every((q,i)=>q===b.lots[i]))fresh.delete(k)
-   if(++n%48===0)yield
+   if(++n%16===0)yield
   }
   for(const [k,next] of fresh){
    let b=blocks.get(k)
    if(!b)blocks.set(k,b=next)
    else{cancel(b);b.lots=next.lots;b.dirty=true;b.want=null}
    request(b)
-   if(++n%96===0)yield
+   if(++n%32===0)yield
   }
  }
  function draw(m,b,row,fn,lights,inside=false){
@@ -366,7 +368,10 @@ export function makeLots({scene,chart,renderer,quality,g,source=survey,kit=kits,
   const installed=now()
   soil?.update(x,z,min(end,installed+(preparing?1:.42)))
   const painted=now()
-  while(scan&&now()<end)if(scan.next().done)scan=null
+  // Leave room for the last spatial bucket and the first building
+  // after a sheet change, including on a hard jump to a new ward.
+  const scanEnd=preparing?end:min(end,painted+.72)
+  while(scan&&now()<scanEnd)if(scan.next().done)scan=null
   while(changes.length&&now()<(start+end)/2)if(changes[0].next().done)changes.shift()
   const surveyed=now()
   while(now()<end&&advance()){}

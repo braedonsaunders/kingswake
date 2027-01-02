@@ -7,6 +7,8 @@ import {district} from './streets.js'
 import {districtAt} from './lotDistricts.js'
 import {wardReserved} from './anchorWards.js'
 import {track} from './roads.js'
+import {courtMap} from './courtMap.js'
+import {courtPath,fillCourt,parcel} from './workCourts.js'
 import {reserveAt} from './reserves.js'
 
 const {min,max,abs,floor,ceil}=Math
@@ -115,7 +117,7 @@ function current(){
  const key=lotCuts()||common
  let state=states.get(key)
  if(state?.revision!==groveRevision){
-  state={revision:groveRevision,plans:new WeakMap(),cells:new Map(),greens:new Map()}
+  state={revision:groveRevision,plans:new WeakMap(),courts:new WeakMap(),cells:new Map(),greens:new Map()}
   states.set(key,state)
  }
  return state
@@ -164,7 +166,7 @@ function green(i,j){
  greens.set(k,result)
  return result
 }
-export function backlot(q){
+export function houseStrip(q){
  if(!rearWard(q))return null
  const p=strip(q)
  if(p?.finished)return p
@@ -178,6 +180,24 @@ export function backlot(q){
   }
  if(out)out.finished=true
  current().plans.set(q,out)
+ return out
+}
+
+export function backlot(q){
+ const codes=courtMap[q.id]
+ if(!codes)return houseStrip(q)
+ const {courts}=current()
+ if(courts.has(q))return courts.get(q)
+ const base=houseStrip(q),items=base?base.items.slice():[],parcels=[]
+ for(const code of codes){
+  const c=parcel(q,code)
+  if(lotExcluded(c.x,c.z,c.size+2.5))continue
+  if(c.walk)c.path=courtPath(q,c)
+  parcels.push(c)
+  fillCourt(q,c,items)
+ }
+ const out=parcels.length?{kind:'common',w:0,end:0,...base,items,parcels}:base
+ courts.set(q,out)
  return out
 }
 
@@ -237,7 +257,10 @@ function cell(i,j){
  const {cells}=current(),key=i+j*65536
  if(cells.has(key))return cells.get(key)
  const x=i*24+12,z=j*24+12,list=[],plots=[]
- for(const q of lotsNear(x,z,length+26)){
+ // A wide green belongs to its nearest house. A close frontage
+ // rules out a distant owner even across the corner of this cell.
+ const local=lotAt(x,z,10)
+ for(const q of lotsNear(x,z,local?.city&&local.tier>=2?length+26:95)){
   const plot=backlot(q)
   if(!plot)continue
   plots.push({q,plot})
@@ -253,10 +276,21 @@ function cell(i,j){
 // as the boxes that stop feet. Wild slopes between towns stay intact.
 export function yardClearance(x,z,pad=0){
  const ward=districtAt(x,z)
- if(!ward||!rearWard(ward)||!lotAt(x,z,40+pad))return false
+ if(!ward||!lotAt(x,z,71+pad))return false
  for(const {q,plot} of cell(floor(x/24),floor(z/24)).plots){
   const a=x-q.x,b=z-q.z,t=-q.sinYaw*a-q.cosYaw*b-q.d/2
   if(plot.end&&t>=-pad&&t<=plot.end+pad&&abs(q.cosYaw*a-q.sinYaw*b)<plot.w+pad+.85)return true
+  if(plot.parcels)for(const c of plot.parcels){
+   if((x-c.x)**2+(z-c.z)**2<(pad+c.size*1.45+1)**2)return true
+   if(!c.path)continue
+   let a=q
+   for(const b of c.path){
+    const u=b.x-a.x,v=b.z-a.z
+    const t=max(0,min(1,((x-a.x)*u+(z-a.z)*v)/(u*u+v*v||1)))
+    if((x-a.x-u*t)**2+(z-a.z-v*t)**2<(pad+1.2)**2)return true
+    a=b
+   }
+  }
   for(const o of plot.items)if(o.common&&(x-o.x)**2+(z-o.z)**2<(pad+2.3)**2)return true
  }
  return false
