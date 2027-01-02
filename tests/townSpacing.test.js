@@ -2,6 +2,23 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import {spotsOf,workCollision,watchFishing,onStaging,stagingSpot} from '../shared/works.js'
 import {townPlaces} from '../shared/townRoom.js'
+import {structureCollision} from '../shared/rules.js'
+
+test('a walker passing another at the corner of a cabin steps away from the wall',()=>{
+ // Local coordinates of the two neighbours going home on the raid card.
+ const cabin={kind:'cabin',x:0,z:0,y:.53,r:3,done:true}
+ const chart={height:()=>.23},h={x:11,z:0,id:1}
+ const w={time:0,province:{builds:[cabin]}}
+ const neighbour={id:1,a:'idle',x:2.52,z:2.55}
+ const walker={id:2,a:'home',at:0,v:1,p:[2.18,2.604,0,3,-3,3,-3,0]}
+ const d={folk:[neighbour,walker]}
+ const start={x:walker.p[0],y:.23,z:walker.p[1]}
+ assert.ok(structureCollision(cabin,start,.2))
+ assert.ok(!structureCollision(cabin,start,.12))
+ const step=townPlaces(h,d,w,chart).get(walker)
+ assert.ok(Math.hypot(step.x-neighbour.x,step.z-neighbour.z)>=.8)
+ assert.ok(!structureCollision(cabin,{...step,y:.23},.2))
+})
 
 test('hands share the street for four days without shifting a chair or a conversation',()=>{
  const h={x:0,z:0,id:1},chart={height:()=>.7}

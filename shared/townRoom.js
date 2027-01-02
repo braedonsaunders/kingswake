@@ -39,7 +39,9 @@ export function townPlaces(h,d,w,chart,players=[]){
    // A fisher already standing in the shallows may step up the bank.
    if(p.y<Math.min(-.12,y-.01)||abs(y-p.y)>.5)return false
    if(hypot(p.x-h.x,p.z-h.z)<Math.min(1.1,hypot(x-h.x,z-h.z)))return false
-   for(const b of near)if(structureCollision(b,p,.2)&&!structureCollision(b,{x,y,z},.2))return false
+   // The path can graze a corner's clearance. That doesn't give the
+   // sidestep permission to cut through the rest of the same building.
+   for(const b of near)if(structureCollision(b,p,.2))return false
   }
   return true
  })
