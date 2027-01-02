@@ -25,6 +25,7 @@ export {berth} from './shipCompany.js'
 import {away} from './figures.js'
 import {peoples} from '../shared/peoples.js'
 import {colours as flagsOfLake,flying} from '../shared/colours.js'
+import {prizeCargo} from './prizeCargo.js'
 import {salvageCloth,boardLights} from './salvageYard.js'
 import {rime,winterCloth,splitHem} from './lampYard.js'
 import {crowCloth,crowSpar} from './blackWake.js'
@@ -2434,6 +2435,7 @@ function* construction(root,own,sheets,s,detail,lamps){
  yield
  bow(b,fine,s,k)
  yield
+ if(s.hunt)prizeCargo(b,s)
  if(s.hunt==='warden'&&!s.post)boardLights(b,k,cabinOf(s.hull).lights)
  const fitDeck=deckFittings(root,s.hull,palette)
  const room=yield* shipCabin(root,b,s,palette,lights)

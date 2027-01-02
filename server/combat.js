@@ -59,7 +59,8 @@ import {tickCaveEnemy} from './caves.js'
 import {camps,marches,byRoad} from '../shared/marches.js'
 import {distance,inside,structureCollision} from '../shared/rules.js'
 import {unwalled} from '../shared/galleyDeck.js'
-import {hullPlan} from '../shared/hullDeck.js'
+import {toShip as onPrize} from '../shared/galleyDeck.js'
+import {hullPlan,deckLoads,shipOfDeck,loadHit} from '../shared/hullDeck.js'
 
 // marches.js sets up the area with initCombat, sends sword and bow attacks and
 // {type:'combat', move:'bash'|'dodge'|'attack'} here, and calls tickCombat once
@@ -124,7 +125,11 @@ export function visible(game,a,b){
   // A player's own deck is a hand of cards. Only a ship's has a name.
   const A=point(a,a.beast?bodyHeight(a)*.77:1.41),B=point(b,b.beast?bodyHeight(b)*.77:1.19)
   if(a.deck?.id||b.deck?.id){
-   if(a.deck?.id===b.deck?.id&&(a.deck.hull?hullPlan(a.deck.hull).unwalled:unwalled)(a.deck,b.deck))return true
+   if(a.deck?.id===b.deck?.id){
+    const plan=a.deck.hull&&hullPlan(a.deck.hull,a.deck)
+    if((plan?plan.unwalled:unwalled)(a.deck,b.deck))return true
+    if(deckLoads(a.deck)&&abs(a.deck.y-b.deck.y)<=1.5)return false
+   }
    return !obscured(game,a,b)&&!obstacle(game,A,B)&&!boatTrace(game.world,a,A,B)
   }
   return !obscured(game,a,b)&&!obstacle(game,A,B)
@@ -622,6 +627,17 @@ function advance(game,shot){
     if(shot.spell)shot.spell.until=w.time
     return false
   }
+  const cargo=deckLoads(source.deck)
+  if(cargo){
+    const s=shipOfDeck(game.world.w.fleet,source.deck.id),end=hit||b
+    if(s){
+      const u=loadHit(cargo,{...onPrize(s,a.x,a.z),y:a.y},{...onPrize(s,end.x,end.z),y:end.y})
+      if(u<=1){
+        hit={x:a.x+u*(end.x-a.x),y:a.y+u*(end.y-a.y),z:a.z+u*(end.z-a.z),what:'w'}
+        victim=null
+      }
+    }
+  }
   if(shot.spell){
     const end=hit||b
     if(a.y>0&&end.y<=0){
@@ -652,7 +668,7 @@ function advance(game,shot){
     emit(game,'stick',{shot:id,at:{x:boat.x,y:boat.y,z:boat.z},ground:true})
     return false
   }
-  const stop=obstacle(game,a,hit||b)
+  const stop=obstacle(game,a,hit||b)||(!victim&&hit)
   if(!hit&&!stop&&shot.t<life)return true
   if(!stop&&catchNote(game,victim,shot,hit))return false
   emit(game,'stick',{shot:id,at:stop||hit||b,ground:!!stop})

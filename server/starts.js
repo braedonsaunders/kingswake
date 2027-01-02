@@ -780,7 +780,7 @@ const intercept={
 for(const captain of captains){
  const {id,name}=captain,[hull,time]=intercept[id]||['brig',680]
  const prize=seaPrizes[id]
- const line=id==='warden'?'Press F to hail The Warden. Shoot the tow fitting on the Bailiff.':prize?'Press F to hail '+prize.captain+'. '+prize.stages[0]+'.':
+ const line=id==='warden'?'Press F to hail the Keel-Ripper. Shoot the tow fitting on the Bailiff.':prize?'Press F to hail '+prize.captain+'. '+prize.stages[0]+'.':
   id==='toll'?'Run past Martha Gate’s guns or take her ship.':captain.story
  card('Boss ships','ship-'+id,id==='toll'?'The blockade at Lothalen':captain.winter?.name||prize?.ship||name,
   hulls[hull].name+' · '+line,5,

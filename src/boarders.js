@@ -58,7 +58,7 @@ export function makeBoarders(g,{send,note}){
  function drop(){if(!held)return;unrig();held.foe?.dispose();held.own?.dispose();held=null;lowering=0}
  // Planks, lines and hooks, in her frame. Our rail is where it is now, near enough.
  function rig(e,s){
-  const b=new Mason(),h=form(e.hull),o=form(s.hull),l=toShip(e,s.x,s.z),side=sign(l.x)||1,turn=wrap(s.yaw-e.yaw),flip=abs(turn)>PI/2?-1:1,plan=hullPlan(e.hull)
+  const b=new Mason(),h=form(e.hull),o=form(s.hull),l=toShip(e,s.x,s.z),side=sign(l.x)||1,turn=wrap(s.yaw-e.yaw),flip=abs(turn)>PI/2?-1:1,plan=hullPlan(e.hull,e)
   // A point on either rail, at the same distance along.
   const hers=z=>{const t=z/h.half,y=h.sheer(t)+h.wall(t);return [side*(h.width(t)-h.inward(h.wall(t))),y,z]}
   const mine=z=>{const u=(z-l.z)*flip,t=max(-.9,min(.9,u/o.half)),y=o.sheer(t)+o.wall(t);return [l.x-side*(o.width(t)-o.inward(o.wall(t))),y,l.z+t*o.half*flip]}
