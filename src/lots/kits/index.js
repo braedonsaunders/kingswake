@@ -4,6 +4,7 @@ import {footing,laidBy} from '../../portsPaving.js'
 import {sides,soot,honey} from '../../portsMason.js'
 import {leaves,stud} from '../../portsIronwork.js'
 import {profile} from './profile.js'
+import {projections} from './fronts.js'
 
 export {profile}
 export {light} from './light.js'
@@ -90,6 +91,7 @@ export function shell(m,lot,opts={}){
  const house={w:lot.w,d:lot.d,floors:lot.floors,y:0,base:bottom,seed:p.seed,use:p.use,
   inside:{door:plan.door,ceiling:plan.h},shop:p.trade?{kind:p.trade}:null}
  for(const stage of [0,1,2])own.house(b,house,p.l,stage)
+ projections(frame,lot,p)
 }
 
 // Draw only until the furnishings arrive. A little warm light in a

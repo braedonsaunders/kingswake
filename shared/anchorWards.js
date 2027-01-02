@@ -2,7 +2,7 @@ import {otherCivic} from './otherWards.js'
 // High-Anchor. Each ward is named for its crossing. The last two coordinates
 // are the spring, on the level side of that same junction, clear of the carts.
 const seats=[
- ['Anchor Market',33167,-8730,33167,-8709,0x922f27,['market','shop','inn','shop']],
+ ['Anchor Market',33167,-8730,33174.62,-8697.65,0x922f27,['market','shop','inn','shop']],
  ['The Wool Green',32892,-9269,32871,-9265,0x466145,['row','shop','workshop','stable']],
  ['Goldsmiths’ Rise',33457,-8900,33476,-8908,0x943532,['shop','workshop','smithy','shop']],
  ['The High Steps',34059,-9609,34080,-9613,0x324571,['house','school','bath','house']],
@@ -105,15 +105,24 @@ for(const [x,z,X,Z,gates] of curtain){
 export const anchorSquares=[]
 for(const {i,x,z,wx,wz,colour} of anchorSeats){
  anchorCivic.push({kind:'well',city:'crown',x:wx,z:wz,w:3,h:3.5,yaw:Math.atan2(x-wx,z-wz),colour})
- anchorSquares.push({x:wx,z:wz,r:i===0?16:i===1||i===6?21:6,green:i===1||i===6})
+ anchorSquares.push({x:wx,z:wz,r:i===0?22:i===1||i===6?21:6,green:i===1||i===6})
 }
 
-// Leave the north-west side of the square open to the king's road.
-// Facing across the spring, the booths use the very same frames as the quay.
-for(const trader of [0,1,2,3,4,7]){
- const a=trader*Math.PI/4
- anchorCivic.push({kind:'stall',city:'crown',x:33167+9*Math.sin(a),z:-8709+9*Math.cos(a),yaw:a+Math.PI,w:3.84,h:3.1,trader})
+// Anchor Market. The four rows follow the axes of the king's road
+// and the cross street. A break between threes leaves four ways in.
+export const marketOrigin={x:anchorSeats[0].wx,z:anchorSeats[0].wz,yaw:-.575}
+function onSquare(kind,u,v,a,w,h,trader){
+ const {x,z,yaw}=marketOrigin,c=Math.cos(yaw),s=Math.sin(yaw)
+ anchorCivic.push({kind,city:'crown',x:x+c*u+s*v,z:z-s*u+c*v,yaw:yaw+a,w,h,trader})
 }
+for(let i=0;i<4;i++){
+ const a=i*Math.PI/2,c=Math.cos(a),s=Math.sin(a)
+ for(const [j,u] of [-12,-7.5,-3,3,7.5,12].entries()){
+  onSquare('stall',c*u-s*15,-s*u-c*15,a,3.84,3.1,i*6+j)
+ }
+}
+onSquare('cart',-7,6,.33,2.6,2)
+onSquare('cart',7,-6,2.93,2.6,2)
 
 // Local buckets are shared by the bake, navigation and munitions. Doorways
 // are reserved against construction but passable under the lintel.
@@ -141,10 +150,11 @@ function hit(x,z,pad,y,chart){
    const a=x-o.x,b=z-o.z,arch=o.kind==='arch',u=Math.abs(a*o.c-b*o.s)
    if(o.kind==='well'||o.kind==='bastion'){
     if(a*a+b*b>(o.w/2+pad)**2)continue
-   }else if(u>o.w/2+pad||Math.abs(a*o.s+b*o.c)>(arch?1.7:o.kind==='stall'?1.06:.93)+pad)continue
+   }else if(u>o.w/2+pad||Math.abs(a*o.s+b*o.c)>(arch?1.7:o.kind==='stall'?1.06:o.kind==='cart'?2:.93)+pad)continue
    if(excluded?.(o.x,o.z,o.w/2))continue
    if(!chart)return true
    const h=y-chart.height(o.x,o.z)
+   if(o.kind==='stall'&&a*o.s+b*o.c<.39-pad&&u<1.64-pad)continue
    if(h>o.h+(arch?5.3:0)+pad||h< -3-pad)continue
    if(arch){
     const radius=o.w/2-1.25

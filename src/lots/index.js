@@ -12,7 +12,7 @@ import {sceneStage} from '../webgpu/stage.js'
 import {solid,stageSet} from '../webgpu/stageGoods.js'
 
 const side=40,half=side/2,key=(i,j)=>i+j*65536
-const {floor,hypot,max,abs}=Math
+const {floor,hypot,max}=Math
 const extras=import.meta.env?import.meta.glob(['./streetWorks.js','./country.js'],{eager:true}):{}
 const now=()=>performance.now()
 
@@ -53,15 +53,21 @@ export function makeLots({scene,chart,renderer,quality,g,source=survey,kit=kits,
  const country=extras['./country.js']?.country({scene,chart,renderer,quality,g})
  const land=chart.source||chart,came=newGround(land.country,200,1200)
  const far=skyline(stage,palette,kit.profile)
- const blocks=new Map(),close=new Set(),uploading=new Set(),queues=Array.from({length:24},()=>[])
+ const blocks=new Map(),changes=[],close=new Set(),uploading=new Set(),queues=Array.from({length:24},()=>[])
  let revision=-1,scan,work,eye,lastX=Infinity,lastZ=Infinity,lastY=Infinity
- let ms=0,peak=0,built=0
+ let ms=0,peak=0,built=0,peakPart
+ const counts={far:0,light:0,shell:0,triangles:0}
+ function count(v,sign){
+  counts[v.level]+=sign*v.rows.length
+  counts.triangles+=sign*v.body.triangles
+ }
  function attach(piece){
   if(piece.group)root.add(piece.group)
   piece.show(true)
  }
  function release(view){
   if(!view)return
+  if(view.live)count(view,-1)
   view.body.remove()
   for(const door of view.doors){
    door.cap.remove();door.room?.remove();door.pending?.remove()
@@ -77,11 +83,11 @@ export function makeLots({scene,chart,renderer,quality,g,source=survey,kit=kits,
  }
  function request(b){
   const d=distance(b),was=b.view?.level
-  const level=kit.shell&&d<(was==='shell'?92:77)?'shell':d<(was==='light'?566:515)?'light':'far'
+  const level=d<(was==='shell'?92:77)?'shell':d<(was==='light'?566:515)?'light':'far'
   if(level===b.want)return
   cancel(b);b.want=level
   if(level===was&&!b.dirty)return
-  const rank=Math.min(queues.length-1,floor(d/100))
+  const rank=Math.min(queues.length-1,d<45?0:1+floor(d/100))
   queues[rank].push(b.ticket={block:b})
  }
  // Read each immutable lot once per sheet change. Reuse every unaffected
@@ -113,22 +119,27 @@ export function makeLots({scene,chart,renderer,quality,g,source=survey,kit=kits,
  }
  function draw(m,b,row,fn,lights,inside=false){
   const {lot,y}=row,a=m.at(lot.x-b.x,y,lot.z-b.z,lot.yaw)
-  fn(a,lot,{lights,inside,height(x,z){
+  fn(a,lot,{lights,inside,rich:true,height(x,z){
    const p=lotWorld(lot,x,z)
    return land.height(p.x,p.z)-y
   }})
  }
  function* build(b){
+  const first=lotBase(chart,b.lots[0])
+  b.y=first
+  // A high flight may be the first sight of this block.
+  if(b.want==='shell'&&distance(b)>92)b.want='light'
+  if(distance(b)>566)b.want='far'
   const level=b.want,rows=[],lights=[],doors=[]
   let body,complete=false
   try{
    const m=level==='far'?null:new Mason()
    for(const lot of b.lots){
-    const y=lotBase(chart,lot),row={lot,y}
+    const y=rows.length?lotBase(chart,lot):first,row={lot,y}
     rows.push(row)
     if(level==='shell'){
      draw(m,b,row,kit.shell,lights)
-     if(lotPlan(lot).enter&&kit.cap&&kit.room){
+     if(lotPlan(lot).enter){
       const cap=new Mason()
       draw(cap,b,row,kit.cap,lights)
       doors.push({row,cap:finish(cap,b,stage,quality,palette),...lotWorld(lot,0,lot.d/2)})
@@ -142,7 +153,6 @@ export function makeLots({scene,chart,renderer,quality,g,source=survey,kit=kits,
     }
     yield
    }
-   b.y=rows[0].y
    body=m?finish(m,b,stage,quality,palette):far.build(rows)
    body.show(false)
    b.next={body,level,rows,doors,lights};uploading.add(b);complete=true
@@ -162,7 +172,7 @@ export function makeLots({scene,chart,renderer,quality,g,source=survey,kit=kits,
    else close.delete(b)
    attach(v.body)
    for(const d of v.doors)attach(d.cap)
-   built++
+   v.live=true;count(v,1);built++
   }
  }
  function visit(g){
@@ -200,20 +210,34 @@ export function makeLots({scene,chart,renderer,quality,g,source=survey,kit=kits,
    d.pending=finish(m,b,stage,quality,palette)
   }
  }
- function rooms(eye){
-  const list=[]
-  for(const b of close)for(const {row:{lot:q,y}} of b.view.doors){
-   if(abs(eye.x-q.x)>48||abs(eye.z-q.z)>48)continue
-   const p=kit.profile(q)
-   list.push({x:q.x,z:q.z,a:-q.yaw,w:q.w/2-.16,d:q.d/2-.16,y0:y-.3,y1:y+p.eave,gable:p.ridge-p.eave,near:true})
+ // Survey notifications cover entire 2304 m sheets, often several at
+ // once. Spread the comparisons out too. A sheet that merely confirms
+ // the same floor should not rebuild thousands of distant houses.
+ function* reseat(changed){
+  let n=0
+  for(const b of blocks.values()){
+   if(++n%64===0)yield
+   if(!changed(b.x-half,b.z-half,side)||b.ticket)continue
+   const v=b.next||b.view
+   if(work?.block!==b&&(!v||v.level!=='shell'&&v.rows.every(r=>lotBase(chart,r.lot)===r.y))){
+    if(n%8===0)yield
+    continue
+   }
+   cancel(b);b.dirty=true;b.want=null;request(b)
   }
-  return list
+ }
+ function around(x,z){
+  const a=floor(x/side),c=floor(z/side)
+  for(let j=c-14;j<=c+14;j++)for(let i=a-14;i<=a+14;i++){
+   const b=blocks.get(key(i,j))
+   if(b)request(b)
+  }
  }
  function advance(){
   if(!work){
    next:for(const q of queues)while(q.length){
     const entry=q.pop(),b=entry.block
-    if(entry!==b.ticket)continue
+    if(entry!==b.ticket)return true
     b.ticket=null;work={block:b,steps:build(b)};break next
    }
   }
@@ -229,35 +253,40 @@ export function makeLots({scene,chart,renderer,quality,g,source=survey,kit=kits,
    revision=source.lotRevision;scan=index()
   }
   const changed=came()
-  if(changed)for(const b of blocks.values())if(changed(b.x-half,b.z-half,side)){
-   cancel(b);b.dirty=true;b.want=null;request(b)
-  }
+  if(changed)changes.push(reseat(changed))
   if(hypot(lastX-x,lastZ-z,lastY-y)>6){
-   for(const b of blocks.values())if(b.want!=='far'||abs(x-b.x)<530&&abs(z-b.z)<530)request(b)
+   if(Number.isFinite(lastX))around(lastX,lastZ)
+   around(x,z)
    lastX=x;lastY=y;lastZ=z
   }
+  const moved=now()
   install();visit(g)
+  const installed=now()
   while(scan&&now()<end)if(scan.next().done)scan=null
+  while(changes.length&&now()<(start+end)/2)if(changes[0].next().done)changes.shift()
+  const surveyed=now()
   while(now()<end&&advance()){}
-  ms=now()-start;peak=max(ms,peak)
+  const done=now()
+  ms=done-start
+  if(ms>peak){
+   peak=ms;peakPart={move:moved-start,install:installed-moved,survey:surveyed-installed,build:done-surveyed}
+  }
   streets?.update(camera,g,dt)
   country?.update(camera,g,dt)
  }
  function stats(){
-  let shell=0,light=0,far=0,rooms=0,triangles=0
-  for(const {view:v} of blocks.values())if(v){
-   if(v.level==='shell')shell+=v.rows.length
-   else if(v.level==='light')light+=v.rows.length
-   else far+=v.rows.length
-   triangles+=v.body.triangles
-   for(const d of v.doors){if(d.room)rooms++;triangles+=(d.room||d.cap).triangles}
+  let rooms=0,triangles=counts.triangles
+  for(const b of close)for(const d of b.view.doors){
+   if(d.room)rooms++
+   triangles+=(d.room||d.cap).triangles
   }
-  return {shell,light,far,rooms,triangles,ms,peak,built,blocks:blocks.size,indexing:!!scan,pending:uploading.size+Number(!!work)+queues.reduce((n,q)=>n+q.length,0)}
+  return {...counts,rooms,triangles,ms,peak,peakPart,built,blocks:blocks.size,indexing:!!scan,
+   pending:changes.length+uploading.size+Number(!!work)+queues.reduce((n,q)=>n+q.length,0)}
  }
  function dispose(){
   for(const b of blocks.values()){cancel(b);release(b.view)}
   blocks.clear();close.clear();root.removeFromParent();far.dispose()
   streets?.dispose();country?.dispose()
  }
- return {update,dispose,rooms,stats}
+ return {update,dispose,stats}
 }
