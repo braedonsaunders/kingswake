@@ -3,6 +3,7 @@ import assert from 'node:assert/strict'
 import {anchorCivic,anchorSeats,hillMill} from '../shared/anchorWards.js'
 import {otherCivic,otherHalls} from '../shared/otherWards.js'
 import {lotById} from '../shared/lots.js'
+import {profile} from '../src/lots/kits/profile.js'
 import {Mason,pigments} from '../src/portsMason.js'
 import {drawCivic,landmark,highMarket,chapel} from '../src/lots/civic.js'
 
@@ -35,5 +36,17 @@ test('Ward fittings and silhouettes use the port materials at both distances',()
   assert.ok(q?.seat||q?.kind===(id===chapel?'chapel':id===highMarket?'market':'mill'),id)
   landmark(b,q,near)
   check(b,id)
+  if(id!==hillMill){
+   let bottom=Infinity,peak=-Infinity
+   for(const batch of Object.values(b.batches)){
+    const g=batch.geometry()
+    g.computeBoundingBox()
+    bottom=Math.min(bottom,g.boundingBox.min.y)
+    peak=Math.max(peak,g.boundingBox.max.y)
+    g.dispose()
+   }
+   assert.ok(bottom>=profile(q).eave-.02,id+' enters the room')
+   if(q.city==='crown')assert.ok(peak>34,id+' below the skyline')
+  }
  }
 })
