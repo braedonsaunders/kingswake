@@ -943,7 +943,10 @@ export function roomDoor(town,q,target){
   const side=!leaving&&here.z<Z-.3
   const behind=here.z< -Z&&Math.abs(here.x)<X+.5
   const sign=behind&&(l.room||l.hall)?-Math.sign(l.x):Math.sign(here.x)||1
-  const point=shopPoint(l,side?sign*(X+1):0,side&&behind? -Z-1:Z+.85)
-  return {...town.world(point.x,point.z),name:'Door',y:l.y}
+  // The back of Still Water's inn meets the raised stair. Get onto
+  // the level strip against the wall before crossing its lower end.
+  const strip=behind&&l.room&&town.port.id==='west'&&here.z< -Z-1.35&&here.x*sign<0
+  const point=shopPoint(l,strip?Math.min(here.x,2-X):side?sign*(X+1):0,side&&behind? -Z-1:Z+.85)
+  return {...town.world(point.x,point.z),name:side?'Corner':'Door',y:l.y}
  }
 }

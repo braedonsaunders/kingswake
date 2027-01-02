@@ -707,7 +707,8 @@ export function guideLine(entry,p,w,live,town,talkKey){
   const q=p.travel,dx=spot.target.x-q.x,dz=spot.target.z-q.z
   dist=dx*sin(q.yaw)-dz*cos(q.yaw)<0?'Turn around':metres(spot.range)+' '+compass(dx,dz)
  }
- if(door&&spot.range<12)dist='Through the door'
+ if(door?.name==='Corner')dist='Round the corner · '+metres(distance(p.travel,door))
+ else if(door&&spot.range<12)dist='Through the door'
  if(spot.camp)dist=spot.camp
  // Nobody looks for the people they have lost for six rations.
  const pay=entry.job.main||entry.job.personal?'':bundleText(entry.reward)
