@@ -80,3 +80,20 @@ test('the active West speaker opens the quest empty-handed or with a cutlass, wi
   }
  }
 })
+
+test('on Haddo the compass leads back to the anchored skiff while the chart keeps Kit',()=>{
+ const world=new World(),p=world.add('one','Marin'),{w}=world,id='still.witness'
+ p.jobs.open={[id]:{s:0,b:[],n:0}};p.jobs.track=id
+ p.travel={x:-33524,y:15,z:2684,yaw:0}
+ Object.assign(p.ship,{active:true,anchor:true,hull:'skiff',x:-33564,z:2675})
+ const g={p,w,walker:p.travel},jobs=createJobs(g,{chart:()=>world.atlas})
+ const pin=jobs.pin()
+ assert.equal(jobs.guide().target.x,p.ship.x)
+ assert.match(jobs.guide().text,/skiff.*Still Water/i)
+ assert.notEqual(pin.x,p.ship.x)
+ g.walker=p.travel=null
+ assert.match(jobs.guide().text,/Kit Gannet/)
+ assert.equal(jobs.guide().target.x,pin.x)
+ g.walker=p.travel={x:p.ship.x,z:p.ship.z,row:'own.1'}
+ assert.match(jobs.guide().text,/Kit Gannet/)
+})

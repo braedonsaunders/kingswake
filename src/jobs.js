@@ -9,7 +9,7 @@ import {lowHouse,narrows,rookBoat,archway,ironMooring} from '../shared/watchPlac
 import {brokenDrum,crossing} from '../shared/tow.js'
 import {pillows} from '../shared/fortyOars.js'
 import {crossingMark,workAtChoice,workPose,benchWork,placeWork} from './oarWork.js'
-import {dens,remembered} from '../shared/greatBeasts.js'
+import {dens,remembered,onHaddo} from '../shared/greatBeasts.js'
 import {ownId,slipOf} from '../shared/skiffs.js'
 import {rankOf} from '../shared/orders.js'
 import {hullRunes} from '../shared/shipTrades.js'
@@ -78,6 +78,13 @@ export function createJobs(g,api){
   if(!e||fighting&&e.step?.do!=='clear')return null
   const line=guideLine(e,player(),g.w,g.population?.live,town,talkKey)
   if(e.id==='haddo.light'&&evening.ready())line.text='Light the ridge lamp now'
+  // The chart keeps Kit. From the ridge at night, point down to the
+  // boat the sailor actually left, not across the bay to the far shore.
+  if(e.id==='still.witness'&&!e.index&&g.walker&&!g.walker.row&&!g.walker.aboard){
+   const q=g.walker,s=g.p.ship
+   if(s?.active&&s.anchor&&s.hull==='skiff'&&hypot(s.x-q.x,s.z-q.z)<400&&onHaddo(api.chart(),q.x,q.z))
+    return {...line,person:false,target:{x:s.x,z:s.z,name:s.name},text:'Return to your skiff at the water’s edge · Row to Still Water'}
+  }
   if(e.id==='corkwater.line'&&e.index===0&&g.p.gear?.skiff&&line.spot.range>100&&g.walker){
    const leg=passage()
    if(leg)return {...line,...leg}
