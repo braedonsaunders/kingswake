@@ -14,7 +14,7 @@ export const gentle={guard:.12,bite:.5,slow:1.35,coat:.7}
 
 // Ship's people fight on a floor that will not hold still. They guard less,
 // dress lighter and hit softer than anybody drilled ashore.
-export const deck={guard:.22,bite:.5,coat:.9}
+const deck={guard:.22,bite:.5,coat:.9}
 const lesser=e=>e.gentle?gentle:e.sailor?deck:null
 export const bite=e=>lesser(e)?.bite??1
 

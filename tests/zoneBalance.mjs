@@ -164,4 +164,4 @@ if(process.argv[1]?.endsWith('zoneBalance.mjs')){
  if(!only||only==='first fight')for(const gentle of [true,false])
   console.log('first fight      ',gentle?'gentle  ':'ordinary','new ',text(trial('starter',firstFight,'new',seeds,{gentle})).padEnd(46),'wild',text(trial('starter',firstFight,'wild',seeds,{gentle})))
 }
-export {stages,fight,trial,foeSets,firstFight}
+export {trial,foeSets,firstFight}
