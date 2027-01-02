@@ -220,10 +220,32 @@ export function profile(b,s,k){
    // Two timber torsion towers, staggered fore and aft of the mast.
    const [x,,z]=tower(k,e)
    for(const a of sides)for(const d of sides){
-    b.tube('oak',tar,[[x+d*.74-e*.65,H-.33,z+a*1.18],[x+d*.58,H+4.56,z+a*.84]],.16,8)
+    b.tube('oak',tar,[[x+d*.74-e*.65,H-.33,z+a*1.18],[x+d*.58,H+3.32,z+a*.84]],.16,8)
     b.beam('oak',paint,[x+d*.58,H+.34,z+a],[x+d*.58,H+3.31,z-a],.15)
    }
-   for(let j=0;j<6;j++)b.beam('oak',j%2?tar:iron,[x-.63,H+3.15,z-1+j*.4],[x+.63,H+3.15,z-1+j*.4],.43,.28)
+   // Extend the original trestle inboard for the loading party.
+   const landing=b.at(x,H+3.42,z,e<0?PI:0)
+   for(const j of [-1,1]){
+    landing.beam('oak',tar,[-1.96,-.245,j*.84],[1.13,-.245,j*.84],.27,.24)
+    landing.beam('oak',tar,[-.55,-1.6,j*.84],[-1.83,-.26,j*.84],.17)
+   }
+   for(let j=0;j<11;j++){
+    const u=-1.48+.293*j
+    landing.beam('oak',j%3?0x66462f:0x835937,[-1.99,-.08,u],[1.17,-.08,u],.15,.284)
+    for(const v of [-1.8,.99])landing.tube('brass',iron,[[v,-.011,u],[v,.004,u]],.026,7)
+   }
+   for(const u of [-1.54,1.54]){
+    for(const v of [-1.89,1.09])landing.beam('oak',tar,[v,-.16,u],[v,.82,u],.087)
+    landing.tube('hemp',0xa67d53,[[-1.89,.81,u],[-.39,.708,u],[1.09,.81,u]],.031,6)
+   }
+   landing.beam('oak',tar,[1.09,.81,-1.56],[1.09,.81,1.56],.11)
+   for(const q of [-.3,.3])landing.beam('oak',tar,[-2.29,-3.38,q],[-1.95,.52,q],.083)
+   for(let i=0;i<10;i++){
+    const v=-2.244+.031*i,h=-2.99+.327*i
+    landing.tube('oak',0x845d3b,[[v,h,-.33],[v,h,.33]],.041,9)
+   }
+   for(let i=0;i<4;i++)landing.round('plain',0x655950,-1.48,.196,(i-1.5)*.47,.214,.208,.218,10)
+   for(const v of [-1.72,-1.24])landing.beam('oak',tar,[v,.067,-1.05],[v,.067,1.05],.084,.127)
   }
   if(k.breaker||k.airship||k.twins){
    for(let j=-12;j<12;j++){

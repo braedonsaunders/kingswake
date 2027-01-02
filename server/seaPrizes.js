@@ -55,8 +55,7 @@ export function earnFitting(w,e,crew){
   if(!s.winterCamp&&!(s.boundUntil>w.w.time))s.cutUntil=Math.max(s.cutUntil||0,w.w.time+100)
  }
  for(const p of crew){
-  // The old summer hunt still earns the cage and its drawing. Only the
-  // ghost gives the light. Existing wins (true) retain both.
+  // The summer hunt earns the cage and drawing. Only the ghost gives the light.
   const summer=e.hunt==='night'&&!e.pale
   const upgrade=e.pale&&p.seaPrizes?.night==='cage'
   if(ownsPart(p,e.hunt)&&!upgrade)continue

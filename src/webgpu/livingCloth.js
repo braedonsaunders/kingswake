@@ -60,7 +60,12 @@ function body(s,u,{part,p,uv,dx,dy,vat},fine){
   nap.assign(w.equal(2).select(1,w.equal(5).select(.9,w.equal(6).or(w.equal(7)).select(0,w.equal(9).select(2.6,.4)))))
   gloss.assign(w.equal(6).select(1,0))
   steel.assign(0)
-  If(w.equal(6).and(slot.greaterThan(4.5)),()=>{rgb.assign(mix(rgb,vec3(.11,.068,.04),step(.22,.46,l)))})
+  // Fixed leather has no dye. Before its picture arrives, the neutral
+  // swatch divided by .22 would give every boot a solid white upper.
+  If(w.equal(6).and(slot.greaterThan(4.5)),()=>{
+   const hide=vec3(.11,.068,.04)
+   rgb.assign(pic.select(mix(rgb,hide,step(.22,.46,l)),hide))
+  })
   If(slot.greaterThan(4.5).and(slot.lessThan(5.5)).and(vat.a.greaterThan(.5)),()=>{rgb.assign(vat.rgb.mul(l.div(.07).clamp(.25,2.2)))})
   // Slightly uneven dye along the warp, polished where the folds rub.
   If(w.greaterThan(0).and(w.lessThan(7)),()=>{

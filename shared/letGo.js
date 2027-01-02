@@ -47,8 +47,8 @@ const oven=work('tally',645.612,1901.752,3.443,2.621646,'Rub the right oven insi
 export const tally=lead('kiln.tally','kiln.local','The Short Count',
  '“Nine hundred I can lose. Nine thousand I can lose. Twelve I can’t lose.” Ulgan counts his fingers. “Coming up short on fingers too.”',
  'Show me the twelve.',[
- ask('kiln.local','“Wrecker on the Broken Keel bought the tally. Now the Slow Match wants to burn it. Douse his fuse if you like. Water enough. Or get me the wet copy under the brick. Then bring it to my oven.”','Find the wet copy on the Broken Keel. The Slow Match is after it too.',
- {flag:'match',text:'“You’ve put out the Slow Match. Good. Little end of his fuse is still on the Broken Keel. Follow it to the brick. Bring me what’s underneath.”'}),
+ ask('kiln.local','“Wrecker on the Broken Keel bought the tally. Now the Red Tusk off Ash Isle wants to burn it. Douse his fuse if you like. Water enough. Or get me the wet copy under the brick. Then bring it to my oven.”','Find the wet copy on the Broken Keel. The Red Tusk is after it too.',
+ {flag:'match',text:'“You’ve put out the Red Tusk. Good. Little end of his fuse is still on the Broken Keel. Follow it to the brick. Bring me what’s underneath.”'}),
  fuse,oven,choose(oven,'Show Ulgan the stair','“Him in the hood paid for a well. Who paid for the steps?” A little circle of filings falls out of the wax. Ulgan closes his hand on it.',
  reply('Put them down to the hood.','hood','“Escape stair. Against a fire. Very necessary.” He makes the bill out twice. “Let him argue.” Someone at the Rag Fair is making the top half out of sailcloth.'),
  reply('Keep a count for Marrow.','marrow','Ulgan copies the stair on the inside of his belt. “If ever I take this off, look away.” He has a scrap of sailcloth from the Rag Fair with exactly the same marks.'))
@@ -60,8 +60,8 @@ const cloth=work('sailsteps',8400,-1956,2.05,Math.PI,'Board the Rag Fair. Spread
 export const sail=lead('fair.sail','kiln.local','A Sail You Can Climb',
  '“The sailmaker paid me in buttonholes. Want to see?” Ulgan puts his thumb through one. “Big, isn’t it?”',
  'I’ll ask her what they’re for.',[
- {...cloth,won:{flag:'needle',text:'The sailmaker takes the pin out herself. “I slept right through last night. First time since the Needle came. I woke up angry I’d missed it.” She puts your boot in the first pocket. There are two little handholds above it.'}},
- choose(cloth,'Take the sail down','“The Needle had me down to half a fathom. Another yard and I’d have had to walk.” The sailmaker tests a seam with her teeth. “They get as far as the gunwale. Man’s got to let go of a rung to take your hand. Twice I’ve had one say no. With this he can crawl in over the side and never let go at all.”',
+ {...cloth,won:{flag:'needle',text:'The sailmaker takes the pin out herself. “I slept right through last night. First time since the Gale-Spire came. I woke up angry I’d missed it.” She puts your boot in the first pocket. There are two little handholds above it.'}},
+ choose(cloth,'Take the sail down','“The Gale-Spire had me down to half a fathom. Another yard and I’d have had to walk.” The sailmaker tests a seam with her teeth. “They get as far as the gunwale. Man’s got to let go of a rung to take your hand. Twice I’ve had one say no. With this he can crawl in over the side and never let go at all.”',
  reply('Rig it on our ship.','ours','She sews a red hand on the highest step. When you reach the Salt Stair, put that end inboard. Lissk at Silt-Fang has been sending messages the other way.'),
  reply('Give it to Jon for the boats.','jon','“How many boats has he?” You tell her. She takes out a little pair of scissors. “Send word to Lissk at Silt-Fang. I’ll want every scrap she’s got.”'))
  ],{cloth:4,gold:19})

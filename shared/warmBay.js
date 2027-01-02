@@ -54,7 +54,7 @@ const first=work(-2182.69,-9015.1,'Hail the leading escort at the inner post','F
  'One wink. Two. Then the long flash for men aboard. The first escort sends the carters’ names. There are three more than there ought to be.',
  'The dawn convoy has three men aboard who aren’t on the roll.')
 const second=work(-2175.34,-9008.32,'Hail the stern escort at the outer post','Break the rime on the outer shutter. Hail the rear guard.','reply',
- 'Your own colours come up astern. The answering light signs Pike’s Pardon. On the back of the wage sheet, in three different hands, the same words. Until next summer.',
+ 'Your own colours come up astern. The answering light signs The Iron-Ledger. On the back of the wage sheet, in three different hands, the same words. Until next summer.',
  'Three deserters signed on for a year. Somebody expects the well to take that long.')
 export const convoy=lead('salt.dawn','salt.court','Until Next Summer','salt.casks',
  '“I’ve my salt back. Where are my carters?” Vanna Tin folds a wage sheet into a boat. “Two escorts for the dawn run. Hail them from the two posts on the long pier. Even at night they leave a hand to answer.”',

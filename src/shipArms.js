@@ -1,3 +1,4 @@
+import {carriage,throwingGear} from './catapult.js'
 import * as T from 'three'
 import {Mason,sides,tau,iron,brass} from './portsMason.js'
 import {single} from './props.js'
@@ -133,9 +134,9 @@ export function bombard(){
 
 // Same runners, pivot, recoil and instance buffer as a cannon. The tiller
 // sits behind the string so the bolt clears both cheeks of the stock.
-const frames=new Map()
-function engine(catapult){
- if(frames.has(catapult))return frames.get(catapult)
+let bow
+function crossbow(){
+ if(bow)return bow
  const b=new Mason(),m='plain'
  for(const e of sides){
   const x=e*.26
@@ -143,40 +144,34 @@ function engine(catapult){
   b.beam(m,0x784422,[x,.16,.41],[x,.65,-.29],.1)
   b.beam(m,0xa06032,[x,.18,-.32],[x,.77,-.32],.13)
   for(const z of [-.42,.33])b.tube(m,iron,[[x,.13,z],[x*1.33,.13,z]],.128,10)
-  if(!catapult){
-   const tip=[e*.87,.68,-.14]
-   b.tube(m,0xce9c53,[[0,.68,-.72],[e*.34,.68,-.67],[e*.69,.68,-.46],tip],t=>.083-.053*t,8)
-   b.tube(m,0xffebbf,[tip,[0,.68,.47]],.014,5)
-  }
+  const tip=[e*.87,.68,-.14]
+  b.tube(m,0xce9c53,[[0,.68,-.72],[e*.34,.68,-.67],[e*.69,.68,-.46],tip],t=>.083-.053*t,8)
+  b.tube(m,0xffebbf,[tip,[0,.68,.47]],.014,5)
  }
  b.tube(m,edge,[[-.4,.59,-.29],[.4,.59,-.29]],.081)
- if(catapult){
-  b.beam(m,0xae7037,[0,.28,-.52],[0,1.21,.37],.16)
-  b.round(m,bronze,0,1.18,.37,.17,.17,.32,12)
-  b.round(m,tar,0,1.34,.37,.24,.21,.14,10)
- }else{
-  b.beam(m,0x83502e,[0,.59,.61],[0,.59,-1.04],.16,.12)
-  b.tube(m,iron,[[0,.7,.41],[0,.7,-1.26]],.035)
-  b.tube(m,edge,[[0,.7,-1.03],[0,.7,-1.31]],t=>.097*(1-t))
- }
+ b.beam(m,0x83502e,[0,.59,.61],[0,.59,-1.04],.16,.12)
+ b.tube(m,iron,[[0,.7,.41],[0,.7,-1.26]],.035)
+ b.tube(m,edge,[[0,.7,-1.03],[0,.7,-1.31]],t=>.097*(1-t))
  const g=b.batches.plain.geometry()
- g.userData.shared=true;frames.set(catapult,g);return g
+ g.userData.shared=true;bow=g;return g
 }
 
 const gunMat=new T.Matrix4(),gunPos=new T.Vector3(),gunQuat=new T.Quaternion(),gunScale=new T.Vector3(),gunAxis=new T.Vector3(0,1,0)
 export function armament(root,b,s,k,material,palette){
  const parts=[]
  // Batch broadside guns into one instanced mesh so idle batteries cost one draw.
- const broad=k.guns>0?new T.InstancedMesh(k.shot.bow?engine(false):k.plant==='tug'?engine(true):bombard(),material,k.guns*2):null
+ const pots=k.plant==='tug'&&!k.shot.bow
+ const broad=k.guns>0?new T.InstancedMesh(k.shot.bow?crossbow():pots?carriage():bombard(),pots?palette.oak:material,k.guns*2):null
  if(broad){broad.matrixAutoUpdate=false;broad.castShadow=broad.receiveShadow=true;root.add(broad)}
  parts.broad=broad
  const put=(name,base,scale,i)=>{
-  const obj=new T.Group(),m=name?single(name):new T.Mesh(kind==='pot'?engine(true):bombard(),material)
+  const obj=new T.Group(),m=name?single(name):kind==='pot'?new T.Mesh(carriage(),palette.oak):new T.Mesh(bombard(),material)
   m.scale.setScalar(scale)
   if(!name){m.position.y=-.66*scale;m.castShadow=m.receiveShadow=true}
   obj.add(m)
   obj.position.set(...base);root.add(obj)
-  parts.push({obj,bank:'deck',i,kick:0,base:new T.Vector3(...base)})
+  if(kind==='pot')m.updateMatrix()
+  parts.push({obj,thrower:kind==='pot'?m:null,bank:'deck',i,kick:0,base:new T.Vector3(...base)})
  }
  let idx=0
  for(const bank of ['left','right'])for(let i=0;i<k.guns;i++){
@@ -184,7 +179,7 @@ export function armament(root,b,s,k,material,palette){
   const rotY=-side*pi/2
   gunMat.compose(gunPos.set(bx,deck,z),gunQuat.setFromAxisAngle(gunAxis,rotY),gunScale.set(sx,sy,sz))
   broad.setMatrixAt(idx,gunMat)
-  parts.push({bank,i,idx:idx++,kick:0,rotY,bx,by:deck,bz:z,sx,sy,sz,moving:false})
+  parts.push({bank,i,idx:idx++,thrower:pots,kick:0,rotY,bx,by:deck,bz:z,sx,sy,sz,moving:false})
   b.tube('hemp',0xd9bb89,rope,.033,7)
   for(const e of sides)b.tube('plain',iron,Array.from({length:11},(_,j)=>[wall+side*.01,y-.12+.05*sin(j*tau/10),rope[e<0?0:6][2]+.05*cos(j*tau/10)]),.009,6)
  }
@@ -255,10 +250,12 @@ export function armament(root,b,s,k,material,palette){
   root.add(obj)
   parts.push({obj,bank:'deck',i,kick:0,base:obj.position.clone(),swivel:side})
  }
+ parts.wind=throwingGear(root,parts,palette)
  parts.kick=(bank,i,yaw)=>{
   const g=parts.find(o=>o.bank===bank&&o.i===i),aim=yaw+root.rotation.y
   if(g){
    g.kick=1;g.aim=aim
+   if(g.thrower)g.released=0
    if(g.idx!=null)g.moving=true
    else g.obj.rotation.set(0,-aim,0)
   }
@@ -276,7 +273,7 @@ export function train(guns,s,aim,dt){
    const a=g.kick>0?g.aim:g.bank==='left'?-pi/2:pi/2
    const diff=wrap(-a-g.rotY)
    g.rotY+=diff*(g.kick>.8?1:1-Math.exp(-dt*13))
-   const off=max(g.kick*.44,g.runIn||0)
+   const off=max(g.kick*(g.thrower?.053:.44),g.runIn||0)
    gunMat.compose(gunPos.set(g.bx+sin(g.rotY)*off,g.by,g.bz+cos(g.rotY)*off),gunQuat.setFromAxisAngle(gunAxis,g.rotY),gunScale.set(g.sx,g.sy,g.sz))
    guns.broad.setMatrixAt(g.idx,gunMat);broadDirty=true
    g.kick=max(0,g.kick-dt*1.7)
@@ -287,8 +284,9 @@ export function train(guns,s,aim,dt){
   const a=g.kick>0?g.aim:g.swivel?selected&&aim!=null&&(aim<0?-1:1)===g.swivel?aim:g.swivel*.32:selected?0:aim??0
   g.obj.rotation.y+=wrap(-a-g.obj.rotation.y)*(g.kick>.8?1:1-Math.exp(-dt*13))
   g.obj.rotation.x=damp(g.obj.rotation.x,g.swivel||guns.kind==='pot'?0:aim==null&&!g.kick?-.23:0,10,dt)
-  g.obj.position.copy(g.base);g.obj.translateZ(g.kick*(g.swivel?.09:.44))
+  g.obj.position.copy(g.base);g.obj.translateZ(g.kick*(g.thrower?.053:g.swivel?.09:.44))
   g.kick=max(0,g.kick-dt*1.7)
  }
  if(broadDirty)guns.broad.instanceMatrix.needsUpdate=true
+ guns.wind?.(dt)
 }

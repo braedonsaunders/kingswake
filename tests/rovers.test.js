@@ -578,7 +578,7 @@ test('The nine colours survive a save. The chart, notices and the Last Drop tell
  }
  g.msg=t=>news.push(t)
  defeat(g,e,s)
- assert.equal(rumour,'The Needle is beaten.')
+ assert.equal(rumour,'The Gale-Spire is beaten.')
  assert.equal(nextCaptain(g.w,p).id,'snip')
  assert.ok(p.hunts.snip)
  run(86)
@@ -588,7 +588,7 @@ test('The nine colours survive a save. The chart, notices and the Last Drop tell
  Object.assign(s,{x:tap.x+16,z:tap.z,anchor:true,speed:0})
  g.action(p,{type:'navy',op:'post',id:'tap'})
  walk(g,p,0,0);walk(g,p,0,7.5);visit(g,p,'tip')
- assert.ok(news.some(t=>t.includes('The Needle is beaten. The Snip marked.')))
+ assert.ok(news.some(t=>t.includes('The Gale-Spire is beaten. The Snip marked.')))
  visit(g,p,'tip')
  assert.ok(news.at(-1).startsWith('The Snip marked.'))
  for(let i=1;i<9;i++){
