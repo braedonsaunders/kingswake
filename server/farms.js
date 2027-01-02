@@ -1,4 +1,4 @@
-import {maxHealth} from '../shared/growth.js'
+import {maxHealth,learn,perk} from '../shared/growth.js'
 import {give as credit,reward as award} from './goods.js'
 import {homeNear} from '../shared/farms.js'
 import {jobs,jobOf,pickings,mowPoint,hayBed,reach,ladder} from '../shared/farmFolk.js'
@@ -53,6 +53,8 @@ export function farmAction(world,p,a){
   world.cool.set('hen'+p.id,w.time+.8);f.gone.push(k);return count(k)
  }
  function count(k){
+  learn(world,p,'gathering',12,'farm:'+h.id)
+  if(perk(p,'fieldLunch'))p.food=min(100,(p.food||0)+12)
   f.n++
   if(f.n<job.need)return say('put',{n:f.n,k,by:p.id},null)
   // Everybody who carried is thanked, and paid out of the same apron.

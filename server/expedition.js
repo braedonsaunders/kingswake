@@ -1,3 +1,5 @@
+import {digSkill} from '../shared/kit.js'
+import {perk,rank,learn as practise} from '../shared/growth.js'
 import {pine} from '../shared/longSlip.js'
 import {cutSilk} from './hollows.js'
 import {mawGap,groves} from '../shared/greatBeasts.js'
@@ -465,7 +467,7 @@ function workShore(world,p,a,notify){
   if(job)world.work(job,p)
   else{
    const plain=underMallet(v.builds,q,b=>b.up)
-   if(plain&&canBuild(w,p,plain)){finishing(world,plain,p);impact({x:plain.x,y:plain.y+1,z:plain.z},'wood');p.skills.building++}
+   if(plain&&canBuild(w,p,plain)&&finishing(world,plain,p)){impact({x:plain.x,y:plain.y+1,z:plain.z},'wood');practise(world,p,'crafting',12,'finish:'+plain.kind)}
    else{lesson();notify(v.builds.some(b=>!b.done&&inside(b,q,malletReach))?'There is a wall in the way':'Place a plan nearby with B')}
   }
   return
@@ -484,7 +486,7 @@ function workShore(world,p,a,notify){
   if(strokes[stroke].water)return notify(mineTool(atlas,v,q,strokes[stroke].water,cost=>pay(p,cost),p.id))
   const fill=k==='shovel'&&a.fill===true,width=k==='shovel'?a.width:undefined
   const level=k==='shovel'&&Number.isFinite(a.level)&&Math.min(Math.abs(a.level-q.y),Math.abs(a.level-atlas.source.height(q.x,q.z)))<40?Math.round(a.level*100)/100:undefined
-  const skill=p.skills.mining
+  const skill=digSkill(p)
   const check=digCheck({atlas,v,q,tool:k,stroke,width,level,skill,fill,earthCount:worked(world.earth),people:[...world.active.values()],me:p.id})
   if(!check.ok&&check.notice)notify(check.notice)
   if(!fill&&check.hit&&(k==='pick'||k==='shovel'&&stroke<=2))lesson(check.hit)
@@ -516,9 +518,9 @@ function workShore(world,p,a,notify){
   const log=aimLog(v,q,atlas)
   if(log){
    if(time-log.at<settleTime)return
-   const amount=log.wood+(p.perks.logger?6:0)+(benefit(p,'log')?2:0)
+   const amount=log.wood+(Math.floor(rank(p,'gathering')*6/100))+(benefit(p,'log')?2:0)
    const {gum,maple}=log
-   if(!log.hits){
+   if(!log.hits&&!perk(p,'limbCut')){
     log.hits=1
     impact(log,'chop')
     return notify('Branches removed. Split the trunk.')
@@ -529,9 +531,11 @@ function workShore(world,p,a,notify){
    const side=along<-1.2?((q.x-log.x)*log.dz-(q.z-log.z)*log.dx>=0?.88:-.88):0
    const x=log.x+along*log.dx+side*log.dz,z=log.z+along*log.dz-side*log.dx
    const goods={...emptyGoods(),wood:amount,...log.parts,...gum&&{gum},...maple&&{maple}}
+   if(perk(p,'peelLogs'))goods.peg=2
+   if(perk(p,'heartCut')&&goods.wood1)goods.wood1++
    v.piles.push({id:++w.serial,x,z,y:Math.max(0,atlas.height(x,z)),by:p.name,timber:true,goods,lay:[]})
    impact(log,'split')
-   p.skills.logging++
+   workedResource(world,p,'logging',20,'log:'+log.id)
    delete v.logs[log.id]
    if(maple)learn(world,p,'maple')
    notify('Pick up '+amount+' timber'+(gum?' and spruce gum':'')+(maple?' and hard maple':'')+'.')
@@ -541,7 +545,7 @@ function workShore(world,p,a,notify){
  const n=aimGrove(atlas.source,q,v.felled)
  if((!n&&k==='axe')||(n?.type==='rock'&&k==='pick'))lesson()
  // A swing at the air is only worth a word to somebody who has never felled a tree.
- if(!n){if(!p.skills.logging&&!(hinted.get(p)>time)){hinted.set(p,time+60);notify('Face a tree or an outcrop')}return}
+ if(!n){if(!p.jobs?.logging&&!(hinted.get(p)>time)){hinted.set(p,time+60);notify('Face a tree or an outcrop')}return}
  const tree=n.type==='tree',own=reserveAt(n.x,n.z)
  if(own)return notify(own+' is reserve land. Not ours to '+(tree?'cut.':'break.'))
  if(tree&&Object.values(v.hearths||{}).some(d=>d.tapped?.[n.id]))return notify('This maple is being tapped for sugar.')
@@ -550,10 +554,10 @@ function workShore(world,p,a,notify){
   return notify('The nest is east. Stand on that side and fell west.')
  const hits=(v.damage[n.id]||0)+((tree?p.gear.axe:p.wedge)?2:1)+(p.workshop?.tools>time?1:0)
  const done=hits>=(tree?treeStrikes(n):rockStrikes(n))
- const factor=p.perks.mason?2:1,ore=2*factor+(benefit(p,'mine')?1:0)
+ const factor=1+rank(p,'gathering')/100,ore=Math.floor(2*factor)+(benefit(p,'mine')?1:0)
  const seam=!tree&&done?seamAt(v,n,time):null,found=seam?{[seam]:yieldOf(n,seam)+(benefit(p,'mine')?1:0)}:{}
- if(!tree&&done&&!gather(world,p,{stone:5*factor,ore,...found}))return
- if(!tree&&p.wedge)p.wedge--
+ if(!tree&&done&&!gather(world,p,{stone:Math.floor(5*factor),ore,...found}))return
+ if(!tree&&p.wedge&&(done||!perk(p,'wedgePull')))p.wedge--
  v.damage[n.id]=hits
  impact(n,tree?(done?'fall':'chop'):(done?'shatter':'metal'))
  world.marches?.hunt?.scatter?.(q,done?46:30)
@@ -570,10 +574,17 @@ function workShore(world,p,a,notify){
   v.logs[n.id]={id:n.id,at:time,dx,dz,x,y:Math.max(0,atlas.height(x,z)),z,hits:0,wood:6,parts:timberParts(n),...extraWood(n)}
   notify('Timber down  ·  Split the trunk')
  }else{
-  p.skills.mining++
+  if(perk(p,'campTools')){
+   const kit=p.workshop??={}
+   kit.tools=Math.max(kit.tools||0,time+60)
+  }
+  workedResource(world,p,'mining',16,'rock:'+n.id)
   if(seam){(v.picked??={})['r'+n.id]=Math.round(time+seamRest(seam));learn(world,p,seam)}
-  reward(world,p,stoneParts(n,seam))
-  notify((richPocket(n,seam)?'Rich pocket · ':'')+'+'+5*factor+' stone  ·  +'+ore+' iron'+(seam?'  ·  +'+found[seam]+' '+findNames[seam]:''))
+  const parts=stoneParts(n,seam)
+  if(perk(p,'stonePins'))parts.metal1++
+  if(seam&&perk(p,'seamBar'))parts.bar=1
+  reward(world,p,parts)
+  notify((richPocket(n,seam)?'Rich pocket · ':'')+'+'+Math.floor(5*factor)+' stone  ·  +'+ore+' iron'+(seam?'  ·  +'+found[seam]+' '+findNames[seam]:''))
  }
 }
 // What it is good for, once, the first time somebody has one in their hands.
@@ -590,6 +601,10 @@ function looseTorches(world,p,e){
   v.builds.splice(i,1)
   if(b.done)give(p,buildingReturn(b))
  }
+}
+function workedResource(world,p,job,seconds,why){
+ if(p.jobs)p.jobs[job]=(p.jobs[job]||0)+1
+ practise(world,p,'gathering',seconds,why)
 }
 function cutEarth(world,p,hit){
  const {atlas,earth}=world
@@ -623,7 +638,7 @@ function cutEarth(world,p,hit){
   if(ore!=='ore'&&!p.seen?.[ore])learn(world,p,ore)
   else world.msg('Found '+(findNames[ore]||'iron ore'),'success',p.id)
  }
- p.skills.mining++
+ workedResource(world,p,'mining',.45)
  add(hit)
  if(depth<8)digHoard(world,p,hit)
  if(room?.hint){
@@ -731,7 +746,7 @@ export function workOutposts(world){
  for(const job of v.builds){
   // Where people live, they do it themselves, with their own hands.
   if(job.done||tended(world,job)||!world.work(job))continue
-  if(!job.done&&Object.values(world.people).some(p=>p.id===job.owner&&p.perks.artisan))world.work(job)
+  if(!job.done&&Object.values(world.people).some(p=>p.id===job.owner&&perk(p,'masterPlan')))world.work(job)
   if(!--crews)break
  }
 }
