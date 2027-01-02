@@ -1,3 +1,4 @@
+import {newGround} from './newGround.js'
 import {fittings,knee} from './peoples/fittings.js'
 import {stationHand} from './stationHand.js'
 import {reactFigure} from './reactFigure.js'
@@ -14,7 +15,7 @@ import {makeLivestock} from './livestock.js'
 // everything there that is not a building: what is in store, what is growing,
 // the smoke, and the board with the name on it.
 import * as T from 'three'
-import {buildsOf,reach,whereIs,looks,grades,partOf,holdAt,jobs,helper} from '../shared/holds.js'
+import {forgetRooms,buildsOf,reach,whereIs,looks,grades,partOf,holdAt,jobs,helper} from '../shared/holds.js'
 import {voiceNumber,holdVoice} from '../shared/holdTalk.js'
 import {roleOf,logsOf,logRing} from '../shared/works.js'
 import {seatsFrom} from './seats.js'
@@ -348,7 +349,13 @@ export function makeHolds(scene,chart,g,throng,quality='balanced'){
   a.update(time,0,swing>0&&swing<1?swing:0,false,aid,time,chart)
   if(!swing||swing>1)reactFigure(a,reactionAt(g.w,key))
  }
+ const came=newGround((chart.source||chart).country,180,700)
  function update(dt,camera,t){
+  const under=came()
+  if(under)for(const h of g.w.province.holds||[])if(under(h.x-reach,h.z-reach,2*reach)){
+   forgetRooms(chart,h)
+   if(live.has(h.id)&&!live.get(h.id).adrift)drop(h.id)
+  }
   const holds=g.w.province.holds||[],time=g.w.time,eye=camera.position
   stockyards.update(dt,camera)
   indoors.start();holdTime(t);slow-=dt;const due=slow<0;if(due){slow=.4}
