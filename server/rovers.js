@@ -66,6 +66,7 @@ function underway(r,state,time,dt){
   if(!q.to){
    q.wait=time+45;q.speed=0;q.calls=0
   }else q.calls=(q.calls||0)+1
+  if(r.circuit){q.to=(q.to+1)%r.stops.length;return}
   const n=r.stops.length-1,pick=1+Math.floor(time*17+r.bounty)%n
   q.to=q.calls>=3?0:pick===q.to?1+pick%n:pick
   return

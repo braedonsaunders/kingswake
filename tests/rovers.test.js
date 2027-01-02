@@ -11,7 +11,7 @@ import {World} from './sailors.js'
 import {tickNavy,defeat,initNavy,joinNavy,goingDown,contact} from '../server/navy.js'
 import {galleyAt,shipOf} from '../shared/galleys.js'
 import {tickPatrols,pirateShot} from '../server/patrols.js'
-import {callOut,exposed,spared,giveUp,landed,provoke} from '../server/rovers.js'
+import {musterRovers,callOut,exposed,spared,giveUp,landed,provoke} from '../server/rovers.js'
 import {rovers,seaPosts,roverById} from '../shared/rovers.js'
 import {hulls,offset,range,bearing,supply,specs,boardable,vessel} from '../shared/navy.js'
 import {reserveAt} from '../shared/reserves.js'
@@ -39,7 +39,7 @@ test('Both wings have room to turn on every leg, clear of shore and protected la
   assert.ok(seaPosts.some(p=>p.id===r.home))
   const [places,id,reach]=r.waters?[ports,r.waters,4000]:[seaPosts,r.home,500]
   assert.ok(places.some(p=>p.id===id&&range(r,p)<reach),r.name)
-  for(const a of r.stops)for(const b of r.stops)if(a!==b){
+  for(const [i,a] of r.stops.entries())for(const b of r.circuit?[r.stops[(i+1)%r.stops.length]]:r.stops)if(a!==b){
    const from={...a,yaw:bearing(a,b)}
    const margin=r.role==='dread'?250:150
    for(let j=-margin;j<=margin;j+=50)for(let i=0;i<=range(a,b);i+=24){
@@ -49,6 +49,25 @@ test('Both wings have room to turn on every leg, clear of shore and protected la
   }
  }
 })
+test('the Pinion-Roost reaches the southern shore and returns to guard the fort without cutting the shoal',()=>{
+ const world=new World(),{w,atlas}=world,fort=seaPosts.find(o=>o.id==='keep')
+ w.time=600
+ w.fleet.hunts={}
+ let south=false,home=false
+ for(let i=0;i<3600&&!home;i++){
+  w.time+=2
+  musterRovers(world,[],false,w.time-2)
+  const q=w.fleet.hunts.bellows.course
+  if(q.z>10600&&Math.abs(q.x-24855)<900)south=true
+  if(south&&range(q,fort)<500)home=true
+  for(const x of [0,-72,72]){
+   const p=offset(q,x,x?58:0)
+   assert.ok(atlas.height(p.x,p.z)<-4&&!reserveAt(p.x,p.z),JSON.stringify(p))
+  }
+ }
+ assert.ok(south&&home)
+})
+
 test('A passing crew gets time to turn back. A green crew beside it is safe from the same guns',()=>{
  const {g,s,e,f,run,fleet}=meet('tongs')
  assert.equal(fleet.length,3)
