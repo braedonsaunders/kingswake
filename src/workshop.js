@@ -1,5 +1,6 @@
 import {iceBerth} from '../shared/iceBerth.js'
-import {rigs,rigOf,kitKey} from '../shared/iceFleet.js'
+import {townAt} from '../shared/lakeside.js'
+import {rigs,rigOf,kitKey,hasPlan,icePlans,planSale,planLock,nearFire} from '../shared/iceFleet.js'
 import {crowns} from '../shared/purse.js'
 import {hutAt,towing} from '../shared/iceRig.js'
 import {ours} from '../shared/clans.js'
@@ -37,7 +38,7 @@ const names={...goods,...materials,...gunGoods},called={...cap(cargoNames),...na
 const sign=k=>k==='gold'?icon('gold'):cargoKeys.includes(k)||materials[k]?picture(k):icon(k)
 // Every row of the tree on the page, however many there are.
 const rows=1+Math.max(...Object.values(tech).map(t=>t.row)),high=t=>(t.row+.5)/rows*100
-const tabs=['Craft','Research']
+const tabs=['Craft','Research','Ice']
 const stationName=(g,b)=>b.kind==='iceHut'?'Fishing hut':b.kind==='cabin'?'Cabin':b.kind==='deck'?buildName(g.w.province.builds,b,plans,g.shore?{ground:(x,z)=>g.shore.height(x,z),wet:(x,z)=>g.shore.height(x,z)<-.45}:undefined):'Hearth hall'
 const button=(action,title,cls='',disabled=false)=>`<button data-wk="${action}" class="${cls}" ${disabled?'disabled':''}>${title}</button>`
 const tag=s=>`<div class="wk-tag">${s}</div>`
@@ -101,6 +102,24 @@ export function createWorkshop(g,{send,note,pose,mode,resume,modal,planDeck,dial
   return tag((has?'Yours · '+has+'   /   ':'')+tierLabels[tier])+'<strong class="wk-power">'+(has&&has<tier?power(has)+' → ':'')+power(tier)+'</strong>'+control+
    '<p class="wk-region">'+m.region+' · '+trails[tier]+' · Trade at '+shores[market].name+'</p>'
  }
+ let ice='runner',grade=0
+ function iceShop(){
+  const p=g.p,q=g.walker,fire=nearFire(g.w,q)
+  const port=q&&!q.ride&&!q.aboard&&!q.deck&&!q.row&&!q.swim&&townAt(g.shore,q.x,q.z)?.port.id
+  const cards=list(Object.entries(rigs),([k,r],i)=>{
+   const a=icePlans[k],owned=hasPlan(p,k)
+   return button('plans:'+k,'<img src="/art/gear/'+kitKey(r.first+2)+'.webp" alt=""><strong>'+r.name+'</strong><span>'+(owned?'Plans learned':a.city)+'</span><small>'+(owned?'✓':icon('lock'))+' '+(i+1)+'</small>','wk-card'+(k===ice?' wk-on':''))
+  })
+  const r=rigs[ice],a=icePlans[ice],key=grade===3?r.hut:kitKey(r.first+grade)
+  const [,name,,cost,,,desc]=recipes[key],known=hasPlan(p,ice),here=planSale(p,ice,port)
+  const options=list([0,1,2,3],i=>button('grade:'+i,i===3?r.house:'Material grade '+(r.first+i),'wk-line'+(grade===i?' wk-on':'')))
+  const issue=fire&&useError(g.w,p,fire,key)
+  const act=!known?message(a.hint)+(here?button('icePlan:'+ice,a.price?'Buy plans · '+crowns(a.price):'Collect plans','wk-primary',p.gold<a.price):''):
+   fire&&ice==='runner'?button('campCraft:'+key,'Build by the fire','wk-primary',!!issue)+(issue?message(issue):''):
+   button('pattern:'+key,'At the crafting table ›','wk-primary')
+  return '<div class="wk-list">'+tag('Ice plans · One pattern for all three grades and the hut')+'<div class="wk-grid">'+cards+'</div></div>'+
+   details(name,act+copy(desc)+(ice==='runner'&&!fire?message('You can also build beside a bonfire.'): '')+costs(cost)+options)
+ }
  function craft(b){
   const stations=recipesFor(b)
   const f=stations.find(o=>o.id===current)||stations[0]
@@ -115,12 +134,13 @@ export function createWorkshop(g,{send,note,pose,mode,resume,modal,planDeck,dial
   if(!opts.includes(recipe))recipe=opts[0]
   const [,,,,key,n,desc]=recipes[recipe],has=ownedTier(g.p,recipe),best=has>=BEST,controls=selectors(key,has),need=needOf(g.p,recipe,tier),cost=costOf(g.p,recipe,tier,binding)
   const countMade=ws().made[recipe]||0
-  const issue=!usable(b,f,q())?'Move within 2.45 m of this station':useError(g.w,g.p,b,recipe,tier,binding)
+  const issue=planLock(g.p,recipe)||(!usable(b,f,q())?'Move within 2.45 m of this station':useError(g.w,g.p,b,recipe,tier,binding))
   const output=key==='gold'?crowns(n):timed(key)?clock(duration(b,n)):n>1?'× '+n:''
   const choices=list(stations,o=>button('station:'+o.id,image(o.kind)+furniture[o.kind].name,'wk-piece '+(o.id===f.id?'wk-on':'')))
   const patterns=list(opts,k=>{
    const [,name,need,,key,n]=recipes[k]
-   return button('recipe:'+k,'<strong>'+name+'</strong><span>'+(!available(need)?icon('lock')+' '+tech[need].name:ownedTier(g.p,k)?(tierLabels[ownedTier(g.p,k)]||'You have it').trim():key==='gold'?crowns(n):timed(key)?clock(duration(b,n)):n>1?'× '+n:ws().made[k]?'✓':'')+'</span>','wk-line '+(k===recipe?'wk-on':''))
+   const locked=planLock(g.p,k)
+   return button('recipe:'+k,'<strong>'+name+'</strong><span>'+(locked?icon('lock')+' '+locked:!available(need)?icon('lock')+' '+tech[need].name:ownedTier(g.p,k)?(tierLabels[ownedTier(g.p,k)]||'You have it').trim():key==='gold'?crowns(n):timed(key)?clock(duration(b,n)):n>1?'× '+n:ws().made[k]?'✓':'')+'</span>','wk-line '+(k===recipe?'wk-on':''))
   })
   return `<div class="wk-craft"><div class="wk-benches">${choices}</div><div class="wk-patterns">${tag('Recipes')}${patterns}</div></div>
    <aside>${runnerPlans()}${product(key,recipes[recipe][1])}${tag(furniture[f.kind].name)}<h3>${recipes[recipe][1]} ${output}</h3>${controls}${copy(desc)}
@@ -190,20 +210,20 @@ export function createWorkshop(g,{send,note,pose,mode,resume,modal,planDeck,dial
   const scrolls=['.wk-grid','.wk-scroll','.wk-benches','.wk-patterns','aside']
   const prev=scrolls.map(s=>$(s)?.scrollTop||0),focus=document.activeElement?.dataset?.wk
   const summary=Object.entries(names).filter(([id])=>!materials[id]&&(!gunGoods[id]||count(g.w,g.p,id))).map(([id,name])=>
-   `<span title="${name}">${sign(id)} ${count(g.w,g.p,id)}</span>`).join('')
+   `<span title="${name}">${sign(id)} ${id==='gold'?crowns(tab==='Ice'?g.p.gold:count(g.w,g.p,id),true):count(g.w,g.p,id)}</span>`).join('')
   const stock=Object.entries(materials).map(([id,name])=>button('source:'+id,name+' <b>'+count(g.w,g.p,id)+'</b>')).join('')
   const select=aboard()?b?.weather?'On deck':b?.runBelow?'Below deck':'Ship cabin':b?`<select aria-label="Floor">${list(bases,j=>`<option value="${j.id}" ${j===b?'selected':''}>${stationName(g,j)} #${j.id} · ${distance(j,q()).toFixed(1)} m</option>`)}</select> <span>◆ &nbsp; Comfort ${comfort(b)} / 12</span>`:'No floor nearby'
   root.innerHTML=`<div class="wk-shell">
    <header><div><img src="/seal.svg" alt=""><h2>Workshop</h2></div><div class="wk-stock">${summary}</div>${button('close','×','wk-close')}</header>
    <div class="wk-bar"><nav role="tablist">${list(tabs,k=>`<button data-wk="tab:${k}" role="tab" aria-selected="${tab===k}" class="${tab===k?'wk-on active':''}">${k}</button>`)}</nav><div>${select}</div></div>
-   <div class="wk-main ${tab==='Research'?'wk-wide':''}">${({Craft:craft,Research:research})[tab](b)}</div>
+   <div class="wk-main ${tab==='Research'?'wk-wide':''}">${({Craft:craft,Research:research,Ice:iceShop})[tab](b)}</div>
    <footer><div>${stock}</div><span class="wk-effects">${effects()}</span><span class="by-hand">Esc &nbsp; Close</span></footer></div>`
   $('.wk-close').setAttribute('aria-label','Close workshop')
   if($('select'))$('select').onchange=e=>{
    baseId=Number(e.target.value);current=undefined;render()
   }
   const result=$('.wk-result'),key=recipe&&recipes[recipe]?.[4]
-  if(result&&tiered(key)){
+  if(tab==='Craft'&&result&&tiered(key)){
    result.replaceChildren()
    rack??=turntable()
    rack.attach(result,key,{[key]:tier},g.p)
@@ -232,6 +252,9 @@ export function createWorkshop(g,{send,note,pose,mode,resume,modal,planDeck,dial
  function furnish(k){const sea=aboard()&&g.mode==='workshop'&&g.navPaused;close();g.furnish(k,sea)}
  function action(value){
   const [op,key]=value.split(':'),b=selected(),item=fixture(b)
+  if(op==='plans'){ice=key;grade=0}
+  if(op==='grade')grade=Number(key)
+  if(op==='icePlan'||op==='campCraft')return sendAction(op,{kind:key})
   if(op==='hoist'||op==='lower'){close();return send('transport',{op,id:Number(key)})}
   if(['launch','return','hitch','bolt'].includes(op)){
    close();pose()
@@ -264,7 +287,7 @@ export function createWorkshop(g,{send,note,pose,mode,resume,modal,planDeck,dial
   if(op==='craft'&&item)sendAction('craft',{id:item.id,kind:recipe,tier,binding})
   g.sound?.play('page',.45)
   render()
-  if(['tab','trade','source','pattern','station'].includes(op))for(const s of ['.wk-scroll','aside'])if($(s))$(s).scrollTop=0
+  if(['tab','trade','source','pattern','station','plans'].includes(op))for(const s of ['.wk-scroll','aside'])if($(s))$(s).scrollTop=0
  }
  pad.onchange(()=>{if(!root.hidden)render()})
  root.addEventListener('click',e=>{
@@ -273,7 +296,7 @@ export function createWorkshop(g,{send,note,pose,mode,resume,modal,planDeck,dial
  })
  root.addEventListener('dblclick',e=>{
   const key=e.target.closest('.wk-line')?.dataset?.wk
-  if(!key)return
+  if(!key||tab==='Ice')return
   const btn=root.querySelector('aside .wk-primary:enabled')
   if(btn)action(btn.dataset.wk)
  })

@@ -26,7 +26,7 @@ export function patterns(){
  for(const r of Object.values(rigs)){
   for(let n=r.first;n<r.first+3;n++){
    const [wood,metal,cloth]=r.stock,k=kitKey(n)
-   list[k]=['table',r.name+' · Tier '+n,'roots',{['wood'+n]:wood,['metal'+n]:metal,['cloth'+n]:cloth,...r.core?{garnet:1,metal15:n===15?metal+1:1}:{}},k,1,
+   list[k]=['table',r.name+' · Grade '+n,'roots',{['wood'+n]:wood,['metal'+n]:metal,['cloth'+n]:cloth,...r.core?{garnet:1,metal15:n===15?metal+1:1}:{}},k,1,
     (1+r.berths.length)+' seats. Up to '+Math.round(rigSpeed(n,false)/.44704)+' mph. Open Workshop on thick ice to set her down.']
   }
   const n=r.first
@@ -35,3 +35,34 @@ export function patterns(){
  }
  return list
 }
+
+// The three material grades and the house are covered by one set of plans.
+export const icePlans={
+ runner:{city:'Still Water',port:'west',price:0,job:'still.boat',hint:'Collect free at Still Water or win the boat auction.'},
+ yacht:{city:'Sylhaven',job:'oak.stone',hint:'Finish The Stone in the Grove at Sylhaven.'},
+ cutter:{city:'Cross Wake',job:'powder.keel',hint:'Lay a keel with Rusk at Cross Wake.'},
+ steam:{city:'Stone Keel',port:'lamp',price:12,hint:'Buy in Workshop at Stone Keel.'},
+ dread:{city:'High-Anchor',port:'crown',price:20,hint:'Buy in Workshop at High-Anchor as the last chapter opens.'}
+}
+const families=new Map()
+for(const [kind,r] of Object.entries(rigs)){
+ families.set(r.hut,kind)
+ for(let i=0;i<3;i++)families.set(kitKey(r.first+i),kind)
+}
+export const planFor=key=>families.get(key)
+export function hasPlan(p,kind){
+ const kit=p.workshop||{},done=p.jobs?.done
+ if(kit.icePlans?.[kind]||icePlans[kind].job&&done?.[icePlans[kind].job])return true
+ // Old kits keep a zero when deployed. A packed house is proof too.
+ const r=rigs[kind]
+ return [r.hut,kind+r.first,kind+(r.first+1),kind+(r.first+2)].some(k=>Object.hasOwn(kit,k))
+}
+export function planLock(p,key){
+ const k=planFor(key)
+ return k&&!hasPlan(p,k)?icePlans[k].hint:''
+}
+export function planSale(p,k,port){
+ const a=icePlans[k],j=p.jobs
+ return !!a.port&&a.port===port&&!hasPlan(p,k)&&(k!=='dread'||!!(j?.open?.['crown.keys']||j?.done?.['crown.keys']||j?.done?.['pine.lock']))
+}
+export const nearFire=(w,q)=>q&&!q.ride&&!q.row&&!q.aboard&&!q.swim&&!q.deck&&w.province.builds.find(b=>b.kind==='camp'&&b.done&&Math.abs(q.y-b.y)<2&&Math.hypot(q.x-b.x,q.z-b.z)<5)

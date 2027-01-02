@@ -1,6 +1,7 @@
 import {offset} from '../shared/navy.js'
 import {keepsakes,trophyKey} from '../shared/huntTrophies.js'
-import {patterns} from '../shared/iceFleet.js'
+import {townAt} from '../shared/lakeside.js'
+import {patterns,icePlans,rigs,planFor,hasPlan,rigOf,planSale,nearFire} from '../shared/iceFleet.js'
 const icePatterns=patterns()
 import {hutFloors,insideHut} from '../shared/iceRig.js'
 import {valuables} from '../shared/goods.js'
@@ -32,7 +33,19 @@ export function giveTrophies(p){
   p.gifts[key]={...won,trophy:true}
  }
 }
+function learnRig(p,k){
+ const kit=p.workshop??={}
+ ;(kit.icePlans??={})[k]=true
+}
 export function initWorkshop(world){
+ for(const v of Object.values(world.w.province.vehicles||{})){
+  if(!rigOf(v))continue
+  const p=Object.values(world.people).find(o=>o.id===v.owner)
+  if(p&&!hasPlan(p,v.kind)){
+   learnRig(p,v.kind)
+   p.iceNotice=true
+  }
+ }
  for(const p of Object.values(world.people))giveTrophies(p)
  world.w.workshop??={known:{},made:{}}
 }
@@ -90,6 +103,22 @@ export function workshopAction(world,p,a){
  const fail=message=>world.msg(message,'',p.id)
  const s=p.ship,ship=typeof a.base==='string'&&a.base.startsWith('cabin:')
  if(p.hp<=0||p.fishing||(!ship&&!p.travel))return fail('Stand near the station first.')
+ if(a.op==='icePlan'||a.op==='campCraft'){
+  const q=p.travel,k=a.kind
+  if(!q||q.ride||q.row||q.deck||q.aboard||q.swim||p.preview||p.down||p.flight)return
+  if(a.op==='icePlan'){
+   if(!has(icePlans,k)||!planSale(p,k,townAt(world.atlas,q.x,q.z)?.port.id))return
+   if(!debit(p,{gold:icePlans[k].price}))return fail('Bring the price of the plans.')
+   learnRig(p,k)
+   return world.msg('Plans learned · '+rigs[k].name,'page',p.id)
+  }
+  const fire=nearFire(w,q)
+  if(!fire||planFor(k)!=='runner')return
+  const issue=useError(w,p,fire,k)
+  if(issue)return fail(issue)
+  if(produce(world,p,fire,k))world.msg(recipes[k][1]+' · Complete','build',p.id)
+  return
+ }
  const local=o=>o.travel?shipLocal(s,o.travel):deckhand(world,o)
  const q=ship?local(p):p.travel
  const room=ship&&shipRoom(s,q)
