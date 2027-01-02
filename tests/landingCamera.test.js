@@ -1,7 +1,8 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import {startFrame} from '../shared/start.js'
-import {makeOpening} from '../src/opening.js'
+import {loadAtlas} from '../server/atlas.js'
+import {crossingBird,makeOpening} from '../src/opening.js'
 
 test('the hidden camera visits the pier and each change of course once, then holds the first shot',t=>{
  const screen=new EventTarget()
@@ -42,4 +43,12 @@ test('the hidden camera visits the pier and each change of course once, then hol
  game.clock+=54
  assert.equal(opening.morning(),0)
  assert.equal(game.w.time,90)
+})
+
+test('both flights clear the water and trees on the approach',()=>{
+ const {at}=startFrame(),land=loadAtlas()
+ for(let i=0;i<9;i++)for(let t=i<4?5:7;t<=(i<4?11.25:14.5);t+=.05){
+  const b=crossingBird(i,t),p=at(b.x,b.z)
+  assert.ok(b.y>2&&land.height(p.x,p.z)<0,`bird ${i} at ${t}`)
+ }
 })

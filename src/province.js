@@ -1,3 +1,4 @@
+import {makeBird} from './wildfowl.js'
 import {lanternLit} from '../shared/legendParts.js'
 import {reek} from './reek.js'
 import {seasonAt} from '../shared/season.js'
@@ -962,7 +963,7 @@ export async function province(renderer,chart,g,api,ready){
   // The opening flies away from the pier. Keep the player's own view
   // until the neighbours have passed through it with their pipelines ready.
   const late=renderer.late
-  const arrival=rowing||late?.people?0:g.opening?.camera(camera)||0
+  const arrival=rowing||late?.people?0:g.opening?.camera(camera,makeBird)||0
   const mine=!arrival&&!g.soar?.on&&!q.deck&&!q.row&&(g.mode!=='survey'||g.survey.first)&&mineEye(chart,camera,q)
   camera.updateProjectionMatrix()
   const starting=render(dt,{mine,arrival,tender:!!rowing,rower:rowing?.seat,dark:g.opening?.night,x:q.x,z:q.z,yaw:q.yaw,wind:windAt(g.w.time).yaw,speed:0,ashore:true,firstLanding,oars:rowing||(q.row?g.skiffs.under():null)})
