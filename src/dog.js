@@ -148,7 +148,7 @@ export function makeDog(c){
  band.position.set(0,site[1]-J.neck[2],site[2]-J.neck[3]);band.rotation.x=slope-PI/2+PI/2;ring.castShadow=true;band.add(ring,tag);bones.neck.add(band)
  const fit=()=>{const {w,mid,r}=p.neck;ring.position.y=mid;ring.scale.set(w*.95,r*.95,.2);tag.position.set(0,mid-r-.012,-.014)};if(p.ready)fit();else p.waiting.push(fit)
  const eyes=[1,-1].map(f=>{const m=new T.Mesh(ball,wet);m.position.set(f*.0395-.013,.797-.002*f-J.head[2],-.562+.004*f-J.head[3]);m.rotation.y=-.47*f;m.scale.set(.013,.0095,.0085);bones.head.add(m);return m})
- const mood={sit:0,lie:0,joy:0,lean:0,bow:0},ease=(k,to,r,dt)=>mood[k]+=((to||0)-mood[k])*(1-exp(-dt*r)),update=b.update
+ const mood={sit:0,lie:0,doze:0,joy:0,lean:0,bow:0},ease=(k,to,r,dt)=>mood[k]+=((to||0)-mood[k])*(1-exp(-dt*r)),update=b.update
  let wag=0
  const lean_=()=>max(mood.lean,mood.lie*(mood.doze||0)),blink=t=>((t+(c.seed||0)*3.7)%4.3)<.13?1:0
  return {group,bones,mesh,mood,
@@ -158,7 +158,7 @@ export function makeDog(c){
    const posed=update(t,dt,speed,{graze:want.graze,look:want.look,up:want.up,flinch:want.flinch,fall:want.fall,part:want.part,side:want.side,alert:want.alert},d)
    mesh.geometry=p.levels[d<9?0:d<34?1:2];mesh.visible=p.ready&&beast('wolf').ready;band.visible=mesh.visible&&d<40;for(const e of eyes){e.visible=mesh.visible&&d<18;e.scale.y=.0095*(1-.85*max(lean_(),blink(t)))}
    if(posed===false)return
-   ease('sit',want.sit,4,dt);ease('lie',want.lie,2.6,dt);ease('joy',want.joy,3.4,dt);ease('lean',want.lean,4,dt);ease('bow',want.bow,6,dt)
+   ease('sit',want.sit,4,dt);ease('lie',want.lie,2.6,dt);ease('doze',want.doze,3,dt);ease('joy',want.joy,3.4,dt);ease('lean',want.lean,4,dt);ease('bow',want.bow,6,dt)
    const {sit,lie,joy,lean}=mood,down=max(sit*(1-lie),0),flat=lie,B=bones,reach=.646
    // Over the back while there is anything to be pleased about.
    wag+=dt*(3.2+joy*12)

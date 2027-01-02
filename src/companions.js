@@ -1,3 +1,4 @@
+import {partOf} from '../shared/holds.js'
 import {makeFlocks,movingAnimals} from './flocks.js'
 import {makeDog} from './dog.js'
 import {petView,stroke} from './petHand.js'
@@ -11,7 +12,8 @@ export function makeCompanions(g,send){
  function update(dt){
   const q=g.walker,eye=q||g.p?.ship,t=g.w.time,v=g.w.province
   if(!eye||!g.scenery||!g.shore)return
-  flocks(dt)
+  const night=partOf(t)==='night'
+  flocks(dt,night)
   const live=new Set()
   function draw(id,d,owner){
    const far=distance(eye,d)
@@ -39,8 +41,9 @@ export function makeCompanions(g,send){
    if(hurt&&d.hurt>t+19&&b.hurt!==d.hurt){sound('dog-whine');b.hurt=d.hurt}
    if(dig&&!(b.scrape>t)){sound('dig');b.scrape=t+.49}
    const phase=t*1.7+c.seed
+   const doze=night&&owner&&d.wait&&!hurt&&!alert&&!dig&&!pet&&!(d.bark>t-12)
    const sit=owner?!!perch||d.wait&&!dig||pet:sin(phase*.35)>.15
-   b.update(t,dt,d.v||0,{sit:+(sit&&!alert),lie:+hurt,joy:hurt||alert?0:pet?1:owner ? .42 : .8,
+   b.update(t,dt,d.v||0,{sit:+(sit&&!alert),lie:+(hurt||!!doze),doze:+!!doze,joy:hurt||alert||doze?0:pet?1:owner ? .42 : .8,
     up:+alert,alert:+alert,graze:dig?1:!owner&&!sit&&cos(phase)>.45 ? .7 : 0,dig,
     lean:+(pet||!owner&&sin(phase)>.55),bow:+(!owner&&!sit&&sin(phase)<-.8)},far)
   }

@@ -182,4 +182,6 @@ test('the ordinary room sight on the fishing stage chooses wall or floor and the
  assert.ok(rooms.place())
  assert.equal(base.furniture[0].hung,true)
  assert.equal(p.stores[kind],0)
+ assert.equal(rooms.aim(camera).error,'Already fitted')
+ assert.equal(rooms.place(),false)
 })

@@ -626,7 +626,7 @@ export function makePorts(scene,chart,quality='balanced',renderer=null){
      site.wind=windAt(g.w?.time??t).yaw
      site.fleet.update(g.w?.time??t,eye,g.w,camera,g.seaWave,chart)
      if(site.hoist===undefined)site.hoist=hoist(site,palette)
-     site.hoist?.update(t)
+     site.hoist?.update(g.w?.time??t,g.sound)
      if(distance<440)site.flock??=gulls(site,clock,day)
      site.flock?.update(t,eye,camera)
      site.charter??=charter(site,palette)

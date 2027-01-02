@@ -28,7 +28,7 @@ export function createAngling(g,{send,note,pose,chart,clear}){
  const play=(key,vol=1)=>g.sound?.play(key,vol)
  const act=(op,params)=>send('angling',{op,...params})
  const model={active:false,lure:0,book:false,page:0,selected:0,tale:0,pad:false}
- let windAt=0,lastPose=0,lastPlay='',lastSound=0,prior='',heading=0,origin,oldHP
+ let windAt=0,lastPose=0,lastPlay='',prior='',heading=0,origin,oldHP
  let pending=0,bookPage=0,thrum=0,padTurn=0,padLean=0,at=0,time=0,aimKey='',lane
  let lastWire=null,entered=0,liftAt=0
  const pressed=()=>[...strokes].some(k=>keys.has(k))
@@ -75,6 +75,7 @@ export function createAngling(g,{send,note,pose,chart,clear}){
   entered=performance.now()
   Object.assign(model,{active:true,pad:pad.on,book:false,phase:'ready',lean:0,power:0,cast:0,tilt:0,held:false})
   ui.show(true)
+  g.sound?.warm?.('angling')
   play('page',.6)
   position()
  }
@@ -150,7 +151,6 @@ export function createAngling(g,{send,note,pose,chart,clear}){
   }
   if(phase==='fight'&&['ArrowUp','ArrowDown'].includes(k)){
    model.drag=clamp(model.drag+(k==='ArrowUp'?1:-1),-1,1)
-   play('reel',.35)
    return
   }
   if(k==='KeyE'&&model.assist&&['lost','ready'].includes(phase)){
@@ -160,7 +160,6 @@ export function createAngling(g,{send,note,pose,chart,clear}){
   if(phase==='net'&&(k==='KeyE'||strokes.has(k))){act('net');return}
   if(phase==='wait'&&k==='KeyE'&&model.f?.tug==null){
    act('tug')
-   play('reel',.42)
    return
   }
   if(!strokes.has(k)||was)return
@@ -188,7 +187,6 @@ export function createAngling(g,{send,note,pose,chart,clear}){
   model.power=charge(held)
   model.cast=performance.now()
   pending=model.cast+900
-  play('cast',.86)
  }
  function consume(e){
   if(e.cancelable)e.preventDefault()
@@ -302,8 +300,6 @@ export function createAngling(g,{send,note,pose,chart,clear}){
    if(prior!=='fight')model.drag=0
    const key=lean+'/'+model.held+'/'+model.drag
    if(key!==lastPlay){act('play',{reeling:model.held,lean,drag:model.drag});lastPlay=key}
-   if(f.payout&&prior==='fight'&&now>lastSound){play('reel',.48);lastSound=now+460}
-   else if(model.held&&now>lastSound){play('reel',.33);lastSound=now+820}
   }else lastPlay=''
   const targetYaw=ready||!Number.isFinite(f?.x)?heading:Math.atan2(f.x-a.x,a.z-f.z)
   a.yaw+=wrap(targetYaw-a.yaw)*(1-Math.exp(-dt*(ready?17:3.4)))
@@ -324,7 +320,6 @@ export function createAngling(g,{send,note,pose,chart,clear}){
   if(a.rail&&!model.sea){g.walker.yaw=a.yaw;g.walker.pitch=a.pitch}
   if(g.clock-lastPose>.095){position();lastPose=g.clock}
   if(phase!==prior){
-   const sound={wait:'plop',nibble:'plop',bite:'strike',fight:'splash',net:'haul',lift:'landed',lost:f?.reason==='snap'?'snap':'plop'}[phase]
    if(phase==='bite')pad.rumble(.8,.9,260)
    if(phase==='nibble')pad.rumble(.1,.4,90)
    // Paint the markings before the strike, when both hands are free.
@@ -333,7 +328,6 @@ export function createAngling(g,{send,note,pose,chart,clear}){
     if(f.trail)idle(()=>warmFish(f.trail,true))
     for(const o of feeding(f,f.lure).slice(0,f.trail?1:2))idle(()=>warmFish(o.id))
    }
-   if(sound)play(sound,phase==='nibble'?.27:.81)
    prior=phase
    model.transition=now
   }

@@ -8,6 +8,8 @@ import {at} from '../shared/foundation.js'
 import {giveTrophies} from '../server/workshop.js'
 import {furnish} from '../src/furnishings.js'
 import {stuff} from '../src/buildBook.js'
+import {roomBuilder} from '../src/roomBuild.js'
+import {PerspectiveCamera} from 'three'
 import {Mason} from '../src/portsMason.js'
 
 const gifts=Object.values(dens).filter(d=>d.gift).map(d=>d.gift)
@@ -69,6 +71,11 @@ test('a hunt remembered before the mounts existed pays once, even if the mount i
   const item=wall.furniture[0]
   assert.ok(cleat(wall,item))
   assert.equal(p.stores[kind],0)
+  const camera=new PerspectiveCamera()
+  camera.position.set(p.travel.x,p.travel.y+1.64,p.travel.z)
+  camera.updateMatrixWorld()
+  const g={mode:'survey',p,w:game.w,walker:p.travel,survey:{room:{kind}}}
+  assert.equal(roomBuilder(g,{}).aim(camera).error,'Already fitted')
   giveTrophies(p)
   assert.equal(p.stores[kind],0)
   if(key===gifts.at(-1))break
