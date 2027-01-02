@@ -1,5 +1,5 @@
+import {insect} from './insects.js'
 import * as T from 'three'
-import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js'
 import {dayOfYear} from '../shared/season.js'
 import {nearWarmFire} from '../shared/cookFire.js'
 import {windAt} from '../shared/navy.js'
@@ -37,34 +37,30 @@ function reeds(c,x,z,y){
 // At arm's length a blackfly has a humped back and a mosquito is all legs.
 // Merge the bands and wings once, then instance the whole cloud in one draw.
 function specimens(kind){
- const parts=[],black=kind==='blackfly',worm=kind==='leech'
- function bit(x,y,z,a,b,c,col,roll=0,tilt=0){
-  const shape=new T.SphereGeometry(1,8,5).scale(a,b,c).rotateX(tilt).rotateZ(roll).translate(x,y,z)
-  const rgb=new T.Color(col),data=new Float32Array(3*shape.attributes.position.count)
-  for(let i=0;i<data.length;i+=3)rgb.toArray(data,i)
-  shape.setAttribute('color',new T.BufferAttribute(data,3));parts.push(shape)
- }
- if(worm){
-  for(let i=0;i<19;i++){
-   const r=.002+.003*sin(i*PI/18)
-   bit(0,0,(i-9)*.0042,r,r*.61,.0034,i%2?0x271e13:0x432919)
-   for(const s of [-1,1])bit(s*r*.49,r*.49,(i-9)*.0042,r*.14,.00048,.0031,0xcb6931)
-  }
- }else{
-  bit(0,0,0,.0019,black?.0028:.002,.0022,0x291d13)
-  bit(0,0,-.003,.0016,.0014,.0015,0x110e0c)
-  if(!black)bit(0,-.001,-.006,.0002,.0002,.003,0x1c1208,0,-.26)
-  for(let i=0;i<6;i++)bit(0,-.0006,.002+i*(black?.00052:.0012),black?.0016:.00086,.001,.0011,i%2?0x4a3521:0x211c19)
-  for(const s of [-1,1]){
-   bit(s*.0037,.002,.002,.0047,.00022,.0019,0xcbbfa9,s*.37)
-   for(let i=-1;i<2;i++){
-    bit(.003*s,.001,.002*i,.002,.00021,.00024,0x30251f,s*.49)
-    bit(.006*s,-.0008,.003*i,.00021,black?.002:.004,.00021,0x21170e,s*.35,i*.45)
+ if(kind!=='leech')return insect(kind)
+ // A flattened ribbon of muscle with a narrow feeding end, a broad
+ // rear sucker, and a pair of copper chains along the upper flanks.
+ const p=[],rgb=[],index=[],colour=new T.Color()
+ const rings=96,n=20
+ for(let j=0;j<=rings;j++){
+  const u=j/rings,bend=sin(u*PI*2)*.0056,end=Math.min(j,rings-j)
+  const r=(end<3?[.07,.9,1][end]*(j<4?.0023:.0045):.0016+.0012*u+.0028*sin(PI*u))*(1+.042*cos(PI*j))
+  for(let i=0;i<n;i++){
+   const t=i*2*PI/n,x=sin(t),y=cos(t),edge=Math.min(i,n-i)
+   p.push(bend+x*r,.002*sin(u*PI)+y*r*.52,(u-.5)*.08)
+   const tone=edge===2&&j%8!==0?0xbe6329:edge===4?0x443617:y<0?0x83714a:0x2d2b1d
+   colour.setHex(tone).multiplyScalar(.92+.12*cos(PI*j))
+   rgb.push(colour.r,colour.g,colour.b)
+   if(j){
+    const l=(j-1)*n+i,m=(j-1)*n+(i+1)%n
+    index.push(l,l+n,m,m,l+n,m+n)
    }
   }
  }
- const geo=mergeGeometries(parts)
- for(const part of parts)part.dispose()
+ const geo=new T.BufferGeometry()
+ geo.setAttribute('position',new T.Float32BufferAttribute(p,3))
+ geo.setAttribute('color',new T.Float32BufferAttribute(rgb,3))
+ geo.setIndex(index);geo.computeVertexNormals()
  return geo
 }
 export function marshLife(root,chart,g){
@@ -76,7 +72,7 @@ export function marshLife(root,chart,g){
   kind=k
   if(!k)return
   if(!models[k]){
-   const mesh=new T.InstancedMesh(specimens(k),new T.MeshStandardMaterial({vertexColors:true,roughness:k==='leech'?.32:.8}),k==='leech'?1:k==='blackfly'?21:7)
+   const mesh=new T.InstancedMesh(specimens(k),new T.MeshStandardMaterial({vertexColors:true,side:T.DoubleSide,roughness:k==='leech'?.32:.8}),k==='leech'?1:k==='blackfly'?21:7)
    mesh.name=k;mesh.frustumCulled=false;root.add(mesh);models[k]=mesh
   }
   models[k].visible=true

@@ -14,6 +14,7 @@ import {asset,checkStale} from './asset.js'
 import {enqueue,PRI} from './streamQueue.js'
 import {carry} from './optics.js'
 import {little} from './quayDucks.js'
+import {brushPose} from './brushAnimals.js'
 import {hatchPose} from './hatch.js'
 import {cragPose} from './crag.js'
 import {siegeIron} from './cinder.js'
@@ -219,6 +220,9 @@ export function statue(kind,h,{near=130,far=420,tint}={}) {
 
 // How each of them carries itself. run and walk in metres a second.
 export const manners={...relatives,
+ fisher:{walk:1.07,run:6.4,swing:.5,roll:.067,heavy:.28,arch:1,tail:[[.1,.48],[.04,.25]]},
+ marten:{walk:.86,run:5.7,swing:.57,roll:.041,heavy:.11,arch:1,tail:[[.1,.65],[.1,.32]]},
+ mink:{walk:.81,run:4.8,swing:.48,roll:.031,heavy:.12,arch:1,tail:[[.19,.66],[.05,.34]]},
  borrower:{walk:1.9,run:8,swing:.45,roll:.042,arch:true},
  pineweaver:{walk:1.7,run:7.8,swing:.32,roll:.026},
  hollowking:{walk:1.47,run:11,swing:.41,roll:.018,gaits:1.54,rack:1.25,warn:-.26},
@@ -301,21 +305,7 @@ function gaze(kind){
  }
  return new T.Mesh(sockets.get(kind),glass)
 }
-export function makeBeast(kind,{scale=1,seed=0,index=0,palette,prey,pace,coat,crowns,soles,close=detail}={}) {
- if(kind==='barkback')kind='quarrywarden'
- if(kind==='raven'||kind==='owl'||kind==='peregrine')return highBird(kind,scale,seed)
- if(kind==='rattlesnake')return massasauga(scale,seed)
- if(kind==='goose'||kind==='gander')return makeGoose({kind,coat:coat||(kind==='gander'?'toulouse':'white'),scale,seed,close})
- if(kind==='eagle'||kind==='heron'){
-  const bird=makeBird(kind,{scale})
-  return {...bird,update(t,dt,speed,want,d){bird.draw(dt,d)}}
- }
- if(kind==='osprey'||kind==='cormorant'){
-  const bird=fisher(palette,kind==='osprey')
-  bird.group.scale.setScalar(scale)
-  return {...bird,update(){bird.update(0,2)}}
- }
- if(!known(kind))return little(kind,scale,index,close)
+export function animalRig(kind,scale=1,pace){
  const p=beast(kind),{joints}=book[kind],way=pace||manners[kind]||manners.fox
  const group=new T.Group(),mesh=new T.SkinnedMesh(p.levels[1],p.material),bones={}
  followActor(mesh,5)
@@ -328,6 +318,61 @@ export function makeBeast(kind,{scale=1,seed=0,index=0,palette,prey,pace,coat,cr
  mesh.bind(new T.Skeleton(Object.values(bones)))
  mesh.boundingSphere=new T.Sphere(new T.Vector3(0,.5*(joints.hips[2]),0),4)
  group.add(mesh);group.scale.setScalar(scale);const {low,high}=book[kind];carry(group,high[0]+.28,high[1]+.25,max(high[2],-low[2])+(way.gaits?.55:.2))
+ return {group,bones,mesh,p,joints,way,high}
+}
+export function makeBeast(kind,{scale=1,seed=0,index=0,palette,prey,pace,coat,crowns,soles,close=detail}={}) {
+ if(kind==='barkback')kind='quarrywarden'
+ if(kind==='raven'||kind==='owl'||kind==='peregrine')return highBird(kind,scale,seed)
+ if(kind==='rattlesnake')return massasauga(scale,seed)
+ if(kind==='goose'||kind==='gander')return makeGoose({kind,coat:coat||(kind==='gander'?'toulouse':'white'),scale,seed,close})
+ if(kind==='eagle'||kind==='heron'){
+  const bird=makeBird(kind,{scale})
+  return {...bird,update(t,dt,speed,want,d){bird.draw(dt,d)}}
+ }
+ if(kind==='osprey'||kind==='cormorant'){
+  const bird=fisher(palette,kind==='osprey')
+  bird.group.scale.setScalar(scale)
+  return {...bird,update(t,dt,speed,want,d){bird.update(0,2,d)}}
+ }
+ if(!known(kind))return little(kind,scale,index,close)
+ const {group,bones,mesh,p,joints,way,high}=animalRig(kind,scale,pace)
+ if(kind==='bat')return {group,bones,mesh,dispose(){mesh.skeleton.dispose()},
+  update(t,dt,speed,want,d){
+   mesh.geometry=p.levels[d<6?0:d<18?1:2];mesh.visible=p.ready
+   const phase=t*24+seed,beat=sin(phase)
+   bones.hips.position.y=joints.hips[2]-.011*beat
+   bones.head.rotation.x=.09*cos(phase)
+   for(const side of ['+','-']){
+    const s=side==='+'?-1:1
+    bones['arm'+side].rotation.z=s*(.13+.7*beat)
+    bones['hand'+side].rotation.z=s*(.48*sin(phase-1.22)-.14)
+    bones['hand'+side].rotation.y=s*.51*max(0,cos(phase))
+   }
+  }}
+ if(kind==='woodpecker'||kind==='chickadee'||kind==='grouse'){
+  const grouse=kind==='grouse',downy=kind==='woodpecker'
+  return {group,bones,mesh,kind,dispose(){mesh.skeleton.dispose()},update(t,dt,speed,want={},d=0){
+   mesh.geometry=p.levels[d<10&&close?0:d<30?1:2];mesh.visible=p.ready
+   const lift=want.air?1:want.beat||0,clock=t*(grouse?34:47)+seed
+   const hop=max(0,sin(clock*.39))*min(1,speed)*(!lift?1:0)
+   bones.hips.position.y=joints.hips[2]+(grouse?.026:.014)*hop
+   bones.hips.rotation.x=lift*(downy?-.43:-.22)
+   bones.hips.rotation.z=(want.fall||0)*1.51
+   bones.head.rotation.x=downy&&sin(t*2)>.71?-.27-.26*sin(74*t):.085*sin(t*3+seed)
+   bones.head.rotation.y=.37*sin(t*2+seed)*(1-lift)
+   bones.tail.rotation.x=.13*sin(t*6.1+seed)
+   for(const side of ['+','-']){
+    const w=bones['wing'+side],s=side==='+'?1:-1
+    // Roll the feather fan against the flank before swinging it aft.
+    const tuck=1-lift
+    // Fold the fan beneath the sculpted coverts. Its root is inside
+    // the shoulder, so no hard edge sticks through at rest.
+    w.scale.setScalar(.035+.965*lift)
+    w.rotation.set(1.52*tuck,s*(1.76*tuck+.14*lift),s*(.15-lift*.91*sin(clock)),'YXZ')
+   }
+  }}
+ }
+ if(kind==='frog'||kind==='squirrel'||kind==='chipmunk')return brushPose(kind,group,mesh,bones,p,close,seed)
  const armour=kind==='cinderback'&&siegeIron(bones)
  const island=kind==='sedgemaw'&&roost(bones)
  if(island||kind==='longcarry')mesh.boundingSphere.radius=7

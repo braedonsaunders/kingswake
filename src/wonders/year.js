@@ -1,3 +1,4 @@
+import {insect} from '../insects.js'
 import * as T from 'three'
 import {instanceIndex,float,uniform,smoothstep,mix,vec3} from 'three/tsl'
 import {Mason,sides,iron} from '../portsMason.js'
@@ -864,16 +865,7 @@ export function smeltRun(kit,pr){
 let waspGeo
 function waspShape(){
  if(waspGeo)return waspGeo
- const b=new Mason()
- const gold=0xf4c430,ink=0x1a1714,wing=0xe8f0f4
- // Tiny crisp banded harvest wasp (scaled cleanly to read as bright amber motes).
- b.facets('plain',ink,0,0,-.024,.014,.013,.014,6)
- b.facets('plain',gold,0,0,-.006,.016,.014,.015,6)
- b.facets('plain',ink,0,0,.010,.017,.015,.012,6)
- b.facets('plain',gold,0,0,.024,.016,.014,.012,6)
- b.facets('plain',ink,0,0,.038,.012,.010,.012,6)
- for(const f of sides)b.box('plain',wing,f*.022,.012,.002,.036,.003,.014)
- waspGeo=b.batches.plain.geometry()
+ waspGeo=insect('wasp')
  waspGeo.userData.shared=true
  return waspGeo
 }
@@ -1082,7 +1074,7 @@ export function ciderPress(kit,pr){
 
  // Single-draw InstancedMesh of buzzing golden harvest wasps around the spout & apples.
  const spoutPt=b.point(0,.68,.92)
- const waspMat=new T.MeshStandardMaterial({name:'Harvest wasps',vertexColors:true,roughness:.45})
+ const waspMat=new T.MeshStandardMaterial({name:'Harvest wasps',vertexColors:true,side:T.DoubleSide,roughness:.45})
  const wasps=new T.InstancedMesh(waspShape(),waspMat,MAX_WASPS)
  wasps.name='Cider harvest wasps'
  wasps.instanceMatrix.setUsage(T.DynamicDrawUsage)

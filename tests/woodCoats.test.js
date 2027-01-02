@@ -7,7 +7,7 @@ import {herdById,activeHerd,habitat,roam} from '../shared/wildlife.js'
 import {yearStartFor} from '../shared/season.js'
 import {quarry,butcher} from '../shared/hunt.js'
 import cast from '../src/wildCast.js'
-import {unpack,makeBeast} from '../src/beasts.js'
+import {unpack,makeBeast,manners} from '../src/beasts.js'
 import {relatives,cutCoat,shapeOf} from '../src/woodCoats.js'
 
 const chart=loadAtlas()
@@ -27,15 +27,15 @@ for(const [kind,id] of Object.entries(trails))test(kind+' has a survey address, 
  assert.ok(activeHerd(h,winter))
  assert.ok(quarry[kind]&&Object.keys(butcher(kind,true)).length)
 })
-for(const [kind,r] of Object.entries(relatives))test(kind+' keeps all three levels, skin weights and planted soles through a step',()=>{
- const source=cast[r.skin],shaped=shapeOf(cast,kind)
- const raw=readFileSync('public/wild/'+r.skin+'.bin')
+for(const kind of new Set([...Object.keys(trails),...Object.keys(relatives)]))test(kind+' keeps all three levels, skin weights and planted soles through a step',()=>{
+ const r=manners[kind],skin=r.skin||kind,source=cast[skin],shaped=shapeOf(cast,kind)
+ const raw=readFileSync('public/wild/'+skin+'.bin')
  const levels=source.lods.map(()=>new BufferGeometry())
  unpack(raw.buffer.slice(raw.byteOffset,raw.byteOffset+raw.byteLength),source,levels)
  assert.equal(levels.length,3)
  for(const g of levels){
   const {position:p,skinWeight:w}=g.attributes,n=p.count
-  cutCoat(kind,source,g)
+  if(relatives[kind])cutCoat(kind,source,g)
   assert.ok(p.count===n&&p.array.every(Number.isFinite)&&n>100)
   for(let i=0;i<n;i+=9)assert.ok(Math.abs(w.getX(i)+w.getY(i)+w.getZ(i)+w.getW(i)-1)<.02)
  }
