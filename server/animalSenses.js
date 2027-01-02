@@ -21,12 +21,13 @@ export function listen(game,e,players,refs,boats){
  if(!fieldcraft[e.kind]||!shy)return
  let strongest=.56,focus
  function test(p,boat){
-  const d=distance(e,p)
+  const gap=distance(e,p)
+  const d=e.phase==='fly'?Math.hypot(gap,e.y-(p.y||0)):gap
   if(d>shy*3||d>82)return
   const pace=boat?Math.max(4,Math.abs(p.speed||0)):hunt.feet.get(p.id)?.pace||0
   const lamp=p.tool==='lantern'&&hunt.dim
   const q=boat?1:quiet(p)*[1,.68,.48][posture(p)]
-  const {strength,sense}=notice(e.kind,e,p,d,pace,q,hunt.wind,hunt.dark,hunt.snow,lamp,()=>boat||clear(game,e,p,refs))
+  const {strength,sense}=notice(e.kind,e,p,gap,pace,q,hunt.wind,hunt.dark,hunt.snow,lamp,()=>boat||clear(game,e,p,refs))
   const charm=(p.keeps?.includes('chord')?.45:1)*(p.tuneEnd>now&&p.tune!=='tune-reel'?.4:1)
   const score=max(min(shy*.35,2.9),shy*strength*charm)/(d||.01)
   if(score>strongest){

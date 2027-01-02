@@ -63,7 +63,13 @@ function choose(game,e,pack,diet,refs,now){
 // A stoop commits to a point. Once the prey moves the bird can miss.
 // Join the regular arc at its future position without a jump.
 function stoop(game,e,h,a,now,bolt){
- const t=now-a.start,span=e.kind==='owl'?1.55:1.22,up=t>span
+ const span=e.kind==='owl'?1.55:1.22
+ // Break off from the actual height of a spoiled dive.
+ if(!a.struck&&e.flee>now){
+  a.mark={x:e.x,y:e.y,z:e.z}
+  a.start=now-span-.01;a.struck=true
+ }
+ const t=now-a.start,up=t>span
  const u=up?min(1,(t-span)/3.6):t/span
  const dest=roam(game.t,h,e.index,now),from=up?a.mark:a.from,to=up?dest:a.mark
  const old={x:e.x,y:e.y,z:e.z},f=u*u*(3-2*u)
@@ -85,13 +91,13 @@ function stoop(game,e,h,a,now,bolt){
 export function forage(game,e,h,pack,players,refs,stride,bolt){
  const diet=diets[e.kind]
  if(!diet||!refs.visible)return false
- if(!free(game,e)||h.local){
-  if(chase.has(e))finish(e,game.w.time,8)
-  return false
- }
  const now=game.w.time
  let a=chase.get(e)
  if(h.sky&&a)return stoop(game,e,h,a,now,bolt)
+ if(!free(game,e)||h.local){
+  if(a)finish(e,now,8)
+  return false
+ }
  if(e.flee>now||e.listen>now||players.some(p=>distance(p,e)<(quarry[e.kind].warn||8)+5)){
   if(a)finish(e,now,5)
   delete e.feeding
