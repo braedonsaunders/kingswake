@@ -6,6 +6,7 @@ import {fireSite,firstTitle,grove} from '../shared/firstFire.js'
 import {watchFire} from './firstFire.js'
 import {charts} from '../shared/treasure.js'
 import {nestX,nestZ} from '../shared/pens.js'
+import {roostPrice} from '../shared/campHens.js'
 import {roadAt} from '../shared/roads.js'
 import {quay} from './stockShips.js'
 import {gangway} from '../shared/gangway.js'
@@ -203,6 +204,7 @@ card('Animals','nest','Eggs for breakfast','Gather eggs at the lean-to by the fi
   stand(world,p,x+nestX,z+nestZ+2.46)
   world.action(p,{type:'livestock',id:camp.id,op:'hens'})
   camp.roost.eggs=4
+  p.gold+=roostPrice
  }else{
   const h=v.holds[0]
   if(!h.with.includes(p.name))h.with.push(p.name)
@@ -302,7 +304,16 @@ function nearby(world,p,i,at=target(world,p)){
 }
 function chapter(world,p,i,point){
  equip(p,point.tier)
- if(point.port){
+ if(point.id==='chapter6'){
+  const lead=Object.values(world.people).find(o=>o!==p)
+  if(lead){
+   world.action(lead,{type:'clan',op:'invite',id:p.id})
+   world.action(p,{type:'clan',op:'join',clan:clanOf(world.w,lead)?.id})
+  }
+  pullUp(world,p.ship,portOf(world,'pine'))
+  nearby(world,p,i)
+  p.tool='hands'
+ }else if(point.port){
   const port=portOf(world,point.port)
   pullUp(world,p.ship,port)
   // The rain takes Kitto indoors. Use the same round the player sees.
@@ -407,6 +418,7 @@ for(const [id,title,line,job,tier,time,port] of [
  ['chapter3','III · What the drum left out','Meet Lord Thorn at Tusk Water. Count the hired oars.','thorn.oars',4,680,'thorn'],
  ['glass','IV · A good lie','Ask Els Catlow about the glass at Stone Keel.','lamp.glass',6,680,'lamp'],
  ['chapter5','V · Who let go first','Take Old Kitto’s bet at Ashen Spit.','ash.nail',8,680,'ash'],
+ ['chapter6','VI · The wrong end of the rope','Meet Nora at Kestrel Mill. She has a pin for you.','mill.file',11,680],
  ['stair','The Twelfth Step','Speak to Uruul at the White Stair.','white.stair',11,680]
 ])card('Story',id,title,line,15,{time,chapter:job,tier,port,place:chapter})
 function hunt(world,p,i,{id}){
@@ -815,9 +827,9 @@ export function placePlayer(world,p,i,point){
  }
  // Enough time for the first page and the other player's arrival.
  p.safe=world.w.time+20
- const fifth=point.chapter==='ash.nail'
- story(world,p,fifth?'white.stair':point.chapter||'oak.stone')
- if(fifth)begin(world,p,'ash.nail')
+ const fifth=point.chapter==='ash.nail',sixth=point.chapter==='mill.file'
+ story(world,p,fifth?'white.stair':sixth?'pine.lock':point.chapter||'oak.stone')
+ if(fifth||sixth)begin(world,p,point.chapter)
  p.gold=point.gold??80;Object.assign(p.goods,{food:8,bannock:3,salve:2})
  point.place(world,p,i,point)
  giveTrophies(p)

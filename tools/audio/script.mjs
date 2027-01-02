@@ -1066,6 +1066,7 @@ export function script(){
  cast['Injured oarsman']??=[null,null,'orc, tired, relieved to be listened to']
  cast['Rag Fair sailmaker']??=[null,'f','human sailmaker, economical, busy with needle and palm']
  const voices={
+  'mill.file':'Nora Kestrel','reed.post':'Lissk',
   'tarn.duck':'Lissk','box.lead':'Maren Lindqvist','white.stair':'Moruk','stair.roll':'Sal Hake','stair.tow':'Sal Hake',
   'ash.nail':'Old Kitto','rook.flight':'Hollis Row','kiln.tally':'Ulgan Nineteeth','fair.sail':'Ulgan Nineteeth',
   'thorn.oars':'Lord Thorn','thorn.tub':'Jon Brack','veil.wire':'Tessik','still.coats':'Nell Hake',
