@@ -3,7 +3,7 @@ import './counter.css'
 import {icon} from './icons.js'
 import {turntable} from './pack.js'
 import {pad,cap,buttonNames} from './pad.js'
-import {letters,leaveMenu} from './padMenu.js'
+import {letters,leaveMenu,coinKeys,menuHas} from './padMenu.js'
 import {zoom} from './zoom.js'
 import {asset} from './asset.js'
 
@@ -210,6 +210,7 @@ export function makeCounter(g,{modal,page,resume,turn}){
    if(i.formatQty&&room>0){
     html+='<div class="ct-step">'+button('less','−','aria-label="Less silver"')+'<input aria-label="Coin amount" class="ct-amount" maxlength="24" value="'+i.formatQty(amount)+'">'+button('more','+','aria-label="More silver"')+'</div>'
     hints.push(hint('LT RT','Hold ±','10 silver'))
+    if(pad.on)hints.push(hint('Y','','Enter amount'))
    }else if(n>1){
     html+='<div class="ct-step">'+button('less','−','aria-label="Fewer"')+'<b>'+amount+(i.lot>1?' × '+esc(i.lot):'')+'</b>'+button('more','+','aria-label="More"')+'</div>'
     hints.push(hint('LT RT','− +','Amount'))
@@ -354,7 +355,11 @@ export function makeCounter(g,{modal,page,resume,turn}){
   for(const c of s.controls||[])if(c.key&&pad.hit(buttonNames.indexOf(c.key))){if(!c.disabled)c.run(item(),step);return}
   if(pad.hit(8))return close()
   if(pad.hit(s.search?3:11)){letters(find);return}
-  if(pad.hit(3)){act('try');return}
+  if(pad.hit(3)){
+   const field=get('amount')
+   if(field){cancel();coinKeys(field)}else act('try')
+   return
+  }
   if(pad.hit(10))return sort()
   if(pad.hit(9)&&s.on?.sell&&s.on?.buy)switchTo(mode==='buy'?'sell':'buy')
   const d=Number(pad.hit(5))-Number(pad.hit(4))
@@ -371,6 +376,7 @@ export function makeCounter(g,{modal,page,resume,turn}){
  return {open,close,key,release,cancel,drive,get active(){return active()},
   update(){
    if(!active())return
+   if(menuHas().keys&&get('amount'))return
    if(typeof source==='function')s=source()
    refresh()
   },

@@ -51,6 +51,33 @@ function change(el,by){
  else{const span=(+el.max||100)-(+el.min||0),step=max(+el.step||1,round(span/25));el.value=min(+el.max||100,max(+el.min||0,+el.value+by*step))}
  for(const t of ['input','change'])el.dispatchEvent(new Event(t,{bubbles:true}));pad.rumble(0,.12,30)
 }
+// Keep a draft until Done. The counter still validates the available balance
+// and a separate press at the counter is required to move any money.
+export function coinKeys(input){
+ const box=document.createElement('div');box.id='pad-keys'
+ let draft=''
+ const help='Enter silver, or use S and C for 12s 50c'
+ box.innerHTML=`<div><output></output>${['12345','67890'].map(r=>'<p>'+[...r].map(c=>`<button data-c="${c}">${c}</button>`).join('')+'</p>').join('')}<p><button data-c="s" class="w">S · Silver</button><button data-c="c" class="w">C · Copper</button><button data-c="back" class="w">Delete</button><button data-c="done" class="w">Done</button></p><small>${cap('A')} Choose ${cap('X')} Delete ${cap('Menu')} Done ${cap('B')} Cancel</small></div>`
+ const out=box.querySelector('output')
+ out.textContent=help
+ const cancel=()=>{box.remove();keysUp=null;page=null;pad.clear()}
+ const type=c=>{
+  if(c==='done'){
+   if(!draft)return cancel()
+   const previous=input.value
+   input.value=draft;input.dispatchEvent(new Event('input',{bubbles:true}))
+   if(input.validity.valid)return cancel()
+   out.textContent=draft+'  ·  '+input.validationMessage
+   input.value=previous;input.dispatchEvent(new Event('input',{bubbles:true}))
+   return
+  }
+  if(c==='back')draft=draft.slice(0,-1)
+  else if(draft.length<input.maxLength&&/^\d*(s\d*)?c?$/.test(draft+c))draft+=c
+  out.textContent=draft||help
+ }
+ box.onclick=e=>{const c=e.target.closest('[data-c]')?.dataset.c;if(c)type(c)}
+ document.body.append(box);keysUp={box,type,cancel};page=null
+}
 // --- letters
 const rows=['1234567890','qwertyuiop','asdfghjkl-','zxcvbnm\'’.'.slice(0,9)+'/']
 export function letters(input){
@@ -141,7 +168,8 @@ export function driveMenu(root,dt,{back,skip={},move}={}) {
   if(pad.hit(2)){next=time+420;return keysUp.type('back')}
   if(pad.down(2)&&time>next){next=time+70;return keysUp.type('back')}
   if(pad.hit(3))return keysUp.type(' ')
-  if(pad.hit(9)||pad.hit(1))return keysUp.type('done')
+  if(pad.hit(1))return keysUp.cancel?keysUp.cancel():keysUp.type('done')
+  if(pad.hit(9))return keysUp.type('done')
  }
  const l=strip?null:tabs(root),turn=l?(pad.hit(5)?1:0)-(pad.hit(4)?1:0):0
  pages=!!l||!!strip;looking=!!canvas&&!skip.look&&!chart
