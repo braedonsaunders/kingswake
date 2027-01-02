@@ -1657,7 +1657,9 @@ function engage(w,e,s,pie,ships){
   e.quiet=false
  }
  const preference=talent(e,'gunner',5)
- const captain=friend?{distance:hulls[e.hull].role==='war'?85:122,shot:preference==null?'round':preference?'grape':'chain'}:flagship(e)?e.phase==='rig'?{distance:169,shot:'chain'}:{distance:94,shot:'round'}:e.hunt==='warden'?{distance:144,shot:'round'}:e.raidFit==='dread'?{distance:177,shot:'round'}:e.raidFit?{distance:e.hunt==='gate'?191:96,shot:e.post===1?'chain':(e.hunt==='gate'||e.second)&&!e.post?'hot':'round'}:e.hunt==='toll'?{distance:161,shot:'chain'}:e.hunt==='queen'?(s.rig>60?{distance:137,shot:'chain'}:companies[2]):pie?wing:companies[e.company]||companies[1],broad=d<captain.distance+81
+ // An armed trader still fights at the range of her warship hull.
+ const hull=hulls[e.hull]
+ const captain=friend?{distance:hull.role==='war'||hull.kind==='war'?85:122,shot:preference==null?'round':preference?'grape':'chain'}:flagship(e)?e.phase==='rig'?{distance:169,shot:'chain'}:{distance:94,shot:'round'}:e.hunt==='warden'?{distance:144,shot:'round'}:e.raidFit==='dread'?{distance:177,shot:'round'}:e.raidFit?{distance:e.hunt==='gate'?191:96,shot:e.post===1?'chain':(e.hunt==='gate'||e.second)&&!e.post?'hot':'round'}:e.hunt==='toll'?{distance:161,shot:'chain'}:e.hunt==='queen'?(s.rig>60?{distance:137,shot:'chain'}:companies[2]):pie?wing:companies[e.company]||companies[1],broad=d<captain.distance+81
  const charge=captain.ram&&!s.board?.foot&&d<127&&Math.abs(rel)<.59&&e.rig>40&&now>(e.ramAt||0)+8
  let turn=broad&&!charge?rel-sign*(pi/2+clamp((captain.distance-d)*.011,-1.1,.8)):rel
  const escort=e.hunt==='warden'&&e.post&&screen(w,e,s,turn)

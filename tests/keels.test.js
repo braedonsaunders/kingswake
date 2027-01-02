@@ -20,6 +20,18 @@ test('Both benches keep rowing through the watch’s card game and chatter',()=>
   }
  }
 })
+test('the Lake Brig carries freight between a cog and a galleon without trading away a broadside',()=>{
+ const brig=vessel(1,{x:0,z:0},'brig')
+ brig.powder=true
+ const h=specs(brig)
+ assert.equal(h.tier,5)
+ assert.equal(h.role,'cargo')
+ assert.ok(h.cargo>hulls.trader.cargo&&h.cargo<hulls.longbarge.cargo)
+ assert.equal(h.broadside,5)
+ assert.equal(h.mph,54)
+ brig.fit.hold='racks'
+ assert.equal(specs(brig).cargo,h.cargo+3)
+})
 test('Bow to stern on the boards of every hull',()=>{
  for(const [key,h] of Object.entries(hulls)){
   const plan=hullPlan(key),d=crewDeck(key)
