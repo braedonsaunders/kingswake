@@ -6,7 +6,8 @@ import {yardAt} from './farms.js'
 import {reserveAt} from './reserves.js'
 import {lotEdge} from './farmland.js'
 import {track,roadLines,spans} from './roads.js'
-import {wardAt} from './lots.js'
+import {gameScope} from './gameScope.js'
+import {wardAt,lotsNear,lotRevision,lotExcluded} from './lots.js'
 const {hypot,abs,min,floor,ceil,atan2,PI}=Math
 
 export function freeBank(land,x,z,pad,excluded){
@@ -93,4 +94,44 @@ export function* milestones(land,x,z,r,excluded){
    }
   }
  }
+}
+
+// A field and its cleared headland use the same boundary on both sides.
+// Index only the cells which are actually queried by rocks or sheaves.
+// Never move a mineable node to a different grove cell.
+const fieldBooks=new WeakMap()
+export function inCroft(chart,x,z,pad=0){
+ const land=chart.source||chart
+ if(!land.country?.woodsAt||!land.country?.survey)return false
+ const scope=gameScope()||land
+ let book=fieldBooks.get(scope)
+ if(!book||book.land!==land||book.stamp!==land.country.stamp||book.revision!==lotRevision){
+  book={land,stamp:land.country.stamp,revision:lotRevision,cells:new Map(),plans:new WeakMap()}
+  fieldBooks.set(scope,book)
+ }
+ const i=floor(x/64),j=floor(z/64),k=i+2048*j
+ let farms=book.cells.get(k)
+ if(!farms){
+  farms=lotsNear(i*64+32,j*64+32,94).filter(q=>q.kind==='farm'&&!q.tier)
+  if(book.cells.size>=2048)book.cells.delete(book.cells.keys().next().value)
+  book.cells.set(k,farms)
+ }
+ for(const lot of farms){
+  const dx=x-lot.x,dz=z-lot.z
+  if(dx*dx+dz*dz>49*49)continue
+  let plans=book.plans.get(lot)
+  if(!plans){
+   plans=[]
+   for(const q of fields(land,lot,lotExcluded))if(q){
+    const p=q.at(q.w*.5,q.d*.5)
+    plans.push({...p,c:Math.cos(p.yaw),s:Math.sin(p.yaw),w:q.w*1.5,d:q.d*1.5})
+   }
+   book.plans.set(lot,plans)
+  }
+  for(const p of plans){
+   const a=x-p.x,b=z-p.z
+   if(abs(a*p.c-b*p.s)<p.w+pad&&abs(a*p.s+b*p.c)<p.d+pad)return true
+  }
+ }
+ return false
 }

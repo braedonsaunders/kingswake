@@ -10,6 +10,7 @@ import {wheelSite,ferrySite} from '../../shared/countryPlaces.js'
 import {newGround} from '../newGround.js'
 import {pigments} from '../portsMason.js'
 import {straw} from '../farmYard.js'
+import {fruitBark} from './countryTrees.js'
 import {model} from './countryCraft.js'
 
 const {PI,atan2,abs,hypot,sin,cos,min,max,floor}=Math
@@ -42,6 +43,10 @@ function* cropland(chart,land,lot,put){
    for(const i of [0,w])rail(at(i,j),at(i,j+1))
    yield
   }
+  const gate=ground(at(floor(w/2)+.5,0))
+  if(freeBank(land,gate.x,gate.z,2,lotExcluded))put('gate',gate)
+  const heap=ground(at(w-.51,.51))
+  if(clear(heap,1.15))put('stones',heap,.7)
   if(crop==='orchard'){
    const cols=floor(w/2),rows=floor(d/2)
    for(let i=0;i<cols;i++)for(let j=0;j<rows;j++){
@@ -63,7 +68,7 @@ function* cropland(chart,land,lot,put){
      if(!j&&i===floor(w/2))continue
      if(!j&&!i&&clear(p,1.5))put('plough',{...p,yaw:p.yaw+.22})
      else if(j&&i%2&&j%2&&clear(p,1))put('stook',p)
-     if(i||j)put('oats',p)
+     if(i&&j&&i<w-1&&j<d-1)put('oats',p)
     }
     yield
    }
@@ -121,6 +126,7 @@ export function country({scene,chart,quality}){
  function pool(name){
   if(!pools.has(name)){
    palette??=straw(pigments().palette)
+   if(name.startsWith('trunk'))palette.appleBark??=fruitBark()
    const parts=models.get(name),many=name==='snake'||name==='oats'||name==='snakeFar'||name==='oatsFar'
    const cap=many?2048:name.endsWith('Far')?512:96
    const meshes=parts.map(([key,geometry])=>{
@@ -180,21 +186,21 @@ export function country({scene,chart,quality}){
    do{if(work.next().done){work=null;break}}while(performance.now()<stop)
   }
   if(!live.length&&!wheels.length&&!pools.size)return
-  const now=calendar(g.w).season
-  const redraw=dirty||!last||distance(eye,last)>5||season!==now
+  const {month,season:now}=calendar(g.w)
+  const redraw=dirty||!last||distance(eye,last)>5||season!==month
   if(redraw){
-   dirty=false;last={x:eye.x,z:eye.z};season=now
+   dirty=false;last={x:eye.x,z:eye.z};season=month
    for(const {meshes} of pools.values())for(const m of meshes)m.count=0
    for(const {name,p,size,roll} of live){
     const d=distance(p,eye)
     if(d>reach-32)continue
     const far=d>near?'Far':''
-    if(name==='oats'&&(season==='Winter'||season==='Autumn'))continue
-    if(name==='stook'&&season!=='Autumn'||name==='cock'&&season==='Winter')continue
-    place(name+(farForms.has(name)?far:''),p,size,roll,0,name==='oats'&&season==='Spring'?.55:1)
-    if(name==='trunk'&&season!=='Winter'){
-     place((season==='Spring'?'flowers':'leaves')+far,p,size,roll)
-     if(!far&&season==='Autumn')place('fruit',p,size,roll)
+    if(name==='oats'&&(now==='Winter'||now==='Autumn'))continue
+    if(name==='stook'&&now!=='Autumn'||name==='cock'&&now==='Winter')continue
+    place(name+(farForms.has(name)?far:''),p,size,roll,0,name==='oats'&&now==='Spring'?.55:1)
+    if(name==='trunk'&&month>=5&&month<=10){
+     place((month===5?'flowers':'leaves')+far,p,size,roll)
+     if(!far&&month===9)place('fruit',p,size,roll)
     }
    }
    for(const [name,{meshes}] of pools)if(name!=='wheel')flush(meshes)
@@ -202,14 +208,14 @@ export function country({scene,chart,quality}){
   const wheel=pools.get('wheel')
   if(wheel)for(const m of wheel.meshes)m.count=0
   for(const {p} of wheels)if(distance(p,eye)<=reach-32)
-   place('wheel',p,1,0,season==='Winter'?0:g.w.time*.51)
+   place('wheel',p,1,0,now==='Winter'?0:g.w.time*.51)
   if(pools.has('wheel'))flush(pools.get('wheel').meshes)
  }
  function dispose(){
   root.removeFromParent()
   for(const {meshes} of pools.values())for(const m of meshes)m.dispose()
   for(const parts of models.values())for(const [,geometry] of parts)geometry.dispose()
-  palette?.straw.map.dispose();palette?.straw.dispose()
+  palette?.appleBark?.dispose();palette?.straw.map.dispose();palette?.straw.dispose()
   models.clear();pools.clear()
  }
  return {update,dispose}

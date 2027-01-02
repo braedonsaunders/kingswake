@@ -59,7 +59,7 @@ test('leaves and harvest follow the season and a new claim clears the whole crof
   assert.ok(spring('flowers')&&!spring('fruit'))
   const summer=draw(7)
   assert.ok(summer('leaves')&&summer('oats')&&!summer('flowers'))
-  const autumn=draw(10)
+  const autumn=draw(9)
   assert.ok(autumn('stook')&&autumn('fruit')&&!autumn('oats'))
   const winter=draw(1)
   assert.ok(winter('trunk')&&!winter('leaves')&&!winter('fruit')&&!winter('stook'))
