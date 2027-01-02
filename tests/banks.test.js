@@ -294,7 +294,8 @@ test('both returns on every bar match the signed terms, including early mill cou
 })
 
 test('the bank, merchant and fence settle six forms of metal to the last copper',()=>{
- const {p,visit}=fixture()
+ const {world,p,visit}=fixture()
+ p.gold=.001
  for(const [id,kind,prices] of [
   ['crown','bank',[15000,2500,1000,100,100000,10000]],
   ['elm','general',[11250,1875,750,75,75000,7500]],
@@ -315,6 +316,12 @@ test('the bank, merchant and fence settle six forms of metal to the last copper'
    assert.equal(till-copper(book.gold),kind==='bank'?0:net)
    assert.equal(p.goods[k],0)
   }
+  const saved=JSON.parse(JSON.stringify(world.save())),restored=new World(saved)
+  const key=id+'.'+kind
+  assert.equal(saved.people.one.gold,copper(p.gold))
+  assert.equal(saved.w.shops[key].gold,copper(book.gold))
+  assert.equal(restored.people.one.gold,p.gold)
+  assert.equal(restored.w.shops[key].gold,book.gold)
  }
 })
 test('a copper short, a forged price, a loose bar or a distant customer cannot cost either side',()=>{
