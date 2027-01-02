@@ -102,3 +102,25 @@ test('following the chalk marker from either side of the landing clears Rush’s
   }
  }
 })
+
+test('at nine on a winter evening the way to Sella leads through the door, past the window',async()=>{
+ const {starts,buildStart}=await import('../server/starts.js')
+ const {walkable}=await import('../shared/lakeside.js')
+ const {guideLine}=await import('../shared/jobs.js')
+ const {atlas,w,people}=buildStart(starts.get('january'),[{key:'iris',name:'Iris'}])
+ const p=people.iris,id='corkwater.line'
+ p.jobs.open={[id]:{s:0,b:[]}}
+ const entry=readJob(id,p.jobs,true,w)
+ w.time=1490
+ for(const [x,z] of [[-35135.04,5009.51],[-35143,5005]]){
+  const q=p.travel={x,z,y:atlas.height(x,z),yaw:0}
+  assert.equal(guideLine(entry,p,w).target.name,'Firth House')
+  for(let i=0;i<110;i++){
+   const line=guideLine(entry,p,w),dx=line.target.x-q.x,dz=line.target.z-q.z
+   if(line.target.name==='Sella Firth'&&line.spot.range<=2.6)break
+   const d=Math.hypot(dx,dz)
+   assert.ok(d>.08&&walkable(atlas,q,q.x+dx*.17/d,q.z+dz*.17/d,w.province),'at '+q.x+', '+q.z)
+  }
+  assert.match(guideLine(entry,p,w).text,/Here/)
+ }
+})

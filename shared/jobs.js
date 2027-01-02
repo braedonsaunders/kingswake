@@ -17,7 +17,7 @@ import {distance} from './rules.js'
 import {compass} from './wildSigns.js'
 import {ours,clanOf} from './clans.js'
 import {places as settlePlaces,settleSites} from './settle/index.js'
-import {personAt} from './settle/kit.js'
+import {personAt,buildingSpec} from './settle/kit.js'
 import {castMember} from './cast.js'
 import {shores} from './harbors.js'
 import {district,roomDoor} from './streets.js'
@@ -702,6 +702,21 @@ function homeward(q){
  if(z>14)return point(-3.2,13)
  if(x>1&&z>8)return point(2,16.5)
 }
+// A winter evening can put Sella at the window beside the door.
+// Aim at the porch first, then straight across the threshold.
+function corkDoor(q,target){
+ if(!q||q.row||!target?.room||!target.personKey?.startsWith('corkwater.'))return
+ const site=byPlace.get('corkwater'),b=site.buildings.find(b=>b.name===target.room)
+ if(!b)return
+ const sp=buildingSpec(b)
+ if(!sp.open||sp.pavilion)return
+ const at=placeWorld(site,b.x,b.z),a=site.yaw+(b.a||0),c=cos(a),s=sin(a)
+ const x=(q.x-at.x)*c-(q.z-at.z)*s,z=(q.x-at.x)*s+(q.z-at.z)*c
+ if(Math.abs(x)<sp.w/2&&z<sp.d/2-.65&&z> -sp.d/2)return
+ const aligned=Math.abs(x)<sp.door*.35&&z>0
+ const d=sp.d/2+(aligned?-1.1:sp.porch+.85)
+ return {x:at.x+s*d,z:at.z+c*d,name:b.name}
+}
 export function guideLine(entry,p,w,live,town,talkKey){
  const spot=locateJob(entry,p,w?.time,w)
  if(entry.step?.rite==='yards'&&spot.range<=60){
@@ -722,7 +737,7 @@ export function guideLine(entry,p,w,live,town,talkKey){
   spot.here=!p.travel.swim&&spot.range<=spot.target.r
  }
  const here=spot.here&&(!spot.who||spot.range<=talkReach)&&!(p.travel?.row&&spot.target?.kind==='clear')
- const door=town&&spot.who&&!p.travel?.aboard&&roomDoor(town,p.travel,spot.target)
+ const door=town&&spot.who&&!p.travel?.aboard&&roomDoor(town,p.travel,spot.target)||corkDoor(p.travel,spot.target)
  // On foot, “Here” for a settlement speaker means E will actually talk to
  // that person. The chart and journal have no interaction prompt.
  let dist=here?'Here':metres(spot.range)
