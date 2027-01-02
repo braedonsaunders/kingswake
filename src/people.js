@@ -2113,7 +2113,9 @@ export function makePerson(kind, as, aboard, carries,carriedTier=1) {
       const braced=hostile?alert:1;
       reachHand(limbs[0],hips,chest,palm,direction,braced);
       if(maul||twoHands||needsBoth(carries)){
-        palm.addScaledVector(direction,tool==='greatsword'?-.164:tool==='spear'?.34:.215-.07*work);
+        // A foe has no tool, only the arm he carries, and grips it the same way.
+        const arm=o.player?tool:carries
+        palm.addScaledVector(direction,arm==='greatsword'?-.164:arm==='spear'?.34:.215-.07*work);
         reachHand(limbs[1],hips,chest,palm,direction,braced*(1-stagger));
       }else if(o.captain&&crush&&attack){
         // Slide the second gauntlet up to the long grip just below the
