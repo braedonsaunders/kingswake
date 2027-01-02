@@ -12,6 +12,18 @@ export function giveCanoe(world,p){
  else world.msg('The landing is full. Launch your canoe from the water’s edge.','',p.id)
 }
 
+// A lake begun before the village could be seen whole: its raid is long
+// over, and whoever sailed from it had a rod and a cutlass on the belt.
+export function raidedBefore(w,people){
+ if(w.shanty)return
+ w.shanty={phase:'after',at:w.time}
+ for(const p of Object.values(people)){
+  if(p.angling)p.angling.rod=true
+  if(!p.issued||p.issued.sword)p.gear.sword||=1
+  if(p.issued)delete p.issued.sword
+ }
+}
+
 // Only a new arrival or someone whose teachers were taken needs to
 // catch up. Never move a returning boat, or touch a later chapter.
 export function morning(world,p,begin){

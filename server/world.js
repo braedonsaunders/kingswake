@@ -1,3 +1,4 @@
+import {raidedBefore} from './shanty.js'
 import {lotClaims} from '../shared/lotClaims.js'
 import {tickFlocks} from './flocks.js'
 import {tickCompanions,companionAction} from './companions.js'
@@ -112,6 +113,7 @@ export class World{
   saved=starting?fresh():readCoins(saved)
   this.w=saved.w
   this.people=saved.people
+  raidedBefore(this.w,this.people)
   // The last of what was said, for whoever comes later.
   this.said=saved.said
   this.emit=emit
