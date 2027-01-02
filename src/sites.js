@@ -15,6 +15,7 @@ import {atmosphere} from './portsAir.js'
 import {buildersFor} from './siteBuilders.js'
 import {makeBeacons} from './beacons.js'
 import {sites,toLocal,toWorld,markAt,floatPose} from '../shared/sites.js'
+import {shoreScenes} from '../shared/shoreScenes.js'
 import {markReach} from '../shared/stopReach.js'
 import {canOfferInMode,lookTurn,pickSiteMark} from '../shared/stopReach.js'
 import {isNight} from '../shared/talk.js'
@@ -75,7 +76,7 @@ export function makeSites(scene,chart,g,quality,renderer){
   const tx=approach?.x??x,tz=approach?.z??z
   if(nearby&&Math.max(Math.abs(x-nearX),Math.abs(z-nearZ),Math.abs(tx-landX),Math.abs(tz-landZ))<=128)return nearby
   nearX=x;nearZ=z;landX=tx;landZ=tz
-  nearby=sites.filter(s=>{
+  nearby=[...sites,...shoreScenes].filter(s=>{
    if(s.crawler||s.drift||live.has(s))return true
    const reach=Math.max(420,range(s)+200)+128
    return Math.abs(s.x-x)<=reach&&Math.abs(s.z-z)<=reach||
@@ -186,6 +187,7 @@ export function makeSites(scene,chart,g,quality,renderer){
     if(!s.trade){
      const m=new Mason()
      if(s.settle)builders.distantSettle(m,plan,undefined,g.w)
+     else if(s.shore)builders.far?.(m,s)
      else skyline(m,s)
      entry.far=m.finish(palette)
      entry.near=new T.Group();entry.near.visible=false;entry.near.updateMatrix();entry.near.matrixAutoUpdate=false

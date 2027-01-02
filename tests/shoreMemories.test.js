@@ -10,7 +10,7 @@ import {createJobs} from '../src/jobs.js'
 import {benchWork,workPose} from '../src/oarWork.js'
 import {lotAt} from '../shared/lots.js'
 import {reserveAt} from '../shared/reserves.js'
-import {siteById} from '../shared/sites.js'
+import {siteById,siteFloor} from '../shared/sites.js'
 import {speaker,resident} from '../shared/regard.js'
 import {castMember} from '../shared/cast.js'
 import {keeperOf} from '../shared/keepers.js'
@@ -91,7 +91,7 @@ for(const pair of [false,true])test('human memories, both endings of each job '+
    assert.equal(book.rev,rev,'cannot work from afar '+step.work)
    visit(e)
    const pose=workPose(e,w)
-   assert.ok(Math.abs(world.atlas.height(pose.x,pose.z)-pose.y)<.12,step.work)
+   assert.ok(Math.abs(Math.max(world.atlas.height(pose.x,pose.z),siteFloor(pose.x,pose.z,pose.y+.5))-pose.y)<.12,step.work)
    mark=null
    await ui.offer().go()
    assert.equal(mark.talk.nodes.first.text,step.text)
@@ -118,6 +118,7 @@ for(const pair of [false,true])test('human memories, both endings of each job '+
  assert.equal(sites.size,15)
 })
 
+const inTown=['shore-cache','shore-sill','shore-keg','shore-plate']
 test('each working place is on open ground and will point a passer-by to its human teller',()=>{
  const world=new World(),p=world.add('a','Rowan'),w=world.w
  w.time=600
@@ -127,9 +128,12 @@ test('each working place is on open ground and will point a passer-by to its hum
   const [home,personId]=job.giver.split('.'),site=siteById.get(home)
   assert.equal(site?.settle?speaker(site,{personId}):resident(home,personId),'human',job.giver)
   const who=resolvePerson(job.giver,'',w.time,false,w)
-  for(const {stone,x,z,yaw} of job.steps){
+  for(const {stone,work,x,z,yaw} of job.steps){
    if(!stone)continue
-   assert.ok(!reserveAt(x,z)&&!lotAt(x,z,4)&&!world.atlas.water(x,z),stone)
+   assert.ok(!reserveAt(x,z)&&!world.atlas.water(x,z),stone)
+   // In a town the work stands against a house; whoever handles it does not.
+   if(inTown.includes(work))assert.ok(lotAt(x+Math.sin(yaw)*.98,z-Math.cos(yaw)*.98,2.5)&&!lotAt(x,z,.3),stone)
+   else assert.ok(!lotAt(x,z,4),stone)
    p.jobs=emptyJobs()
    p.travel={x,z,y:world.atlas.height(x,z),yaw,pitch:0}
    const offer=ui.offer()

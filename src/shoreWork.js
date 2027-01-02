@@ -2,9 +2,8 @@
 // your hands, and stay as you left them. Coordinates are local metres.
 import {lathe,hash} from './timbers.js'
 import {iron,brass,sides,tau} from './portsMason.js'
-import {bough} from './foliage.js'
 
-const {cos,sin,PI,floor,hypot}=Math
+const {cos,sin,PI,floor,hypot,min}=Math
 const oak=0x845438,pine=0xc59359,ash=0x5e4233,red=0xa73820,tar=0x332b25,cream=0xf3da9c,flax=0xcfbb94,blue=0x256275
 const path=(n,f)=>Array.from({length:n+1},(_,i)=>f(i/n))
 const ring=(b,x,y,z,r,w,col=iron)=>b.tube('plain',col,path(28,t=>[x+r*cos(t*tau),y,z+r*sin(t*tau)]),w)
@@ -47,7 +46,7 @@ function cask(b,x,y,z,r=.33,h=.84){
  for(const t of [.075,.24,.77,.925])b.round('plain',iron,x,y+t*h-.025,z,(.87+.29*Math.min(t,1-t))*r,.05)
 }
 const unit=(x,y,z)=>{const l=hypot(x,y,z)||1;return [x/l,y/l,z/l]}
-function sack(b,x,y,z,r=.28,h=.6){
+export function sack(b,x,y,z,r=.28,h=.6){
  const seed=hash(x,z)*9,m=b.at(x,y,z,seed),n=18
  const rings=[[.001,0],[.82,.015],[1.04,.13],[1,.34],[.93,.56],[.74,.71],[.42,.82],[.16,.87],[.2,.91],[.33,.97],[.001,.95]]
  const shades=[0xc8b38b,0xbfa77f,0xd3c09b,0xb49a74]
@@ -70,7 +69,7 @@ function sack(b,x,y,z,r=.28,h=.6){
  for(const v of [.865,.885])ring(m,r*.2*v*v*sin(seed*2),h*v,r*.2*v*v*cos(seed*2),r*.18,.013,ash)
  for(const v of [.3,.37])m.tube('plain',blue,path(30,t=>{const a=t*tau,lean=r*.2*v*v,R=r*(1.015-.06*(v-.3))*(1+.075*sin(a*3+seed+3))+.006;return [R*sin(a)+lean*sin(seed*2),h*v+h*.028*sin(a*2+seed*3),R*cos(a)*.86+lean*cos(seed*2)]}),.008)
 }
-function stool(b,x,y,z,a){
+export function stool(b,x,y,z,a){
  const m=b.at(x,y,z,a)
  for(const f of sides){
   for(const s of sides)beam(m,[f*.24,0,s*.24],[f*.18,.5,s*.18],.057,pine)
@@ -79,7 +78,7 @@ function stool(b,x,y,z,a){
  for(const h of [.73,.91])block(m,'oak',oak,0,h,-.21,.43,.119,.055)
  for(const u of [-1,0,1])plank(m,0,.48,u*.15,.48,.143,pine)
 }
-function lantern(b,x,y,z){
+export function lantern(b,x,y,z){
  const m=b.at(x,y,z)
  lathe(m,'brass',0x9c6130,0,0,0,[[0,0],[.146,0],[.15,.05],[.114,.07],[.143,.35],[.18,.37],[.053,.48],[.04,.52],[0,.52]],8)
  m.round('plain',0xffc96b,0,.071,0,.12,.28,.15,8)
@@ -130,40 +129,8 @@ function sluice({part,spot}){
   stop.position.y=1.2-.285*k(0);gate.position.y=.95+.34*k(1);canoe.position.x=-.5+.954*k(1,1)
  }}
 }
-// One textured spray, lit with the rest of its crown.
-function leaves(b,from,to,wide,centre,shade){
- const d=[to[0]-from[0],to[1]-from[1],to[2]-from[2]],s=unit(d[2],.25*d[0],-d[0])
- let last
- for(let j=0;j<3;j++){
-  const t=j/2,pair=sides.map(e=>{
-   const p=[0,1,2].map(k=>from[k]+d[k]*t+s[k]*wide*.5*e)
-   p[1]+=wide*.22*t*(1-t)
-   return b.vertex('bough',0xd8efc4,p,unit(p[0]-centre[0],p[1]-centre[1]+.35,p[2]-centre[2]),...bough(10,.5+.5*e,t),shade*(.72+.28*t))
-  })
-  if(j)b.link('bough',last[0],last[1],pair[1],last[0],pair[1],pair[0])
-  last=pair
- }
-}
 function thorn({part,spot,plump}){
  part(b=>{
-  for(let i=0;i<7;i++){
-   const x=(i-3)*.93+.3*(hash(i,2)-.5),z=-1.75+.62*(hash(i,5)-.5),H=1.18+.72*hash(i)
-   const centre=[x,H,z],wide=.74+.24*hash(i,7),tall=H*.7
-   for(let n=0;n<3;n++){
-    const a=n*2.1+i,foot=[x+.09*cos(a),-.56,z+.09*sin(a)]
-    b.tube('bark',ash,[foot,[x+.13*cos(a),.22,z+.12*sin(a)],[x+.36*cos(a+.4),H*.68,z+.3*sin(a+.4)],[x+.5*cos(a+.7),H+.2,z+.42*sin(a+.7)]],t=>.062*(1-.74*t),7)
-   }
-   for(let j=0;j<64;j++){
-    const up=1-1.94*(j+.5)/64,flat=Math.sqrt(1-up*up),a=j*2.39996+i
-    const out=.74+.4*hash(i,j),d=[flat*cos(a)*wide*out,up*tall*out,flat*sin(a)*wide*.86*out]
-    const from=[x+d[0]*.52,H+d[1]*.52,z+d[2]*.52],to=[x+d[0],H+d[1],z+d[2]]
-    if(j%5===0)b.tube('bark',ash,[[x,H*.55,z],from,to],t=>.022-.017*t,5)
-    leaves(b,from,to,.44+.16*hash(j,i),centre,.86+.36*hash(i+3,j))
-    // White blossom in flat heads, and last autumn's haws in bunches.
-    if(j%2===0&&up>-.3)for(let n=0;n<9;n++)b.facets('plain',n%3?0xf1ecda:0xdfdbc8,to[0]*.88+from[0]*.12+.14*(hash(n,j)-.5),to[1]*.88+from[1]*.12+.03+.04*hash(j,n),to[2]*.88+from[2]*.12+.14*(hash(n+j,i)-.5),.022,.013,.013,5)
-    else if(j%7===1)for(let n=0;n<6;n++)b.facets('plain',n%2?0x8f2d20:0xa83b27,to[0]*.9+from[0]*.1+.08*(hash(n,j+1)-.5),to[1]*.9+from[1]*.1-.05*hash(j+1,n),to[2]*.9+from[2]*.1+.08*(hash(n+j,i+1)-.5),.016,.03,.012,6)
-   }
-  }
   for(const f of sides){
    post(b,.59*f,0,1.23)
    pin(b,.59*f,1.205,.11)
@@ -207,22 +174,9 @@ function bale({part,spot}){
  }}
 }
 function raft({part,spot}){
+ // The sixth chair, at the shore end of the raft in the scene round it.
  part(b=>{
-  for(let j=-6;j<=6;j++){
-   const x=j*.245
-   b.tube('bark',j%2?ash:oak,[[x,.062,-.16+hash(j)*.13],[x,-.19,-3.9-hash(j)]],.127,10)
-   b.tube('oak',pine,[[x,.062,-.153+hash(j)*.13],[x,.061,-.178+hash(j)*.13]],.108)
-  }
-  for(const z of [-.4,-1.9,-3.62]){
-   block(b,'oak',pine,0,.19+.059*z,z,3.36,.094,.158)
-   for(const f of sides)for(let i=0;i<4;i++)b.cord([[f*1.35,-.14,z-.18],[f*1.47,.246+.059*z,z-.069+i*.052],[f*1.24,.246+.059*z,z+.085-i*.01],[f*1.17,-.12,z+.19]],.012,flax)
-  }
-  for(let i=-1;i<=1;i++)stool(b,.88*i,.16,-2.02,.22*i)
-  for(const f of sides)stool(b,.93*f,.2,-.9,.4*f)
-  cask(b,-.88,.03,-3.3);sack(b,.82,.03,-3.3)
-  post(b,-1.64,-.2,1.04)
-  b.cord([[-1.64,.92,-.2],[-1.62,.36,-.91],[-1.4,.16,-1.91]],.026,flax)
-  lathe(b,'plain',0x93532c,0,.21,-.29,[[0,0],[.13,0],[.18,.17],[.139,.24],[.153,.266],[.112,.265],[.10,.065],[0,.06]])
+  lathe(b,'plain',0x93532c,0,0,-.29,[[0,0],[.13,0],[.18,.17],[.139,.24],[.153,.266],[.112,.265],[.10,.065],[0,.06]])
  })
  const chair=part(b=>{
   for(const f of sides){
@@ -231,11 +185,11 @@ function raft({part,spot}){
   }
   plank(b,0,.51,0,.53,.48);b.round('plain',tar,0,.55,0,.125,.005)
   block(b,'oak',pine,0,.84,-.23,.49,.115,.057)
- },0,.225,-.3)
- const loop=part(b=>b.cord([[-.24,0,0],[-.19,.19,0],[.15,.18,0],[.22,0,0]],.018,flax),0,.52,.01)
- spot(0,.7,.01,'Slip the hide loop');spot(0,1.05,-.53,'Tip up the small chair')
+ },0,0,-.3)
+ const loop=part(b=>b.cord([[-.24,0,0],[-.19,.19,0],[.15,.18,0],[.22,0,0]],.018,flax),0,.3,.01)
+ spot(0,.48,.01,'Slip the hide loop');spot(0,.83,-.53,'Tip up the small chair')
  return {hint:['Pull the loop towards you.','Tip the small chair back.'],result:'One pot. Very small.',move(n,k){
-  loop.position.y=.52-.36*k(0);chair.rotation.x=-.75*k(1);chair.position.y=.225+.14*k(1)
+  loop.position.y=.3-.27*k(0);chair.rotation.x=-.75*k(1);chair.position.y=.14*k(1)
  }}
 }
 function keg({part,spot}){
@@ -279,8 +233,7 @@ function cache({part,spot}){
    cask(b,f*1.35,-.08,.04)
    for(let i=0;i<4;i++)sack(b,-.93+i*.61,-.08,-.65+f*.35,.32,.77)
   }
-  for(let i=0;i<9;i++)block(b,'oak',i%2?pine:oak,0,2.15-.048*i,-1.39+.18*i,3.18,.088,.205)
-  for(let i=0;i<6;i++)block(b,'oak',ash,0,.11+.23*i,-1.26,2.65,.214,.09)
+  // It hangs under the loft roof of the scene round it.
   for(const x of [-1.1,1.1])beam(b,[x,1.14,-.65],[x,1.79,.12],.117,pine)
   block(b,'oak',oak,0,1.47,-.57,2.41,.14,.17)
   for(let i=0;i<6;i++)pin(b,-.9+i*.36,1.44,-.481)
@@ -339,27 +292,19 @@ function lift({part,spot}){
  }}
 }
 function sill({part,spot}){
+ // The middle of the sill on its trestles before the house wall, and the key
+ // hung on a post beside it.
  part(b=>{
   for(const f of sides){
-   const x=f*1.35
-   block(b,'stone',0x88755c,x,.15,-.47,1.32,.78,.77)
-   for(let i=0;i<8;i++)block(b,'oak',i%2?oak:pine,x,.59+i*.205,-.55,1.29,.196,.142)
-   block(b,'oak',ash,f*.74,1.17,-.32,.19,2.54,.23)
-   beam(b,[f*.74,1.64,-.32],[f*1.29,2.19,-.32],.109)
-   beam(b,[0,2.86,-.4],[f*2.23,2.13,-.4],.17,ash)
+   const x=.66*f
+   for(const s of sides)beam(b,[x,-.32,-.35+.34*s],[x,.64,-.35+.08*s],.09,ash)
+   block(b,'oak',oak,x,.64,-.35,.14,.08,.56)
   }
-  block(b,'oak',pine,0,2.24,-.34,4.31,.22,.28)
-  for(let i=0;i<7;i++)block(b,'oak',i%2?oak:ash,-.525+.18*i,1.23,-.57,.177,1.95,.09)
-  block(b,'stone',0x81725b,0,-.085,-.37,1.52,.55,.69)
-  block(b,'oak',oak,0,1.35,-.48,1.31,.081,.11)
-  beam(b,[.35,1.31,-.51],[.35,1.31,.25],.034)
-  for(const f of sides){
-   block(b,'oak',ash,.79*f,.31,-.07,.14,.89,.16)
-   pin(b,.79*f,.4,.01)
-  }
+  beam(b,[1.25,-.4,.05],[1.25,1.32,.05],.11,ash)
+  beam(b,[1.25,1.22,.05],[1.25,1.22,.16],.03)
   block(b,'oak',pine,-1.24,.49,.015,.54,.089,.37)
+  for(const s of sides)beam(b,[-1.24+.2*s,-.3,.015],[-1.24+.2*s,.46,.015],.07,ash)
   lantern(b,-1.25,.535,.02)
-  for(let i=0;i<19;i++)block(b,'oak',tar,.98+hash(i)*1.2,.07,.13+hash(i,3)*.38,.43*hash(i),.13,.064)
  })
  const lintel=part(b=>{
   block(b,'oak',0x342622,0,0,0,1.74,.32,.265)
@@ -367,14 +312,16 @@ function sill({part,spot}){
    const x=-.77+i%25*.064+j*.019,y=.103-.066*Math.floor(i/25)
    beam(b,[x,y,.136],[x+.01,y-.038,.136],.007,flax)
   }
- },0,.7,.02)
+ },0,.84,-.35)
  const key=part(b=>{
   b.tube('brass',brass,path(22,t=>[.044*sin(t*tau),.05*cos(t*tau),0]),.009)
   block(b,'brass',brass,0,-.121,0,.017,.149,.016);block(b,'brass',brass,.024,-.17,0,.04,.035,.016)
- },.35,1.27,.23)
- spot(0,.7,.15,'Seat the charred sill');spot(.35,1.24,.23,'Hang the key on the last cut')
+ },1.25,1.18,.17)
+ spot(0,.86,-.19,'Seat the charred sill');spot(1.25,1.13,.18,'Hang the key on the last cut')
  return {hint:['Push the sill into the joint.','Take the little brass key.'],result:'Two hundred cuts, in pairs.',move(n,k){
-  lintel.position.y=.7-.39*k(0);key.position.y=1.27-.9*k(1);key.position.x=.35+.43*k(1);key.position.z=.23-.082*k(1)
+  // Lifted, carried back and let down into its place in the wall.
+  lintel.position.y=.84-.44*k(0)+.18*sin(PI*k(0));lintel.position.z=-.35-1.07*k(0)
+  key.position.y=1.18-.62*k(1)+.2*sin(PI*k(1));key.position.x=1.25-.72*k(1);key.position.z=.17-1.38*k(1)
  }}
 }
 function ford({part,spot}){
@@ -401,84 +348,52 @@ function ford({part,spot}){
   plumb.position.y=1.19-.31*k(0);arrow.rotation.y=1.45*k(1)
  }}
 }
-function fish(b,x,y,z,r,col){
- const m=b.at(x,y,z)
- m.tube('plain',col,path(16,t=>[r*(t-.5),0,0]),t=>r*(.024+.112*sin(t*PI)**.72),10)
- m.tube('plain',col,[[r*.41,0,0],[r*.63,-.08*r,0],[r*.63,.12*r,0],[r*.41,0,0]],.036)
- pin(m,-.33*r,.027,.114*r,.018)
- for(let i=0;i<9;i++)block(m,'plain',cream,r*(i-4)*.068,.049,.13*r-.003*(i-4)**2,.014,.028,.018)
-}
-// Corners run left to right along the bottom and back along the top.
-function paint(b,col,z,pts){
- for(let i=1;i+1<pts.length;i++)b.face('canvas',col,...[pts[0],pts[i],pts[i+1]].map(([x,y])=>[x,y,z]))
-}
-const blob=(x,y,rx,ry,n=11)=>Array.from({length:n},(_,i)=>[x+rx*cos(i*tau/n),y+ry*sin(i*tau/n)])
-function portrait(b,seed,empty){
- const h=k=>hash(seed,k),dx=.05*(h(1)-.5),top=.08+.07*h(2),w=.16+.07*h(3)
- const coat=[0x5c5a42,0x47606a,0x7f4a3a,0x57443a,0x8f7044,0x676b63][seed%6],skin=[0xb98d6c,0xa97b5d,0xc49c7c][seed%3]
- const hair=[0x3a2c22,0x6d4a2c,0x8c867b,0x2b2725][(seed*3)%4]
- // A washed sky, a line of far trees and water to the knees.
- paint(b,0xc3bda0,.072,[[-.31,-.35],[.31,-.35],[.31,.35],[-.31,.35]])
- paint(b,0x7d8466,.0735,[[-.31,-.06],[.31,-.06],[.31,.03+.05*h(4)],[.08,.08*h(5)],[-.12,.02+.07*h(6)],[-.31,.01]])
- paint(b,0x879692,.075,[[-.31,-.35],[.31,-.35],[.31,-.07],[-.31,-.055]])
- paint(b,coat,.077,[[dx-w,-.35],[dx+w,-.35],[dx+w*.62,-.04],[dx+w*.5,top-.07],[dx-w*.5,top-.07],[dx-w*.66,-.04]])
- paint(b,hair,.0785,blob(dx,top+.035,.096+.016*h(7),.105))
- paint(b,skin,.08,blob(dx,top+.018,.074,.088))
- for(const f of sides)paint(b,0x3a2d25,.0815,blob(dx+f*.028,top+.033,.009,.007,6))
- paint(b,0x7b4a38,.0815,[[dx-.022,top-.025],[dx+.022,top-.025+.007*(h(8)-.5)],[dx+.016,top-.015],[dx-.016,top-.015]])
- if(h(9)<.6)paint(b,[0x4a3b2c,0x9a7a45,0x3f4a52][seed%3],.083,[[dx-.14,top+.082],[dx+.14,top+.082+.02*(h(10)-.5)],[dx+.075,top+.108],[dx+.055,top+.17],[dx-.06,top+.166],[dx-.072,top+.108]])
- else paint(b,[0x8c3d2d,0x355a62,0xa9874b][seed%3],.083,[[dx-.098,top+.04],[dx-.07,top+.095],[dx+.07,top+.095],[dx+.098,top+.04],[dx+.07,top+.14],[dx,top+.158],[dx-.07,top+.14]])
- const y=-.15-.03*h(11)
- for(const f of sides){
-  const edge=dx+f*w*.52,hand=empty?edge+f*.1:dx+f*.13
-  paint(b,coat,.0845,f>0?[[edge-.02,top-.14],[hand,y-.005],[hand+.01,y+.045],[edge+.015,top-.09]]:[[hand,y-.005],[edge+.02,top-.14],[edge-.015,top-.09],[hand-.01,y+.045]])
-  paint(b,skin,.089,blob(hand,y+.02,.032,empty?.04:.028,8))
+// A fish cut from pine and painted, and the hand that measured it.
+const skinned=[[0x5f7a5a,0xd9d2a8],[0x8a6a45,0xe2cfa0],[0x566f7e,0xd6dcd2],[0x7c5b4a,0xd8b48c],[0x6d7b48,0xe0cf8a]]
+// A fish cut in the flat from a pine board, painted, life size: x is its
+// middle, len nose to tail. The face of it stands at z.
+export function carved(b,x,y,z,len,seed,flip=1){
+ const [back,belly]=skinned[seed%skinned.length],deep=len*(.13+.05*hash(seed,1))
+ const n=14,at=i=>{const t=i/n,u=flip*(t-.5)*len*.84,h=deep*sin(PI*min(1,t*.92+.04))**.8*(1-.35*t);return [x+u,h]}
+ for(let i=0;i<n;i++){
+  const [a,h]=at(i),[c,k]=at(i+1),face=(col,y0,y1,y2,y3,shade)=>flip>0?b.face('oak',col,[a,y0,z],[c,y1,z],[c,y2,z],[a,y3,z],shade):b.face('oak',col,[c,y1,z],[a,y0,z],[a,y3,z],[c,y2,z],shade)
+  face(belly,y-h,y-k,y,y,.9);face(back,y,y,y+k,y+h,1)
+  b.tube('oak',back,[[a,y+h,z],[c,y+k,z]],.012,4);b.tube('oak',belly,[[a,y-h,z],[c,y-k,z]],.012,4)
  }
- if(empty)return
- const col=seed%2?0x62807b:0xa4663c,L=.2+.07*h(12)
- paint(b,col,.086,blob(dx,y-.012,L,.05+.015*h(13),16))
- paint(b,col,.087,[[dx+L*.86,y-.012],[dx+L+.075,y-.07],[dx+L+.05,y-.012],[dx+L+.075,y+.05]])
- paint(b,0xd3c6a2,.088,[[dx-L*.75,y-.03],[dx,y-.052],[dx+L*.7,y-.026],[dx,y-.022]])
- paint(b,tar,.0895,blob(dx-L*.66,y+.002,.011,.011,7))
+ const tail=x+flip*len*.42,end=x+flip*len*.58
+ b.face('oak',back,[tail,y,z],[end,y+deep*.95,z],[end-flip*len*.05,y,z],null,.9);b.face('oak',back,[tail,y,z],[end-flip*len*.05,y,z],[end,y+deep*.95,z],null,.9)
+ b.face('oak',back,[tail,y,z],[end-flip*len*.05,y,z],[end,y-deep*.95,z],null,.8);b.face('oak',back,[tail,y,z],[end,y-deep*.95,z],[end-flip*len*.05,y,z],null,.8)
+ b.round('plain',cream,x-flip*len*.31,y+deep*.12,z+.012,deep*.16,.02,deep*.16,8);b.facets('plain',tar,x-flip*len*.31,y+deep*.14,z+.02,deep*.08,deep*.14,deep*.06,8)
+ for(let i=0;i<3;i++)b.tube('plain',tar,[[x-flip*len*(.23-.012*i),y+deep*.6,z+.008],[x-flip*len*(.2-.012*i),y,z+.008],[x-flip*len*(.23-.012*i),y-deep*.6,z+.008]],.006,4)
+ for(let i=0;i<9;i++){const u=x+flip*len*(-.1+.05*i);b.facets('plain',i%2?cream:back,u,y+deep*(.2+.25*hash(seed,i+3)),z+.008,len*.012,len*.016,.008,6)}
+}
+// A hand dipped in ochre and pressed to the wood.
+export function hand(b,x,y,z,s,flip=1){
+ const col=0xe6d8b4
+ for(let i=0;i<10;i++){const a=i*tau/10,c=(i+1)*tau/10;b.face('plain',col,[x,y,z],[x+s*sin(c),y+s*cos(c),z],[x+s*sin(a),y+s*cos(a),z],null,.95);b.face('plain',col,[x,y,z],[x+s*sin(a),y+s*cos(a),z],[x+s*sin(c),y+s*cos(c),z],null,.95)}
+ for(let i=0;i<5;i++){const a=i<4?(i-1.5)*.33:1.5*flip,R=s*(i<4?2.3:1.9);b.tube('plain',col,[[x+s*.6*sin(a),y+s*.6*cos(a),z+.004],[x+R*sin(a),y+R*cos(a),z+.004]],s*.23,5)}
 }
 function wall({part,spot}){
+ // Two loose boards from the shed behind, and the one that has no fish.
  part(b=>{
-  for(const f of sides)post(b,1.99*f,-.52,2.42,.134)
-  for(let i=0;i<10;i++)block(b,'oak',i%2?ash:oak,0,.11+i*.219,-.55,4.06,.207,.11)
-  for(let i=0;i<5;i++)block(b,'oak',oak,0,2.45-i*.071,-.85+i*.221,4.45,.09,.247)
-  for(let i=-2;i<=2;i++)for(let j=0;j<2;j++){
-   const m=b.at(i*.76,.85+.83*j,-.46),seed=i+2+5*j
-   block(m,'oak',0x45352d,0,0,0,.71,.79,.07)
-   portrait(m,seed,i===-1&&j===1)
-   for(const f of sides){
-    block(m,'oak',pine,0,f*.36,.085,.66,.038,.03)
-    block(m,'oak',pine,f*.31,0,.085,.038,.72,.03)
-   }
-  }
+  block(b,'oak',ash,0,1.55,-.5,1.1,.64,.07)
+  for(const f of sides){hand(b,.17*f,1.47,-.462,.042,-f);beam(b,[.6*f,-.3,-.54],[.6*f,1.9,-.54],.09,ash)}
+  for(let i=0;i<7;i++)block(b,'plain',flax,-.24+i*.08,1.76,-.462,.022,.1,.012)
   trestle(b,.64)
  })
  const boards=sides.map(f=>part(b=>{
-  block(b,'oak',ash,0,0,0,.54,.23,.072)
-  fish(b,0,0,.08,.404,0x637d73)
+  block(b,'oak',oak,0,0,0,.62,.25,.072)
+  carved(b,0,0,.042,.57,1,f)
+  hand(b,.24*f,-.07,.04,.02,-f)
  },f*.353,.79,.09))
  spot(-.35,.79,.14,'Move the first fish');spot(.35,.79,.14,'Match the two tails')
- return {hint:['Slide the left fish over.','Lift the other fish alongside it.'],result:'Even the brush slipped in the same place.',move(n,k){
+ return {hint:['Slide the left fish over.','Lift the other fish alongside it.'],result:'Even the knife slipped in the same place.',move(n,k){
   boards.forEach((o,i)=>{o.position.x=sides[i]*.353*(1-k(i));o.position.y=.79+i*.246*k(i)})
  }}
 }
 function belle({part,spot}){
- part(b=>{
-  for(const f of sides){
-   post(b,1.08*f,-.46,1.16,.17)
-   for(let i=0;i<8;i++){
-    const x=f*(1.45-.048*i)
-    beam(b,[x,-1,-1.55-i*.42],[x+.4*f,.76-.12*i,-1.55-i*.42],.163,tar)
-   }
-   b.cord([[f*1.08,1.06,-.46],[f*1.25,.11,-.91],[f*1.85,.67,-1.55]],.031,ash)
-  }
-  for(let i=0;i<7;i++)plank(b,0,.17,-.18*i,2.23-.045*i,.17,i%2?tar:ash)
-  post(b,0,0,.91,.245);lantern(b,-.79,.22,-.21)
- })
+ // The mooring block, on its bollard at the pier head in the scene round it.
+ part(b=>post(b,0,0,.91,.245))
  const cleat=part(b=>{
   block(b,'oak',tar,0,0,0,.87,.23,.288)
   for(const f of sides)pin(b,f*.21,0,.15)
@@ -534,16 +449,12 @@ function dogs({part,spot}){
 }
 function plate({part,spot}){
  part(b=>{
-  for(let i=0;i<10;i++)for(let j=-2;j<=2;j++)if((i<4||j)&&i<9-j*j+hash(i,j)*2){
-   block(b.at(j*.37+(i%2)*.15,.091+.213*i,-.84,hash(i,j)*.11),'brick',i%2?0x8b6a60:0xa08276,0,0,0,.362,.206,.51)
-  }
   for(let i=0;i<22;i++){
    const x=sides[i%2]*(.77+hash(i)*.75)
    block(b.at(x,.021+.074*hash(i,6),.19+hash(i,5)*.47,i),'brick',0x8d6d62,0,0,0,.25,.13,.17)
   }
   block(b,'rock',0x726759,0,.186,0,1.61,.94,.82)
   block(b,'rock',0x99917f,0,.705,0,1.77,.099,.88)
-  for(let i=0;i<7;i++)beam(b,[.09*i-.42,.06,-.54],[.11*i-.28,.16,-.95],.12,tar)
  })
  // The same ragged crack is cut into both halves.
  const crack=z=>.044*sin(z*39)+.026*sin(z*97+1.3)+.01*sin(z*217)
