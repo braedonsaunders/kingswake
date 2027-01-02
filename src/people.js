@@ -1,3 +1,4 @@
+import {showBite,binding} from './foundGear.js'
 import {fitted} from './webgpu/bowyer.js'
 import {tierOf} from '../shared/ladder.js'
 import {finishGear} from './tierSurface.js'
@@ -1523,6 +1524,7 @@ export function makePerson(kind, as, aboard, carries,carriedTier=1) {
     posed=actor.move;
     if(knife)knife.visible=!sleeping&&!quietAct&&!gun&&!!(o.bandit||close);
     if(close)grasp(-1,1);
+    if(o.player)binding(chest,'lining',actor.stitches?.[actor.worn?.body]==='lining')
     if(o.player)harnessed(actor,!!sword||!long&&Object.hasOwn(fieldArms,tool));
     if(!hasBow&&bow)bow(false);
     if(o.player){
@@ -1541,6 +1543,7 @@ export function makePerson(kind, as, aboard, carries,carriedTier=1) {
         right.add(held);held.position.y=-.07;
       }
       if(held)held.visible=!hasBow&&!gun;
+      if(held?.visible)showBite(held,actor,tool);
     }
     const released=o.player&&attack>0;
     const drawBow=hasBow&&(o.archer?actor.move==='arrow'&&actor.wind:actor.aim&&!released);

@@ -1,3 +1,5 @@
+import {pay} from './goods.js'
+import {will} from '../shared/will.js'
 import {caveById} from '../shared/caves/index.js'
 import {stitches,blade} from '../shared/stitches.js'
 import {spend} from '../shared/will.js'
@@ -21,7 +23,11 @@ export function stitchAction(world,p,a){
  const act=stitches(p,t).find(o=>o.id===a.stitch&&o.key===a.item)
  if(!act||act.cost&&!spend(p,act.cost))return world.msg(act?'You need '+act.cost+' Will.':'Check what you are holding.','',p.id)
  const k=act.key
+ if(act.item&&!pay(p,{[act.item]:1}))return world.msg('Bring '+act.price+' to the basin.','',p.id)
  switch(act.id){
+  case 'bite':case 'lining':(p.stitches??={})[k]=act.id;break
+  case 'tide':p.ship.tideKnot=true;break
+  case 'untie':delete p.ship.tideKnot;break
   case 'release':openHand(world,p,true);break
   case 'consent':p.offerHand=p.offerHand>t?0:t+20;break
   case 'remove':
@@ -38,7 +44,7 @@ export function stitchAction(world,p,a){
   case 'show':delete p.wisp.tucked;break
   case 'cool':p.cold={key:k,until:t+10};break
  }
- world.msg(act.name,'page',p.id)
+ world.msg(act.name+(act.item?' · '+act.hint:''),'page',p.id)
 }
 export function coolCut(game,q,target,reach,visible){
  const p=game.world?.active.get(q.id),t=game.w.time
@@ -56,4 +62,12 @@ export function coolCut(game,q,target,reach,visible){
  }
  if(target?.bleed?.burn&&target.kind==='barkback')delete target.bleed
  game.msg('The edge runs cold.','',q.id)
+}
+
+// Only a cut which actually drew blood can feed the stone.
+export function feedStone(game,q,weapon){
+ const p=game.world?.active.get(q.id),k=p&&blade(p)
+ if(!k||weapon!==p.tool||p.stitches?.[k]!=='bite')return
+ const {now,max}=will(p)
+ p.will=Math.min(now+7,max)
 }

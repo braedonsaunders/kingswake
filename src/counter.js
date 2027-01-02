@@ -1,4 +1,4 @@
-import {crowns,fromSilver,readAmount} from '../shared/purse.js'
+import {crowns,fromSilver,readAmount,pileOf,copper} from '../shared/purse.js'
 import './counter.css'
 import {icon} from './icons.js'
 import {turntable} from './pack.js'
@@ -9,7 +9,7 @@ import {asset} from './asset.js'
 
 const {min,max,floor}=Math
 const esc=s=>String(s??'').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;')
-const money=n=>n==null?'':crowns(n,true)+' '+icon('gold')
+const money=n=>n==null?'':crowns(n,true)+' '+icon(pileOf(copper(n)))
 const short=s=>(s||'').match(/[^.!?]+[.!?]?/g)?.slice(0,2).join('')||''
 const art=i=>{
  const k=String(i.art||i.id)

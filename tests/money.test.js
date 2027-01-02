@@ -126,3 +126,19 @@ test('an offer accepts whole silver, mixed amounts and the last copper',()=>{
  for(const s of ['-1','12.5','1x','12s 3s','3c 1s','0','','9007199254740992c'])assert.equal(readAmount(s),0)
  assert.deepEqual([1,99,100,101,-150].map(pileOf),['copperPenny','copperPenny','gold','mixedCoin','mixedCoin'])
 })
+
+test('one invalid calculation never stops the lake saving or changes a neighbour’s purse',t=>{
+ const warning=t.mock.method(console,'warn',()=>{})
+ const raw={w:{shops:{one:{gold:.1+.2},two:{gold:NaN},three:{gold:Infinity}}},
+  people:{a:{gold:12.345},b:{gold:Number.MAX_VALUE},c:{gold:-Number.MAX_VALUE}}}
+ const saved=disk(coinSave(raw)),live=readCoins(saved)
+ assert.equal(warning.mock.callCount(),4)
+ assert.equal(saved.people.a.gold,12345)
+ assert.equal(saved.w.shops.one.gold,300)
+ for(const k of ['two','three'])assert.equal(saved.w.shops[k].gold,0)
+ assert.ok(Number.isSafeInteger(saved.people.b.gold)&&saved.people.b.gold>0)
+ assert.equal(saved.people.c.gold,-saved.people.b.gold)
+ assert.deepEqual(disk(coinSave(live)),saved)
+ assert.ok(Number.isNaN(raw.w.shops.two.gold))
+ assert.equal(readCoins({w:{},people:{a:{gold:1.23456}}}).people.a.gold,1.235)
+})

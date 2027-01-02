@@ -447,15 +447,20 @@ const make={
   b.round('plain',dark,0,1.25,.17,.14,.004,.14,14)
  }
 }
-for(const [id,f] of Object.entries(greatFish))make[mountKey(id)]=b=>{
- const length=f.cm/100,w=length+.15,h=.26+length*.34,y=1.06
+for(const [id,f] of Object.entries(greatFish))make[mountKey(id)]=(b,piece)=>{
+ const hung=piece?.hung,length=f.cm/100,w=length+.15,h=.26+length*.34,y=hung?1.58:1.06
  for(const side of sides){
   const x=side*w*.32
+  if(hung){
+   b.box('oak',walnut,x,y-.06,-.2,.052,.12,.21)
+   b.box('brass',brass,x,y-.048,-.119,.078,.096,.03)
+   continue
+  }
   turned(b,x,0,-.075,y,.044,walnut)
   b.box('oak',walnut,x,0,0,.119,.061,.32)
   b.box('brass',brass,x,.014,.15,.124,.034,.022)
  }
- rail(b,[-w*.32,.29,-.075],[w*.32,.29,-.075],.021,.035)
+ if(!hung)rail(b,[-w*.32,.29,-.075],[w*.32,.29,-.075],.021,.035)
  b.box('oak',walnut,0,y-h/2,-.083,w,h,.06)
  b.box('brass',gilt,0,y-h/2+.018,-.051,w-.035,h-.036,.012)
  b.box('plain',0x123431,0,y-h/2+.026,-.04,w-.052,h-.052,.016)

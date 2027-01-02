@@ -1,27 +1,33 @@
 // Next-step checklists for first light, a town's needs, and a building's materials.
 // Each item resolves to a concrete one-press action: show it on the map or open
 // the page where it gets done.
+import {crowns,plusCoin} from './purse.js'
 import {roleOf} from './works.js'
 import {plans,goods} from './rules.js'
 import {slotsOf,isKind,wants} from './holds.js'
 
 const {max,floor}=Math
-const materialWord=k=>({wood:'timber',ore:'iron',gold:'crowns',food:'food',stone:'stone'}[k]||goods[k]?.toLowerCase()||k)
-const materialTitle=k=>({wood:'Timber',ore:'Iron',gold:'Crowns',food:'Food',stone:'Stone'}[k]||goods[k]||k)
+const materialWord=k=>({wood:'timber',ore:'iron',gold:'coin',food:'food',stone:'stone'}[k]||goods[k]?.toLowerCase()||k)
+const materialTitle=k=>({wood:'Timber',ore:'Iron',gold:'Coin',food:'Food',stone:'Stone'}[k]||goods[k]||k)
 
 // Exact material breakdown and next one-press action for an unfinished building.
 export function buildingNeeds(b,stock=null){
  const cost=b?.cost||plans[b?.kind]?.cost||{},paid=b?.paid||{},rows=[]
  for(const [key,need] of Object.entries(cost)){
-  const put=paid[key]||0,left=max(0,need-put),have=stock?floor(stock[key]||0):null
-  const short=have==null?(b?.short===key?left:0):max(0,left-have)
-  rows.push({key,name:materialTitle(key),word:materialWord(key),need,paid:put,left,have,short,done:left<=0})
+  const coin=key==='gold',put=paid[key]||0,available=stock?.[key]||0
+  const have=stock?(coin?available:floor(available)):null
+  const less=(a,b)=>max(0,coin?plusCoin(a,-b):a-b)
+  const left=less(need,put),short=have==null?(b?.short===key?left:0):less(left,have)
+  const name=materialTitle(key),word=materialWord(key)
+  const progress=coin?crowns(put,true)+' / '+crowns(need,true):put+'/'+need
+  const shortage=coin?crowns(short):short+' '+word
+  rows.push({key,name,word,progress,shortage,need,paid:put,left,have,short,done:left<=0})
  }
  const leftTotal=rows.reduce((s,r)=>s+r.left,0)
  const missingRow=rows.find(r=>r.short>0)||(stock?null:b?.short&&rows.find(r=>r.key===b.short&&r.left>0))
  const shortKey=missingRow?missingRow.key:''
- const summary=rows.map(r=>`${r.name} ${r.paid}/${r.need}`).join(' · ')
- const shortParts=rows.filter(r=>r.short>0).map(r=>`${r.short} ${r.word}`)
+ const summary=rows.map(r=>`${r.name} ${r.progress}`).join(' · ')
+ const shortParts=rows.filter(r=>r.short>0).map(r=>r.shortage)
  const missingText=shortParts.length?'Short '+shortParts.join(', '):''
  const label=plans[b?.kind]?.name||'Site'
  const action=shortKey

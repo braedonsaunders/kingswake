@@ -1,3 +1,4 @@
+import {crowns} from '../shared/purse.js'
 import {ports} from '../shared/harbors.js'
 import {role,wares,news} from '../shared/market.js'
 import {suppliesAt,cargoNames} from '../shared/goods.js'
@@ -7,7 +8,7 @@ import {survey} from './resourceChart.js'
 import {icon} from './icons.js'
 import './materialGuide.css'
 
-const label=k=>wares[k]?.name||cargoNames[k]||k
+const label=k=>k==='gold'?'Coin':wares[k]?.name||cargoNames[k]||k
 const picture=k=>`<img src="/art/gear/${k}.webp" loading="lazy" alt="">`
 
 export const guided=k=>usesOf(k).length||sourcesOf(k).length
@@ -20,7 +21,7 @@ export function materialGuide(g,k){
  const today=glut.k===k?glut:short.k===k?short:null
  const button=(cmd,txt)=>`<button class="iv-act" data-iv="${cmd}">${txt}</button>`
  const cost=([id,n])=>{
-  const text=icon(id)+n+' '+label(id).toLowerCase(),cls=(have[id]||0)<n?'short':''
+  const text=icon(id)+(id==='gold'?crowns(n):n+' '+label(id).toLowerCase()),cls=(have[id]||0)<n?'short':''
   return id!==k&&guided(id)?`<button class="${cls}" data-iv="guide/${id}">${text} ›</button>`:`<span class="${cls}">${text}</span>`
  }
  function card(r){
@@ -30,7 +31,7 @@ export function materialGuide(g,k){
   const previous=r.tier?'Tier '+r.tier+' · Mix neighbouring materials':''
   return `<article class="mg-card">
    <small>${r.at}${r.yard?' or '+r.yard:''}${need?' · '+(known?'':'Research ')+need:''}</small>
-   <strong>${art?picture(r.key):''}${r.tier!=null?'Tier '+r.tier+' · ':''}${r.name}${cargoNames[r.key]&&r.n>1?' × '+r.n:''}</strong>
+   <strong>${art?picture(r.key):''}${r.tier!=null?'Tier '+r.tier+' · ':''}${r.name}${r.key==='gold'?' · '+crowns(r.n):cargoNames[r.key]&&r.n>1?' × '+r.n:''}</strong>
    ${previous?`<small>${previous}</small>`:''}
    <div class="mg-cost">${Object.entries(r.cost).map(cost).join('')}</div>
    ${next?button('guide/'+r.key,'Uses of '+label(r.key).toLowerCase()+' ›'):`<button class="iv-act" data-iv="detail" aria-expanded="false"><em>Details ›</em><span hidden>${r.desc||'Complete this research to unlock new recipes.'}</span></button>`}
@@ -40,7 +41,7 @@ export function materialGuide(g,k){
  const items=usesOf(k)
  // Make the end product visible when a raw material first needs refining.
  const next=items.length===1&&items[0].key
- return `<section class="mg"><header>${icon(k)}<div><h3>${label(k)} · ${have[k]||0} available</h3><p>${wares[k]?.from||''}</p></div>${button('return','Back')}</header>
+ return `<section class="mg"><header>${icon(k)}<div><h3>${label(k)} · ${k==='gold'?crowns(have[k]||0):have[k]||0} available</h3><p>${wares[k]?.from||''}</p></div>${button('return','Back')}</header>
  <div class="mg-scroll"><div class="mg-trade"><div>${sells?`<p><b>Suppliers</b> ${sells}</p>`:''}${buys?`<p><b>In demand</b> ${buys}</p>`:''}
  ${today?`<p><b>Today</b> ${ports.find(t=>t.id===today.id).name} ${today===short?'pays 50% more':'sells for 20% less'}</p>`:''}</div>${site?button('map/'+site.key,'Show '+site.siteName+' on map'):''}</div>
  ${rows('How to get it',sourcesOf(k))}${rows('What it makes',items)}${next?rows('Then with '+label(next).toLowerCase(),usesOf(next)):''}</div></section>`

@@ -1,3 +1,4 @@
+import {shopPoint,remaining,cost,buyingPrice} from '../shared/shops.js'
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {buildStart,starts} from '../server/starts.js'
@@ -74,4 +75,45 @@ test('the wet walk has no fire, and night watch covers both ends of the harbour'
  const late=survey(d,true).plan.list.filter(q=>q.scene==='relief'&&q.off>2100)
  assert.ok(late.some(q=>q.x< -40&&q.thing==='lantern'))
  assert.ok(late.some(q=>q.z>52&&q.thing==='pail'))
+})
+
+test('two travellers trade at all seven shops and take home the right receipts',()=>{
+ const notes=[],lake=buildStart(starts.get('powder'),people,m=>notes.push(m))
+ const town=district(lake.atlas,shores.powder)
+ const items={gun:'ammo',general:'food',cloth:'cloth',hardware:'peg',chandler:'oil',healer:'dressing',baker:'bannock'}
+ assert.deepEqual(town.shops.map(l=>l.shop.kind).sort(),Object.keys(items).sort())
+ for(const l of town.shops){
+  const s=l.shop,c=s.counters[0],k=items[s.kind],o=s.list.find(o=>o.k===k)
+  const stock=()=>remaining(lake.w,s,o),full=stock()
+  const trade=(p,op,key=k)=>lake.action(p,{type:'shop',op,id:s.id,k:key})
+  const buyers=people.map(({key},i)=>{
+   const p=lake.people[key],q=shopPoint(l,c.x+(i-.5)*1.04,c.z+1.5)
+   Object.assign(p.travel,town.world(q.x,q.z),{y:l.y,yaw:town.yaw-l.a})
+   assert.ok(!town.blocked(p.travel.x,p.travel.z),s.id)
+   const {gold}=p,had=p.goods[k]||0
+   trade(p,'hello')
+   const reply=notes.at(-1)
+   assert.equal(reply.only,p.id)
+   assert.equal(reply.by,c.keeper.name)
+   assert.ok(reply.line)
+   trade(p,'buy')
+   assert.equal(p.goods[k],had+(o.qty||1),s.id)
+   assert.equal(p.gold,gold-cost(s,o),s.id)
+   return {p,gold,had}
+  })
+  assert.equal(stock(),full-2)
+  for(const {p,gold,had} of buyers){
+   trade(p,'sell')
+   assert.equal(p.goods[k],had)
+   assert.equal(p.gold,gold-cost(s,o)+buyingPrice(s,o))
+  }
+  assert.equal(stock(),full)
+  if(s.kind==='cloth'){
+   const [a,b]=buyers,coat=s.list.find(o=>o.k==='lined.powder')
+   trade(a.p,'buy',coat.k)
+   assert.ok(a.p.lining&&a.p.closet[coat.k])
+   assert.equal(a.p.look.second,coat.tint)
+   assert.ok(!b.p.lining)
+  }
+ }
 })

@@ -85,3 +85,23 @@ test('the frozen ship does not offer boarding inside the fishing hut',()=>{
  }
  assert.match(jobs.guide().text,/fish/)
 })
+
+for(const id of ['tidecallers1','tidecallers2']){
+ test(id+' can cast the opening spell from either starting position',()=>{
+  for(const slot of ['p','guest']){
+   const lake=open(id),p=lake[slot],job=p.jobs.track
+   lake.world.action(p,{type:'magic'})
+   for(let n=0;n<70;n++)lake.world.tick()
+   assert.equal(p.jobs.open[job].s,1,slot)
+  }
+ })
+}
+test('neither Redwake player is searched while reading the first instruction',()=>{
+ const {world,p,guest}=open('redwake1')
+ for(let n=0;n<100;n++)world.tick()
+ for(const person of [p,guest]){
+  const r=person.jobs.open['red.sole']
+  assert.equal(r.s,0)
+  assert.ok(!r.held&&!r.warn)
+ }
+})

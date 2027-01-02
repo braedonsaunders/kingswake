@@ -1,3 +1,4 @@
+export const nestX=-1.24,nestZ=2.36
 // A gate faces local +Z. Feed and water are put in from the outside.
 // A working farm sells pairs to be delivered to a finished pen.
 export const breeds={

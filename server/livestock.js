@@ -1,9 +1,10 @@
 import {crowns} from '../shared/purse.js'
+import {nearNest,nestAt,basket,roostPrice} from '../shared/campHens.js'
 import {stockAction} from './stockShips.js'
 import {drove,lead} from './flocks.js'
 import {absent} from '../shared/citizens.js'
 import {DAY} from '../shared/holds.js'
-import {landOf} from '../shared/stores.js'
+import {landOf,manages} from '../shared/stores.js'
 import {isPen,breeds,pairPrice,nearGate,countIn} from '../shared/pens.js'
 import {keeperOf,remember} from '../shared/yardTalk.js'
 import {managed,offer,trading,bid} from '../shared/livestock.js'
@@ -41,9 +42,41 @@ export function feed(w,h,b){
  // A visit leaves a day's feed. A keeper need only visit twice a day.
  if(b.herd.fed<=w.time+interval)b.herd.fed=w.time+DAY
 }
+function tendNest(world,p,b,op,say){
+ const {w}=world
+ if(!nearNest(b,p.travel)||p.down||p.flight||p.soar||!manages(landOf(w.province,b),p))return
+ const s=b.roost
+ if(op==='hens'){
+  if(s)return say('Two hens already live here.')
+  const q=nestAt(b)
+  for(const o of world.active.values()){
+   const t=o.travel
+   if(t&&Math.hypot(q.x-t.x,q.z-t.z)<1.37&&Math.abs(t.y-b.y)<2)return say('Step clear of the lean-to first.')
+  }
+  if(!pay(p,{gold:roostPrice,wood:2}))return say('Bring two wood and '+crowns(roostPrice)+'.')
+  b.paid??={}
+  b.paid.wood=(b.paid.wood||0)+2
+  b.paid.gold=(b.paid.gold||0)+roostPrice
+  b.roost={n:2,at:w.time,fed:w.time,eggs:0}
+  return say('The pair will lay here twice a day.','cluck')
+ }
+ if(!s)return
+ const {eggs,at}=basket(s,w.time)
+ if(op==='eggs'){
+  if(!eggs)return say('The nest is empty.')
+  if(!give(p,{food:eggs}))return say('Make room in your pack for '+eggs+' food.')
+  Object.assign(s,{eggs:0,at})
+  return say('Collected '+eggs+' eggs.  ·  +'+eggs+' food','cluck')
+ }
+ if(s.fed>w.time)return say('There is still grain in the run.')
+ if(!pay(p,{grain:1}))return say('Bring one grain.')
+ Object.assign(s,{eggs,at,fed:w.time+DAY})
+ return say('The hens will lay twice as many for a day.','feed')
+}
 export function livestockAction(world,p,a){
  const {w}=world,v=w.province,b=v.builds.find(b=>b.id===a.id),say=(text,fx='')=>world.msg(text,fx,p.id)
  if(!p.travel||!(p.hp>0))return
+ if(a.op==='hens'||a.op==='eggs'||a.op==='scatter')return tendNest(world,p,b,a.op,say)
  if(a.op==='load'||a.op==='unload')return stockAction(world,p,a)
  if(a.op==='grain')return lead(world,p,a)
  if(a.op==='trail'||a.op==='deliver'){
@@ -55,7 +88,7 @@ export function livestockAction(world,p,a){
    if(p.flock)return say('Bring your other sheep home first.')
    const flock=drove(world,p,pen,2)
    if(!flock)return say('The gate is blocked.')
-   if(!pay(p,{gold:pairPrice(pen.kind,pen.id)}))return say('You need more crowns.')
+   if(!pay(p,{gold:pairPrice(pen.kind,pen.id)}))return say('You need more coin.')
    p.flock=flock
    return say('Two on foot. Walk behind them or lead with grain.','baa')
   }

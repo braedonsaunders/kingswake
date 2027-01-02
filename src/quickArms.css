@@ -7,6 +7,6 @@
 .qa-item{width:17%;aspect-ratio:1;background:#10242acd;border:1px solid #a6926c;border-radius:50%;box-shadow:0 3px 10px #0008}
 .qa-item svg{width:77%;height:94%;color:#e1bb76}
 .qa-item img{width:92%;height:92%;object-fit:contain;filter:drop-shadow(0 3px 2px #000)}
-.qa-item small{position:absolute;bottom:-4%;left:50%;transform:translateX(-50%);background:#09171c;border-radius:4px;padding:1px 6px;color:#fff}
+.qa-item small{white-space:nowrap;position:absolute;bottom:-4%;left:50%;transform:translateX(-50%);background:#09171c;border-radius:4px;padding:1px 6px;color:#fff}
 .qa-item.selected{background:#705433;outline:2px solid #fbd894;transform:translate(-50%,-50%) scale(1.17);box-shadow:0 0 16px #f4bb7244}
 .qa-keys{top:calc(50% + var(--size)/2 + 36px);background:#0b191ee6;padding:7px 18px;border-radius:3px;font-size:17px;white-space:nowrap}
