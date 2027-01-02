@@ -2,6 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import {loadAtlas} from '../server/atlas.js'
 import {harbourCourts} from '../shared/harbourCourts.js'
+import {harbourJoins} from '../shared/harbourJoins.js'
 import {otherWardAt} from '../shared/otherWards.js'
 import {reserveAt} from '../shared/reserves.js'
 import {track} from '../shared/roads.js'
@@ -29,7 +30,8 @@ test('the ridge courts open onto dry ground with room to cross between houses',(
 
 test('court paving joins facing doors, stays on dry rock and ends with the last house',()=>{
  const a=loadAtlas()
- const ends=new Set(harbourCourts.map(p=>p.road.x+','+p.road.z))
+ const joins=harbourJoins.filter(p=>Math.abs(Math.hypot(p.x-p.road.x,p.z-p.road.z)-p.d/2-p.set)<.02)
+ const ends=new Set([...harbourCourts,...joins].map(p=>p.road.x+','+p.road.z))
  for(const p of a.ports){
   const {landX:x,landZ:z}=p
   const actual=new Set()

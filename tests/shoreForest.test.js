@@ -114,7 +114,8 @@ test('the laser survey keeps the real leaders including pairs in one cell',()=>{
    }
   }
  }
- assert.ok(leaders>13000&&leaders<15000&&pairs>100)
+ // Lothalen's 430 houses each take the few crowns that touched their roof.
+ assert.ok(leaders>12400&&leaders<15000&&pairs>100)
  assert.ok(pine/leaders>.8)
  assert.ok(young>leaders*.2&&young<leaders)
  assert.ok(snags>leaders*.01&&snags<leaders*.05)
