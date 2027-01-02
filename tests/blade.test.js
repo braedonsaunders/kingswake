@@ -39,15 +39,15 @@ test('the longest allowed hit is within a hand’s width of the drawn sword',()=
  const hilt=new Vector3(),tip=new Vector3()
  for(const kind of ['bandit','corsair','vanguard','captain','duelist']){
   const a=makePerson(kind)
-  for(const move of ['cut','thrust','pair','return']){
-   const e={...foe(),kind,move,duration:.8,target:2,wind:2}
+  for(const zone of [undefined,'left','right','top','low'])for(const move of ['cut','thrust','pair','return']){
+   const e={...foe(),kind,move,zone,duration:.8,target:2,wind:2}
    for(let i=0;i<60;i++)a.update(1+i/60,0,0,false,e,1+i/60)
    e.wind=0;e.swung=2
    a.update(2,0,0,false,e,2)
    assert.ok(a.edge(hilt,tip))
    const p={...feet(),z:bladeLength(e)+bladeSlack+.385-.001}
    assert.ok(bladeNear(e,p,2))
-   assert.ok(Math.hypot(tip.x,p.z+tip.z)-.385<=.35,kind+' '+move)
+   assert.ok(Math.hypot(tip.x,p.z+tip.z)-.385<=.35,kind+' '+move+' '+zone)
    p.z+=.002
    assert.equal(bladeNear(e,p,2),false)
   }

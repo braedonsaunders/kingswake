@@ -4,10 +4,12 @@
 // Hold, gather, meet, follow. The foot is planted before the edge arrives.
 const body={
  top:[[-.17,1.68,-.44,.89,.23,-.28],[-.23,1.86,-.07,.19,.79,.6],[-.06,1.39,-.78,0,-.02,-1],[.04,.84,-.51,.19,-.8,-.62]],
- left:[[.12,1.36,-.47,.57,.84,-.12],[.21,1.52,-.26,.96,.46,.23],[-.04,1.32,-.8,-.06,.08,-1],[-.65,1.07,-.28,-.94,-.31,.1]],
+ left:[[.12,1.36,-.47,.57,.84,-.12],[.21,1.52,-.26,.96,.46,.23],[-.04,1.32,-.875,.015,.08,-1],[-.65,1.07,-.28,-.94,-.31,.1]],
  right:[[-.45,1.31,-.36,-.41,.88,-.22],[-.59,1.56,-.13,-.9,.47,.22],[-.11,1.4,-.79,.03,.05,-1],[.22,.99,-.39,.85,-.54,-.27]],
  low:[[-.21,.98,-.52,.74,.12,-.66],[-.47,1.03,-.16,.32,.15,-.91],[-.07,1.21,-.87,.045,.14,-1],[-.2,1.17,-.7,.15,.16,-.97]]
 }
+// Both hands need to reach the shaft above the head and below the knee.
+const hammer=[body.top[0],[-.04,1.7,-.29,.08,.93,.36],[-.04,1.37,-.51,.03,-.04,-1],[-.035,.96,-.385,.1,-.72,-.72]]
 const eye={
  top:[[1.96,1.24,-5.73,-.37,-.11,1.37],[2.02,2.05,-4.71,.54,-.56,.19],[.28,-.29,-7.21,-1.54,-.05,.07],[-.38,-2.67,-5.87,-2.27,.26,.43]],
  left:[[-1.77,-1.36,-5.82,-.55,.11,-.63],[-2.52,.13,-5.15,-.22,.72,1.24],[.23,-.73,-7.45,-1.45,-.06,-.03],[3.1,-1.65,-5.21,-1.02,-.66,-1.25]],
@@ -28,8 +30,8 @@ const mix=(a,b,t)=>a+t*(b-a)
 export const lead=z=>z==='left'?-1:z==='right'?1:0
 // A feint brings the point inside the opposing blade while changing line.
 // Go through the centre instead of teleporting a wrist across the body.
-export function linePose(out,first,z,pass,swap=1,from,reply=false,master=false,finish,guard=false){
- const forms=first?eye:body,keys=forms[z],old=forms[from]||keys
+export function linePose(out,first,z,pass,swap=1,from,reply=false,master=false,finish,guard=false,maul=false){
+ const forms=first?eye:body,keys=maul&&z==='top'?hammer:forms[z],old=maul&&from==='top'?hammer:forms[from]||keys
  const u=curve(pass,0,.53),v=curve(pass,.5,1)
  const cross=4*swap*(1-swap)*(1-u)
  for(let i=0;i<6;i++){
