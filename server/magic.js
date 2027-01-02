@@ -7,7 +7,7 @@ import {stitchAction,openHand} from './stitches.js'
 import {form,grip,tend,takeWatch,lightRange,pinRange} from './lessons.js'
 import {bearingIce} from '../shared/ice.js'
 import {lessonCast} from './jobs.js'
-import {sitesNear,siteBlocked,toWorld} from '../shared/sites.js'
+import {sitesNear,toWorld} from '../shared/sites.js'
 import {walled} from '../shared/sightline.js'
 import {refuge} from '../shared/encounters.js'
 import {will,spend} from '../shared/will.js'
@@ -171,18 +171,11 @@ export function launchSpell(game,source,key,pos,v,life,damage,spread=false){
  combat.shots.push({id:++combat.serial,source,pos,v,life,damage,t:0,spell:f,spread})
  return f
 }
-// The usual ground, trees and builds, plus the same doors and plank
-// walls that stop talk. Stop at the near side of the first partition.
+// The district also knows which side of a town house has a door.
 export function spellStop(game,a,b){
  const hit=obstacle(game,a,b),end=hit||b
  const town=game.t.nearest&&townAt(game.t,a.x,a.z)
  if(walled(town,a,end))return {...point(a),what:'w'}
- if(!sitesNear(a.x,a.z).length&&!sitesNear(end.x,end.z).length)return hit
- const n=Math.ceil(distance(a,end)/.2)
- for(let i=1;i<=n;i++){
-  const u=i/n,x=a.x+(end.x-a.x)*u,y=a.y+(end.y-a.y)*u,z=a.z+(end.z-a.z)*u
-  if(siteBlocked(x,y-.68,z,game.w.sites,true))return {x,y,z,what:'w'}
- }
  return hit
 }
 function pitchPot(game,at){

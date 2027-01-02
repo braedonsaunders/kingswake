@@ -292,8 +292,7 @@ export function siteOver(x,z,lo,hi,time,state){
  return false
 }
 // A shoulder-wide column from the knee up.
-const girth=.27
-function hits(o,x,z){
+function hits(o,x,z,girth=.27){
  if(o.ring){
   const a=x-o.x,b=z-o.z,d=hypot(a,b)
   if(abs(d-o.ring)>(o.t||.5)/2+girth)return false
@@ -310,12 +309,13 @@ function hits(o,x,z){
  return abs(c*dx-n*dz)<o.w/2+girth&&abs(n*dx+c*dz)<o.d/2+girth
 }
 export function siteBlocked(x,y,z,state,sight=false){
+ const shot=sight==='shot'
  for(const s of sitesNear(x,z)){
   if(s.gone||s.crawler)continue
   if(hypot(s.x-x,s.z-z)>s.r)continue
   const p=toLocal(s,x,z),h=y-s.y
   for(const o of s.solids){
-   if(sight&&o.talkOver||h+1.7<(o.y||0)||h+.62>(o.top??3))continue
+   if(sight===true&&o.talkOver||h+(shot?0:1.7)<(o.y||0)||h+(shot?0:.62)>(o.top??3))continue
    if(o.lock&&!lockedDoor(state,s.id,o.lock))continue
    if(o.gate&&state?.open?.[s.id+'.'+o.gate]){
     const k=gatePosition(state,s.id+'.'+o.gate)
@@ -323,7 +323,7 @@ export function siteBlocked(x,y,z,state,sight=false){
     const span=o.w*(1-Math.cos(k*1.5))
     if(Math.abs(p.x-o.x)<span/2-.5)continue
    }
-   if(hits(o,p.x,p.z))return true
+   if(hits(o,p.x,p.z,shot?.05:undefined))return true
   }
  }
  return false
