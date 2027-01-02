@@ -59,3 +59,27 @@ test('rumble respects vibration setting and wake activates a connected pad',()=>
  plugged=true;pad.wake();assert.equal(pad.on,true);assert.ok(classes.has('pad'))
 })
 test('every action has a button of its own',()=>{const n=Object.values(layout);assert.equal(new Set(n).size,n.length);assert.equal(n.length,16)})
+
+test('a short press between frames cannot both turn a spell page and cycle tools',()=>{
+ page='foot';step(16,[])
+ // The sampling timer sees down and up before the next picture.
+ const quick=()=>{clock+=16;held=[5];pad.wake();clock+=64;held=[];pad.wake();step()}
+ quick()
+ assert.equal(pad.hit('next'),true)
+ assert.equal(pad.tap('next'),false)
+ quick()
+ assert.equal(pad.tap('next'),true)
+ assert.equal(pad.hit('next'),false)
+})
+
+test('releasing a wheel leaves Orders on its first button until the stick returns',()=>{
+ axes=[0,1,0,0];step();assert.equal(pad.L.y,1)
+ pad.releaseWheel()
+ assert.equal(pad.L.d,0)
+ page='menu';axes=[0,.9,.8,0];step()
+ assert.equal(pad.L.d,0)
+ assert.ok(pad.R.x>0)
+ axes=[0,0,0,0];step()
+ axes=[0,1,0,0];step();assert.equal(pad.L.y,1)
+ axes=[0,0,0,0];step()
+})

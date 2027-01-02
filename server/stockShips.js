@@ -94,5 +94,7 @@ export function crossStock(world,p){
   p.flock={heads:f.heads,rest:world.w.time+4}
   delete s.stalls;crosses.delete(f)
  }else stable(f)
- world.msg(f.heads.length+(walk.out?' on the quay.':' settled in the deck stalls.'),'baa',p.id)
+ const h=f.heads.at(-1),q=walk.out?h:offset(s,h.x,h.z)
+ world.emit({type:'shoreHit',local:true,sound:'baa',at:{x:q.x,y:h.y+.81,z:q.z},v:.53})
+ world.msg(f.heads.length+(walk.out?' on the quay.':' settled in the deck stalls.'),'',p.id)
 }

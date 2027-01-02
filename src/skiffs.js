@@ -191,7 +191,7 @@ export function makeSkiffs(scene,chart,g,{wave,send,sky}){
   const leave=()=>send('skiff',{op:'leave',yaw:q.yaw})
   const tiedCraft=movingSiteById(all()[q.row]?.tied?.site)
   if(q.row===punt&&all()[punt]?.bilge)return {text:'Bail the punt · '+Math.ceil(all()[punt].bilge/scoop)+' scoops',go:()=>send('skiff',{op:'bail'})}
-  if(step.shore)return {text:tiedCraft?'Step onto '+tiedCraft.label:step.shore.y>(b.y||0)+.95?'Climb onto the pier':'Step ashore',go:leave}
+  if(step.shore)return {text:tiedCraft?'Step onto '+tiedCraft.label:step.shore.y>(b.y||0)+.95?'Climb ashore':'Step ashore',go:leave}
   if(!q.seat&&tiedCraft)return {text:'Cast off from '+tiedCraft.label,go:()=>{delete all()[q.row]?.tied;if(boat)delete boat.tied;send('skiff',{op:'untie'})}}
   const tieSpot=!q.seat&&speed<2.8?movingSiteTieSpot(b,g.w.time,land().sites?.state):null
   if(tieSpot)return {text:'Tie alongside '+tieSpot.label,go:()=>send('skiff',{op:'tie'})}
@@ -206,7 +206,7 @@ export function makeSkiffs(scene,chart,g,{wave,send,sky}){
   if(speed<1.1&&g.clock>=dryAt)return {soft:true,text:'Slip over the side',go:leave}
   return null
  }
- const keys=()=>g.walker?.seat?(pad.on?[]:[['K','Fish'],['T','Spyglass']]):pad.on?[[cap('LS'),'Row and turn'],[cap('L3'),'Long strokes']]:[['W','Pull'],['A','D','Turn'],['S','Back water'],['Shift','Long strokes'],['K','Fish'],['T','Spyglass']]
+ const keys=()=>g.walker?.seat?(pad.on?[]:[['K','Fish'],['T','Spyglass']]):pad.on?[[cap('LS'),'Row and turn'],[cap('L3'),'Long strokes']]:[['W','Pull · Shift for long strokes'],['A','D','Turn'],['S','Back water'],['K','Fish'],['T','Spyglass']]
  function splash(x,z){
   g.sound?.emit?.('splash',{v:.8,at:{x,y:0,z}})
   g.ripple?.(x,z,2.2,{wet:2})

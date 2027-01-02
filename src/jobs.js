@@ -7,7 +7,7 @@ import {bearingIce} from '../shared/ice.js'
 import {lowHouse,narrows,rookBoat,archway,ironMooring} from '../shared/watchPlaces.js'
 import {brokenDrum,crossing} from '../shared/tow.js'
 import {pillows} from '../shared/fortyOars.js'
-import {crossingMark,workPose,benchWork,placeWork} from './oarWork.js'
+import {crossingMark,workAtChoice,workPose,benchWork,placeWork} from './oarWork.js'
 import {dens,remembered} from '../shared/greatBeasts.js'
 import {slipOf} from '../shared/skiffs.js'
 import {rankOf} from '../shared/orders.js'
@@ -34,12 +34,12 @@ import {roadThreat} from '../shared/marches.js'
 import {machines,ahead} from '../shared/transport.js'
 import {ensurePlaceById} from './dialogueStream.js'
 
-import {allJobs,ready,resolvePerson,optionBlock,emptyJobs,getPlaces,offersOf,setTowns,jobById,readJob,stepCost,stepTarget,locateJob,stepTask,guideLine,personMark,personSpot,bundleText,hasCost,missingText,parcelOf,escortOf,metres,jobKinds,sameCompany} from '../shared/jobs.js'
+import {allJobs,openingQuestions,ready,resolvePerson,optionBlock,emptyJobs,getPlaces,offersOf,setTowns,jobById,readJob,stepCost,stepTarget,locateJob,stepTask,guideLine,personMark,personSpot,bundleText,hasCost,missingText,parcelOf,escortOf,metres,jobKinds,sameCompany} from '../shared/jobs.js'
 
 const {sin,cos,atan2,hypot,abs,max}=Math
 
 export function createJobs(g,api){
- const blank=emptyJobs()
+ const blank=emptyJobs(),asked=new Set()
  const state=()=>g.p?.jobs||blank
  const player=()=>g.walker?{...g.p,travel:g.walker}:g.p
  const choiceBlock=(entry,o)=>optionBlock(g.w,player(),entry,o)
@@ -148,10 +148,27 @@ export function createJobs(g,api){
   },50)
  }
 
+ // The line spoken at the end may point further east than the next stop.
+ // Follow this player's pin, including a lead taken before the main road.
+ function nextSpeaker(id){
+  const b=state(),from=jobById(id)
+  if(!from?.main&&!from?.personal)return ''
+  // The tow casts off without a conversation. Its completion message can
+  // arrive before the journal does, while the old pin is still in place.
+  const next=b.track===id?from.onward:b.track
+  if(!next||b.done[next])return ''
+  const job=jobById(next)
+  if(!job?.main&&!job?.personal)return ''
+  const step=b.open[next]?readJob(next,b)?.step:job.steps[0]
+  if(step?.do!=='ask')return ''
+  const at=stepTarget({job,step},g.w.time,g.w,g.p.id)
+  return at?.name?'Next · '+at.name+(at.area?' at '+at.area:''):''
+ }
+
  function talkDone(site,mark,entry,after,reward){
   const text=after||entry.after||'Thank you for the help.'
   const gain=bundleText(reward||entry.reward)
-  const tail=[entry.id==='still.colours'&&entry.logs.at(-1),gain&&'Received  ·  '+gain].filter(Boolean).join('  ·  ')
+  const tail=[nextSpeaker(entry.id),entry.id==='still.colours'&&entry.logs.at(-1),gain&&'Received  ·  '+gain].filter(Boolean).join('  ·  ')
   const narration=entry.job.guest||entry.job.order==='tidecallers'
   api.converse(site,{...mark,talk:{exact:!narration&&mark.talk?.exact,voice:narration?undefined:mark.talk?.voice,name:mark.talk?.name||entry.job.title,title:entry.job.title,tale:entry.job.title,
    nodes:{first:{text,tail,leave:'Continue',choices:[]}}}})
@@ -210,6 +227,7 @@ export function createJobs(g,api){
    pick:c=>{
     if(c.more){more();return true}
     if(!c.accept)return false
+    if(openingQuestions.has(job.id))asked.add(job.id)
     const rev=sendOp(job.id,'accept')
     waitChange(rev,b=>{
      const next=readJob(job.id,b)
@@ -325,6 +343,11 @@ export function createJobs(g,api){
   if(id==='still.witness'&&!entry.index&&p.jobs.done['corkwater.line']?.b?.[0]===1)
    text=markedLink+text
   mark.talk.nodes.first={text:text||stepTask(entry,p,w),leave:'Leave',choices}
+  if(!entry.index&&step.do==='ask'&&openingQuestions.has(id)&&!asked.has(id)){
+   const nodes=mark.talk.nodes
+   nodes.answer=nodes.first
+   nodes.first={text:job.offer,leave:'Leave',choices:[{say:job.ask,to:'answer',step:true},...choices.slice(1)]}
+  }
   if(id==='corkwater.line'&&!entry.index){
    // The same testimony is available inside the errand and on every visit.
    const nodes=mark.talk.nodes
@@ -334,26 +357,36 @@ export function createJobs(g,api){
     lines.forEach((text,i)=>nodes[key+i]={text,choices:i+1<lines.length?[{say:'Go on.',to:key+(i+1)}]:choices})
    }
   }
+  function onward(b){
+   const next=readJob(id,b,true)
+   if(next?.done&&next.after===step.text){
+    api.resume()
+    g.places?.say?.(job.title,next.end,{kind:'Completed',time:7,note:bundleText(next.reward)})
+    return
+   }
+   if(!next||next.done)return talkDone(site,mark,next||entry)
+   const ns=locateJob(next,player(),g.w?.time,g.w)
+   if(ns.here&&(next.step?.do==='choose'||ns.personKey&&ns.personKey===spot.personKey))return showStep(next,face,more)
+   api.resume()
+   update(job,next,'Updated',job.order==='tidecallers'&&step.log===text?'':step.log)
+  }
   mark.pick=c=>{
    if(c.more){more();return true}
+   if(c.to==='answer')asked.add(id)
    if(!c.doStep)return false
+   // The other reader can turn this page while it is still on screen.
+   // Show the shared result without sending a second step for the new page.
+   const book=state(),open=book.open[id]
+   if((job.main||job.personal)&&(!open||(open.s||0)!==entry.index)){
+    if(open||book.done[id])onward(book)
+    else api.resume()
+    return true
+   }
    const rev=sendOp(id,'step',step.work==='supper'?{cook:true}:{})
    // Another hand can have moved this same control with the prompt
    // still open. Don't wait for a second journal change to show the deck.
    if(step.launchControl){api.resume();return true}
-   waitChange(rev,b=>{
-    const next=readJob(id,b,true)
-    if(next?.done&&next.after===step.text){
-     api.resume()
-     g.places?.say?.(job.title,next.end,{kind:'Completed',time:7,note:bundleText(next.reward)})
-     return
-    }
-    if(!next||next.done)return talkDone(site,mark,next||entry)
-    const ns=locateJob(next,player(),g.w?.time,g.w)
-    if(ns.here&&(next.step?.do==='choose'||ns.personKey&&ns.personKey===spot.personKey))return showStep(next,face,more)
-    api.resume()
-    update(job,next,'Updated',job.order==='tidecallers'&&step.log===text?'':step.log)
-   })
+   waitChange(rev,onward)
    return true
   }
   api.converse(site,mark)
@@ -444,7 +477,16 @@ export function createJobs(g,api){
    if(e.step.site||t.kind==='choose'&&!t.who||t.kind==='find'||t.kind==='mend'){
     // Two hands often share the same winch. Let either work it without
     // opening a trade with the other person standing over the handle.
-    const urgent=e.step.onSunday&&d<=t.r&&abs(q.y-t.y)<.45
+    let urgent=e.step.onSunday&&d<=t.r&&abs(q.y-t.y)<.45
+    // The millers walk between the wheel and the door. Looking at the
+    // tool should use it. Turn to the miller to talk or trade instead.
+    if(id===b.track&&d<=t.r&&!q.row){
+     const work=e.step.work&&e.step.yaw!=null?e:workAtChoice(e)
+     if(work){
+      const at=workPose(work,w),dx=at.x-q.x,dz=at.z-q.z
+      if(abs(q.y-at.y)<.64&&dx*sin(q.yaw)-dz*cos(q.yaw)>.72*hypot(dx,dz))urgent=true
+     }
+    }
     consider(.8,t,{urgent,underwater:e.step.wet&&!t.ice,focus:true,text:'<em class="tale">'+((e.step.winter?stepTask(e,p,w):e.step.label)||(t.kind==='mend'?'Mend':'Look closely'))+'</em>',go:()=>showStep(e,null,null)})
    }else if(t.kind==='reachRetry'){
     consider(.7,t,{focus:true,text:'<em class="tale">Try again  ·  '+e.job.title+'</em>',go:()=>sendOp(id,'retry')})
@@ -484,7 +526,7 @@ export function createJobs(g,api){
   }
   if(m.op==='done'&&g.mode!=='dialog'){
    const gain=bundleText(m.reward),lesson=m.id==='still.colours'&&jobById(m.id).steps.at(-1).log
-   g.places?.say?.(m.title,m.after||'Job complete.',{kind:'Completed',reading:true,time:7,note:lesson||(gain?'Received '+gain:'')})
+   g.places?.say?.(m.title,m.after||'Job complete.',{kind:'Completed',reading:true,time:7,note:lesson||nextSpeaker(m.id)||(gain?'Received '+gain:'')})
   }
  }
 
@@ -647,10 +689,15 @@ export function makeJobMarks(scene,chart,g,palette){
     if(who?.personKey)targets.add(who.personKey)
    }
    if(!tgt||tgt.anywhere||e.step.rite==='window'||hypot(tgt.x-q.x,tgt.z-q.z)>120)continue
-   if(id==='night.door'&&e.step.do==='choose'){
-    const entry={step:e.job.steps[1],settled:true}
-    want.set('pane',{kind:'sixHands-read',fixed:true,entry,...workPose(entry,w)})
-    continue
+   if(e.step.do==='choose'){
+    // At the arch both pieces are already laid out, even after the watch.
+    if(id==='night.watch')continue
+    const entry=workAtChoice(e)
+    if(entry){
+     const kind=entry.step.work+'-'+(entry.settled?'read':'before')+'-'+!!tgt.ice
+     want.set('work:'+id,{kind,entry,fixed:true,...workPose(entry,w)})
+     continue
+    }
    }
    if(e.step.work&&e.step.yaw!=null){
     if(e.step.tow){

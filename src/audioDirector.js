@@ -1,3 +1,4 @@
+import {hearFlock} from './stockSound.js'
 import {prizeWatch} from '../shared/seaPrizes.js'
 import {coldSnap} from '../shared/winter.js'
 import {speaks} from '../shared/strangers.js'
@@ -18,6 +19,7 @@ import {hulls,windAt} from '../shared/navy.js'
 import {tavern,watchVoice,fierce} from './soundbank.js'
 import {watches} from '../shared/justice.js'
 import {animalSpec} from '../shared/hunt.js'
+import {powderSquare} from './quaySound.js'
 import {hearPlaces} from './audioPlaces.js'
 import {bearingIce} from '../shared/ice.js'
 import {cartPose,liftY} from '../shared/caves/rails.js'
@@ -75,7 +77,7 @@ export class Director{
    d.due=null
   }
  }
- reset(){this.was=null;this.turns={};this.foes=new Map();this.fleet=new Map();this.guards=new Map();this.doors=new Map();this.seen=null;this.hold={};this.town=null;this.prefetchedPort=null}
+ reset(){this.lastProof=this.millWind=undefined;this.was=null;this.turns={};this.foes=new Map();this.fleet=new Map();this.guards=new Map();this.doors=new Map();this.seen=null;this.hold={};this.town=null;this.prefetchedPort=null}
  // True once every few seconds. Used by everything that happens now and then.
  due(k,now,a,b){
   if(this.at[k]===undefined){this.at[k]=now+between(a*.3,b);return false}
@@ -204,6 +206,7 @@ export class Director{
    }
   }
   const frost=seasonAt(g.w).snow
+  if(!submerged&&!tunnel)hearFlock(this,g.players,p,g.w.time,frost)
   const trees=afloat?.12:1;put('pines',(.09+.15*day)*(1-wet*.8)*open*trees);put('canopy',(.05+.4*storm+.12*rain)*(1-wet*.7)*open*trees)
   const thief=g.w.province?.tracks?.['den:borrower/0']
   const hush=!!coldSnap(g.w)||thief?.hp>0&&away(thief,p)<45||g.w.meetings?.some(m=>m.kind==='reeds'&&m.state!=='left'&&(m.x-p.x)**2+(m.z-p.z)**2<80**2)
@@ -247,8 +250,19 @@ export class Director{
    put('harbour',.2*(.25+.75*day)*(ship&&!ship.yard?.5:1)*(1-storm*.5)*open*max(wet,quay*.6))
    put('lap',.12*(afloat?1:clamp(1-off/9))*open*loose)
    if(ship?.yard)put('dockyard',.2)
-   const m=town.emissary
-   if(walker&&m)put('market',.42*(.12+.88*day)*(1-rain*.6)*open,{x:m.x,y:m.y+1.2,z:m.z,r:62})
+   const powder=town.port.id==='powder'?powderSquare(town):null,m=town.emissary
+   const market=powder?.market||(walker&&m&&{x:m.x,y:m.y+1.2,z:m.z})
+   if(market&&(!powder||day>.25&&away(market,p)<62))put('market',(powder?.32:.42)*(.12+.88*day)*(1-rain*.6)*open,{...market,r:62})
+   if(powder){
+    s.warm('proof')
+    for(const [i,at] of powder.wheels.entries()){
+     if(away(at,p)>48||!loose)continue
+     // Water in the buckets and the wooden transmission carry between the two wheels.
+     put(i?'mine-winch':'brook',open*loose*(i?.23:.31),at)
+     if(this.turn('mill'+i,g.w.time,2.65+i*.33)!==null)
+      s.emit('knock',{at,r:40,v:.26*open*loose,rate:i?.74:.61})
+    }
+   }
    for(const q of town.lots)if(q.type==='fire'){const at=town.world(q.x,q.z);if(away(at,p)<16)put('bonfire',.4*open,{...at,y:q.y+.4,r:17})}
   }
   let band=null
@@ -472,7 +486,13 @@ export class Director{
  }
  shot(k,e,gain=1){
   const s=this.sound,ear=s.ear||e,at={x:e.x,y:e.y??1.6,z:e.z},d=away(at,ear),delay=min(1.6,d/340)
-  if(k==='cannon'){
+  if(e.proof){
+   // The shore and deck renderers can both see one shot while boarding.
+   if(e.n<=this.lastProof)return
+   this.lastProof=e.n
+   const key=k==='splash'?'ball-splash':d<135?'cannon-near':'cannon-far'
+   s.emit(key,{at,delay,v:(s.talking?.24:.6)*gain})
+  }else if(k==='cannon'){
    // Between eighty and two hundred metres one hears both the crack and the hills.
    const far=clamp((d-70)/140)
    if(far<1)s.emit('cannon-near',{v:gain*(1-.6*far),at,delay})
@@ -773,16 +793,16 @@ export class Director{
   if(this.port==='powder'){
    const drift=sin(windAt(g.w.time).yaw-town.yaw)
    if(drift>.15&&this.millWind===false){
-    const p=town.lots.find(o=>o.type==='tower'&&o.z===-15)
-    if(p)for(const delay of [0,1.15])s.emit('bell-town',{at:{...town.world(p.x,p.z),y:p.y+p.h+4},delay})
+    for(const delay of [0,1.15])s.emit('bell-town',{at:powderSquare(town).bell,v:s.talking?.28:.66,delay})
    }
    if(Math.abs(drift)>.15)this.millWind=drift>0
   }else this.millWind=undefined
   const dark=night>.55
   if(this.dark!==undefined&&dark!==this.dark&&town)for(let i=0;i<3;i++)s.emit('bell-town',{delay:i*2.6,v:.8,at:{...town.world(8,town.street),y:20}})
   // The clock strikes at six, nine, twelve and three, so that nobody has to look up.
-  const hour=Math.floor(((g.w.time%2400)/100+6.2)%24)
-  if(this.hour!==undefined&&hour!==this.hour&&hour%3===0&&hour>=6&&hour<=21&&town&&dark===this.dark)for(let i=0;i<((hour+11)%12)+1;i++)s.emit('bell-town',{delay:.4+i*1.7,v:.45,at:{...town.world(8,town.street),y:20}})
+  const hours=(g.w.time%2400+620)/100%24,hour=Math.floor(hours)
+  // After skipping time, don't ring a whole hour just before the next one.
+  if(hours-hour<.04&&this.hour!==undefined&&hour!==this.hour&&hour%3===0&&hour>=6&&hour<=21&&town&&dark===this.dark)for(let i=0;i<((hour+11)%12)+1;i++)s.emit('bell-town',{delay:.4+i*1.7,v:.45,at:{...town.world(8,town.street),y:20}})
   this.hour=hour
   this.dark=dark
   const known=q.ship?.known?.length||0,down=q.hp<=0||q.dead

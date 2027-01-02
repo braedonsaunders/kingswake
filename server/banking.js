@@ -9,10 +9,11 @@ export const fleetAccount=p=>account(p.fleetFund)
 export function fleetPayFrom(p){
  return p.fleetFund?[fleetAccount(p),{...pack(p),coins:null}]:p
 }
-export function bankAction(world,p,s,a){
+export function bankAction(world,p,s,a,ring){
  const {op,k,lots}=a
  if(!Number.isSafeInteger(lots)||lots<1||k!=='gold'&&!barKeys.includes(k))return
- const tell=(line,sound='')=>world.msg(line,sound,p.id)
+ const tell=line=>world.msg(line,'',p.id)
+ const settled=line=>{ring(k==='gold'?'coin':'metal');tell(line)}
  const coin=k==='gold',gold=coin?amountOf(lots):amountOf(metalPrices(k).Bank)
  if(coin?copper(gold)!==lots:lots!==1)return
  const amount=coin?{gold}:{[k]:1}
@@ -23,11 +24,11 @@ export function bankAction(world,p,s,a){
   const fund=p.fleetFund||{gold:0}
   if(!move(p,account(fund),amount,{gold}))return tell('Check your purse and your pack.')
   p.fleetFund=fund
-  return tell('Pledged '+crowns(gold)+' · Fleet fund '+crowns(fund.gold),'coin')
+  return settled('Pledged '+crowns(gold)+' · Fleet fund '+crowns(fund.gold))
  }
  const bank=p.bank??={gold:0,boxes:{}}
  const vault={coins:bank,goods:bank.boxes[s.id]??={},limit:Infinity}
  const put=op==='deposit'
  if(!move(put?p:vault,put?vault:p,amount))return tell('Check your balance and the room in your pack.')
- tell((put?'Deposited · ':'Withdrew · ')+label+' · Account '+crowns(bank.gold),'coin')
+ settled((put?'Deposited · ':'Withdrew · ')+label+' · Account '+crowns(bank.gold))
 }
