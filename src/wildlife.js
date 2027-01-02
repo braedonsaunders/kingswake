@@ -1,3 +1,4 @@
+import {marshLife} from './marshLife.js'
 import {watchMill} from './millwright.js'
 import {watchNet} from './lastHaul.js'
 import {wingHunt,hatchTime} from '../shared/wingHunts.js'
@@ -115,6 +116,7 @@ export function makeWildlife(scene,chart,g,quality,palette){
  const root=new T.Group();root.name='Wildlife';scene.add(root)
  const nets=watchNet(root,g,palette),mill=watchMill(root,g,chart,palette)
  const wings=wingSigns(root,chart,g,palette)
+ const marsh=marshLife(root,chart,g)
  const crossing=carrySigns(root,chart,g,palette)
  const hollow=hollowSigns(root,chart,g,palette),ridge=haddo(root,chart,g,palette)
  const winter=winterView(root,chart,palette,g)
@@ -363,6 +365,7 @@ export function makeWildlife(scene,chart,g,quality,palette){
   // Whether anything that bites is about, within r metres.
   fierce(x,z,r){for(const a of live.values())if(quarry[a.h?.kind]?.warn&&a.at&&!a.scare&&hypot(a.at.x-x,a.at.z-z)<r)return true;return false},
   offer(q,add){
+   marsh.offer(q,add)
    fieldSigns.offer(q,add,live,prints.near(),clock??g.w.time)
    for(const [id,h] of Object.entries(groves)){
     const v=g.w.province,e=v.tracks?.['den:'+id+'/0']
@@ -391,6 +394,7 @@ export function makeWildlife(scene,chart,g,quality,palette){
    nets(q,g.w.province,w)
    mill(q,g.w.province,w,dt)
    wings(q,g.w.province,w,snow)
+   marsh.update(q)
    rings(q,g.w.province)
    watch(q,g.w.province,w)
    hollow(q,g.w.province,w,dt);ridge(q,g.w.province,w,dt)
