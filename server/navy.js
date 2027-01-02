@@ -260,8 +260,8 @@ export function joinNavy(world,p){
  untangle(world,p)
  if(!s.active&&!s.eta&&!s.waiting){const at=portOf(world,s.port);if(at){westSlip(world,s,at);reberth(world,p,s,at)}}
 }
-function still(s){
- delete s.lift;delete s.ballast;delete s.mast
+function still(s,keepHeight=false){
+ if(!keepHeight){delete s.lift;delete s.ballast;delete s.mast}
  if(s.stations)for(const id of Object.values(s.stations))release(s,id)
  delete s.approach;delete s.pilotage;delete s.departureWatch
  Object.assign(s,{aground:false,poled:0,passage:false,warp:1,burst:false,breath:1,anchor:true,oars:0,sail:0,turn:0,heel:0,speed:0,sway:0,rudder:0,canvas:0,pilot:false,board:null})
@@ -334,7 +334,8 @@ export function leaveNavy(world,p,lost=false){
  if(p.mate)signOff(world,p)
  else for(const q of hands(world,p.ship))if(q!==p){signOff(world,q);world.msg(p.name+' has gone ashore for the night. You have your own ship','canvas',q.id)}
  world.helms.delete(p.id)
- still(p.ship)
+ // Stop horizontal travel on sign-out. Only a landing brings a packet down.
+ still(p.ship,true)
 }
 
 // Where she lies in port, and where she is once the lines are off.

@@ -184,3 +184,26 @@ test('a visitor to the yard joins the sailing crew if it has already departed',(
  assert.equal(guest.ship,p.ship)
  assert.equal(guest.jobs.track,'powder.keel')
 })
+
+test('leaving a flight stops the engine without dropping the ship or losing the climb',()=>{
+ const {world}=start('airship')
+ const p=world.add('rowan','Rowan')
+ world.action(p,{type:'navy',op:'ballast'})
+ world.w.time+=35
+ world.tick()
+ const y=p.ship.lift
+ assert.ok(y>0&&y<190)
+ world.remove(p)
+ const resumed=new world.constructor(JSON.parse(JSON.stringify(world.save())))
+ const captain=resumed.add('rowan','Rowan')
+ assert.equal(captain.ship.lift,y)
+ assert.ok(captain.ship.ballast)
+ resumed.w.time+=75
+ resumed.tick()
+ assert.equal(captain.ship.lift,190)
+ resumed.remove(captain)
+ const again=resumed.add('rowan','Rowan')
+ assert.equal(again.ship.lift,190)
+ assert.equal(again.ship.speed,0)
+ assert.equal(again.ship.anchor,true)
+})
