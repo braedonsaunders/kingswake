@@ -1,3 +1,4 @@
+import {perk} from './growth.js'
 import {stature} from './posture.js'
 import {arms,thrown} from './weapons.js'
 import {guns} from './arms.js'
@@ -202,9 +203,9 @@ export function laneTargets(t,p,brush,level,lead=0){
  return {lane,hits:out}
 }
 // level: a height that was set for the grade. Without one it is where they stand.
-export const miningGrade=skill=>skill>=80?3:skill>=20?2:1
-export function digTarget(t,p,tool,stroke=2,width,level=p.y,skill=0){
- const brush=tool==='shovel'?brushAt(stroke,width):strokes[2],grade=miningGrade(skill)
+export const miningGrade=p=>perk(p,'deepPick')?3:perk(p,'ironWedge')?2:1
+export function digTarget(t,p,tool,stroke=2,width,level=p.y,grade=1){
+ const brush=tool==='shovel'?brushAt(stroke,width):strokes[2]
  const r=tool==='drill'?[0,1.83,2,2.15][grade]:tool==='pick'?[0,.72,.91,1.12][grade]:brush.r,eye={x:p.x,y:p.y+1.4,z:p.z}
  const v=heading(p.yaw,p.pitch)
  if(brush.tunnel){

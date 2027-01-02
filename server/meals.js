@@ -1,4 +1,4 @@
-import {perk,learn} from '../shared/growth.js'
+import {perk,learn,maxHealth} from '../shared/growth.js'
 import {practice} from '../shared/life.js'
 import {fireRecipe,fireList,mealTime,servings} from '../shared/fireRecipes.js'
 import {newItem} from '../shared/kit.js'
@@ -67,7 +67,7 @@ export function tickMeals(world){
   const c=cooks.get(p)
   if(c&&world.w.time>=c.at+roastTime)serve(world,p,c)
   if(!second||!p.dishes?.length||world.still?.has(p.id)||p.down||p.hp<=0)continue
-  if(benefit(p,'mend')&&Math.round(world.w.time)%2===0)p.hp=Math.min(100,p.hp+1)
+  if(benefit(p,'mend')&&Math.round(world.w.time)%2===0)p.hp=Math.min(maxHealth(p),p.hp+1)
   if(benefit(p,'warm'))p.chill=Math.max(0,(p.chill||0)-2)
   p.dishes=p.dishes.filter(d=>--d.left>0)
  }

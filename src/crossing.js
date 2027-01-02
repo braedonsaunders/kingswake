@@ -1,6 +1,5 @@
-import {digSkill} from '../shared/kit.js'
-import {onFoot,firmStep,bendLow,iceStop,jumpFromLow} from '../shared/life.js'
-import {perk,maxHealth} from '../shared/growth.js'
+import {onFoot,skipBrush,firmStep,bendLow,iceStop,jumpFromLow} from '../shared/life.js'
+import {maxHealth} from '../shared/growth.js'
 import {orderEntry,hallEntry} from './orderEntry.js'
 import {watchPlace} from '../shared/watchPlaces.js'
 import {millOffer} from './millwright.js'
@@ -829,7 +828,7 @@ export async function crossing(g,view,api){
   // A walking shepherd can stay behind a trotting flock. Running still
   // lets either keeper pass the sheep to turn them from the other side.
   const herding=g.players.some(o=>o.flock&&(o.id===g.p.id||g.p.kin?.includes(o.id))&&o.flock.heads.some(h=>Math.hypot(h.x-q.x,h.z-q.z)<11))
-  const pace=(q.swim?swimSpeed(g,q,input,dt):(g.skating?12.3:input.run?8.1:herding?Math.min(2.85,footPace(q)):footPace(q))*onFoot(g.p,q)*walkingFactor(g.p,g.w.time)* (firmStep(g.p,q)?1:wading(q))*(q.deck||q.lift||input.run&&perk(g.p,'brushRunner')?1:1-.4*inBoughs(chart.source||chart,q,g.w.province?.felled)))*(1-slow*.5)
+  const pace=(q.swim?swimSpeed(g,q,input,dt):(g.skating?12.3:input.run?8.1:herding?Math.min(2.85,footPace(q)):footPace(q))*onFoot(g.p,q)*walkingFactor(g.p,g.w.time)* (firmStep(g.p,q)?1:wading(q))*(q.deck||q.lift||skipBrush(g.p,input.run)?1:1-.4*inBoughs(chart.source||chart,q,g.w.province?.felled)))*(1-slow*.5)
   const rate=q.swim?6.4:g.skating?2.25:22
   const c=Math.cos(q.yaw),s=Math.sin(q.yaw),speed=pace/Math.max(1,Math.hypot(input.fwd,input.right))
   vx+=(speed*(input.fwd*s+input.right*c)-vx)*(1-Math.exp(-rate*dt))
@@ -998,14 +997,14 @@ export async function crossing(g,view,api){
   let minePrompt=q.rung?.e==='track'||q.rung?.e==='shaft'
   g.digBlocked=false;g.digAt=null;if(p.tool!=='shovel')g.trackPlan=null
   if(!boating&&(p.tool==='shovel'||p.tool==='drill'||p.tool==='pick'&&!node)){
-   const brush=brushAt(g.stroke,g.width),skill=digSkill(p)
+   const brush=brushAt(g.stroke,g.width),grade=miningGrade(p)
    const spade=p.tool==='shovel',level=spade&&(brush.level||brush.ramp||brush.steps)?g.gradeAt():undefined
    const fill=spade&&g.earthTools.id==='fill'
-   const d=spade&&(brush.water||brush.fit)?{ok:true}:digCheck({atlas:chart,v,q,skill,tool:p.tool,stroke:g.stroke,width:g.width,level,fill,earthCount:worked(g.earth),people:g.players||[],me:p.id})
+   const d=spade&&(brush.water||brush.fit)?{ok:true}:digCheck({atlas:chart,v,q,grade,tool:p.tool,stroke:g.stroke,width:g.width,level,fill,earthCount:worked(g.earth),people:g.players||[],me:p.id})
    g.digAt=d.hit
    g.digBlocked=!d.ok&&!!d.hit&&d.reason!=='grade'
    if(!spade){
-    const head=(p.tool==='pick'?'Iron pick':'Crank borer')+' · Grade '+miningGrade(skill)
+    const head=(p.tool==='pick'?'Iron pick':'Crank borer')+' · Grade '+grade
     const work=d.reason==='aim'?'Aim at bare ground within 5 m':p.tool==='pick'&&d.ok&&!d.rock?'Hold to chip the ground · Spade for tunnels':d.prompt
     prompt=work?head+' &nbsp; · &nbsp; '+(d.ok?work:'<span class="warn">'+work+'</span>'):head
    }else if(!q.rung){

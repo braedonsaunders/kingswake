@@ -6,6 +6,10 @@ import {practice} from '../shared/life.js'
 import {distance} from '../shared/rules.js'
 
 const meetings=new WeakMap(),friends=new WeakMap(),met=new WeakSet()
+function busy(q,now){
+ const meeting=meetings.get(friends.get(q))
+ return meeting&&now-meeting.last<=.35
+}
 function possible(q,e,pack){
  if(!perk(q,'openPalm'))return false
  if(e.kind==='hare'||e.kind==='fox')return true
@@ -33,7 +37,7 @@ export function tameAnimal(game,e,players,pack,refs,stride,hp){
  if(alarm)return false
  let m=old
  if(!m){
-  const q=players.find(p=>!(friends.get(p)&&now-meetings.get(friends.get(p))?.last<.35)&&gesture(game,e,p,refs)&&possible(p,e,pack))
+  const q=players.find(p=>!busy(p,now)&&gesture(game,e,p,refs)&&possible(p,e,pack))
   if(!q)return false
   m={q,start:now,last:now}
   meetings.set(e,m)

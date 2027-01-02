@@ -15,7 +15,7 @@ function meter(m){
  const phase=m.phase,f=m.f
  const action=m.pad?'RT':'Space',press=m.pad?'RT':'Click'
  if(phase==='ready'||phase==='wind'){
-  if(m.assist&&phase!=='wind')return ['Net it for '+pretty(m.assist.name)+'!',key(m.pad?'A':'E','lend a hand · +3 skill'),'']
+  if(m.assist&&phase!=='wind')return ['Net it for '+pretty(m.assist.name)+'!',key(m.pad?'A':'E','lend a hand · Fishing XP'),'']
   if(!m.point)return ['Find open water','Turn with '+(m.pad?'right stick':'A / D or mouse'),'']
   const cast=phase==='wind'
   return [cast?'Release in gold':m.point.ice?'Lower the line':'Hold to cast',cast?(m.point.ice?'Lower the bait gently':'A quiet landing draws larger fish'):(m.pad?key('RT','hold'):key('Click','or Space'))+'<span>Release in gold</span>','<div class="fish-meter cast"><i></i><b></b></div>']

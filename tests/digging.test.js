@@ -335,7 +335,7 @@ test('the fuse checks the whole crew again and spends ammo only on a safe blast'
 test('a mining grade improves each hand tool, veins continue at depth and cave bounds stop the whole blade',()=>{
  const t=mockLand(1),q={x:0,y:1,z:0,yaw:0,pitch:-1}
  for(const tool of ['pick','drill']){
-  const radii=[0,20,80].map(skill=>digTarget(t,q,tool,3,undefined,undefined,skill).r)
+  const radii=[1,2,3].map(grade=>digTarget(t,q,tool,3,undefined,undefined,grade).r)
   assert.ok(radii[0]<radii[1]&&radii[1]<radii[2])
  }
  const seen=new Set()

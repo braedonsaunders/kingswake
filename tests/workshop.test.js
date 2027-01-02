@@ -103,11 +103,11 @@ test('trestles price their actual depth and allow air and water beneath a hall o
 })
 
 test('field practice unlocks both grades and delivers the selected byproducts even at maximum rank',async()=>{
- const {digSkill}=await import('../shared/kit.js'),{miningGrade}=await import('../shared/rules.js')
+ const {miningGrade}=await import('../shared/rules.js')
  const {seamOf,timberParts}=await import('../shared/materials.js')
  const g=new World(),p=g.add('worker','Pine'),v=g.w.province
  for(const [level,grade] of [[9,1],[10,2],[44,2],[45,3],[100,3]]){
-  setRank(p,'gathering',level);assert.equal(miningGrade(digSkill(p)),grade)
+  setRank(p,'gathering',level);assert.equal(miningGrade(p),grade)
  }
  choose(p,'peelLogs');choose(p,'heartCut')
  const nearby=nearbyGrove(g.atlas.source,-21000,383,180).filter(n=>n.y>1)

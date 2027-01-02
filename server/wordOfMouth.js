@@ -19,7 +19,7 @@ export function leads(world,p,k){
  if(k==='askCamp')return nearest(hideouts.filter(c=>!w.province.encounters?.[c.id]?.cleared)).slice(0,1)
  if(k==='askFire'){
   const fires=sites.filter(s=>!s.secret&&s.settle?.hearth).map(s=>({...toWorld(s,...s.settle.hearth),name:s.name}))
-  for(const b of w.province.builds)if(b.kind==='camp'&&!(b.doused>w.time))fires.push({x:b.x,z:b.z,name:'Campfire'})
+  for(const b of w.province.builds)if(b.done&&b.kind==='camp'&&!(b.doused>w.time))fires.push({x:b.x,z:b.z,name:'Campfire'})
   return nearest(fires).slice(0,1)
  }
  if(k==='askRemedy'){
