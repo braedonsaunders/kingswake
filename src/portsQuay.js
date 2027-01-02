@@ -238,7 +238,7 @@ export function deck(b,p,stage,town){
   }
   if(stairs){
    const n=max(1,ceil(Math.abs(h)/.165)),step=d/n,rand=streetRandom(town.seed+p.front*709)
-   const drain=town.port.id==='powder'&&p.front===-5&&cartway(p,town)
+   const drain=town.port.id==='powder'&&p.x===0&&p.front===-5&&cartway(p,town)
    const worn=type==='trail'&&town.port.id==='west'
    for(let j=0;j<n;j++){
     const v=h*(j+.5)/n,u=z-(j+.5)*step
