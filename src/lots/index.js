@@ -63,7 +63,7 @@ export function makeLots({scene,chart,renderer,quality,g,source=survey,kit=kits,
  }
  function attach(piece){
   if(piece.group)root.add(piece.group)
-  piece.show(true)
+  piece.show(root.visible)
  }
  function release(view){
   if(!view)return
@@ -159,6 +159,7 @@ export function makeLots({scene,chart,renderer,quality,g,source=survey,kit=kits,
     // No hand-off to wait for. The stage shows these instances as
     // soon as their shared model becomes resident.
     if(body.group)root.add(body.group)
+    if(!root.visible)body.show(false)
     b.view=next;b.dirty=false;next.live=true;count(next,1);built++
    }else{
     body.show(false)
@@ -203,7 +204,7 @@ export function makeLots({scene,chart,renderer,quality,g,source=survey,kit=kits,
     if(d.pending?.ready){d.room=d.pending;d.pending=null;d.cap.show(false);attach(d.room)}
     if(!near&&r>19){
      if(d.room||d.pending){
-      d.room?.remove();d.pending?.remove();d.room=d.pending=null;d.cap.show(true)
+      d.room?.remove();d.pending?.remove();d.room=d.pending=null;d.cap.show(root.visible)
      }
     }else if(d.room)lit(d.lights)
     else if(near&&!d.pending&&(!open||open.r>r))open={b,d,r}
@@ -308,5 +309,15 @@ export function makeLots({scene,chart,renderer,quality,g,source=survey,kit=kits,
   blocks.clear();close.clear();root.removeFromParent();far.dispose()
   streets?.dispose();country?.dispose()
  }
- return {update,prepare,dispose,stats}
+ const api={update,prepare,dispose,stats}
+ // The frame harness alternates the same camera path with the lots
+ // hidden. Keep all stock, survey, street and weather state resident.
+ if(import.meta.env?.VITE_DIAG)api.drawing=on=>{
+  root.visible=on
+  for(const {view:v} of blocks.values())if(v){
+   v.body.show(on)
+   for(const d of v.doors)(d.room||d.cap).show(on)
+  }
+ }
+ return api
 }

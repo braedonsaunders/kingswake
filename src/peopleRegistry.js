@@ -20,6 +20,7 @@ import {streetCalls} from '../shared/justice.js'
 import {yearLine,greet,speaks,warmSpeech} from '../shared/strangers.js'
 import {introduction,reply,noticed,remark} from '../shared/peopleTalk.js'
 import {mannerOf} from './greetings.js'
+import {lotScreened} from '../shared/lotRules.js'
 import {behind,walled,screened} from '../shared/sightline.js'
 import {peopleSources} from './peopleSources.js'
 import {listeners} from './peopleListeners.js'
@@ -59,6 +60,7 @@ export function makePeople(g,{send,note}={}){
  const audience=listeners(g,each),streetVoice=streetVoices(g,each,say,blocked,remember,recent)
  function blocked(t,q,p,d){
   if(p.deck!=null)return false
+  if(g.shore&&lotScreened(g.shore,q,p.at))return true
   if(!t)return screened(q,p.at,g.w?.province?.sites)
   return t.local&&walled(t,q,p.at)||d>1.2&&p.who?.q&&p.hold==null&&!p.who.guest&&!p.scene&&behind(t,q,p.at,3,.8)
  }
