@@ -11,7 +11,7 @@ import {winterLine,breakerFare} from '../shared/iceLock.js'
 import {bySettlement} from './chartSettlements.js'
 import {patterns,measured} from '../shared/longSlip.js'
 import {balance} from '../shared/slipPatterns.js'
-import {hullRunes,reading,visitingBenches,yardCity,buildLock,rebuild,timbers} from '../shared/shipTrades.js'
+import {hullRunes,reading,visitingBenches,yardCity,buildLock,rebuild,timbers,alloyNote,liftAlloy} from '../shared/shipTrades.js'
 import {rail} from './chartCard.js'
 import {icon as sign} from './icons.js'
 import {duties,dutyOf} from '../shared/stations.js'
@@ -122,18 +122,18 @@ function freight(s,chart,ports){
 export function changed(s,d){return fitKey(s,false)!==fitKey(d,false)||s.name!==d.name}
 export const pinTabs={rig:'rig',deck:'gun',stern:'gun',battery:'gun',hold:'deck',frame:'deck'}
 export function invoice(s,d,stock,ws,at,book){
- const lock=buildLock(ws,s,d,book)
+ const lock=buildLock(ws,s,d,book)||alloyNote(s,d,stock),alloy=liftAlloy(s,d)
  const order=estimate(s,d),cost=order?.cost,short=cost>stock.gold,bill=order&&rebuild(s,order,stock)
  const hint=lock||(!d.name?'Enter a ship name':cost==null?'Use letters, digits, spaces or dashes':short?stock.funded?'Add '+crowns(cost-stock.gold)+' to the fleet fund at a bank':'Earn '+crowns(cost-stock.gold)+' from freight or salvage':'')
- return (changed(s,d)?(bill?button('rebuild','Refit '+esc(s.name)+' &nbsp; '+coin(bill.gold)+'<small>'+(Object.keys(bill).length>1?'Use your materials':'Includes yard materials')+' · Keep name and cargo</small>','nv-out',!!lock||stock.gold<bill.gold):'')+(hint?'<span class="nv-short">'+hint+'</span>':'')+
- button('apply',cost?'Commission &nbsp; '+coin(cost):'Fit changes','nv-out',cost==null||short||!!lock)+button('reset','Discard changes','nv-link'):
+ return (changed(s,d)?(bill?button('rebuild','Refit '+esc(s.name)+' &nbsp; '+coin(bill.gold)+'<small>'+(Object.keys(bill).length>1+(alloy?1:0)?'Use your materials':alloy?'Plus 1 '+alloy.name:'Includes yard materials')+' · Keep name and cargo</small>','nv-out',!!lock||stock.gold<bill.gold):'')+(hint?'<span class="nv-short">'+hint+'</span>':'')+
+ button('apply',cost?'Commission &nbsp; '+coin(cost)+(alloy?'<small>Plus 1 '+alloy.name+'</small>':''):'Fit changes','nv-out',cost==null||short||!!lock)+button('reset','Discard changes','nv-link'):
  button('exchange','Supply 8 timber & 2 ore &nbsp; +'+coin(10),'nv-link',stock.wood<8||stock.ore<2))+
  '<div class="nv-row">'+button('ashore',(pad.on?'':key('N')+' ')+'Go ashore'+(at?.name?' at '+esc(at.name):''))+'</div>'
 }
-export function launch(s,d,port,ports,lock,gold,ws,book){
+export function launch(s,d,port,ports,lock,gold,ws,book,stock){
  const edit=changed(s,d),bill=edit?estimate(s,d)?.cost:0
  return (edit?'<small>Preview</small>':(lock?'<small>'+lock+'</small>':'')+'<select id="nv-port" aria-label="Departure port" disabled>'+ports.filter(q=>q.id===s.port).map(q=>'<option value="'+q.id+'" '+(q.id===port?'selected':'')+'>'+q.name+'</option>').join('')+'</select>')+
- button('depart',(edit?bill?'Buy &amp; board &nbsp; '+coin(bill):'Fit &amp; board':'Go aboard')+' &nbsp; ›','nv-gold',edit&&(bill==null||bill>gold||!!buildLock(ws,s,d,book)))
+ button('depart',(edit?bill?'Buy &amp; board &nbsp; '+coin(bill):'Fit &amp; board':'Go aboard')+' &nbsp; ›','nv-gold',edit&&(bill==null||bill>gold||!!buildLock(ws,s,d,book)||!!alloyNote(s,d,stock)))
 }
 const metrics=h=>[['Hull',h.hp,620],['Speed',h.mph+' mph',75],['Helm',h.turn.toFixed(0)+'°/s',52],['Broadside',h.broadside*h.shot.dmg,250],['Hands',h.hands,38],['Cargo',h.cargo,44],['Repair kits',h.kits,3]]
 // The prints are working drawings, never fittings for sale.
@@ -164,7 +164,7 @@ export function yardUI({p,s,d,tab,port,chart,ports=chart.ports,stock,pins,lock,w
   '<div><small>'+esc(ports.find(p=>p.id===port)?.name||'')+'</small><h2>'+esc(s.name)+'</h2><p>Take the plank from the pier or go aboard here. The wheel is up the steps.</p></div><div></div>'+
   '<div class="nv-launch">'+button('depart',(pad.on?'':key('Enter')+' ')+'Go aboard','nv-gold')+button('ashore','Walk to the plank')+button('tab/hull','Shipyard')+'</div></div></div></div>'
  const list=tab==='paint'?colors(d,s):tab==='contract'?freight(s,chart,ports):
-  shelves(tab,d,h)+(tab==='hull'?'<h4>'+hulls[s.hull].name+' → '+h.name+'</h4>'+timbers(h).map(q=>'<p>T'+q.tier+' '+q.name+' · '+(stock[q.key]||0)+' / '+q.n+' · '+q.region+'</p>').join(''):'')+(tab==='gun'?'<p>'+h.shot.name+' · '+h.gun.name+(h.tier<5?' · Tier 5 cannon at Narrow Port':!d.powder?' · '+powderLesson:'')+'</p>'+lockers(autoRefill,refillBuy):'')
+  shelves(tab,d,h)+(tab==='hull'?'<h4>'+hulls[s.hull].name+' → '+h.name+'</h4>'+timbers(h,fittings.cloth[d.fit.cloth]).map(q=>'<p>T'+q.tier+' '+q.name+' · '+(stock[q.key]||0)+' / '+q.n+' · '+q.region+'</p>').join(''):'')+(tab==='gun'?'<p>'+h.shot.name+' · '+h.gun.name+(h.tier<5?' · Tier 5 cannon at Narrow Port':!d.powder?' · '+powderLesson:'')+'</p>'+lockers(autoRefill,refillBuy):'')
  const stats=metrics(h),old=metrics(specs(s))
  const at=ports.find(p=>p.id===port)||ports[0]
  return '<div class="nv-yard"><aside><header><div class="nv-row"><small>'+esc(at.name)+(stock.funded?' · Fleet fund':'')+'</small>'+coin(stock.gold)+'</div><h2>'+icon('anchor')+(at.own?'Your own pier':'Shipyard')+'</h2></header>'+
@@ -174,7 +174,7 @@ export function yardUI({p,s,d,tab,port,chart,ports=chart.ports,stock,pins,lock,w
  (pins?'<div id="nv-pins">'+Object.keys(pinTabs).filter(k=>!(h.oared&&pinTabs[k]==='gun'||(h.oared||h.steam)&&k==='rig')).map(k=>button('pin/'+k,'<i></i>'+labels[k],'nv-pin')).join('')+'</div>':'')+
  '<div class="nv-bill"><div><small>'+h.type+' &nbsp; / &nbsp; '+h.L+' m &nbsp; / &nbsp; '+(h.oared?'Oars':h.broadside+(h.broadside>1?' mounts':' mount')+' a side')+'</small><h2>'+h.name+'</h2><p>'+h.desc+'</p></div>'+
  '<div class="nv-metrics">'+stats.map(([name,q,max],i)=>'<span>'+name+'<b>'+(old[i][1]===q?'':'<del>'+old[i][1]+'</del> → ')+q+'</b>'+gauge(parseFloat(q),max)+'</span>').join('')+'</div>'+
- '<div class="nv-launch" id="nv-launch">'+launch(s,d,port,ports,lock,stock.gold,ws,p.jobs)+'</div>'+(friends.length?'<div class="nv-friends">'+friends.map(q=>button('mate/'+q.id,icon('crew')+'<b>Sail with '+esc(q.name)+'</b><small>'+esc(q.ship)+' &nbsp; · &nbsp; one ship, two pairs of hands</small>')).join('')+'</div>':'')+'</div></div></div>'
+ '<div class="nv-launch" id="nv-launch">'+launch(s,d,port,ports,lock,stock.gold,ws,p.jobs,stock)+'</div>'+(friends.length?'<div class="nv-friends">'+friends.map(q=>button('mate/'+q.id,icon('crew')+'<b>Sail with '+esc(q.name)+'</b><small>'+esc(q.ship)+' &nbsp; · &nbsp; one ship, two pairs of hands</small>')).join('')+'</div>':'')+'</div></div></div>'
 }
 // The same whole-screen map as ashore, with what a captain does about a course.
 export function chartUI(s,point,goal,sites,tally){
@@ -342,7 +342,7 @@ export function hudUI(set,s,depth,t,flow,port,interact,alert,aim,tip,combat,boun
   return button('fire/'+bank,label+gauge(loadTime(s,bank,h)-cool,loadTime(s,bank,h)),(cool?'nv-loading ':'')+(aim===bank?'on':''))
  }).join('')+'</div>')
  const gust=!s.racing&&s.fairWind>t,turned=!s.racing&&s.turnWind>t
- const wind=gust&&turned?'Strong tailwind':turned?'Tailwind':gust?'Strong wind':'Wind'
+ const wind=gust&&s.calm?'Calm':gust&&turned?'Strong tailwind':turned?'Tailwind':gust?'Strong wind':'Wind'
  set('sail','<div>'+((s.lift||s.ballast)?'<span>Ballast</span>':button('passage',(pad.on?'':key('N')+' ')+(s.passage?'Passage ×'+s.warp.toFixed(0):'Passage'),s.passage?'on':''))+'<b>'+(Math.hypot(s.speed,s.sway)/.44704).toFixed(1)+' <small>mph</small></b></div>'+
  '<div><span class="nv-depth'+(depth<2?' shoal':'')+'">Heading '+degrees(s.yaw)+(s.lift?' · Height '+Math.round(s.lift):' · Depth '+depth.toFixed(1))+' m</span>'+(s.pilotage?(s.pilotage.kind==='in'?'Docking':'Casting off → '+heading(pilotEnd(s.pilotage).yaw)):[1,2,3].map(i=>'<i class="'+(s.sail>=i?'on':'')+'"></i>').join('')+' '+(s.anchor?Math.abs(s.speed)>.5?'Anchor down':'Anchored':s.oars?s.oars>0?flow.steam?'Slow ahead':'Rowing':flow.steam?'Astern':'Backing':(h.oared?['Rest','Easy','Steady','Pull hard']:flow.steam?steamNames:gearNames)[s.sail]))+'</div>'+
  '<small>'+(h.airship?(pad.on?'Wheel':'U')+' · '+(s.ballast?s.ballast.b.y>s.lift?'Rising':'Lowering':s.mast?'At mast':s.lift?'Land':'Lift'):h.oared?'Oars':flow.steam?'Steam':'Trim '+(s.trim==null?'auto':Math.round(flow.trim)+'° / '+Math.round(flow.wanted)+'°'))+' &nbsp; · &nbsp; '+wind+' '+Math.round(flow.wind.speed*1.944)+' kn</small><div class="nv-breath'+(s.burst?' on':(s.breath??1)<.3?' spent':'')+'"><span>'+'All hands</span><u style="--k:'+Math.round((s.breath??1)*100)+'%"></u></div>')

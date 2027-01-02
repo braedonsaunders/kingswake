@@ -54,7 +54,7 @@ import {warrantOrders,invited,exposed,reinforce,callOut,challenged,smallFry,prov
 import {tickPatrols,patrolOrders,pirateShot,huntPrize,rivals,waitingForCrew} from './patrols.js'
 import {ringFloor} from '../shared/greatBeasts.js'
 import {rankOf} from '../shared/orders.js'
-import {visitingBenches,powderLearned,rebuild,yardCity} from '../shared/shipTrades.js'
+import {visitingBenches,powderLearned,rebuild,yardBill,alloyNote,yardCity} from '../shared/shipTrades.js'
 import {returnFittings} from './shipRooms.js'
 import {shoalShot} from './deep.js'
 import {awake as bloodAwake} from '../shared/greatBeasts.js'
@@ -495,10 +495,12 @@ function yard(world,p,a){
  if(a.op==='refit'){
   const d=estimate(s,a.design)
   if(!d)return
-  const bill=a.rebuild?rebuild(s,d,p.goods):{gold:d.cost}
+  const bill=a.rebuild?rebuild(s,d,p.goods):yardBill(s,d)
   if(!bill||a.rebuild&&p.ships.some(o=>o.hull===d.hull))return fail('That ship is already yours.')
   if(bill.gold>(p.fleetFund||p).gold)return fail(p.fleetFund?'Top up the fleet fund at a bank.':'Not enough coin')
   const error=commissionError(world,p,d);if(error)return fail(error)
+  const missingAlloy=alloyNote(s,d,p.goods)
+  if(missingAlloy)return fail(missingAlloy)
   const {hull,fit}=d,other=hull!==s.hull
   const load=other&&!a.rebuild?p.ships.find(o=>o.hull===hull):s
   if(load&&(holdLimit({...d,bill:load.bill})<shipLoad(load)||specs(d).cargo<(load.bill?.cargo||0)))return fail('Unload goods or release freight before reducing the hold.')
@@ -1361,7 +1363,7 @@ function hit(w,v,attacker,damage,kind,x=v.x,z=v.z,ball){
  if(v.id>0)v.flood=Math.min(16,(v.flood||0)+n*.32)
  if(attacker){v.last=attacker.id;if(v.id<0)wounded(v,attacker.id)}
  if((v.raidFit||v.ruse||v.hunt==='gold'||v.hunt==='toll')&&attacker?.id>0)creditCrew(w,v,attacker)
- const rig=v.fit.cloth==='silk'?1.5:v.fit.cloth==='hemp'?.5:1
+ const rig=fittings.cloth[v.fit.cloth]?.damage??1
  // A pair of deck bows used to dismast even a fresh captain before
  // the first hooks landed. Chain still parts the stays in a few hits.
  const stays=v.id<0&&(v.raidFit==='cutter'||v.raidFit==='boarders')&&!v.post&&!v.ruse
@@ -2094,12 +2096,14 @@ function step(w,s,h,helm,pilot){
    }
    if(met.material==='boom')ramBoom(w,s,met.hard)
    impact(w,s,met.hard,met.material,met.x,met.z)
-   const hurt=bruise(met.hard)
+   // Exposed teeth split planks even at rowing speed. A gentle brush
+   // or backing clear does no harm.
+   const spikes=met.material==='spikes',hurt=bruise(met.hard*(spikes?1.65:1))
    if(met.ship&&met.hard>.06&&!ai){
     const boat=trafficNear(w,s).find(b=>b.type==='moored'&&b.id===met.ship)
     if(boat)bumpBoat(w,s,boat,met,met.hard,hurt)
    }
-   if(hurt&&now>=(s.bump||0)){hit(w,s,null,hurt,'rock',met.x,met.z);s.bump=now+2;if(!ai)msg(w,s,met.ship?'Struck a moored ship.':met.material==='boom'?'Struck the boom.':met.material==='rock'?'Struck rock.':met.material==='raft'?'Struck timber.':'Struck the pier.','hull')}
+   if(hurt&&now>=(s.bump||0)){hit(w,s,null,hurt,'rock',met.x,met.z);s.bump=now+2;if(!ai)msg(w,s,met.ship?'Struck a moored ship.':spikes?'Vesk stakes. Steer between the white tips.':met.material==='boom'?'Struck the boom.':met.material==='rock'?'Struck rock.':met.material==='raft'?'Struck timber.':'Struck the pier.','hull')}
    else if(!ai&&(s.pilot||Math.abs(at.speed)<.35&&(s.sail||s.oars>0))&&now>(s.nudge||0)){msg(w,s,'Something is in the way. Hold S or pull the left stick back to reverse.');s.nudge=now+9}
    if(s.pilot)hold(s)
    q.x=at.x;q.z=at.z;s.yaw=at.yaw;s.speed=at.speed;s.sway=at.sway;s.turn=at.turn

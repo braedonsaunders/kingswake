@@ -1,7 +1,7 @@
 import {dayOfYear} from './season.js'
 
 // Height and turns are shared by the hunter, the glass and the field book.
-const {sin,cos,PI,atan2,max,min,hypot}=Math
+const {sin,cos,atan2,max,min,hypot}=Math
 export const skyKinds={
  owl:{name:'Great horned owl',n:[1,1],shy:0,note:'Two tufts above a brass stare. Flies the edge of a clearing at night, very low when the hares come out.'},
  raven:{name:'Common raven',n:[1,1],shy:0,note:'A wedge of tail, a roll on one wing. It works the high road in the short days.'},

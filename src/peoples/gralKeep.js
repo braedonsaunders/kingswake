@@ -1,7 +1,7 @@
 import {sides,tau,iron} from '../portsMason.js'
 import {noticeBoard,portal} from '../portsLandmarks.js'
 import {greatHall} from '../../shared/greatHalls.js'
-import {deep,grey,salt,tar,drift,rope,verdigris,block,breach,weed,net,float,anchor,run} from './gralWreck.js'
+import {deep,grey,salt,tar,drift,rope,verdigris,block,breach,weed,net,float,anchor,run,hull} from './gralWreck.js'
 const {PI,sin,cos,abs,min,max,ceil,hypot,atan2}=Math
 
 // A catenary of old iron. Below the stock the mouth of each bell
@@ -278,6 +278,42 @@ export function recovered(b,s,k){
    weed(b,x,y,-.12,.72,1.62,f+4)
   }
  }
+}
+
+// The bell boats used their keel for a roof once the current rolled
+// them. The iron stock still holds the rudder at the high end.
+export function bellShip(b,{w,d,f,broken},stage){
+ const y=broken?-.86:-.48,h=broken?2.34:2.88
+ const m=b.at(0,y,0)
+ hull(m,w,d,h,f>0?0x72513e:0x655343,stage,broken)
+ const mast=broken?3.8:6.8+f*.61
+ const at=t=>[f*(.34+t*1.14),mast*t,1.06-.88*t]
+ if(!stage){
+  b.tube('oak',tar,[at(-.9),at(.5),at(1)],t=>.24-.15*t,9)
+  b.tube('oak',drift,[at(1),[f*1.6,mast+.47,.12]],t=>.11-.1*t,5)
+  if(!broken){
+   b.beam('oak',drift,[-2.15,mast-.78,.35],[2.15,mast-.78,.35],.18)
+   b.cord([[-1.77,.48,1],at(.74),[1.77,.43,1]],.068,rope)
+   b.cord([at(.91),[0,2.74,-1.82],[0,2.22,-3.71]],.048,iron)
+  }
+  // Splintered frames show through the missing last strakes.
+  for(const side of sides)for(let i=0;i<5;i++){
+   const z=(broken?1.7:2.39)+.48*i,x=side*(1.82-.18*i)
+   const top=broken?.92+.4*sin(i*5+f):2.26+.22*sin(i*11)
+   b.tube('oak',i%2?tar:drift,[[x,-5,z],[x,.13,z],[x*.82,top*.74,z],[x*.54,top,z+.12]],.128,5)
+  }
+ }else if(stage===1){
+  if(!broken){
+   bells(b.at(0,mast-.78,.35),4.23,.63,5,stage)
+   net(b.at(0,2.37,3.87),2.72,2.9,.55)
+  }
+  const lamp=at(.87)
+  b.beam('oak',drift,lamp,[0,lamp[1],.86],.132)
+  float(b,0,lamp[1],.86,.48)
+  anchor(b.at(0,-.39,4.19),broken?.89:1.42)
+  for(const s of sides)weed(b,s*.98,broken?.64:1.85,3.9,.76,1.55,3*f+s)
+  for(let j=0;j<6;j++)b.round('hemp',rope,...at(.76+j*.011),.16,.051,.155,7)
+ }else if(!broken)bells(b.at(0,mast-.78,.35),4.23,.63,5,stage)
 }
 
 export function wreck(b,p,stage){

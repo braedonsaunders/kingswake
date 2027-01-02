@@ -44,6 +44,6 @@ function mark(){
  el.querySelector('.wheel-pieces').innerHTML=list?cap('LB')+list.map((p,i)=>'<span class="'+(i===centre?'picked':'')+'">'+p.icon+p.name+'</span>').join('')+cap('RB'):''
  el.querySelector('b').textContent=q?q.name:items[0]?.flag?'Orders':''
  const gift=wheel.gift
- el.querySelector('small').textContent=items[0]?.flag?items[0].note:list?list[centre].name:q?q.note||'':'Lean the stick'+(gift?' · '+(gift.tap?'Tap':'Hold')+' RB for '+gift.name:'')
+ el.querySelector('small').textContent=items[0]?.flag?items[0].note:list?list[centre].name:q?q.note||'':'Lean the stick'+(gift?' · '+(gift===gifts.windcall?'Tap RB for wind, hold for calm':(gift.tap?'Tap':'Hold')+' RB for '+gift.name):'')
  const h=el.querySelector('.hand');h.style.opacity=q?1:0;h.style.transform=`rotate(${at*360/items.length}deg)`
 }

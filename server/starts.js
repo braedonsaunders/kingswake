@@ -21,7 +21,7 @@ import {tickHolds} from './holds.js'
 import {tickPatrols} from './patrols.js'
 import {recordOffence} from './reputation.js'
 import {territory} from '../shared/justice.js'
-import {house} from '../shared/driftingHouse.js'
+import {house,houseAt} from '../shared/driftingHouse.js'
 import {join,credit} from './orders.js'
 import {subscribe} from './ventures.js'
 import {tendHouse} from './redwake.js'
@@ -514,6 +514,10 @@ function lesson(world,p,i,{order,index,tier}){
   // Outside the six metre watch radius, on the dry side of the quay.
   const q={x:at.x-4-i%2*1.3,z:at.z+5.5+Math.floor(i/2)}
   stand(world,p,q.x,q.z,undefined,bearing(q,{x:at.x-2,z:at.z-1}))
+ }else if(id==='red.peg'){
+  // The wall behind the pegs leaves both hands room only on the aisle side.
+  const pose=houseAt(w.time,w),q=movingToWorld(i%2?.7:1.94,-6.62+Math.floor(i/2)*1.1,pose)
+  stand(world,p,q.x,q.z,siteFloor(q.x,q.z,2,1,w.time,w.province.sites.state),bearing(q,at))
  }else if(id==='tide.stair'||id==='red.well'){
   const goal=id==='tide.stair'?bell:at
   const q={x:goal.x+(i%2?1:-1)*.53,z:goal.z+(id==='tide.stair'?1.95:1.29)+Math.floor(i/2)}
@@ -541,8 +545,8 @@ const firstMoves={
  'tide.press':'Press / to cast Banked Ember on the press.',
  'tide.stair':'Dive with X and ring the bell under the stair.',
  'red.sole':'Crouch before you approach the customer on the quay.',
- 'red.well':'Dive with X under the red float and lift the catch.',
- 'red.peg':'Take the end of the rack with both hands free.',
+ 'red.well':'In South Bay, dive with X under the red float and lift the catch.',
+ 'red.peg':'Aboard the House in South Bay. Take the end of the rack with both hands free.',
  'sunday.penny':'Speak to Kee at the Long Slip.',
  'sunday.pads':'Ask Mairi Haldane at Cedar Slip.',
  'sunday.feet':'Steam the walnut at the silk loft.'
@@ -835,7 +839,7 @@ function petition(world,p,i,{id}){
 }
 card('The watch','harbour-office','The harbour office','Press Esc and open the Watch book to claim your pardon. A friend can lift the pin.',5,
  {time:790,chapter:'lamp.glass',place:petition})
-card('The watch','empty-box','A box your length','Ask Hem on the Drifting House to bury your name. Keep your boots.',5,
+card('The watch','empty-box','A box your length','Ask Hem on the Drifting House in South Bay to bury your name. Keep your boots.',5,
  {time:750,chapter:'lamp.glass',place:petition})
 
 function quarrel(world,p,i,{id}){

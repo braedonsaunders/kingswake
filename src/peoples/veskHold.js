@@ -329,3 +329,79 @@ export function pen(b,k){
   if(k===1)m.put('turtle',0,.21,0,.52+j,.99+j*.56)
  }
 }
+
+// Laid in hurdles on the shale shelf. The long, peeled end stake at
+// each break can be picked out over a bow in mist.
+export function teeth(b,p,k){
+ const n=ceil(p.w/.79),step=p.w/n,rng=streetRandom(p.seed+Math.round(p.z*100+p.x))
+ for(let i=0;i<n;i++){
+  const x=(i+.5)*step-p.w/2,r=.114+.058*rng(),z=.19*rng()-.1
+  const mark=p.mark&&(p.mark<0?i===0:i===n-1)
+  const h=mark?2.85:.35+rng()*.67,lean=mark?.03:(i%2?1:-1)*(.21+rng()*.18)
+  if(!k){
+   b.tube('oak',i%3?root:peat,[[x,-6,z],[x,-.16,z],[x,h,z+lean]],r,5)
+   b.tube('oak',mark?ivory:willow,[[x,h,z+lean],[x,h+(mark?.91:.54),z+lean*1.65]],t=>r*(1-t*.98),5)
+   if(mark){
+    const m=b.at(x,0,z+lean)
+    m.facets('lime',bone,0,1.22,0,.19,1.59,.145,8)
+    m.facets('lit',glow,0,2.31,0,.22,.38,.21,8)
+   }
+  }else if(k===1){
+   if(i%3===0)b.facets('rock',peat,x,-6,z,.61,6.06,.48,5)
+   if(mark){
+    b.effect('glow',x,2.5,z,2.7)
+    for(let j=0;j<4;j++)b.round('hemp',root,x,1.85+j*.09,z+lean,.21,.07,.21,7)
+    shell(b.at(x,1.25,z+.18),.46)
+   }
+  }else if(i%4===0){
+   for(let j=0;j<8;j++){
+    const a=j*2.4,u=x+.36*sin(a),v=z+.33*cos(a)
+    b.face('oak',j%2?0x6c763f:straw,[u-.038,-.32,v],[u+.038,-.32,v],[u+.21*sin(a),.32+.95*rng(),v+.21*cos(a)])
+   }
+  }
+ }
+ if(!k)b.beam('oak',peat,[-p.w*.5,.13,0],[p.w*.5,.13,0],.21)
+ if(k===1)for(const y of [.15,.26])b.tube('oak',y>.2?straw:willow,run(n*2,t=>[p.w*(t-.5),y,.23*sin(n*t*PI)]),.042,4)
+}
+
+// A shell suspended between the two old roots. Three generations of
+// water marks, and the little cups left under the eaves for the dead.
+export function shrine(b,p,l,k){
+ const shale=0x525047
+ hump(b.at(0,5.53,0),8.2,4.9,2.31,l.roof,p.seed,k,{drop:.73,round:true})
+ if(!k){
+  b.facets('rock',peat,0,-7,0,3.3,8,3.04,12)
+  for(let i=0;i<4;i++)b.facets('rock',i%2?shale:peat,0,.86+i*.34,0,3.4-i*.33,.36,3.35-i*.33,10)
+  b.beam('oak',root,[-3.98,5.49,0],[3.98,5.49,0],.42)
+  b.round('oak',willow,0,7.2,0,.27,1.8,.14,8)
+  b.facets('lit',glow,0,8.49,0,.39,.72,.06,8)
+  b.cord([[0,5.53,0],[0,4.86,0]],.11,straw)
+  shell(b.at(0,3.71,.05),1.24)
+ }
+ for(const f of sides){
+  const m=b.at(f*3.3,0,0)
+  if(!k){
+   m.tube('oak',root,[[f*.71,-6,0],[f*.37,.67,0],[-f*.32,3,0],[0,5.65,0]],.46,8)
+   m.tube('lime',bone,[[0,3.37,.06],[f*1.41,4.44,0],[f*1.93,6.09,.23],[f*1.71,7.12,.21]],t=>.31*(1-t)+.012,8)
+   m.facets('rock',shale,0,-5,1.61,1.22,6.67,.73,7)
+   m.round('brass',0x705230,0,1.57,1.61,.4,.48,.87,10)
+   m.facets('fire',0xf6b858,0,2.03,1.61,.65,.22,.12,9)
+  }else if(k===1){
+   m.effect('glow',0,2.28,1.61,4.3)
+   m.effect('smoke',0,2.3,1.61,.57,.29)
+   for(let i=0;i<5;i++)m.round('hemp',willow,-f*.28,2.7+i*.115,0,.52,.09,.51,9)
+   for(let j=0;j<3;j++)m.round('lime',bone,0,.21+j*.31,1.61,.88-j*.023,.061,.88-j*.023,8)
+   for(let j=0;j<5;j++){
+    const x=-f*(.48+.23*j),y=5.2-(j%3)*.31
+    m.cord([[x,5.47,0],[x,y,0]],.026,straw)
+    m.facets('lime',ivory,x,y-.59,0,.025,.62,.111,6)
+   }
+  }
+ }
+ if(k===2)for(let i=-3;i<=3;i++){
+  const m=b.at(i*.45,2.238,1.85-.065*i*i)
+  m.round('rock',root,0,0,0,.096,.155,.187,9)
+  m.round('fire',0xffc27e,0,.15,0,.139,.041,.13,8)
+  m.effect('wick',0,.22,0,.047,.114)
+ }
+}
