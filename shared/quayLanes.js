@@ -13,4 +13,5 @@ export const quayLanes={
  thorn:{loads:[['log',18,0.36],['sack',31,0],['basket',64,-0.36]]},
  lamp:{yard:[27.65,-30.9,2.26,1.85],loads:[]},
  veil:{yard:[-22.86,-29.26,1.86,2.34],loads:[]},
+ white:{yard:[-31.62,-30.2,2.78,1.74],loads:[['fish',18,-0.36],['pail',54,0.36],['crate',62,0],['sack',50,-0.36]]},
 }

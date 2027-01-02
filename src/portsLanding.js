@@ -332,6 +332,48 @@ function nursery(b,d,[x,z]){
  for(let j=0;j<6;j++)for(let i=0;i<4;i++)plant(m,[2,4,9,3][i],i*.37-.56,.56,j*.33-.81,.64+.35*cos(i+j),.74,i+j)
 }
 
+// Mother-of-pearl ribs and diver's knots.
+function shell(m,r){
+ for(let i=-5;i<=5;i++){
+  const t=i*.236,h=1.32*r
+  const tip=a=>[h*sin(a),h*cos(a)+.21*r,.14*cos(a)]
+  const a=tip(t-.12),c=tip(t+.12),p=[0,0,0]
+  const colour=i%2?0xbdccc5:0x7fbfb2
+  m.face('brass',colour,p,c,a)
+  m.face('brass',colour,a,c,p)
+  m.beam('dressed',lime,p,tip(t),.104*r)
+  m.beam('brass',brass,a,c,.062*r)
+ }
+ m.round('brass',brass,0,-.05,0,.17*r,.24*r,.31*r)
+}
+function fan(m,f){
+ cap(m,2.14,0x268878)
+ shell(m.at(0,2.29,0,.27*f),1.35)
+ for(let i=0;i<3;i++)m.round('hemp',lime,0,1.6+i*.09,0,.2,.061,.2)
+}
+function diver(b,d,[x,z]){
+ const m=b.at(x,d.court,z,.41)
+ for(const f of sides){
+  m.round('oak',soot,f*1.18,0,-.35,.112,2.93)
+  m.round('dressed',lime,f*1.18,2.91,-.35,.145,.42,.011)
+  m.round('oak',honey,f*.52,0,.34,.085,.81)
+ }
+ m.box('oak',oak,0,.78,0,2.58,.111,1.05)
+ m.box('oak',soot,0,2.57,-.35,2.84,.14,.15)
+ for(let i=0;i<4;i++){
+  const u=(i-1.5)*.57
+  m.cord([[u,2.71,-.29],[u-.21,2.13,-.08],[u,1.38,-.15],[u+.21,1.44,-.15],[u+.12,2.71,-.32]],.034)
+  shell(m.at(u,1.38,-.14),.225)
+ }
+ m.put('netheap',0,0,0,0,.86)
+ m.put('bucket',.92,.891,.11)
+ m.put('basket',-.94,.891,.12,0,1.31)
+ for(let i=0;i<7;i++)for(const f of sides){
+  const u=-29+.34*f
+  b.beam('dressed',0x406a6a,[u,d.court+.013,-25-i*3],[-29+1.16*f,d.court+.013,-25.54-i*3],.096,.023)
+ }
+}
+
 const yards={
  ash:{colour:0x64402d,mark:smith,work:grind},
  west:{colour:0x6b7b72,mark:loft,work:washDay},
@@ -341,6 +383,7 @@ const yards={
  thorn:{colour:0x743f21,mark:tusk,work:hideLane},
  lamp:{colour:0x547877,mark:weight,work:scales},
  veil:{colour:0x87792e,mark:reeds,work:nursery},
+ white:{colour:0x7cafa2,mark:fan,work:diver},
 }
 
 export function quayside(b,p,d){
