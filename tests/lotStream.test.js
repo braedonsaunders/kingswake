@@ -95,3 +95,18 @@ test('the middle cut keeps the lit faces and pitched roof for every craft',()=>{
   }
  }
 })
+
+test('scenery preparation finishes before the GPU is ready, including a high start',()=>{
+ let ready=false
+ const handle=()=>({get ready(){return ready},remove(){},show(){}})
+ const rows=[house,{...house,x:300},{...house,x:-930}]
+ const {lots,settle}=fixture(rows,{add:handle,crowd:handle})
+ const steps=lots.prepare({position:{x:2,y:126,z:-10}},{})
+ let n=0
+ while(!steps.next().done)assert.ok(++n<200)
+ assert.equal(lots.stats().shell,0)
+ assert.equal(lots.stats().pending,2)
+ ready=true
+ assert.equal(settle(2,-10,126).light,2)
+ lots.dispose()
+})
