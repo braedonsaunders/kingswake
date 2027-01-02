@@ -56,7 +56,7 @@ export function cutTuft(chart,edits,x,y,z,kind,width){
 // prevailing wind and a northerly at the same strength, independent of
 // today's weather. A single sounding serves a whole stretch of reeds.
 const bays=new Map()
-function shelter(x,z){
+export function shelter(x,z){
  const i=Math.floor(x/24),j=Math.floor(z/24),id=i+j*8192
  if(bays.has(id))return bays.get(id)
  const height=yaw=>seaAt(i*24+12,j*24+12,0,{speed:9,yaw}).height
