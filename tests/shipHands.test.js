@@ -141,9 +141,9 @@ test('the two skippers at Still Water can each see the keeper and sign their own
 test('the first quiet word on deck changes with morale, without masking a fire',async()=>{
  const {reply}=await import('../shared/peopleTalk.js'),{watchWords}=await import('../shared/crewCalls.js')
  const {s}=setup()
- const hear=()=>reply({index:0,deck:s.id,role:'crew'},{ship:s,times:0,time:600,luck:0},new Set())
+ const hear=()=>reply({index:0,deck:s.id,role:'crew'},{voice:'bosun',ship:s,times:0,time:600,luck:0},new Set())
  for(const [n,line] of [[30,'low'],[75,'fair'],[90,'high']]){
-  s.morale=n;assert.equal(hear().text,watchWords[line])
+  s.morale=n;assert.equal(hear().tail,watchWords[line])
  }
  s.fire=1;assert.equal(hear().heap,'fire')
 })
