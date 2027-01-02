@@ -95,7 +95,11 @@ import {initKit,newItem} from '../shared/kit.js'
 import {armour,isArmour} from '../shared/armour.js'
 import {distance,plans,crafts,talents} from '../shared/rules.js'
 
-const fresh=()=>({time:0,serial:0,workshop:{known:{},made:{}}})
+const fresh=()=>({
+ w:{time:0,serial:0,yearStart:yearStartFor(0),clans:[],workshop:{known:{},made:{}},
+  province:{builds:[],logs:{},felled:{},damage:{},piles:[],vehicles:{}}},
+ people:{},said:[],earth:[],deliveries:{},galleyTracks:{}
+})
 const skill=(p,k,v=1)=>{p.skills[k]+=v}
 const known=(table,key)=>typeof key==='string'&&Object.hasOwn(table,key)
 const initPlayer=(id,name)=>({id,name,shipless:true,isle:{gold:0,food:0,n:0},standing:standings(),awakened:false,firstWatch:3600,...newPockets(),hp:100,food:100,gear:{},perks:{},skills:{logging:0,mining:0,building:0,sailing:0,fighting:0},tool:'axe',guard:false})
@@ -103,29 +107,26 @@ const initPlayer=(id,name)=>({id,name,shipless:true,isle:{gold:0,food:0,n:0},sta
 const stepTime=.1
 export class World{
  constructor(saved,emit=()=>{},chart=loadAtlas()){
-  saved=readCoins(saved)
-  this.w=saved?.w||fresh()
-  this.w.yearStart??=yearStartFor(this.w.time)
-  this.people=saved?.people||{}
+  const starting=saved==null
+  saved=starting?fresh():readCoins(saved)
+  this.w=saved.w
+  this.people=saved.people
   // The last of what was said, for whoever comes later.
-  this.said=saved?.said||[]
+  this.said=saved.said
   this.emit=emit
   this.openChests=new Map();this.active=new Map();this.still=new Set();this.cool=new Map();this.beats=0
-  this.w.province??={builds:[],logs:{},felled:{},damage:{}}
-  this.w.province.piles??=[]
   shopClock(this.w)
-  this.w.province.vehicles??={}
-  this.earth=saved?.earth||[]
+  this.earth=saved.earth
   kinfolk(this)
-  initNavy(this,realmLand(chart,this.earth))
-  this.deliveries=saved?.deliveries||{}
-  this.galleyTracks=saved?.galleyTracks||{}
+  initNavy(this,realmLand(chart,this.earth),starting)
+  this.deliveries=saved.deliveries
+  this.galleyTracks=saved.galleyTracks
   initMarches(this)
   bridgeClock(this.w)
   this.checkThaw=true;checkIce(this)
-  initAngling(this)
-  initPlaces(this);initJobs(this)
-  initRaces(this,saved?.ghosts);initArchery(this);initThieves(this);initBarter(this);initWaterMeetings(this)
+  initAngling(this,starting)
+  initPlaces(this);initJobs(this,starting)
+  initRaces(this,saved.ghosts);initArchery(this);initThieves(this);initBarter(this);initWaterMeetings(this)
  }
  // Tests want to hear about it when something breaks. A lake with people on it
  // is given a guard instead.
@@ -145,9 +146,9 @@ export class World{
   // positions come from the current district and never belong in a save.
   Object.defineProperty(p,'goodsQuay',{configurable:true,enumerable:false,get:()=>quay(this,p)})
   Object.defineProperty(p,'soar',{configurable:true,writable:true,enumerable:false,value:false})
-  initKit(p)
-  joinNavy(this,p)
-  joinAngling(this,p)
+  if(fresh)initKit(p)
+  joinNavy(this,p,fresh)
+  joinAngling(this,p,fresh)
   if(fresh)joinPlaces(p)
   joinJobs(this,p,fresh);delete p.isle.next
   p.race=null;delete p.resting;delete p.down;delete p.lifting;delete p.doing;delete p.eating;delete p.ateInFight;delete p.ping;delete p.sign;if(p.ship&&!p.mate)p.ship.racing=false
@@ -294,7 +295,7 @@ export class World{
     newItem(p,'trailbread')
    }else{
     pay(materials(w,p),crafts[k].cost)
-    p.gear[k==='order'?'steel':k]=true;if(isArmour(k)){p.worn??={};p.worn[armour[k].at]??=k};if(k!=='skiff')newItem(p,k);skill(p,'building')
+    p.gear[k==='order'?'steel':k]=true;if(isArmour(k)){p.worn[armour[k].at]??=k};if(k!=='skiff')newItem(p,k);skill(p,'building')
    }
    this.msg(crafts[k].name+'  ·  '+p.name,k==='steel'||k==='order'?'steel':k==='meal'?'food':'build')
   }else if(a.type==='talent'){

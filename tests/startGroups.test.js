@@ -33,3 +33,39 @@ test('the first page shows the three beginnings and ten tastes, and counts the r
  assert.equal(picks.length,10)
  assert.equal(rest,cards.length-13)
 })
+
+test('the front shelf and Narrow Port give a short first move for each control scheme',()=>{
+ const {first,picks}=frontPage([...starts.values()])
+ for(const {id,line} of [...first,...picks,starts.get('proof')]){
+  const controller=padStart(line)
+  assert.ok(Math.max(line.length,controller.length)<=110,id)
+  assert.doesNotMatch(controller,/\bclick\b|Press [BKUWZ]\b|Hold R\b|\//i,id)
+ }
+ assert.match(padStart(starts.get('bonfire').line),/D-pad down, then RT/)
+ assert.match(padStart(starts.get('further').line),/Hold RB.*Hold LB/)
+ assert.match(starts.get('brig').line,/Daybreak/)
+ assert.match(starts.get('proof').line,/Narrow Port.*left.*Tern/)
+})
+
+test('a new helm, diver and spell caster can find their first controls on either input',()=>{
+ const words=id=>starts.get(id).line
+ const checks={
+  fleet:[/Hold Backslash.*mouse.*release/,/right stick.*left stick.*release/],
+  crown:[/Tab.*Gunners.*W to/,/Hold Y.*Gunners.*LS forward/],
+  jolly:[/F at anchor/,/anchor, tap X/],
+  'ship-press':[/Press 3.*right mouse/,/LT.*D-pad right.*Grape.*RT/],
+  'ship-toll':[/Press F to pay/,/Tap X to pay/],
+  customs:[/Orders.*Yellow purse.*Hide 10/,/Hold Y.*Yellow purse.*Hide 10/],
+  lowwater:[/Dive with X/,/B held to dive/],
+  ironisland:[/Press \/.*Weak Light/,/Hold RB.*Weak Light/],
+  'iron-yard':[/Press O.*Hoist/,/Hold Y.*Workshop.*Hoist/],
+  shoalwalkers1:[/Hold V.*release/,/Hold B.*release/],
+  redwake1:[/Hold V.*release/,/Hold B.*release/]
+ }
+ for(const [id,[keys,buttons]]of Object.entries(checks)){
+  const text=words(id),pad=padStart(text)
+  assert.match(text,keys,id)
+  assert.match(pad,buttons,id)
+  assert.ok(Math.max(text.length,pad.length)<=112,id)
+ }
+})

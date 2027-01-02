@@ -34,7 +34,7 @@ const world=new World(null,m=>{
 const {w,atlas}=world,v=w.province,p=world.add('reed','Rowan')
 const start=from?at(pool,0,-4):at(reef,3,4)
 w.time=1505
-p.travel={...start,y:atlas.height(start.x,start.z),steps:0,yaw:0,pitch:0}
+p.travel={...start,y:from?siteById.get(pool).y:atlas.height(start.x,start.z),steps:0,yaw:0,pitch:0}
 p.district=''
 p.skills.fighting=4
 Object.assign(p.gear,{skiff:1,bow:BEST,maul:BEST,steel:BEST,spear:BEST})
@@ -126,9 +126,9 @@ function detour(q,goal,r){
  throw Error('blocked to '+JSON.stringify(xy(goal.x,goal.z)))
 }
 function go(goal,r=.4,afloat=false){
- const inside=q=>Math.abs(q.x+12004)<12&&Math.abs(q.z+916)<9
+ const s=siteById.get(pool),inside=q=>Math.abs(q.x-s.x)<12&&Math.abs(q.z-s.z)<9
  if(inside(p.travel)!==inside(goal)){
-  const porch=at(pool,-15,-5),door=at(pool,-10,-5)
+  const porch=at(pool,-25,-5),door=at(pool,-10,-5)
   if(inside(goal)){march(porch,.4);march(door,.4)}
   else{march(door,.4);march(porch,.4)}
  }

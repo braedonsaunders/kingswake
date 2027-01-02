@@ -18,8 +18,8 @@ export const toolUse={
  ...Object.fromEntries(Object.entries({...arms,...thrown}).map(([k,o])=>[k,o.use])),
  ...Object.fromEntries(Object.entries(guns).map(([k,g])=>[k,['Fighting',g.desc+' '+(g.holds>1?'Holds '+g.holds+' rounds. ':'')+g.range+' m range, '+loadText(k)+'. Uses Ammo.']])),
  axe:['Logging','Set the fall with your final stroke. Wait for the trunk to settle, then split it for timber.'],
- pick:['Mining','Break ironstone to stock your crew with stone and iron. Wedges speed the work.'],
- shovel:['Mining','Cut into a slope. Right click or hold Z to raise the ground, fill a hole or dam a channel. It costs nothing. Grade levels ground to your feet, or to a height you set.'],
+ pick:['Mining','Chip into bare rock. Outcrops give stone and iron. Wedges speed the work. For a passage you can walk through, use the spade’s Tunnel shape.'],
+ shovel:['Mining','Dig earth or cut a tunnel through rock. Press R for shapes. Face a slope and advance as you cut. Right click in Dig to fill. Level follows your feet or a height you set.'],
  sword:['Fighting','Chain three cuts. Time your guard to parry. Dodge with V, then counter before your foe recovers.'],
  hammer:['Building','Stand within reach of a plan and drive each piece into place. Your crew can finish the rest.'],
  bow:['Fighting','Hold guard to take aim, then fire. Allow for drop over long distances.'],
@@ -43,9 +43,9 @@ export function cargo(p){
  return [...tools.filter(k=>owns(p,k)),...Object.keys(supplies).filter(k=>owns(p,k))]
 }
 export function initKit(p){
- p.issued??=Object.fromEntries(Object.keys(starter).map(k=>[k,1]))
- p.worn??=p.gear.coat?{body:'coat'}:{}
- p.belt??=['axe','pick','shovel','sword','hammer',p.gear.bow?'bow':null,p.gear.drill?'drill':null,'lantern']
+ p.issued=Object.fromEntries(Object.keys(starter).map(k=>[k,1]))
+ p.worn={}
+ p.belt=['axe','pick','shovel','sword','hammer',null,null,'lantern']
 }
 export function newItem(p,k){
  if(!owns(p,k)||p.belt.includes(k))return

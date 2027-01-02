@@ -34,6 +34,7 @@ import {cast as residents} from '../../shared/cast.js'
 import {tales,story as memory,signals} from '../../shared/officers.js'
 import {officerVoice,shipReplies,parole} from '../../shared/officerTalk.js'
 import {townJobs} from '../../shared/townJobs.js'
+import {handStories} from '../../shared/handStories.js'
 import {watchWords} from '../../shared/crewCalls.js'
 import {crewShouts} from './crew.mjs'
 import {stolen} from '../../shared/magpies.js'
@@ -131,10 +132,10 @@ const pending={
  'near.rank.second-bell.rivet':'1 2 3 4 5',
  'near.rank.second-bell.brass':'1 2 3 4 5',
  'hello.folk-1':'great-1 great-4 great-7 great-10 great-13 great-16 great-19',
- 'hello.folk-2':'great-2 great-5 great-8 great-11 great-14 great-17',
+ 'hello.folk-2':'great-2 great-5 great-8 great-11 great-14 great-17 great-20',
  'hello.folk-3':'year-9 great-3 great-6 great-9 great-12 great-15 great-18',
  'hello.folk-4':'great-1 great-6 great-8 great-10 great-15 great-17 great-19',
- 'hello.folk-5':'year-9 great-2 great-4 great-9 great-11 great-13 great-18',
+ 'hello.folk-5':'year-9 great-2 great-4 great-9 great-11 great-13 great-18 great-20',
  'hello.folk-6':'great-3 great-5 great-7 great-12 great-14 great-16',
  'near.settle.second-bell.coats':'hello again evening0 rain0 winter0 trouble0 about0',
  'near.settle.second-bell.ladle':'hello again evening0 rain0 winter0 trouble0 about0',
@@ -885,6 +886,7 @@ for(const [speaker,entries] of Object.entries(pendingReplies())){
 const issued=new Set(),recordings=JSON.parse(readFileSync(new URL('../../public/sound/voice/index.json',import.meta.url))).lines
 export const unspoken={test(id){
  if(issued.has(id))return false
+ if(/^drop\.\w+\.newSail$/.test(id))return true
  if(id.startsWith('watch.parole.')||id.startsWith('watch.mess.'))return true
  if(/^(ask\.powder|hello\.folk-\d)/.test(id))return true
  if(id.startsWith('hunt.haul.')||id.startsWith('hunt.mill.'))return true
@@ -970,6 +972,10 @@ export function script(){
   list.push({id,key,clips})
  }
  for(const [key,text] of Object.entries(parole))add('watch.parole.'+key,text,'bosun','bosun')
+ for(const [key,story] of Object.entries(handStories)){
+  for(const step of ['ask','bound','back'])add('watch.mess.'+key+'.'+step,story[step],'bosun','bosun')
+  story.choices.forEach(([,line],i)=>add('watch.mess.'+key+'.end'+i,line,'bosun','bosun'))
+ }
  for(const [key,text] of Object.entries(watchWords))add('watch.mess.'+key,text,'bosun','bosun')
  for(const [key,text] of Object.entries(millWords))add('hunt.mill.'+key,text,boatman.voice,boatman.voice)
  for(const [key,text] of Object.entries(netWords))add('hunt.haul.'+key,text,netter.voice,netter.voice)

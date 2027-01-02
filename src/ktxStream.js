@@ -86,6 +86,14 @@ export function sliceKtx2Prefix(prefixBuf,drop){
  return out.buffer
 }
 
+// BasisLZ keeps the smallest levels first, with all offsets in the header.
+export function mipEnd(buf,width){
+ const v=new DataView(buf),drop=Math.ceil(Math.log2(v.getUint32(20,true)/width))
+ if(v.getUint32(44,true)!==1||drop<=0||drop>=v.getUint32(40,true))return 0
+ const at=80+drop*24
+ return Number(v.getBigUint64(at,true)+v.getBigUint64(at+8,true))
+}
+
 function parseKtx2(ktx,buf){
  return new Promise((resolve,reject)=>{
   ktx.parse(buf,resolve,reject)
@@ -110,11 +118,20 @@ export async function loadKtx2Progressive(ktx,path,{
  priorityFull=PRI.NEAR,
  afterCurtainLow=false,
  afterCurtainFull=true,
+ maxWidth=0,
  skipLow=false,
  onLow=null,
  onFull=null
 }={}){
  const url=asset(path)
+ const decode=buf=>{
+  if(maxWidth){
+   const width=new DataView(buf).getUint32(20,true)
+   const drop=Math.ceil(Math.log2(width/maxWidth))
+   if(drop>0)buf=sliceKtx2Prefix(buf,drop)||buf
+  }
+  return parseKtx2(ktx,buf)
+ }
  const cutInfo=!skipLow?ktxCuts[path]:null
  const cached=await readCache(url)
  if(cached){
@@ -129,7 +146,7 @@ export async function loadKtx2Progressive(ktx,path,{
     onLow?.(loTex)
     const upgrade=enqueue({
      key:'ktx-hi:'+path,priority:priorityFull,afterCurtain:afterCurtainFull,track:true,
-     run:()=>parseKtx2(ktx,cached)
+     run:()=>decode(cached)
     }).then(hiTex=>{
      onFull?.(hiTex,true)
      return hiTex
@@ -138,8 +155,8 @@ export async function loadKtx2Progressive(ktx,path,{
    }
   }
   const fullTex=await (afterCurtainLow&&isCurtain()
-   ?enqueue({key:'ktx-cache:'+path,priority:priorityLow,afterCurtain:true,track:true,run:()=>parseKtx2(ktx,cached)})
-   :parseKtx2(ktx,cached))
+   ?enqueue({key:'ktx-cache:'+path,priority:priorityLow,afterCurtain:true,track:true,run:()=>decode(cached)})
+   :decode(cached))
   onFull?.(fullTex,true)
   return {tex:fullTex,full:true,upgrade:Promise.resolve(fullTex)}
  }
@@ -150,7 +167,7 @@ export async function loadKtx2Progressive(ktx,path,{
    run:()=>fetchBytes(url)
   })
   writeCache(url,new Uint8Array(buf))
-  const fullTex=await parseKtx2(ktx,buf)
+  const fullTex=await decode(buf)
   onFull?.(fullTex,false)
   return {tex:fullTex,full:true,upgrade:Promise.resolve(fullTex)}
  }
@@ -163,7 +180,7 @@ export async function loadKtx2Progressive(ktx,path,{
 
  if(status!==206||prefixBuf.byteLength>cutByte){
   writeCache(url,new Uint8Array(prefixBuf))
-  const fullTex=await parseKtx2(ktx,prefixBuf)
+  const fullTex=await decode(prefixBuf)
   onFull?.(fullTex,false)
   return {tex:fullTex,full:true,upgrade:Promise.resolve(fullTex)}
  }
@@ -172,7 +189,7 @@ export async function loadKtx2Progressive(ktx,path,{
  if(!sliced){
   const {buf}=await enqueue({key:'ktx-full:'+path,priority:priorityLow,afterCurtain:afterCurtainLow,track:afterCurtainLow,run:()=>fetchBytes(url)})
   writeCache(url,new Uint8Array(buf))
-  const fullTex=await parseKtx2(ktx,buf)
+  const fullTex=await decode(buf)
   onFull?.(fullTex,false)
   return {tex:fullTex,full:true,upgrade:Promise.resolve(fullTex)}
  }
@@ -180,10 +197,14 @@ export async function loadKtx2Progressive(ktx,path,{
  const loTex=await parseKtx2(ktx,sliced)
  onLow?.(loTex)
 
+ // A street portrait ends at the 512px level. Its tail is distinct
+ // from a full upgrade, and must never populate the full-file cache.
+ const end=maxWidth?mipEnd(prefixBuf,maxWidth):0
+ if(end&&end<=cutByte)return {tex:loTex,full:true,upgrade:Promise.resolve(loTex)}
  const upgrade=enqueue({
-  key:'ktx-hi:'+path,priority:priorityFull,afterCurtain:afterCurtainFull,track:true,
+  key:end?'ktx-'+maxWidth+':'+path:'ktx-hi:'+path,priority:priorityFull,afterCurtain:afterCurtainFull,track:true,
   run:async()=>{
-   const {status:st,buf:tailBuf}=await fetchBytes(url,`bytes=${cutByte}-`)
+   const {status:st,buf:tailBuf}=await fetchBytes(url,`bytes=${cutByte}-${end?end-1:''}`)
    let fullU8
    if(st===206){
     fullU8=new Uint8Array(prefixBuf.byteLength+tailBuf.byteLength)
@@ -192,11 +213,11 @@ export async function loadKtx2Progressive(ktx,path,{
    }else{
     fullU8=new Uint8Array(tailBuf)
    }
-   writeCache(url,fullU8)
+   if(!end||st!==206)writeCache(url,fullU8)
    return fullU8.buffer
   }
  }).then(async fullBuf=>{
-  const hiTex=await parseKtx2(ktx,fullBuf)
+  const hiTex=await decode(fullBuf)
   onFull?.(hiTex,false)
   return hiTex
  }).catch(e=>{

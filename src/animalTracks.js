@@ -54,13 +54,14 @@ export function baskingLog(root,h,palette){
 
 // A single draw for all animal prints in mud, loam and snow. Longer persistent
 // trails follow the animal's real route and flee path right up to where it is.
-const size={mink:.39,marten:.47,fisher:.64,elk:1.4,coyote:.87,lynx:1.11,wolverine:1,deer:1.12,moose:1.58,bear:1.72,wolf:1.18,fox:.82,hare:.74}
+const size={skunk:.55,raccoon:.63,porcupine:.61,chipmunk:.27,squirrel:.32,frog:.19,grouse:.42,rattlesnake:.34,turtle:.46,mink:.39,marten:.47,fisher:.64,elk:1.4,coyote:.87,lynx:1.11,wolverine:1,deer:1.12,moose:1.58,bear:1.72,wolf:1.18,fox:.82,hare:.74}
 const colMud=new T.Color(0x281c14),colSnow=new T.Color(0x4d6078),colMix=new T.Color()
 export function signs(root,chart){
  const coat=new T.MeshBasicMaterial({color:0x281c14,transparent:true,opacity:.68,depthWrite:false})
  const disk=()=>new T.CircleGeometry(1,9).rotateX(-Math.PI/2)
  warmLayout(root,new T.InstancedMesh(disk(),coat,1))
  let bed,shade,next=0,nearTrack=null
+ const trails=new Map()
  const stamp=new T.Object3D(),country=chart.source?.country||chart.country
  const update=(live,eye,now,snow=0)=>{
   if(now<next&&now>next-1)return
@@ -84,6 +85,16 @@ export function signs(root,chart){
    const slope=atan2(chart.height(x+s*.08,z-c*.08)-y,.08)
    const roll=atan2(chart.height(x+c*.08,z+s*.08)-y,.08)
    const split=kind==='elk'||kind==='deer'||kind==='moose',hare=kind==='hare'
+   if(kind==='rattlesnake'){
+    for(let i=0;i<7;i++){
+     const u=(i-3)*.09,w=sin(u*10)*.062*side
+     stamp.position.set(p.x+c*w+s*u,y+lift,p.z+s*w-c*u)
+     stamp.rotation.set(slope,-a-.51*side*cos(u*10),roll,'YXZ')
+     stamp.scale.set(.016*boost,1,.064*boost)
+     stamp.updateMatrix();bed.setMatrixAt(n++,stamp.matrix)
+    }
+    return
+   }
    if(hare){
     // Snowshoe hare: twin wide hind prints ahead of staggered foreprints.
     for(const j of [-1,1]){
@@ -98,10 +109,20 @@ export function signs(root,chart){
     stamp.updateMatrix();bed.setMatrixAt(n++,stamp.matrix)
     return
    }
+   if(!split&&abs(eye.x-x)<10&&abs(eye.z-z)<10){
+    const wide=kind==='lynx'||kind==='bear',five=kind==='bear'||kind==='raccoon'||kind==='wolverine'
+    for(let i=0;i<(five?5:4);i++){
+     const j=i-(five?2:1.5),out=j*(wide?.033:.026)*big,fwd=(.084-.008*j*j)*big
+     stamp.position.set(x+c*out+s*fwd,y+lift+sin(slope)*fwd+sin(roll)*out,z+s*out-c*fwd)
+     stamp.rotation.set(slope,-a+j*.16,roll,'YXZ')
+     stamp.scale.set(.011*big*boost,1,(wide?.015:.021)*big*boost)
+     stamp.updateMatrix();bed.setMatrixAt(n++,stamp.matrix)
+    }
+   }
    for(const j of split?[-1,1]:[0]){
     stamp.position.set(x+c*j*.03*big,y+lift,z+s*j*.03*big)
     stamp.rotation.set(slope,-a+j*.16,roll,'YXZ')
-    stamp.scale.set((split?.026:.056)*big*boost,1,.082*big*boost)
+    stamp.scale.set((split?.026:.056)*big*boost,1,(split?.082:.048)*big*boost)
     stamp.updateMatrix();bed.setMatrixAt(n++,stamp.matrix)
    }
   }
@@ -124,13 +145,13 @@ export function signs(root,chart){
    stamp.scale.set(r[0]*1.75,1,r[1]*1.48)
    stamp.updateMatrix();shade.setMatrixAt(m++,stamp.matrix)
   }
-  for(const a of live.values()){
+  for(const [id,a] of live){
    shadow(a)
    const {h,k,at}=a,big=size[h.kind]
-   if(!big||!at||at.d>105)continue
+   if(!big||!at||at.d>105||h.log&&hypot(at.x-h.x,at.z-h.z)<1.6||h.trunk||h.perch||h.den||!a.body.group.visible||at.y-chart.height(at.x,at.z)>.39)continue
    if(!a.prints){
     a.prints=[]
-    for(let i=72;i>=0;i--){
+    for(let i=h.log?-1:72;i>=0;i--){
      const p=roam(chart,h,k,now-i*.85),prev=a.prints.at(-1)
      if(!prev||hypot(p.x-prev.x,p.z-prev.z)>.62)a.prints.push(p)
     }
@@ -142,17 +163,26 @@ export function signs(root,chart){
     list.push({x:at.x,z:at.z,yaw:a.yaw})
     if(list.length>72){list.shift();a.side*=-1}
    }
-   let side=a.side
+   trails.set(id,{id,list,side:a.side,until:now+95,young:k===h.n,kind:h.kind,herdId:h.id,index:k,big:big*(k===h.n&&h.brood?h.brood[2]:1)})
+  }
+  // A chase may leave the camera, or end in a kill. The trail remains
+  // readable even after the mesh has been returned to the pool.
+  for(const [key,t] of trails){
+   const {id,kind,herdId,index,big,young,list}=t
+   if(now>t.until||now<t.until-96||!list.length||hypot(eye.x-list.at(-1).x,eye.z-list.at(-1).z)>175){trails.delete(key);continue}
+   let side=t.side
    for(const p of list){
     side=-side
     const dx=abs(eye.x-p.x),dz=abs(eye.z-p.z)
     if(dx<34&&dz<34){
-     hoof(p,side,big,h.kind)
+     const start=n
+     hoof(p,side,big,kind)
+     if(n===start)continue
      const d=hypot(dx,dz)
      if(d<bestD){
       bestD=d
       const mud=country?country.nearWater(p.x,p.z)<14||country.kind(p.x,p.z)<=3:false
-      nearTrack={type:'tracks',kind:h.kind,herdId:h.id,x:p.x,y:chart.height(p.x,p.z),z:p.z,yaw:p.yaw,mud}
+      nearTrack={type:'tracks',kind,herdId,index,id,young,x:p.x,y:chart.height(p.x,p.z),z:p.z,yaw:p.yaw,mud}
      }
     }
    }

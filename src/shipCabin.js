@@ -11,7 +11,7 @@ import library from './library.js'
 import {cabinBase,cabinOf,penFits,keepsake,chartTable,stateStep,plottingRoom,flagStudy} from '../shared/cabins.js'
 import {furnish} from './furnishings.js'
 import {fittings,rushes,trestle} from './peoples/fittings.js'
-import {band,slab} from './timbers.js'
+import {band,slab,moulding} from './timbers.js'
 
 const stamp=f=>f.id+'/'+f.rev+(f.rack?'/'+Object.keys(f.rack).join('.'):'')
 // Batch the two exposed levels together in hull space. No transforms or
@@ -153,7 +153,13 @@ function gallery(b,c){
  b.box('oak',oak,0,floor,end,2*wide+.12,sill-floor,.105)
  b.box('oak',maple,0,sill-.072,(end+f.half)/2,wide*2,.074,.52)
  b.box('oak',walnut,0,head,(end+f.half)/2,wide*2,.21,.64)
- for(const e of [-1,1])b.box('plain',paint,e*(wide+.075),c.counter,f.half-.076,.23,f.floorY-c.counter,.34)
+ for(const e of [-1,1]){
+  const foot=c.counter,top=f.floorY,h=top-foot
+  const post=v=>[e*(wide+.05-.052*v),foot+h*v,f.half-.01]
+  b.beam('oak',walnut,post(0),post(1),.215,.225)
+  for(const q of [0,.93])b.box('oak',maple,e*(wide+.05-.052*q),foot+h*q,f.half-.008,.24,.11,.25)
+  b.beam('brass',gilt,[e*(wide+.05),foot,f.half+.112],[e*wide,top,f.half+.112],.028)
+ }
  for(let i=0;i<panes;i++){
   const x=-wide+u*(i+.5),l=depth(x-u*.5),r=depth(x+u*.5)
   const m=b.at(x,sill,(l+r)/2,Math.atan2(l-r,u)),w=Math.hypot(l-r,u),h=head-sill
@@ -165,11 +171,18 @@ function gallery(b,c){
    m.box('brass',gilt,0,y-.011,.082,w+.025,.023,.025)
   }
   for(const e of [-1,1]){
-   m.box('plain',cream,e*(w/2-.022),0,0,.048,h,.112)
+   m.box('oak',walnut,e*(w/2-.022),0,0,.05,h,.23)
    m.box('brass',gilt,e*(w/2-.022),0,.064,.013,h,.017)
   }
-  m.box('plain',cream,0,0,0,.025,h,.037)
-  m.box('plain',cream,0,h*.59,0,w,.028,.04)
+  m.box('oak',walnut,0,0,0,.029,h,.051)
+  m.box('oak',walnut,0,h*.59,0,w,.041,.06)
+  for(const sign of [-1,1]){
+   const u=sign*(w*.5-.048)
+   m.beam('oak',walnut,[u,h*.75,.056],[sign*w*.24,h,.065],.052,.054)
+   m.box('brass',gilt,u,h-.102,.15,.038,.048,.034)
+  }
+  m.box('oak',walnut,0,-.081,.103,w+.021,.066,.135)
+  m.box('brass',gilt,0,-.054,.17,w+.015,.018,.022)
  }
 }
 
@@ -1074,18 +1087,54 @@ function keepsakes(m,c,list){
 }
 
 
+// A light is cut through the bulwark. The glass sits a hand behind the
+// outside planks and each lead follows the tumblehome of that station.
 function sideLight(b,c,side,a,d,A,D,light){
- const {y,head}=light,h=head-y
- const t=b.at(side*(A+D)/2,y,(a+d)/2,Math.atan2(d-a,side*(A-D))-Math.PI)
- const w=Math.hypot(d-a,D-A)
- t.panel('glass',0xceeaf3,0,0,-side*.055,w,h)
- for(const y of [-.055,h]){
-  t.box('oak',maple,0,y,0,w+.12,.076,.52)
-  t.box('brass',gilt,0,y+.012,0,w+.14,.019,.55)
+ const {f}=c,{y,head}=light,h=head-y,w=d-a
+ const at=(u,v,pad=0)=>{
+  const z=a+u*w,t=z/f.half,Y=y+v*h
+  return [side*(f.width(t)-f.inward(Y-f.sheer(t))+pad),Y,z]
  }
- for(const e of [-1,1])t.box('plain',cream,e*(w/2-.035),0,0,.08,h,.42)
- for(const e of [-1,0,1])t.box('plain',cream,e*w/4,0,0,.026,h,.062)
- t.box('plain',cream,0,h*.55,0,w,.034,.25)
+ const n=w>1.75?4:w>1.12?3:2
+ const jamb=(u,z)=>[side*(A+(D-A)*u),z,a+w*u]
+ const lead=0x493d34,stile=0x78482a
+ const came=(a,y,bx,Y)=>{
+  const r=.011/h
+  const strip=[at(a,y-r,-.067),at(a,y+r,-.067),at(bx,Y+r,-.067),at(bx,Y-r,-.067)]
+  b.face('plain',lead,...strip);b.face('plain',lead,...strip.reverse())
+ }
+ const beam=(col,p,q,r,t=r)=>b.beam('oak',col,p,q,r,t)
+ for(let i=0;i<=n;i++){
+  const l=i/n,r=(i+1)/n
+  if(i<n){
+   const pane=[at(l,0,-.086),at(l,1,-.086),at(r,1,-.086),at(r,0,-.086)]
+   b.face('glass',0xb0cdd6,...(side>0?pane:pane.reverse()))
+   for(const v of [0,1]){
+    const sill=[jamb(l,y+v*h),jamb(r,y+v*h),at(r,v,.034),at(l,v,.034)]
+    b.face('oak',stile,...((v?side<0:side>0)?sill:sill.reverse()))
+   }
+   beam(lead,at(l,.56,-.071),at(r,.56,-.071),.04)
+   if(h>.72)for(const v of [0,.56]){
+    const m=v?v+.22:.28
+    for(const q of [v,2*m-v]){
+     came(l,m,(l+r)/2,q)
+     came((l+r)/2,q,r,m)
+    }
+   }
+  }
+  if(i===0||i===n){
+   const cheek=[jamb(l,y),at(l,0,.055),at(l,1,.055),jamb(l,head)]
+   b.face('oak',walnut,...((i?side<0:side>0)?cheek:cheek.reverse()))
+   beam(stile,at(l,0),at(l,1),.117,.12)
+   beam(gilt,at(l,0,.061),at(l,1,.061),.019)
+   beam(maple,jamb(l,y),jamb(l,head),.095)
+  }else beam(lead,at(l,0,-.07),at(l,1,-.07),.04,.046)
+ }
+ for(const v of [0,1]){
+  const path=Array.from({length:n+1},(_,i)=>at(i/n+(i===0?-.07:i===n?.07:0)/w,v))
+  moulding(b,'oak',v?walnut:stile,path,[side,0,0],[[-.13,-.057],[.047,-.057],[.101,-.02],[.101,.015],[.061,.048],[-.13,.048]])
+  for(let i=0;i<n;i++)beam(gilt,at(i/n,v,.103),at((i+1)/n,v,.103),.017)
+ }
 }
 
 // The raised hood only covers the flight on shallow hulls. The sole, lining,

@@ -1,3 +1,4 @@
+import {teams} from '../shared/warAnimals.js'
 import {saddleAction,comeToHand} from './saddle.js'
 import {temper} from '../shared/saddle.js'
 import {hoist,workYard} from './iceHoist.js'
@@ -152,6 +153,13 @@ export function tickTransport(world){
  for(const p of world.active.values()){
   const v=land.vehicles?.[p.travel?.ride]
   if(!v||driverOf(v,world.active.values())!==p)continue
+  if(v.bond&&p.id===v.owner&&!(v.cried>world.w.time-14)&&!world.still.has(p.id)){
+   const after=o=>o.target===p.id&&o.hp>0&&!o.calm&&!o.surrendered&&!o.fled&&Math.hypot(o.x-v.x,o.z-v.z)<60
+   if(land.enemies.some(after)||Object.values(land.tracks).some(after)){
+    v.cried=world.w.time
+    world.msg(teams[v.bond].name+' calls a warning.',v.bond==='raven'?'raven':'eagle',p.id)
+   }
+  }
   if(rigOf(v))workRunners(world,p,v)
   if(v.restored>world.w.time)p.stamina=Math.min(100,p.stamina+.3)
   if((v.v||v.turn)&&!(world.w.time-(meters.get(p)?.tick??-9)<1.3))v.v=v.turn=0

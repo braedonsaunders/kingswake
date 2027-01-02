@@ -1,3 +1,4 @@
+import {trainedGun} from '../shared/hullDeck.js'
 import {uniform} from 'three/tsl'
 import {guides,fallOfShot} from './webgpu/placesEffects.js'
 import * as T from 'three'
@@ -62,11 +63,11 @@ export function gunsight(scene,chart,wave){
    row=dots=0;eye=camera.position;time.value=clock
    let done=null
    if(aim){
-    const {bank,target,pick,load}=aim,h=specs(s),deck=bank==='deck',plan=volley(s,bank,target,h),kind=deck?h.deck:h.plant==='tug'?'pot':s.ammo
+    const {bank,target,pick,load}=aim,h=specs(s),deck=bank==='deck',plan=volley(s,bank,target,h),kind=deck?h.swivel?'grape':h.deck:h.plant==='tug'?'pot':s.ammo
     const far=range(s,target)>plan.max+4,wide=Math.abs(plan.angle)>traverse(bank)+.02,mortar=kind==='pot'
     let good=0
-    for(const {from,to,y:rail} of plan.guns){
-     const y=rail+(s.lift||0),end=target.y??.12
+    for(const {i,to} of plan.guns){
+     const from=trainedGun(s,h,bank,i,to),y=from.y,end=target.y??.12
      const d=range(from,to),high=loft(kind,d),reach=clear(from,to,y,high,end),hit=pick&&!far&&!wide&&reach===1
      good+=hit?1:0
      const c=far||wide||reach<1?never:hit?sure:ready
@@ -76,7 +77,7 @@ export function gunsight(scene,chart,wave){
      const size=clamp(1+d*.011,1.3,3.6),x=from.x+(to.x-from.x)*reach,z=from.z+(to.z-from.z)*reach
      if(!target.y)mark(x,z,size,load<1?wait:c,far||wide||reach<1?2:0)
     }
-    if(mortar)mark(plan.mid.x,plan.mid.z,14,load<1?wait:good?sure:ready,3)
+    if(mortar&&(deck||s.ammo==='round'))mark(plan.mid.x,plan.mid.z,14,load<1?wait:good?sure:ready,3)
     // How far round the carriages go, and how far out they carry.
     if(!deck){
      const dir=direction(s,bank),w=traverse(bank),edge=(a,d,v)=>v.set(s.x+sin(a)*d,.34+(wave?.(s.x+sin(a)*d,s.z-cos(a)*d,clock)||0),s.z-cos(a)*d)

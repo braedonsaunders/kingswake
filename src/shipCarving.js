@@ -1,3 +1,5 @@
+import {apron,galleryRise,fightingRail} from '../shared/hullDeck.js'
+import {crowShield} from './blackWake.js'
 import {liveries,gunAt,tower} from '../shared/navy.js'
 import {sides,iron,tau} from './portsMason.js'
 
@@ -70,18 +72,7 @@ function shield(m,id,r,body,edge){
 
 // Hang shields on the outside, leaving the plank, guns and paddle boxes
 // free. The fighting castles are built out on knees above the existing decks.
-export function galleryRise(hull,t){
- if(hull!=='longbarge'&&hull!=='crown')return 0
- return (t<0?1.95:3.55)*(.61+.39*(abs(t)-.68)/.318)
-}
-// The brig carries her aft shield boards outboard of the planks,
-// leaving the crenels just above the rail and below the helmsman's eye.
-const apron=(s,end)=>s.hull==='brig'&&end>0?1.08:0
-export function fightingRail(s,k,end){
- if(k.kind!=='war'||['scow','frigate','barge','gunscow'].includes(s.hull))return 0
- return (s.hull==='crown'?1.57:1.12)*(end<0?.87:1)-apron(s,end)
-}
-export function rails(b,s,k){
+export function rails(b,s,k,fine){
  const {half,width,sheer,wall,gang}=k,id=s.fit.paint,[,paint,trim]=liveries[id]
  const war=k.kind==='war',long=s.hull==='schooner'||s.hull==='heron'||s.hull==='frigate'
  const guns=Array.from({length:k.guns},(_,i)=>gunAt(k.h,i))
@@ -93,18 +84,27 @@ export function rails(b,s,k){
    if(abs(z-gang)<.84+r||guns.some(u=>abs(u-z)<r+.34)||k.guard&&abs(z-k.house.at*k.L)<k.guard*2.3)continue
    const a=Math.atan((width(t+.01)-width(t-.01))/(half*.02)),m=b.at(...sideAt(e,t,-r*.74,.075),e*(PI/2+a))
    const stolen=pirate(s)&&i%3===1
-   shield(m,stolen?'dwarf':id,r,stolen?0x286264:i%2?paint:timber[id]||tar,stolen?bronze:trim)
+   if(s.hunt==='queen'||s.hunt==='warden'||s.pale||s.hunt==='tongs'||s.hunt==='assize'||s.hunt==='gold'||s.hunt==='toll'){
+    if(i%3!==1&&t<.51)continue
+    crowShield(m,r,i+e*sign)
+   }else shield(m,stolen?'dwarf':id,r,stolen?0x286264:i%2?paint:timber[id]||tar,stolen?bronze:trim)
    m.beam('oak',tar,[0,0,-.045],[0,r*.83,-.147],.054,.043)
   }
   if(s.hull==='frigate'||s.hull==='schooner'){
    for(let i=-8;i<=8;i++){
-    const t=i*.083,p=k.skinAt(e,t,.826,.106)
+    const t=i*.083,p=k.skinAt(e,t,.826,.179)
     const q=b.at(...p,e*(PI/2+Math.atan((width(t+.01)-width(t-.01))/(half*.02))))
-    const rim=(j,r)=>[r*cos(tau*j/8),r*sin(tau*j/8),.045]
-    for(let j=0;j<8;j++){
-     q.face('oak',bronze,rim(j,.224),rim(j+1,.224),rim(j+1,.17),rim(j,.17))
-     q.face('plain',0x120e0c,rim(j,.17),rim(j+1,.17),[0,0,.033])
+    // A recessed dark deadlight in a bronze coaming. The rolled lip
+    // and the dogs on the plate drop out with the ship's fine rigging.
+    const m=fine.at(...p,q.a),n=18
+    const rim=(j,r,z)=>[r*cos(tau*j/n),r*sin(tau*j/n),z]
+    for(let j=0;j<n;j++){
+     q.face('brass',bronze,rim(j,.215,-.038),rim(j+1,.215,-.038),rim(j+1,.169,.04),rim(j,.169,.04),.51)
+     q.face('plain',j<9?0x141318:0x36424a,rim(j,.172,.035),rim(j+1,.172,.035),[0,0,.035])
+     m.face('oak',tar,rim(j,.172,.045),rim(j+1,.172,.045),rim(j+1,.147,.019),rim(j,.147,.019))
+     m.face('oak',tar,rim(j,.215,-.202),rim(j+1,.215,-.202),rim(j+1,.215,-.036),rim(j,.215,-.036))
     }
+    for(const v of sides)m.box('oak',0xe5ac63,.181*v,-.026,.023,.048,.052,.044)
    }
   }
   if(!fightingRail(s,k,1))continue
@@ -134,12 +134,15 @@ export function rails(b,s,k){
 }
 
 export function lanternCap(b,s,x,y,z,f){
- const id=s.fit.paint,[,paint,trim]=liveries[id],m=b.at(x,y+.55*f,z)
- const n=id==='dwarf'?4:id==='orc'?5:8,h=id==='elf'?.52:.31
- m.round('oak',trim,0,-.56*f,0,.22*f,.1*f,.274*f,n)
- m.round('oak',trim,0,0,0,.34*f,.06*f,.34*f,n)
- m.round('oak',paint,0,.055*f,0,.32*f,h*f,.06*f,n)
- m.round('plain',bronze,0,(h+.05)*f,0,.064*f,.092*f,.026*f,n)
+ // Keep the six windows and domed roof of the original ship lantern.
+ const [,paint,trim]=liveries[s.fit.paint],m=b.at(x,y,z)
+ for(let j=0;j<6;j++){
+  const p=m.at(0,0,0,j*PI/3)
+  p.beam('plain',iron,[0,.153*f,.15*f],[0,.513*f,.193*f],.026*f)
+  p.beam('plain',iron,[0,.513*f,.193*f],[0,.652*f,.089*f],.028*f)
+  p.face('glass',0xb6d2c6,[0,.18*f,.142*f],[.123*f,.18*f,.071*f],[.16*f,.49*f,.092*f],[0,.49*f,.184*f])
+ }
+ for(const [h,a,c] of [[.036,.082,paint],[.15,.161,iron],[.491,.207,iron],[.53,.2,trim]])m.facets('plain',c,0,h*f,0,a*f,.032*f,a*f,6)
 }
 
 // Dye and patch the same bolts used by the reefing and battle damage passes.
@@ -217,10 +220,32 @@ export function profile(b,s,k){
    // Two timber torsion towers, staggered fore and aft of the mast.
    const [x,,z]=tower(k,e)
    for(const a of sides)for(const d of sides){
-    b.tube('oak',tar,[[x+d*.74-e*.65,H-.33,z+a*1.18],[x+d*.58,H+4.56,z+a*.84]],.16,8)
+    b.tube('oak',tar,[[x+d*.74-e*.65,H-.33,z+a*1.18],[x+d*.58,H+3.32,z+a*.84]],.16,8)
     b.beam('oak',paint,[x+d*.58,H+.34,z+a],[x+d*.58,H+3.31,z-a],.15)
    }
-   for(let j=0;j<6;j++)b.beam('oak',j%2?tar:iron,[x-.63,H+3.15,z-1+j*.4],[x+.63,H+3.15,z-1+j*.4],.43,.28)
+   // Extend the original trestle inboard for the loading party.
+   const landing=b.at(x,H+3.42,z,e<0?PI:0)
+   for(const j of [-1,1]){
+    landing.beam('oak',tar,[-1.96,-.245,j*.84],[1.13,-.245,j*.84],.27,.24)
+    landing.beam('oak',tar,[-.55,-1.6,j*.84],[-1.83,-.26,j*.84],.17)
+   }
+   for(let j=0;j<11;j++){
+    const u=-1.48+.293*j
+    landing.beam('oak',j%3?0x66462f:0x835937,[-1.99,-.08,u],[1.17,-.08,u],.15,.284)
+    for(const v of [-1.8,.99])landing.tube('brass',iron,[[v,-.011,u],[v,.004,u]],.026,7)
+   }
+   for(const u of [-1.54,1.54]){
+    for(const v of [-1.89,1.09])landing.beam('oak',tar,[v,-.16,u],[v,.82,u],.087)
+    landing.tube('hemp',0xa67d53,[[-1.89,.81,u],[-.39,.708,u],[1.09,.81,u]],.031,6)
+   }
+   landing.beam('oak',tar,[1.09,.81,-1.56],[1.09,.81,1.56],.11)
+   for(const q of [-.3,.3])landing.beam('oak',tar,[-2.29,-3.38,q],[-1.95,.52,q],.083)
+   for(let i=0;i<10;i++){
+    const v=-2.244+.031*i,h=-2.99+.327*i
+    landing.tube('oak',0x845d3b,[[v,h,-.33],[v,h,.33]],.041,9)
+   }
+   for(let i=0;i<4;i++)landing.round('plain',0x655950,-1.48,.196,(i-1.5)*.47,.214,.208,.218,10)
+   for(const v of [-1.72,-1.24])landing.beam('oak',tar,[v,.067,-1.05],[v,.067,1.05],.084,.127)
   }
   if(k.breaker||k.airship||k.twins){
    for(let j=-12;j<12;j++){

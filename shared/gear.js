@@ -42,7 +42,7 @@ export function draw(p,b,k){
  const have=b.rack?.[k];if(!stowable(k)||!have)return 'Somebody already took that.'
  if(hasGear(p,k)&&!(Object.hasOwn(starter,k)&&!p.gear[k]&&!have[2]))return 'You have one of those already.'
  if(have[5])(p.stitches??={})[k]=have[5]
- if(have[2])(p.issued??={})[k]=1
+ if(have[2])p.issued[k]=1
  else p.gear[k]=have[0]
  if(have[1]!=null)(p.condition??={})[k]=have[1]
  if(k==='spear'&&have[4])p.kingSpear=true

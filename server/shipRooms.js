@@ -4,7 +4,6 @@ import {ours} from '../shared/clans.js'
 // A packed locker carries its own manifest. It is not a second source
 // of supplies, nor is it poured into a possibly full hold or pack.
 export function packFitting(p,f){
- p.stores??={}
  p.stores[f.kind]=(p.stores[f.kind]||0)+1
  if(lockers[f.kind]&&(Object.values(f.goods||{}).some(Boolean)||Object.keys(f.rack||{}).length)){
   ;(p.packedFittings??=[]).push({kind:f.kind,goods:f.goods,rack:f.rack,lay:f.lay})

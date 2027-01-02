@@ -107,6 +107,16 @@ function paints(clock={value:0}){
  snowOn(palette.wild,true,'herbs');snowOn(palette.plain,true,'herbs')
  return palette
 }
+// Ground-hugging, unfruiting sprays on the rock. They share the leaves
+// and winter coat of the pickable plant.
+export function juniperMat(kit,x,z,w,turn){
+ const b=kit.b.at(x,kit.ground(x,z),z)
+ kit.palette.wild=paints().wild
+ for(let i=0;i<14;i++){
+  const a=turn+i*2.4,r=w*(.62+.14*(i%4)),h=.28+.11*(i%5)
+  frond(b,23,[0,-.12,0],[r*sin(a),h,r*cos(a)],[w*cos(a),0,-w*sin(a)],.82,0xc5d5b0,i%2?1:-1)
+ }
+}
 function herbShape(k){const b=new Mason();makes[k](b);return Object.entries(b.batches).map(([name,o])=>[name,o.geometry()])}
 
 export function makeHerbs(scene,chart,g,quality){

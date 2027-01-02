@@ -68,7 +68,7 @@ import {layOn,buildOverlay,buildHUD,buildKey,samplePiece,pinPlan} from './buildV
 import {book as buildBook,toPage,toShelf,turnItem} from './buildBook.js'
 import {roomBuilder} from './roomBuild.js'
 import {houseClick,houseCommand,houseDoor} from './joinery.js'
-import {initKit,owns,supplies,title,holdTool} from '../shared/kit.js'
+import {owns,supplies,title,holdTool} from '../shared/kit.js'
 import {supportsStilts} from '../shared/foundation.js'
 import {holdAt,landOf} from '../shared/holds.js'
 import {ports,shores} from '../shared/harbors.js'
@@ -647,6 +647,7 @@ function pause(){
  const go=[['Map','site-map','maps','M'],['Journal','ledger','cards','J']]
  if(fly)go.push(['Find a place','book','locate','Tab'],['Set down here','soar-land','places','Enter'],['Back to where I was','soar-stop','compass','F4'])
  else{
+  if(!boatless(g.p))go.push(['Crew','fleet-crew','ship'])
   if(!g.p.mate&&!boatless(g.p))go.push(['Fleet','fleet-open','ship'])
   if(!sea)go.push(['Workshop','workshop','tools','O'])
   if(canTest())go.push(['Take the raven’s view','soar','feather','F4'])
@@ -673,7 +674,8 @@ const thumbs=[
  ['Build on foot','Press the right stick to switch views. Hold Y and lean a stick for house pieces. View opens all plans. A jumps, LT slows your hand, RT places. Press the left stick to pin the preview. Use X to turn or move to the next edge. Nudge a pinned foundation with the D-pad. For panels, D-pad left changes material, right switches storeys, and down copies the piece. In either view, press D-pad up to remove a blueprint. Hold it to remove a building or panel. B finishes.'],
  ['House','Survey, View, House. Lay a deck, then point at a brass edge to fit a timber wall, shuttered or leaded window, double door or ladder. Leave a shared edge empty for an open room. Switch to Upper for the loft. Use Cutaway to work inside. X opens a door or climbs a ladder.'],
  ['Workshop','Open it from the wheel beside a completed deck or hearth hall. Make or buy a crafting table. Push it into place, X to turn, A to set. Press X at the table to carve pins. Research Joinery and Smelting to work toward a weapons bench. Beds and lighting make a room more comfortable.'],
- ['Water','Walk in at a beach to swim. Press the left stick in for a fast stroke, hold B to dive and A to surface. Look for treasure beneath floating markers. Your last breath is reserved for the swim back up. Spade or miner’s kit in hand, tap D-pad up to choose a shape or fitting. Hold RT to work. With the spade, left and right change size, or height after you set it with the right stick.'],
+ ['Water','Walk in at a beach to swim. Press the left stick in for a fast stroke, hold B to dive and A to surface. Look for treasure beneath floating markers. Your last breath is reserved for the swim back up.'],
+ ['Dig','Your spade cuts earth. Your pick breaks rock. For a passage through either, take the spade and tap D-pad up for Tunnel. Face a slope. Hold RT and advance. Keep a lantern on your belt for light. Left and right change width. In Level, hold the right stick in with left or right to change height.'],
  ['Sailing','D-pad up and down raise and reef the sails. The left stick steers. A drops anchor. Press the left stick in and hold it for a burst of speed. Hold LT to lay the guns, then RT to fire. Look over a rail for a broadside, or use LB and RB. X docks, boards and salvages. Hold Y for the pilot, fast passage and your crew.'],
  ['Fishing','Fish is on the wheel. Hold RT and let go in the gold to cast. A tempts a trophy. RT sets the hook, then reel with it and lean against the fish with the left stick. Ease off before the line snaps. You will feel it.'],
  ['Port life','Read local rumours and answer strangers under Quests. People startle when you draw a weapon, so tap Y to stow it. If the watch charges you, pay with D-pad left, or give yourself up with Y and stand in the stocks. Only six stars follow you across the lake. See the Watch book in the menu.'],
@@ -686,6 +688,8 @@ const lessons={
  'On foot':{keys:[['W A S D','Walk'],['Shift','Run'],['Space','Jump'],['E','Talk, open, sit, pick up'],['1 – 8','Take out a tool'],['R','Put it away, or draw it again. Reloads a gun'],['0','Put a gun away'],['Tab','Map, quests, gear, skills'],['J','Lake Book'],['T','Spyglass, tap or held'],['N','Open the shipyard or return to your ship at sea'],['Z','Wave, cheer, clap or dance'],['Enter','Write to everybody on the lake. Shift Enter while flying'],['Middle click or .','Mark a spot for the others'],['F4','Take the raven’s view']],
   text:[['On foot','Look with the mouse or the arrow keys. Select a thing in your gear and press 1–8 to give it a slot. Walk under the striped awning beside a port’s gate to enter the inn. G opens the Town Book in a town of your own.'],
    ['Gather','Face a pine or rock and hold left click or X with the axe or pick. Split fallen trunks with the axe. Press K near water to fish. Hold a click or Space and release to cast. Eat with Q. C is crafting, Tab the journal.'],
+   ['Dig','You start with a spade for earth and a pick for rock. Outcrops give stone and iron. For a passage through either earth or rock, take the spade and tap R. Choose Tunnel. Stand at the foot of a slope and hold left click facing into it. Step forward as you cut. Scroll to change the width from 2.5 m. Leave a lantern on your belt for light.'],
+   ['Earthworks','Right click in Dig to fill. In Level, X takes a height from the ground. Hold Shift and press [ or ] to change height. Press X again to follow your feet. Press 9 for the miner’s kit and R for fittings.'],
    ['Port life','Press L to read local rumours, answer a stranger or track a quest. Visit an inn after helping its port. People startle when you draw a weapon. Press R to put it away. If the watch charges you, press P to put it away and pay, or Y to give yourself up and stand in the stocks. Only six stars follow you across the lake. See the Watch book in the menu.']]},
  'Building':{keys:[['B','Survey'],['Shift B','Build on foot'],['V','Switch view'],['R','Turn it'],['T','Trestles'],['[ ]','Floor height'],['Wheel','Zoom'],['O','Workshop']],
   text:[['Build','B opens the survey. Move with W A S D, zoom with the wheel, orbit with Q or E and rotate with R. Click to plan. For a cliff cabin, press T for trestles. [ and ] change floor height. With the rise at zero, snap a trestle to an existing edge to match its floor across a drop. The arrow marks the door.'],
@@ -693,7 +697,7 @@ const lessons={
    ['House','B → House. Lay a deck, then point at a brass edge to fit a timber wall, shuttered or leaded window, double door or ladder. Leave a shared edge empty for an open room. Switch to Upper for the loft. Rotate stairs or a roof with R. Use Cutaway to work inside. Press E at a door or ladder.'],
    ['Workshop','Press O beside a completed deck or hearth hall. Make or buy a crafting table. Drag it into place, R to turn, Enter to set. Press E at the table to carve pins. Research Joinery and Smelting to work toward a weapons bench. Beds and lighting make a room more comfortable.']]},
  'Water':{keys:[['W S','More sail, less sail'],['A D','Steer'],['Space','Anchor'],['V','Change the view'],['F','Dock, land, board, salvage'],['R','Repair'],['M','Chart and course'],['Shift','All hands: a burst of speed'],['Click','Fire the side you look at'],['RMB','Lay the guns'],['N','Fast passage']],
-  text:[['Winter','Shift on ice to skate. Let go to brake. Dark seams give underfoot. K sets up a fishing hut. With a shovel, Shift + K digs a snow shelter. A fire dries you. Fur keeps the wind out.'],['Waterways','Walk in at a beach to swim. Shift for a fast stroke, X to dive and Space to surface. Look for treasure beneath floating markers. Press E close to a find. Your last breath is reserved for the swim back up. Use the centre steps or face the side of a low pier and press E to pull up. Train with the spade, then craft a crank borer and cut through rock. Advance between cuts. Press R for shapes. Scroll to change size. Hold the mouse button to work, or right click to fill. In Level, X takes a height from the ground. [ and ] lower and raise it. Press X again to follow your feet. Press 9 for the miner’s kit and R for fittings.'],
+  text:[['Winter','Shift on ice to skate. Let go to brake. Dark seams give underfoot. K sets up a fishing hut. With a shovel, Shift + K digs a snow shelter. A fire dries you. Fur keeps the wind out.'],['Waterways','Walk in at a beach to swim. Shift for a fast stroke, X to dive and Space to surface. Look for treasure beneath floating markers. Press E close to a find. Your last breath is reserved for the swim back up. Use the centre steps or face the side of a low pier and press E to pull up.'],
    ['Sailing','W and S raise and reef sails. A and D steer. Space drops anchor. Drag with the left button to look. V changes view. Hold right mouse or G to raise the sight, then click to fire. Aim over a rail for a broadside. T tracks a ship without aiming. H opens the captain’s controls. Escape opens the menu.']]},
  'Fighting':{keys:[['Right click','Guard, or steady the bow'],['Left click','Strike, or shoot'],['X','Heavy strike or bayonet'],['R','Reload'],['V','Dodge'],['P','Pay the watch'],['Y','Put weapon away'],['Hold Backspace','Surrender to the watch']],
   text:[['Combat','Equip a sword. Hold right mouse to guard. Tap V to dodge. Hold to crouch, hold longer to lie down. Tap again to stand. Press X for a heavy attack. Turn as you strike to choose a side. Guard early in a swing to feint. Attack while guarding to shove, or just after a parry to riposte. With a gun, hold right click to look down the sights and click to fire. Guns reload automatically. You can fire while loading if a round is ready. Press X to thrust with a fitted bayonet. Time your guard to parry. Overheads break a held guard. Equip a bow, hold right to steady and click to shoot.'],
@@ -991,12 +995,13 @@ function attack(fill=false,special=false,load=false){
   const brush=strokes[g.stroke]
   if(fill&&g.earthTools.kit&&!['track','prop'].includes(brush.fit))return
   const q=g.walker
-  if(q&&!brush.fit&&!brush.water&&!brush.level&&(fill||!brush.steps&&!brush.ramp&&!brush.shaft)){
+  if(brush.tunnel)fill=false
+  if(q&&!brush.fit&&!brush.water&&!brush.level&&!brush.tunnel&&(fill||!brush.steps&&!brush.ramp&&!brush.shaft)){
    const reach=fill||g.earthTools.id==='fill'?6.5:5.7
    if(!g.shore.ray({x:q.x,y:q.y+1.4,z:q.z},heading(q.yaw,q.pitch),reach))return
   }
   // A level sheet on finished ground is a reference, not another blow.
-  if(brush.level&&g.digAt?.level!=null&&g.digAt.hi==null)return
+  if(brush.level&&!g.digBlocked&&g.digAt?.level!=null&&g.digAt.hi==null)return
  }
  if(g.scope.on||g.mode!=='play'||g.swim||g.haul||g.walker?.rung||detained()||g.clock<nextHit)return
  if(g.p.travel?.bound>g.w.time){
@@ -1332,7 +1337,6 @@ g.adjustTool=(dir,second)=>{
 // The height the Grade cuts and fills to: one that was set, or that of their feet.
 // A height set for one place is of no use a long way off.
 g.gradeAt=()=>{
- if(g.earthTools.id==='tunnel')return undefined
  if(climbing())return g.rise==null||!g.walker?undefined:Math.round((g.walker.y+g.rise)*100)/100
  if(g.earthTools.id==='smooth')return smoothHeight(g)
  const l=g.level,q=g.walker;if(l&&q&&Math.hypot(q.x-l.x,q.z-l.z)>200)g.level=null;return g.level?.y}
@@ -1788,7 +1792,7 @@ function frame(ms){
  requestAnimationFrame(frame)
  if(!view&&document.hidden)return
  const start=performance.now(),safe=g.safe
- if(view)safe('picture',()=>(picture??=pictureWatch(g,view.renderer,said=>{if(ws?.readyState===1)ws.send(JSON.stringify({type:'graphics',...said}))})).frame(ms))
+ if(view)safe('picture',()=>(picture??=pictureWatch(g,view.renderer,said=>{if(ws?.readyState===1)ws.send(JSON.stringify({type:'graphics',...said}))})).frame(ms,curtain))
  const dt=clamp((ms-last)/1000,.001,.1);last=ms
  const n=Math.ceil(dt*60)
  if(g.w&&g.settled)g.w.time=g.line.now(ms/1000)
@@ -1801,6 +1805,7 @@ function frame(ms){
  safe('night',()=>g.night.update(dt))
  if(view){
   if(g.mode==='loading')return
+  if(veiled&&g.opening.active&&!g.p.look&&g.mirror.ready)safe('mirror room',g.mirror.prepare)
   if(g.mirror.on)safe('looks',()=>g.mirror.draw(dt))
   else if(!g.cards.shown&&(g.mode!=='dialog'||g.parley.busy||ms-lastWorld>85)){safe('world',()=>paintWorld(dt));lastWorld=ms}
   turnAimed();removeAimed();if((laying||pad.down(7))&&!g.survey?.pin&&raising())g.survey.run=null;else layOn(g,laying||pad.down(7),plan)
@@ -1840,7 +1845,9 @@ function frame(ms){
  for(const m of g.mouths||[])if(m.at&&!g.folk)sayAt(m.at,m.v)
  if(ms-mixTime>180){safe('mix',()=>sound.mix(view?g:null,ocean));mixTime=ms}
  if(meter.active&&view)meter.sample(g,view,ms,start)
- finishStreamFrame(performance.now()-start,dt*1000)
+ const work=performance.now()-start
+ picture?.finish(work)
+ finishStreamFrame(work,dt*1000)
 }
 requestAnimationFrame(frame)
 window.advanceTime=ms=>{
@@ -1918,7 +1925,7 @@ async function start(){
    const mine=await born;if(mine&&mine!==m.release)return comeBack()
    g.earth=m.earth||[]
    receiveEarth(g.earth,m.earthPage)
-   g.w=m.w;g.players=m.players;g.p={...m.players.find(p=>p.id===m.id),...m.lore};initKit(g.p);hydratePlayerJobs(g.p.jobs);localStorage.kwName=g.p.name
+   g.w=m.w;g.players=m.players;g.p={...m.players.find(p=>p.id===m.id),...m.lore};hydratePlayerJobs(g.p.jobs);localStorage.kwName=g.p.name
    g.hearths=m.hearths||{}
    g.company.recall(m.said)
    // Start the survey at the saved position while the device opens.
@@ -2107,7 +2114,7 @@ async function welcomeBack(m){
  if(soar.on)soar.leave()
  const q={...m.players.find(p=>p.id===m.id),...m.lore}
  for(const k in g.p)if(!(k in q))delete g.p[k]
- Object.assign(g.p,q);initKit(g.p);g.w={...m.w,stamp:m.w.time};g.players=m.players;g.hearths=m.hearths||{}
+ Object.assign(g.p,q);g.w={...m.w,stamp:m.w.time};g.players=m.players;g.hearths=m.hearths||{}
  g.line.hear(m.w.time);g.motion(g.w,g.line.transit)
  // The line was gone, their legs were not. They go on from where they stand.
  const was=g.walker,away=(performance.now()-(g.lostAt||0))/1000,t=q.travel,plain=o=>o&&!['deck','row','ride','rung','aboard','gang','fall'].some(k=>o[k])

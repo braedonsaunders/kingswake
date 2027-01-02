@@ -1,3 +1,4 @@
+import {crowdBody} from './bodySpace.js'
 import {mountArmour,forged} from './webgpu/armour.js'
 import {smithMaterial} from './webgpu/armourSmith.js'
 import {clad} from './armourFit.js'
@@ -265,7 +266,7 @@ function piece(name){const s=shape(grips[name]?.of||name);if(s){const root=new T
 // A nearby worker carries the basket in one hand. A barrow rolls
 // along the ground in its own instance batch. Neither uses the
 // posed goods layout for loads that move with a distant worker.
-export function warmMarket(scene){
+export function warmMarket(scene,approach=false){
  const basket=piece('handbasket').children[0]
  const m=new T.Mesh(propGeometryView(basket.geometry),basket.material)
  m.castShadow=m.receiveShadow=true
@@ -273,6 +274,13 @@ export function warmMarket(scene){
  whenReady(()=>{
   const barrow=piece('wheelbarrow')?.children[0]
   if(!barrow)return
+  if(approach){
+   // The flyover sees single loose goods in both sun and colour passes.
+   // Leave the shared geometry's draw range untouched.
+   const one=new T.Mesh(propGeometryView(barrow.geometry),barrow.material)
+   one.castShadow=one.receiveShadow=true
+   warmLayout(scene,one)
+  }
   const mesh=new T.InstancedMesh(propGeometryView(barrow.geometry),barrow.material,1)
   mesh.instanceMatrix.setUsage(T.DynamicDrawUsage)
   mesh.receiveShadow=true
@@ -307,7 +315,7 @@ export function sayAt(at,v,r=1.5){
 export function makeThrong(scene,{quality='balanced',room=160,close=quality==='low'?5:10,most=quality==='low'?2:quality==='high'?8:6,renderer=null}={}){
  // The figure and prop libraries can also be loaded from a single guard.
  for(const name of rack)grips['hat_'+name]??={on:HEAD,fit:setOf(name)}
- const coats=()=>[coatOf('hollowking'),coatOf('lasthatch'),coatOf('reddrummer'),coatOf('horse'),coatOf('bear'),coatOf('beaver'),coated(coatOf('horse'),'chestnut'),dogCoat({name:'',coat:0}),catCoat(0)]
+ const coats=()=>[coatOf('hollowking'),coatOf('lasthatch'),coatOf('reddrummer'),coatOf('horse'),coatOf('bear'),coatOf('elk'),coatOf('beaver'),coated(coatOf('horse'),'chestnut'),dogCoat({name:'',coat:0}),catCoat(0)]
  const skin=livingBatches(scene,renderer,{fabric,crowdCloth,headSheet,coats,warmHat,piece,basketCloth,iron,timberSkin,single,get bones(){return ledger()},now:crowdClock,wide:()=>sharedLight(renderer).shadows.wide.shadow.camera})
  const root=new T.Group();root.name='Throng';root.matrixAutoUpdate=false;scene.add(root)
  // Group instanced meshes by shader so tree-order shadow passes keep one program bound.
@@ -800,6 +808,7 @@ export function makeThrong(scene,{quality='balanced',room=160,close=quality==='l
    }
    m.shotPeople[m.count]=q
    m.shotIds[m.count]=little(q)?false:q.shotId
+   if(inView&&m.shotIds[m.count])crowdBody(q)
    write(m,m.count++,q,place,inView)
    if(inView||h.userData.canCast&&q.far<shadow)write(h,h.count++,q,place,inView)
    shown++;q.drawn=true

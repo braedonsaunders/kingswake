@@ -1,3 +1,4 @@
+import {musterTeam} from './warAnimals.js'
 import {crowns,plusCoin} from '../shared/purse.js'
 import {bowLike} from '../shared/weapons.js'
 import {shipmate} from '../shared/anchorages.js'
@@ -414,6 +415,7 @@ export function occupy(game,c,players,ops){
   taken(game,c,q)
   game.msg(c.name+' taken  ·  '+(c.chest?'Search the strongroom':'Search the chest by the fire'),'success',q.id)
  }
+ musterTeam(game,c,s,crew,near,ops.ground)
  if(s.cleared){
   // The last flag can fall miles away. Wait for somebody to come back
   // before ringing off the shift, then keep one clock for every witness.

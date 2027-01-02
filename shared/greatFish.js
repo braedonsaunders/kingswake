@@ -96,6 +96,11 @@ export const greatFish={
   lift:0.93,trick:'Count a beat after the spoon reaches the bank’s foot.',
   town:'rook',x:8102,z:17987,water:'Stormy Lake',
   rumour:'Stormy Lake, 13 and a half kilometres south of Pine-Reach and 640 metres east. Cast a spoon west from the bank at dawn. You’ll know her by the white scar.',
-  name:'First Frost',cm:87,mark:'A white scar across the spotted back',lure:2,light:'Dawn',depth:[1.45,7],run:[2.55,2.2,1.66,.74]}
+  name:'First Frost',cm:87,mark:'A white scar across the spotted back',lure:2,light:'Dawn',depth:[1.45,7],run:[2.55,2.2,1.66,.74]},
+ smelt:{
+  lift:-.53,trick:'Flick the glow jig up early, ahead of the silver rush.',
+  town:'elm',x:-13013,z:728,
+  rumour:'Tap the ice and a hundred smelt turn at once. Watch the one with the red lip. She turns first. Take a glow jig 480 metres east of Narrow Port at dusk.',
+  name:'First to Turn',cm:24,mark:'A fleck of ruby on the lower lip',lure:3,light:'Dusk',depth:[2,4.3],ice:true,run:[.41,1.36,.38,1.28,.44,.89]}
 }
 export const mountKey=id=>'replica-'+id

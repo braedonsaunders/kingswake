@@ -13,9 +13,9 @@ import {buildingSpec} from '../shared/settle/kit.js'
 import {shopHours} from '../shared/shops.js'
 import {wanted,jurisdiction,clear} from './justice.js'
 import {peopleNear,witnesses} from './citizens.js'
-import {newItem,initKit} from '../shared/kit.js'
+import {newItem} from '../shared/kit.js'
 import {roadThreat} from '../shared/marches.js'
-import {herdById,roam,perchHeight,activeHerd,habitat,roomForAnimal} from '../shared/wildlife.js'
+import {herdById,roam,perchHeight,herdSize,activeHerd,habitat,roomForAnimal} from '../shared/wildlife.js'
 import {clearSight,visualHeight} from '../shared/sight.js'
 import {beastScale} from '../shared/hunt.js'
 import {eyes} from '../shared/posture.js'
@@ -48,7 +48,7 @@ function reward(world,p,o){
  if(o.take)p.keeps=p.keeps.filter(k=>k!==o.take)
  for(const k of [o.flag].flat())if(k&&!p.tales.includes(k))p.tales.push(k)
  for(const k of [o.heard].flat())if(k&&siteById.has(k)&&!p.heard.includes(k)&&!p.sights.includes(k))p.heard.push(k)
- if(o.gear&&!p.gear[o.gear]){initKit(p);p.gear[o.gear]=true;newItem(p,o.gear)}
+ if(o.gear&&!p.gear[o.gear]){p.gear[o.gear]=true;newItem(p,o.gear)}
  for(const k of [o.maps].flat())if(k)grantMap(world,p,k)
  if(o.card)giveCard(world,p,o.card)
  if(o.mascot&&p.ship)(p.own||p.ship).mascot=o.mascot
@@ -294,10 +294,11 @@ export function spotBeast(world,p,a){
  const reach=onFoot?95:a.scope===false?40:h.kind==='eagle'?1100:h.kind==='heron'?930:765
  const ey=(q.y??world.atlas.height(q.x,q.z))+eyes(q)
  let found=false
- for(let k=0;k<h.n;k++){
+ for(let k=0;k<herdSize(h,world.w);k++){
   const id=h.id+'/'+k,v=world.w.province
   if(v.taken?.[id]>world.w.time)continue
   const tr=v.tracks?.[id],at=tr||roam(world.atlas,h,k,world.w.time)
+  if(at.submerged||at.phase==='below')continue
   const {x,z}=at,d=Math.hypot(x-q.x,z-q.z)
   if(d>reach||!(tr?.flush||habitat(world.atlas,h,x,z))||!roomForAnimal(v.builds,x,z))continue
   const ay=at.y??perchHeight(world.atlas,h,x,z),vh=visualHeight(h.kind,beastScale(h,k))

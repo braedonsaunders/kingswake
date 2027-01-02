@@ -123,7 +123,7 @@ test('enemy ship combat: harm kills sailor, decrements crew, provokes ship, leav
   fleet:{enemies:[foe],foundering:[]},
   province:{enemies:[],casualties:{},reactions:{},bodies:[],loot:[],holds:[]}
  }
- const p={id:1,name:'Cap',ship:own,tool:'pistol',travel:{x:400,y:2,z:400,yaw:0}}
+ const p={id:1,name:'Cap',ship:own,tales:[],tool:'pistol',travel:{x:400,y:2,z:400,yaw:0}}
  const world={w,active:new Map([[1,p]]),emit(){},msg(){},atlas}
  const targets=deckTargets(world,[[1,own]],{x:400,z:400},180)
  const enemySailor=targets.find(t=>t.foe&&t.ship===foe&&t.seat>=0)

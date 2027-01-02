@@ -524,6 +524,14 @@ function battleEffects(scene,g,marks){
    used++
   }
   for(const o of ships){
+   if(o.pale&&o.hp>0&&range(s,o)<365){
+    const d=offset(o,0,14.65)
+    if(random()<dt*11){
+     puff(SMOKE,o.x+rnd()*4,.41,o.z+rnd()*6,wx,.18,wz,[.49,.64,.72],3.7,3.2,{grow:3.4,alpha:.26,tall:.25})
+     puff(GLOW,d.x,4.99,d.z,0,0,0,[.39,.79,1],3.2,.42,{alpha:.17})
+    }
+    g.lamps?.move(d.x,3.1,d.z,7,.7)
+   }
    if(o.spindle?.until>g.w.time)throwLine(o,{...o,...o.spindle},0,.4,.3)
    if(o.winch?.until>g.w.time){
     const foe=ships.find(a=>a.id===o.winch.id)

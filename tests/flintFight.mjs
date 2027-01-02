@@ -14,7 +14,7 @@ function fight(i){
  w.time=700;p.travel=null;p.atYard=p.god=false;p.shipless=false;p.district=''
  s.hull='frigate';supply(s)
  const e=vessel(-++f.seq,{x:17200,z:-4500,yaw:.35*i},'twodeck')
- Object.assign(e,{name:'The Warden',active:true,lock:s.id,company:1,hunt:'warden',post:0,crew:11,rig:0})
+ Object.assign(e,{name:'The Keel-Ripper',active:true,lock:s.id,company:1,hunt:'warden',post:0,crew:11,rig:0})
  f.enemies.push(e)
  const side=i%2?1:-1
  Object.assign(s,offset(e,-side*((beamOf(specs(s))+beamOf(specs(e)))*.5+1.6),0),{yaw:e.yaw,active:true,anchor:true,board:{enemy:e.id,side,how:''}})
@@ -34,7 +34,7 @@ function fight(i){
   const d=range(foe,q),now=w.time
   const goal=foe.deck,me=q.deck
   me.yaw=Math.atan2(goal.x-me.x,me.z-goal.z)
-  const gun=p.loaded.pistol&&(foe.flint&&d>2.6||!foe.flint&&d>4&&p.loaded.pistol>4)&&Math.abs(me.y-goal.y)<1
+  const gun=p.loaded.pistol&&(foe.flagCaptain&&d>2.6||!foe.flagCaptain&&d>4&&p.loaded.pistol>4)&&Math.abs(me.y-goal.y)<1
   p.tool=gun?'pistol':'sword';p.aim=!!gun
   p.guard=!gun&&foe.wind>now&&foe.wind-now<.26
   if(!gun&&d>1.75&&!(p.stagger>now)){
@@ -43,7 +43,7 @@ function fight(i){
    plan.pacing(me,.34*(step.x-me.x)/l,.34*(step.z-me.z)/l)
   }
   standOn(p,e)
-  q.pitch=gun?Math.atan2(goal.y-me.y+(foe.flint?1.65*foe.size-1.61:-.36),d):-.14
+  q.pitch=gun?Math.atan2(goal.y-me.y+(foe.flagCaptain?1.65*foe.size-1.61:-.36),d):-.14
   if(next<=k&&!p.guard&&(gun||d<2.38&&(!foe.wind||foe.wind-now>.5))){
    const power=!gun&&foe.guard&&p.stamina>=26
    act(power?'heavy':'attack');next=k+(power?11:7)+i%3

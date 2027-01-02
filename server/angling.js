@@ -12,12 +12,12 @@ import {clamp,castLane,canStand,openWater,spot,seam,charge,rank,ranks,species,lu
 
 // Fish, strike time and future runs live only in this lake's transient map.
 // A save can contain a fish already netted, never a resumable fight or RNG.
-export function initAngling(world){
+export function initAngling(world,fresh){
  world.lines=new Map()
- world.w.fishery??={records:{},hall:[],cup:{round:Math.floor(world.w.time/cupLength),board:[]}}
+ if(fresh)world.w.fishery={records:{},hall:[],cup:{round:Math.floor(world.w.time/cupLength),board:[]}}
 }
-export function joinAngling(world,p){
- p.angling??={xp:0,landed:0,released:0,best:{},catch:null}
+export function joinAngling(world,p,fresh){
+ if(fresh)p.angling={xp:0,landed:0,released:0,best:{},catch:null}
  leaveAngling(world,p)
 }
 export function leaveAngling(world,p){
@@ -119,7 +119,7 @@ function harvest(world,p,choice){
    const releases=book.great??={},first=!Object.hasOwn(releases,fish.id)
    releases[fish.id]=time
    if(first){
-    const stores=p.stores??={},key=mountKey(fish.id)
+    const stores=p.stores,key=mountKey(fish.id)
     stores[key]=(stores[key]||0)+1
    }
    world.msg(greatFish[fish.id].name+' swims free. '+(first?'Life-size replica in stores · Furniture / Decor. ':'')+'+'+xp+' skill','treasure',p.id)

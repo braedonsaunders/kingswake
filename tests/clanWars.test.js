@@ -39,7 +39,7 @@ test('the two receipts can be understood from shore, and guns hit only the named
  const hp=p.ship.hp
  g.emit=m=>{if(m.call)lines.push(m.text)}
  run(g,1740)
- assert.ok(boardable(f.enemies.find(e=>e.name==='The Tongs')))
+ assert.ok(boardable(f.enemies.find(e=>e.name==='The Sedge-Barge')))
  assert.ok(boardable(f.enemies.find(e=>e.name==='Latch')))
  assert.ok(f.battle.open)
  run(g,800)
@@ -106,7 +106,7 @@ test('the patrol station stays vacant while the fleet is away, with one loss and
 test('board a disabled leader through the helm and read the papers to stop both sides',()=>{
  const {g,p,w,f}=lake()
  run(g,1540)
- const e=f.enemies.find(e=>e.name==='The Tongs')
+ const e=f.enemies.find(e=>e.name==='The Sedge-Barge')
  Object.assign(p.ship,{x:e.x+14,z:e.z,order:'steel'})
  act(g,p,'board',e.id);act(g,p,'marines')
  assert.ok(e.lock)
@@ -183,7 +183,7 @@ test('the rivals go on without a witness on a standing lake and never enlist a w
 })
 test('after sailing away the same crews return with their wounds and the same two allies',()=>{
  const {g,f,w,p,b}=lake(),q=sail(g,'Second')
- const lead=f.enemies.find(e=>e.name==='The Tongs')
+ const lead=f.enemies.find(e=>e.name==='The Sedge-Barge')
  for(const o of [p,q]){
   Object.assign(o.ship,{x:lead.x+32,z:lead.z-47})
   use(g,o)

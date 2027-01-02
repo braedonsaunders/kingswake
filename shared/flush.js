@@ -4,8 +4,8 @@ import {dayOfYear,lakeDay} from './season.js'
 // Never transfer a scared bird straight from its escape path to its old
 // feeding position. Finish at the place the feeding path will reach.
 const {sin,cos,atan2,PI,max,min}=Math
-export const floats=k=>k==='muskrat'||k==='loon'||k==='mallard'||k==='merganser'||k==='beaver'||k==='otter'
-export const flies=k=>k==='heron'||k==='mallard'||k==='merganser'||k==='grouse'||k==='chickadee'||k==='woodpecker'
+export const floats=k=>k==='swan'||k==='muskrat'||k==='loon'||k==='mallard'||k==='merganser'||k==='beaver'||k==='otter'
+export const flies=k=>k==='swan'||k==='heron'||k==='mallard'||k==='merganser'||k==='grouse'||k==='chickadee'||k==='woodpecker'
 const ease=x=>x*x*(3-2*x)
 export function flush(chart,e,foe,now,seed){
  const yaw=atan2(e.x-foe.x,foe.z-e.z)
@@ -32,7 +32,10 @@ export function flight(chart,f,now,home){
  const {start,yaw,span,run,dive,wet}=f,t=max(0,now-f.at)
  const sx=sin(yaw),sz=-cos(yaw)
  let x=start.x,y=start.y,z=start.z,phase,beat=0
- if(dive){
+ if(f.paddle){
+  const d=run*(1-(1-min(1,t/span))**2)
+  x+=sx*d;z+=sz*d;y=0;phase='swim'
+ }else if(dive){
   const m=ease(min(1,t/span)),depth=ease(min(1,t/.82,max(0,(span-t)/1.1)))
   x+=sx*run*m;z+=sz*run*m;y=-depth*1.14
   phase=t<.82?'dive':t<span-1.1?'below':'rise'

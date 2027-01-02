@@ -4,11 +4,8 @@ import assert from 'node:assert/strict'
 import {World} from './sailors.js'
 import {yearStartFor,calendar,dateLine,seasonAt,lakeDay} from '../shared/season.js'
 const date=(m,d=1,time=680)=>({time,yearStart:yearStartFor(time,m,d)})
-test('the shared lake starts in July once, even for an existing save',()=>{
- const original=new World().save()
- delete original.w.yearStart
- original.w.time=928731.5
- const lake=new World(original)
+test('a July start reaches January and keeps the same date on restart',()=>{
+ const lake=new World()
  assert.equal(calendar(lake.w).month,7)
  lake.w.time+=lakeDay*72
  const after=new World(JSON.parse(JSON.stringify(lake.save())))

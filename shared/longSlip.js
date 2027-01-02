@@ -1,13 +1,25 @@
 import {registerMovingSite} from './movingSites.js'
 // The crown lies bow out, with a second clear fairway to the east. The
 // sill is inside the stone, so no sliver of open lake shows at the join.
-export const slip={x:2369,z:3579,axis:-10,mid:62,half:10,length:34,sole:-1.2,keel:1.46,quay:1.1}
+export const slip={x:14098,z:-1762,axis:-10,mid:62,half:10,length:34,sole:-1.2,keel:1.46,quay:1.1}
 export const coffer={x:slip.x+slip.axis,z:slip.z+slip.mid,w:slip.half+.15,d:slip.length+.15}
 export const drained=(x,z)=>Math.abs(x-coffer.x)<coffer.w&&Math.abs(z-coffer.z)<coffer.d
 
 // Level planks and flights are used for the walk, the drawing and the bake.
 // A flight falls from its north end (y) to its south end (to).
+// Landward cribs stand on the Goose Islands rock. Carry the two door
+// sills above the slope, down to the pitch fire and the soup bench.
 export const walks=[
+ {x:-14,z:-13,w:10,d:9,y:4.16},
+ {x:14,z:-13,w:11,d:11.7,y:4.16},
+ {x:-6.125,z:-13,w:5.75,d:3,y:4.22},
+ {x:4.025,z:-13,w:8.95,d:3,y:4.22},
+ {x:-6.125,z:-9.75,w:5.75,d:3.5,y:4.22,to:2.98,stair:true},
+ {x:5.3,z:-9,w:6.4,d:5,y:4.22,to:2.56,stair:true},
+ {x:5.85,z:-4.3,w:6.9,d:4.4,y:2.56},
+ {x:5.05,z:-16.5,w:6.9,d:4,y:4.22},
+ {x:-6.25,z:-16.5,w:5.5,d:4,y:4.22},
+ {x:5,z:-20,w:2.2,d:3,y:3.72,to:4.22,stair:true},
  {x:0,z:-34.5,w:53,d:14,y:7.65},
  {x:0,z:-26,w:53,d:3,y:7.65},
  {x:0,z:-21,w:3.2,d:7,stair:true,y:7.65,to:4.7},
@@ -19,7 +31,6 @@ export const walks=[
  {x:5.5,z:12,w:5,d:8,y:1.1},
  {x:1.79,z:11.9,w:2.42,d:1.68,y:2.13},
  {x:2.68,z:9.53,w:1.2,stair:true,d:3.06,y:1.1,to:2.13},
- {x:7,z:-5.64,w:4.52,d:2.52,y:2.56},
  {x:1,z:21,w:50,d:10,y:1.1},
  {x:-10,z:27,w:28,d:2,y:1.1},
  {x:-10,z:32,w:4,d:8,y:1.1,to:-1.2},

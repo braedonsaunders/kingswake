@@ -1,3 +1,5 @@
+import {Color} from 'three'
+import {yard,plankGrain} from '../shipwright.js'
 import {castStove} from './rooms.js'
 import {makeSkiff} from '../boats.js'
 import {log,sign} from '../backwoods.js'
@@ -13,6 +15,7 @@ const hull=lines({hull:'crown',fit:{}})
 
 // Lofting moulds are thin transverse hoops. The real paired frames stand
 // beside them as the work advances. Take both off the shipwright's table.
+const station=i=>i*.128+.037
 function frame(b,t,real){
  for(const side of sides){
   let last
@@ -26,7 +29,7 @@ function frame(b,t,real){
  }
 }
 const stages=[1,4,5,7,8,9,10,11,12,13,14]
-function sunday(b,stage,far=false){
+function sunday(b,stage,far=false,closing=false){
  const m=b.at(axis,keel+.5+.98*hull.H,mid,Math.PI)
  if(!stage){
   // Ribands give the moulds the full sweep of the ship before the first
@@ -46,9 +49,9 @@ function sunday(b,stage,far=false){
  else if(stage===5)b.beam('oak',light,[axis,keel+.33,84],[axis,keel+3.8,85.9],.84,.88)
  else if(stage===7){
   b.beam('oak',light,[axis,keel+3.5,85.8],[axis,12.1,87],.78,.78)
-  for(let i=-7;i<=7;i++)frame(m,i*.128+.037,true)
+  for(let i=-7;i<=7;i++)frame(m,station(i),true)
  }else if(stage===8)planking(m,0,8,1,far)
- else if(stage===9)planking(m,8,16,1,far)
+ else if(stage===9)planking(m,8,16,1,far,closing)
  else gearUp(b,m,stage,far)
 }
 
@@ -150,6 +153,12 @@ export function longSlip(b,far=false,w){
  }
  for(let z=27;z<=96;z+=5)for(const x of [22.4,25.6])b.box('oak',tar,x,-6,z,.5,6.84,.5)
  for(let x=-23;x<26;x+=4)for(const z of [16.5,20,25])b.box('oak',tar,x,-5,z,.5,5.84,.5)
+ for(const e of sides)for(const z of [-17,-13,-9]){
+  for(const u of [9,14,18])b.box('oak',tar,u*e,-3,z,.44,6.95,.44)
+  b.box('oak',oak,13.5*e,3.56,z,10.5,.38,.4)
+  b.beam('oak',oak,[18*e,.1,z],[14*e,3.7,z],.34)
+ }
+ for(const x of [3,7])for(const z of [-7,-3])b.box('oak',tar,x,-2,z,.32,4.34,.32)
  loft(b)
  if(far){
   const n=hullStage(w),pose=sundayAt(w?.time??0,w)
@@ -157,6 +166,7 @@ export function longSlip(b,far=false,w){
   const local=ship.at(-axis,0,-mid)
   sunday(local,0)
   for(const stage of stages)if(stage<=n)sunday(local,stage,true)
+  if(n>=9&&(pose.out||pose.moored))sunday(local,9,true,true)
   if(n>=15)weatherDeck(ship.at(0,deckY,0),true)
  }else{
   halfModel(b)
@@ -424,7 +434,7 @@ function bench(m){
 
 export function workInProgress(kit){
  const {moving,g}=kit
- kit.chimneys.push({x:-5.6,y:4.28,z:-9.46,r:.24,stoked:true},{x:9.27,y:3.06,z:17.38,r:.37,stoked:true},{x:-22.5,y:15.6,z:-39.4,r:.44,stoked:true})
+ kit.chimneys.push({x:-5.6,y:4.62,z:-9.46,r:.24,stoked:true},{x:9.27,y:3.06,z:17.38,r:.37,stoked:true},{x:-22.5,y:15.6,z:-39.4,r:.44,stoked:true})
  if(!moving)return
  const groups=[]
  const piece=(draw,when,x=0,y=0,z=0)=>{
@@ -438,7 +448,12 @@ export function workInProgress(kit){
   ship.push(part)
   return part
  }
+ // Use the shipyard's rubbed oak and waterline on the planks themselves.
+ kit.palette.slipHull=yard().hull
  for(const n of [0,...stages])ship.push(piece(m=>sunday(m.at(-axis,0,-mid),n),stage=>stage>=n))
+ // The last shutter planks close over the ribs as the hull floats off.
+ ship.push(piece(m=>sunday(m.at(-axis,0,-mid),9,false,true),
+  (stage,_c,_p,pose)=>stage>=9&&(pose.out||pose.moored)))
  // Both the first installation and a later maker's work survive. The
  // public pieces stand in the loft. The small patterns are personal.
  const chose=(n,key)=>(stage,c)=>stage>=n&&c[sundayJobs[n-1]]?.end===key
@@ -658,7 +673,7 @@ function workYard(b){
  for(const x of [-1,-.62,0])benchTop.box('plain',iron,x,1.15,-.29,.045,.18,.046)
  for(const [x,z] of [[7,10.6],[1.54,7.42],[-1.45,16.91],[9.29,18.25],[-13.6,24.86]])chips(b,x,1.1,z,100)
  // Keep both fires off the timber. Pitch in the west, supper in the east.
- const pitch=b.at(-5.6,3.16,-9.46)
+ const pitch=b.at(-5.6,3.5,-9.46)
  pitch.facets('rock',stone,0,-.65,0,.79,.74,.77,10)
  pitch.fire(0,.21,0,.24,.18)
  for(const e of sides)pitch.beam('oak',tar,[e*.66,0,0],[e*.12,1.54,0],.11)
@@ -684,19 +699,45 @@ function workYard(b){
 
 }
 
+// Mason shades the first two vertices of a face relative to the other
+// two. Tint the upper edge first, then recover the planed lower lip.
+const timberTint=new Color()
+const plankColour=(tint,tone)=>timberTint.setHex(tint).multiplyScalar(.73*tone).getHex()
+
 // Cut the model and the ship from the same offsets. The lands overlap,
 // exposing the lip of every plank below the rubbing strake.
-function planking(m,bottom,top,scale=1,far=false){
- const model=scale!==1,steps=far?16:36
+function rib(j){
+ if(j<2)return -1+j*(1+station(-7))/2
+ if(j>16)return 1-(18-j)*(1-station(7))/2
+ return station(j-9)
+}
+function planking(m,bottom,top,scale=1,far=false,closing=false){
+ const model=scale!==1,span=far?1:2,steps=18*span
  for(const e of model?[-1]:sides){
   const point=(t,u,d)=>hull.skinAt(e,t,u,d).map(q=>q*scale)
   for(let i=bottom;i<top;i+=far?2:1){
    const low=i/16,high=Math.min(top,i+(far?2:1))/16
    const tint=i<5?[0x62332a,0x81412d,0x763827][i%3]:i===5||i===14?chalk:i===6||i===15?tar:i<10?[0x17565e,0x285e64][i%2]:[0xca965b,0xe2b676,light][i%3]
    for(let j=0;j<steps;j++){
-    const t=2*j/steps-1,u=2*(j+1)/steps-1
+    const t=rib(j/span),u=rib((j+1)/span)
+    // Bow out. Port looks across the east berth to the lake.
+    const first=(4+i%2)*span
+    const open=!model&&e<0&&i>=9&&i<=12&&j>=first&&j<first+4*span
+    if(open!==closing)continue
     const a=point(t,low,.32),b=point(t,high,.26),c=point(u,high,.26),d=point(u,low,.32)
-    m.face('oak',tint,a,e>0?b:d,c,e>0?d:b,.93+.06*Math.sin(i+Math.floor((i+j)/5)))
+    // The saw runs along the plank. Pick a row of the same thirteen-board
+    // scan as the fleet, and stagger butt ends over consecutive frames.
+    const course=Math.floor((j/span+i)/4)
+    const {row,slide,tone}=plankGrain(i,course,e)
+    const l=t*hull.half/1.8+slide,r=u*hull.half/1.8+slide
+    const y=(row+.05)/13,z=(row+.95)/13
+    const dye=model?tint:plankColour(tint,tone)
+    if(e<0)m.face(model||far?'oak':'slipHull',dye,a,d,c,b,1.1/.73,[l,y,r,y,r,z,l,z])
+    else m.face(far?'oak':'slipHull',dye,d,a,b,c,1.1/.73,[r,y,l,y,l,z,r,z])
+    if(!model){
+     const p=point(t,low+.009,.328),q=point(u,low+.009,.328)
+     m.face('oak',tar,a,e>0?p:d,q,e>0?d:p)
+    }
     if(far)continue
     const f=point(t,low,.24),g=point(u,low,.24)
     m.face('oak',tar,a,e>0?d:f,g,e>0?f:d)
@@ -707,9 +748,16 @@ function planking(m,bottom,top,scale=1,far=false){
       m.box('brass',brass,x,y-.055,z,.095,.11,.11)
      }
     }
-    if(j%6===i%6&&!model)m.beam('oak',tar,a,b,.028)
+    if(!model&&(j/span+i)%4===0&&j>0){
+     m.beam('oak',tar,a,b,.068)
+     for(const f of [-1,1]){
+      const [x,y,z]=point(t+f*.005,(low+high)/2,.336)
+      m.box('brass',brass,x,y-.041,z,.084,.082,.086)
+     }
+    }
    }
   }
+  if(closing)continue
   for(const t of [-1,1])for(let i=bottom;i<top;i++){
    const a=point(t,i/16,.32),b=point(t,(i+1)/16,.32),c=[0,b[1],b[2]],d=[0,a[1],a[2]]
    m.face('oak',i<6?tar:i===14?chalk:blue,a,e*t>0?b:d,c,e*t>0?d:b)

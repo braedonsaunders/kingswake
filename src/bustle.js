@@ -130,6 +130,9 @@ export function makeBustle(site,throng,share=1){
    hens=penBirds(site.root,'hen',flock.length)
    for(const b of flock)b.bird=hens.add(b.seed,b.size)
   }
+  // Goods draws neighbouring copies of a model together. Group only the
+  // display list, leaving every stall and the plan for its walkers intact.
+  pieces.sort((a,b)=>a.name<b.name?-1:a.name>b.name?1:0)
   goods=stock(pieces);site.root.add(goods);goods.updateWorldMatrix(true,false);goods.matrixAutoUpdate=false;goods.matrixWorldAutoUpdate=false
   for(const [x,y,z,a] of plan.pots||[]){const pot=stewpot(),fire=kindled(x,y,z);pot.position.set(x,y,z);pot.rotation.y=a;fire.visible=false;site.root.add(pot,fire);pot.updateWorldMatrix(true,true);pot.traverse(m=>{m.matrixAutoUpdate=false;m.matrixWorldAutoUpdate=false});fire.updateWorldMatrix(true,false);fire.matrixAutoUpdate=false;fire.matrixWorldAutoUpdate=false;pots.push({pot,fire,x,y,z})}
   while(here.length<plan.list.length)join(here.length)

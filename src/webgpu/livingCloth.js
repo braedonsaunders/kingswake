@@ -60,7 +60,12 @@ function body(s,u,{part,p,uv,dx,dy,vat},fine){
   nap.assign(w.equal(2).select(1,w.equal(5).select(.9,w.equal(6).or(w.equal(7)).select(0,w.equal(9).select(2.6,.4)))))
   gloss.assign(w.equal(6).select(1,0))
   steel.assign(0)
-  If(w.equal(6).and(slot.greaterThan(4.5)),()=>{rgb.assign(mix(rgb,vec3(.11,.068,.04),step(.22,.46,l)))})
+  // Fixed leather has no dye. Before its picture arrives, the neutral
+  // swatch divided by .22 would give every boot a solid white upper.
+  If(w.equal(6).and(slot.greaterThan(4.5)),()=>{
+   const hide=vec3(.11,.068,.04)
+   rgb.assign(pic.select(mix(rgb,hide,step(.22,.46,l)),hide))
+  })
   If(slot.greaterThan(4.5).and(slot.lessThan(5.5)).and(vat.a.greaterThan(.5)),()=>{rgb.assign(vat.rgb.mul(l.div(.07).clamp(.25,2.2)))})
   // Slightly uneven dye along the warp, polished where the folds rub.
   If(w.greaterThan(0).and(w.lessThan(7)),()=>{
@@ -149,7 +154,7 @@ function body(s,u,{part,p,uv,dx,dy,vat},fine){
    const close=step(6.5,3.5,positionView.length()),plain=rgb.toVar()
    If(close.greaterThan(0),()=>{
     If(pic,()=>{tilt.assign(hi.select(sample(u.weftHi),sample(u.weft)).ra.mul(2).sub(1).mul(vec2(1,-1)))})
-    detail(s,p,uv,of,part.w.div(255))
+    detail(s,p,uv,of,part.w.div(255),u.speaker)
    })
    // The turned inside of a collar gets diffuse light reflected by
    // the neck. Its painted underside can be black on the cloth sheet.
@@ -210,6 +215,14 @@ function pores({rgb,gloss,rise,flush,bare},u,p,head){
   rgb.mulAssign(mix(vec3(1),vec3(1.13,1,.92),dark))
   gloss.assign(gloss.mul(.46).add(oil.mul(.64,bare.oneMinus()),dark.mul(.21)).sub(cheek.mul(.19),bare.mul(.28)))
   rise.addAssign(grain.mul(.000035,near))
+  if(u.speaker)If(u.speaker.greaterThan(0),()=>{
+   // Fine colour variation survives a soft diffuse key. Follow the
+   // skin in bind space so the texture stays put as the mouth moves.
+   const tooth=mottle(p.mul(vec3(570,710,570))).sub(.5)
+   const pore=tooth.mul(.65).add(grain.mul(.35)).mul(near,bare.oneMinus())
+   rgb.mulAssign(pore.mul(.16).add(1))
+   rise.addAssign(pore.mul(.00009))
+  })
   If(age.greaterThan(.01).and(front.greaterThan(.01)),()=>{
    const under=y.add(.01,side.mul(side,8),grain.mul(.0015))
    const bag=step(.002,.0003,under.abs()).mul(step(.024,.009,side.abs()))
@@ -288,9 +301,22 @@ function finish({reflectedLight:l,at,normal},s){
 }
 
 export const wardrobe=['sun','mane','hairMane','hairCut','beardAt','singe','glove']
+// The mirror has one sitter. Keep the graph and its bindings while the
+// tailor changes the cut. The cloth sheets are common to every outfit.
+export function fitting(get){
+ const own=get(),live={...own}
+ for(const key in own){
+  const value=own[key].value,read=()=>get()[key].value
+  if(key==='face'||key==='faceBump'||key==='hairMap')live[key]={node:uniformTexture(value).onObjectUpdate(read)}
+  else if(key==='vats')live[key]={node:uniformArray(value).onObjectUpdate(function(){this.array=read()})}
+  else if(!value.isTexture&&!Array.isArray(value))live[key]={get value(){return read()}}
+ }
+ return complexion(live)
+}
 export function complexion(own,headData=null,row=null,maps=null,sheet=null){
  const fine=!!own.vats,u={}
  for(const [key,item] of Object.entries(own)){
+  if(item.node){u[key]=item.node;continue}
   const v=item.value
   u[key]=v.isTexture?v:Array.isArray(v)?uniformArray(v):uniform(v).onObjectUpdate(()=>item.value)
  }
@@ -312,7 +338,7 @@ export function complexion(own,headData=null,row=null,maps=null,sheet=null){
   u.detail=step(10,7,positionView.length()).max(row(15).z)
   u.eye=row(14);u.age=row(15).x;u.gaze=row(10);u.blood=u.gaze.w
   const detail=row(40)
-  u.skinUV=detail.xy;u.layer=int(detail.z.add(.5))
+  u.skinUV=detail.xy;u.layer=int(detail.z.add(.5));u.speaker=detail.w
  }
  // Each colour pass owns the intermediate values consumed by its lighting hooks.
  let s

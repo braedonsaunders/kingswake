@@ -42,6 +42,8 @@ const RAIL=76,DRAWER=404,TOP=56,BOTTOM=52
 let tick=0
 // Where to look, for whoever has not looked there yet.
 const tracks={
+ owl:['Two ears on silent wings','Glades after dark'],raven:['Tail like a wedge','Winter roads'],peregrine:['A falling knife','Ridges at noon'],canadaGoose:['The last warning','Southbound before frost'],
+ swan:['Two white sails','Quiet bays in spring'],rattlesnake:['A wavering line in the mud','Sunny marsh edges'],
  elk:['High antler rubs','Ridges at dusk'],coyote:['Two voices on the road','Verge after dark'],lynx:['Round prints without claws','Winter woods'],wolverine:['Five toes, broad pad','High forest in winter'],
  marten:['Yellow throat','Mossy log at dawn'],fisher:['In pursuit of prickles','Dusk under the trees'],mink:['White chin','Stony waterline at dusk'],muskrat:['Thin tail in the wake','Still bays before frost'],
  moose:['Big tracks in a wet bay','Water lilies'],bear:['A log turned over','Berry shores'],deer:['A white tail, going','Wood’s edge'],fox:['Something watching','Open shore'],wolf:['Singing, a long way off','High woods, night'],
@@ -383,9 +385,11 @@ export function makeLakebook(g,{send,modal,resume,note,chart}){
  // The named thing under a point of the glass, if there is one.
  function thing(x,y){
   const m=tools.map,w=m.width/2,h=m.height/2
+  const hit=tools.named(x,y)
+  if(hit?.tag?.landing)return read((hit.port?'h.':'s.')+hit.tag.q.id)
   let best=null,near=tools.hand();for(const q of el('map').marks||[]){const d=Math.hypot(w+(q.x-m.x)*m.scale-x,h+(q.z-m.z)*m.scale-y);if(d<near){near=d;best=q}}
   if(best)return read(best.key)
-  const q=tools.target(x,y),hit=tools.named(x,y),port=!q.track&&!hit?.place&&chart().ports.find(o=>Math.hypot(w+(o.x-m.x)*m.scale-x,h+(o.z-m.z)*m.scale-y)<tools.hand())
+  const q=tools.target(x,y),port=!q.track&&!hit?.place&&chart().ports.find(o=>Math.hypot(w+(o.x-m.x)*m.scale-x,h+(o.z-m.z)*m.scale-y)<tools.hand())
   if(q.track==='site')return read('s.'+q.id)
   if(q.track==='mate')return read('f.'+q.id)
   if(q.track)return {...q,kindName:{galley:'Galley',barge:'Barge',enemy:'Hostile ship',mate:'Player'}[q.track]||'Ship'}
@@ -616,7 +620,7 @@ export function makeLakebook(g,{send,modal,resume,note,chart}){
    hover=peek=null;glide=null
    const hit=thing(x,y)
    // A place is not always marked on the very spot it was clicked on.
-   if(tools.marked(x,y,old)||sameMark(q,old)||hit?.x!=null&&sameMark(hit,old)){
+   if((!tools.named(x,y)?.tag?.landing&&tools.marked(x,y,old))||sameMark(q,old)||hit?.x!=null&&sameMark(hit,old)){
     mark(g,null);chosen=null;last='';return
    }
    if(hit?.key)pick(hit.key,false)

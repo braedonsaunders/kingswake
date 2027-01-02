@@ -423,7 +423,7 @@ export function fright(world,q){
   else a.run=world.w.time+8
  }
 }
-export function hitRoad(world,e,source,n,wound,kind){
+export function hitRoad(world,e,source,n,wound,kind,warning){
  const p=world.active.get(source.id),a=world.traffic?.get(e.id)
  if(!p||!a||!(n>0))return
  const {v,j}=a,w=world.w,b=record(w,j)
@@ -431,7 +431,7 @@ export function hitRoad(world,e,source,n,wound,kind){
  delete v.talking
  e.hp=v.hp=b.hp=max(0,min(57,b.hp)-n)
  if(wound)v.wound=wound
- if(kind!=='ram')report(world,p,a,b.hp?'assault':'killing')
+ if(!warning&&kind!=='ram')report(world,p,a,b.hp?'assault':'killing')
  if(b.hp){a.run=w.time+8;v.hurt=true;return}
  const who=travellers.get(j.role)
  leaveLoot(world,{id:j.id,wound,x:v.x,y:v.y,z:v.z,angle:-v.yaw,name:who.name,civilian:true,seed:j.seed,as:who.sex==='f'?'goodwife':'docker'},b.goods)

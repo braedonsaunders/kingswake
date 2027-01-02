@@ -89,7 +89,7 @@ test('A crew can pay the cutter once and sail by',async()=>{
  run(100)
  assert.ok(s.tollUntil>g.w.time&&p.gold===18&&!fleet()[0].aimAt&&s.hp===s.rating)
 })
-test('The Warden fights on without sails, loses her guns and leaves Flint to defend the colours',async()=>{
+test('The Keel-Ripper fights on without sails, loses her guns and leaves Urvek to defend the colours',async()=>{
  const {alongside}=await import('../server/boarders.js')
  const {boardable,specs}=await import('../shared/navy.js')
  const r=hunts.find(h=>h.id==='warden'),{g,p,s,run,fleet,move}=watch(r)
@@ -115,7 +115,9 @@ test('The Warden fights on without sails, loses her guns and leaves Flint to def
  assert.equal(crew.length,6)
  assert.equal(crew.filter(o=>o.wave===2&&o.waits>g.w.time).length,2)
  const master=crew.find(o=>o.danger==='blade')
- assert.ok(master?.flint&&master.plate>16&&master.helm&&master.name==='Captain Abel Flint')
+ assert.equal(crew.filter(o=>o.people==='gral').length,5)
+ assert.ok(crew.some(o=>o.people==='human'&&o.name==='Abel Flint'))
+ assert.ok(master?.flagCaptain&&master.plate>16&&master.helm&&master.people==='gral'&&master.name==='Captain Urvek')
  for(const o of crew)if(o!==master)o.hp=0
  g.tick()
  assert.ok(!s.board.clear)
@@ -161,7 +163,7 @@ test('grape is screened by the upper deck until round shot breaks the battery',a
  run(32)
  assert.equal(s.fire,0)
 })
-test('the marines can take the waist, but Flint still guards the quarterdeck',async()=>{
+test('the marines can take the waist, but Urvek still guards the quarterdeck',async()=>{
  const {alongside}=await import('../server/boarders.js')
  const r=hunts.find(h=>h.id==='warden'),{g,p,s,fleet}=watch(r)
  const [e,a,b]=fleet()
@@ -180,7 +182,7 @@ test('the marines can take the waist, but Flint still guards the quarterdeck',as
  g.action(p,{type:'boarders',op:'storm'})
  const alive=g.w.province.enemies.filter(o=>o.group==='ship:'+e.id)
  assert.equal(alive.length,5)
- assert.ok(alive.some(o=>o.flint))
+ assert.ok(alive.some(o=>o.flagCaptain))
 })
 test('the lower guns hold their aim, take time to reload and leave both ends exposed',async()=>{
  const {lowerBattery,lineHit,screen}=await import('../server/warden.js')

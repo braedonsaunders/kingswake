@@ -86,7 +86,7 @@ export function company(root,s,k,deck,detail,wheel){
  }
  const spot=id=>id===helmsman?.who?helmsman.group:friends.get(id)?.group||null
  return {spot,stand:id=>friends.get(id)?.group.position||null,resetCast(){crewCast=null},update(s,t,dt,roll,first,far,list,shipCast,day,guns,belowVisible){
-  const hide=far>170,partyHide=far>240
+  const hide=far>(s.pale?43:170),partyHide=far>240
   const wantCast=shipCast&&far<65
   if(wantCast!==crewCast){crewCast=wantCast;if(helmsman)setCast(helmsman.group,crewCast)}
   const who=list?.steer||list?.angler

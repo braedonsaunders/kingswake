@@ -4,6 +4,7 @@ import {balance} from './lowWater.js'
 import {pool,crossed} from '../../shared/stillPool.js'
 import {kettle,lastRib,landingCuts} from './lessonThings.js'
 import {farHand} from './palm.js'
+import {ironTower} from './ironTower.js'
 import {washhouse} from './stillPool.js'
 import {landings} from './corkwater.js'
 import {secondBell,watchKit} from './secondBell.js'
@@ -25,6 +26,7 @@ import {makeSettleLife} from './life.js'
 
 // A whole settlement in one distant batch per material.
 export function distantSettle(b,s,art,w){
+ if(s.id===pool)ironTower(b,true)
  if(s.id==='long-slip')longSlip(b,true,w)
  art?.distant(b,s)
  if(s.id==='drifting-house')drapedHull(b,true)

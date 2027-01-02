@@ -1,3 +1,4 @@
+import {friendlySight} from './bodySpace.js'
 import {dens,galeTrack} from '../shared/greatBeasts.js'
 import {bowLike} from '../shared/weapons.js'
 import {will} from '../shared/will.js'
@@ -546,6 +547,7 @@ function combatHUD(game,scene) {
     const blood=p.blood&&(p.untilBlood>t||will(p).now<will(p).max||t-p.gifts?.[p.blood]?.at<3.2)
     const shown=game.mode==='play'&&(blood||bell||tally.length||p.stamina<100||near.length||inHand&&(isGun(p.tool)||isThrown(p.tool)||bowLike(p.tool))||hit<.73||incoming)
     canvas.hidden=!shown
+    document.getElementById('reticle')?.classList.toggle('friendly',game.mode==='play'&&!p.down&&friendlySight(scene,camera,w))
     // The sights are the mark then, and the dot would only lie on top of them.
     const sighted=game.mode==='play'&&inHand&&!!game.aim&&isGun(p.tool)&&!game.gun?.load;if(sighted!==dotless){dotless=sighted;document.getElementById('reticle')?.style.setProperty('visibility',sighted?'hidden':'')}
     if(!shown){still=null;return}

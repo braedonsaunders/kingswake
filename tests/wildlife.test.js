@@ -31,7 +31,7 @@ test('a walker can examine prints in the bush but not through a deck',()=>{
 })
 const a=loadAtlas()
 test('all surveys still stand on the right side of the shoreline and clear of every street, yard and pier',()=>{
- assert.equal(Object.keys(creatures).length,34)
+ assert.equal(Object.keys(creatures).length,40)
  for(const p of a.ports){
   const d=district(a,p),groups=herds(a,p.landX,p.landZ,600),ids=new Set()
   for(const [kind,x,z] of banks[p.id]){

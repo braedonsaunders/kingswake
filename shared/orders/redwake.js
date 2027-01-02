@@ -2,6 +2,7 @@ import {crowns} from '../purse.js'
 import {house} from '../driftingHouse.js'
 export const order={
  id:'redwake',name:'Redwake',colour:'#f29583',mark:'lock',house:'The Drifting House',
+ directions:'Ask Nan Plumb in the market at Narrow Port about the boots. The Drifting House is a black funeral barge among the wooded islets of South Bay. Follow it on the chart.',
  line:'Board in the dark. Leave a ship sinking at anchor and a different name on the warrant.',
  ranks:[
   {name:'Passenger',need:0,gives:'A berth on the barge'},
@@ -38,7 +39,7 @@ chapter('sole','A third sole','mystery',nan,
  'I’ll keep back till he stops.',[
   work('trail',-13397.76,802.72,3,'After dark, crouch at the east end of the quay. Wait till the customer turns away.','He carries the boots by their laces.'),
   winter(work('heels',-13405.57,799.13,2.7,'Keep low behind him. Stop when he looks round.','He wades in with both boots above his head.'),'Creep along the snow bank. Stop when he looks round.','He holds the boots up by their laces. His tracks end at a sledge.'),
-  winter(work('stitch',-13410.41,800.75,2.2,'Feel under the tongue in the shallows.','A red thread stitches the outline of a funeral barge.'),'Lift the tongue on the sledge. Find the red thread.'),
+  winter(work('stitch',-13410.41,800.75,2.2,'Feel under the tongue in the shallows.','A red thread traces the shore of South Bay. A little black barge sits between two islands.'),'Lift the tongue on the sledge. Find the red thread.'),
   ask(hem,'You found us by the stitch? Last, you fool. That was meant for the pilot. Well. How tall are you?','The undertaker knows the owner of the boots.')
  ],{gold:17,cloth:1},'Hem lays a tape along the empty box.')
 const passage=(k,label,cold,log)=>winter(work(k,-9,1,2.5,label,log,house),cold)
@@ -93,7 +94,7 @@ chapter('six','Six passengers','rescue',patch,
   pair(-13445.13,812.56,1,'One pair. Two sisters, both trying to go last.'),
   pair(-13450.10,803.88,2,'Four. One man carries a little knife. He uses it to cut the washing down.'),
   pair(-13455.07,795.20,3,'Six. A woman has brought a change of clothes for everybody.'),
-  winter(work('aboard',0,7,3,'Bring the six home to the stern of the House.','Six pairs of wet feet on the deck.',house),'Bring the six back over the ice. Board by either low step.','Six pairs of boots thaw by the stove.'),
+  winter(work('aboard',0,7,3,'Bring the six to South Bay. Meet the House at the stern.','Six pairs of wet feet on the deck.',house),'Bring the six over the ice to South Bay. Board by either low step.','Six pairs of boots thaw by the stove.'),
   ask(patch,'I said just till tonight, didn’t I? That’s the third time I’ve said that. We’ll need the blankets back off the beds.','Patch stays dead another night.')
  ],{gold:62,cloth:3},'Six pairs of boots hang beside the pilot’s.')
 const pistol=(x,z,name,log)=>winter(work('hymn',x,z,2,'Crouch by the '+name+' agent. Unload his pistol during the singing.',log),'Crouch by the '+name+' agent beside the funeral sledge. Work during the hymn.')

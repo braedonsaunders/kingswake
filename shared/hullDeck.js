@@ -1,4 +1,4 @@
-import {hulls,muzzle,gunAt} from './navy.js'
+import {hulls,muzzle,gunAt,offset,bearing} from './navy.js'
 // The deck of a sailing ship, in her own frame: bow towards -z, starboard
 // towards +x. The shipwright planks it from these lines, the server walks
 // people about on it, and both of them know where the masts are.
@@ -90,7 +90,53 @@ export function gunMount(hull,side,i,battery){
  const inner=side*(min(abs(base)-.721*sz*scale,rim-1.181*length)-.025)
  const x=inner+side*(.721*length+.025)
  const rope=[[-.51,wall,-.12],[-.35,x,-.22],[-.2,inner+side*.12,-.1],[0,inner,-.02],[.2,inner+side*.12,-.1],[.35,x,-.22],[.51,wall,-.12]].map(([v,a,b])=>[a,y+b,z+v*(truck?.75:1)])
- return {x,y,z,sx:w,sz:length,rope,wall}
+ const deck=f.sheer(z/f.half)+.03
+ return {x,y,z,sx:w,sz:length,sy:(y-deck)/.66,deck,rope,wall}
+}
+export function galleryRise(hull,t){
+ if(hull!=='longbarge'&&hull!=='crown')return 0
+ return (t<0?1.95:3.55)*(.61+.39*(abs(t)-.68)/.318)
+}
+// The brig carries her aft shield boards outboard of the planks,
+// leaving the crenels just above the rail and below the helmsman's eye.
+export const apron=(s,end)=>s.hull==='brig'&&end>0?1.08:0
+export function fightingRail(s,k,end){
+ if(k.kind!=='war'||['scow','frigate','barge','gunscow'].includes(s.hull))return 0
+ return (s.hull==='crown'?1.57:1.12)*(end<0?.87:1)-apron(s,end)
+}
+// The rotating stock must clear both the raised bow and the highest
+// plank of the fighting castle. Twin towers have their own platforms.
+export function foreRail(s,h){
+ const f=form(s.hull),castle=fightingRail(s,h,-1)
+ const rim=max(castle?castle+.39:0,galleryRise(s.hull,-1)-.2)
+ return f.sheer(-1)+f.wall(-1)+rim
+}
+// The port is fixed. The end of the weapon travels with the carriage
+// and turns about its pivot. Heights are measured from the waterline.
+export function gunSeat(s,h,bank,i){
+ const [x,y,z]=muzzle(h,bank,i)
+ if(bank==='deck'){
+  // The first two positions belong to the bow gun or twin towers.
+  // The next pair are Crow’s light swivels on the forward rails.
+  if(i>=2){
+   const f=form(s.hull),t=-.54
+   return {x:(i===2?-1:1)*f.width(t),y:f.sheer(t)+f.wall(t)+.64,z:t*f.half,rise:.1,reach:.72}
+  }
+  const scale=h.twins?2.34:1
+  return {x,y:h.twins?y-.68*scale:max(y,foreRail(s,h)+.39),z:h.twins?z:z+.85,scale,
+   rise:h.deck==='pot'?.68*scale:h.deck==='bolt'?.105:0,
+   reach:h.deck==='pot'?-.37*scale:h.deck==='bolt'?1.2:1.226}
+ }
+ const side=bank==='left'?-1:1
+ if(i>=h.guns)return {x:x+side*.37,y,z,rise:0,reach:0}
+ const m=gunMount(s.hull,side,i,s.fit.battery)
+ const pot=h.plant==='tug'
+ return {x:m.x,y,z,rise:(pot?.68:h.shot.bow?.04:0)*m.sy,reach:(pot?-.37:h.shot.bow?1.31:1.226)*m.sz}
+}
+export function trainedGun(s,h,bank,i,to,spread=0){
+ const {x,y,z,rise,reach}=gunSeat(s,h,bank,i),at=offset(s,x,z)
+ const yaw=to?bearing(at,to)+spread:spread
+ return {x:at.x+Math.sin(yaw)*reach,y:y+rise+(s.lift||0),z:at.z-Math.cos(yaw)*reach,yaw}
 }
 // Heights above the water and widths across the yard. A short post in
 // the spare partners carries a cargo tackle instead of another course.
@@ -184,12 +230,55 @@ export const quarterStores={
  twodeck:[['boat',3.57,20.47,.73,2.35],['light',-3.18,16.94,.52,.81],['spars',-3.29,22.95,.37,2.22],['coop',2.19,24.16,.42,.68]],
  dreadnought:[['boat',4.86,21.11,.73,2.35],['light',-3.73,19.41,.52,.81],['light',3.21,19.41,.52,.81],['coop',-5.5,19.25,.42,.68],['spars',-4.79,26.96,.37,2.19],['spars',4.79,26.96,.37,2.19]]
 }
+// The first hold of a named prize is lashed on deck. Width and depth
+// are half-extents, in the same ship frame as the gun trucks and stairs.
+const cargo={
+ gold:['barge',['treasury',0,.84,1.85,3.6,1.26],['bars',1.48,-6.83,.57,1.28]],
+ toll:['schooner',['chest',-1.12,-2.52,.42,.78],['chain',1.04,-5.61,.41,.57]],
+ warden:['twodeck',['ribs',-2.48,6.2,.62,1.68],['winch',2.65,9.85,.66,.87],['chain',-1.87,-7,.6,1.25],['ribs',2.4,-14,.62,1.68]],
+ night:['heron',['oil',0,3.46,.42,.77],['net',0,-3.08,.39,.58]],
+ queen:['frigate',['hooks',1.56,2.16,.48,1.08],['powder',-1.78,-4.8,.46,.95],['chain',1.69,-11,.47,.96]],
+ tongs:['gunscow',['rush',-1.24,-3.34,.43,.93,2.08],['net',1.18,4.16,.4,.7]],
+ match:['scow',['pitch',1.12,-4.16,.46,.86,1.96],['powder',-1.06,3.78,.44,.72]],
+ needle:['heron',['silk',0,3.54,.45,.8,1.96],['thread',0,-3.07,.4,.62]],
+ raid:['brig',['blades',1.26,-3.2,.37,.81,1.96],['chest',1.15,-6.8,.43,.69]],
+ ox:['liner',['slag',-1.67,-9.4,.57,1.01],['pitch',1.42,2.54,.48,1.09,1.96]],
+ bellows:['barge',['quiver',1.55,-6.5,.53,1.04,1.96],['net',-1.51,-8.23,.55,.73]],
+ assize:['dreadnought',['seizure',.04,2.35,.67,.81,2.05],['chest',-2.75,6.7,.59,1.13],['shot',2.71,10.4,.58,1.1],['bars',-2.7,-6.8,.58,1.32],['chest',2.55,-13.2,.6,.94]]
+}
+const loads=new Map()
+export function deckLoads(s){
+ if(!s?.hunt||!s.hull||s.post||s.warrant||cargo[s.hunt]?.[0]!==s.hull)return
+ if(!loads.has(s.hunt)){
+  const f=form(s.hull)
+  loads.set(s.hunt,cargo[s.hunt].slice(1).map(([kind,x,z,w,d,h=1.41])=>({kind,x,z,w,d,y:f.sheer(z/f.half),h})))
+ }
+ return loads.get(s.hunt)
+}
+// Clip the segment in deck coordinates, including its height. A bolt
+// from a raised quarterdeck can pass above the same cover.
+export function loadHit(loads,a,b){
+ let first=Infinity
+ for(const p of loads){
+  let near=0,far=1
+  for(const [v,step,lo,hi] of [[a.x,b.x-a.x,p.x-p.w,p.x+p.w],[a.z,b.z-a.z,p.z-p.d,p.z+p.d],[a.y,b.y-a.y,p.y,p.y+p.h]]){
+   if(abs(step)<1e-6){if(v<lo||v>hi){far=-1;break}continue}
+   const u=(lo-v)/step,w=(hi-v)/step
+   near=max(near,min(u,w));far=min(far,max(u,w))
+   if(near>far)break
+  }
+  if(near<=far)first=min(first,near)
+ }
+ return first
+}
 const R=.26,plans=new Map()
-export function hullPlan(hull){
- if(plans.has(hull))return plans.get(hull)
+export function hullPlan(hull,ship){
+ const loads=deckLoads(ship),key=loads||hull
+ if(plans.has(key))return plans.get(key)
  const h=hulls[hull],k=form(hull),{L,B,H}=h,{half,width,sheer,floorY,run,stairs}=k
  const brk=half*k.quarter,footY=sheer((brk-run)/half)
  const cw=min(1,width(-.54)*.8),post=(x,z,r)=>[x-r,x+r,z-r,z+r],solid=[[],[]]
+ if(loads)for(const {x,z,w,d} of loads)solid[0].push([x-w,x+w,z-d,z+d])
  for(const [m,height] of h.masts)solid[m*L>brk?1:0].push(post(0,m*L,(.05+height*.0074)*partners(hull)))
  for(const side of [-1,1])for(let i=0;i<h.guns;i++){
   const {rope,z}=gunMount(hull,side,i,'basilisk'),tip=rope[3][0],r=narrowTruck(hull,z)?.405:.53
@@ -248,9 +337,12 @@ export function hullPlan(hull){
   return moved
  }
  // Somebody up on the quarterdeck is out of reach of somebody in the waist.
- const unwalled=(a,b)=>abs(a.y-b.y)<=1.5
+ const unwalled=(a,b)=>abs(a.y-b.y)<=1.5&&(!loads||loadHit(loads,{x:a.x,z:a.z,y:a.y+1},{x:b.x,z:b.z,y:b.y+1})===Infinity)
  // Every place anybody can walk to from the wheel, for choosing where to stand.
- const spots=[],seen=new Set(),open=[h.oared?{x:0,y:H+.05,z:0,level:0}:{x:stairs[0].x,z:brk+.32,y:floorY+.03,level:1}]
+ // A stowed load can take a spot away. Reuse the walking survey of
+ // the bare hull so seeing a prize does not run a second flood fill.
+ const spots=loads?hullPlan(hull).spots.filter(q=>!blocked(q.x,q.z,q.l)):[]
+ const seen=new Set(),open=loads?[]:[h.oared?{x:0,y:H+.05,z:0,level:0}:{x:stairs[0].x,z:brk+.32,y:floorY+.03,level:1}]
  while(open.length){
   const q=open.pop(),k=round(q.x/.3)+','+round((q.z-L*.38+.55)/.3)+','+round(q.y/.7);if(seen.has(k))continue;seen.add(k)
   if(q.level%1===0&&free(q.x,q.z,q.y))spots.push({x:q.x,z:q.z,y:q.y,l:q.level})
@@ -260,7 +352,7 @@ export function hullPlan(hull){
  const way=side=>spots.filter(o=>o.l===0&&o.x*side>0).reduce((a,o)=>{const n=abs(o.z-k.gang)+(width(o.z/half)-abs(o.x))*2.4;return !a||n<a.n?{...o,n}:a},null)
  const chest=h.oared?{x:-B*.24,z:L*.2,y:H+.05}:{x:-(width(.76)-.95),z:half*.76,y:floorY+.03},colours={x:0,z:half-.62,y:floorY+.03}
  const plan={hull,L,B,half,width,start:way(1),floors,standing,free,pacing,unwalled,spots,way,chest,colours,solid,floorY,deckY:sheer(0)+.05}
- plans.set(hull,plan);return plan
+ plans.set(key,plan);return plan
 }
 // Where the plank goes: as near amidships as there is open deck behind the rail,
 // clear of the guns, the house and the paddle boxes. Aft is +z.
@@ -322,12 +414,13 @@ export function shipHullHit(a,b,s,pad=0){
   near=max(near,min(u,w));far=min(far,max(u,w))
   if(near>far)return null
  }
- const mach=h.plant?machinery(h):null,brk=k.half*k.quarter
+ const loads=deckLoads(s),mach=h.plant?machinery(h):null,brk=k.half*k.quarter
  const hit=(x,y,z)=>{
   const t=max(-1,min(1,z/k.half)),w=k.width(t),sh=k.sheer(t),ax_=abs(x)
   if(ax_<=w+pad&&z>=-k.half-pad&&z<=k.half+pad){
    const deck=z>=brk?k.floorY:sh
    if(y<=deck+pad)return true
+   if(loads?.some(p=>abs(x-p.x)<=p.w+pad&&abs(z-p.z)<=p.d+pad&&y<=p.y+p.h+pad))return true
    if(y<=sh+k.wall(t)+pad&&(ax_>=w-.18-pad||z>=k.half-.18-pad||z<=-k.half*.92+pad))return true
   }
   if(mach&&y>=sh&&y<=sh+2.35+pad){

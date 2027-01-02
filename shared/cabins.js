@@ -199,7 +199,7 @@ function occupied(c,ship,x,z){
 }
 const onFitting=(ship,x,z,y,l)=>!l&&ship.stalls?.places.some(o=>abs(x-o.x)<.56&&abs(z-o.z)<.92)||l%1===0&&furnitureCollision({y,furniture:l?ship.quarterFurniture:ship.deckFurniture},x,y,z,.19)
 export function paceCabin(hull,q,dx,dz,open=false,ship){
- const c=cabinOf(hull),d=hullPlan(hull),a=lowerDeck(hull)
+ const c=cabinOf(hull),d=hullPlan(hull,ship),a=lowerDeck(hull)
  const occupiedDeck=ship&&(ship.stalls||ship.deckFurniture?.length||ship.quarterFurniture?.length)?
   (x,z,[y,l])=>onFitting(ship,x,z,y,l):undefined
  if(c.oared)return d.pacing(q,dx,dz,occupiedDeck)
@@ -313,7 +313,7 @@ export function inRoom(s,q){
 export const prizeOpen=(s,e)=>!!s?.board?.clear&&s.board.enemy===e.id
 export function pacePrize(s,e,d,dx,dz){
  if(prizeOpen(s,e))paceCabin(e.hull,d,dx,dz,true,e)
- else hullPlan(e.hull).pacing(d,dx,dz)
+ else hullPlan(e.hull,e).pacing(d,dx,dz)
 }
 export function prizeChest(e,d){
  const c=cabinOf(e.hull)

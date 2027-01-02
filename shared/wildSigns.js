@@ -63,10 +63,10 @@ function buildCell(chart,i,j,defer){
    if(dy!==null)out.push({id:idBase+'.drop',type:'droppings',kind:h.kind,herdId:h.id,x:p.x,y:dy,z:p.z,yaw:p.yaw,scale:h.kind==='moose'||h.kind==='bear'?1.35:h.kind==='hare'?.62:1})
   }
   // 4. Plucked or shed feathers near grouse and fox sites.
-  if((h.kind==='grouse'||h.kind==='fox')&&(h.open||h.woods)){
+  if(h.sky||(h.kind==='grouse'||h.kind==='fox')&&(h.open||h.woods)){
    const a=seed*13,d=2.8+2.4*(seed%1)
    const fx=h.x+sin(a)*d,fz=h.z-cos(a)*d,fy=okGround(chart,fx,fz)
-   if(fy!==null)out.push({id:idBase+'.fth',type:'feathers',kind:h.kind==='fox'?'grouse':h.kind,herdId:h.id,x:fx,y:fy,z:fz,yaw:a})
+   if(fy!==null)out.push({id:idBase+'.fth',type:'feathers',kind:h.kind,herdId:h.id,x:fx,y:fy,z:fz,yaw:a})
   }
   // 5. Beaver-cut tapered stump and bright wood chips on the dry bank near beavers or ponds.
   if(h.kind==='beaver'||h.site==='water'&&h.open){
@@ -117,7 +117,7 @@ export const signLabel=s=>({
  droppings:'Examine droppings',
  feathers:'Examine feathers',
  beaver_stump:'Examine chewed stump',
- tracks:'Examine '+s.kind+' tracks'
+ tracks:'Examine '+(s.young?'small ':'')+(creatures[s.kind]?.name||s.kind).toLowerCase()+' tracks'
 }[s.type]||'Examine sign')
 
 export function describeSign(sign,liveAt,snow=0){
@@ -125,17 +125,18 @@ export function describeSign(sign,liveAt,snow=0){
  const lead=liveAt?(()=>{
   const dx=liveAt.x-sign.x,dz=liveAt.z-sign.z,d=hypot(dx,dz)
   const dir=compass(dx,dz)
+  if(liveAt.ended)return d<2?'the trail ends here':'the trail ends '+Math.ceil(d)+' m '+dir
+  if(d<1)return 'right here'
   if(d<18)return 'still right nearby to the '+dir
   if(d<55)return 'headed '+dir+', not far ahead'
-  if(d<110)return 'worked off '+dir
-  return ''
+  return 'worked off '+dir
  })():''
  const trail=lead?' · '+lead:''
  if(sign.type==='tracks'){
   const surface=snow>.25?'snow':sign.mud?'mud':'loam'
   const head=sign.yaw!=null?compass(sin(sign.yaw),-cos(sign.yaw)):''
-  const move=lead||(head?'heading '+head:'')
-  return 'Fresh '+name+' tracks in the '+surface+(move?' · '+move:'')
+  const move=lead||(head?'last headed '+head:'the trail goes cold')
+  return (liveAt?'Fresh ':'Older ')+(sign.young?'young ':'')+name+' tracks in the '+surface+(move?' · '+move:'')
  }
  if(sign.type==='rub')return 'Scraped bark at antler height · '+name+' works these trees'+(trail||'')
  if(sign.type==='bed')return (liveAt&&hypot(liveAt.x-sign.x,liveAt.z-sign.z)<65?'Pressed grass bed, still warm · ':'Flattened bed in the grass · ')+name+(trail||' rested here')
@@ -143,7 +144,8 @@ export function describeSign(sign,liveAt,snow=0){
   const what=sign.kind==='bear'?'Bear scat full of berry seeds':sign.kind==='fox'?'Fox scat with fur in it':sign.kind==='wolf'?'Wolf scat along the run':'Fresh '+name+' droppings'
   return what+trail
  }
- if(sign.type==='feathers')return 'Barred grouse feathers scattered on the moss'+(trail||' · flushed from cover')
+ if(sign.type==='feathers'&&sign.kind==='fox')return 'Barred feathers beside red fox prints'+trail
+ if(sign.type==='feathers')return ({owl:'Soft bars on a downy fringe',raven:'Blue sheen on a black quill',peregrine:'A narrow slate pinion',canadaGoose:'A long, brown flight feather'}[sign.kind]||'Barred grouse feathers scattered on the moss')+(trail||(sign.kind==='grouse'?' · flushed from cover':' · '+name+' passed overhead'))
  if(sign.type==='beaver_stump')return 'Hourglass-chewed stump and fresh pale chips · beaver works this bank'+(trail||'')
  return 'Animal sign · '+name+trail
 }

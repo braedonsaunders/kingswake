@@ -1,3 +1,4 @@
+import {shipless} from '../shared/start.js'
 import {keelJob,proofJob} from '../shared/powderWork.js'
 import {launch,proofClock,prove} from './powderWork.js'
 import {later} from '../shared/spells.js'
@@ -32,7 +33,7 @@ import {putFighter} from './muster.js'
 export {putFighter}
 import {fighters} from '../shared/combat.js'
 import {companyHealth,remembered} from '../shared/greatBeasts.js'
-import {quarry,beastScale} from '../shared/hunt.js'
+import {quarry,beastScale,animalSpec} from '../shared/hunt.js'
 import {creatures} from '../shared/wildlife.js'
 import {floats} from '../shared/flush.js'
 import {machines,seats,travelSeat,ahead} from '../shared/transport.js'
@@ -46,12 +47,7 @@ import {
 // Authoritative side-quest engine. Saves only compact progress per player
 // (job id, step index, branch choices) and persistent world changes.
 const {sin,cos,atan2,hypot,max,min,PI}=Math
-const storeOf=w=>{
- const v=w.province??={}
- const j=v.jobs??={changes:{},parcels:{},escorts:{}}
- j.changes??={};j.parcels??={};j.escorts??={}
- return j
-}
+const storeOf=w=>w.province.jobs
 const r1=n=>Math.round(n*10)/10
 
 const animalAliases={
@@ -98,9 +94,9 @@ export function recordChange(world,key,change,place,by,end=''){
  if(change.linger)store.changes[key].until=world.w.time+change.linger
 }
 
-export function initJobs(world){
+export function initJobs(world,fresh){
  setTowns(world.atlas,world.w)
- storeOf(world.w)
+ if(fresh)world.w.province.jobs={changes:{},parcels:{},escorts:{}}
  world.jobs={active:new Map()}
 }
 export function joinJobs(world,p,fresh){
@@ -251,7 +247,7 @@ export function putAnimal(world,herd,spot,k,source){
  const {kind,id:group}=herd,id=group+'/'+k,{hunt}=world.marches
  const e={
   id,group,index:k,beast:true,kind,name:creatures[kind]?.name||kind,
-  hp:quarry[kind].hp,scale:beastScale(herd,k),...spot,yaw:(k*1.3)%(2*PI),
+  hp:animalSpec(kind).hp,scale:beastScale(herd,k),...spot,yaw:(k*1.3)%(2*PI),
   speed:0,beat:0,next:0,...source
  }
  hunt.herds.set(id,herd)
@@ -451,7 +447,7 @@ function followOn(world,p,job,tracked){
  if(job.id==='tide.plait')apprentice(world,p)
  if(job.id==='tide.wash'||job.id==='red.late'){
   p.gear.cloak=Math.max(job.id==='red.late'?2:1,p.gear.cloak||0)
-  ;(p.worn??={}).cloak??='cloak'
+  p.worn.cloak??='cloak'
  }
  if(job.order&&!job.contact)credit(world,p,job.order)
  if(tracked&&job.order==='tidecallers'&&!job.contact&&!job.next)nextLesson(p.jobs)
@@ -1111,6 +1107,11 @@ export function tickJobs(world){
    const entry=readJob(id,book)
    const step=entry?.step
    if(!step)continue
+   // Let the normal recovery clear the body even with both travellers still here.
+   if(shipless(p)&&entry.job.main&&p.travel&&w.province.casualties&&['ask','bring','choose','carry'].includes(step.do)){
+    const mark=stepTarget(entry,w.time,w,p.id),key=mark?.personKey,c=w.province.casualties[key]
+    if(c?.back>w.time&&distance(p.travel,mark)<25&&!escorted(w,key))c.back=Math.min(c.back,c.at+8)
+   }
    if(id==='sunday.weight'&&rec.s===5&&p.travel&&hypot(p.travel.x-slip.x+8.2,p.travel.z-slip.z-84)<9){
     const state=w.province.sites.state
     if(!(state['long-slip.witness']?.until>w.time+3))state['long-slip.witness']={who:rec.b[0]?'kee':'doss',until:w.time+10}

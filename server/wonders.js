@@ -460,7 +460,6 @@ export function doWonder(world,p,s,m,{say,fail,tell,a={}}){
    }
    prize=ringTossPrize(hits,beatRival)
    if(prize){
-    p.keeps??=[]
     if(!p.keeps.includes(prize.keep)){p.keeps.push(prize.keep);newKeep=true;tell(world,p)}
    }
    if(d.flag&&!p.tales.includes(d.flag)){p.tales.push(d.flag);tell(world,p)}
@@ -503,7 +502,6 @@ export function doWonder(world,p,s,m,{say,fail,tell,a={}}){
   const prize=strikerPrize(res.feet,res.bell,beatRival)
   let newKeep=false
   if(prize){
-   p.keeps??=[]
    if(!p.keeps.includes(prize.keep)){p.keeps.push(prize.keep);newKeep=true;tell(world,p)}
   }
   if(d.flag&&!p.tales.includes(d.flag)){p.tales.push(d.flag);tell(world,p)}
@@ -552,7 +550,6 @@ export function doWonder(world,p,s,m,{say,fail,tell,a={}}){
   })
   if(res.paid>0)pay(p,{gold:res.paid})
   if(res.rewardKeep){
-   p.keeps??=[]
    if(!p.keeps.includes(res.rewardKeep)){p.keeps.push(res.rewardKeep);tell(world,p)}
   }
   if(res.rewardGoods){give(p,res.rewardGoods);tell(world,p)}
@@ -573,7 +570,6 @@ export function doWonder(world,p,s,m,{say,fail,tell,a={}}){
    gotSmokePot:!!own[s.id+'.gotSmokePot']
   })
   if(res.rewardKeep){
-   p.keeps??=[]
    if(!p.keeps.includes(res.rewardKeep)){p.keeps.push(res.rewardKeep);tell(world,p)}
   }
   if(res.rewardGoods){
@@ -603,7 +599,6 @@ export function doWonder(world,p,s,m,{say,fail,tell,a={}}){
    hasGanderQuill:!!p.keeps?.includes('veuve-gander-quill')
   })
   if(res.rewardKeep){
-   p.keeps??=[]
    if(!p.keeps.includes(res.rewardKeep)){p.keeps.push(res.rewardKeep);tell(world,p)}
   }
   if(res.rewardGoods){give(p,res.rewardGoods);tell(world,p)}
@@ -623,7 +618,6 @@ export function doWonder(world,p,s,m,{say,fail,tell,a={}}){
   })
   p.stamina=100
   if(res.rewardKeep){
-   p.keeps??=[]
    if(!p.keeps.includes(res.rewardKeep)){p.keeps.push(res.rewardKeep);tell(world,p)}
   }
   if(res.rewardGoods){give(p,res.rewardGoods);tell(world,p)}
@@ -647,7 +641,6 @@ export function doWonder(world,p,s,m,{say,fail,tell,a={}}){
    hasCaulkedBoot:!!p.keeps?.includes('wolseley-caulked-boot')
   })
   if(res.rewardKeep){
-   p.keeps??=[]
    if(!p.keeps.includes(res.rewardKeep)){p.keeps.push(res.rewardKeep);tell(world,p)}
   }
   if(res.rewardGoods){give(p,res.rewardGoods);tell(world,p)}
@@ -664,7 +657,6 @@ export function doWonder(world,p,s,m,{say,fail,tell,a={}}){
    gotSmokePot:!!own[s.id+'.gotSmokePot']
   })
   if(res.rewardKeep){
-   p.keeps??=[]
    if(!p.keeps.includes(res.rewardKeep)){p.keeps.push(res.rewardKeep);tell(world,p)}
   }
   if(res.rewardGoods){
@@ -800,7 +792,7 @@ export function crossLine(world,p,tell){
 
 export function meetOddities(p,w,q,site){
  if(p.flight||p.soar||q.cave||reserveAt(q.x,q.z))return false
- const days=p.oddDays??=[],before=days.length
+ const days=p.oddDays,before=days.length
  function remember(id){
   if(!days.some(d=>d[0]===id))days.push([id,w.time])
  }

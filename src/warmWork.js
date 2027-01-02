@@ -292,7 +292,7 @@ function hail({part,spot,cold},rear=false){
  },x,.196,.169)
  spot(-x,.094,0,rear?'Hoist the stern signal':'Hoist the lead signal')
  spot(x,.204,.174,cold?'Crack the rime and hail':'Open the shutter')
- return {hint:['Raise the little flag','Flash the shutter towards the '+(rear?'stern':'bow')],echo:true,result:rear?'Pike’s Pardon. Your own colours.':'Three more than the roll.',sound:'bell-ship',move:(n,k)=>{
+ return {hint:['Raise the little flag','Flash the shutter towards the '+(rear?'stern':'bow')],echo:true,result:rear?'The Iron-Ledger. Your own colours.':'Three more than the roll.',sound:'bell-ship',move:(n,k)=>{
   flag.position.y=.766+.263*k(0)
   lid.position.y=.926+.217*k(1)
   flash.visible=k(1)>.22

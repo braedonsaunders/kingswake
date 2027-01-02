@@ -30,6 +30,8 @@ function waterfront(chart,port){
   for(const b of d.decks)for(const {rock:r,a,timber}of b.breakwater||[]){
    list.push({...d.world(r.x,r.z),w:r.u,d:r.v,a:d.yaw-a,material:timber?'pier':'rock'})
   }
+  for(const p of d.front?.list||[])if(p.hazard)
+   list.push({...d.world(p.x,p.z),w:p.w/2,d:p.d/2,a:d.yaw-p.a,material:p.hazard})
   fronts.set(d,list)
  }
  return list

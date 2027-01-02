@@ -50,6 +50,21 @@ test('one reed crossing brackets two canoes and one answer releases everyone',()
  assert.ok(challengeAt(world,q.travel,'band'))
  assert.ok(!challengeAt(world,p.travel,'packs'))
 })
+test('both keepers bring their animal beside the bow and wait for terms',()=>{
+ for(const [seed,kind] of [[1,'vesksnapper'],[3,'marshdrake']]){
+  const {world,w,v,step,list}=lake(seed)
+  step(11)
+  const [m]=list(),e=v.tracks[m.id+'/0'],x=e.x
+  assert.equal(e.kind,kind)
+  for(let i=0;i<6;i++){
+   const q=puntAt(m,w.time,0)
+   assert.ok(e.calm&&Math.abs(Math.hypot(e.x-q.x,e.z-q.z)-2.92)<.02)
+   assert.ok(!refuge(world,e,true))
+   step()
+  }
+  assert.ok(Math.abs(e.x-x)>3)
+ }
+})
 test('standing, fish and deep water are three different ways out',()=>{
  for(const mode of ['known','fish','deep']){
   const {world,v,p,q,step,list}=lake(3)

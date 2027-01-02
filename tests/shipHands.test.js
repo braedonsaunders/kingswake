@@ -14,7 +14,7 @@ function setup(){
  p.travel=null
  return {world,p,s}
 }
-test('a new flagship keeps its complement through docking and reloading',()=>{
+test('a new flagship starts full and docking and rejoining preserve losses',()=>{
  const {world:lake,s}=setup()
  assert.equal(s.crew,specs(s).hands);assert.equal(s.morale,75)
  loseHands(lake,s,2)
@@ -108,4 +108,56 @@ test('a spare hull uses its owner for friendly warnings and offline protection',
  world.active.delete(p.id)
  assert.equal(strike(),undefined)
  assert.equal(world.w.province.casualties[t.key].hp,56)
+})
+
+test('a keeper at every port signs the same four hands for shares, with no money changing hands',()=>{
+ const {world,p,s}=setup()
+ world.w.time=660
+ for(const port of ports){
+  const d=district(world.atlas,port),bar=barOf(d)
+  assert.ok(bar,port.id)
+  p.travel={x:bar.x,z:bar.z+1.9,y:bar.y,yaw:0,pitch:0,steps:0};p.district=port.id
+  s.crew=2;p.gold=0
+  world.action(p,{type:'inn',op:'hands'})
+  assert.equal(s.crew,6,port.id);assert.equal(p.gold,0)
+ }
+})
+test('the two skippers at Still Water can each see the keeper and sign their own hands',()=>{
+ const pair=['Ann','Bea'].map(name=>({name,key:name.toLowerCase()}))
+ const world=buildStart(starts.get('sign-on'),pair)
+ const players=pair.map(({key,name})=>world.add(key,name))
+ const d=district(world.atlas,ports.find(o=>o.id==='west')),bar=barOf(d)
+ for(const p of players){
+  const q=p.travel
+  assert.ok(!d.blocked(q.x,q.z))
+  assert.ok(Math.abs(q.yaw-Math.atan2(bar.x-q.x,q.z-bar.z))<.01)
+  assert.ok(Math.hypot(q.x-bar.x,q.z-bar.z)<2.6)
+  assert.equal(p.ship.crew,4)
+  world.action(p,{type:'inn',op:'hands'})
+  assert.equal(p.ship.crew,8)
+  assert.match(p.jobs.outing.text,/speak to a hand/)
+ }
+})
+test('the first quiet word on deck changes with morale, without masking a fire',async()=>{
+ const {reply}=await import('../shared/peopleTalk.js'),{watchWords}=await import('../shared/crewCalls.js')
+ const {s}=setup()
+ const hear=()=>reply({index:0,deck:s.id,role:'crew'},{voice:'bosun',ship:s,times:0,time:600,luck:0},new Set())
+ for(const [n,line] of [[30,'low'],[75,'fair'],[90,'high']]){
+  s.morale=n;assert.equal(hear().tail,watchWords[line])
+ }
+ s.fire=1;assert.equal(hear().heap,'fire')
+})
+test('the People page asks before sending a named settler to the ship',async()=>{
+ const {makeTownBook}=await import('../src/townBook.js')
+ const world=buildStart(starts.get('raid'),[{key:'a',name:'Ann'}]),p=world.add('a','Ann')
+ const {w}=world,v=w.province,h=v.holds[0],d=v.hearths[h.id],q=d.folk.find(q=>!q.wed&&!q.kid)
+ p.ship.crew=2;p.travel={x:h.x,z:h.z}
+ const book=makeTownBook({g:{p,w},slots:()=>[],jobName:()=>({name:'Helping hand'}),send:(type,msg)=>world.action(p,{type,...msg}),trade:{click(){}}})
+ const page=()=>book.pages.folk(h,d,{done:[]})
+ assert.match(page(),/Stand by the fire/)
+ book.click('open/'+q.id,h,d);assert.match(page(),/Sign on at the fire/)
+ book.click('sail/'+q.id,h,d);assert.match(page(),/leaves town for good/)
+ book.click('no',h,d);assert.ok(!p.ship.signed)
+ book.click('sail/'+q.id,h,d);book.click('sign/'+q.id,h,d)
+ assert.deepEqual(p.ship.signed,[q.n])
 })

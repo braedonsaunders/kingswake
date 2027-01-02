@@ -3,23 +3,23 @@ import {isNight} from './talk.js'
 import {day} from './traffic.js'
 import {range,offset,hulls,boardable} from './navy.js'
 export const seaPrizes={
- ox:{voice:'tooth',ship:'The Iron Ox',people:'dwarf',captain:'Brass Tooth',end:'bow',name:'Ox horns',use:'Sound a way to open water and mark hulls under ice.',
+ ox:{voice:'tooth',ship:'The Forge-Breaker',people:'dwarf',captain:'Brass Tooth',end:'bow',name:'Ox horns',use:'Sound a way to open water and mark hulls under ice.',
   watch:[970,1320],threat:['Steam trail · Turn off the ram','Vent scald · Keep off the bow','Twin bubbles · Clear the lane'],
   stages:['Shoot the horn valves','Hit the vent floats','Strike the boiler inside 115 m'],calls:['Open the blowpipe','Jam the diving vanes'],
-  after:'The Ox blew a hole in the shelf. There’s a little time to make the sounding line.'},
- warden:{voice:'flint',ship:'The Warden',captain:'Captain Abel Flint',end:'stern',name:'Flint’s yoke',use:'Tow a drifting fleet ship to safety.',
+  after:'The Forge-Breaker blew a hole in the shelf. There’s a little time to make the sounding line.'},
+ warden:{voice:'flint',ship:'The Keel-Ripper',people:'gral',captain:'Captain Urvek',mate:'Abel Flint',matePeople:'human',end:'stern',name:'Flint’s yoke',use:'Tow a drifting fleet ship to safety.',
   watch:[600,950],threat:['Port guns · Bailiff screens','Lower guns · Cut the far tow','Both decks · Face the bow'],
   stages:['Shoot Bailiff’s fairlead','Shoot Turnkey’s tow float','Fire down the ends inside 115 m'],calls:['Cast Bailiff loose','Send the wounded home'],
   after:'Bailiff put in at the first landing with the wounded under clean sheets.'},
- match:{voice:'kiln',ship:'The Slow Match',people:'orc',captain:'Old Kiln',end:'bow',name:'Kiln’s red scoop',use:'Quench a burning deck within 85 m.',
+ match:{voice:'kiln',ship:'The Red Tusk',people:'orc',captain:'Old Kiln',end:'bow',name:'Kiln’s red scoop',use:'Quench a burning deck within 85 m.',
   watch:[780,1130],threat:['Pitch runs downwind','Fire pots · Sheer away','All three pots · Keep moving'],
   stages:['Shoot the pitch pipes','Break the fuse locks','Shoot the last pot inside 115 m'],calls:['Flood the trough under sail','Rescue the ledger'],
   after:'The wreckers left the ledger in a bucket. Six names have washed out.'},
- bellows:{voice:'reed',ship:'The Bellows',people:'vesk',captain:'Reed',end:'stern',name:'Reed’s perch',use:'Show ships beyond a headland.',
+ bellows:{voice:'reed',ship:'The Pinion-Roost',people:'krell',captain:'Captain Ashwing',mate:'Reed',matePeople:'vesk',end:'stern',name:'Reed’s perch',use:'Show ships beyond a headland.',
   watch:[550,950],threat:['Bird marks the fall · Turn','Twin falls · Run inside 120 m','Blind mortar · Change speed'],
   stages:['Shoot the range flags','Cut the long tether inside 120 m','Hit the mortar inside 115 m'],calls:['Free the first bird','Loose the last tether'],
   after:'Eagles nest above Flintlock again. A range flag hangs from the tallest pine.'},
- needle:{voice:'squall',ship:'The Needle',people:'elf',captain:'Kit Squall',end:'bow',name:'Squall’s spindle',use:'Swing round a rock or pier under way.',
+ needle:{voice:'squall',ship:'The Gale-Spire',people:'elf',captain:'Kit Squall',end:'bow',name:'Squall’s spindle',use:'Swing round a rock or pier under way.',
   watch:[210,640],threat:['Rudder hooks · Order marines','Screen the spar with smoke','Spar out · Keep moving'],
   stages:['Break the rudder hooks','Shoot the spar in smoke','Hit the footrope inside 115 m'],calls:['Reeve the turning line','Pin the spar to the pontoon'],
   after:'The sailmaker has cut her footrope. She’s on the Rag Fair, mending sails for her passage.'},
@@ -27,17 +27,17 @@ export const seaPrizes={
   watch:[980,1380],threat:['Chain shot · Protect the rig','Burning chain · Turn out','The drum hauls your bow'],
   stages:['Shoot the chain lockers','Shoot the brake','Break the drum inside 115 m'],calls:['Cut the sail clear','Slip under the slack end'],
   after:'Three cogs crossed the narrows together. Nobody took a toll.'},
- raid:{voice:'pike',ship:'Pike’s Pardon',name:'Pardon pennant',end:'stern',captain:'Jacob Pike',use:'Lead pursuers off a friendly ship.',
+ raid:{voice:'pike',ship:'The Iron-Ledger',people:'human',name:'Pike’s pennant',end:'stern',captain:'Jacob Pike',use:'Lead pursuers off a friendly ship.',
   watch:[0,320],threat:['False colours · Answer the hail','Crossfire · Drop the false staff','Pike is coming alongside'],
   stages:['Answer, then shoot the hoist','Shoot the false flag afloat','Guard the trader · Fire inside 115 m'],calls:['Ask the trader for her signal','Send the trader back at Pike'],
   after:'The deserters are asking for passage. Their pardon has the wrong names on it.'},
- assize:{voice:'grubb',ship:'The Last Assize',name:'Grubb’s scales',end:'bow',captain:'Septimus Grubb',use:'Give up a broadside to direct fleet guns.',
+ assize:{voice:'grubb',ship:'The Sovereign’s Debt',name:'Grubb’s scales',end:'bow',captain:'Septimus Grubb',people:'human',use:'Give up a broadside to direct fleet guns.',
   watch:[1710,2100],threat:['Watch the signalling ship','Sentence · Break the lit scale','Stern guns · Cut across'],
   stages:['Silence the witness','Shoot the lit pan','Rake the stern inside 115 m'],calls:['Seize the writ','Unlock the debt books'],
   after:'Prisoners fished the pages out of the lake and fed them to the cook fire.'},
  night:{voice:'wick',name:'Wick’s cage',end:'bow',captain:'Ada Wick',use:'Mark wakes for every ship nearby.',
   stages:['Break the shutters','Sink the fire floats','Shoot Wick inside 115 m'],calls:['Pull the bell rope','Douse the last cage']},
- tongs:{voice:'bell',name:'Bell’s shears',end:'stern',captain:'Lockjaw Bell',use:'Cut nearby nets and hooks. If clear, release your prize tow.',
+ tongs:{voice:'bell',name:'Bell’s shears',end:'stern',captain:'Captain Sellik',people:'vesk',mate:'Lockjaw Bell',matePeople:'orc',use:'Cut nearby nets and hooks. If clear, release your prize tow.',
   stages:['Break Pincer’s hooks','Hit Anvil’s net drum','Shoot the flagship inside 115 m'],calls:['Hook the key from the yard','Open the prison hatches']}
 }
 // These five already have their own fights. Only the ten challenges
@@ -49,9 +49,17 @@ export const shipParts={...seaPrizes,
  press:{end:'bow',name:'Rissek’s drum',use:'Brace the ships around you for the next blow.'},
  snip:{end:'bow',name:'The Snip’s shuttle',use:'Mend the worst torn sail nearby.'}
 }
-// A flag from before the fittings were made still proves a victory.
-// A copied Wakewright drawing does not.
-export const ownsPart=(p,k)=>!!p?.seaPrizes?.[k]||!seaPrizes[k]&&p?.seaFlags?.[k]!=null
+const crowHands=['human','orc','dwarf','elf']
+export function prizeMate(s,i){
+ if(s.hunt&&!s.warrant&&!s.post&&i===0)return seaPrizes[s.hunt]?.mate
+}
+export function prizePeople(s,i){
+ if(!s.hunt||s.warrant)return
+ if(s.hunt==='queen')return crowHands[i%4]
+ const prize=seaPrizes[s.hunt]
+ return prizeMate(s,i)?prize.matePeople:prize?.people
+}
+export const ownsPart=(p,k)=>!!p?.seaPrizes?.[k]
 export function prizeWatch(e,t){
  if(!seaPrizes[e.hunt]||e.warrant||e.battle)return false
  const watch=seaPrizes[e.hunt].watch
@@ -101,7 +109,7 @@ export function prizeOffer(f,s,t){
   const q=e.ruse
   if(!q){
    if(!prizeWatch(e,t)&&!(s.rematch?.[e.hunt]>t)||range(s,e)>310)continue
-   return {id:e.id,op:'pursue',text:e.pale?'Hail The Pale Lantern':seaPrizes[e.hunt].ship?'Hail '+seaPrizes[e.hunt].ship:e.hunt==='night'?'Hail Wick’s Lantern':'Challenge The Tongs'}
+   return {id:e.id,op:'pursue',text:e.pale?'Hail The Pale Lantern':seaPrizes[e.hunt].ship?'Hail '+seaPrizes[e.hunt].ship:e.hunt==='night'?'Hail Wick’s Lantern':'Challenge The Sedge-Barge'}
   }
   if(!q.hands.includes(s.id)){
    if(range(s,e)<=310)return {id:e.id,op:'pursue',text:'Join the chase'}

@@ -1,3 +1,4 @@
+import {atBar} from '../shared/handStories.js'
 import {specs} from '../shared/navy.js'
 import {crowns} from '../shared/purse.js'
 import {innReply} from '../shared/orcCounter.js'
@@ -24,16 +25,23 @@ export function makeKeeper(g,{converse,send,note,resume,names}){
   const purse=g.p.gold,cost=n=>`<span class="lr-note">${crowns(n)}${purse<n?'  ·  You have '+crowns(purse):''}</span>`,rival=rivalAt(k.id),lead=g.jobs.lead(k.id),day=((g.w.time%2400)+2400)%2400,guest=g.p.jobs&&hospitality(g.p.jobs,k.id)
   const menu=[{say:`${k.dish} ${cost(prices.meal)}`,op:'meal'},{say:'What have you heard?',op:'news'},{say:`A bed ${guest?'<span class="lr-note">On the house</span>':cost(prices.bed)}`,to:'bed'},...(lead?[{say:'Is anybody in trouble?',to:'lead'}]:[]),{say:'About the name over the door',to:'house'},{say:`A round for the whole room ${cost(prices.round)}`,op:'round'},...(rival?[{say:'Who plays cards in here?',to:'cards'}]:[]),{say:'Is there a mirror? <span class="lr-note">Change how you look</span>',op:'mirror'}]
   const s=g.p.ship,free=s&&!g.p.mate&&!g.p.shipless?specs(s).hands-s.crew:0
-  if(free>0)menu.splice(2,0,{say:'Sign on '+Math.min(free,4)+(free===1?' hand':' hands')+' <span class="lr-note">A tenth of the prize between them</span>',op:'hands'})
   const range=q=>hypot(q.x-g.walker.x,q.z-g.walker.z)
   const open=hideouts.filter(o=>!g.w.province.encounters?.[o.id]?.cleared&&!g.w.province.encounters?.[o.id]?.retired).sort((a,b)=>range(a)-range(b))
   const c=open.find(o=>o.size<2)||open[0],fort=open.find(o=>o.size===2)
   if(fort)menu.splice(2,0,{say:'Any word of a stronghold?',op:'stronghold',camp:fort})
   if(c)menu.splice(2,0,{say:'Who is robbing travellers?',op:'bounty',camp:c})
+  // Keep the berth offer on the first page, even where there are rumours.
+  if(free>0)menu.unshift({say:'Sign on '+Math.min(free,4)+(free===1?' hand':' hands')+' <span class="lr-note">'+s.crew+'/'+specs(s).hands+' aboard · One tenth of prizes for the crew</span>',op:'hands'})
+  const leaving=atBar(g.p,k.id)
+  if(leaving)menu.unshift({say:leaving.name+' has a bag packed <span class="lr-note">Talk before parting</span>',to:'farewell'})
   const i=floor(g.w.time/97)%dry.length
   const back=[{say:'And another thing',to:'menu'}],page=(text,o={})=>({text,leave:'Take your leave',choices:back,...o})
   return {id:'keeper',face:g.towns?.person(k.id,k.bar.index)?.actor,pick,talk:{name:k.name+', innkeeper',title:innName(k.id),voice:'inn-'+k.id,nodes:{
    first:page(k.hello,{choices:menu}),again:page(k.again,{choices:menu}),menu:page(last||k.again,{choices:menu}),
+   farewell:leaving&&page(k.again,{tail:leaving.name+' set a cup by the door. One berth will open. You can still share supper aboard instead.',choices:[
+    {say:'Keep the berth open for now',to:'menu'},
+    {say:'Shake hands and say farewell',op:'farewell',name:leaving.name,uid:s.uid}
+   ]}),
    house:page(k.house),eat:page(k.eat,{tail:'Health and hunger restored  ·  Well fed for four minutes'}),
    bed:page(guest?innReply(k.id,'bar-guest')||barTalk.guest:k.bed,{choices:[...(day>150?[{say:'Wake me in the morning',op:'bed',till:'dawn'}]:[]),...(day<1150?[{say:'Wake me when the lamps are lit',op:'bed',till:'dusk'}]:[]),{say:'On second thoughts',to:'menu'}]}),
    news:page(told,{choices:[{say:'Anything else?',op:'news'},...back]}),dry:page(innReply(k.id,'dry-'+(i+1))||dry[i]),
@@ -58,6 +66,7 @@ export function makeKeeper(g,{converse,send,note,resume,names}){
    g.places.say(t.name,text,{kind:'Overheard at the inn · '+campStrength(t),note:way(t.x,t.z),time:10})
    return true
   }
+  if(c.op==='farewell'){resume();send('inn',{op:c.op,name:c.name,uid:c.uid});return true}
   if(c.op==='hands'){resume();send('inn',{op:c.op});return true}
   if(c.op==='mirror'){resume();setTimeout(()=>{if(!g.mirror.open())note('There is no room to stand in front of it here')},60);return true}
   if(c.op==='bed'){resume();setTimeout(()=>send('inn',{op:'bed',till:c.till}),120);return true}

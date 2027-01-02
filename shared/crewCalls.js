@@ -3,6 +3,22 @@
 export const crewCast=['bosun','gunner','qc-pierre','topman','qc-don','qc-kasandra','qc-louis','qc-old']
 export const crewKey=(event,i)=>'aboard-'+event+'-'+i
 export const watchWords={
+ quiet:'Leave the last bowl here. I’ll sit with you a while.',
+ cards:'Four kings. Count them yourself. What do you mean, you’ve got one too?',
+ lively:'To the cook! Only one of us who can bring the whole watch running.',
+ mutter:'We’re going short again. I’ve started sleeping with my boots on.',
+ ashore:'I’ve packed my bag. Next port, meet me at the bar before I go.',
+ stay:'All right. Stow my bag. Tomorrow you and I take the first watch together.',
+ goodbye:'Keep my cup on the hook. If I hear your bell I’ll come down to the pier.',
+ bellBye:'Listen for three knocks when you sail by. I’ll be listening too.',
+ kiteBye:'Look for a red tail above the roofs. I promised her I’d learn.',
+ seamBye:'I’m taking my hammer ashore. There’s a plank there I want to see again.',
+ low:'We used to pass the bucket. Now I run the length of the ship with it.',
+ weary:'Every empty hammock means a shorter night for somebody.',
+ fair:'I’ve put my share by. One more voyage and I can buy my sister a boat.',
+ steady:'I’ll mind the sheets. Go and see who’s winning at cards.',
+ high:'Hear that? One pull and the whole sail’s up.',
+ eager:'I took the dog watch. Three of them offered to take it with me.',
  hungry:'All we had for dinner was the bell. Bring rations.',
  cold:'I can’t feel the rope. Put timber in the hold.',
  fed:'Pass the pot. I’ll take the next watch.'

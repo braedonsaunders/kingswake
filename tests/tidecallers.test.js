@@ -195,7 +195,7 @@ test('Joining a companion at the gap does not give their crossing away',()=>{
  const {lake,w,p}=lesson(),other=lake.add('b','Briar')
  w.clans=[{id:++w.serial,name:'Two',lead:p.id,with:[p.id,other.id],asked:[]}]
  for(const who of [p,other]){
-  who.travel={x:-12054,z:-929,y:1.6,yaw:0,pitch:0,steps:0}
+  who.travel={...toWorld(siteById.get(pool),-50,-13),y:.24,yaw:0,pitch:0,steps:0}
   who.awakened=true
   who.jobs.orders={tidecallers:{state:'joined',standing:1}}
   who.jobs.done['tide.kettle']=1
@@ -494,9 +494,10 @@ test('The tender after dark, the hearing and the last release',()=>{
  assert.equal(state(plait).index,0)
  p.will=100
  const at=p.travel
+ const hand=toWorld(siteById.get(pool),-51,-41.62)
  const aim=(key,y)=>{
-  at.yaw=Math.atan2(-12055-at.x,at.z+957.62)
-  at.pitch=Math.atan2(y-at.y-1.52,Math.hypot(-12055-at.x,at.z+957.62))
+  at.yaw=Math.atan2(hand.x-at.x,at.z-hand.z)
+  at.pitch=Math.atan2(y-at.y-1.52,Math.hypot(hand.x-at.x,at.z-hand.z))
   lake.action(p,{type:'magic',choose:key,focus:'hand'})
   lake.action(p,{type:'magic'})
   assert.ok(p.cast,key)

@@ -1,7 +1,8 @@
-import {iceRigs,pine,punt,redBoat,sundayJobs,ironFace,testBoat} from '../longSlip.js'
+import {slip,iceRigs,pine,punt,redBoat,sundayJobs,ironFace,testBoat} from '../longSlip.js'
 import {portFinds} from '../dives.js'
 export const order={
  id:'wakewrights',name:'Wakewrights',colour:'#dfcba2',mark:'hammer',house:'The Long Slip',
+ directions:'Look for the twin cranes on the southeast Goose Island. Come from the south and land on the east quay. Kee has the red skiff.',
  line:'Lift a keel from a wreck. Take the lines off a prize ship. Build something the lake has never seen.',
  ranks:[
   {name:'Apprentice',need:0,gives:'A bench in the loft'},
@@ -195,14 +196,14 @@ act.push(
    decide(tova,'Father knows what I’ve done every day. I take him the little one and he tells me where the big one’s going to break. Shall I carry this one home?',
     say('Wrap it. I’ll carry it for you.','home','A walking horse in Tova’s pocket.'),
     say('Give him the end of the bench. We could all use that lesson.','seat','Tova has a second seat and a low vice.')),
-   ask(doss,'Have you seen the little horse go? Nearly walked into the fire. There’s a man out by the Broken Keel sells fire by the bucket. I want his bucket.','Doss needs a scoop that works from a burning deck.')],
+   ask(doss,'Have you seen the little horse go? Nearly walked into the fire. There’s a man out by Ash Isle sells fire by the bucket. I want his bucket.','Doss needs a scoop that works from a burning deck.')],
   reward:{gold:49,bar:2},after:'The swivel turns under load. Doss has a use for a fire raft.'},
  {title:'A fire with a handle',kind:'rescue',giver:doss,
-  offer:'Old Kiln can throw a whole pot of burning pitch from a moving raft. I’d like to throw water as far. Cross his drift at the Broken Keel. Get the pumps going before you turn in.',
+  offer:'Old Kiln can throw a whole pot of burning pitch from a moving galley. I’d like to throw water as far. Cross his drift north of Ash Isle. Get the pumps going before you turn in.',
   ask:'The lip of the scoop?',steps:[
-   trace('match','trail','Cross the pitch trail astern of the Slow Match by the Broken Keel','The pots leave a clear lane right under the throwing arm.',
+   trace('match','trail','Cross the pitch trail astern of the Red Tusk north of Ash Isle','The pots leave a clear lane right under the throwing arm.',
     guard(...iceRigs.match,'Kiln’s watch at the frozen intake')),
-   trace('match','wash','Order Carpenters to pump, then run up the flank of the Slow Match','A sheet of water puts out the trough. A crooked lip throws it clear.',
+   trace('match','wash','Order Carpenters to pump, then run up the flank of the Red Tusk','A sheet of water puts out the trough. A crooked lip throws it clear.',
     rig(...iceRigs.match,'Break the ice and flood the fuse trough on the raft','The water runs over a crooked red lip.','match')),
    post(-8.8,21,'Throw a full wash into the hanging hull','The lifting eye tears out. The skiff drops six inches onto its safety rope.'),
    decide(doss,'We can get the water in all right. You should have seen Loam get out. I’ve got a length of copper left. Where do you want it?',
@@ -274,12 +275,12 @@ act.push(
    decide(pipet,'I’d like to try the silk on the other foot. You tell me what to do with the rest.',
     say('Separate slats. Kee could change one herself.','slats','A ladder with one spare rung.'),
     say('Weave it right across. No gap to catch a nail.','weave','A hammock as long as a keel.')),
-   ask(tova,'Fine until somebody catches a sleeve. Find me a pair of jaws I can open from either end. Bell has one on the Tongs.','Tova needs a release.')],
+   ask(tova,'Fine until somebody catches a sleeve. Find me a pair of jaws I can open from either end. Bell has one on the Sedge-Barge off Reed-Hold.','Tova needs a release.')],
   reward:{cloth:4,gold:72},after:'The bed bends. The catch must open under load.'},
  {title:'The free end',kind:'rescue',giver:tova,
   offer:'Pincer will come round your stern. Draw her across Anvil’s net. While they’re clearing it, run in close to Bell. I want the hinge, both sides of it. A bit of wet paper will do.',
   ask:'And if they’re laid up?',steps:[
-   trace('tongs','trail','Draw Pincer through the net astern of the Tongs at speed','A cork goes down. The line goes tight. Anvil has caught her own sister.',
+   trace('tongs','trail','Draw Pincer through the net astern of the Sedge-Barge at speed','A cork goes down. The line goes tight. Anvil has caught her own sister.',
     guard(...iceRigs.tongs,'the watch over the net sled')),
    trace('tongs','shear','Cross Bell’s stern at speed within a minute and print the key','The jaws face both ways. A single pin holds the pair.',
     rig(...iceRigs.tongs,'Duck under the beached net and pull the key to free the sled','Two jaws open on a single pin.','tongs')),
@@ -294,7 +295,7 @@ act.push(
   ask:'What am I looking for?',steps:[
    trace('warden','trail','Take the timber lighter in tow behind Flint’s convoy','Two armed cogs. A man in a good coat lying flat on the logs.',
     guard(...iceRigs.warden,'the ambush on the wages sled')),
-   trace('warden','yoke','Within a minute, slow below 4 m/s on the Warden’s quarter and slip the tow','The light end swings clear. I mark the angle on the tiller.',
+   trace('warden','yoke','Within a minute, slow below 4 m/s on the Keel-Ripper’s quarter and slip the tow','The light end swings clear. I mark the angle on the tiller.',
     rig(...iceRigs.warden,'Uncouple the wages sled and trace the towing fork','A long arm on the empty side. The last sled runs free.','warden')),
    aboard(-3,4,'Hang the short end inboard and take up the tow','The lighter comes alongside. Each barrel of silver is a different weight.'),
    decide(may,'He wanted the lift for pulling down gates. He’s quite taken with the barrel rig now. Says it would do for his quarry. I owe him thirty pounds.',
@@ -321,7 +322,7 @@ act.push(
   offer:'They’re after the drum. They’ve set fire to the boom to bring us out. Show the black side of the lamp. The little boats will turn back.',
   ask:'Who stays on the gate?',steps:[
    post(-21.8,93,'Turn the hooded lamp towards the fleet','Every bow turns away. Then the boats come back two abreast.'),
-   {...wreckers(2331,3555,'the drum thieves on the west bank',4),log:'A second length of rope on every boat. They came back to tow.'},
+   {...wreckers(slip.x-33,slip.z-32,'the drum thieves on the west bank',4),log:'A second length of rope on every boat. They came back to tow.'},
    season(post(-21.25,88,'Unshackle the burning boom from the west quay','The sawmill drifts towards the end of the gate.'),
     post(-21.25,88,'Chop the boom free and haul the mill on its shoes','The saw skids run up against the gate.')),
    post(-21.25,81,'Pump a full wash down the burning line','Steam hides the last two boats. Both ropes pull tight.'),

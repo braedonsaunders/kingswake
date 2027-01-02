@@ -258,7 +258,7 @@ function box(world,p,a){
  }
  const n=inBox(id,now);b.box=day;b.wrong=0;credit(p,{gold:n})
  const L=p.line??={};L.jobs=(L.jobs||0)+1;L.took=(L.took||0)+n;L.last=n
- p.keeps??=[];const first=!p.keeps.includes('horn');if(first){p.keeps.push('horn');lore(world,p)}
+ const first=!p.keeps.includes('horn');if(first){p.keeps.push('horn');lore(world,p)}
  // He will not notice until he sits down again. After that there is not long.
  if(!loud)b.found={at:now+he.left+14,by:p.id}
  say(world,id,'open',{by:p.id,n,quiet:!loud,first,given});tell(world,p,'+'+crowns(n)+(first?'  ·  and a brass horn':''),'coin')

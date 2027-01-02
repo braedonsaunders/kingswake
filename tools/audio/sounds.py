@@ -509,6 +509,9 @@ def main():
     index = json.loads(path.read_text()) if path.exists() else {}
     with pool.ThreadPoolExecutor(4) as crew:
         for k, spot in zip(todo, crew.map(build, todo)):
+            if k == 'frogs':
+                # The isolated calls between quiet gaps in the marsh bed.
+                spot['at'] = [[2.64, 1.38], [4.04, .71], [16.58, .48], [18.47, .78]]
             index[k] = spot
             if 'at' in spot: print(k.ljust(14), len(spot['at']), [d for _, d in spot['at']])
     index = {k: index[k] for k in SOUNDS if k in index and not k.startswith('stone-')}

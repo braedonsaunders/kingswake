@@ -63,12 +63,24 @@ export function createJobs(g,api){
   if(!o||b.track!==o.track||g.w.time>=o.until||o.id==='litter'&&g.p.companion)return
   return {id:'~outing',kind:'Expedition',tag:'Starting point',title:o.title,text:pad.on?padStart(o.text):o.text}
  }
- function guide(town,talkKey){
+ function guide(town,talkKey,fighting=false){
   const first=outing()
+  // During a fight show the objective only when it is this very fight.
+  if(first&&fighting&&!dens[state().outing.id])return null
   if(first)return {...first,spot:{},target:null,person:false}
   const e=trackedEntry()
-  if(!e)return null
+  if(!e||fighting&&e.step?.do!=='clear')return null
   const line=guideLine(e,player(),g.w,g.population?.live,town,talkKey)
+  if(fighting&&!(line.spot.range<=45))return null
+  if(e.id==='tide.crossing'&&e.step?.rite==='light'&&line.spot.here&&g.p.spell==='light')
+   line.text=(pad.on?'Hold RB':'Press /')+' to cast Weak Light on the glow in the water'
+  const fire=e.step?.fire
+  if(e.offer&&line.spot.range>60){
+   if(e.id==='powder.keel')line.text='Turn left off the pier · '+line.text
+   if(e.id==='elm.proof')line.text='Turn left past the inn · '+line.text
+  }
+  if(fire&&!fire.id&&line.spot.here&&g.p.goods.wood>=2)
+   line.text=(pad.on?'D-pad down, then RT':'Press B, then click')+' to place a bonfire on clear ground'
   if(line.target&&e.job.order==='redwake'&&line.target.name!=='Door'){
    // Keep the cue above the deck or water instead of the lake bed.
    line.target.y=line.spot.target?.y??Math.max(0,api.chart()?.height(line.target.x,line.target.z)??0)

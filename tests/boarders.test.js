@@ -13,7 +13,7 @@ const {hypot,abs}=Math
 const step=(w,n)=>{for(let i=0;i<n;i++)w.tick()}
 const alive=(w,e)=>w.w.province.enemies.filter(o=>o.group==='ship:'+e.id&&o.hp>0)
 // A struck ship of one hull alongside, with the lines made fast, in deep water.
-function hooked(hull='brig',mate=false,prize){
+function hooked(hull='brig',mate=false){
  const heard=[],w=new World(undefined,m=>heard.push(m)),p=w.add('a','Ann'),q=mate&&w.add('b','Bob')
  w.w.time=600;const s=p.ship;p.travel=null;p.atYard=false;p.shipless=false
  Object.assign(s,{active:true,anchor:true,x:-17000,z:1500,yaw:.7,speed:0,sail:0,grace:1e9,ambush:1e9})
@@ -21,7 +21,7 @@ function hooked(hull='brig',mate=false,prize){
  w.helms.set(p.id,{helm:0,until:0,calm:0});if(q)w.helms.set(q.id,{helm:0,until:0,calm:0})
  const f=w.w.fleet,e=vessel(-++f.seq,{x:s.x+40,z:s.z+8,yaw:2},hull);Object.assign(e,{name:'The Test',rig:0,x:s.x+40,z:s.z+8,company:1});f.enemies.push(e)
  const act=(o,op,m={})=>w.action(o,{type:'boarders',op,...m})
- w.action(p,{type:'navy',op:'board',prize});assert.equal(s.board?.enemy,e.id)
+ w.action(p,{type:'navy',op:'board'});assert.equal(s.board?.enemy,e.id)
  return {w,p,q,s,e,heard,act,land:w.w.province}
 }
 const ready=t=>{for(let i=0;i<200&&!alongside(t.s,t.e);i++)t.w.tick();assert.ok(alongside(t.s,t.e))}
@@ -172,22 +172,27 @@ test('after any boarding, one plain line reports hands lost and what became of t
  assert.match(repulse,/2 hands lost/i)
  assert.match(repulse,/still afloat/i)
  assert.equal(r.e.crew,r.e.men+(r.e.headless?0:1),'ship HUD hand count matches remaining deck hands')
- // 2. Capturing an enemy-only hull (plover): explains hands lost and that she was stripped and scuttled
+ // 2. The duplicate Swift offers cargo.
  const t=hooked('swift');ready(t);t.act(t.p,'storm');t.p.god=true;step(t.w,2)
  kill(t);t.heard.length=0
  go(t,t.p,hullPlan('swift').colours);t.act(t.p,'colours')
- const scuttled=t.heard.filter(m=>m.text).map(m=>m.text).find(x=>/Prize taken/i.test(x))
- assert.ok(scuttled,'expected capture summary line')
- assert.match(scuttled,/no hands lost/i)
- assert.match(scuttled,/stripped and scuttled/i)
- // 3. Capturing a keepable hull (brig): explains hands lost and that she was added to your ships
+ const duplicate=t.heard.filter(m=>m.text).map(m=>m.text).find(x=>/Prize taken/i.test(x))
+ assert.ok(duplicate,'expected capture summary line')
+ assert.match(duplicate,/no hands lost/i)
+ assert.match(duplicate,/Decide her fate/i)
+ assert.equal(t.s.prizeChoice.canKeep,false)
+ t.w.action(t.p,{type:'navy',op:'prize',choice:'cargo',serial:t.s.prizeChoice.serial})
+ assert.ok(t.heard.some(m=>/Cargo taken/.test(m.text)))
+ // 3. The captain can add the brig to the fleet.
  const k=hooked('brig');ready(k);k.act(k.p,'storm');k.p.god=true;step(k.w,2)
  kill(k);k.heard.length=0
  go(k,k.p,hullPlan('brig').colours);k.act(k.p,'colours')
  const kept=k.heard.filter(m=>m.text).map(m=>m.text).find(x=>/Prize taken/i.test(x))
  assert.ok(kept,'expected kept-hull capture summary line')
  assert.match(kept,/no hands lost/i)
- assert.match(kept,/added to your ships/i)
+ assert.match(kept,/Decide her fate/i)
+ k.w.action(k.p,{type:'navy',op:'prize',choice:'fleet',serial:k.s.prizeChoice.serial})
+ assert.ok(k.heard.some(m=>/added to your ships/i.test(m.text)))
 })
 
 // Replay the steps that the client sends, in the prize's own coordinates.
@@ -257,6 +262,7 @@ test('Two boarders can explore the cleared prize and share one captain’s chest
   step(w,2);assert.ok(s.board.foot)
   act(q,'storm');go(t,q,hullPlan(hull).colours);act(q,'colours')
   assert.equal(p.travel,null);assert.equal(q.travel,null);assert.equal(s.prizes,1)
+  w.action(p,{type:'navy',op:'prize',choice:'fleet',serial:s.prizeChoice.serial})
   if(hulls[hull].enemy)assert.ok(!s.hawser)
   else assert.ok(p.ships.some(o=>o.uid===s.hawser&&o.waiting&&o.hull===hull))
  }
@@ -285,7 +291,7 @@ test('A saved boarder rides a moving prize below the waterline and gets home whe
 })
 
 function captured(skipper='Nettle',hull='brig'){
- const t=hooked(hull,true,'ask'),{w,s,e,p,q,act}=t
+ const t=hooked(hull,true),{w,s,e,p,q,act}=t
  e.skipper=skipper;p.god=q.god=true
  ready(t);act(q,'storm');step(w,2);kill(t)
  go(t,q,hullPlan(hull).colours);act(q,'colours')
@@ -328,7 +334,7 @@ test('cargo is paid once, even for a hull already in the book',()=>{
  }
 })
 test('marines bring back the same decision and an unanswered prize sails for the fleet',()=>{
- const t=hooked('brig',false,'ask'),{w,p,s,e}=t
+ const t=hooked('brig'),{w,p,s,e}=t
  e.crew=1;p.god=true
  ready(t);w.action(p,{type:'navy',op:'marines'})
  for(let i=0;i<120&&s.board;i++){

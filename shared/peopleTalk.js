@@ -1,9 +1,10 @@
+import {storyAt,worried,evening as messHour,tableMood} from './handStories.js'
 import {armedTool} from './arms.js'
 import {armour} from './armour.js'
 import {greet,called,voiceOf,readings,ownLine,warmSpeech} from './strangers.js'
 import {officerVoice} from './officerTalk.js'
 import {story} from './officers.js'
-import {crewCast,muster} from './crewCalls.js'
+import {crewCast,muster,watchWords} from './crewCalls.js'
 import {ambientVoice,QC_CAST,isFrenchPerson,isFemale} from './voiceBase.js'
 
 // The number in each section is the recording number. Append new takes.
@@ -124,11 +125,37 @@ export function introduction(p){
  const name=p.name||(p.deck!=null?({cook:'The cook',guns:'A gunner',song:'The musician',chart:'The navigator',damage:'A carpenter'})[watch[p.doing]]||'A deckhand':p.role==='police'?'A constable':['lute','accordion','fiddle'].includes(p.doing)?'The musician':called(o))
  return {...o,name,voice:p.voice||voiceOf(o,p.seed||0)}
 }
+// The deck cast has its own English takes, including the bilingual hands.
+// A personal aside goes beneath the spoken greeting until it has a take.
+const watchTakes={low:replies.ashore[0],weary:replies.sleep[1],fair:replies.wages[0],
+ steady:replies.crew[0],high:replies.crew[1],eager:replies.song[0]}
 export function reply(p,c,heard){
  if(p.officer){
   const i=c.times%3,text=story(p.officer)[i]
   const line=p.officer.from&&story({...p.officer,from:null})[i]
   return {heap:'crew',text,line:line!==text?line:undefined}
+ }
+ // Leave officers their story, and let warnings cut across ordinary talk.
+ const ship=c.ship
+ let tail
+ if(p.deck!=null&&ship?.morale!=null&&!ship.escort&&!c.news&&!c.french&&!ship.board&&!ship.fire&&!ship.flood&&
+  !(ship.hitAt>c.time-15||ship.hp<ship.rating*.85||ship.rig<75)&&!(c.times%3)){
+  const uneasy=worried(ship)
+  const warning=uneasy&&uneasy.name===ship.signed[p.index]&&watchWords[uneasy.trust?'mutter':'ashore']
+  if(warning&&!heard.has(warning))tail=warning
+  const supper=messHour(c.time)&&watchWords[tableMood(ship)]
+  if(supper&&!heard.has(supper))tail??=supper
+  const tale=storyAt(ship,p.index)
+  if(tale&&!heard.has(tale))tail??=tale
+  const mood=ship.morale<40?['low','weary']:ship.morale>=85?['high','eager']:['fair','steady']
+  if(p.index%2)mood.reverse()
+  for(const key of mood){
+   const text=watchTakes[key]
+   if(heard.has(text))continue
+   tail??=watchWords[key]
+   if(crewCast.includes(c.voice))return {heap:'crew',text,tail}
+   break
+  }
  }
  if(p.population?.at?.answer)return {text:p.population.at.answer}
  if(c.french)return frenchReply(p,c,heard)
@@ -139,7 +166,7 @@ export function reply(p,c,heard){
    let station=watch[p.doing]||p.doing
    if(station==='cook'&&c.luck<.5)station='stove'
    if(p.index===0&&s?.wheel===-1&&Math.abs(s.speed)>1&&!s.anchor&&c.luck<.35)station='helm'
-   return greet({...c,deck:true,emergency,station},c.luck,heard)
+   return {...greet({...c,deck:true,emergency,station},c.luck,heard),tail}
   }
   return greet(c,c.luck,heard)
  }

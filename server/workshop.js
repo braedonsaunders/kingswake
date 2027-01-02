@@ -28,7 +28,7 @@ export function giveTrophies(p){
  for(const key in p.gifts){
   const won=p.gifts[key]
   if(!won||won.trophy||!Object.hasOwn(keepsakes,key))continue
-  const id=trophyKey(key),stores=p.stores??={}
+  const id=trophyKey(key),stores=p.stores
   stores[id]=(stores[id]||0)+1
   p.gifts[key]={...won,trophy:true}
  }
@@ -45,7 +45,6 @@ export function issueGear(p,key,tier,pack=false){
  if(isArmour(key)){
   const {at}=armour[key]
   if(!armour[key].free)p.gear[key]=tier??armourTier(p,key)+1
-  p.worn??={}
   if(!pack&&!p.worn[at])p.worn[at]=key
  }else{
   p.gear[key]=tier??(isWeapon(key)?weaponTier(p,key)+1:true)
@@ -54,8 +53,8 @@ export function issueGear(p,key,tier,pack=false){
  }
 }
 
-function produce(world,p,b,id,t=nextTier(p,id),binding=t){
- const {w}=world,[,,,,key,n]=recipes[id],cost=costOf(p,id,t,binding),ws=w.workshop
+function produce(world,p,b,id,t=nextTier(p,id),binding=t,splints=false){
+ const {w}=world,[,,,,key,n]=recipes[id],cost=costOf(p,id,t,binding,splints),ws=w.workshop
  if(!pay(w,p,cost))return false
  const kit=p.workshop??={}
  const end=w.time+duration(b,n)
@@ -174,9 +173,9 @@ export function workshopAction(world,p,a){
  if(a.op==='craft'){
   if(!item||!has(recipes,k)||!atStation(item.kind).includes(k))return fail('Select a matching station')
   if(!usable(b,item,q))return fail('Step closer to '+furniture[item.kind].name)
-  const error=useError(w,p,b,k,a.tier,a.binding)
+  const error=useError(w,p,b,k,a.tier,a.binding,a.splints)
   if(error)return fail(error)
-  if(!produce(world,p,b,k,a.tier,a.binding))return fail('More materials needed')
+  if(!produce(world,p,b,k,a.tier,a.binding,a.splints))return fail('More materials needed')
   return world.msg((isArmour(recipes[k][4])?titleOf(p,recipes[k][4]):recipes[k][1])+'  ·  Complete','build',p.id)
  }
 

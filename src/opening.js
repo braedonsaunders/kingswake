@@ -9,13 +9,13 @@ const ease=t=>(t=Math.min(1,Math.max(0,t)),t*t*(3-2*t))
 // tilt, lens. The last key is the player's own camera, with the lens they chose.
 const approach=[
  // Follow the channel around the high bank before turning into the bay.
- [0,605,253,8,-1.81,-.05,50],
- [4.5,480,281,8,-1.72,-.05,52],
+ [0,605,253,3.6,-1.81,-.012,48],
+ [4.5,480,281,4.8,-1.72,-.024,50],
  [6.5,406,293,9,-1.49,-.04,53],
- [8.5,330,276,9,-1.27,-.03,55],
- [12,170,232,9,-.72,-.02,58],
- [15,54,128,6.5,-.42,-.02,62],
- [17.2,9,62,3.9,-.14,0,66]
+ [8.5,330,276,11,-1.27,-.045,49],
+ [12,170,232,10,-.72,-.026,43],
+ [15,54,128,4.8,-.42,-.012,46],
+ [17.2,9,62,2.42,-.14,-.043,61]
 ]
 // Cubic interpolation with velocities in metres per second. The last
 // tangent is zero, so the player's first still frame continues the shot.
@@ -35,7 +35,7 @@ export function makeOpening(g){
  const motion=matchMedia('(prefers-reduced-motion: reduce)')
  const sound=g.sound,pose=[],[voice,text]=story.arrival
  let active=false,quiet=false,dressing=false,playing=false,spoken=false,loaded=false,skipped=false
- let place,origin,keys,card,started=0,landed=0,pass=0,abort,lastTool,night=false
+ let place,origin,keys,card,started=0,landed=0,pass=0,echo=0,abort,lastTool,night=false
  const wake=()=>{document.body.classList.remove('first-pier','pier-hint','pier-walk');quiet=false}
  function finish(){
   if(!active)return
@@ -75,7 +75,7 @@ export function makeOpening(g){
   keys=[...approach,end]
   card=document.createElement('div')
   card.id='opening'
-  card.innerHTML='<h1>Shanty Bay</h1><small>Press any key to skip</small>'
+  card.innerHTML='<h1>Shanty Bay</h1><small>Press any key or button to skip</small>'
   document.body.append(card)
   document.body.classList.add('prologue')
   abort=new AbortController()
@@ -106,6 +106,11 @@ export function makeOpening(g){
   const time=playing?(performance.now()-started)*.001:keys[Math.max(0,keys.length-1-pass++)][0]
   if(time>=duration){if(playing)finish();return 0}
   if(playing){
+   // What reaches the bay first is the crack. Eight seconds of open
+   // water after the voice, then the broken shackle against the boards.
+   if(!echo){echo=1;sound.play('iceboom',.58,-.42)}
+   if(echo===1&&time>10.2){echo=2;sound.play('thunder',.27,-.17)}
+   if(echo===2&&time>16.5){echo=3;sound.play('creak',.66,.34);sound.play('metal',.25,.34,.36)}
    if(time>=1.25&&time<6)narrate()
    card.style.opacity=String(ease((time-3.3)/1.3)*(1-ease((time-7.4)/1.3)))
   }

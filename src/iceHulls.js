@@ -23,7 +23,8 @@ export function makeIceHulls(g){
  const ship=(s,x=s.x,z=s.z,yaw=s.yaw,own)=>{
   const h=specs(s)
   // No travelling bow cut or wake under a refrozen collar.
-  if(s.winterCamp)add(x,z,yaw,h.L*.76,h.B*.67,0,own)
+  if(s.pale)add(x,z,yaw,h.L,8.4,18,own,2)
+  else if(s.winterCamp)add(x,z,yaw,h.L*.76,h.B*.67,0,own)
   else add(x,z,yaw,h.L*.94,beamOf(h),abs(s.speed||0)*9,own)
  }
  return (helm,hull,size,x,z)=>{

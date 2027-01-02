@@ -4,12 +4,14 @@ import {sunShadow,lightData} from './light.js'
 import {skin} from './surfaces.js'
 import {piece,stock} from './props.js'
 import {watchFrom} from './figures.js'
+import {fittingRoom} from './cloth.js'
 import {asset} from './asset.js'
 // The room behind the photographer's: a floor, a painted lake to stand in front
 // of, and a trunk of clothes. Nothing of the world outside is drawn while
 // somebody is in it, so it keeps up with whoever is trying things on.
 const REACH=1.7,{min,max,exp,tan,PI,sqrt}=Math,RAD=PI/180,FOV=24
 export function makeStage(){
+ const fitting=fittingRoom()
  const scene=new T.Scene(),camera=new T.PerspectiveCamera(FOV,1,.1,30),stand=new T.Group(),sun=new T.Vector3(2.3,3.5,-4.2).normalize(),middle=new T.Vector3(0,.9,0)
  scene.background=new T.Color(0x0b0f10);scene.add(stand)
  const key=new T.DirectionalLight(0xffeed6,3.4),fill=new T.DirectionalLight(0xbfd2ea,.75),rim=new T.DirectionalLight(0xa9c8f2,2.2)
@@ -36,7 +38,10 @@ export function makeStage(){
    const W=innerWidth,H=innerHeight;camera.setViewOffset(W,H,side*W/2,low*H/2,W,H);camera.updateProjectionMatrix();camera.updateMatrixWorld();watchFrom(camera)
   },
   draw(r){
-   size(r);stand.traverse(o=>{const m=o.material;if(m?.name?.startsWith('Figure')&&!m.alphaToCoverage){m.alphaToCoverage=true;m.needsUpdate=true}});cast??=sunShadow(r,key,{span:REACH,reach:5,depth:14})
+   size(r)
+   const body=stand.children[0]?.children[0]
+   if(body?.material?.kw?.key==='figure')body.material=fitting(body.material)
+   cast??=sunShadow(r,key,{span:REACH,reach:5,depth:14})
    const late=r.late,clear=r.getClearColor(new T.Color()),alpha=r.getClearAlpha();if(late)late.on=true
    try{studioLight(()=>{
     cast.follow(middle,sun);lightData[50]=.012/(REACH*2);r.shadowMap.needsUpdate=true

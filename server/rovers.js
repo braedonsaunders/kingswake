@@ -1,3 +1,4 @@
+import {peoples} from '../shared/peoples.js'
 import {loseHands} from './shipHands.js'
 import {warrantSight} from './warrants.js'
 import {seaPrizes} from '../shared/seaPrizes.js'
@@ -19,10 +20,20 @@ const near=(q,people,d)=>people.some(p=>range(q,p.travel||p.ship)<d)
 const courseOf=r=>({x:r.x,z:r.z,yaw:bearing(r,r.stops[1]),speed:0,to:1})
 const station=(q,i)=>i?offset(q,i===1?-72:72,58):q
 const ratings={needle:570,snip:550,match:625,press:1320,bellows:1320,ox:780,tongs:900,gate:780,assize:2430}
-const veteran=s=>s?.active&&s.hp>0&&s.victories>=8&&specs(s).guns>=9
+const wanted=p=>p?.justice?.level===6&&!p.travel&&p.ship?.active&&p.ship.hp>0
+// A six-star warrant brings the court. A friend close by may
+// accept the same challenge without taking the warrant as well.
+function summoned(world,s){
+ for(const p of world.active.values())if(wanted(p)&&(p.ship===s||range(p.ship,s)<680))return true
+ return false
+}
+function livery(world,r){
+ if(r.id==='tongs')return {colour:peoples.vesk.dye,trim:peoples.vesk.trim}
+ return world.factions?.[r.faction]
+}
 function launch(world,r,state,i,at){
  const f=world.w.fleet,q=at||state.course,role=i?'pack':r.role,{hull,order,...fit}=rigs[role]
- const e=vessel(-++f.seq,at||station(q,i),i?hull:r.hull),company=world.factions?.[r.faction]
+ const e=vessel(-++f.seq,at||station(q,i),i?hull:r.hull),company=livery(world,r)
  Object.assign(e.fit,fit,{crest:'star'})
  if(r.id==='gate')e.fit.battery='basilisk'
  supply(e)
@@ -91,7 +102,7 @@ export function musterRovers(world,people,ice,last){
   const q=a.course
   if((ice||bearingIce(atlas,q.x,q.z))&&r.id!=='ox')continue
   if(!live.length)underway(r,a,time,last==null?0:clamp(time-last,0,2))
-  if(!live.length&&r.rank===4&&!people.some(p=>!p.travel&&veteran(p.ship)&&range(q,p.ship)<2100)&&people.filter(p=>!p.travel&&p.ship?.active&&range(q,p.ship)<2100).length<2)continue
+  if(!live.length&&r.rank===4&&!people.some(p=>wanted(p)&&range(q,p.ship)<2100))continue
   if(!forming(q,people,2100,last==null?0:1700)||refuge(world,q,true))continue
   const wings=r.wing.length||Number(!!a.grudge)
   for(let i=0;i<=wings;i++){
@@ -108,7 +119,7 @@ export function cruise(world,e,r){
   e.iced=true;e.speed=e.turn=e.sway=e.sail=e.aimAt=0;e.anchor=true;return
  }
  if(e.iced){delete e.iced;e.free=true}
- const company=world.factions?.[r.faction]
+ const company=livery(world,r)
  if(company){e.colour=company.colour;e.raidTrim=company.trim}
  if(a.at!==w.time){underway(r,a,w.time,.1);a.at=w.time}
  if(e.free||boardable(e)||e.lock)return
@@ -136,7 +147,7 @@ export function challenged(s){
 }
 export function callOut(world,s,id,target){
  const at=watches.get(s)?.get('assize'),now=world.w.time
- if(!at?.invited||at.accepted||at.offered+1>now||at.until<now||!veteran(s)||!target)return
+ if(!at?.invited||at.accepted||at.offered+1>now||at.until<now||!summoned(world,s)||!target)return
  const e=world.w.fleet.enemies.find(o=>o.id===id&&o.hunt==='assize')
  if(!e||range(e,target)>60||range(e,s)>405||!canHunt(world,s)||at.sheltered(world,s))return
  at.accepted=true
@@ -180,7 +191,7 @@ export function provoke(w,e,s){
  const p=w.active.get(s.id)
  if(p){
   if(!e.haven)key.quarrel??=e.id
-  const tag=grievance(e,key),prefix=tag.slice(0,tag.lastIndexOf('.')+1),book=p.tales??=[]
+  const tag=grievance(e,key),prefix=tag.slice(0,tag.lastIndexOf('.')+1),book=p.tales
   // Replace a relieved watch, but remember every independent boat
   // until she leaves the lake. A restart must not pardon the shooter.
   for(let i=book.length-1;i>=0;i--)if(book[i].startsWith(prefix)){
@@ -206,7 +217,7 @@ export function resting(w,e,s){
  if(!(leg?.next>now)||leg.id===e.id&&leg.last+45>=now)return false
  // The invitation is safe to hear even on a quiet crossing. The
  // Assize still needs an aimed shot before she can join the fight.
- if(e.hunt==='assize'&&veteran(s))return false
+ if(e.hunt==='assize'&&summoned(w,s))return false
  return !invited(w,e,s)
 }
 export function spared(w,e,s){
@@ -266,12 +277,12 @@ function challenge(world,r,s,sheltered){
  if(!p||p.travel||shipless(p)||!canHunt(world,s)||s.board||s.pilotage)return false
  if(sheltered(world,s))return false
  const joined=quarrels.get(world.w.fleet.hunts[r.id])?.has(s.id)
- if(!joined){
+ if(!joined&&r.rank!==4){
   if(r.rank>1&&s.victories<4&&specs(s).guns<4)return false
   if(r.rank>=3&&s.victories<8&&specs(s).guns<6)return false
  }
- const invited=r.rank===4&&veteran(s)
- if(r.rank===4&&!joined&&!invited&&![...world.active.values()].some(o=>o.ship!==s&&!o.travel&&o.ship?.active&&o.ship.hp>0&&range(s,o.ship)<680))return false
+ const invited=r.rank===4&&summoned(world,s)
+ if(r.rank===4&&!joined&&!invited)return false
  const standing=world.factionStanding?.(p,r.faction),grudge=world.w.fleet.hunts[r.id].grudge===p.id
  if(world.w.factions?.[r.faction]?.gone||standing?.gone||standing?.ally||standing?.truce>now||!grudge&&standing?.mood>=25){
   watches.get(s)?.delete(r.id)
@@ -284,7 +295,7 @@ function challenge(world,r,s,sheltered){
   const again=grudge||at||p.seaFlags?.[r.id]!=null
   book.set(r.id,at={sheltered,invited,faction:r.faction,offered:now,hostile:standing?.mood<=-25,ready:joined?now:now+9,until:now+12})
   if(!world.w.fleet.hunts[r.id].lost[0])hail(world,r,s,again?'again':'hail')
-  if(invited)world.msg(s.hp<=s.rating*.2?'The Last Assize will only fight if you fire.':'The Last Assize. Aim and fire to fight. Sail past to decline.','toll',s.id)
+  if(invited)world.msg(s.hp<=s.rating*.2?'The Sovereign’s Debt will only fight if you fire.':'The Sovereign’s Debt. Aim and fire to fight. Sail past to decline.','toll',s.id)
   else{
    s.passage=false
    for(const o of world.active.values())if(o.ship===s&&!o.travel)world.msg(r.name+(grudge?' remembers you. ':at.hostile?' is hunting you. ':' · ')+r.story,'toll',o.id)

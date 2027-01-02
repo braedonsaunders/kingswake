@@ -96,7 +96,7 @@ test('a player remembers what was paid where they have been',()=>{
 const counterOf=async()=>{
  const [{marketAction},{newPockets,emptyGoods},{loadOf,cargoKeys,holdLimit}]=await Promise.all([import('../server/market.js'),import('../server/goods.js'),import('../shared/goods.js')])
  const said=[],w={time:3000,province:{holds:[],builds:[],hearths:{}}},world={w,msg:(t,s,to)=>said.push([to,t]),people:{},active:new Map()}
- const make=(id,hull='swift')=>({id,name:id,hp:100,district:'west',travel:{x:-21132,z:380},...newPockets(),ship:{name:'Swift',hull,fit:{},port:'west',active:false,goods:emptyGoods()}})
+ const make=(id,hull='swift')=>({id,name:id,hp:100,standing:{},district:'west',travel:{x:-21132,z:380},...newPockets(),ship:{name:'Swift',hull,fit:{},port:'west',active:false,goods:emptyGoods()}})
  return {marketAction,world,w,said,make,loadOf,cargoKeys,holdLimit}
 }
 test('the pack holds all market wares, crafted supplies and untraded staves, pouches, old coins, bars and contraband',async()=>{

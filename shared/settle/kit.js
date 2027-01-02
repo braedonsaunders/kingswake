@@ -570,7 +570,8 @@ function streetSpots(site){
  if(site._streetSpots)return site._streetSpots
  const place=site.settle,paths=place.paths||[],buildings=place.buildings||[]
  const boxes=buildings.map(b=>{const sp=buildingSpec(b);return {x:b.x,z:b.z,a:b.a||0,w:sp.w+2.2,d:sp.d+2.2+(sp.porch||0)}})
- const clearSpot=(x,z)=>!boxes.some(o=>bldgOverlap(o,{x,z,a:0,w:1.2,d:1.2},0))&&hypot(x,z)<(place.r||45)-3&&(!place.floating||onDeck(site,x,z,.75))
+ const clearSpot=(x,z)=>!boxes.some(o=>bldgOverlap(o,{x,z,a:0,w:1.2,d:1.2},0))&&hypot(x,z)<(place.r||45)-3&&
+  (!place.floating&&!place.piled||onDeck(site,x,z,.75,place.piled?site._ground?.(x,z):null))
  const spots=[]
  const sorted=[...paths].sort((a,b)=>hypot(b[2]-b[0],b[3]-b[1])-hypot(a[2]-a[0],a[3]-a[1]))
  for(const [x0,z0,x1,z1,hw] of sorted.slice(0,4)){
@@ -1102,7 +1103,7 @@ function bumps(site,x,z,pad){
 // Room to stand: outside every house, clear of what is in the way, dry, level.
 function standable(site,x,z,y0){
  if(hypot(x,z)>(site.r||45)+6||houseBoxes(site).some(o=>within(o,x,z,.45))||bumps(site,x,z,.32))return false
- if(site.settle?.floating&&!onDeck(site,x,z,.55))return false
+ if((site.settle?.floating||site.settle?.piled)&&!onDeck(site,x,z,.55,site.settle.piled?y0:null))return false
  // A walled court has dry ground on both sides of the wall.
  if(site.settle?.enclosed&&!onDeck(site,x,z,1))return false
  const y=site._ground?.(x,z);if(y==null)return true
@@ -1846,7 +1847,7 @@ export function planPlace(rawPlace,{register=false}={}) {
  clearDoorsteps(buildings,props)
  const isStop=place.size==='stop',cover=isStop?{sight:true}:{lawn:true}
  const shape=[],clear=[],floors=[],solids=[],rooms=[],marks=[],sounds=[],dirt=(place.paths||[]).map(([x0,z0,x1,z1,w=1])=>[x0,z0,x1,z1,isStop?min(w,.8):w])
- let tall=5
+ let tall=place.tall||5
  // Keep trees out of the heart while leaving wild undergrowth right up to stops.
  clear.push(isStop?{x:0,z:0,r:min(place.r||15,3.2),sight:true}:{x:0,z:0,r:min(place.r||45,14),lawn:true})
  // Shores and greens that people have kept open.
@@ -1856,7 +1857,7 @@ export function planPlace(rawPlace,{register=false}={}) {
  for(const b of buildings){
   const sp=buildingSpec(b),a=b.a||0,by=b.y||0,o={x:b.x,z:b.z,a,y:by}
   tall=max(tall,sp.h+sp.ridge+1.5)
-  if(!sp.shore&&!place.floating){
+  if(!sp.shore&&!place.floating&&!place.piled){
    shape.push({x:b.x,z:b.z,w:sp.w+2.4,d:sp.d+2.4+(sp.porch||0),y:(place.y??0)+by,fall:3.4,_b:b})
   }
   clear.push({x:b.x,z:b.z,w:sp.w+(isStop?2.4:4),d:sp.d+(isStop?2.4:4)+(sp.porch||0),...cover})
@@ -1894,7 +1895,7 @@ export function planPlace(rawPlace,{register=false}={}) {
    if(b.type==='boathouse')doors.push({side:'b',at:0,w:sp.w-.8})
    const R=room({x:b.x,z:b.z,a,w:sp.w,d:sp.d,y:by+.08,top:sp.h,t:.26,doors})
    floors.push({...R.floor,_y0:.08,_b:b})
-   if(!place.floating)shape.push({...R.cut,_dy:.08-.45,_b:b})
+   if(!place.floating&&!place.piled)shape.push({...R.cut,_dy:.08-.45,_b:b})
    for(const q of frame(b,sp,buildSeed(b))){
     if(q.h<.32||!b.ruin&&b.type!=='hull'&&!q.stack&&!q.anvil)continue
     solids.push({...block(o,q.x,q.z,q.w,q.d,q.h),a:a+q.a,_y0:.08,_h:q.h,_b:b})
@@ -2093,7 +2094,7 @@ export function seatSite(s,baseHeight){
   s._ground=(x,z)=>{
    let best=-Infinity
    for(const f of s.floors){
-    if(f.turns||f.y>4.5)continue
+    if(f.turns||f.y>(s.settle.walkHeight??4.5))continue
     if(f.r){
      const d=hypot(x-f.x,z-f.z)
      if(d<=f.r&&d>=(f.hole||0)&&f.y>best)best=f.y
@@ -2106,7 +2107,7 @@ export function seatSite(s,baseHeight){
      }
     }
    }
-   return best>-Infinity?best:0
+   return best>-Infinity?best:s.settle.piled?baseHeight(...world(x,z))-s.y:0
   }
   for(const b of s.settle.buildings||[]){b._y=b.y??0;if(b._src)b._src._y=b._y}
  }else{

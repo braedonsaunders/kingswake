@@ -3,7 +3,9 @@ import {onShell} from '../shared/longCarry.js'
 import {pad} from './pad.js'
 import {summitWind} from '../shared/grove.js'
 import {iceMargin} from '../shared/ice.js'
-import {byRoad} from '../shared/marches.js'
+import {teams,watchPosts} from '../shared/warAnimals.js'
+import {sites} from '../shared/sites.js'
+import {byRoad,hideouts} from '../shared/marches.js'
 import {prisonerPoint} from '../shared/campLife.js'
 import {spread} from './woodlandColour.js'
 import {Mason} from './portsMason.js'
@@ -15,7 +17,14 @@ import {bump,PRI,isCurtain} from './streamQueue.js'
 import {beast} from './beasts.js'
 
 const {sin,cos,min,max,hypot,atan2,PI}=Math
+// An escort can already be on watch when the curtain lifts.
+const watchSkins={osprey:'eaglefly',eagle:'eaglefly',raven:'ravenfly',peregrine:'ravenfly',dog:'wolf',deer:'buck'}
+const posts=[...hideouts,...sites].filter(c=>watchPosts[c.id])
 export function approachDens(q){
+ for(const post of posts)if(hypot(q.x-post.x,q.z-post.z)<620){
+  const {kind}=teams[watchPosts[post.id]],skin=watchSkins[kind]||kind
+  if(!beast(skin).ready)bump('beast:'+skin,PRI.FIRST)
+ }
  for(const [kind,a] of Object.entries(dens))if(!a.ice&&(!a.work||a.kind)&&hypot(q.x-a.x,q.z-a.z)<(kind==='galebreaker'?3900:620)&&(!a.deep||!isCurtain())){
   for(const k of a.pack?[kind,'wolf']:[a.kind||kind]){
    const p=beast(k==='barkback'?'quarrywarden':k)
@@ -83,10 +92,11 @@ export function oldBlood(g,send,chart){
  let start,again,held=false,last=0,sample=0,chosen,onPad=false
  const point=new Vector3(),trails=new Map(),thin=[]
  let iceAt=0
+ const calming=()=>g.p.blood==='windcall'&&start!=null&&g.clock-start>=.45
  function up(pressed=false){
   // A short press can begin and end between draws.
   if(start==null&&(!pressed||!g.p?.blood))return
-  if(!held&&gifts[g.p.blood]?.tap&&['play','nav'].includes(g.mode))send('blood',{tap:true})
+  if(!held&&gifts[g.p.blood]?.tap&&['play','nav'].includes(g.mode))send('blood',calming()?{tap:true,calm:true}:{tap:true})
   else if(held)send('blood',{hold:false})
   else if(g.p.blood==='packscent'&&g.mode==='play')send('blood',{howl:true})
   start=null;held=false
@@ -209,10 +219,11 @@ export function oldBlood(g,send,chart){
    ctx.restore()
   }
   const pool=will(p)
-  if(p.untilBlood>t||pool.now<pool.max||held||p.howl>t||p.nextGift>t){
+  const easing=calming()&&(g.mode==='nav'||q?.ride||q?.aboard)
+  if(easing||p.untilBlood>t||pool.now<pool.max||held||p.howl>t||p.nextGift>t){
    const until=gifts[p.blood]?.burst?p.untilBlood:0
    const ready=gifts[p.blood]?.burst?p.nextGift:(gifts[p.blood]?.tap||p.blood==='packscent')&&p.howl
-   text((p.note?(pad.on?'Aim · Hold Y, tap RB to release':'Aim · Comma to release'):gifts[p.blood].name)+(until>t?'  ·  '+Math.ceil(until-t)+'s':ready>t?'  ·  Ready in '+Math.ceil(ready-t)+'s':''),x,leader?foot-21:foot,'#eec78d',15)
+   text((p.note?(pad.on?'Aim · Hold Y, tap RB to release':'Aim · Comma to release'):(easing?'Release to calm':gifts[p.blood].name))+(until>t?'  ·  '+Math.ceil(until-t)+'s':ready>t?'  ·  Ready in '+Math.ceil(ready-t)+'s':''),x,leader?foot-21:foot,'#eec78d',15)
   }
   if(awake(p,'deepcurrent',t)&&g.walker){
    const q=g.walker
