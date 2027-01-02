@@ -1,12 +1,12 @@
 export const perks={
  gathering:[
-  {id:'ironWedge',name:'Read the grain',text:'Use wedges and dig at grade 2.'},
+  {id:'ironWedge',name:'Read the grain',text:'Make wedges from your pack and dig at grade 2.'},
   {id:'limbCut',name:'Clean split',text:'Limb and split a fallen tree in one stroke.'},
   [{id:'peelLogs',name:'Trunnels',text:'Cut pegs from the branches of each trunk you split.'},
    {id:'stonePins',name:'Knapping',text:'Take a flint from the waste of each outcrop.'}],
   {id:'deepPick',name:'Deep pick',text:'Cut grade 3 rock.'},
   {id:'wedgePull',name:'Pull wedges',text:'Use a wedge only on the last blow.'},
-  [{id:'heartCut',name:'Heart cut',text:'Keep a plank of white pine from each pine you split.'},
+  [{id:'heartCut',name:'Heart cut',text:'Cut an extra plank when splitting white pine.'},
    {id:'seamBar',name:'Native iron',text:'Draw a billet from each mineral seam.'}],
   {id:'fieldLunch',name:'Field lunch',text:'Eat as you work on farm deliveries and hen catches.'},
   {id:'campTools',name:'Field hone',text:'Breaking an outcrop hones your axe and pick for a minute.'}
@@ -19,7 +19,7 @@ export const perks={
   {id:'fineRod',name:'Kingfisher',text:'Use the long rod with a fine drag and a longer strike.'},
   {id:'cleanHook',name:'Clean hook',text:'A precise strike skips the first run.'},
   [{id:'longNet',name:'Long net',text:'Net fish farther out from shore when alone.'},
-   {id:'netPair',name:'Two hands',text:'A helper at the net buys another five seconds.'}],
+   {id:'netPair',name:'Two hands',text:'Fishing beside another angler buys five more seconds to net a fish.'}],
   {id:'secondCast',name:'Second chance',text:'Get another strike if you miss the first bite.'},
   {id:'liftFish',name:'Lift and swing',text:'Land a precisely hooked fish without a net when alone.'}
  ],
@@ -68,8 +68,8 @@ export const perks={
   {id:'recastPeg',name:'Draw pins',text:'Draw pegs as well as iron when reclaiming stone.'},
   [{id:'powderCase',name:'Proof rounds',text:'Load spare rounds when making gun parts.'},
    {id:'loomThread',name:'Fine thread',text:'Spin linen when weaving rushes.'}],
-  {id:'armourLining',name:'Lining',text:'Save a dressing from the lining of new armour.'},
-  {id:'masterPlan',name:'Master plans',text:'Your building sites advance even while you work elsewhere.'}
+  {id:'armourLining',name:'Lining',text:'Cut a dressing from the lining of new armour.'},
+  {id:'masterPlan',name:'Master plans',text:'An outpost crew fits two pieces per visit when supplies allow.'}
  ],
  shipwright:[
   {id:'bailHull',name:'Bail out',text:'Starting repairs also empties the bilge.'},

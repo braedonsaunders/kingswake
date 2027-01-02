@@ -1,4 +1,4 @@
-import {perk,learn} from '../shared/growth.js'
+import {perk,learn,maxHealth,maxStamina} from '../shared/growth.js'
 import {lifeRate,practice} from '../shared/life.js'
 import {worked} from './westWaters.js'
 import {medicines,isMedicine,herbs} from '../shared/medicine.js'
@@ -13,12 +13,12 @@ export function treat(world,p,k,spend=()=>pay(p,{[k]:1})){
  const m=medicines[k],[kind,seconds]=m.guard||[],fail=text=>world.msg(text,'',p.id)
  if(p.hp<=0||p.down)return true
  const ill=(m.stops||[]).some(s=>s==='cold'?p.chill>=1:p.ills?.[s])
- if(m.heal&&p.hp>=100&&!ill){fail('Already at full health');return true}
+ if(m.heal&&p.hp>=maxHealth(p)&&!ill){fail('Already at full health');return true}
  if(kind&&(p.guards?.[kind]||0)>seconds-10&&!ill){fail('Already working');return true}
  if(!spend())return true
  cure(p,...(m.stops||[]))
  if(k==='poultice'&&perk(p,'cleanCloth'))(p.guards??={}).bleeding=Math.max(p.guards.bleeding||0,lifeRate.seal)
- if(k==='tonic')p.stamina=Math.min(100,p.stamina+60)
+ if(k==='tonic')p.stamina=Math.min(maxStamina(p),p.stamina+60)
  if(m.heal)p.heal={left:m.heal,rate:Math.max(m.rate,p.heal?.rate||0)}
  if(kind)(p.guards??={})[kind]=seconds
  if(!p.goods[k]){const slot=p.belt?.indexOf(k)??-1;if(slot>=0)p.belt[slot]=null}

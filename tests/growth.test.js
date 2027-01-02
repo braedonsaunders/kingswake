@@ -4,6 +4,8 @@ import {mkdtempSync,writeFileSync,rmSync} from 'node:fs'
 import {tmpdir} from 'node:os'
 import {join} from 'node:path'
 import {World} from '../server/world.js'
+import {treat} from '../server/medicine.js'
+import {tickMeals} from '../server/meals.js'
 import {readSave} from '../server/readSave.js'
 import {tidings,heed} from '../shared/tidings.js'
 import {will} from '../shared/will.js'
@@ -178,4 +180,39 @@ test('a stamped lake preserves gear, gifts, ships, recipes and quests while star
  assert.deepEqual(load(next).people.one.growth,p.growth)
  next.people.one.growth.spent.health=500
  assert.throws(()=>load(next),/could not load/)
+})
+
+test('healing food and medicines still work beyond the initial bars',()=>{
+ const world=new World(),p=world.add('one','One')
+ discover(world,p,2500)
+ for(let i=0;i<5;i++){
+  spendPoint(p,'health')
+  spendPoint(p,'stamina')
+ }
+ p.hp=105;p.stamina=104
+ p.dishes=[{k:'roast',left:3}]
+ world.w.time=2
+ tickMeals(world)
+ assert.equal(p.hp,106)
+ p.goods.poultice=1;p.goods.tonic=1
+ treat(world,p,'poultice')
+ assert.equal(p.heal.left,60)
+ treat(world,p,'tonic')
+ assert.equal(p.stamina,120)
+})
+
+test('fractional practice crosses the same boundaries as whole seconds, and lower test ranks clear locked forks',()=>{
+ const p=player(),world={w:{time:0}}
+ for(let i=0;i<500;i++){
+  learn(world,p,'navigation',.2)
+  if(i===109)assert.equal(rank(p,'navigation'),2)
+ }
+ assert.equal(p.growth.total,100)
+ assert.equal(level(p),2)
+ setRank(p,'navigation',75)
+ choose(p,'pinShoal');choose(p,'pinKeel')
+ setRank(p,'navigation',60)
+ assert.ok(validGrowth(p))
+ assert.equal(choice(p,'navigation',75),undefined)
+ assert.equal(choice(p,'navigation',30),'pinKeel')
 })
