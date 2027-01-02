@@ -365,7 +365,9 @@ export function makeBeast(kind,{scale=1,seed=0,index=0,palette,prey,pace,coat,cr
     const w=bones['wing'+side],s=side==='+'?1:-1
     // Roll the feather fan against the flank before swinging it aft.
     const tuck=1-lift
-    w.position.x=(joints[w.name][1]-joints.chest[1])*(1+.32*tuck)
+    // Fold the fan beneath the sculpted coverts. Its root is inside
+    // the shoulder, so no hard edge sticks through at rest.
+    w.scale.setScalar(.035+.965*lift)
     w.rotation.set(1.52*tuck,s*(1.76*tuck+.14*lift),s*(.15-lift*.91*sin(clock)),'YXZ')
    }
   }}
