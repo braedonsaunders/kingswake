@@ -826,7 +826,10 @@ function battleEffects(scene,g,marks){
   if(k)chipsMesh.instanceColor.needsUpdate=true
   return {labels,shake}
  }
- return {update,group,marks,get busy(){return dust.length||chips.length||scraps.length||rushed>.01},dispose(){
+ return {update,group,marks,
+  // Water thrown up, for whatever else breaks the lake hard.
+  splash:fountain,
+  get busy(){return dust.length||chips.length||scraps.length||rushed>.01},dispose(){
   battles.delete(scene)
   if(lanternFrame)dispose(lanternFrame)
   if(bell)dispose(bell)

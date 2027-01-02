@@ -142,7 +142,7 @@ export async function highSeas(scene,chart,quality='balanced',renderer){
    zone.set(jaw.x+5.65*Math.sin(jaw.yaw),jaw.z-5.65*Math.cos(jaw.yaw),jaw.yaw,jaw.wind?2.29:2.115)
   }
   else zone.w=0
-  field.update(dt,camera,g.clock,helm,energy*(1-stillness(g.p,t)),t,!!g.p?.firstWatch)
+  field.update(dt,camera,g.clock,helm,energy*(1-stillness(g.p,t))*(1-(g.flatWater||0)),t,!!g.p?.firstWatch)
   banks(camera)
   cuts(camera)
   landing(camera,g.w.province)

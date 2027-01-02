@@ -29,6 +29,7 @@ import {stoppedByChain,checkedAtWarren,warren} from '../shared/sluice.js'
 import {nearPost,gateEnds} from '../shared/rovers.js'
 import {callAt,carryPost} from './seaPosts.js'
 import {strikeBattery,train} from './harbourBattery.js'
+import {monsterShot} from './monsters.js'
 import {silent} from '../shared/harbourBattery.js'
 import {landOf,manages} from '../shared/stores.js'
 import {store,hold as cargoHold,pack,move} from './goods.js'
@@ -1428,6 +1429,7 @@ function ballistics(w,ships){
    }
    if(b.y>30&&b.alt>Math.max(12,w.atlas.height(b.x,b.z)+12))continue
    if(floats.length&&b.id>0&&!b.battery&&floatHit(w,b,firer,floats)){fx(w,b,'burst');return false}
+   if(b.id>0&&!b.battery&&monsterShot(w,b)){fx(w,b,'hit',{id:0,damage:b.dmg,kindOf:b.kind,by:b.id});return false}
    if(!b.escort&&b.id>0&&!b.battery&&shoalShot(w,b)){fx(w,b,'splash',{kindOf:b.kind});return false}
    if(b.prey&&pirateShot(w,b)){fx(w,b,'hit',{id:0,damage:b.dmg,kindOf:b.kind,by:b.id});return false}
    if(!b.escort&&!b.battery&&b.id>0&&(fortHit(w,b)||strikeBattery(w,b))){fx(w,b,'impact',{material:'pier',hard:14});return false}
