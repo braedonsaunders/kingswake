@@ -1,7 +1,7 @@
 import {stories} from '../shared/icebound.js'
 import {helmRange} from './helmUse.js'
 import {carried} from '../shared/goods.js'
-import {craftOf} from '../shared/traffic.js'
+import {craftOf,frozen} from '../shared/traffic.js'
 import {boatPrices,barge,wareNames,boatVoice,lines} from '../shared/afloat.js'
 import {holdVoice} from '../shared/holdTalk.js'
 import {siteById} from '../shared/sites.js'
@@ -20,7 +20,7 @@ export function makeHail(g,{send,note,resume}){
   const town=g.walker&&g.townAt?.();if(town&&town.local(q.x,q.z).z<.5)return null
   let best=null,score=Infinity
   for(const l of t().near){
-   if(l.o.tow||l.s.winterCamp||l.x==null||l.damage?.sunk!=null)continue
+   if(l.o.tow||l.s.winterCamp||frozen(l.s)||l.x==null||l.damage?.sunk!=null)continue
    if(g.walker){
     const dx=l.x-q.x,dz=l.z-q.z,d=hypot(dx,dz),r=d-craftOf(l.o).L*.3
     if(r>26||r>=score||(dx*sin(q.yaw)-dz*cos(q.yaw))<d*.86||walled(town,q,l)||behind(town,q,l))continue
@@ -63,7 +63,7 @@ export function makeHail(g,{send,note,resume}){
  function watch(){
   if(!t()||!me()||g.clock-cry<7||g.mode==='dialog')return
   for(const l of t().near){
-   if(!l.crew||l.d>70)continue
+   if(!l.crew||l.d>70||frozen(l.s))continue
    const shout=(k,p=1)=>{const n=floor(Math.random()*lines[k].length);if(Math.random()<p&&say(l,k+'-'+n,{rank:1,wait:0})){cry=g.clock;return true}}
    if(l.bumped){l.bumped=false;l.wave=g.clock;if(shout('close')){g.sound?.play('wood',.5);return}}
    if(g.fight&&shout('fight',.02))return

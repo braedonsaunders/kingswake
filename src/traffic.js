@@ -9,7 +9,7 @@ import {deckLoad} from '../shared/barges.js'
 import {founder,escapeTime} from '../shared/marine.js'
 import {rescue} from './foundering.js'
 import * as T from 'three'
-import {craft,craftOf,around,whereAt,boatById} from '../shared/traffic.js'
+import {craft,craftOf,around,whereAt,boatById,frozen} from '../shared/traffic.js'
 import {makeFerries} from './ferries.js'
 import {needKtx2} from './ktxStream.js'
 import {whenLoaded} from './surfaces.js'
@@ -53,8 +53,6 @@ function upload(attribute,count){
  attribute.addUpdateRange(0,count*attribute.itemSize)
  attribute.needsUpdate=true
 }
-// Laid up for the winter: nobody aboard, no lamp, and the ice holds her still.
-const frozen=s=>s.laid&&!s.speed
 export function makeTraffic(scene,chart,g,throng,quality,u){
  const low=quality==='low',high=quality==='high',reach=low?1500:high?3000:2300,fine=low?48:high?190:140,folk=low?12:high?46:30,close=low?2:high?9:6
  const root=new T.Group();root.name='Traffic';scene.add(root)

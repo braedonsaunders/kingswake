@@ -98,7 +98,7 @@ export function tickMagic(world){
   if(age>=firstLight&&!p.wisp)p.wisp={until:t+50}
   if(age<awakening)continue
   p.awakened=true;p.will=will(p).max;p.spell='light';delete p.waking
-  world.msg('Your Will is yours again. Hold R or LB for spells.','page',p.id)
+  world.msg('Will powers your spells. Hold R or LB to choose. Press / or hold RB to cast.','page',p.id)
  }
 }
 

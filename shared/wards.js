@@ -80,7 +80,13 @@ export function ward(id,street,back,r,side){
   if(id==='powder'&&s<0&&i===n-1)h.z+=1.25
   return {x:h.x+Math.sin(h.a)*distance,z:h.z+Math.cos(h.a)*distance,a:h.a}
  }
- return {kind,centre,z,f,shift,bend,strand,green,close,radius,well,view,gate,through,hub,walk,row,stall}
+ // Keep a barrow width past the charter board, the crane and the
+ // inn. The other aisle leads from the gate to the oak seller.
+ const aisles=id==='powder'?[
+  [[-46.4,7.5],[-30,7.2],[-27,4.8],[-16,4.8],[-13,5.8],[-11.25,5.25],[-10.5,4],[-6,4],[0,5.5],[23,5.8],[27,3.75],[42,3.75]],
+  [[5,-25],[5,-29],[2.9,-31.4]]
+ ]:[]
+ return {kind,centre,z,f,shift,bend,strand,green,close,radius,well,view,gate,through,hub,walk,row,stall,aisles}
 }
 
 // On a bent stair the straight bearing to the hall goes through the tower.

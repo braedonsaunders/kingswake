@@ -23,7 +23,7 @@ export const hands={
   rain:['Listen. I can hear every little hole in the roof.'],winter:['Put your hands in my pockets. I’ve got hot stones.'],
   known:['You may wear my good boots.'],trouble:['A dry floor. That used to be my idea of a good morning.'],
   about:['I was the small one. They sent me under the floor to find the leaks. Now I’m the big one and I still go.']}},
- tern:{name:'Tern Brasscap',title:'Proof master',people:'dwarf',as:'smith',at:[-84,10,-1.2],lines:{
+ tern:{name:'Tern Brasscap',title:'Proof master',people:'dwarf',as:'smith',at:[-84,10,1.95],lines:{
   hello:['Ten and four. You’ll hear us.'],again:['The far end, if you please. I keep this ear for company.'],
   evening:['No more firing today, except for a first proof.'],rain:['A good day to count your leaks.'],
   winter:['See that white streak? Our ball made a fine long slide of it.'],
