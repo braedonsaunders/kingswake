@@ -35,7 +35,7 @@ function rope(m,l,r,h,dip,type,tilt=0){
 }
 function walk(m,l,r,h,roof){
  const w=r*2,n=ceil(w/2.94),bay=w/n,stone=l.port.id==='elm'
- if(l.port.id==='rook')bridgeLights(m,h-.19,r)
+ if(l.port.id==='rook'||l.port.id==='ash')bridgeLights(m,h-.19,r,l.port.id==='ash')
  const mat=stone?'stone':'oak',color=stone?l.rock:oak
  m.box(mat,color,0,h,0,w,.43,2.54)
  for(const f of sides){

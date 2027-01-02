@@ -242,6 +242,14 @@ export function roadbed(b,p,town,stage){
       course(u-.21,u+.21,D-i*step,D-(i+1)*step,pattern,(i%2?1:-1)===s?0x473b38:0xe9c996)
      }
     }
+   }else if(town.port.id==='ash'&&p.type==='stairs'&&p.front===-5){
+    // The smiths know the way by the trail of cinders at the coal bins.
+    course(-2.48,1.49,D,-D,pattern,tint)
+    course(1.49,1.61,D,-D,[2,6],0xe2a15f)
+    for(let j=0;j<12;j++){
+     const burnt=[0x3b3433,0x6b4234,0x423637,0x864335][j%4]
+     course(1.61,2.48,D-j*1.5,D-(j+1)*1.5,[-2.125,3.75],burnt)
+    }
    }else course(-2.48,2.48,D,-D,pattern,tint)
   }
  }

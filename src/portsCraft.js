@@ -22,6 +22,11 @@ function line(b,p,hang){
  m.cord(pts,.036,0xad915f,5)
  for(let i=0;i<16;i++)hang(m,i,pts[i],pts[i+1])
 }
+function pennant(m,a,b,c,h){
+ const tip=[(a[0]+b[0])/2,(a[1]+b[1])/2-h,.14]
+ m.face('flag',c,a,tip,b,null,1,[0,-1,.5,-2,1,-1])
+}
+
 // Pine-Reach plays on the climb. A white rook faces a black one, with the
 // ranks picked out on the road. The crenels are sewn into the cloth.
 function standard(b,w,h,f){
@@ -67,12 +72,75 @@ function garrison(b,p,f){
  }
 }
 
+// Ashen Spit. A tempering scale over the arch, from straw through
+// plum to blue. The two long sample blades hang by their cross guards.
+function blade(m,length){
+ const steel=0xb2c9cb
+ m.box('brass',brass,0,-.08,0,.88,.14,.13)
+ m.box('oak',soot,0,.06,0,.13,.43,.12)
+ m.box('brass',brass,0,.45,0,.21,.14,.16)
+ for(const f of sides){
+  const a=[0,-.08,f*.09],tip=[0,-length,0]
+  for(const g of sides){
+   const c=[g*.19,-.08,0],d=[g*.12,.45-length,0]
+   const edge=f*g>0?[a,tip,d,c]:[c,d,tip,a]
+   m.face('brass',g>0?steel:0x768598,...edge)
+  }
+ }
+}
+function smiths(b,p,f){
+ const m=b.at(0,0,p.d/2)
+ if(p.use==='warehouse'){
+  const heat=[0xf2c75c,0xd48834,0xad4c2e,0x78375c,0x465485,0x387c9e]
+  line(b,p,(u,i,a,c)=>{
+   const n=Math.min(i,15-i)
+   if(n===1||n===6)u.lamp(...(i<8?a:c),1.43,{glow:3.2})
+   if(n>0&&n<7)pennant(u,a,c,heat[n-1],.52+.114*n)
+  })
+  for(const s of sides){
+   const x=s*(p.w/2-.85)
+   bracket(m,x,5.32,1.8)
+   blade(m.at(x,5.34,1.05,.48*s),2.54)
+  }
+ }else if(p.use==='hall'){
+  // A bank of smiths' tools, hung on the high side of the brick road.
+  m.box('oak',soot,-2.74,-.36,.18,4.74,.34,.61)
+  for(let i=0;i<5;i++)blade(m.at(-4.52+i*.89,-.22,.57),2.35-.32*i)
+  bracket(m,-4.94,.24,1.47)
+ }else if(p.row){
+  const x=(p.w/2-.56)*f
+  bracket(m,x,4.06,2.03)
+  if(p.row.endsWith('1'))blade(m.at(x,4.08,1.24,-.7*f),1.49)
+ }
+}
+
+// The quenching troughs empty through the east retaining wall. The
+// scuppers shorten uphill as the path comes up to meet the market.
+export function outfalls(b,p){
+ const wall=b.at(p.w/2,-.4,p.d/2,PI/2)
+ for(const [x,h] of [[1.1,.74],[3.1,.43],[5.1,.13]]){
+  const m=wall.at(x,0,0)
+  m.box('stone',0x726b61,0,-.89,.07,1.34,1.2,.28)
+  m.box('plain',iron,0,-.62,.23,.76,.61,.12)
+  for(const f of sides){
+   m.box('brass',0x577973,.4*f,-.64,.63,.08,.19,1.23)
+   m.beam('brass',iron,[.33*f,-.87,.14],[.33*f,-.64,1.13],.066)
+  }
+  m.box('brass',0x6a8d83,0,-.69,.66,.82,.075,1.18)
+  m.box('brass',iron,0,-.68-h,1.23,.046,h,.046)
+  m.lamp(0,-.67-h,1.23,1.3,{glow:3})
+ }
+}
+
 // Hung from the joists of the covered walk above the square.
-export function bridgeLights(m,y,r){
+export function bridgeLights(m,y,r,forge){
  for(const f of sides){
   const b=m.at(f*r*.31,y,0)
-  b.box('oak',soot,0,-1.87,0,.088,1.97,.088)
-  standard(b.at(0,-1.83,0),1.66,1.8,f)
+  b.box('oak',soot,0,forge?-1.49:-1.87,0,.088,forge?1.59:1.97,.088)
+  if(forge){
+   b.box('brass',iron,0,-1.87,0,1.94,.15,.16)
+   blade(b.at(0,-1.82,0),1.22)
+  }else standard(b.at(0,-1.83,0),1.66,1.8,f)
   for(const g of sides)b.lamp(g*.87,-1.83,0,1.35,{glow:3.3})
  }
 }
@@ -80,6 +148,7 @@ export function bridgeLights(m,y,r){
 export function streetCraft(b,p,l){
  const f=sign(p.x)
  switch(l.port.id){
+  case 'ash':smiths(b,p,f);break
   case 'rook':garrison(b,p,f);break
  }
 }
