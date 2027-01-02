@@ -142,6 +142,20 @@ export function face(s,u,{part,p,uv,vat,hair,dx,dy},fine){
   }else cov.lessThan(threshold).discard()
   rgb.assign(mix(sample.rgb,dyed(sample.rgb,vat,dye),vat.a.mul(dye.a)))
   nap.assign(.25);mane.assign(1)
+  if(fine&&u.speaker)If(u.speaker.greaterThan(0).and(w.equal(2)).and(uv.x.greaterThan(.75)).and(uv.y.lessThan(.4)).and(p.y.lessThan(u.beardAt.y.add(.014))).and(p.z.lessThan(u.beardAt.z.add(.052))),()=>{
+   // The braids and their overlaid wisps occupy separate strips.
+   // Comb both in face space so a twist protruding through a wisp
+   // continues the same fibres instead of leaving a dark polygon.
+   const drop=u.beardAt.y.sub(p.y)
+   const join=step(.012,.045,drop).mul(step(.14,.084,drop))
+   const path=p.x.add(p.x.mul(68).sin().mul(drop,.052))
+   const strand=grit(vec2(path.mul(910),drop.mul(48)))
+   const shade=grit(vec2(path.mul(151),drop.mul(26)))
+   const colour=beardColour(u).mul(strand.mul(.51).add(shade.mul(.28),.76))
+   rgb.assign(mix(rgb,colour,join.mul(.93)))
+   s.plait.assign(join.mul(.84))
+   bare.assign(join)
+  })
  }
  const base=()=>{If(w.lessThan(1.5),()=>{
   rgb.assign(tex.rgb);wet.assign(1)

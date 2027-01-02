@@ -1,3 +1,4 @@
+import {ridgeDusk} from './duskWatch.js'
 import {lanternLit} from '../shared/legendParts.js'
 import {watchMill,handleMill,callRaft} from './millwright.js'
 import {watchHaul,handleNet,throwLine,takeLine} from './lastHaul.js'
@@ -102,7 +103,8 @@ export function surveyDens(game,players){
    const book=game.world.active.get(q.id)?.jobs
    return Object.keys(book?.open||{}).some(id=>readJob(id,book)?.step?.den===kind)
   })
-  const season=(denSeason(game.t,a,now,game.world.w)||tracked||(a===dens.borrower||a===dens.lasthatch||a.dawn||a.fog&&a.hollow)&&e?.target)&&!refuge(game.world,a,a.water)
+  const watch=a===dens.borrower&&local.some(q=>ridgeDusk(game.world,game.world.active.get(q.id)))
+  const season=(denSeason(game.t,a,now,game.world.w)||watch||tracked||(a===dens.borrower||a===dens.lasthatch||a.dawn||a.fog&&a.hollow)&&e?.target)&&!refuge(game.world,a,a.water)
   const wanted=a.deep?deepWatch(game,a,kind,e):season&&(!a.elder||clearDen(game,a))&&(!(a.wood||a.hollow)||wildGround(w,a))&&local.some(q=>{
    const gift=remembered(game.world.active.get(q.id),kind)
    return !gift||kind==='hollowking'&&!gift.antler

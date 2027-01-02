@@ -33,11 +33,12 @@ for(const [kind,r] of Object.entries(rigs))test(r.name+' uses all three material
   const cost=patterns()[kitKey(n)][3]
   for(const m of ['wood','metal','cloth'])assert.ok(cost[m+n]>0)
  }
- assert.equal(rigSpeed(v.tier,true),r.tow*.44704)
- assert.equal(rigSpeed(v.tier,false),r.fast*.44704)
+ assert.equal(rigSpeed(v.tier,true),rigSpeed(v.tier,false)*.82)
  assert.equal(seats[kind].length,r.berths.length)
  stand(ahead(v,0,r.width+.85))
  action('hitch',{id});assert.ok(towing(v))
+ assert.equal(v.hut.heated,r.first>=7)
+ assert.match(recipes[r.hut][6],v.hut.heated?/^Heated.*dry faster/:/^Unheated/)
  const at=towPlace(v)
  action('bolt',{id});assert.ok(v.hut.bolted)
  assert.ok(Math.hypot(v.hut.x-at.x,v.hut.z-at.z)<.04)
@@ -53,9 +54,9 @@ test('A reaching yacht warns, hikes, settles on release and costs four seconds i
   sailStep(ground,s,{go:draw},.05,{yaw:Math.PI/2,speed:puff})
  }
  for(let i=0;i<200;i++)step(1)
- assert.ok(s.u>23&&s.hike>.85&&s.lift>.15&&!s.capsized)
+ assert.ok(s.u===rigSpeed(6,false)&&s.hike>.85&&s.lift>.15&&!s.capsized)
  for(let i=0;i<15;i++)step(0)
- assert.ok(s.lift<.06&&s.u>20)
+ assert.ok(s.lift<.06&&s.u>rigSpeed(6,false)*.9)
  for(let i=0;i<40&&!s.capsized;i++)step(1,14)
  assert.ok(s.capsized)
  action('move',report(v.id,s))
@@ -75,10 +76,11 @@ test('Cutter slides under helm, bites on release and has only one bow swivel',()
  for(const yaw of [Math.PI,0,0,0])action('swivel',{yaw})
  assert.equal(w.fleet.shots.length,1)
  assert.equal(w.fleet.shots[0].kind,'bolt')
- const z=s.z
+ const {x,z}=s,stop=s.u**2/(2*rigs.cutter.brake)
  for(let i=0;i<110;i++)sailStep(ground,s,{brake:true},.05,wind)
  assert.equal(s.u,0)
- assert.ok(z-s.z>58&&z-s.z<83)
+ const run=Math.hypot(s.x-x,s.z-z)
+ assert.ok(Math.abs(run-stop)<.5,[run,stop])
 })
 
 test('A cold boiler crawls. Timber and saved charcoal raise steam in a minute',()=>{
@@ -200,6 +202,29 @@ test('only the stationary crew can overhaul and both rack and pack pay once',()=
  assert.equal(rigLimit(v,w.time,false),normal)
 })
 
+test('each grade can reach its advertised speed on clear ice with and without its own hut',()=>{
+ const speeds=[10,11,12,18,20,22,28,32,35,35,39,42,45,48,50]
+ for(const [kind,r] of Object.entries(rigs)){
+  const {ground,v,action,stand}=lake(kind)
+  stand(ahead(v,0,r.width+.85))
+  action('hitch',{id:v.id})
+  if(r.engine)v.fuel=600
+  for(let n=r.first;n<r.first+3;n++){
+   v.tier=n
+   const mph=speeds[n-1]
+   assert.ok(patterns()[kitKey(n)][6].includes(' '+mph+' mph'))
+   for(const tow of [false,true]){
+    v.hut.bolted=!tow
+    const s=park(ground,v)
+    for(let i=0;i<200;i++){
+     s.x=v.x;s.z=v.z
+     sailStep(ground,s,{go:1},.1,{yaw:kind==='runner'?0:Math.PI/2,speed:10})
+    }
+    assert.ok(Math.abs(s.u/.44704-mph*(tow?.82:1))<.01,[kind,n,tow,s.u])
+   }
+  }
+ }
+})
 test('no free push under sail, powered rigs keep their pace, and every tow costs 15–20 percent',()=>{
  for(let n=1;n<=15;n++){
   const loss=1-rigSpeed(n,true)/rigSpeed(n,false)

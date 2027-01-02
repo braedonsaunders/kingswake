@@ -1,4 +1,4 @@
-import {openSave} from './readSave.js'
+import {readSave} from './readSave.js'
 import {randomUUID} from 'node:crypto'
 import {existsSync,readFileSync,renameSync,writeFileSync,mkdirSync} from 'node:fs'
 import {unlink,writeFile} from 'node:fs/promises'
@@ -57,8 +57,8 @@ export function gameBook(dir,rooms,stopping=()=>false){
   try{write()}catch{book.games=before;return}
   for(const g of old){
    try{
-    const {file:active,saved}=openSave(file(g))
-    if(saved)forget(active)
+    const active=file(g)
+    if(readSave(active,true))forget(active)
    }catch{console.error('Keeping an unreadable lake file.')}
    forget(join(root,g.id,'evening.jsonl'))
   }

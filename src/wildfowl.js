@@ -19,7 +19,7 @@ const hash=(a,b=0)=>{const v=sin(a*127.1+b*311.7)*43758.5453;return v-floor(v)}
 const forms={
  owl:{fly:'ravenfly',wing:[.082,.34,.138],rate:16,shape:'owl'},
  peregrine:{fly:'ravenfly',wing:[.067,.29,.137],rate:32,shape:'peregrine'},
- raven:{fly:'ravenfly',wing:[.068,.33,.139],rate:23.1},
+ raven:{fly:'ravenfly',wing:[.068,.33,.139],rate:23.1,shape:'raven'},
  heron:{stand:'heron',fly:'heronfly',neck:[.8,1.1],pivot:[.8,-.1],back:[.03,-.05,.98],hip:.55,waist:.5,wing:[.1,.52,.32],middle:.72,rate:12.6},
  eagle:{stand:'eagleperch',fly:'eaglefly',neck:[.64,.76],pivot:[.68,-.12],back:[9,8,0],hip:0,waist:.3,wing:[.13,.58,.17],middle:.42,rate:15}
 }
@@ -142,7 +142,7 @@ export function highBird(kind,scale,seed){
   bird.draw(dt,d)
   if(face){
    face.visible=d<47
-   face.rotation.y=Math.sin(t*1.52+seed)*(kind==='owl'?.59:.12)
+   face.rotation.y=Math.sin(t*1.52+seed)*.59
    face.rotation.x=-.18
   }
  }}

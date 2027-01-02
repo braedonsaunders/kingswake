@@ -27,6 +27,13 @@ export function nearGate(p,b){
  return !!p&&Math.hypot(q.x-p.x,q.z-p.z)<3.35&&Math.abs(p.y-q.y)<2.6
 }
 
+export const fitsPen=(f,b)=>f.heads.every(h=>h.kind===breeds[b.kind].one)
+export function stockCount(f){
+ const n=f.heads.length,kind=f.heads[0].kind
+ return n+' '+(n===1?kind:Object.values(breeds).find(b=>b.one===kind).many)
+}
+// Scale the bedding, deck clearance and rail height together.
+export const stallScale=kind=>kind==='cow'?1.55:kind==='hen'?.68:1
 export function countIn(flock,b){
  const latch=gate(b)
  return flock.heads.filter(a=>Math.hypot(a.x-latch.x,a.z-latch.z)<9&&Math.abs(a.y-latch.y)<2.65).length

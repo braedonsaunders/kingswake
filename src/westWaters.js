@@ -1,5 +1,5 @@
 import {Group} from 'three'
-import {mooring,relief,ridgeLamp} from '../shared/corkLine.js'
+import {mooring,relief,ridgeLamp,lampSeat} from '../shared/corkLine.js'
 import {Mason,brass,iron} from './portsMason.js'
 import {lathe} from './timbers.js'
 import {rowboat} from './backwoods.js'
@@ -68,7 +68,7 @@ function lantern(m){
 }
 
 export function westWaters(scene,chart,g,palette){
- let buoy,boat,lid,lamp,flame,glow,last=0
+ let buoy,boat,lid,lamp,flame,glow,lens,lit,kindled=-10,last=0
  return eye=>{
   const t=g.clock,book=g.p?.jobs
   const mark=hypot(eye.x-mooring.x,eye.z-mooring.z),out=hypot(eye.x-relief.x,eye.z-relief.z)
@@ -97,6 +97,15 @@ export function westWaters(scene,chart,g,palette){
   }
   if(hypot(eye.x-ridgeLamp.x,eye.z-ridgeLamp.z)<460&&!lamp){
    const b=new Mason(),fire=new Mason()
+   // The lamplighter's seat is two split boards on a pair of oak stumps.
+   const x=lampSeat.x-ridgeLamp.x,z=lampSeat.z-ridgeLamp.z
+   const h=chart.height(lampSeat.x,lampSeat.z)-chart.height(ridgeLamp.x,ridgeLamp.z)+.48
+   for(const f of [-1,1]){
+    b.box('oak',f===1?0x867053:0x957655,x+.106*f,h-.047,z,.2,.094,2.88)
+    b.round('oak',0x4b3728,x,h-1.32,z+f*1.13,.17,1.22,.14,9)
+    b.box('oak',0x68452b,x,h-.15,z+f*1.13,.51,.12,.2)
+    for(const sign of [-1,1])b.round('plain',iron,x+.11*sign,h,z+f*1.13,.018,.006,.018,6)
+   }
    lantern(b);lamp=b.finish(palette)
    lamp.position.set(ridgeLamp.x,chart.height(ridgeLamp.x,ridgeLamp.z),ridgeLamp.z)
    fire.round('brass',brass,0,1.35,0,.044,.024,.026,9)
@@ -104,14 +113,29 @@ export function westWaters(scene,chart,g,palette){
    lathe(fire,'fire',0xff9126,0,1.398,0,[[.009,0],[.032,.02],[.04,.06],[.024,.11],[.008,.172],[0,.201]],10)
    flame=fire.finish(palette)
    glow=glowball(0xffad48,6);glow.position.y=1.47
-   lamp.add(flame,glow);scene.add(lamp)
+   lens=glowball(0xff922e,-.95);lens.position.y=1.47
+   lamp.add(flame,lens,glow);scene.add(lamp)
   }
   if(lamp){
    const d=eye.distanceTo(lamp.position)
    lamp.visible=d<460
-   flame.visible=glow.visible=!!book?.done['haddo.light']
-   flame.scale.y=1+.012*sin(18*t)+.009*sin(32*t)
-   flame.position.y=1.35*(1-flame.scale.y)
+   // No camera cut in the Borrower's shadow. A match, the wick
+   // catching, then a double glint in the glass for the answering window.
+   const on=!!book?.done['haddo.light']
+   if(on&&lit===false&&d<9){
+    kindled=t
+    g.sound?.emit('match',{at:lamp.position,v:.91})
+    g.sound?.emit('lantern',{at:lamp.position,v:.66,delay:.32})
+   }
+   lit=on
+   flame.visible=glow.visible=lens.visible=on
+   if(!on)return
+   const age=t-kindled,flicker=1+.023*sin(t*18)+.018*sin(t*32)
+   const size=flicker*(1+.98*Math.exp(-3.6*age))
+   flame.scale.y=size
+   flame.position.y=1.35*(1-size)
+   const answer=Math.exp(-50*(age-1.22)**2)+Math.exp(-50*(age-2.14)**2)
+   lens.material.uniforms.power.value=.42*size+.49*answer
    glow.material.uniforms.power.value=(.87+.08*sin(t*12))*Math.min(1,d/36)
   }
  }

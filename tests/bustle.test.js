@@ -148,3 +148,13 @@ test('street sitters with tails or folded wings have room behind them',()=>{
  }
  assert.ok(seats>0)
 })
+
+test('the three shared capitals divide their dressed street crowds evenly among seven peoples',()=>{
+ const shared=towns.filter(({p})=>p.people?.length===7)
+ assert.equal(shared.length,3)
+ for(const {p,list} of shared){
+  const counts=p.people.map(k=>list.filter(q=>(q.look.people||'human')===k).length)
+  assert.equal(counts.reduce((a,b)=>a+b),list.length)
+  assert.ok(Math.max(...counts)-Math.min(...counts)<=1,p.id+' '+counts)
+ }
+})

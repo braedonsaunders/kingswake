@@ -1,7 +1,7 @@
 /* The slate at the scales, and the book of prices at the salt counter. */
 .sl{font:16px/1.4 Lora,Georgia,serif;color:#241d15}
 .sl header{border-bottom:3px double #3a2f22;padding-bottom:8px;margin-bottom:8px}
-.sl h1{font:600 clamp(24px,2.6vw,34px)/1.1 Cinzel,Georgia,serif;margin:0 0 4px;color:#1c150e}
+.sl h1{font:600 clamp(24px,2.6 * var(--font-vw),34px)/1.1 Cinzel,Georgia,serif;margin:0 0 4px;color:#1c150e}
 .sl header p,.sl footer{margin:0;font-size:14px;color:#54483a}
 .sl table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
 .sl thead th{font:600 13px Lora,Georgia,serif;text-align:center;padding:4px 6px;color:#54483a}

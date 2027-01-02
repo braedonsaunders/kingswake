@@ -493,7 +493,7 @@ export class Sound{
   const hush=stillness(game?.p,game?.w?.time)
   this.world.gain.setTargetAtTime(1-.94*hush,now,.21)
   this.waterFilter.frequency.setTargetAtTime(submerged?620:22000-21100*hush,now,submerged?.055:.12)
-  const loud=this.street.on.some(q=>q.rank>1)
+  const loud=this.street.on.some(q=>q.rank>1)||this.captioned?.group==='witness'
   this.duck.gain.setTargetAtTime(this.talking?.3:loud?.62:1,now,this.talking||loud?.1:.5)
   this.hush.gain.setTargetAtTime(game?.p?.hushed?.inside?.095:this.talking?.62:loud?.6:fierce(mood)?.8:1,now,loud?.08:.3)
   this.score.tick(mood,music*level,now);this.score.play(band,music,now)
@@ -560,6 +560,7 @@ export class Sound{
  }
  // Reads the voiced text of an open page once. Call it after every repaint.
  async read(root,selector,who,at,voice='',meta={}){
+  if(this.listening){this.listening=null;this.hushGroup('witness')}
   const {exact=false,reading=false,scripted=false,fallback='',by='',place='',sex='',kind=''}=typeof meta==='string'?{fallback:meta}:(meta||{})
   const asked=performance.now()
   const list=[...root.querySelectorAll(selector)].map(e=>e.dataset.line||e.textContent)
@@ -575,7 +576,7 @@ export class Sound{
    const part=!voice&&by&&namedPart(by)
    const raw=this.performance(words,t,by,voice,exact)||voice&&words.lines[lineKey(t,voice)]||
     !exact&&words.lines[lineKey(t)]?.filter(c=>reading||c[2]===part||sameAccent(voice,c[2],fr))||[]
-   const clips=this.spoken(raw,this.game?.parley?.on).filter(c=>!this.failedVoice.has(c[0]))
+   const clips=this.spoken(raw,!reading&&this.game?.parley?.on).filter(c=>!this.failedVoice.has(c[0]))
    if(clips.length)takes.set(t,clips)
   }
   const recording=t=>takes.get(t)[0][0],found=[...takes.keys()]
@@ -602,6 +603,23 @@ export class Sound{
   const item={clips:fresh.flatMap(t=>takes.get(t).map(([file,seconds,name,part],i)=>({file,seconds,who:name,text:part||t,line:t,recording:recording(t),first:!i}))),at:null,rank:3,wait:0,group:'page',v:1,asked,exact,voice,fallback,by,place,sex,kind}
   this.page.item=item
   this.offer(this.main,item)
+ }
+ // The partner stays free to walk, keep watch or start a conversation.
+ // The same takes and rests as the close view, heard from the speaker.
+ async listen({name,text,at}){
+  const token=this.listening={}
+  this.hushGroup('witness')
+  const words=this.master&&await this.ensureVoiceLines(text,'')
+  if(this.listening!==token||this.game?.mode!=='play')return
+  const t=plain(text),raw=this.performance(words,t,name,'')||words?.lines?.[lineKey(t)]||[]
+  const clips=this.spoken(raw,true).filter(c=>!this.failedVoice.has(c[0]))
+    .map(([file,seconds,who,part])=>({file,seconds,who,text:part||t,line:t}))
+  const item={clips,at,by:name,group:'witness',rank:2,r:12,wait:0,subtitle:true,v:.95,exact:true}
+  if(clips.length&&this.offer(this.main,item))return
+  // No borrowed greeting if a take is still to come.
+  const said=t.match(/“[^”]+”/g)?.join(' ')||t,seconds=1+said.length/16
+  this.caption({text:said,seconds},item)
+  setTimeout(()=>this.caption(null,item),seconds*1000)
  }
  // A short cry from the street, the deck or the other ship.
  // kind: a person of cast.json, or bandit, captain, folk, watch, bosun, topman, gunner
@@ -743,7 +761,7 @@ export class Sound{
     if(item.crew)item.at=c.at
     this.rememberVoice(c.file)
     item.now=c.line;item.recording=c.recording;await this.utter(c,b,item)
-    if(c.line)this.heard.set(c.recording||c.file,performance.now())
+    if(c.line&&item.group!=='witness')this.heard.set(c.recording||c.file,performance.now())
    }
   }catch{}
   item.stage.leave(item);this.caption(null,item);item.done?.();this.turn()
@@ -794,7 +812,7 @@ export class Sound{
    const v=q.clip.who==='narrator'?0:clamp((Math.sqrt(s/1024)-.012)*6.5)
    // At a crowded pier the closest mouth could belong to somebody ashore.
    if(q.crew){q.at.speak?.(v);continue}
-   list.push({at:q.at,page:q.group==='page',text:q.clip.text,done:clamp((this.ctx.currentTime-q.since)/q.clip.seconds),v})
+   list.push({at:q.at,witness:q.group==='witness',page:q.group==='page',text:q.clip.text,done:clamp((this.ctx.currentTime-q.since)/q.clip.seconds),v})
   }
   return list
  }
@@ -821,4 +839,16 @@ export class Sound{
  }
 }
 // A new text deserves a longer breath than the next part of the same one.
-const breath=(item,c)=>item.clips[item.clips.indexOf(c)+1]?.first?330:140
+export function breath(item,c){
+ const next=item.clips[item.clips.indexOf(c)+1]
+ if(!next)return 140
+ // The narrator is silent in a close-up. Leave the actor time for the
+ // business written between the two takes before starting the next one.
+ if(c.line===next.line&&c.line?.includes('”')){
+  const end=c.line.indexOf(c.text)
+  const beat=end<0?'':c.line.slice(end+c.text.length).split('“')[0]
+  if(/mitten|holds up the hand|closes your fingers|wick laid|tears a page/.test(beat))return 1030
+  if(/talks to the floor|points with it|leans past|kept the piece/.test(beat))return 690
+ }
+ return next.first?330:140
+}

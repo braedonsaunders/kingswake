@@ -1,7 +1,7 @@
 import {crossStock} from './stockShips.js'
-import {gate} from '../shared/pens.js'
+import {gate,breeds} from '../shared/pens.js'
 import {keptAnimal} from '../shared/keptAnimals.js'
-import {holdingFeed,separation} from '../shared/yardHerd.js'
+import {holdingFeed,separation,stockRadius} from '../shared/yardHerd.js'
 import {ANIMAL_KINDS} from '../shared/animals.js'
 import {roadAt} from '../shared/roads.js'
 import {ours} from '../shared/clans.js'
@@ -14,25 +14,24 @@ const {sin,cos,atan2,hypot,min,max,abs}=Math
 const dist=(a,b)=>hypot(a.x-b.x,a.z-b.z)
 const turn=a=>atan2(sin(a),cos(a))
 const ready=p=>p.travel&&!p.travel.swim&&!p.travel.row&&!p.travel.ride&&!p.travel.deck&&!p.travel.aboard&&!p.flight&&!p.soar&&!p.down
-const traits=ANIMAL_KINDS.sheep
 
 // Nothing leaves the ledger until there is room outside for the whole flock.
-// A town pen need only remember identities once its sheep have travelled.
+// A town pen need only remember identities once its animals have travelled.
 export function drove(world,p,b,n,from=7.2){
- const heads=[],{atlas,w}=world
+ const heads=[],{atlas,w}=world,kind=breeds[b.kind].one,r=stockRadius(kind),space=Math.max(1,r/.4)
  for(let row=0;row<6&&heads.length<n;row++)for(const side of [-.65,.65,-1.95,1.95]){
-  const q=gate(b,from+row*1.46),x=q.x+cos(q.a)*side,z=q.z-sin(q.a)*side
+  const q=gate(b,from+row*1.46*space),x=q.x+cos(q.a)*side*space,z=q.z-sin(q.a)*side*space
   const y=max(iceHeight,atlas.height(x,z)),spot=footing(world,{x,y,z},x,z,.1)
-  if(!spot||abs(spot.y-q.y)>2.5||heads.some(a=>dist(a,spot)<1.12))continue
+  if(!spot||abs(spot.y-q.y)>2.5||heads.some(a=>dist(a,spot)<1.12*space))continue
   const old=b.herd?.heads?.[heads.length],id=old?.id??++w.serial
-  const o=keptAnimal(id,p,'sheep',old?.coat??(id*.618034%1),{...spot,yaw:Math.PI-q.a})
-  heads.push({...o,r:.4})
+  const o=keptAnimal(id,p,kind,old?.coat??(id*.618034%1),{...spot,yaw:Math.PI-q.a})
+  heads.push({...o,r})
   if(heads.length===n)return {heads,from:b.id}
  }
 }
 // Only the notice is addressed to the keeper. The animal is heard by
 // everyone within range, even from the far side of a gangplank.
-export function stockCall(world,q,sound='baa',v=.53){
+export function stockCall(world,q,sound=ANIMAL_KINDS[q.kind].sound,v=.53){
  const at={x:q.x,y:q.y+(sound==='cluck'?.37:.81),z:q.z}
  world.emit({type:'shoreHit',local:true,sound,v,at})
 }
@@ -41,7 +40,7 @@ export function lead(world,p,a){
  if(!ready(p)||!f||!f.heads.some(d=>d.id===a.head&&dist(d,p.travel)<4.5&&abs(p.travel.y-d.y)<2.5))return
  if(f.feed>t){
   f.feed=0
-  return world.msg('The sheep go back to grazing.','',p.id)
+  return world.msg('They stop following the grain.','',p.id)
  }
  if(!pay(p,{grain:1}))return world.msg('Drive them from behind or carry grain to lead.','',p.id)
  f.feed=t+55
@@ -130,7 +129,7 @@ function pace(h,heads,c,keepers,dog,latch){
  }
  const goal=atan2(dx,-dz),angle=turn(goal-h.yaw),v=hypot(dx,dz)
  const yaw=h.yaw+max(-.51,min(.51,angle))
- const speed=h.v+((v<.22?0:min(traits.run,v*(.94+.13*h.coat)))*max(.1,cos(angle))-h.v)*.43
+ const speed=h.v+((v<.22?0:min(ANIMAL_KINDS[h.kind].run,v*(.94+.13*h.coat)))*max(.1,cos(angle))-h.v)*.43
  return {yaw:v<.22?h.yaw:yaw,speed}
 }
 function thin(world,h,x,z){
@@ -149,7 +148,7 @@ export function tickFlocks(world){
    const {x,y,z}=ashore(world,h)
    Object.assign(h,{x,y,z,v:0});rescued=true
   }
-  if(rescued){stockCall(world,heads[0]);world.msg('The flock has come ashore as the ice gave way.','',p.id)}
+  if(rescued){stockCall(world,heads[0]);world.msg('The animals came ashore as the ice gave way.','',p.id)}
   const c=centre(heads),keepers=[]
   for(const who of world.active.values())if(ours(p.id,who)&&ready(who)&&dist(who.travel,c)<32)
    keepers.push({q:who.travel,grain:holdingFeed(who)||who===p&&f.feed>w.time})
@@ -161,7 +160,7 @@ export function tickFlocks(world){
    if(!pen||dist(c,gate(pen,7.8))>=8)delete f.from
   }
   let latch
-  for(const b of w.province.builds)if(b.kind==='sheepfold'&&b.done&&dist(c,b)<17){
+  for(const b of w.province.builds)if(b.done&&breeds[b.kind]?.one===heads[0].kind&&dist(c,b)<17){
    const at=gate(b,7.8)
    if(f.from===b.id)continue
    if(dist(c,at)<7&&keepers.some(k=>dist(k.q,at)<9)){latch=at;break}
@@ -179,7 +178,7 @@ export function tickFlocks(world){
   if(balk&&!(f.warn>w.time)){
    f.warn=w.time+9
    stockCall(world,heads.find(h=>h.balk>w.time)||heads[0])
-   world.msg('The lead sheep balks. Find firmer ice.','',p.id)
+   world.msg('The lead '+heads[0].kind+' balks. Find firmer ice.','',p.id)
   }
  }
 }

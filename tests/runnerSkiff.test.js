@@ -129,7 +129,7 @@ test('The same sheet and brake work on keys and triggers. Towing limits top spee
   const s=park(ground,v)
   for(let i=0;i<150;i++)sailStep(ground,s,{go:1},.1,wind)
   assert.equal(s.u,rigSpeed(3,tow))
-  assert.ok(Math.abs(s.u/.44704-(tow?34:42))<.01)
+  assert.ok(Math.abs(s.u/.44704-(tow?9.84:12))<.01)
   const coasting=s.u
   sailStep(ground,s,{go:0},.1,wind)
   assert.ok(s.u>coasting-.2)
@@ -156,10 +156,10 @@ test('Two seats round the same turn. A lead wets both riders and costs fifteen s
  let z=2490
  while(z<2800&&iceMargin(atlas,-32834,z)>=.095)z+=.1
  assert.ok(z<2800)
- Object.assign(v,{x:-32834,z:z-4,yaw:Math.PI,v:9,articulation:0})
+ Object.assign(v,{x:-32834,z:z-1.9,yaw:Math.PI,v:4,articulation:0})
  assert.match(runnerWarning(atlas,v),/ice|lead/i)
  const before=v.z
- act('move',{id,x:v.x,y:v.y,z:z+.36,yaw:v.yaw,v:9})
+ act('move',{id,x:v.x,y:v.y,z:z+.36,yaw:v.yaw,v:4})
  assert.equal(v.z,before)
  assert.equal(v.haulingUntil,w.time+15)
  assert.equal(p.wet,66);assert.equal(other.wet,66)
@@ -186,6 +186,6 @@ test('The back seat follows a delayed tow through acceleration, turns and brakin
   assert.ok(Math.hypot(s.x-m.at.x,s.z-m.at.z)<2.5)
   peak=Math.max(peak,s.u)
  }
- assert.ok(peak>7)
+ assert.ok(peak>4.2)
  assert.ok(Math.hypot(s.x-m.at.x,s.z-m.at.z)<.01)
 })

@@ -13,5 +13,5 @@ export function lines(s){
   return [side*(width(t)*lerp(sin(u*1.82)**f.flat,.973,full*(1-smoothstep(u,.7,1)))+pad),y,half*t*(1-.08*(1-u)*t**4*(1-full))]
  }
  const outer=(side,t,y,pad=0)=>[side*(width(t)-inward(y)+pad),sheer(t)+y,half*t]
- return {...h,h,...f,hull:s.hull,skinAt,outer}
+ return {...h,h,...f,people:s.hunt==='raid'&&!s.post&&!s.warrant?'dwarf':h.people,hull:s.hull,skinAt,outer}
 }

@@ -6,7 +6,7 @@ import {sides,iron,tau} from './portsMason.js'
 const {sin,cos,abs,min,PI}=Math
 const bone=0xf2dfb4,tar=0x261c19,bronze=0xc38944
 const timber={elf:0xebd29f,dwarf:0x45372c,orc:0x8b4025,human:0xa56231}
-const pirate=s=>s.raidFit||s.id<0&&s.company!=null&&!s.merchant&&s.hunt!=='gold'&&s.hunt!=='warden'
+const pirate=s=>s.raidFit||!naval(s)&&s.id<0&&s.company!=null&&!s.merchant&&s.hunt!=='gold'&&s.hunt!=='warden'
 
 // Carry the stem up through the animal's breast. The jaw has to stand
 // clear of the bow weapon even when the ship is wearing another yard's prow.
@@ -81,10 +81,10 @@ export function rails(b,s,k,fine){
  for(const e of sides){
   for(let i=0;i<half*.72/step;i++)for(const sign of sides){
    const z=(i+.5)*step*sign,t=z/half
-   if(abs(z-gang)<.84+r||guns.some(u=>abs(u-z)<r+.34)||k.guard&&abs(z-k.house.at*k.L)<k.guard*2.3)continue
+   if(t>.6||abs(z-gang)<.84+r||guns.some(u=>abs(u-z)<r+.34)||k.guard&&abs(z-k.house.at*k.L)<k.guard*2.3)continue
    const a=Math.atan((width(t+.01)-width(t-.01))/(half*.02)),m=b.at(...sideAt(e,t,-r*.74,.075),e*(PI/2+a))
    const stolen=pirate(s)&&i%3===1
-   if(s.hunt==='queen'||s.hunt==='warden'||s.pale||s.hunt==='tongs'||s.hunt==='assize'||s.hunt==='gold'||s.hunt==='toll'){
+   if(s.hunt==='queen'||s.hunt==='warden'||s.pale||s.hunt==='tongs'||s.hunt==='assize'||s.hunt==='gold'||s.hunt==='raid'||s.hunt==='bellows'||s.hunt==='needle'||s.hunt==='toll'){
     if(i%3!==1&&t<.51)continue
     crowShield(m,r,i+e*sign)
    }else shield(m,stolen?'dwarf':id,r,stolen?0x286264:i%2?paint:timber[id]||tar,stolen?bronze:trim)
@@ -143,6 +143,46 @@ export function lanternCap(b,s,x,y,z,f){
   p.face('glass',0xb6d2c6,[0,.18*f,.142*f],[.123*f,.18*f,.071*f],[.16*f,.49*f,.092*f],[0,.49*f,.184*f])
  }
  for(const [h,a,c] of [[.036,.082,paint],[.15,.161,iron],[.491,.207,iron],[.53,.2,trim]])m.facets('plain',c,0,h*f,0,a*f,.032*f,a*f,6)
+}
+
+// Ship ownership, rather than the paint of the hull, decides the colours.
+// The Rag Fair, Magpies, merchants and crews sailing for the player keep
+// their own canvas. Named hunts have their own loft.
+export const naval=s=>s.warrant||s.patrol||s.company===5
+export function watchColours(s){
+ if(!(s.id<0)||s.hunt||s.raidFit||s.merchant||s.haven||s.escort||s.pale||s.pie!=null||s.fit.paint==='pie')return
+ if(naval(s))return watchCloth
+ if(s.company>=0&&s.company<5&&Number.isInteger(s.company))return raidingCloth
+}
+
+// Broad lengths of stolen sail, with the old patches picked out in
+// tarred thread. A pale jackal watches over the crossed boarding knives.
+function raidingCloth(g,badge,s){
+ const log=['#863927','#891f24','#60242d','#4d2732','#953324'][s.company]
+ g.save()
+ g.fillStyle=log;g.fillRect(0,0,512,512)
+ g.fillStyle='#231e27';g.fill(new Path2D('M0 0H116L0 512ZM512 0H396L512 512Z'))
+ g.strokeStyle='#d99d55';g.lineWidth=6;g.stroke(new Path2D('M124 0L8 512M388 0L504 512'))
+ g.fillStyle='#b77648';g.fillRect(0,474,512,21)
+ g.lineWidth=3;g.setLineDash([7,5])
+ for(const [x,y,w,h,c] of [[12,48,62,96,'#8b472b'],[379,342,84,87,'#506157'],[55,398,67,83,'#b77a45'],[304,5,73,72,'#674029']]){
+  g.save();g.translate(x,y);g.rotate(.155*sin(x+s.id))
+  g.fillStyle=c;g.fillRect(0,0,w,h)
+  g.strokeStyle='#e7b871';g.strokeRect(4,4,w-8,h-8);g.restore()
+ }
+ if(badge){
+  g.translate(256,256);g.fillStyle='#ffdc90'
+  for(const side of sides){
+   g.save();g.scale(side,1)
+   g.fill(new Path2D('M-124 148L-136 134 -77 92 -95 71 -82 64 -63 81Q134 -57 132 -96Q149 -23 -41 103L-27 124 -39 132 -60 111Z'))
+   g.restore()
+  }
+  g.fillStyle='#f6d394'
+  g.fill(new Path2D('M-107 -174L-36 -109Q0 -120 36 -109L107 -174 89 -69 119 -40 78 -46 12 40H-12L-78 -46 -119 -40 -89 -69Z'))
+  g.fillStyle='#271c22'
+  g.fill(new Path2D('M-73 -78L-14 -62 -21 -44ZM73 -78L14 -62 21 -44ZM-17 6H17L0 26Z'))
+ }
+ g.restore()
 }
 
 // Dye and patch the same bolts used by the reefing and battle damage passes.
@@ -292,4 +332,21 @@ export function profile(b,s,k){
    }
   }
  }
+}
+
+// Blue tops and ivory courses, with the crown on the stock of the anchor.
+function watchCloth(g,badge){
+ g.save()
+ g.fillStyle='#173354';g.fillRect(0,0,512,512)
+ g.fillStyle='#f4d99f';g.fill(new Path2D('M56 0H456V330Q402 438 256 465Q110 438 56 330Z'))
+ g.strokeStyle='#c5974f';g.lineWidth=9
+ g.stroke(new Path2D('M34 0V338Q98 457 256 489Q414 457 478 338V0'))
+ for(const x of [7,494])g.fillRect(x,0,11,512)
+ if(badge){
+  g.fillStyle='#162d4b';g.translate(256,255)
+  g.fill(new Path2D('M-82 -184L-37 -142 0 -201 37 -142 82 -184 59 -112H-59ZM-59 -104H59V-90H-59Z'))
+  g.beginPath();g.arc(0,-43,30,0,tau);g.strokeStyle='#162d4b';g.lineWidth=15;g.stroke()
+  g.fill(new Path2D('M-14 -20H14V4H105V28H14V111Q56 110 95 66L72 61 140 24 135 101 119 83Q86 135 20 147L0 166 -20 147Q-86 135 -119 83L-135 101 -140 24 -72 61 -95 66Q-56 110 -14 111V28H-105V4H-14Z'))
+ }
+ g.restore()
 }

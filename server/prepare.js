@@ -3,6 +3,7 @@ import {coves} from '../shared/anchorages.js'
 import {hunts,patrolAt} from '../shared/patrols.js'
 import {around,boatsOf,size} from '../shared/traffic.js'
 import {nearbyGrove} from '../shared/grove.js'
+import {passing} from '../shared/flush.js'
 import {herds} from '../shared/wildlife.js'
 import {survey} from './citizens.js'
 import {rounds} from '../shared/rounds.js'
@@ -75,17 +76,28 @@ export function scouting(world){
  function step(){
   const start=performance.now()
   while(queue.length){
-   const it=queue[0]
-   if(world.safe('scouting',()=>it.next().done)!==false)queue.shift()
+   const {it,done}=queue[0]
+   if(world.safe('scouting',()=>it.next().done)!==false){
+    queue.shift()
+    done?.()
+   }
    if(performance.now()-start>=.7)break
   }
   if(queue.length)setImmediate(step)
  }
+ // Use the same resumable cell survey as the travelling camera. Only
+ // finished cells are shared, including between simultaneous arrivals.
+ function* ground(x,z,radius){
+  const jobs=[]
+  herds(world.atlas,x,z,radius,(_,finish)=>jobs.push(finish))
+  for(const finish of jobs){
+   while(!finish(performance.now()+.7))yield
+   yield
+  }
+ }
  function* strip(x,z){
   const {atlas}=world
-  for(let a=-800;a<=800;a+=400)for(let b=-800;b<=800;b+=400){
-   herds(atlas,x+a,z+b,0);yield
-  }
+  yield* ground(x,z,800)
   yield* channels(atlas,x,z,200)
   // A street plan is only needed at arm's length.
   for(const port of atlas.ports){
@@ -95,12 +107,21 @@ export function scouting(world){
    visited.add(port)
   }
  }
- return (people=world.active.values())=>{
-  for(const p of people){
+ // Survey the full hunting range before arrival. Regular travel only
+ // queues work ahead of the player.
+ return arrivals=>{
+  const ready=arrivals&&[]
+  for(const p of arrivals||world.active.values()){
    const q=p.travel||p.ship,old=last.get(p)
-   if(!q||old&&Math.hypot(q.x-old.x,q.z-old.z)<110)continue
+   if(!q||!arrivals&&old&&Math.hypot(q.x-old.x,q.z-old.z)<110)continue
    last.set(p,{x:q.x,z:q.z})
-   if(queue.push(strip(q.x,q.z))===1)setImmediate(step)
+   if(!queue.length)setImmediate(step)
+   if(arrivals){
+    const radius=208+(passing(world.w,world.w.province.taken)?930:380)
+    ready.push(new Promise(done=>queue.unshift({it:ground(q.x,q.z,radius),done})))
+   }
+   queue.push({it:strip(q.x,q.z)})
   }
+  if(arrivals)return Promise.all(ready)
  }
 }

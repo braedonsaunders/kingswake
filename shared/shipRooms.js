@@ -1,3 +1,4 @@
+import {stallScale} from './pens.js'
 import {iceBerth,acrossSkids} from './iceBerth.js'
 // A ship supplies floors to the house planner. Coordinates never leave
 // the hull, including the check made again when a placement arrives.
@@ -24,7 +25,10 @@ export function allowance(s){
 }
 export function clearDeck(s,l,f,u,v){
  const d=hullPlan(s.hull),h=hulls[s.hull],c=cabinOf(s.hull),a=lowerDeck(s.hull)
- if(!l&&s.stalls?.places.some(o=>abs(f.x-o.x)<u+.51&&abs(f.z-o.z)<v+.85))return 'Leave room for the sheep.'
+ if(!l&&s.stalls){
+  const scale=stallScale(s.stalls.heads[0].kind)
+  if(s.stalls.places.some(o=>abs(f.x-o.x)<u+.51*scale&&abs(f.z-o.z)<v+.85*scale))return 'Leave room for the animals.'
+ }
  if(!l&&s.iceLoad&&acrossSkids(iceBerth(s.hull,s.iceLoad.kind,s.iceLoad.side),f,u,v))return 'Leave the ice skids clear.'
  const near=(x,z,w,r=w)=>abs(f.x-x)<u+w&&abs(f.z-z)<v+r
  for(const x of [f.x-u,f.x+u])for(const z of [f.z-v,f.z+v]){

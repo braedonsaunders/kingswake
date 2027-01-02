@@ -20,7 +20,7 @@ import {lore} from '../shared/talk.js'
 import {roadThreat} from '../shared/marches.js'
 import {tidings} from '../shared/tidings.js'
 import {guard} from '../shared/guard.js'
-import {openSave} from './readSave.js'
+import {readSave} from './readSave.js'
 import {makeLibrary} from './library.js'
 
 import {gameBook} from './games.js'
@@ -128,7 +128,7 @@ function load(game=games.resolve('main')){
  if(rooms.has(id))return rooms.get(id)
  if(id!=='main'&&rooms.size-Number(rooms.has('main'))>=4)throw Error('Four other games are open. Try again in two minutes.')
  const run=gameScope()
- const {file,saved}=openSave(games.file(game))
+ const file=games.file(game),saved=readSave(file,true)
  const room=run(()=>makeRoom(file,saved,game,run))
  rooms.set(id,room)
  return room
@@ -215,9 +215,9 @@ ws.on('connection',c=>{
      try{
       opening=games.arrive(room,player,key,fresh)
       world.active.delete(player.id)
-      world.scout([player])
-      const saved=room.save();joining.set(key,saved)
-      ok=await saved
+      const ready=Promise.all([room.save(),world.scout([player])])
+      joining.set(key,ready)
+      ok=(await ready)[0]
      }finally{
       joining.delete(key)
       if(!ok){

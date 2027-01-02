@@ -1507,6 +1507,10 @@ export function makeNavy(scene,g,chart,{send,note,ashore,wave,pause}){
     const [ex,,ez]=gunEye(q.hull,deck.job,deck.pos,deck.station),rel=wrap(aim.yaw-q.yaw)
     people.sight={x:ex,z:ez,dx:Math.sin(rel),dz:-Math.cos(rel),bank:deck.job}
    }
+   if(q.hunt==='assize'&&q.post){
+    const lead=q.ruse&&ships.find(o=>o.id===q.ruse.lead)
+    mark.model.root.userData.signalling=lead?.ruse?.signal===q.post&&(lead.aimAt>lakeTime||lead.ruse.openUntil>lakeTime)
+   }
    mark.model.update(fray&&q===s?{...q,crew:Math.max(1,q.crew-s.board.men)}:q,g.clock,dt,wave,train,q===local&&(travel===1||!!g.angling.rail||aim?.source==='post'),g.day,q.lost||q.mastAt!=null?lakeTime:g.w.time,people,g.w.province.skiffs);mark.q=q
    if(q.raidFit&&!q.post||q.hoist||mark.model.signal)signal(mark.model,q,g.w.time)
    if(q===local)mark.model.veil?.(sheer=damp(sheer,aim?1:0,aim?13:8,dt))

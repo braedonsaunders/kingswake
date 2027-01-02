@@ -106,6 +106,37 @@ function shaft(b){
  for(const s of sides)b.beam('oak',honey,[s*1.48,3.52,4.24],[s*.39,4.71,4.24],.17,.12)
 }
 
+function link(b,x,y,z,turned){
+ b.tube('brass',0x695b4e,Array.from({length:13},(_,i)=>{
+  const a=i*tau/12
+  return [x+.102*cos(a),y+(turned?.018:.076)*sin(a),z+(turned?.076:.018)*sin(a)]
+ }),.029,6)
+}
+
+// The chain hoist is wound onto a brake drum over the gate. Loose
+// bights run down each side, well clear of the toll crew.
+function river(b){
+ link(b,0,3.53,1.38,true)
+ for(const s of sides){
+  b.box('oak',pitch,s*2.39,3.84,.71,.41,2.34,.51)
+  b.beam('oak',honey,[s*2.38,5.87,.71],[s*.71,4.44,.71],.19)
+  b.lamp(s*2.39,6.11,.71,1.4)
+  for(let i=0;i<15;i++)link(b,s*(i+1)*.151,3.53+.003*i*i,1.38,i%2)
+  b.box('brass',iron,s*2.36,4.03,1.13,.17,.19,.62)
+  for(const h of [.5,2.15,2.73])b.box('brass',iron,s*2.32,h,.74,.43,.13,.43)
+  for(let j=0;j<4;j++)hoop(b,s*2.31,1.78-j*.32,1.04,.18,iron,.041)
+  b.tube('brass',iron,[[s*.75,5.08,.79],[s*1.72,5.08,.79]],.31,10)
+  for(let j=0;j<5;j++)b.tube('brass',j%2?brass:iron,[[s*(.77+j*.19),5.08,.79],[s*(.92+j*.19),5.08,.79]],.36,10)
+ }
+ b.box('oak',pitch,0,6.14,.78,6.18,.22,1.77)
+ hoop(b,0,5.09,1.25,.84,iron,.085)
+ for(let j=0;j<4;j++){
+  const x=.98*cos(j*tau/8),y=.98*sin(j*tau/8)
+  b.beam('oak',cut,[-x,5.09-y,1.33],[x,5.09+y,1.33],.08)
+ }
+ hoop(b,0,5.09,1.37,.17,brass,.091)
+}
+
 // The Gulls have riveted the stranded ship's ribs to the gate and
 // pulled its chains taut over two curved halves of a broken prow.
 function wreck(b){
@@ -128,7 +159,7 @@ function wreck(b){
  }
 }
 
-const lintels={depot:skidway,keep:vault,wreck}
+const lintels={depot:skidway,keep:vault,mouth:river,wreck}
 export const seatKinds=new Set(['mine',...Object.keys(lintels)])
 export function seatGate(b,kind,f){
  if(kind==='mine')shaft(b)

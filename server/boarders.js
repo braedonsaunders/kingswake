@@ -291,9 +291,20 @@ function covering(world,s,e,b){
  const sent=list.some(o=>!o.surrendered&&cover(world.marches,men[0],{...at,y:h.H+1.7},{x:o.x,y:o.y+1.12,z:o.z},round(11*strikingPower(s)),{group:group(e),friends}))
  b.volley=w.time+(sent?max(3.6,8-s.crew*.18-(s.order==='steel'?1.5:0)):.3)
 }
+// A saved captain can still be on the prize when a friend opens
+// the lake first. Keep just this grapple, including the defenders.
+// A loose lock left by a ship that has cut away is not enough.
+export function waitingAtRail(world,e){
+ if(!e.lock||world.active.has(e.lock)||e.hp<=0)return false
+ const owner=Object.values(world.people).find(p=>p.id===e.lock),s=owner?.ship
+ // Losing the line before shutdown clears the captain's foot position.
+ // The reciprocal hook still identifies the ship until they return.
+ return s?.active&&s.hp>0&&s.board?.enemy===e.id&&!hands(world,s).length
+}
 export function tickBoarders(world){
  const {w}=world,land=w.province;if(!land?.enemies||!w.fleet)return
  const held=new Set()
+ for(const e of w.fleet.enemies)if(waitingAtRail(world,e))held.add(group(e))
  for(const p of world.active.values()){
   const s=p.ship,e=preyOf(world,s);if(s?.board&&e)held.add(group(e))
   if(p.travel?.fall){falling(world,p);continue}

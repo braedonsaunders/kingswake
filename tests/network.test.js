@@ -2,7 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import {spawn} from 'node:child_process'
 import {once} from 'node:events'
-import {mkdtempSync,mkdirSync,readFileSync,rmSync,rmdirSync,writeFileSync} from 'node:fs'
+import {mkdtempSync,mkdirSync,readdirSync,readFileSync,rmSync,rmdirSync,writeFileSync} from 'node:fs'
 import {tmpdir} from 'node:os'
 import {join} from 'node:path'
 import {fileURLToPath} from 'node:url'
@@ -394,22 +394,19 @@ test('who was there all along and who comes now see the same lake',async t=>{
   assert.ok(following.size<3000,'Ordinary update was '+following.size+' bytes')
 })
 
-test('an unstamped file is untouched and the adjacent lake reopens',async t=>{
+test('an unstamped main lake refuses entry across restarts and stays untouched',async t=>{
  const server=await lake(t)
  await server.quit()
- const original='{"unrecognised":true}',other=join(server.dir,'lake.current.json')
+ const original='{"unrecognised":true}'
  writeFileSync(server.file,original)
- writeFileSync(other,'{}')
  await server.open()
- const a=await server.enter('Birch')
- const id=a.welcome.id
- await a.close()
- await server.restart()
- const adjacent=join(server.dir,'lake.current-2.json')
- assert.equal(JSON.parse(readFileSync(adjacent)).people.birch.id,id)
- const back=await server.enter('Birch')
- assert.equal(back.welcome.id,id)
- await back.close()
- assert.equal(readFileSync(server.file,'utf8'),original)
- assert.equal(readFileSync(other,'utf8'),'{}')
+ for(const name of ['Birch','Pine']){
+  const client=await server.connect(name)
+  client.send('join')
+  assert.match((await client.wait('error')).text,/needs conversion/)
+  assert.equal(await server.playing(),0)
+  await server.restart()
+  assert.equal(readFileSync(server.file,'utf8'),original)
+  assert.deepEqual(readdirSync(server.dir).filter(f=>f.startsWith('lake.')),['lake.json'])
+ }
 })

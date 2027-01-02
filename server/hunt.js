@@ -496,8 +496,28 @@ function respond(game,e,players,refs,pack,leaders){
  if(e.stalk)delete e.stalk
  e.speed=e.rest=0;e.climb=0;e.forage=0
  if(e.dip&&takeCover(game,e,h))return
- if(h.sky&&forage(game,e,h,pack,players,refs,stride,bolt))return
- if(h.sky||h.fishing||h.kind==='eagle'){Object.assign(e,roam(game.t,h,e.index,now));return}
+ if(h.sky){
+  if(!(e.flee>now||e.settle>now)){
+   const focus=listen(game,e,players,refs)
+   if(focus?.score>=1)bolt(e,focus.foe,now)
+  }
+  if(forage(game,e,h,pack,players,refs,stride,bolt))return
+  Object.assign(e,roam(game.t,h,e.index,now))
+  // Follow the same line across the survey boundary, but pull up out
+  // of reach. A second shot holds them high rather than resetting height.
+  if(e.flee>now){
+   e.lift??=now
+   const u=min(1,(now-e.lift)/1.6,(e.flee-now)/2.5),f=u*u*(3-2*u)
+   e.y+=f*(e.kind==='owl'?6:9)
+   e.beat+=f*(1-e.beat);e.tuck=(e.tuck||0)*(1-f)
+   e.pitch=(e.pitch||0)*(1-f)+4*u*(1-u)*(now-e.lift<1.6?.43:-.22)
+  }else if(e.lift!=null){
+   delete e.lift;e.settle=now+4
+   if(e.hp===s.hp)delete w.tracks[e.id]
+  }
+  return
+ }
+ if(h.fishing||h.kind==='eagle'){Object.assign(e,roam(game.t,h,e.index,now));return}
  if(floats(e.kind)||flies(e.kind))return startled(game,e,h,players,refs)
  if(!clear(game,h,e.x,e.z,e.jobSpawn||e.testing)){delete hunt.animals[e.id];delete w.tracks[e.id];hunt.herds.delete(e.id);return}
  if(e.stun>now)return

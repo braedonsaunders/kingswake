@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {mkdtempSync,rmSync,writeFileSync,existsSync,readFileSync,statSync} from 'node:fs'
+import {mkdtempSync,rmSync,readdirSync,writeFileSync,existsSync,readFileSync,statSync} from 'node:fs'
 import {setTimeout as wait} from 'node:timers/promises'
 import {join} from 'node:path'
 import {tmpdir} from 'node:os'
@@ -202,4 +202,32 @@ test('only the owner may rename, copy, restart, delete or restore a separate gam
  assert.equal((await a.games()).deleted[0].id,copy)
  assert.deepEqual(await a.games({op:'restore',id:copy}),{})
  assert.equal((await a.back(copy)).welcome.said[0].text,'Before')
+})
+
+test('an unstamped private game or restart refuses entry without creating a replacement',async t=>{
+ const {dir,enter,playing}=await lake(t)
+ const a=await enter(people[0])
+ for(const restart of [false,true]){
+  const {id}=await a.games({op:'create',name:'Winter',point:'january'})
+  const folder=join(dir,'games',id)
+  let file='lake.json'
+  if(restart){
+   const host=await a.back(id)
+   const closed=host.wait('restart')
+   await a.games({op:'restart',id})
+   await closed
+   file=JSON.parse(readFileSync(join(dir,'games','index.json'))).games.find(g=>g.id===id).turn+'.json'
+  }
+  const original='{"unrecognised":true}'
+  writeFileSync(join(folder,file),original)
+  for(let i=0;i<2;i++){
+   const {welcome}=await a.back(id)
+   assert.equal(welcome.type,'error')
+   assert.match(welcome.text,/needs conversion/)
+   assert.equal(await playing(),0)
+  }
+  assert.equal(readFileSync(join(folder,file),'utf8'),original)
+  assert.deepEqual(readdirSync(folder).filter(f=>f.endsWith('.json')),[file])
+ }
+ assert.equal((await a.back('main')).welcome.game.id,'main')
 })

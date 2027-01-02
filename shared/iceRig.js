@@ -125,7 +125,7 @@ export function sailStep(world,s,c,dt,wind){
  // A gust lifts the weather shoe. Hiking out buys room for a puff,
  // but in a hard turn the skipper must ease the sheet.
  if(reach){
-  const force=cross*s.pull*wind.speed*.1*(.27+.73*speed/(r.fast*.44704))-(cutter?.042:.06)*s.r*speed
+  const force=cross*s.pull*wind.speed*.1*(.27+.73*speed/(rigSpeed(r.first+2,false)))-(cutter?.042:.06)*s.r*speed
   const hike=Math.sign(force)*min(1,max(0,(abs(force)-.44)*2.2))
   s.hike=((s.hike||0)-hike)*Math.exp(-h*(cutter?5:3))+hike
   const pressure=force-(cutter?.24:.19)*s.hike

@@ -2,18 +2,18 @@
 #angling{
  --gilt:#eabc77;--water:#94e0cf;--paper:#f8efda;
  position:fixed;inset:0;z-index:2;pointer-events:none;
- font:500 clamp(16px,1.34vw,20px)/1.24 var(--small);color:var(--paper);
+ font:500 clamp(16px,1.34 * var(--font-vw),20px)/1.24 var(--small);color:var(--paper);
  text-shadow:0 1px 3px #020a0a,0 2px 10px #030a09;
  background:linear-gradient(180deg,#010e16a8,transparent 22%,transparent 67%,#041217b8 100%),radial-gradient(ellipse,transparent 45%,#030e1361 97%);
 }
-#angling h3{font:500 clamp(19px,1.8vw,30px)/1.4 var(--title);letter-spacing:.027em;color:#fff1cc}
+#angling h3{font:500 clamp(19px,1.8 * var(--font-vw),30px)/1.4 var(--title);letter-spacing:.027em;color:#fff1cc}
 #angling>header,.fish-top,.fish-lower,.fish-exit,.fish-dial,.fish-focus{position:absolute}
 #angling>header,.fish-lower{left:3vw}
 #angling>header,.fish-top{top:4.4vh}
 #angling>header{padding-left:16px;border-left:1px solid var(--gilt);background:linear-gradient(90deg,#03151760,transparent);padding-right:24px}
 .fish-top,.fish-exit{right:3vw;text-align:right}
 .fish-top span{display:block;margin-top:5px}
-.fish-label{font:500 clamp(13px,1.16vw,19px) var(--small);color:var(--gilt);text-transform:uppercase;letter-spacing:.17em}
+.fish-label{font:500 clamp(13px,1.16 * var(--font-vw),19px) var(--small);color:var(--gilt);text-transform:uppercase;letter-spacing:.17em}
 .fish-lower,.fish-exit{bottom:5.3vh}
 .fish-lower,.fish-exit,.fish-keys,.fish-page footer{display:flex;align-items:center;gap:1em}
 .fish-lure{width:clamp(60px,6.4vw,110px);flex:none;filter:drop-shadow(0 2px 5px #0008)}
@@ -25,7 +25,7 @@
 .fish-dial:before,.fish-dial:after{content:'';height:1px;position:absolute;left:7%;width:86%;background:linear-gradient(90deg,transparent,#f1d196b5,transparent)}
 .fish-dial:before{top:0}
 .fish-dial:after{bottom:0}
-#angling .fish-dial h3{font-size:clamp(20px,2vw,32px);margin-bottom:.12em}
+#angling .fish-dial h3{font-size:clamp(20px,2 * var(--font-vw),32px);margin-bottom:.12em}
 .fish-dial small{color:var(--water)}
 .fish-keys,.fish-page footer{justify-content:center}
 .fish-meter,.fish-count,.fish-vigor{position:relative;width:76%;margin:14px auto;height:8px;box-shadow:0 0 0 1px #081517,0 0 0 2px #ddc08080;background:#051418bd}
@@ -59,12 +59,12 @@
  background:radial-gradient(ellipse at top,#264842d9,transparent 70%),linear-gradient(120deg,#111f20f7,#081519f7);
  border-block:1px solid #e0bc7c;box-shadow:0 12px 65px #0008,inset 0 0 42px #010b12a1;
  outline:1px solid #f2d19447;outline-offset:-7px;animation:appear .22s}
-#angling .fish-page h2{font-size:clamp(24px,3vw,46px);margin:.1em auto}
+#angling .fish-page h2{font-size:clamp(24px,3 * var(--font-vw),46px);margin:.1em auto}
 .fish-page small{font:500 .89em var(--small);display:block;color:#b5c9c0}
-.fish-page p{font:400 clamp(13px,1.11vw,16px)/1.52 Lora,Georgia,serif;margin:.7em auto;color:#d6d8c8}
+.fish-page p{font:400 clamp(13px,1.11 * var(--font-vw),16px)/1.52 Lora,Georgia,serif;margin:.7em auto;color:#d6d8c8}
 .fish-rule{height:1px;background:linear-gradient(90deg,transparent,#d3b3739c,transparent);margin:1em auto;position:relative}
 .fish-rule i{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%) rotate(45deg);width:7px;height:7px;background:var(--gilt);box-shadow:0 0 0 3px #152327,0 0 0 4px #c49554ab}
-.fish-measure{color:var(--water);font:400 clamp(17px,1.6vw,24px) Lora,Georgia,serif}
+.fish-measure{color:var(--water);font:400 clamp(17px,1.6 * var(--font-vw),24px) Lora,Georgia,serif}
 .fish-measure i{font:normal 10px var(--small);color:#d2bb89;vertical-align:middle;margin-inline:.8em}
 .fish-plate{position:relative;display:grid;place-items:center;height:min(35vh,300px);background:radial-gradient(closest-side,#41746b55,transparent)}
 #angling .fish-plate canvas{position:static;inset:auto;width:100%;height:100%;object-fit:contain;filter:drop-shadow(0 12px 9px #0008)}
@@ -90,7 +90,7 @@
  .fish-tales .fish-species{font-size:13px}
  .fish-tales .fish-species>div{gap:.2em;padding:.36em .24em}
 }
-.fish-latin{color:#b9c6b8;font:400 clamp(13px,1.05vw,16px) Lora,Georgia,serif;margin:-.35em 0 .2em}
+.fish-latin{color:#b9c6b8;font:400 clamp(13px,1.05 * var(--font-vw),16px) Lora,Georgia,serif;margin:-.35em 0 .2em}
 .fish-page p.fish-habits{color:var(--water);font-size:.94em}
 .fish-page footer{gap:2.1em}
 .fish-page footer p{margin:0;align-self:center}

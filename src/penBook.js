@@ -5,7 +5,7 @@ import {crowns} from '../shared/purse.js'
 import {nestAt,nearNest,basket,roostPrice} from '../shared/campHens.js'
 import {stockShip} from '../shared/stalls.js'
 import {absent} from '../shared/citizens.js'
-import {breeds,gate,isPen,nearGate,pairPrice,countIn} from '../shared/pens.js'
+import {breeds,gate,isPen,nearGate,pairPrice,countIn,fitsPen,stockCount} from '../shared/pens.js'
 import {keeperOf,greeting} from '../shared/yardTalk.js'
 import {managed,sellers,within,counter,trading,bid} from '../shared/livestock.js'
 import {landOf,manages} from '../shared/stores.js'
@@ -60,13 +60,13 @@ export function makePenBook(g,{send,modal,resume,began}){
    if(diet.lee&&!b.lee)options.push(['Build lee wall · 3 wood',()=>act('lee',b)])
    if(!top)options.push([(diet.key==='food'?'Make mash · 1 food':'Store 1 grain')+' for '+Math.min(4,(rackSize-stock)/2)+' days',()=>act('rack',b,{stock})])
   }
-  if(b.kind==='sheepfold'&&managed(v,g.p,b)){
+  if(managed(v,g.p,b)&&(!g.p.flock||fitsPen(g.p.flock,b))){
    const f=g.p.flock
    if(f){
     const here=countIn(f,b),all=f.heads.length
-    text+=' '+here+' of '+all+' sheep within nine metres of the gate.'
-    if(n+all>c.max)text+=' The whole flock needs room.'
-    options.unshift(['Fold the flock',()=>act('fold',b,{count:n}),here!==all||n+all>c.max])
+    text+=' '+here+' of '+stockCount(f)+' within nine metres of the gate.'
+    if(n+all>c.max)text+=' They all need room.'
+    options.unshift([b.kind==='sheepfold'?'Fold the flock':'Bring them in',()=>act('fold',b,{count:n}),here!==all||n+all>c.max])
    }else if(n){
     text+=' Stand behind to drive them, or lead with grain. A dog at heel covers the flank.'
     options.unshift(['Drive '+n+' out on foot',()=>act('drive',b,{count:n})])
@@ -99,10 +99,10 @@ export function makePenBook(g,{send,modal,resume,began}){
   const reply=text=>g.sound.say(text,{voice:person.name,by:person.name,rank:3,subtitle:false})
   const spec={title:c.many,keeper:person.name,line,purse:g.p.gold,note,sections:[{name:'Pens',items}],on:{buy:i=>order('buy',i),sell:i=>order('sell',i)}}
   if(!room)spec.controls=[{label:'Can you deliver a pair?',key:'Y',run(){spec.line=person.lines.room;reply(spec.line)}}]
-  if(at.kind==='sheepfold'){
+  if(!g.p.flock||fitsPen(g.p.flock,at)){
    const f=g.p.flock,n=f?.heads.length,here=f&&countIn(f,at)
-   const label=f?'Sell flock · '+here+' of '+n+' here · '+crowns(n*bid(at)):'Take two on foot · '+crowns(price)
-   spec.note=f?'Bring every sheep within nine metres of the gate to sell.':'Walk a pair home yourself, even without a pen. Push from behind or lead with grain.'
+   const label=f?'Sell all · '+here+' of '+n+' here · '+crowns(n*bid(at)):'Take two on foot · '+crowns(price)
+   spec.note=f?'Bring every animal within nine metres of the gate to sell.':'Walk a pair home yourself, even without a pen. Push from behind or lead with grain.'
    spec.controls??=[]
    spec.controls.unshift({key:'L3',code:'KeyH',label,disabled:f?here!==n:g.p.gold<price,
     run:()=>act(f?'deliver':'trail',at,{from:at.id,keeper:person.name,count:n})})
@@ -122,11 +122,11 @@ export function makePenBook(g,{send,modal,resume,began}){
   if(p.mate||p.shipless||q.swim||q.row||q.deck||q.ride||!stockShip(s)||(!p.flock&&!s.stalls))return
   const gway=g.dock()
   if(!gway?.foot||Math.abs(q.y-gway.foot.y)>1.5||Math.hypot(q.x-gway.foot.x,q.z-gway.foot.z)>3.4)return
-  if(s.stalls?.moving)return {text:'Sheep on the plank',go:()=>{}}
+  if(s.stalls?.moving)return {text:'Animals on the plank',go:()=>{}}
   if(s.stalls&&p.flock)return
   const d=p.companion,help=d&&!d.wait&&!d.hurt&&Math.hypot(d.x-gway.foot.x,d.z-gway.foot.z)<12
   const op=s.stalls?'unload':'load'
-  const text=s.stalls?'Lead '+s.stalls.heads.length+' sheep ashore':'Load '+p.flock.heads.length+' sheep  ·  '+(help?'Dog':p.flock.feed>g.w.time?'Grain':'One grain')
+  const text=s.stalls?'Lead '+stockCount(s.stalls)+' ashore':'Load '+stockCount(p.flock)+'  ·  '+(help?'Dog':p.flock.feed>g.w.time?'Grain':'One grain')
   return {text,go:()=>send('livestock',{op,uid:s.uid,rev:s.rev})}
  }
  function dog(d,name,dig,act){
@@ -145,7 +145,7 @@ export function makePenBook(g,{send,modal,resume,began}){
   if(f&&!q.swim&&!q.row&&!q.ride){
    for(const h of f.heads)if(Math.hypot(h.x-q.x,h.z-q.z)<4.1&&Math.abs(q.y-h.y)<2){
     const label=f.feed>g.w.time?'Stop leading':'Lead with one grain'
-    add(2.65,h,{focus:true,text:f.heads.length+' sheep  ·  '+label,go:()=>send('livestock',{op:'grain',head:h.id})})
+    add(2.65,h,{focus:true,text:stockCount(f)+'  ·  '+label,go:()=>send('livestock',{op:'grain',head:h.id})})
    }
   }
   for(const b of sellers(g.shore,q))if(isPen(b)&&within(q,b)&&!q.ride&&!absent(g.w,b.id+'.keeper')){

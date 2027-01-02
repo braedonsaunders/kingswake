@@ -78,7 +78,7 @@ test('both friends can face the visitor across the cooking fire and look down to
  const b=light(world,p)
  tickJobs(world)
  for(const o of [p,q]){
-  stand(world,o,{x:b.x+.65,z:b.z+.7})
+  stand(world,o,o===p?{x:b.x+.65,z:b.z+.7}:{x:b.x+2.03,z:b.z+.03})
   const walker=o.travel,g={p:o,walker,w,mode:'play',clock:5}
   const [person]=traveller(g,atlas,walker,80)
   walker.yaw=Math.atan2(person.at.x-walker.x,walker.z-person.at.z)
@@ -149,4 +149,28 @@ test('an inland bonfire builds, crafts and keeps old protections far from naviga
  world.action(p,{type:'craft',kind:'axe'})
  assert.ok(p.gear.axe)
  assert.equal(stock.wood,1)
+})
+
+test('both watchers see Rook at local nightfall while another player stays at noon',()=>{
+ const [world,p,q]=game(),{w}=world
+ w.time=680;w.yearStart=yearStartFor(w.time,7,9)
+ const r=world.add('other','Someone else')
+ const b=light(world,p)
+ for(const [i,o] of [p,q].entries())stand(world,o,{x:b.x+1+i,z:b.z-.6})
+ const entry=readJob(grove,p.jobs,true,w)
+ assert.match(entry.logs.at(-1),/Nightfall in 13m 10s.*Cook.*tent/)
+ assert.equal(stepTask(entry,p,w),entry.logs.at(-1))
+ const wait=o=>world.action(o,{type:'job',id:grove,rev:o.jobs.rev,op:'waitDusk'})
+ wait(p)
+ for(let i=0;i<64;i++)world.tick()
+ assert.ok(!firstFire(p).guest&&!firstFire(q).guest)
+ wait(q)
+ for(let i=0;i<64;i++)world.tick()
+ assert.ok(firstFire(p).guest&&firstFire(q).guest)
+ assert.equal(w.time,692.8)
+ assert.ok(!r.resting&&!world.rest&&!firstFire(r)?.guest)
+ assert.equal(firstFire(q).id,b.id)
+ stand(world,p,guestSpot(firstFire(p)))
+ greet(world,p)
+ assert.equal(p.jobs.firstNight,b.id)
 })

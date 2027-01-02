@@ -4,6 +4,7 @@ import {crowns} from '../shared/purse.js'
 import {siteById,reachMark} from '../shared/sites.js'
 import {house} from '../shared/driftingHouse.js'
 import {meeting} from '../shared/rook.js'
+import {rookReach} from '../shared/firstFire.js'
 import {bowLike} from '../shared/weapons.js'
 import {founders} from '../shared/peoples.js'
 import {band} from '../shared/regard.js'
@@ -91,7 +92,7 @@ function help(w,p,a){
 function greet(w,p,key){
  if(!active(w,p)||held(w,p)||typeof key!=='string')return
  if(key==='road.rook'){
-  const m=meeting(w.atlas,p,p.travel,4.2)
+  const m=meeting(w.atlas,p,p.travel,rookReach)
   if(m&&abs(p.travel.y-m.at.y)<1.6)(p.rook??=[]).push(m.visit.place)
   return
  }
@@ -329,7 +330,12 @@ function charge(w,p,d,crime){
 // Only the person who saw it (a purser, a customs hand or a witness at
 // the door) calls this. A second hail is still the same search.
 export function wanted(w,p,n,crime){
- if(!p||w.active.get(p.id)!==p)return
+ if(!p)return
+ if(w.active.get(p.id)!==p){
+  // A search can finish with a relief helmsman. The warrant still
+  // belongs to the captain whose pack and cargo were inspected.
+  if(crime!=='smuggling'||p.ship?.id!==p.id||![...w.active.values()].some(q=>q.ship===p.ship))return
+ }
  const now=w.w.time,j=p.justice??={level:0,fine:0}
  const at=p.travel||p.ship,port=(p.travel&&lawAt(w.atlas,at.x,at.z)?.port||territory(at)).id
  if(j.port===port&&j.level>=n&&j.offenseAt>now-90)return

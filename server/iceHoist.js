@@ -1,3 +1,4 @@
+import {stallScale} from '../shared/pens.js'
 import {iceBerth,acrossSkids} from '../shared/iceBerth.js'
 import {rigOf} from '../shared/iceFleet.js'
 import {hulls,offset} from '../shared/navy.js'
@@ -12,7 +13,7 @@ const {hypot,abs,ceil}=Math
 // remains authoritative until all four seconds have completed.
 const live=new WeakSet()
 const gap=(a,b)=>hypot(a.x-b.x,a.z-b.z)
-const free=(s,b)=>!s.stalls?.places.some(o=>acrossSkids(b,o,.51,.85))&&!s.deckFurniture?.some(f=>acrossSkids(b,f,...extents(f)))
+const free=(s,b)=>!s.stalls?.places.some(o=>acrossSkids(b,o,.51*stallScale(s.stalls.heads[0].kind),.85*stallScale(s.stalls.heads[0].kind)))&&!s.deckFurniture?.some(f=>acrossSkids(b,f,...extents(f)))
 const still=s=>!s.eta&&!s.board&&!s.lost&&s.hp>0&&abs(s.speed||0)<.25&&!s.lift&&!s.ballast
 const people=(game,v)=>Array.from(game.active.values()).some(p=>p.travel?.ride===v.id)
 const occupied=(game,v)=>Array.from(game.active.values()).some(p=>{

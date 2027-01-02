@@ -1,3 +1,5 @@
+import {district} from '../shared/streets.js'
+import {touches,company} from '../shared/greatFolk.js'
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {World} from './sailors.js'
@@ -9,7 +11,7 @@ import {checkIce} from '../server/ice.js'
 import {house,houseAt} from '../shared/driftingHouse.js'
 import {movingToWorld,movingWaveAt,syncMovingSiteRide} from '../shared/movingSites.js'
 import {introduction,reply} from '../shared/peopleTalk.js'
-import {orderEntry} from '../src/orderEntry.js'
+import {orderEntry,hallEntry} from '../src/orderEntry.js'
 
 test('Directions belong to the threshold, aboard a moving barge or on the island',()=>{
  const world=new World(),p=world.add('ash','Ash'),{w}=world
@@ -57,6 +59,22 @@ test('Visitors can walk through the three fixed entrances in snow and on bare gr
     const goal=toWorld(site,x+(u-x)*i/n,z+(v-z)*i/n)
     assert.ok(walkable(atlas,q,goal.x,goal.z,w.province)&&!q.swim,id+' month '+month+' step '+i)
    }
+  }
+ }
+})
+
+test('The chapter and the climb introduce the work outside, then leave the door and people free',()=>{
+ const {atlas}=new World()
+ for(const id of ['veil','white']){
+  const town=district(atlas,atlas.ports.find(p=>p.id===id)),lot=town.lots.find(l=>l.great)
+  const room={id,lot,q:lot.great,local:({x,z})=>({x,z})}
+  const at={x:0,y:lot.y,z:lot.great.Z+7.5}
+  assert.match(hallEntry(at,room),new RegExp(lot.great.name))
+  assert.ok(hallEntry(at,room).toLowerCase().includes(touches[id][0].text.toLowerCase()))
+  assert.equal(hallEntry({...at,z:lot.great.Z},room),'')
+  for(const [,,,,x,z,,,,lines] of company[id]){
+   assert.equal(hallEntry({...at,x,z},room),'')
+   assert.ok(lines.length)
   }
  }
 })

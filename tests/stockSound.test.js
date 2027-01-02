@@ -5,7 +5,7 @@ import {hearFlock} from '../src/stockSound.js'
 import {bank} from '../src/soundbank.js'
 
 test('two listeners hear a single flock and only moving collars ring',()=>{
- const heads=[{x:2,y:1,z:0,v:1.4}],ship={x:7,z:3,yaw:Math.PI/2,stalls:{heads}}
+ const heads=[{kind:'sheep',x:2,y:1,z:0,v:1.4}],ship={x:7,z:3,yaw:Math.PI/2,stalls:{heads}}
  const people=[{ship},{ship,mate:1}]
  for(const x of [5,9]){
   const log=[],d=new Director({emit:(k,o)=>log.push({k,...o})})
@@ -24,11 +24,20 @@ test('two listeners hear a single flock and only moving collars ring',()=>{
 })
 test('a sleeping flock makes no sound until the dog wakes it',()=>{
  const sounds=[],d=new Director({emit:k=>sounds.push(k)})
- const h={x:1,y:0,z:1,v:0},p={flock:{heads:[h]}}
+ const h={kind:'sheep',x:1,y:0,z:1,v:0},p={flock:{heads:[h]}}
  const listen=t=>hearFlock(d,[p],h,t,0)
  for(let i=0;i<50;i++)listen(1800+i)
  assert.deepEqual(sounds,[])
  p.companion={bark:1850}
  for(let i=0;i<14;i++)listen(1850+i)
  assert.ok(sounds.includes('baa')&&sounds.every(k=>k==='baa'))
+})
+
+test('each travelling breed calls in its own voice and only sheep wear bells',()=>{
+ for(const [kind,call] of [['hen','cluck'],['pig','pig'],['cow','moo']]){
+  const sounds=[],d=new Director({emit:k=>sounds.push(k)})
+  const h={kind,x:1,y:0,z:1,v:1}
+  for(let i=0;i<24;i++)hearFlock(d,[{flock:{heads:[h]}}],h,300+i,0)
+  assert.ok(sounds.includes(call)&&!sounds.includes('collar')&&!sounds.includes('baa'))
+ }
 })

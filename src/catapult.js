@@ -77,6 +77,17 @@ function stone(b){
  lathe(b,'oak',0x898881,0,.237,1.104,Array.from({length:11},(_,i)=>[.179*sin(i*tau/20),-.173*cos(i*tau/20)]),16)
 }
 
+// Tarred pot with copper bands and a tow fuse in the stopper.
+// The same release and rewind move the prize and Brass Tooth's own cup.
+function pitch(b){
+ const z=1.104
+ lathe(b,'oak',0x8c3923,0,0,z,[[.076,.08],[.151,.15],[.174,.269],[.1,.382],[.094,.435],[0,.438]],16)
+ for(const [r,y] of [[.164,.18],[.158,.3],[.104,.392]]){
+  lathe(b,'oak',0xd29452,0,y,z,[[r-.023,-.019],[r+.009,-.01],[r+.01,.014],[r-.024,.024]],16)
+ }
+ b.tube('oak',rope,[[0,.428,z],[.009,.48,z],[.039,.502,z],[.085,.494,z]],.021,6)
+}
+
 const models=new Map()
 function model(build){
  if(!models.has(build)){
@@ -97,8 +108,9 @@ const base=new T.Matrix4(),pose=new T.Matrix4(),turn=new T.Matrix4(),tiny=new T.
 export function throwingGear(root,parts,palette){
  const posts=parts.filter(p=>p.thrower)
  if(!posts.length)return
- const meshes=[arm,stone,wheel].map(build=>{
-  const m=new T.InstancedMesh(model(build),build===stone?palette.dressed:palette.oak,posts.length)
+ const load=parts.pitch?pitch:stone
+ const meshes=[arm,load,wheel].map(build=>{
+  const m=new T.InstancedMesh(model(build),build===load?palette.dressed:palette.oak,posts.length)
   m.name='Catapult '+build.name
   m.castShadow=m.receiveShadow=true
   root.add(m)

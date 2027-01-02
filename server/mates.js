@@ -86,7 +86,9 @@ function enlist(world,p,lead){
 export function signOn(world,p,a){
  const o=world.active.get(a.id),lead=o?.mate?world.active.get(o.mate):o
  if(!o||!lead||lead===p||o===p||p.hp<=0||p.mate===lead.id||!enlist(world,p,lead))return
- if(!lead.travel)return carry(world,p)
+ // A captain across the hooks is standing on the prize. Join the
+ // home ship first, then use its boarding lines to cross normally.
+ if(!lead.travel||lead.travel.deck?.hull&&lead.ship.active)return carry(world,p)
  // Both ashore: come and stand together, and go aboard in your own time.
  if(p.travel&&hypot(p.travel.x-lead.travel.x,p.travel.z-lead.travel.z)<180)return
  leaveAngling(world,p)

@@ -145,7 +145,7 @@
 #night .night-dark{position:absolute;inset:0;background:#02060a;opacity:0}
 .night-word{position:absolute;left:0;right:0;bottom:9vh;display:grid;justify-items:center;gap:5px;text-align:center;opacity:0;text-shadow:0 1px 4px #000,0 0 18px #000b}
 .night-word small{font:500 17px var(--small);color:#e6d3a3}
-.night-word strong{font:500 clamp(28px,2.7vw,42px)/1.15 var(--title);color:#fff6e0}
+.night-word strong{font:500 clamp(28px,2.7 * var(--font-vw),42px)/1.15 var(--title);color:#fff6e0}
 .night-word i{position:relative;width:min(340px,60vw);height:1px;margin:11px 0 8px;background:#f0dcae66}
 .night-word i b{position:absolute;left:0;top:-4px;width:9px;height:9px;margin-left:-4px;border-radius:50%;background:#fff1cd;box-shadow:0 0 12px #ffe2a0}
 .night-word span{font:400 15px var(--small);color:#d5d0c0}
@@ -178,7 +178,7 @@
 
 /* The first thing anybody is asked about a new place. */
 #christen{display:flex;flex-direction:column;gap:14px;margin-top:14px}
-#christen #hold-name{width:100%;padding:10px 14px;background:#07141799;border:1px solid #d8b06a66;color:#fff2d0;font:500 clamp(24px,2.6vw,34px)/1.2 var(--title);letter-spacing:.03em;text-align:center}
+#christen #hold-name{width:100%;padding:10px 14px;background:#07141799;border:1px solid #d8b06a66;color:#fff2d0;font:500 clamp(24px,2.6 * var(--font-vw),34px)/1.2 var(--title);letter-spacing:.03em;text-align:center}
 #christen #hold-name:focus{outline:0;border-color:var(--gold);box-shadow:0 0 22px #ffd8982b}
 .hold-ideas{display:flex;flex-wrap:wrap;justify-content:center;gap:8px}
 .hold-ideas button{margin:0}

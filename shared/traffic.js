@@ -2,7 +2,7 @@ import {district} from './streets.js'
 import {hulls} from './navy.js'
 import {iceState,previewing,yearOf,waterfrontOf} from './ice.js'
 import {lanes} from './lanes.js'
-import {ends,aground} from './laneEnds.js'
+import {ends,aground,widths} from './laneEnds.js'
 import {whereBarge} from './barges.js'
 import {alongside,call,headOf,visit} from './ferries.js'
 import {closed,laidUp,bySleigh,plan,lying} from './layUp.js'
@@ -175,7 +175,7 @@ export function laneBoats(chart){
   const loop=build(flat),sides={},many=max(2,round(loop.L*2/apart))
   for(let i=0;i<many;i++){
    const k=i%3===2?'trader':i%3===1&&n%2?'barge':'packet',c=craft[k],v=c.v,run=loop.L/v+gather,stay=k==='packet'?visit.all:wait,P=2*(run+stay)
-   list.push({id:-(1e8+n*100+i),k,lane:true,chart,a,b,loop,v,run,stay,P,start:i/many*P+(k==='packet'?0:260*(i%2?1:-1)),seed:n*131+i*17+5,side:sides[k]??=room(chart,loop,k==='packet'?15:k==='trader'?30:42,c),cut:ends[a+'>'+b]?.[k]||[0,0],calls:ends[a+'>'+b]?.call||[0,0],sails:true})
+   list.push({id:-(1e8+n*100+i),k,lane:true,chart,a,b,loop,v,run,stay,P,start:i/many*P+(k==='packet'?0:260*(i%2?1:-1)),seed:n*131+i*17+5,side:sides[k]??=widths[a+'>'+b]?.[k]??laneWidth(chart,loop,k),cut:ends[a+'>'+b]?.[k]||[0,0],calls:ends[a+'>'+b]?.call||[0,0],sails:true})
   }
  })
  return list
@@ -187,7 +187,9 @@ export function laneAt(chart,a,b,u){
  return out
 }
 // How far to the right of the way there is still water all along it.
-function room(chart,loop,want,c){
+export function laneWidth(chart,loop,k){
+ let want=k==='packet'?15:k==='trader'?30:42
+ const c=craft[k]
  const q={};for(;want>4;want-=5){let ok=true;for(let u=0;u<=loop.L&&ok;u+=24){on(loop,u,q,false);for(const f of [-1,1])if(chart.height(q.x+cos(q.yaw)*want*f,q.z+sin(q.yaw)*want*f)>-c.deep)ok=false}if(ok)return want}
  return 0
 }

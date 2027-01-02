@@ -196,10 +196,10 @@ const shantyBay={
      log:'The Big Cut was drilled by somebody who knew how. Then something melted the rock. That was not powder. For thousands of years the Cut bound our Will. Now it is open.'},
     {do:'ask',who:'big-cut.dorn',
      text:'“Left-handed, aye. That’s my drilling.” The dwarf holds up the hand with the iron on it. “Forty of us they hired at Hammer Point. Good money for a harbour, they said. When we saw the houses on the other side I put down my tools, so they put me on this. I never fired a charge. None of us did. The fellow in grey sighted along the row. Up went his flag. Something up in the cloud answered. Took the teeth off my saw. Look. Still got the saw.” He points with it. “See those net stages across the water? Ask Sella what came out of that cloud.”',
-     log:'Dorn Flint drilled the cut for wages. The man in grey gave a signal. Something in the cloud fired. Dorn pointed out the fishing village across the water.'},
+     log:'Dorn Flint drilled the cut for wages. The man in grey gave a signal. Something in the cloud fired. Dorn pointed east to Corkwater. Check the thorn bush first. Then take the canoe east to the long pier and ask for Sella.'},
     {do:'find',at:'big-cut',x:-5,z:15.5,r:5,label:'Look at the thorn bush by the water',
      text:'A strand of red wool, tied in a bow. Not caught. Tied. Wren has one red mitten, and she has started to unpick it. The two loose ends point to the net stages at Corkwater.',
-     log:'Wren is leaving red wool behind for me to follow.'}
+     log:'Wren is leaving red wool behind for me to follow. Take the canoe east to Corkwater’s long pier.',winterLog:'Wren is leaving red wool behind for me to follow. Paddle east along the dark water to Corkwater’s long pier.'}
    ],
    reward:{gold:12,ore:4},after:'Dorn is rubbing his wrist when you go. “If you meet my brothers at Hammer Point,” he says, “tell them not to take the next job.”',next:'corkwater.line'},
   {id:'still.witness',main:1,giver:'west.court',title:'The Line That Isn’t There',kind:'mystery',
@@ -236,13 +236,13 @@ const shantyBay={
    steps:[
     {do:'ask',who:'west.local',
      text:'“I saw her roll. The mast went first, then the fir on the flag. Go out past the mooring and listen. That lid has never fitted. My brother made it.”',
-     log:'Follow dark open water past the mooring to the relief wreck. Listen for Nell’s loose lid.'},
+     log:'Row past the mooring to the relief wreck. Listen for Nell’s loose lid.',winterLog:'Follow dark open water past the mooring to the relief wreck. Listen for Nell’s loose lid.'},
     {do:'find',afloat:true,...relief,r:6,label:'Free the pot from the gunwale',
      text:'The next wave lifts the lid. Inside, wrapped in the elven flag, is a little spoon. The handle has been bent round to fit a hand much smaller than yours.',
      log:'Take the pot and the folded fir back to Nell Hake.'},
     {do:'ask',who:'west.local',
      text:'“That’s mine. That’s my pot.” Nell has both hands round the spoon. “You take the fir. Hoist it on the sloop before they see you. Keep it up until you’re well past the lamps.”',
-     log:'At the Sloop’s helm open Orders with Tab or the wheel. Choose Elven fir. Follow dark water through the lamps at Warren Bay.'}
+     log:'At the Sloop’s helm open Orders with Tab or the wheel. Choose Elven fir. Sail between the lamps at Warren Bay.',winterLog:'At the Sloop’s helm open Orders with Tab or the wheel. Choose Elven fir. Follow dark water through the lamps at Warren Bay.'}
    ],
    reward:{food:2},after:'Nell puts the spoon in her apron. You hear it knock against the knife.'},
   {id:'still.smoke',giver:'west.market',title:'Smoke on an Empty Shore',kind:'build',

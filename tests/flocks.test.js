@@ -134,3 +134,31 @@ test('July traffic follows a real road in the direction of a grain carrier',()=>
  assert.ok(dist(start,heads[0])>9)
  assert.ok(heads.every(h=>roadAt(h.x,h.z)?.edge<1))
 })
+
+for(const [kind,animal] of [['byre','cow'],['henHouse','hen'],['pigsty','pig']])test('walk a pair of '+animal+'s home and keep their identities',()=>{
+ const {p,b,act,atlas,step}=crossing()
+ delete p.flock
+ const yard=atlas.ports.flatMap(port=>district(atlas,port).pens).find(o=>o.kind===kind)
+ const send=(op,yard)=>act(op,{from:yard.id,count:2,keeper:keeperOf(yard).name})
+ p.travel={...gate(yard),yaw:0};p.gold=200
+ send('trail',yard)
+ const heads=p.flock.heads
+ assert.equal(heads.length,2)
+ assert.ok(heads.every(h=>h.kind===animal))
+ step(6);assert.ok(heads.some(h=>h.v>0))
+ const wrong=district(atlas,atlas.ports.find(o=>o.id==='bell')).pens.find(o=>o.kind==='sheepfold')
+ function arrive(pen){
+  p.travel=gate(pen)
+  for(const [i,h] of p.flock.heads.entries())Object.assign(h,{x:p.travel.x+i*2,y:p.travel.y,z:p.travel.z+2})
+ }
+ arrive(wrong);send('deliver',wrong);assert.ok(p.flock)
+ arrive(b);act('fold');assert.ok(!b.herd)
+ b.kind=kind;act('fold')
+ assert.equal(b.herd.n,2)
+ assert.ok(!p.flock)
+ act('drive')
+ assert.deepEqual(p.flock.heads.map(h=>[h.kind,h.id]),heads.map(h=>[animal,h.id]))
+ arrive(yard);send('deliver',yard)
+ assert.ok(!p.flock)
+ assert.equal(p.gold,200-pairPrice(kind,yard.id)+2*bid(yard))
+})

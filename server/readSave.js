@@ -1,26 +1,20 @@
-import {readFileSync,existsSync} from 'node:fs'
+import {readFileSync} from 'node:fs'
 import {lakeStamp} from './coinSave.js'
 import {chestSize} from '../shared/goods.js'
 import {validGoods} from './goods.js'
 import {plans} from '../shared/rules.js'
 
-// Only the active path is handed to the writer. Never move or replace
-// an unrecognised lake, including a game with its own restart filename.
-export function openSave(path){
- let file=path
- for(let n=1;existsSync(file);n++){
-  const saved=readSave(file)
-  if(saved)return {file,saved}
-  file=path.slice(0,-5)+'.current'+(n===1?'':'-'+n)+'.json'
- }
- if(file!==path)console.log('Lake has no current stamp. Keeping the file and starting a separate lake.')
- return {file,saved:null}
-}
-
-export function readSave(file){
+// A new game has no file. An existing game must open at its exact path.
+export function readSave(file,allowMissing=false){
+ let saved
  try{
-  const saved=JSON.parse(readFileSync(file,'utf8'))
-  if(saved?.format!==lakeStamp)return null
+  saved=JSON.parse(readFileSync(file,'utf8'))
+ }catch(err){
+  if(allowMissing&&err.code==='ENOENT')return null
+  throw Error('The server could not load its saved game. The file has not been changed.')
+ }
+ if(saved?.format!==lakeStamp)throw Error('This game needs conversion before it can open. Its file has not been changed.')
+ try{
   const {w,people,earth}=saved
   const record=o=>o&&typeof o==='object'&&!Array.isArray(o)
   if(!record(w)||!Number.isFinite(w.time)||!Number.isSafeInteger(w.serial)||

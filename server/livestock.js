@@ -1,3 +1,4 @@
+import {ANIMAL_KINDS} from '../shared/animals.js'
 import {penYield,ration,canCut,hayDay,rackSize} from '../shared/winterStock.js'
 import {frozenFields} from '../shared/season.js'
 import {crowns} from '../shared/purse.js'
@@ -7,7 +8,7 @@ import {drove,lead,stockCall} from './flocks.js'
 import {absent} from '../shared/citizens.js'
 import {DAY} from '../shared/holds.js'
 import {landOf,manages} from '../shared/stores.js'
-import {gate,isPen,breeds,pairPrice,nearGate,countIn} from '../shared/pens.js'
+import {gate,isPen,breeds,pairPrice,nearGate,countIn,fitsPen,stockCount} from '../shared/pens.js'
 import {keeperOf,remember} from '../shared/yardTalk.js'
 import {managed,offer,trading,bid,counter} from '../shared/livestock.js'
 import {pay,give,store} from './goods.js'
@@ -85,11 +86,11 @@ export function livestockAction(world,p,a){
  if(a.op==='grain')return lead(world,p,a)
  if(a.op==='trail'||a.op==='deliver'){
   const pen=offer(world.atlas,p.travel,a.from)
-  if(!pen||pen.kind!=='sheepfold'||p.travel.ride||p.travel.row||p.travel.swim||p.down||p.flight||p.soar||
+  if(!pen||p.travel.ride||p.travel.row||p.travel.swim||p.down||p.flight||p.soar||
     absent(w,pen.id+'.keeper')||!trading(w.time)||a.keeper!==keeperOf(pen).name)return
   if(a.op==='trail'){
    if(p.ship?.stalls?.moving)return say('Wait until the plank is clear.')
-   if(p.flock)return say('Bring your other sheep home first.')
+   if(p.flock)return say('Bring your other animals home first.')
    const flock=drove(world,p,pen,2)
    if(!flock)return say('The gate is blocked.')
    if(!pay(p,{gold:pairPrice(pen.kind,pen.id)}))return say('You need more coin.')
@@ -99,13 +100,13 @@ export function livestockAction(world,p,a){
    return say('Two on foot. Walk behind them or lead with grain.')
   }
   const f=p.flock
-  if(!f||a.count!==f.heads.length)return
-  if(countIn(f,pen)<f.heads.length)return say('Bring every sheep within nine metres of the gate.')
+  if(!f||!fitsPen(f,pen)||a.count!==f.heads.length)return
+  if(countIn(f,pen)<f.heads.length)return say('Bring every animal within nine metres of the gate.')
   const price=bid(pen)*f.heads.length
   if(!give(p,{gold:price}))return
   delete p.flock
   stockCall(world,counter(pen),'coin')
-  return say('The whole flock delivered.  ·  +'+crowns(price))
+  return say('All delivered.  ·  +'+crowns(price))
  }
  if(!isPen(b))return
  if(!managed(v,p,b))return say('Only a manager of this town can change this pen.')
@@ -170,21 +171,21 @@ export function livestockAction(world,p,a){
   stockCall(world,gate(b,4),a.op==='cut'?'hay':'feed')
   return say('Put by for '+b.rack/2+' days of frozen ground.')
  }
- if(kind==='sheepfold'&&(a.op==='drive'||a.op==='fold')){
+ if(a.op==='drive'||a.op==='fold'){
   if(p.travel.row||p.travel.swim||p.flight||p.down||p.soar||p.travel.ride)return
   if(a.count!==(s?.n||0))return say('The number of animals changed. Check the pen again.')
   if(a.op==='drive'){
-   if(!s||p.flock||p.ship?.stalls?.moving)return say('Take one flock at a time.')
+   if(!s||p.flock||p.ship?.stalls?.moving)return say('Bring your other animals home first.')
    const f=drove(world,p,b,s.n)
    if(!f)return say('Clear space outside the gate.')
    p.flock=f;delete b.herd
    stockCall(world,f.heads[0])
-   return say(s.n+' sheep on foot. Walk behind them or lead with grain.')
+   return say(stockCount(f)+' on foot. Walk behind them or lead with grain.')
   }
   const f=p.flock
-  if(!f)return
+  if(!f||!fitsPen(f,b))return
   const n=f.heads.length+(s?.n||0)
-  if(n>breed.max)return say('Not enough space in this fold.')
+  if(n>breed.max)return say('Not enough space in this pen.')
   const here=countIn(f,b)
   if(here!==f.heads.length)return say(here+' of '+f.heads.length+' at the gate. Bring the rest within nine metres.')
   const heads=s?.heads?.slice()||[]
@@ -192,8 +193,8 @@ export function livestockAction(world,p,a){
   for(const {id,coat} of f.heads)heads.push({id,coat})
   b.herd={n,heads,at:s?.at??w.time,fed:s?.fed??w.time,birth:s&&s.birth>w.time?s.birth:w.time+season(kind)}
   delete p.flock
-  stockCall(world,gate(b,0))
-  return say(n+' safely in the fold.')
+  stockCall(world,gate(b,0),ANIMAL_KINDS[breed.one].sound)
+  return say(n+' safely in the pen.')
  }
  if(!s)return say('Buy a pair at a farm or harbour first.')
  if(a.op==='feed'){

@@ -1,3 +1,4 @@
+import {trainedGun} from '../shared/hullDeck.js'
 import {fitLegends,legendUse} from '../shared/legendParts.js'
 import {seaPrizes,shipParts,ownsPart,prizeOffer,targetOf,bellLine,netEnds,rigged,witness} from '../shared/seaPrizes.js'
 import {trafficNear} from './marine.js'
@@ -310,9 +311,18 @@ function rake(w,e,s,power){
  // The second shaft clears a low gunwale if the rowers duck in time.
  const low=specs(s).oared&&s.brace>7&&!s.anchor
  const count=low?1:Math.abs(s.speed)<1.5||across<.35?3:2
- for(let i=0;i<count;i++){
+ // A single cup serves the whole encounter. Alternate between helms,
+ // replacing the lead shaft with pitch on the already marked lane.
+ const ox=e.hunt==='ox',q=e.ruse
+ const mark=ox&&q.hands[(q.pass-1)%q.hands.length]===s.id&&q.bubbles?.find(b=>b.id===s.id)
+ if(mark){
+  const h=specs(e),release=trainedGun(e,h,'deck',0,mark),distance=range(release,mark)
+  f.shots.push({id:e.id,n:++f.seq,quarry:s.id,bank:'deck',kind:'pot',i:0,...release,
+   age:0,v:h.gun.v,life:Math.max(.15,distance/h.gun.v)+.06,arc:loft('pot',distance),radius:8.5,dmg:power})
+ }
+ for(let i=mark?1:0;i<count;i++){
   const from=offset(e,0,(i-1)*2),to=offset({...lead,yaw:s.yaw},0,i===0?0:i===1?-2:2)
-  f.shots.push({id:e.id,n:++f.seq,quarry:s.id,bank:i===0?'deck':'left',kind:'bolt',i:0,...from,y:specs(e).H+1,
+  f.shots.push({id:e.id,n:++f.seq,quarry:s.id,bank:i===0&&!ox?'deck':'left',kind:'bolt',i:0,...from,y:specs(e).H+1,
    yaw:bearing(from,to),age:-i*.11,v,life:Math.max(.15,range(from,to)/v)+.06,arc:loft('bolt',d),dmg:power})
  }
 }
