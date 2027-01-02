@@ -11,9 +11,11 @@ import {rookery,roostFlight} from '../src/pinionRoost.js'
 import {galeGear,runnerSpar,grownMast} from '../src/galeSpire.js'
 import {sailPlan} from '../src/navyLoft.js'
 
-function build(hull,hunt,gear){
+import {patrols} from '../src/prizeWorks.js'
+
+function build(hull,hunt,gear,post=0){
  const ship=vessel(-1,{id:'elm',x:0,z:0},hull)
- ship.hunt=hunt
+ ship.hunt=hunt;ship.post=post
  const b=new Mason(),fine=new Mason(),root=new Group(),lights=[],own=[]
  const palette=Object.fromEntries(['oak','brass','canvas','hemp','plain'].map(key=>[key,new MeshStandardMaterial()]))
  const update=gear(b,fine,lines(ship),ship,root,palette,lights,own)
@@ -131,4 +133,22 @@ test('the silk fills on the new tack without moving either end off the spar',asy
  assert.ok(slack<0&&belly()>-slack)
  spar()
  cut.mesh.geometry.dispose();mat.dispose()
+})
+
+test('The Lock carries both fire baskets, Latch and Bar a single one each',()=>{
+ for(const post of [0,1,2]){
+  const {ship,root,update}=build('gunscow','gate',patrols.gate.yard,post)
+  const [hooks,fire]=root.children
+  const sites=fire.geometry.getAttribute('site')
+  assert.equal(new Set(Array.from({length:sites.count},(_,i)=>sites.getX(i))).size,post?1:2)
+  if(post)assert.equal(Math.sign(sites.getX(0)),post===1?-1:1)
+  update(ship,1,20)
+  const angle=hooks.rotation.x
+  update(ship,2,20)
+  assert.notEqual(hooks.rotation.x,angle)
+  update(ship,3,120)
+  assert.ok(!hooks.visible&&fire.visible)
+  update(ship,4,400)
+  assert.ok(root.children.every(o=>!o.visible))
+ }
 })

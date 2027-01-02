@@ -1,3 +1,4 @@
+import {patrols} from './prizeWorks.js'
 import {galeGear} from './galeSpire.js'
 import {rookery} from './pinionRoost.js'
 import {bankShip} from './ironLedger.js'
@@ -256,6 +257,7 @@ export function prizeRig(b,k,s,lights,root,palette,fine,own){
   piece.name=shipParts[key].name
   piece.position.set(x,y,z);piece.scale.setScalar(q);root.add(piece)
  }
+ if(patrols[s.hunt])return patrols[s.hunt].yard(b,fine,k,s,root,palette,lights)
  if(s.hunt==='gold'||s.hunt==='toll')return customsGear(b,fine,k,s,root,palette,lights)
  if(s.hunt==='ox')return forgeBreaker(b,fine||b,k,root,palette)
  if(s.hunt==='warden'&&!s.post)return salvageYard(b,fine,k,root,palette,lights)

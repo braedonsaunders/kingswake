@@ -1,3 +1,4 @@
+import {patrols} from './prizeWorks.js'
 import {galeCloth,runnerSpar,grownMast} from './galeSpire.js'
 import {roostCloth,prepareRoost} from './pinionRoost.js'
 import {bankCloth,bankCourse} from './ironLedger.js'
@@ -758,7 +759,7 @@ export function paintFlag(m,id){
  m.map.needsUpdate=true
 }
 function ensign(s){
- if(s.hunt==='raid'||s.hunt==='bellows'||s.hunt==='needle')return canvasFor(s,true,256)
+ if(patrols[s.hunt]||s.hunt==='raid'||s.hunt==='bellows'||s.hunt==='needle')return canvasFor(s,true,256)
  if(s.hunt==='assize'){
   const m=canvasFor(s,true,256)
   if(witnessFly(s)){
@@ -798,7 +799,7 @@ function* sew(s,badge,size){
  const [,paint,trim,base]=liveries[s.fit.paint],c=document.createElement('canvas'),n=512
  const bolt=fittings.cloth[s.fit.cloth]
  const court=s.hunt==='assize',customs=s.hunt==='gold'||s.hunt==='toll'
- const signature=s.hunt==='needle'&&galeCloth||s.hunt==='bellows'&&roostCloth||s.hunt==='raid'&&bankCloth
+ const signature=patrols[s.hunt]?.cloth||s.hunt==='needle'&&galeCloth||s.hunt==='bellows'&&roostCloth||s.hunt==='raid'&&bankCloth
  const marked=signature||court||customs||s.hunt==='warden'||s.hunt==='tongs'
  const canvas=court?'#421420':bolt?.tier?'#'+bolt.colour.toString(16).padStart(6,'0'):base
  c.width=c.height=size
