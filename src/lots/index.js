@@ -5,6 +5,8 @@ import {seasonAt} from '../../shared/season.js'
 import * as survey from '../../shared/lots.js'
 import {lotPlan,lotWorld,lotBase} from '../../shared/lotPlan.js'
 import * as kits from './kits/index.js'
+import {backyard} from './backyards.js'
+import {yardMap} from './yardSoil.js'
 import {woodsmoke} from './smoke.js'
 import {skyline} from './horizon.js'
 import {newGround} from '../newGround.js'
@@ -15,7 +17,6 @@ import {solid,stageSet} from '../webgpu/stageGoods.js'
 
 const side=40,half=side/2,key=(i,j)=>i+j*65536
 const {floor,hypot,max}=Math
-const extras=import.meta.env?import.meta.glob(['./streetWorks.js','./country.js'],{eager:true}):{}
 const now=()=>performance.now()
 
 // As in ports, keep the stock shelves alive for late arrivals from the
@@ -47,12 +48,13 @@ function finish(m,block,stage,quality,palette){
   }}
 }
 
-export function makeLots({scene,chart,renderer,quality,g,source=survey,kit=kits,
+export function makeLots({scene,chart,renderer,quality,g,source=survey,kit=kits,works={},
  stage=renderer?.gpu?sceneStage(scene,renderer):null,palette=pigments().palette}){
  const root=new T.Group(),lamp=new T.PointLight(0xffb562,0,10)
  root.name='Wards';scene.add(root,lamp)
- const streets=extras['./streetWorks.js']?.streetWorks({scene,chart,renderer,quality,g})
- const country=extras['./country.js']?.country({scene,chart,renderer,quality,g})
+ const soil=source===survey?yardMap(chart):null
+ const streets=works.streets?.({scene,chart,renderer,quality,g})
+ const country=works.country?.({scene,chart,renderer,quality,g})
  const land=chart.source||chart,came=newGround(land.country,200,1200)
  // The distant plaster sees the sky from all sides. As dusk falls,
  // return the shade under the missing jetties. Only the glass glows.
@@ -60,13 +62,13 @@ export function makeLots({scene,chart,renderer,quality,g,source=survey,kit=kits,
  distancePalette.plain=plaster
  const far=skyline(stage,distancePalette,kit.profile),smoke=woodsmoke(root,kit.profile)
  const blocks=new Map(),changes=[],close=new Set(),uploading=new Set(),queues=Array.from({length:24},()=>[])
- let winter=false,revision=-1,scan,work,eye,lastX=Infinity,lastZ=Infinity,lastY=Infinity
+ let yardsVisible=true,winter=false,revision=-1,scan,work,eye,lastX=Infinity,lastZ=Infinity,lastY=Infinity
  let ms=0,peak=0,built=0,peakPart
  const counts={far:0,light:0,shell:0,triangles:0}
  function count(v,sign){
   smoke.change(v,sign)
   counts[v.level]+=sign*v.rows.length
-  counts.triangles+=sign*v.body.triangles
+  counts.triangles+=sign*(v.body.triangles+(v.yards?.triangles||0))
  }
  function attach(piece){
   if(piece.group)root.add(piece.group)
@@ -75,7 +77,7 @@ export function makeLots({scene,chart,renderer,quality,g,source=survey,kit=kits,
  function release(view){
   if(!view)return
   if(view.live)count(view,-1)
-  view.body.remove()
+  view.body.remove();view.yards?.remove()
   for(const door of view.doors){
    door.cap.remove();door.room?.remove();door.pending?.remove()
   }
@@ -138,9 +140,9 @@ export function makeLots({scene,chart,renderer,quality,g,source=survey,kit=kits,
   if(b.want==='shell'&&distance(b)>92)b.want='light'
   if(distance(b)>566)b.want='far'
   const level=b.want,rows=[],lights=[],doors=[]
-  let body,complete=false
+  let body,yards,complete=false
   try{
-   const m=level==='far'?null:new Mason()
+   const m=level==='far'?null:new Mason(),garden=m&&soil?new Mason():null
    for(const lot of b.lots){
     const y=rows.length?lotBase(chart,lot):first,row={lot,y}
     rows.push(row)
@@ -154,10 +156,12 @@ export function makeLots({scene,chart,renderer,quality,g,source=survey,kit=kits,
     }else if(level==='light'){
      draw(m,b,row,kit.light,lights)
     }
+    if(garden)backyard(garden.at(lot.x-b.x,0,lot.z-b.z,lot.yaw),lot,chart,level==='shell',winter)
     yield
    }
+   if(garden&&Object.keys(garden.batches).length)yards=finish(garden,b,stage,quality,level==='light'?distancePalette:palette)
    body=m?finish(m,b,stage,quality,level==='light'?distancePalette:palette):far.build(rows)
-   const next={body,level,rows,doors,lights}
+   const next={body,yards,level,rows,doors,lights}
    if(!b.view&&level==='far'){
     // No hand-off to wait for. The stage shows these instances as
     // soon as their shared model becomes resident.
@@ -171,7 +175,7 @@ export function makeLots({scene,chart,renderer,quality,g,source=survey,kit=kits,
    complete=true
   }finally{
    if(!complete){
-    body?.remove()
+    body?.remove();yards?.remove()
     for(const d of doors)d.cap.remove()
    }
   }
@@ -179,11 +183,12 @@ export function makeLots({scene,chart,renderer,quality,g,source=survey,kit=kits,
  function install(){
   for(const b of uploading){
    const v=b.next
-   if(!v.body.ready||v.doors.some(d=>!d.cap.ready))continue
+   if(!v.body.ready||v.yards&&!v.yards.ready||v.doors.some(d=>!d.cap.ready))continue
    release(b.view);b.view=v;b.dirty=false;b.next=null;uploading.delete(b)
    if(v.level==='shell')close.add(b)
    else close.delete(b)
    attach(v.body)
+   if(v.yards){attach(v.yards);if(!yardsVisible)v.yards.show(false)}
    for(const d of v.doors)attach(d.cap)
    v.live=true;count(v,1);built++
   }
@@ -232,7 +237,7 @@ export function makeLots({scene,chart,renderer,quality,g,source=survey,kit=kits,
    if(++n%64===0)yield
    if(!changed(b.x-half,b.z-half,side)||b.ticket)continue
    const v=b.next||b.view
-   if(work?.block!==b&&(!v||v.level!=='shell'&&v.rows.every(r=>lotBase(chart,r.lot)===r.y))){
+   if(work?.block!==b&&(!v||v.level!=='shell'&&!v.yards&&v.rows.every(r=>lotBase(chart,r.lot)===r.y))){
     if(n%8===0)yield
     continue
    }
@@ -272,7 +277,7 @@ export function makeLots({scene,chart,renderer,quality,g,source=survey,kit=kits,
    // Queued jobs read the new season when they reach the mason.
    for(const b of blocks.values()){
     if(b.ticket||b.want==='far')continue
-    if(b.want==='light'&&!b.lots.some(q=>q.court))continue
+    if(b.want==='light'&&!b.view?.yards&&!b.next?.yards&&!b.lots.some(q=>q.court))continue
     cancel(b);b.dirty=true;b.want=null;request(b)
    }
   }
@@ -289,6 +294,7 @@ export function makeLots({scene,chart,renderer,quality,g,source=survey,kit=kits,
    install();visit(g);smoke.update(eye)
   }
   const installed=now()
+  soil?.update(x,z,installed+(preparing?4:.85))
   while(scan&&now()<end)if(scan.next().done)scan=null
   while(changes.length&&now()<(start+end)/2)if(changes[0].next().done)changes.shift()
   const surveyed=now()
@@ -305,7 +311,7 @@ export function makeLots({scene,chart,renderer,quality,g,source=survey,kit=kits,
   do{
    stream(camera,g,true)
    yield
-  }while(scan||work||queues.some(q=>q.length)||revision!==source.lotRevision)
+  }while(soil?.pending||scan||work||queues.some(q=>q.length)||revision!==source.lotRevision)
  }
  function update(camera,g,dt){
   if(root.visible)stream(camera,g)
@@ -320,21 +326,26 @@ export function makeLots({scene,chart,renderer,quality,g,source=survey,kit=kits,
    triangles+=(d.room||d.cap).triangles
   }
   return {...counts,rooms,triangles,ms,peak,peakPart,built,blocks:blocks.size,indexing:!!scan,
-   pending:changes.length+uploading.size+Number(!!work)+queues.reduce((n,q)=>n+q.length,0)}
+   pending:Number(!!soil?.pending)+changes.length+uploading.size+Number(!!work)+queues.reduce((n,q)=>n+q.length,0)}
  }
  function dispose(){
   for(const b of blocks.values()){cancel(b);release(b.view)}
   blocks.clear();close.clear();root.removeFromParent();far.dispose()
   smoke.dispose();plaster.dispose();lamp.removeFromParent()
+  soil?.dispose()
   streets?.dispose();country?.dispose()
  }
  const api={update,prepare,dispose,stats}
  // The frame harness alternates the same camera path with the lots
  // hidden. Keep all stock, survey, street and weather state resident.
+ if(import.meta.env?.VITE_DIAG)api.yards=on=>{
+  yardsVisible=on;soil?.draw(on)
+  for(const b of blocks.values())b.view?.yards?.show(on&&root.visible)
+ }
  if(import.meta.env?.VITE_DIAG)api.drawing=on=>{
   root.visible=on
   for(const {view:v} of blocks.values())if(v){
-   v.body.show(on)
+   v.body.show(on);v.yards?.show(on&&yardsVisible)
    for(const d of v.doors)(d.room||d.cap).show(on)
   }
  }

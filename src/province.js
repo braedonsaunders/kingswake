@@ -101,6 +101,8 @@ import {woodland} from './woodland.js'
 import {stillWater} from './stillwater.js'
 import {whitewater} from './whitewater.js'
 import {makeLots} from './lots/index.js'
+import {streetWorks} from './lots/streetWorks.js'
+import {country} from './lots/country.js'
 import {makePorts} from './ports.js'
 import {makeHolds} from './holdFolk.js'
 import {dimPlans} from './foundation.js'
@@ -160,7 +162,7 @@ export async function prepareScenery(renderer,chart,g,quality,{x,y,z,yaw}){
    yield
    ready.lamp=lampsFor(scene)
    ready.towns=makePorts(scene,chart,quality,renderer)
-   ready.lots=makeLots({scene,chart,renderer,quality,g,palette:ready.towns.palette})
+   ready.lots=makeLots({scene,chart,renderer,quality,g,works:{streets:streetWorks,country},palette:ready.towns.palette})
    yield
    ready.compose=optics(renderer,camera,sea.uniforms,quality)
    ready.graph=renderer.graph
@@ -345,7 +347,7 @@ export async function province(renderer,chart,g,api,ready){
  await nextTask()
  const forests=ready?.forests||await assemble(woodland(scene,chart,quality,renderer,sea.uniforms))
  const towns=ready?.towns||makePorts(scene,chart,quality,renderer);g.towns=towns
- const lots=g.lots=ready?.lots||makeLots({scene,chart,renderer,quality,g,palette:towns.palette})
+ const lots=g.lots=ready?.lots||makeLots({scene,chart,renderer,quality,g,works:{streets:streetWorks,country},palette:towns.palette})
  if(ready)ready.lots=lots
  // Doors and inn windows arrive together on the last stretch into
  // town, even from inland. Keep their layouts between towns. Moored

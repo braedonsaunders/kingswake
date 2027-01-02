@@ -1,3 +1,4 @@
+import {yardClearance} from './backlots.js'
 import {leaveOpen,districtAt} from './lotDistricts.js'
 import {lotCleared,lotAt,lotsAround,groveRevision,lotCuts} from './lots.js'
 import {inCroft} from './countryFields.js'
@@ -42,7 +43,7 @@ export const skirts={3:[2.5,2.3,.5],7:[1.6,3.1,.5],8:[4,2.2,.4],11:[.7,2,.55],15
 // How near to the middle of it anybody gets. A trunk stops you at the bark, with
 // room for a face. Young fir and cedar stop you half way in, where the boughs are.
 function clearRock(chart,n){
- return lotCleared(n.x,n.z,bulk(n))||inCroft(chart,n.x,n.z,bulk(n)+2.2,true)?null:n
+ return lotCleared(n.x,n.z,bulk(n))||yardClearance(n.x,n.z,bulk(n))||inCroft(chart,n.x,n.z,bulk(n)+2.2,true)?null:n
 }
 export function bulk(n){
  if(n.type==='rock')return n.radius+.11
@@ -336,7 +337,7 @@ function keepTree(n){
  if(tier&&at(floor(n.x*10),floor(n.z*10))>(tier===3?.035:.11))return false
  // Both the measured crowns and procedural boughs need to miss the roof.
  const crown=max(bulk(n),n.diameter/2||3.35*n.s)
- return !lotCleared(n.x,n.z,crown+.8)
+ return !lotCleared(n.x,n.z,crown+.8)&&!yardClearance(n.x,n.z,crown+.8)
 }
 export function groveCell(chart,i,j,within){
  let first=uncutCell(chart,i,j,within),prev=null

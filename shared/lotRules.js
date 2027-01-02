@@ -1,3 +1,4 @@
+import {yardBlocked} from './backlots.js'
 import {wardSolid} from './anchorWards.js'
 import {lotAt,lotsNear} from './lots.js'
 import {lotBase,lotCounter,lotLocal,lotPlan,lotWorld,stairGap} from './lotPlan.js'
@@ -32,6 +33,7 @@ export function lotFloor(chart,x,z,feet){
 
 export function lotBlocked(chart,x,y,z,pad=.18,head=1.7){
  if(wardSolid(x,y,z,pad,chart))return true
+ if(yardBlocked(chart,x,y,z,pad,head))return true
  const lot=lotAt(x,z,pad)
  if(!lot)return false
  const p=lotLocal(lot,x,z),X=lot.w/2,Z=lot.d/2,u=abs(p.x)
