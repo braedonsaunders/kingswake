@@ -994,6 +994,7 @@ export function prepareJustice(w){
    const inside=jurisdiction(w,p.travel)
    // Officers already after somebody follow them into the next place.
    if(inside&&inside!==d&&!(inside.precinct&&post.hunts.get(p.id)?.cold===false)){post.hunts.delete(p.id);continue}
+   if(!j?.level&&(p.practice||p.practiceEnd>now)&&!bowLike(p.tool)&&!isGun(p.tool))continue
    noticeWeapon(w,p,list,d,(a,b)=>clear(d,a,b))
    if(j?.level)track(w,post,p,inside,now)
    else if(inside&&p.travel.posture&&!passingWatch(w,post,p,now))relax(w,p,now)

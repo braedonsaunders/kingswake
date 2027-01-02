@@ -180,7 +180,7 @@ export function marchAction(world,p,a){
  combatAction(area,q,a)
  const fired=combat.cuts.length>cuts&&!!combat.cuts.at(-1)?.gun
  if(combat.cuts.length>cuts||combat.shots.length>shots){
-  brandish(world,p,combat.shots.length>shots||fired)
+  if(!p.practice&&!p.spar&&p.tool!=='hands')brandish(world,p,combat.shots.length>shots||fired)
   if(fired){
    const site=siteAt(p.travel.x,p.travel.z,45)
    if(site?.settle){

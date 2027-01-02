@@ -18,14 +18,14 @@ export function guardPose(p,a,now){
  report.at=now
  if(p.guard&&!was){
   report.press=Number.isFinite(seen)&&seen>=now-r.lag-.001&&seen<=now+.05?min(now,seen):now
-  report.zone=p.zone
+  report.received=now;report.zone=p.zone
  }
  reports.set(q,report)
 }
 export function raise(p,s,now){
  const report=reports.get(p.travel||p)
- s.guardAt=report?.press>=now-r.lag-.001?report.press:now
- s.guardZone=report?.press>=now-r.lag-.001?report.zone:p.zone
+ s.guardAt=report?.press!=null&&report.received>=now-r.lag-.001?report.press:now
+ s.guardZone=report?.press!=null&&report.received>=now-r.lag-.001?report.zone:p.zone
  if(report)delete report.press
  s.ready=now+r.press
 }
@@ -44,7 +44,7 @@ export function meet(p,s,now,move,front,e,contact=now){
  s.master=false
  if(!s.guard||!p.guard||p.stagger>now||s.committed>contact||contact-s.last<=.32||move==='shot'||front<=.12-blockWidth(p))return
  if(s.guardAt>contact+.001)return
- const giant=massive(e)&&!twoHands(p.tool)&&!shieldOut(p)
+ const giant=massive(e)&&(p.tool==='knife'||p.tool==='hands'||(e.den||!e.beast)&&!twoHands(p.tool)&&!shieldOut(p))
  const hard=giant||move==='crush'||move==='shove'||move==='hook'
  const zone=e&&zoneOf(e),line=s.guardZone??p.zone
  const wrong=zone&&line&&zone!==line&&move!=='arrow'

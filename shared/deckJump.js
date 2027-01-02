@@ -17,7 +17,7 @@ export function headroom(hull,q){
 }
 // Test motion across the rail, independent of where the player looks.
 // Allow for the space kept clear for shoulders when walking.
-function clearsRail(q,vx,vz,lift){
+export function clearsRail(q,vx,vz,lift){
  const n=hypot(vx,vz)
  if(!n||!(lift>.78))return false
  if(!q.hull)return overside(q,vx,vz,min(.52,n*.2))
