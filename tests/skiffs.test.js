@@ -6,7 +6,7 @@ import {makeSkiffs} from '../src/skiffs.js'
 import {seaField} from '../src/webgpu/waterSea.js'
 import {World} from './sailors.js'
 import {loadAtlas} from '../server/atlas.js'
-import {realmLand,townAt} from '../shared/lakeside.js'
+import {realmLand,townAt,walkable} from '../shared/lakeside.js'
 import {aground,floats,landing,launch,pull,reachable,shallows,slipOf,spotOn} from '../shared/skiffs.js'
 import {headOf} from '../shared/ferries.js'
 import {berthOf,hull as galleyHull} from '../shared/galleys.js'
@@ -236,4 +236,21 @@ test('a canoe carried to the shore can push straight off when the bow has room',
  const b=shallows(chart,land,q)
  assert.ok(b)
  for(let i=0;i<=4;i+=.5)assert.ok(floats(chart,land,{...b,...spotOn(b,i,0)}),'grounded after '+i+' m')
+})
+
+test('swim clear of a rotated hull, back out of an old save or dive under the keel',()=>{
+ const b=lake(),id='own.1',v={builds:[],felled:{},skiffs:{[id]:b}}
+ b.yaw=1.17
+ const step=(u,v0,x,z,depth=0)=>{
+  const q={...spotOn(b,u,v0),swim:true,y:-.59-depth,depth}
+  const to=spotOn(b,x,z)
+  return walkable(chart,q,to.x,to.z,v)
+ }
+ assert.equal(step(0,1.13,0,.76),false)
+ assert.equal(step(2.6,0,2.28,0),false)
+ assert.equal(step(0,.3,0,.54),true)
+ assert.equal(step(0,1.13,0,.76,1.8),true)
+ assert.equal(step(0,1.13,0,.76,.23),false)
+ v.damageAtSea={['r'+id]:{sunk:0}}
+ assert.equal(step(0,1.13,0,.76),true)
 })
