@@ -1,0 +1,19 @@
+// The ten working parts travel with the flagship. They share its fittings
+// book with the two trophies the captain can use by hand.
+export const legendSlots=Object.freeze({
+ swivel:'queen',hull:'tongs',ram:'match',sails:'needle',weapons:'raid',
+ siege:'ox',wheel:'warden',armour:'bellows',cannons:'assize',lantern:'night'
+})
+export const legendary=(s,slot)=>Object.hasOwn(legendSlots,slot)&&s?.relics?.[slot]===legendSlots[slot]
+
+// Only a won fitting counts. An escort flag, tracing or copied plan cannot
+// grant a part. A hand on a friend's deck outfits their own ship.
+export function fitLegends(p,stored){
+ const s=p.own||p.ship
+ if(!s||!p.seaPrizes)return
+ for(const [slot,id] of Object.entries(legendSlots)){
+  if(p.seaPrizes[id]!==true)continue
+  if(stored?.relics)delete stored.relics[slot]
+  ;(s.relics??={})[slot]=id
+ }
+}

@@ -1,3 +1,4 @@
+import {fitLegends} from '../shared/legendParts.js'
 import {seaPrizes,shipParts,ownsPart,prizeOffer,targetOf,bellLine,netEnds,rigged,witness} from '../shared/seaPrizes.js'
 import {trafficNear} from './marine.js'
 import {hail} from './rovers.js'
@@ -56,6 +57,7 @@ export function earnFitting(w,e,crew){
  for(const p of crew){
   if(ownsPart(p,e.hunt))continue
   ;(p.seaPrizes??={})[e.hunt]=true
+  fitLegends(p)
   const mine=p.own||p.ship
   ;(mine.relics??={})[part.end]=e.hunt
   w.msg(part.name+' fitted · '+part.use+' See Orders.','bell',p.id)
