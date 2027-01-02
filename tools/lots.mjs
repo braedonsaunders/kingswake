@@ -291,7 +291,9 @@ mkdirSync(folder,{recursive:true})
 const list=[],files=[]
 let bytes=0
 for(const {i,j,rows} of [...tiles.values()].sort((a,b)=>a.j-b.j||a.i-b.i)){
- const name=i+'_'+j+'.bin',data=gzipSync(JSON.stringify(rows),{level:9})
+ const chunks=[]
+ for(let k=0;k<rows.length;k+=96)chunks.push(JSON.stringify(rows.slice(k,k+96)).slice(1,-1))
+ const name=i+'_'+j+'.bin',data=gzipSync('['+chunks.join(',\n')+']',{level:9})
  writeFileSync(folder+'/'+name,data)
  list.push([i,j]);files.push(name)
  bytes+=data.length
