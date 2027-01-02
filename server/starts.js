@@ -485,6 +485,9 @@ function lesson(world,p,i,{order,index,tier}){
   const spot=movingToWorld((i%2-.5)*1.22,Math.floor(i/2)*.85-.85,{...at,yaw:pose.yaw})
   stand(world,p,spot.x,spot.z,at.y,Math.PI-pose.yaw)
   syncMovingSiteRide(p.travel,w.time,state)
+ }else if(id==='shoal.loft'){
+  const site=siteById.get(step.at),q=toWorld(site,i%2?-4:4,31-Math.floor(i/2)*1.4)
+  stand(world,p,q.x,q.z,siteFloor(q.x,q.z,4),bearing(q,at))
  }else if(id==='bell.coats')stand(world,p,at.x+i*2,at.z+12)
  else if(id==='bell.lamps'){
   const d=district(world.atlas,world.atlas.ports.find(o=>o.id==='lamp'))
@@ -545,6 +548,9 @@ for(const [order,o] of Object.entries(orders)){
   })
  }
 }
+card('Orders','lowwater','Low Water','On the West Bay slip. Swim between the piles and dive beneath the yellow boards.',15,{
+ order:'shoalwalkers',index:10,time:680,chapter:'lamp.glass',tier:6,place:lesson
+})
 card('Orders','sunday','Launch Sunday','Cast off together. Lift Kee’s red boat and mend it before dawn.',10,{
  order:'wakewrights',index:20,time:680,chapter:'white.stair',tier:11,place:lesson
 })

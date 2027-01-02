@@ -37,6 +37,7 @@ export function createQuests(g,api){
   const restore=expelled?'Pay '+crowns(reinstatement)+' and return':card?'Rejoin':'Join'
   const act=rank||expelled?btn('confirm',rank?'Leave order':'Make amends','q-alt'):btn('jjoinOrder '+id,restore,'q-alt')
   const decide='<div class="q-abandon">'+(rank?'Leave and keep your place? ':'Take the money from your purse? ')+btn((rank?'jleaveOrder ':'jatone ')+id,rank?'Leave':restore,'q-risk',!rank&&g.p.gold<reinstatement)+btn('keep','Cancel')+'</div>'
+  const where=order.directions?'<p>'+order.directions+'</p>':''
   const service=rank?'<span class="q-ranks">'+ranks.map((r,i)=>`<i class="${i<rank?'earned':''}"></i>`).join('')+'</span>'+ranks[rank-1].gives:held?held+' on hold. Return to pick up where you left off.':line
   const goal=task?'<div class="q-goal"><div>'+tag(task.job.title)+'<h4>'+task.task+'</h4></div>'+btn('jtrack '+task.id,pin()+(tracked?'Tracking':'Track'),'q-track',false,'aria-pressed="'+tracked+'"')+'</div>':rank?'<p>'+(order.quests.length&&standing>=order.quests.length?'Your work here is done.':'No call for you just yet.')+'</p>':''
   const local=[...list.Active,...list.Rumours].filter(e=>e.job.order===id&&e.job.contact).sort((a,b)=>a.spot.range-b.spot.range)
@@ -45,7 +46,7 @@ export function createQuests(g,api){
    return '<div class="q-goal"><div>'+tag(label)+'<h4>'+e.task+'</h4></div>'+btn('jtrack '+e.id,pin()+(e.id===g.jobs.state().track?'Tracking':'Track'),'q-track')+'</div>'
   }).join(''):''
   const step=next&&!expelled&&(!card||rank)?'<p>'+tag(rank?'Next rank · '+next.name+' · '+standing+' / '+next.need:'On joining · '+next.name)+next.gives+'</p>':''
-  return head+'<div class="q-body" style="--ink:'+colour+'"><div class="q-goal"><div>'+tag(status)+'<h4>'+service+'</h4></div>'+(confirm?'':act)+'</div>'+(confirm?decide:'')+goal+step+note+ports+'</div>'
+  return head+'<div class="q-body" style="--ink:'+colour+'"><div class="q-goal"><div>'+tag(status)+'<h4>'+service+'</h4></div>'+(confirm?'':act)+'</div>'+(confirm?decide:'')+where+goal+step+note+ports+'</div>'
  }
  function errands(){
   const out=[],w=g.w,me=g.walker||g.p.ship

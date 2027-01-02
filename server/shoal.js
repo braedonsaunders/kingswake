@@ -7,6 +7,7 @@ import {beside} from './together.js'
 import {flying} from '../shared/colours.js'
 import {bay,beam,sweep,rampUp,third,shade,tipped,questions,inspection,lee,nightBoat,pause,sight,turning} from '../shared/shoal.js'
 import {posture} from '../shared/posture.js'
+import {siteById} from '../shared/sites.js'
 import {range} from '../shared/navy.js'
 import {isNight} from '../shared/talk.js'
 import {weatherAt} from '../shared/skies.js'
@@ -406,7 +407,7 @@ export function workTrick(world,p,entry,target){
    if(r.limit-t<6&&!r.warn){r.warn=true;p.jobs.rev++;tell('Going twice! Get your weight down.','wood')}
    return hold(near&&low&&!moving,12)
   case 'stamp':return hold(near&&foot&&free,r.oak?9:14)
-  case 'garden':return hold(near&&sail&&(q.uid??q.id)===r.ship&&q.speed>2.25&&Math.cos(q.yaw+2.269)>.48,18)
+  case 'garden':return hold(near&&sail&&(q.uid??q.id)===r.ship&&q.speed>2.25&&Math.cos(q.yaw+siteById.get(step.at).yaw)<-.48,18)
   case 'scale':case 'pole':case 'lamp':case 'wheel':{
    // The work belongs to this player, not whoever last used the site.
    if(!foot||!near||!(p.wonders?.[step.use]>r.visits))return false
