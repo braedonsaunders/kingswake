@@ -1133,6 +1133,15 @@ test('the pilot reads a selected course with alternative sounding and landmark n
  assert.match(read(),/to West.*Longest/)
  assert.doesNotMatch(read(),/m clear|sampled/)
 })
+test('the hand that takes an adrift crate earns salvage and keeps the pegs once',async()=>{
+ const {tickDrift}=await import('../server/drift.js')
+ const w=new World(),p=w.add('worker','Pine')
+ setRank(p,'salvaging',45);const before=p.growth.xp.salvaging
+ w.w.time=2.5;p.travel.swim=true
+ w.w.province.drift=[{x:p.travel.x,z:p.travel.z,k:'crate',t:10}]
+ tickDrift(w);tickDrift(w)
+ assert.equal(p.goods.peg,2);assert.equal(p.growth.xp.salvaging,before+55)
+})
 
 test('a helmsman makes an hour of passages under canvas from a standing start',t=>{
  const trip=fixture(),{w,p,s,act}=trip
