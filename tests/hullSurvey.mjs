@@ -18,12 +18,12 @@ async function sample(page){
  try{
   await cdp.send('Emulation.setCPUThrottlingRate',{rate:4})
   await wait(1200)
-  const frames=await page.evaluate(async()=>{
+  const frames=await page.evaluate(async n=>{
    const times=[]
-   for(let i=0;i<121;i++)times.push(await new Promise(requestAnimationFrame))
+   for(let i=0;i<=n;i++)times.push(await new Promise(requestAnimationFrame))
    return times.slice(1).map((t,i)=>t-times[i]).sort((a,b)=>a-b)
-  })
-  return [frames[60],frames[114],frames[119]].map(n=>n.toFixed(1))
+  },Number(process.env.SAMPLES||120))
+  return [.5,.95,.99,1].map(q=>frames[Math.min(frames.length-1,Math.floor(frames.length*q))].toFixed(1))
  }finally{await cdp.send('Emulation.setCPUThrottlingRate',{rate:1});await cdp.detach()}
 }
 async function harbour(){
@@ -79,12 +79,13 @@ try{
  }`,start)
  const {page}=v
  await page.addStyleTag({content:'body > *:not(#game){visibility:hidden!important}'})
- for(const hull of process.env.HULLS?.split(',')||['frigate','schooner','liner','gunscow']){
+ for(const name of process.env.HULLS?.split(',')||['frigate','schooner','liner','gunscow','queen']){
+  const hull=name===id?e.hull:name
   const {L,H,B}=hulls[hull],z=L/2,x=B/2
   const boat=vessel(e.id,e,hull)
   Object.assign(boat,{active:true,anchor:false,sail:2,canvas:.68,crew:10,company:1})
   boat.fit.paint=hulls[hull].people
-  await v.ask('({w,arg})=>{w.fleet.enemies=[arg]}',boat)
+  await v.ask('({w,arg})=>{w.fleet.enemies=[arg]}',name===id?e:boat)
   for(const [key,...args] of [
    ['side',[x+9.6,H+2.15,z*.62+2.8],[x*.8,H+.54,z*.64],54],
    ['stern',[6,H+1,z+8],[0,H+.6,z],53]
@@ -92,7 +93,7 @@ try{
    await page.evaluate(o=>{window.tourShip=null;window.rigView=o},[hull,...args])
    await page.waitForFunction(()=>window.tourShip,null,{timeout:30000})
    await wait(key==='side'?3700:1200)
-   await v.snap(hull+'-'+key)
+   await v.snap(name+'-'+key)
    const cost=await page.evaluate(()=>{
     let faces=0,batches=0
     window.tourShip.traverseVisible(o=>{
@@ -107,7 +108,7 @@ try{
    })
    assert.ok(cost.faces>0&&Number.isFinite(cost.faces),hull)
    if(measure&&key==='side')cost.ms=await sample(page)
-   console.log(hull,key,cost)
+   console.log(name,key,cost)
   }
  }
  assert.deepEqual(await page.evaluate(()=>[...kw.safe.seen]),[])
