@@ -4,7 +4,7 @@ import {loadAtlas} from '../server/atlas.js'
 import {newPockets} from '../server/goods.js'
 import {initNavy,joinNavy,navyAction,tickNavy} from '../server/navy.js'
 import {vessel,plot,specs,range,bearing,channel,hulls} from '../shared/navy.js'
-import {cuts,cutBed} from '../shared/cuts.js'
+import {cuts,cutBed,slip} from '../shared/cuts.js'
 import {realmLand} from '../shared/lakeside.js'
 
 // The live chart includes dig edits and the granite beside the Big Cut.
@@ -88,7 +88,7 @@ test('opposing canoes pass in open water and take the rock cuts one at a time',(
 test('the pilot follows the leads from Shanty Bay to the West Arm and back',()=>{
  // A trader needs room for her stern beyond the village canoe slip.
  const arm={x:-34800,z:4876}
- for(const [hull,bay] of [['canoe',{x:-36509.34,z:8011.9}],['trader',{x:-36487,z:8000}]]){
+ for(const [hull,bay] of [['canoe',slip],['trader',{x:slip.x-8,z:slip.z-23}]]){
   for(const path of [[bay,arm],[arm,bay]]){
    const {launch,tick}=lake(),boat=launch(hull,path)
    boat.go()

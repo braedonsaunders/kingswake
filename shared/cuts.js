@@ -30,13 +30,14 @@ export function cutBed(run,x,z,h){
 // A 30 m offshore search cannot resolve the two rock passages. Keep
 // surveyed turning points between them and let the chart sound each leg.
 const points=rows=>rows.map(([x,z])=>({x,z}))
-const marks=[
- ...points([[-36402,7955],[-36336,7900],[-35568,7918],[-35500,7848],[-35516,7388],[-35591,7288],
-  [-35607,7220],[-35651,7160],[-35666,7036],[-35875,6756],[-36080,6416],[-36288,6204]]),
+export const slip={x:-36255.1253,z:6297.254}
+export const leads=[
+ slip,{x:-36288,z:6204},
  ...cuts[0],{x:-36613,z:5776},...cuts[1],
  ...points([[-36765,5308],[-36540,5082],[-36428,5080],[-36352,5067],[-36304,5036],
   [-36204,5031],[-36048,4975],[-35972,4916]]),
- ...cuts[2],...points([[-35124,4923],[-35028,4876],[-34800,4876]])
+]
+const marks=[...leads,...cuts[2],...points([[-35124,4923],[-35028,4876],[-34800,4876]])
 ]
 function join(q){
  let at,nearest=240
@@ -48,7 +49,7 @@ function join(q){
  }
  return at
 }
-const near=q=>q.x>=-37010&&q.x<=-34560&&q.z>=4614&&q.z<=8195
+const near=q=>q.x>=-37010&&q.x<=-34560&&q.z>=4614&&q.z<=6540
 export function cutCourse(start,end,clear){
  if(!near(start)||!near(end))return
  const a=join(start),b=join(end)
