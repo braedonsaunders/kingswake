@@ -1,7 +1,8 @@
 import {giveTrophies} from './workshop.js'
 import {pullUp,portOf} from './navy.js'
 import {gang} from '../shared/icebound.js'
-import {toWorld as onKetch} from '../shared/galleyDeck.js'
+import {callsAt,galleyAt} from '../shared/galleys.js'
+import {plank,toWorld as onKetch} from '../shared/galleyDeck.js'
 import {fireSite,firstTitle,grove} from '../shared/firstFire.js'
 import {watchFire} from './firstFire.js'
 import {charts} from '../shared/treasure.js'
@@ -9,7 +10,7 @@ import {nestX,nestZ} from '../shared/pens.js'
 import {roostPrice} from '../shared/campHens.js'
 import {roadAt} from '../shared/roads.js'
 import {quay} from './stockShips.js'
-import {gangway} from '../shared/gangway.js'
+import {gangway,dockStep} from '../shared/gangway.js'
 import {kinfolk} from './clans.js'
 import {drove} from './flocks.js'
 import {witness} from '../shared/millwright.js'
@@ -116,6 +117,13 @@ card('Animals','litter','One bell short','Choose a pup by the sheepfold at Lotha
  p.travel.pitch=-.52
 }})
 
+function joinCrew(world,p){
+ const lead=Object.values(world.people).find(o=>o!==p)
+ if(lead){
+  world.action(lead,{type:'clan',op:'invite',id:p.id})
+  world.action(p,{type:'clan',op:'join',clan:clanOf(world.w,lead)?.id})
+ }
+}
 function bonfire(world,p,i){
  p.tool='hands'
  equip(p,3,'fur')
@@ -123,11 +131,7 @@ function bonfire(world,p,i){
  const {x,z}=fireSite
  stand(world,p,x+(i%3)*1.7,z+5+Math.floor(i/3)*1.5)
  p.travel.pitch=-.31
- const lead=Object.values(world.people).find(o=>o!==p)
- if(lead){
-  world.action(lead,{type:'clan',op:'invite',id:p.id})
-  world.action(p,{type:'clan',op:'join',clan:clanOf(world.w,lead)?.id})
- }
+ joinCrew(world,p)
  watchFire(world,p)
 }
 card('Animals','flock','Six bells home','Walk behind six sheep to the gate. Backslash calls the dog. Lead with grain if they scatter.',5,{month:1,time:680,chapter:'thorn.oars',place(world,p,i){
@@ -317,12 +321,10 @@ function nearby(world,p,i,at=target(world,p),yaw=0){
 function chapter(world,p,i,point){
  equip(p,point.tier)
  p.tool='hands'
+ // The story cards start a shared reading. Personal answers still belong
+ // to each reader, just as when joining a clan out on the lake.
+ if(point.port||point.id==='chapter6'||point.id==='stair')joinCrew(world,p)
  if(point.id==='chapter6'){
-  const lead=Object.values(world.people).find(o=>o!==p)
-  if(lead){
-   world.action(lead,{type:'clan',op:'invite',id:p.id})
-   world.action(p,{type:'clan',op:'join',clan:clanOf(world.w,lead)?.id})
-  }
   pullUp(world,p.ship,portOf(world,'pine'))
   nearby(world,p,i)
  }else if(point.port){
@@ -436,8 +438,8 @@ for(const [id,title,line,job,tier,time,port] of [
  ['blockade','The elven blockade','Raise sail with W. Head east under the elven flag.','oak.stone',2,680],
  ['chapter3','III · What the drum left out','Meet Lord Thorn at Tusk Water. Count the hired oars.','thorn.oars',4,680,'thorn'],
  ['glass','IV · A good lie','Ask Els Catlow about the glass at Stone Keel.','lamp.glass',6,680,'lamp'],
- ['chapter5','V · Who let go first','Take Old Kitto’s bet at Ashen Spit.','ash.nail',8,680,'ash'],
- ['chapter6','VI · The wrong end of the rope','Meet Nora at Kestrel Mill. She has a pin for you.','mill.file',11,690],
+ ['chapter5','V · Who let go first','Take Old Kitto’s bet at Ashen Spit.','ash.nail',8,830,'ash'],
+ ['chapter6','VI · The wrong end of the rope','Meet Nora at Kestrel Mill. She has a pin for you.','mill.file',11,924],
  ['stair','The Twelfth Step','Speak to Uruul at the White Stair.','white.stair',11,680]
 ])card('Story',id,title,line,15,{time,chapter:job,tier,port,place:chapter})
 function hunt(world,p,i,{id}){
@@ -557,10 +559,10 @@ function helm(world,p,hull){
 function offBow(world,s,point,i,payroll){
  const h=specs(s)
  for(let n=0;n<36;n++){
-  // Approach the pay barge abreast of her escorts. From astern even
-  // full canvas on a brig won't catch her before the card ends.
-  const at={...point,yaw:(point.yaw||0)+n*Math.PI/18}
-  const q=payroll?offset(at,-240-Math.floor(i/2)*52,i%2?-105:-40):offset(at,i%2?-38:38,204+Math.floor(i/2)*38)
+  // Start abeam to keep fast captains within hail while the crew reads
+  // the controls. Both brigs approach the pay barge past the same escort.
+  const at={...point,yaw:(point.yaw||0)+n*Math.PI/18},pair=Math.floor(i/2)
+  const q=payroll?offset(at,-240-pair*52,i%2?-105:-40):offset(at,(i%2?-1:1)*(202+pair*48),-44)
   q.yaw=bearing(q,point)
   if(!floatable(world.atlas,q,h)||[...world.active.values()].some(o=>o.ship!==s&&o.ship.active&&range(o.ship,q)<45))continue
   Object.assign(s,q);return
@@ -569,6 +571,10 @@ function offBow(world,s,point,i,payroll){
 }
 function duel(world,p,i,{captain:r,hull}){
  const {w}=world,s=helm(world,p,hull),tier=hulls[hull].tier
+ // Pirates read grace in seconds and ambush in metres. Leave the
+ // opening three minutes to the named captain and her own escorts.
+ s.grace=w.time+180
+ s.ambush=(s.total||0)+180
  equip(p,Math.min(15,tier*2-2),r.id==='ox'?'fur':tier<=3?'quilt':tier<=5?'hide':'mail')
  p.gear.sword=p.gear.steel
  const point=r.stops?{...r,yaw:0}:patrolAt(r,w.time)
@@ -582,6 +588,9 @@ function duel(world,p,i,{captain:r,hull}){
  offBow(world,s,enemy||point,i,r.id==='gold')
  p.hunts??={}
  p.hunts[r.id]=true
+ // These sails are already on the starting chart. A second sighting
+ // announcement over the selected captain suggests the wrong pursuit.
+ for(const e of w.fleet.enemies)if(!e.warrant&&e.hunt&&range(s,e)<620)p.hunts[e.hunt]=true
  if(enemy)world.action(p,{type:'waypoint',op:'set',x:enemy.x,z:enemy.z,name:r.name,track:'hunt',id:r.id})
 }
 const intercept={
@@ -591,8 +600,11 @@ const intercept={
 }
 for(const captain of captains){
  const {id,name}=captain,[hull,time]=intercept[id]||['brig',680]
- card('Boss ships','ship-'+id,id==='toll'?'The blockade at Lothalen':seaPrizes[id]?.ship||name,
-  hulls[hull].name+' · '+(id==='toll'?'Get past Martha Gate.':captain.story),5,
+ const prize=seaPrizes[id]
+ const line=prize?'Press F to hail '+prize.captain+'. '+prize.stages[0]+'.':
+  id==='toll'?'Run past Martha Gate’s guns or take her ship.':captain.story
+ card('Boss ships','ship-'+id,id==='toll'?'The blockade at Lothalen':prize?.ship||name,
+  hulls[hull].name+' · '+line,5,
   {hull,time,captain,month:id==='ox'?1:7,chapter:hulls[hull].tier<5?'lamp.glass':'crown.keys',place:duel})
 }
 // The first skipper signed the prize receipt. A friend can run alongside
@@ -688,6 +700,39 @@ card('Fleet','quays','The morning cargo','Watch the crews unload at Narrow Port.
   if(!i)pullUp(world,p.ship,port)
   stand(world,p,at.x,at.z,d.level(x,z),d.yaw-1.15)
   p.tool='hands'
+  p.district=port.id
+ }
+})
+
+const powderCall=callsAt('powder',0)[0]
+card('Fleet','plank','Fifty silver a head','Board the galley at Powder Quay. Visit the purser, then take the stairs to the saloon and the wheelhouse.',5,{
+ time:powderCall.at+7,chapter:'elm.chain',place(world,p,i){
+  const s=galleyAt(world.atlas,powderCall.ship,world.w.time)
+  if(s.port!=='powder')return starts.get('powder').place(world,p,i)
+  const q=onKetch(s,9+Math.floor(i/3),plank.z+(i%3-1)*1.2)
+  stand(world,p,q.x,q.z,s.head.top,s.yaw-Math.PI/2)
+  p.district=s.port
+ }
+})
+card('Fleet','brig','One wheel between us','Board the Lake Brig at High-Anchor. Take turns at the wheel with your clan, then lower the jolly boat.',10,{
+ time:680,hull:'brig',chapter:'lamp.glass',place(world,p,i){
+  const port=world.atlas.ports.find(o=>o.id==='crown'),s=helm(world,p,'brig')
+  pullUp(world,s,port)
+  const lead=i&&Object.values(world.people).find(o=>o!==p)
+  if(lead){
+   outside(world,s,port)
+   world.action(lead,{type:'clan',op:'invite',id:p.id})
+   world.action(p,{type:'clan',op:'join',clan:clanOf(world.w,lead)?.id})
+  }
+  const g=gangway(world.atlas,world.w.province,lead?.ship||s)
+  if(!g?.foot){world.action(p,{type:'expedition',op:'land',port:port.id});return}
+  // Start on the first tread, clear of the porters passing along the pier.
+  const q=i?offset(g,g.side*(g.outer+1.3),g.along+i*1.25):g.foot
+  stand(world,p,q.x,q.z,g.foot.y,g.yaw-g.side*Math.PI/2)
+  if(!i){
+   const step=offset(g,g.side*(g.outer-.25),g.along)
+   dockStep(g,p.travel,step.x,step.z,false)
+  }
   p.district=port.id
  }
 })
@@ -889,7 +934,7 @@ export function placePlayer(world,p,i,point){
  giveTrophies(p)
  // Standalone outings keep a real story to return to. Until then the
  // first page explains the activity the crew actually chose.
- const outing=point.group==='Animals'||['blockade','quays','irontusk','redthroat','frostking'].includes(point.id)||
+ const outing=point.group==='Animals'||['blockade','quays','plank','brig','irontusk','redthroat','frostking'].includes(point.id)||
   [shallows,duel,wanted,petition,lanterns,pier,camp,duty,treasure,bank,investments,metals,further,master].includes(point.place)
  if(outing){
   const {id,title,line}=point

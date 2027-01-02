@@ -66,7 +66,7 @@ export function makeCompanions(g,send){
    score=facing-r*.11
    const c=litter[d.coat],dig=d.wait&&!d.hurt&&!(d.next>t)&&looseEarth(g.shore,g.w.province,d)
    const op=!b.owner?'choose':dig?'dig':'pet'
-   const line=!b.owner?'Choose '+c.name+'  ·  '+c.mark:dig?'Let '+c.name+' dig':(d.hurt?'Help ':'Pet ')+c.name
+   const line=!b.owner?'Take '+c.name+' home  ·  '+c.mark:dig?'Let '+c.name+' dig':(d.hurt?'Help ':'Pet ')+c.name
    best={...d,id,b,pup:true,line,op}
   }
   return best

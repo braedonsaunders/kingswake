@@ -27,6 +27,13 @@ export function footHints(g,button){
  if(!q||q.ride||q.swim||q.row||g.mode!=='play'||g.scope?.on)return []
  const key=(name,literal)=>controller?button(name):literal
  if(t==='shovel'&&g.earthTools)return []
+ // Let the water introduce fishing. Use the same brief controls and
+ // mapped wheel button as the rest of the walk, away from the opening.
+ if(t==='hands'&&p.angling&&p.waking==null&&!g.opening?.active&&!g.angling?.active&&!g.fight&&!p.justice?.pursuit&&
+    !q.rung&&!q.deck&&!q.gang&&!q.aboard&&q.y<2.6&&g.shore?.height?.(q.x+8*Math.sin(q.yaw),q.z-8*Math.cos(q.yaw))<-.45){
+  const fish=hints(g,(controller?'pad/':'keys/')+'bank',[[key('wheel','K'),controller?'Hold for Fish':'Fish from here']])
+  if(fish.length)return fish
+ }
  const attack=t==='axe'?'Chop':t==='pick'?'Mine':t==='hammer'?'Build':t==='drill'?'Bore':t==='shovel'?'Dig':isGun(t)?'Fire':isThrown(t)?(trap(t)?'Place':'Throw'):t==='bow'?'Shoot':melee(t)?'Strike':''
  const other=t==='shovel'?'Fill':isGun(t)||t==='bow'||(isThrown(t)&&!trap(t))?'Aim':melee(t)?'Guard':''
  const rows=attack?[[key('attack','Click'),attack],other&&[key('guard','Right click'),other]]:[[key('wheel','H'),controller?'Hold for wheel':'Controls'],[key('book','I'),'Inventory']]
