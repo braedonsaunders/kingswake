@@ -143,6 +143,16 @@ export function* model(name,models){
   case 'axle':axle(m);break
   case 'race':millRace(m);break
   case 'froth':froth(m);break
+  case 'windshaft':
+   m.tube('oak',oak,[[0,0,-1.66],[0,0,-.06]],.148,9)
+   for(const f of sides){
+    m.beam('oak',oak,[f*.85,-1.76,-1.96],[f*.23,.07,-.68],.17)
+    m.beam('oak',honey,[f*.85,-1.76,-1.96],[f*.85,-1.76,-.84],.19)
+    m.beam('oak',oak,[f*.85,-1.76,-.84],[f*.23,.07,-.68],.16)
+   }
+   m.box('oak',honey,0,-.26,-.74,.94,.19,.38)
+   m.box('plain',iron,0,-.1,-.74,.48,.31,.28)
+   break
   case 'sails':sailFrame(m,0xa0371d);break
   case 'sacks':flour(m);break
   case 'grainCart':wagon(m,0);flour(m.at(0,.89,-1));flour(m.at(0,.89,.36));break

@@ -19,7 +19,7 @@ test('an impassable strip splits a field and a narrow fringe stays wild',()=>{
 
 test('the split rails, crops and waterworks have finite, indexed geometry',()=>{
  const models=new Map()
- for(const k of ['snake','stook','cock','trunk','oats','oatsFar','keeper','pump','belfry','settle','posies','hearth','stage','shelter','landing','race','froth','sails','sacks','grainCart','wheel','axle','shaft','inn','gate','stones','skep','plough','stone5']){
+ for(const k of ['snake','stook','cock','trunk','oats','oatsFar','keeper','pump','belfry','settle','posies','hearth','stage','shelter','landing','race','froth','windshaft','sails','sacks','grainCart','wheel','axle','shaft','inn','gate','stones','skep','plough','stone5']){
   for(const _ of model(k,models)){}
  }
  for(const [k,parts] of models)for(const [,g] of parts){
@@ -166,4 +166,24 @@ test('a parish green leaves the chapel and the smith’s walks clear, including 
   setLotExclusions([{x:l.x,z:l.z,r:75}])
   assert.ok(!plan().parts.pump)
  }finally{setLotExclusions([])}
+})
+
+test('a cross-gabled dry mill carries the sails out past the eave and above head height',()=>{
+ const scene=new T.Scene(),chart=loadAtlas(),c=country({scene,chart})
+ const x=-45364,z=17918,mill=lotsNear(x,z,10).find(l=>l.kind==='mill')
+ try{
+  for(let i=0;i<100;i++)c.update({position:{x,z}},{w:{time:620}})
+  const hub=k=>{
+   const m=scene.children[0].children.find(o=>o.name==='Country · '+k&&o.count)
+   assert.ok(m,k)
+   const matrix=new T.Matrix4()
+   m.getMatrixAt(0,matrix)
+   return matrix
+  }
+  const axis=new T.Vector3().setFromMatrixPosition(hub('windshaft'))
+  const blade=hub('sails')
+  assert.ok(axis.equals(new T.Vector3().setFromMatrixPosition(blade)))
+  assert.ok(axis.y-7.6*blade.getMaxScaleOnAxis()>mill.sill+2.4)
+  assert.ok(Math.hypot(axis.x-mill.x,axis.z-mill.z)>mill.d/2+1.7)
+ }finally{c.dispose()}
 })
