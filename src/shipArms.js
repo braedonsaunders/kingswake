@@ -12,16 +12,16 @@ const bronze=0x936036,edge=0xe4b061,tar=0x35251a
 let cast
 // A pair of brackets over the after rail. Keep the deck itself clear
 // for the watch, even on the short space beside a canoe's steering pole.
-export function railShelf(k,side){
- const boat=k.oared,t=boat?-.49:.785,z=k.half*t
+export function railShelf(k,side,t=k.oared?-.49:.785){
+ const boat=k.oared,z=k.half*t
  const edge=k.hull==='raft'?1.58:k.width(t),slope=(k.width(t+.02)-k.width(t-.02))/(.04*k.half)
  const a=(k.hull==='raft'?0:Math.atan(side*slope))-side*pi/2
  const lashed=['crown','sovereign','frigate'].includes(k.hull)
  const y=boat?k.H+(k.hull==='raft'?.05:.29):Math.max(k.floorY+.68,k.sheer(t)+k.wall(t))+(lashed?.46:0)
  return {x:side*(edge+(boat?.08:0)),y,z,a}
 }
-function brackets(b,k,side,length){
- const {x,y,z,a}=railShelf(k,side),m=b.at(x,y,z,a)
+function brackets(b,k,side,length,t){
+ const {x,y,z,a}=railShelf(k,side,t),m=b.at(x,y,z,a)
  const d=k.oared?.36:.52
  m.box('oak',0x82512b,0,0,0,length,.064,d)
  for(const e of sides){
@@ -290,4 +290,33 @@ export function train(guns,s,aim,dt){
  }
  if(broadDirty)guns.broad.instanceMatrix.needsUpdate=true
  guns.wind?.(dt)
+}
+
+export function watchStores(b,k,s){
+ if(s.hunt==='gold'&&s.post)payBoxes(b,k,s.post)
+}
+
+// The escort's pay boxes sit on the same bolted shelves as our
+// lockers. On the short sloop there is just room for a single lid.
+function payBoxes(b,k,post){
+ for(const e of sides){
+  const count=post===1?1:2,m=brackets(b,k,e,count*.85+.14,.692)
+  for(let i=0;i<count;i++){
+   const c=m.at((i-(count-1)*.5)*.85,0,0)
+   for(let j=0;j<4;j++)c.box('oak',j%2?0x824425:0x56301e,0,.066+j*.115,0,.779,.111,.434)
+   c.box('oak',tar,0,.483,0,.798,.047,.457)
+   for(let j=-3;j<=3;j++){
+    const z=j*.063,y=.59-.078*(j/3)**2
+    c.box('oak',j%2?0x865332:0x9c6134,0,y,z,.773,.047,.071)
+   }
+   for(const u of sides){
+    const x=.256*u
+    c.tube('brass',brass,[[x,.036,-.231],[x,.502,-.231],[x,.608,-.1],[x,.626,0],[x,.608,.1],[x,.502,.231],[x,.036,.231]],.032,7)
+    c.box('brass',bronze,0,.446,.237*u,.15,.178,.023)
+    c.round('brass',0xb21f1b,0,.421,.246*u,.048,.049,.022,9)
+    c.box('oak',tar,0,.138,.226*u,.8,.066,.021)
+    for(let j=-2;j<=2;j++)c.round('brass',edge,j*.17,.14,.244*u,.016,.016,.011,6)
+   }
+  }
+ }
 }

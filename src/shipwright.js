@@ -21,7 +21,7 @@ import {carry} from './optics.js'
 import {Mason,pigments,sides,tau,iron,brass} from './portsMason.js'
 import {skin} from './surfaces.js'
 import {glazing} from './glazing.js'
-import {armament,train,deckStores,readyShot,railShelf} from './shipArms.js'
+import {armament,train,deckStores,watchStores,readyShot,railShelf} from './shipArms.js'
 import {single,has} from './props.js'
 import {hang,turns,lay} from './cordage.js'
 import {burning,blaze} from './flames.js'
@@ -2478,7 +2478,7 @@ function* construction(root,own,sheets,s,detail,lamps){
    const {x,y,z}=railShelf(k,-1)
    root.userData.holdPin=[x,y+.21,z]
   }
- }
+ }else watchStores(fine,k,s)
  const turnkey=(s.relics||s.hunt)?prizeRig(b,k,s,lights,root,palette,fine,own):null
  const wick=root.userData.wick&&new T.Vector3()
  const lightCage=(ship,day)=>{

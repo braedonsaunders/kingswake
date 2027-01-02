@@ -27,3 +27,25 @@ test('Four different taffrail profiles, independent of the colour of the ship',(
  const curves=['human','dwarf','elf','orc'].map(p=>[0,.5,1].map(t=>sternRise(p,t)).join())
  assert.equal(new Set(curves).size,4)
 })
+
+import {watchStores} from '../src/shipArms.js'
+
+function checkWatch(ship){
+ const k=lines(ship),b=new Mason()
+ watchStores(b,k,ship)
+ const groups=Object.values(b.batches)
+ assert.ok(groups.length>0)
+ for(const g of groups){
+  assert.ok(g.vertices.subarray(0,11*g.count).every(Number.isFinite))
+  for(let i=0;i<g.count*11;i+=11){
+   const [x,y,z]=g.vertices.subarray(i,i+3)
+   assert.ok(Math.abs(x)>k.width(z/k.half)-.32,ship.hull+' '+[x,y,z])
+  }
+ }
+ return groups.reduce((n,g)=>n+g.used,0)
+}
+
+test('The pay boxes stay on the rail of Farthing and Florin',()=>{
+ const load=['swift','gunscow'].map((hull,i)=>checkWatch({hull,hunt:'gold',post:i+1,fit:{}}))
+ assert.ok(load[1]>load[0])
+})
