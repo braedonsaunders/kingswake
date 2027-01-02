@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import {gameScope} from '../server/gameScope.js'
 import {sheetKey,sheetSide} from '../shared/lidar.js'
 import {addLotSheet,dropLotSheet,lotAt,lotById} from '../shared/lots.js'
-import {lotBase,lotLocal,lotPlan,lotWorld,lotCounter,stairGap} from '../shared/lotPlan.js'
+import {lotBase,lotLocal,lotPlan,lotWorld,lotCounter,stairGap,surveySill} from '../shared/lotPlan.js'
 import {lotFloor,lotBlocked,lotScreened,lotRooms} from '../shared/lotRules.js'
 import {lotClaims,lotReserved} from '../shared/lotClaims.js'
 import {walkable,airRoom} from '../shared/lakeside.js'
@@ -100,4 +100,14 @@ test('construction and earth edits exclude homes in their own lake alone',t=>{
   lotClaims(empty,[])
   assert.equal(lotAt(x,z),l)
  })
+})
+
+test('a buried ridge on either survey grid sets the floor once, with no change to terrain',()=>{
+ for(const shift of [0,.5]){
+  const t={height:(x,z)=>10+Math.max(0,1-Math.hypot(x-1-shift,z+2-shift))}
+  const lot={x:0,z:0,w:8,d:10,yaw:.21}
+  const sill=surveySill(t,lot)
+  assert.ok(sill>=11.15&&sill<11.2)
+  assert.equal(lotBase({height:()=>assert.fail('read the ground again')},{...lot,sill}),sill)
+ }
 })
