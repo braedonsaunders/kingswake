@@ -227,9 +227,9 @@ ws.on('connection',c=>{
      try{
       opening=games.arrive(room,player,key,fresh)
       world.active.delete(player.id)
-      world.scout([player])
-      const saved=room.save();joining.set(key,saved)
-      ok=await saved
+      const ready=Promise.all([room.save(),world.scout([player])])
+      joining.set(key,ready)
+      ok=(await ready)[0]
      }finally{
       joining.delete(key)
       if(!ok){

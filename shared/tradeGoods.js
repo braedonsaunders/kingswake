@@ -29,6 +29,8 @@ export const illicit=k=>typeof k==='string'&&Object.hasOwn(forbidden,k)
 // Only the hold can supply a parcel. A second parcel (or a single item
 // in the pack) is still exposed even with the board shut.
 export function searchAdvice(s,p){
+ // A relief helm can sail clear but only the captain can hide a parcel.
+ if(p.mate)return 'Sail beyond 480 m from port'
  const loose=banned.reduce((n,k)=>n+(s.goods?.[k]||0)+(p.goods?.[k]||0),0)
  if(!loose)return 'Keep the board shut until they pass'
  if(!s.pocket&&loose===parcelSize&&banned.some(k=>s.goods?.[k]===parcelSize))

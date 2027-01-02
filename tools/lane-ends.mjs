@@ -6,16 +6,17 @@
 //   node tools/lane-ends.mjs
 import {writeFileSync} from 'node:fs'
 const out=new URL('../shared/laneEnds.js',import.meta.url)
-writeFileSync(out,'export const ends={}\nexport const aground=new Set()\n')
+writeFileSync(out,'export const widths={}\nexport const ends={}\nexport const aground=new Set()\n')
 const {loadAtlas}=await import('../server/atlas.js'),{harbourWalls}=await import('./lib/harbour-walls.mjs')
 const {boatsOf,laneBoats,whereAt,craft,size}=await import('../shared/traffic.js'),{lanes}=await import('../shared/lanes.js')
-const chart=loadAtlas(),walls=harbourWalls(chart),pos={},ends={},seen=new Set()
+const chart=loadAtlas(),walls=harbourWalls(chart),pos={},ends={},widths={},seen=new Set()
 const worst=[]
 // The water beside the big pier belongs to whoever lies there: nobody cuts across it.
 const inBerth=(D,q,L)=>[-.5,-.25,0,.25,.5].some(k=>{const l=D.local(q.x+sin(q.yaw)*L*k,q.z-cos(q.yaw)*L*k);return l.x>2.2&&l.x<20.5&&l.z>8&&l.z<D.tip+.1})
 const {sin,cos,hypot}=Math
 for(const o of laneBoats(chart)){
  const key=o.a+'>'+o.b;if(seen.has(key+o.k))continue;seen.add(key+o.k)
+ widths[key]??={};widths[key][o.k]=o.side
  for(const how of o.k==='packet'?['wait','call']:['wait']){
  const cut=[0,0]
  for(const e of [0,1]){
@@ -47,6 +48,10 @@ writeFileSync(out,`// Written by tools/lane-ends.mjs.
 // Metres short of either end of a lane at which a boat of that sort comes about.
 export const ends={
 ${Object.entries(ends).map(([k,v])=>` '${k}':${JSON.stringify(v).replace(/"/g,'')}`).join(',\n')}
+}
+// Safe offset from the centre line for each kind of traffic.
+export const widths={
+${Object.entries(widths).map(([k,v])=>` '${k}':${JSON.stringify(v).replace(/"/g,'')}`).join(',\n')}
 }
 // Small boats whose round went over a landing stage. They stay at home.
 export const aground=new Set(${JSON.stringify(bad)})
