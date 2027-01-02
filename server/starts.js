@@ -926,7 +926,9 @@ card('Fleet','brig','One wheel between us','Board Daybreak, the Lake Brig. Take 
 
 function shallows(world,p,i){
  const s=helm(world,p,'brig')
- Object.assign(s,{x:slip.x+59+42*(i%4),z:slip.z+50+42*Math.floor(i/4),yaw:0})
+ // The port falls line up with a straight run onto the bank. Farther east
+ // the sloping shoal turns the bow before both rowers can step ashore.
+ Object.assign(s,{x:slip.x+47+42*(i%4),z:slip.z+50+42*Math.floor(i/4),yaw:0})
 }
 card('Fleet','jolly','Two lines to shore','Press F at anchor to lower the jolly boat. Join a friend’s crew to take the other line.',5,
  {hull:'brig',place:shallows,chapter:'lamp.glass',time:680})
