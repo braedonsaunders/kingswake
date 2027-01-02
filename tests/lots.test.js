@@ -45,6 +45,19 @@ test('a rotated lot and a long path cross the sheet edge without repeating a res
  assert.ok(lotRevision>rev)
  assert.ok(![...loadedLots()].includes(q))
 })
+test('a padded yard can reach diagonally across a bucket edge while a circular claim misses',t=>{
+ // Put the outer corner just short of a 32 m bucket boundary.
+ const x=-10*sheetSide+128-12.7*Math.SQRT1_2-.02,z=7*sheetSide+100
+ const q={x,z,yaw:Math.PI/4},road=lotWorld(q,0,9)
+ const bytes=new TextEncoder().encode(JSON.stringify([[3,x,z,q.yaw,6,12,2,'house','human',1,1,road.x,road.z,3]]))
+ addLotSheet(key,bytes)
+ t.after(()=>dropLotSheet(key))
+ const corner=lotWorld(q,3.7+.95,9+.95)
+ assert.ok(lotCleared(corner.x,corner.z,1))
+ assert.ok(!lotCleared(corner.x,corner.z,.9))
+ assert.ok(!lotIntersects(corner.x,corner.z,1))
+ assert.ok(lotIntersects(corner.x,corner.z,1.35))
+})
 test('a claim takes the entire plan out of one game, including its path, without touching the other',t=>{
  const q=put(t),a=gameScope(),b=gameScope()
  a(()=>{
