@@ -8,7 +8,7 @@ import {gangway} from '../shared/gangway.js'
 import {wayUp,friendly} from '../shared/crewmates.js'
 import {ahead} from '../shared/transport.js'
 import {ownId} from '../shared/skiffs.js'
-import {range} from '../shared/navy.js'
+import {bearing,range} from '../shared/navy.js'
 
 function start(id){
  const point=starts.get(id),world=buildStart(point,[{key:'rowan',name:'Rowan'}])
@@ -129,6 +129,10 @@ for(const id of ['july','january','bonfire','millwright','powder','further']){
   const guest=join()
   const gap=range(guest.travel,q)
   assert.ok(gap>.6&&gap<6,id+' · '+gap)
+  if(id==='july'||id==='january'){
+   assert.equal(guest.travel.yaw,q.yaw)
+   assert.ok(Math.cos(bearing(guest.travel,q)-q.yaw)<.7)
+  }
   assert.equal(guest.jobs.track,p.jobs.track)
   assert.ok(!guest.travel.swim)
   if(id==='january')assert.equal(guest.worn.body,p.worn.body)
