@@ -178,7 +178,7 @@ function regional(x,z){
   const r=(x-p.x)**2+(z-p.z)**2
   if(r<d){d=r;people=p.people.length>1?'human':p.people[0]}
  }
- return people==='vesk'?'shoal':people
+ return people
 }
 function place(o){
  const {x,z,corners}=o
