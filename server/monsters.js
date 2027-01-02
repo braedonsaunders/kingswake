@@ -4,7 +4,7 @@
 // down the way any other does. Only one is ever about, and with none about
 // this costs a look at the depth once a second.
 import {monsters,often,rest,firstWater,sighting,likely,nearTown,shoal,open,krakenHealth,armHealth,hullSize,toShip,toWorld} from '../shared/monsters.js'
-import {armPath,armCount,windup,slam,lie,lift,radius,headCentre,reared,body,deckAt,alive,headRadius,dragTime,reachAft} from '../shared/kraken.js'
+import {armPath,armCount,windup,slam,lie,lift,radius,headCentre,reared,body,deckAt,alive,headRadius,dragTime,reachAft,headTurn} from '../shared/kraken.js'
 import {specs,range,offset,wrap,fittings} from '../shared/navy.js'
 import {shipLocal} from '../shared/cabins.js'
 import {crewDeck} from '../shared/crewDeck.js'
@@ -336,6 +336,9 @@ export function monsterShot(world,b){
    harm(world,m,b.dmg*(b.kind==='grape'||b.kind==='chain'?.5:1)*(.35+1.25*up),pid)
    return true
   }
+  // The mantle lies out behind the head, thick enough to stop a ball.
+  const from=body(m,s,now),way=Math.atan2(-from.x,-from.z)+headTurn,ax=-sin(way),az=-cos(way),dx=q.x-from.x,dz=q.z-from.z
+  if(((dx*ax+dz*az-12)/9)**2+((dx*az-dz*ax)/4.4)**2+((y-1.5)/3.4)**2<1){harm(world,m,b.dmg*(b.kind==='grape'||b.kind==='chain'?.15:.35),pid);return true}
  }
  return false
 }
