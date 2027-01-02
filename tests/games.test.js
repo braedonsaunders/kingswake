@@ -75,7 +75,16 @@ for(const point of starts.values())test('two players · '+point.id,t=>{
    assert.ok(crew[0].ship.winterCamp)
   }
  }
- for(let i=0;i<600;i++)world.tick()
+ for(let i=0;i<100;i++)world.tick()
+ // Reading the opening instruction should not cost either player the hail.
+ if(point.captain){
+  const enemy=w.fleet.enemies.find(e=>e.hunt===point.captain.id&&!e.post)
+  for(const p of crew){
+   assert.ok(enemy&&range(p.ship,enemy)<310,point.id)
+   if(seaPrizes[point.captain.id])assert.equal(prizeOffer(w.fleet,p.ship,w.time)?.id,enemy.id,point.id)
+  }
+ }
+ for(let i=100;i<600;i++)world.tick()
 })
 
 test('old pages reach main, only a link admits a guest, chat and time stay in their game',async t=>{
