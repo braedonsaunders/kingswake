@@ -10,7 +10,7 @@ import {walkable} from '../shared/lakeside.js'
 import {gate,countIn,pairPrice} from '../shared/pens.js'
 import {keeperOf} from '../shared/yardTalk.js'
 import {district} from '../shared/streets.js'
-import {bid} from '../shared/livestock.js'
+import {bid,counter} from '../shared/livestock.js'
 import {yearStartFor} from '../shared/season.js'
 import {roadAt} from '../shared/roads.js'
 
@@ -83,11 +83,13 @@ test('a clan mate can turn the flock from the flank, and grain is paid for once'
  act('grain',{head:first.id});assert.equal(p.goods.grain,4);assert.equal(p.flock.feed,0)
 })
 test('a keeper sells a walking pair even without an owned pen. The whole pair must arrive',()=>{
- const world=buildStart(starts.get('litter'),players),{w,atlas}=world,[p]=world.active.values()
+ const hits=[]
+ const world=buildStart(starts.get('litter'),players,e=>{if(e.type==='shoreHit')hits.push(e)}),{w,atlas}=world,[p]=world.active.values()
  const b=district(atlas,atlas.ports.find(o=>o.id==='bell')).pens.find(o=>o.kind==='sheepfold')
  const send=op=>world.action(p,{type:'livestock',op,from:b.id,count:2,keeper:keeperOf(b).name})
  p.travel=gate(b)
  const before=p.gold
+ hits.length=0
  send('trail');send('trail')
  assert.equal(p.gold,before-pairPrice(b.kind,b.id))
  assert.equal(p.flock.heads.length,2)
@@ -96,6 +98,8 @@ test('a keeper sells a walking pair even without an owned pen. The whole pair mu
  a.x-=22;send('deliver');send('deliver')
  assert.ok(!p.flock);assert.equal(p.gold,before-pairPrice(b.kind,b.id)+2*bid(b))
  assert.equal(w.province.builds.length,0)
+ assert.deepEqual(hits.map(e=>e.sound),['coin','baa','coin'])
+ for(const e of hits.filter(e=>e.sound==='coin'))assert.ok(!e.only&&dist(e.at,counter(b))<.01)
 })
 test('refuse a weak plate and come ashore intact on thaw',()=>{
  const {world,p,w,q,atlas,step}=crossing()

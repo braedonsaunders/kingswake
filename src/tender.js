@@ -21,23 +21,23 @@ export function tender(g,env,chart){
   wait.abort();document.body.classList.remove('tender')
   if(done&&!cancel&&g.walker&&g.mode==='play')done()
  }
- function start(q,done){
+ function start(q,done,toShip=!!done){
   const s=g.p.ship
-  if(!s?.active||s.lift||!s.anchor||s.board||s.waiting||q?.deck||q?.row||!q||q.swim||reduce.matches||iceLanding(chart,s))return false
+  if(!s||(s.waiting?!s.rented:!s.active)||s.lift||!s.anchor||s.board||q?.deck||q?.row||!q||q.swim||reduce.matches||iceLanding(chart,s))return false
   const path=rowCourse(chart,s,q,specs(s))
   if(!path||trip||!done&&threatened())return false
   if(!boat){
    boat=makeSkiff();env.scene.add(boat)
    hint=document.createElement('div');hint.id='tender-skip';document.body.append(hint)
   }
-  trip={path,done,ship:s.id,at:g.clock,from:env.camera.position.clone(),turn:env.camera.quaternion.clone(),stroke:-1}
+  trip={path,done,toShip,ship:s.id,at:g.clock,from:env.camera.position.clone(),turn:env.camera.quaternion.clone(),stroke:-1}
   hint.innerHTML=pad.on?cap('A')+' Skip':'Press any key to skip'
   hint.hidden=false;document.body.classList.add('tender')
   wait=new AbortController()
   const skip=e=>{e.stopImmediatePropagation();e.preventDefault();if(!e.repeat)finish()}
   for(const k of ['pointerdown','mousedown','keydown'])window.addEventListener(k,skip,{capture:true,signal:wait.signal})
   boat.visible=true
-  g.sound.play(done?'step':'creak',.55)
+  g.sound.play(toShip?'step':'creak',.55)
   return true
  }
  function update(){
@@ -48,9 +48,9 @@ export function tender(g,env,chart){
  }
  function pose(camera,dt){
   if(!trip)return
-  const {path,done}=trip,t=g.clock-trip.at,u=done?path.seconds-t:t
+  const {path,done,toShip}=trip,t=g.clock-trip.at,u=toShip?path.seconds-t:t
   const f=ease(1,path.seconds-.74,u),drop=1-ease(.05,1.06,u),step=ease(path.seconds-.86,path.seconds,u)
-  const a=path.yaw+(done?PI:0),{x,z}=path.at(path.run*f)
+  const a=path.yaw+(toShip?PI:0),{x,z}=path.at(path.run*f)
   const k=sin(f*PI),beat=t*5,h=env.sea.wave(x,z)+path.height*drop
   boat.position.set(x,h,z);boat.rotation.set(.033*k*sin(beat),-a,.038*sin(t*3),'YXZ')
   boat.oars(.94,.94,beat,k>.07?1:0,dt,1-g.day)
@@ -68,8 +68,11 @@ export function tender(g,env,chart){
   look.set(x+sin(a)*3,h+.32-drop-.52*k,z-cos(a)*3)
   camera.lookAt(look)
   if(!done){
-   camera.position.lerp(trip.from,drop).lerp(end,step)
-   camera.quaternion.slerp(trip.turn,drop).slerp(turn,step)
+   // Both directions of a pier transfer are confirmed before the first
+   // stroke. Blend back to the walker's new position at the far end.
+   const leave=toShip?step:drop,arrive=toShip?drop:step
+   camera.position.lerp(trip.from,leave).lerp(end,arrive)
+   camera.quaternion.slerp(trip.turn,leave).slerp(turn,arrive)
   }else{
    camera.position.lerp(end,step);camera.quaternion.slerp(turn,step)
   }

@@ -1,5 +1,5 @@
 import {giveTrophies} from './workshop.js'
-import {pullUp,portOf} from './navy.js'
+import {pullUp,portOf,layBy,haven} from './navy.js'
 import {gang} from '../shared/icebound.js'
 import {callsAt,galleyAt} from '../shared/galleys.js'
 import {plank,toWorld as onKetch} from '../shared/galleyDeck.js'
@@ -117,6 +117,13 @@ card('Animals','litter','One bell short','Choose a pup by the sheepfold at Lotha
  p.travel.pitch=-.52
 }})
 
+// A private link can be opened after the plank has been drawn in.
+// Use the ordinary crew handover so the visitor keeps their own boat.
+function underWay(world,p,lead){
+ if(!lead?.ship.active||lead.travel||!world.active.has(lead.id))return false
+ world.action(p,{type:'mate',op:'join',id:lead.id})
+ return p.mate===lead.id
+}
 function joinCrew(world,p){
  const lead=Object.values(world.people).find(o=>o!==p)
  if(lead){
@@ -181,8 +188,20 @@ card('Animals','stalls','All aboard at Still Water','E at the plank to load or u
   v.pups={2:w.time+2400}
   p.goods.grain=4
  }
- const ship=Object.values(world.people).find(o=>o.ship?.hull==='longbarge').ship
- const g=gangway(atlas,v,ship),q=offset(ship,g.side*(g.outer+2.1),g.along+(i?3.4+i*1.2:.15))
+ const lead=Object.values(world.people).find(o=>!o.mate&&o.ship?.hull==='longbarge')
+ if(i){
+  joinCrew(world,p)
+  if(underWay(world,p,lead))return
+ }
+ const ship=lead?.ship,g=gangway(atlas,v,ship)
+ if(!g?.foot){
+  const port=portOf(world,'west')
+  pullUp(world,p.ship,port)
+  p.travel=null
+  world.action(p,{type:'expedition',op:'land',port:port.id})
+  return
+ }
+ const q=offset(ship,g.side*(g.outer+2.1),g.along+(i?-1.65*i:.15))
  stand(world,p,q.x,q.z,g.foot.y,ship.yaw-g.side*Math.PI/2)
  p.travel.pitch=-.16
 }})
@@ -259,7 +278,13 @@ function camp(world,p,i){
   p.travel=null;world.staying=new Set([s]);watchLake(world)
   if(!s.winterCamp)throw Error('Cannot freeze the ship in')
  }
- const hut=Object.values(v.vehicles).find(o=>o.hut?.bolted).hut
+ const hut=Object.values(v.vehicles).find(o=>o.hut?.bolted)?.hut
+ if(!hut){
+  const lead=Object.values(world.people).find(o=>o!==p&&o.travel)
+  if(lead)p.travel=beside(world,lead.travel)
+  else stand(world,p,-22100,650,iceHeight)
+  return 'The hut has moved. Follow the Runner Skiff and fish through the ice when it stops.'
+ }
  const q={x:hut.x+(i%2)*.73,z:hut.z+.69+Math.floor(i/2)*1.6}
  stand(world,p,q.x,q.z,iceHeight,bearing(q,{x:hut.x+.12,z:hut.z-.53}))
  p.travel.pitch=-.82
@@ -569,12 +594,31 @@ function offBow(world,s,point,i,payroll){
  }
  throw Error('No clear water')
 }
-function duel(world,p,i,{captain:r,hull}){
+// The first captain can be on a different shore by the time an
+// invitation opens. Match a live crew, never an old saved position.
+function skipper(world,p){
+ return [...world.active.values()].find(o=>o!==p&&!o.mate)
+}
+function meetAshore(world,p,lead){
+ if(lead.travel){
+  pullUp(world,p.ship,haven(world,lead.travel))
+  p.tool='hands'
+  p.travel=beside(world,lead.travel)
+  p.atYard=false
+  p.district=lead.district
+  return lead.justice?.boards?'Open the pause menu and free your friend from the stocks.':'Your friend is ashore. Walk together or return to the pier.'
+ }
+ if(lead.atYard&&!lead.ship.active){
+  const port=portOf(world,lead.ship.port)
+  if(!port)return
+  pullUp(world,p.ship,port)
+  outside(world,p.ship,port)
+  p.atYard=true
+  return 'Your friend is at '+port.name+'. Cast off together when both crews are ready.'
+ }
+}
+function duel(world,p,i,{captain:r,hull,time}){
  const {w}=world,s=helm(world,p,hull),tier=hulls[hull].tier
- // Pirates read grace in seconds and ambush in metres. Leave the
- // opening three minutes to the named captain and her own escorts.
- s.grace=w.time+180
- s.ambush=(s.total||0)+180
  equip(p,Math.min(15,tier*2-2),r.id==='ox'?'fur':tier<=3?'quilt':tier<=5?'hide':'mail')
  p.gear.sword=p.gear.steel
  const point=r.stops?{...r,yaw:0}:patrolAt(r,w.time)
@@ -585,13 +629,23 @@ function duel(world,p,i,{captain:r,hull}){
   tickPatrols(world,[s])
  }
  const enemy=w.fleet.enemies.find(e=>e.hunt===r.id&&!e.post)
- offBow(world,s,enemy||point,i,r.id==='gold')
+ const lead=i&&r.id==='warden'&&w.time>time+10&&skipper(world,p)
+ const ashore=lead&&meetAshore(world,p,lead)
+ if(!ashore&&!(lead&&lead.ship.active&&layBy(world,s,lead.ship)))offBow(world,s,enemy||point,i,r.id==='gold')
+ // Pirates read grace in seconds and ambush in metres. Leave the
+ // opening three minutes to the named captain and her own escorts.
+ s.grace=w.time+180
+ s.ambush=(s.total||0)+180
+ // A wreck should return to a nearby port, within reach of the hunt.
+ if(r.id==='warden'&&s.active)s.port=haven(world,s).id
  p.hunts??={}
  p.hunts[r.id]=true
  // These sails are already on the starting chart. A second sighting
  // announcement over the selected captain suggests the wrong pursuit.
  for(const e of w.fleet.enemies)if(!e.warrant&&e.hunt&&range(s,e)<620)p.hunts[e.hunt]=true
  if(enemy)world.action(p,{type:'waypoint',op:'set',x:enemy.x,z:enemy.z,name:r.name,track:'hunt',id:r.id})
+ if(ashore)return ashore
+ if(lead&&enemy&&range(s,enemy)>=310)return 'Follow the chart mark with your friend. Close to hail Captain Abel Flint.'
 }
 const intercept={
  night:['swift',1497],raid:['swift',122],gold:['brig',600],toll:['schooner',680],queen:['brig',1140],warden:['frigate',720],
@@ -609,12 +663,20 @@ for(const captain of captains){
 }
 // The first skipper signed the prize receipt. A friend can run alongside
 // without starting with a warrant of their own.
-function wanted(world,p,i,{stars,hull}){
+function wanted(world,p,i,{stars,hull,time}){
  const s=helm(world,p,i?'heron':hull),now=world.w.time
  equip(p,stars===6?11:6)
  Object.assign(s,{x:5000+(i%2?1:-1)*Math.ceil(i/2)*62,z:i?75:0,yaw:stars===6?0:-.58})
  s.total=9000
- if(i)return
+ if(i){
+  const lead=now>time+5&&skipper(world,p)
+  if(lead){
+   const ashore=meetAshore(world,p,lead)
+   if(ashore)return ashore
+   if(lead.ship.active)layBy(world,s,lead.ship)
+  }
+  return 'Sail alongside your wanted friend. You have a clean name.'
+ }
  const t=recordOffence(world,p,territory(s).id,'piracy',stars*7,stars)
  t.nextSail=now+5
  p.justice.grace=now+5
@@ -721,8 +783,8 @@ card('Fleet','brig','One wheel between us','Board the Lake Brig at High-Anchor. 
   const lead=i&&Object.values(world.people).find(o=>o!==p)
   if(lead){
    outside(world,s,port)
-   world.action(lead,{type:'clan',op:'invite',id:p.id})
-   world.action(p,{type:'clan',op:'join',clan:clanOf(world.w,lead)?.id})
+   joinCrew(world,p)
+   if(underWay(world,p,lead))return
   }
   const g=gangway(world.atlas,world.w.province,lead?.ship||s)
   if(!g?.foot){world.action(p,{type:'expedition',op:'land',port:port.id});return}
@@ -939,7 +1001,7 @@ export function placePlayer(world,p,i,point){
  story(world,p,fifth?'white.stair':sixth?'pine.lock':point.chapter||'oak.stone')
  if(fifth||sixth)begin(world,p,point.chapter)
  p.gold=point.gold??80;Object.assign(p.goods,{food:8,bannock:3,salve:2})
- point.place(world,p,i,point)
+ const direction=point.place(world,p,i,point)
  giveTrophies(p)
  // Standalone outings keep a real story to return to. Until then the
  // first page explains the activity the crew actually chose.
@@ -947,9 +1009,10 @@ export function placePlayer(world,p,i,point){
   [shallows,duel,wanted,petition,lanterns,pier,camp,duty,treasure,bank,investments,metals,further,master,quarrel,company,town].includes(point.place)
  if(outing){
   const {id,title,line}=point
-  let text=line
+  let text=typeof direction==='string'?direction:line
+  if(i&&id==='stalls')text='Board the barge at the plank. The skipper tends the sheep.'
+  if(p.mate&&['stalls','brig'].includes(id))text='You are aboard. Take a station or ask the skipper for the wheel.'
   if(id==='apart')text=i%2?'Sail with The Lock. Your rival flies the colours of The Tongs.':'Sail with The Tongs. Your rival flies the colours of The Lock.'
-  if(i&&point.place===wanted)text='Sail alongside your wanted friend. You have a clean name.'
   if(i&&id==='harbour-office')text='Wait by the stocks. Lift the pin if your friend is arrested.'
   p.jobs.outing={id,title,text,track:p.jobs.track,until:world.w.time+120}
  }

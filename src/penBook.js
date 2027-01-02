@@ -101,7 +101,6 @@ export function makePenBook(g,{send,modal,resume,began}){
   modal(person.name,'<p class="keeper-line"></p><p>'+escape(m.text)+'</p><button class="action" id="leaveYard">Thank you</button>','Livestock')
   document.getElementById('leaveYard').onclick=resume
   speak(person,person.lines[m.op])
-  if(m.op==='sell'||m.op==='buy')g.sound.play(m.op==='buy'?'hay':'coin',.7)
  }
  function carry(q){
   const p=g.p,s=p.ship

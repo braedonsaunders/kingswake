@@ -424,13 +424,15 @@ export class Sound{
    return source
   }catch{}
  }
- pouch(k,gift){
-  const heavy=k==='captainPouch',small=k==='coinPouch'
-  this.emit('cloth',{v:.84,rate:heavy?.74:small?1.34:1})
-  if(heavy)this.emit('thud',{v:.28,delay:.09,rate:.78})
-  // Muffled through the cloth when the seal stays on.
-  const times=small?[.12]:heavy?[.13,.19,.26,.38,.42,.52]:[.1,.19,.32]
-  for(const [i,delay] of times.entries())this.emit('coin',{delay,rate:(small?1.38:heavy?.78:1.06)+.07*(i%3),v:(gift?.37:.88)/(1+.2*i)})
+ pouch(k,gift,at){
+  if(at&&(!this.ear||Math.hypot(at.x-this.ear.x,at.z-this.ear.z)>=16))return
+  const heavy=k==='captainPouch',small=k==='coinPouch',v=this.talking?.46:1
+  this.emit('cloth',{at,v:v*.7,rate:heavy?.8:small?1.28:1})
+  if(heavy)this.emit('thud',{at,v:v*.24,delay:.09,rate:.78,r:16})
+  // The recording already contains a handful of falling coins. Let its
+  // weight and the cloth around an intact seal change a single take.
+  this.emit('coin',{at,delay:heavy?.22:.12,rate:small?1.31:heavy?.8:1.04,
+   v:v*(gift?.38:small?.55:heavy?.86:.73)})
  }
  play(k,amount=1,pan=0,delay=0){
   if(k==='victory'||k==='st-victory'){this.score.sting('st-victory',amount);return}
@@ -563,7 +565,7 @@ export class Sound{
  }
  // Reads the voiced text of an open page once. Call it after every repaint.
  async read(root,selector,who,at,voice='',meta={}){
-  const {exact=false,fallback='',by='',place='',sex='',kind=''}=typeof meta==='string'?{fallback:meta}:(meta||{})
+  const {exact=false,reading=false,fallback='',by='',place='',sex='',kind=''}=typeof meta==='string'?{fallback:meta}:(meta||{})
   const asked=performance.now()
   const list=[...root.querySelectorAll(selector)].map(e=>e.dataset.line||e.textContent)
   if(!this.master)return
@@ -573,7 +575,11 @@ export class Sound{
   const takes=new Map()
   for(const t of list.map(plain)){
    const fr=isFrenchPerson({voice,name:by||voice,place,text:t})
-   const raw=this.performance(words,t,by,voice,exact)||voice&&words.lines[lineKey(t,voice)]||!exact&&words.lines[lineKey(t)]?.filter(c=>sameAccent(voice,c[2],fr))||[]
+   // A written clue can quote a character cast from a town voice.
+   // For a face, only that speaker can use the borrowed voice.
+   const part=!voice&&by&&namedPart(by)
+   const raw=this.performance(words,t,by,voice,exact)||voice&&words.lines[lineKey(t,voice)]||
+    !exact&&words.lines[lineKey(t)]?.filter(c=>reading||c[2]===part||sameAccent(voice,c[2],fr))||[]
    const clips=this.spoken(raw,this.game?.parley?.on).filter(c=>!this.failedVoice.has(c[0]))
    if(clips.length)takes.set(t,clips)
   }

@@ -76,7 +76,8 @@ export function profileOf(d,npc,kind,i,stall){
  return {kind,as:at,size:(women.has(at)?.94:.99)+(k*7%5)*.014}
 }
 export function vendorsOf(d){
- const vendors=d.lots.filter(p=>p.type==='stall').sort((a,b)=>Number(b.local)-Number(a.local)).slice(0,2)
+ const stands=d.lots.filter(p=>p.type==='stall').sort((a,b)=>Number(b.local)-Number(a.local))
+ const vendors=stands.slice(0,2)
  const berth=d.piers.find(p=>p.x&&p.y===p.end)
  if(berth)vendors.unshift({angler:true,x:berth.x+.79*Math.sign(berth.x),z:berth.front-.58,y:berth.y,a:Math.PI})
  const inn=d.lots.find(p=>p.room)
@@ -104,6 +105,10 @@ export function vendorsOf(d){
   const {x,z}=l.shop.guard
   vendors.push({...shopPoint(l,x,z),y:l.y,a:l.a-.55,shop:l.shop.id,bankGuard:true,reach:0})
  }
+ // The first two have old witness keys. Staff the rest, including the
+ // fish row on the stairs, after the last existing shop and guard.
+ vendors.push(...stands.slice(2))
+ for(const l of d.lots)if(l.type==='fishbench')vendors.push(l)
  return vendors
 }
 export function quayGuard(d,w,q){
