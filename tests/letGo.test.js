@@ -6,7 +6,7 @@ import {brokenDrum,crossing} from '../shared/tow.js'
 import {World} from '../server/world.js'
 import {attend} from '../shared/attend.js'
 import {district} from '../shared/streets.js'
-import {readJob,stepTarget,stepTask} from '../shared/jobs.js'
+import {readJob,stepTarget,stepTask,placeById,placeWorld} from '../shared/jobs.js'
 import {reserveAt} from '../shared/reserves.js'
 import {yearStartFor} from '../shared/season.js'
 import {checkIce} from '../server/ice.js'
@@ -563,6 +563,9 @@ test('Both approaches to the iron are clear of the sawyers on every shift',()=>{
  const id='mill.file'
  a.jobs.open[id].s=2
  const e=stand(world,a,id),at=workPose(e,w),q=a.travel
+ const mill=placeById('kestrel-mill'),stone=mill.props.find(o=>o.type==='grindstone')
+ const wheel=placeWorld(mill,stone.x,stone.z)
+ assert.ok(Math.hypot(at.x-wheel.x,at.z-wheel.z)<.75)
  for(let time=0;time<2400;time+=5){
   for(const person of ['wallace','alistair','roy','nora']){
    const npc=stepTarget({...e,step:{do:'ask',who:'kestrel-mill.'+person}},time,w,a.id)
