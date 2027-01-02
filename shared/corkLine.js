@@ -1,3 +1,4 @@
+import {untilEvening,waitLength} from './season.js'
 // One boat and one Nev, even when two companies are at different steps.
 // Until somebody is out on the water he can still be seen on the bank.
 export const firstWitness=id=>id==='shanty.morning'||id==='shanty.cut'||id==='corkwater.line'||id==='haddo.light'||id==='still.witness'
@@ -15,3 +16,10 @@ export function hauling(site,players){
 }
 export const sawRaid=p=>p?.jobs?.open?.['corkwater.line']?.s>0||!!p?.jobs?.done?.['corkwater.line']?.b
 export const ridgeLamp={x:-33530,z:2686},mooring={x:-34592,z:4478},relief={x:-34447,z:4300}
+
+export const lampJob='haddo.light'
+export const lampSeat={x:ridgeLamp.x+1.9,z:ridgeLamp.z+.72}
+export function lampHint(w){
+ const left=untilEvening(w,40)
+ return left?'Haddo · Lit from dusk in '+waitLength(left)+' · Fish off the west bank or sit by the lamp':'Light the ridge lamp now'
+}

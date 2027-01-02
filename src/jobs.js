@@ -1,3 +1,4 @@
+import {makeEvening} from './duskWatch.js'
 import {padStart} from './startGroups.js'
 import {pad,buttonNames} from './pad.js'
 import {Mason} from './portsMason.js'
@@ -48,6 +49,7 @@ export function createJobs(g,api){
   const j=allJobs().find(j=>j._giver.place===id&&ready(j,state()))
   if(j)return {name:resolvePerson(j.giver,id,g.w.time)?.name,text:j.rumour||j.title}
  }
+ const evening=makeEvening(g,api,sendOp)
  let waiting=null,help=null
 
  function trackedEntry(){
@@ -75,6 +77,7 @@ export function createJobs(g,api){
   const e=trackedEntry()
   if(!e||fighting&&e.step?.do!=='clear')return null
   const line=guideLine(e,player(),g.w,g.population?.live,town,talkKey)
+  if(e.id==='haddo.light'&&evening.ready())line.text='Light the ridge lamp now'
   if(e.id==='corkwater.line'&&e.index===0&&g.p.gear?.skiff&&line.spot.range>100&&g.walker){
    const leg=passage()
    if(leg)return {...line,...leg}
@@ -137,6 +140,7 @@ export function createJobs(g,api){
    const e=readJob(id,b,true,w);if(!e?.step)continue
    e.spot=locateJob(e,p,w?.time,w)
    e.task=stepTask(e,p,w)
+   if(id==='haddo.light'&&evening.ready())e.logs[e.logs.length-1]=e.task='Light the ridge lamp now'
    Active.push(e)
    if(e.spot.here||e.spot.range<180)Nearby.push(e)
   }
@@ -365,10 +369,6 @@ export function createJobs(g,api){
   const won=step.won
   if(won&&(won.beast?remembered(p,won.beast):won.flag==='queen'?brokenDrum(p,w):p.seaFlags?.[won.flag]!=null||w.fleet?.hunts?.[won.flag]?.lost?.[0]||p.jobs?.orders?.wakewrights?.prints?.[won.flag]))text=won.text
   if(entry.record?.service&&step.floor<0)text=spareNote+'\n\n'+text
-  if(id==='haddo.light'&&step.do==='find'&&!denSeason(api.chart(),dens.borrower,w.time,w)){
-   text='The wick is dry. Wait for dusk to put a light to it.'
-   choices[0].why='Come back at dusk'
-  }
   if(id==='still.witness'&&!entry.index&&p.jobs.done['corkwater.line']?.b?.[0]===1)
    text=markedLink+text
   mark.talk.nodes.first={text:text||stepTask(entry,p,w),leave:'Leave',choices}
@@ -447,15 +447,17 @@ export function createJobs(g,api){
   const q=g.walker,w=g.w,p=player()
   if(!q||q.ride||q.deck||p.hp<=0)return null
   if(q.swim&&!Object.keys(p.jobs?.open||{}).some(id=>readJob(id,p.jobs)?.step?.wet))return null
-  if(roadThreat(w,q)){
+  if(roadThreat(w,q)||evening.ready()&&p.jobs?.open?.['haddo.light']?.s===1){
    // Keep the player's hands free to dodge. The Borrower can be on
    // the wick before the first sailor gets to it.
    const id='haddo.light',e=p.jobs?.open?.[id]&&readJob(id,p.jobs)
-   if(e?.step?.do!=='find'||!denSeason(api.chart(),dens.borrower,w.time,w))return null
+   if(e?.step?.do!=='find'||!evening.ready()&&!denSeason(api.chart(),dens.borrower,w.time,w))return null
    const at=stepTarget(e,w.time,w,p.id)
    if(hypot(at.x-q.x,at.z-q.z)>at.r)return null
-   return {at,text:e.step.label,go:()=>sendOp(id,'step')}
+   return {at,urgent:true,text:'Light the ridge lamp',go:()=>sendOp(id,'step')}
   }
+  const wait=evening.offer(q)
+  if(wait)return wait
   const b=state()
   let best=null,score=9
   const consider=(v,at,item)=>{
@@ -551,6 +553,7 @@ export function createJobs(g,api){
  const offered=new Map()
  const invited=()=>{const b=state();for(const [id,o] of offered)if(b.open?.[id]||b.done?.[id]||performance.now()>o.until)offered.delete(id);return [...offered.values()]}
  function event(m){
+  if(m.op==='evening')return evening.event(m)
   if(m.op==='listen'&&g.mode==='play'&&!g.fight&&g.walker){
    g.parley.listen(m)
    return
@@ -578,7 +581,7 @@ export function createJobs(g,api){
  }
 
  return {
-  state,outing,why:choiceBlock,lead,ask,pinned:()=>!!trackedEntry(),guide,pin,list,offer,rail,conversations,event,
+  evening,state,outing,why:choiceBlock,lead,ask,pinned:()=>!!trackedEntry(),guide,pin,list,offer,rail,conversations,event,
   joinOrder:id=>sendOp(id,'joinOrder'),
   leaveOrder:id=>sendOp(id,'leaveOrder'),
   atone:id=>sendOp(id,'atone'),

@@ -1,5 +1,5 @@
 import {Group} from 'three'
-import {mooring,relief,ridgeLamp} from '../shared/corkLine.js'
+import {mooring,relief,ridgeLamp,lampSeat} from '../shared/corkLine.js'
 import {Mason,brass,iron} from './portsMason.js'
 import {lathe} from './timbers.js'
 import {rowboat} from './backwoods.js'
@@ -97,6 +97,15 @@ export function westWaters(scene,chart,g,palette){
   }
   if(hypot(eye.x-ridgeLamp.x,eye.z-ridgeLamp.z)<460&&!lamp){
    const b=new Mason(),fire=new Mason()
+   // The lamplighter's seat is two split boards on a pair of oak stumps.
+   const x=lampSeat.x-ridgeLamp.x,z=lampSeat.z-ridgeLamp.z
+   const h=chart.height(lampSeat.x,lampSeat.z)-chart.height(ridgeLamp.x,ridgeLamp.z)+.48
+   for(const f of [-1,1]){
+    b.box('oak',f===1?0x867053:0x957655,x+.106*f,h-.047,z,.2,.094,2.88)
+    b.round('oak',0x4b3728,x,h-1.32,z+f*1.13,.17,1.22,.14,9)
+    b.box('oak',0x68452b,x,h-.15,z+f*1.13,.51,.12,.2)
+    for(const sign of [-1,1])b.round('plain',iron,x+.11*sign,h,z+f*1.13,.018,.006,.018,6)
+   }
    lantern(b);lamp=b.finish(palette)
    lamp.position.set(ridgeLamp.x,chart.height(ridgeLamp.x,ridgeLamp.z),ridgeLamp.z)
    fire.round('brass',brass,0,1.35,0,.044,.024,.026,9)

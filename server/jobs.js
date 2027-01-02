@@ -1,3 +1,4 @@
+import {waitAtLamp,tickEvening,ridgeDusk} from './duskWatch.js'
 import {markedLink,firstWitness} from '../shared/corkLine.js'
 import {keelJob,proofJob} from '../shared/powderWork.js'
 import {clearCradle,launch,proofClock,prove} from './powderWork.js'
@@ -766,6 +767,7 @@ export function jobAction(world,p,a){
  const book=p.jobs||emptyJobs()
  if(a.rev!==book.rev)return fail('Your journal has changed. Read the latest entry.')
  if(typeof id!=='string')return
+ if(id==='haddo.light'&&(op==='waitDusk'||op==='stand'))return waitAtLamp(world,p,op==='stand')
  if(op==='joinOrder'||op==='atone'||op==='leaveOrder'){
   p.jobs=book
   if(op==='leaveOrder')return leave(world,p,id)
@@ -937,8 +939,8 @@ export function jobAction(world,p,a){
      return fail('Keep the boat steady. Let the one in the stern take him.')
    }
   }
-  if(lamp&&!denSeason(world.atlas,dens.borrower,w.time,w))
-   return fail('The lamp is lit at dusk. Come back when the shadows grow long.')
+  if(lamp&&!ridgeDusk(world,p)&&!denSeason(world.atlas,dens.borrower,w.time,w))
+   return fail('Sit by the lamp to wait for dusk.')
   if(p.travel?p.travel.swim&&!step.wet:!step.afloat||!p.ship?.active)return fail(step.afloat?'Come alongside in a boat.':'Stand on land first.')
   const spot=locateJob(entry,p,w.time,w)
   if(!spot.here)return fail('Move closer to '+(step.label||'the spot')+'.')
@@ -1161,6 +1163,7 @@ function tickEscorts(world,store){
 }
 
 export function tickJobs(world){
+ tickEvening(world)
  proofClock(world)
  const store=world.w.province?.jobs
  if(!store)return

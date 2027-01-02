@@ -110,6 +110,7 @@ export async function highSeas(scene,chart,quality='balanced',renderer){
   mist.visible=!wet&&y<32
   if(wet)camera.layers.enable(1)
   else camera.layers.disable(1)
+  helm.evening=g.jobs?.evening?.sun()||0
   helm.morning=g.opening?.morning?.()||0
   if(helm.morning)helm.dark=g.opening.night
   const energy=sky.update(dt,camera,t,helm,g.roofed||g.walker?.cave,g.p?.god&&g.p.testSky)

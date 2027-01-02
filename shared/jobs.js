@@ -1,3 +1,4 @@
+import {lampJob,lampHint} from './corkLine.js'
 import {watchPlace} from './watchPlaces.js'
 import {sundayAt,deckY} from './longSlip.js'
 import {bearingIce,iceHeight} from './ice.js'
@@ -327,6 +328,7 @@ export function readJob(id,book,atHand=false,w){
   if(line)step={...step,text:line+'\n\n'+step.text}
  }
  const logs=buildLogs(flat.list,index,branches,w)
+ if(id===lampJob&&index===1&&w)logs.push(lampHint(w))
  if(id===grove&&book.firstNight)logs.unshift('We have a camp in West Bay.')
  return {id,job,done:null,record,step,index,total:flat.list.length,end,reward,after,changes,logs}
 }
@@ -602,6 +604,7 @@ export function stepTask(entry,p,w){
  if(work)return work.name
  const {step,record,job}=entry
  if(!step)return 'Talk to '+(resolvePerson(job.giver,job._place,w?.time)?.name||'the giver')
+ if(job.id===lampJob&&step.do==='find'&&w)return lampHint(w)
  if(step.winter&&(step.bank?iceBank(step,w):w&&calendar(w).season==='Winter'))return step.winter
  if(step.hand)return 'West winch pinned · A friend can set the east sling, or go round and set it yourself'
  if(job.id==='tide.stair'&&step.do==='slay'){

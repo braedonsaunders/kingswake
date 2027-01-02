@@ -125,7 +125,7 @@ export function weather(scene,quality,renderer){
   const cold=weathering.cold,daylight=daylightSpan(cold),night=2400-daylight
   // Set the sun relative to this month's daylight. Keep clouds, waves and
   // the shared lake clock running while somebody tests a particular light.
-  const seconds=(preview?.time&&{dawn:12,morning:daylight*.25,noon:daylight*.5,dusk:daylight-12,night:daylight+night*.5}[preview.time])??sinceDawn(world,daylight),arc=seconds/daylight*PI
+  const seconds=(preview?.time&&{dawn:12,morning:daylight*.25,noon:daylight*.5,dusk:daylight-12,night:daylight+night*.5}[preview.time])??lerp(sinceDawn(world,daylight),daylight-5,helm.evening||0),arc=seconds/daylight*PI
   // Only the new arrival sees dawn, and nobody does at night: the weather
   // clears for them and the dark stays. The shared clock and the lake
   // simulation keep running. Turn into the live sky by the shorter arc.
