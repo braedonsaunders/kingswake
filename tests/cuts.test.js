@@ -97,3 +97,40 @@ test('the pilot follows the leads from Shanty Bay to the West Arm and back',()=>
   }
  }
 })
+
+// Follow the same compass targets as a player, with the actual paddle,
+// keel, current and collisions. No rush stroke, upgrades or time jumps.
+test('the ordinary canoe reaches Little Cut in three minutes and Big Cut in nine, even in January',async()=>{
+ const {World}=await import('../server/world.js')
+ const {checkIce}=await import('../server/ice.js')
+ const {yearStartFor}=await import('../shared/season.js')
+ const {cutPassage}=await import('../shared/jobs.js')
+ const {canoeSpot}=await import('../shared/start.js')
+ const {launch,pull}=await import('../shared/skiffs.js')
+ for(const month of [7,1]){
+  const world=new World(),{w,atlas}=world,land=w.province
+  w.time=980;w.yearStart=yearStartFor(w.time,month,9)
+  w.shanty.phase='after'
+  checkIce(world)
+  const first=canoeSpot(atlas,land)
+  assert.ok(first&&range(first,slip)<.5,'the guide starts beside the pier')
+  const boat=launch(first.x,first.z,first.yaw)
+  boat.row='own.1'
+  const seconds=[]
+  for(const mark of [{x:-36675,z:5650},{x:-35465,z:4899}]){
+   const limit=seconds.length?540:180
+   while(range(boat,mark)>8){
+    const goal=cutPassage(boat,null,'E',w,true)?.target
+    assert.ok(goal&&w.time<980+limit,'lost the channel at '+[boat.x,boat.z])
+    const delta=bearing(boat,goal)-boat.yaw
+    const error=Math.atan2(Math.sin(delta),Math.cos(delta))
+    const turn=Math.max(-1,Math.min(1,2.85*error-1.17*boat.w))
+    pull(boat,{turn,fwd:Math.abs(error)>.76?0:1},1/30,{chart:atlas,land})
+    assert.equal(boat.hit,0)
+    w.time+=1/30
+   }
+   seconds.push(Math.round(w.time-980))
+  }
+  assert.ok(seconds[0]>=120&&seconds[1]>=420)
+ }
+})
