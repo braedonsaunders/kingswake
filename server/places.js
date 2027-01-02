@@ -1,4 +1,5 @@
-import {discover} from '../shared/growth.js'
+import {discover,learn,maxHealth} from '../shared/growth.js'
+import {spotting,practice} from '../shared/life.js'
 import {tendHouse} from './redwake.js'
 import {pool,crossed} from '../shared/stillPool.js'
 import {hush,giveBack,findLost,knocked} from './manitou.js'
@@ -53,7 +54,7 @@ function reward(world,p,o){
  for(const k of [o.maps].flat())if(k)grantMap(world,p,k)
  if(o.card)giveCard(world,p,o.card)
  if(o.mascot&&p.ship)(p.own||p.ship).mascot=o.mascot
- if(o.heal)p.hp=Math.min(100,p.hp+o.heal)
+ if(o.heal)p.hp=Math.min(maxHealth(p),p.hp+o.heal)
 }
 
 // Village stores lock up for the night. Nobody is locked in: whoever is inside,
@@ -203,7 +204,7 @@ export function siteAction(world,p,a){
   if(c.bed){
    const left=((34-w.time)%2400+2400)%2400
    if(left<120)return fail('It is as good as morning already')
-   p.hp=100
+   p.hp=maxHealth(p)
    p.resting='inn:'+site.id
    if([...world.active.values()].some(o=>!o.resting&&!world.still?.has(o.id)))world.msg(p.name+' has turned in at '+site.name+'.','')
    else{world.rest={till:w.time+left,hold:p.resting};world.emit({type:'rest',on:true,till:world.rest.till,from:w.time,hold:p.resting})}
@@ -211,6 +212,7 @@ export function siteAction(world,p,a){
   if(c.fly){const no=takeOff(world,p,site,c.fly);if(no!==true)return no&&fail(no)}
   if(c.shoot){const no=enterShoot(world,p);if(no!==true)return fail(no)}
   debit(p,c.cost||{})
+  if(c.once||c.cost||c.gives||c.bed)learn(world,p,'speech',practice.talk,key)
   if(c.once)p.tales.push(key)
   for(const k of [c.open].flat())if(k){
    const id=site.id+'.'+k
@@ -292,7 +294,7 @@ export function spotBeast(world,p,a){
  // Reconstruct the walk from the survey. The glass sees 700 m.
  // Allow for a dash away from the player or the arc of a bird in flight.
  const onFoot=!!p.travel&&!a.scope
- const reach=onFoot?95:a.scope===false?40:h.kind==='eagle'?1100:h.kind==='heron'?930:765
+ const reach=spotting(p)*(onFoot?95:a.scope===false?40:h.kind==='eagle'?1100:h.kind==='heron'?930:765)
  const ey=(q.y??world.atlas.height(q.x,q.z))+eyes(q)
  let found=false
  for(let k=0;k<herdSize(h,world.w);k++){
@@ -307,6 +309,7 @@ export function spotBeast(world,p,a){
   found=true;break
  }
  if(!found)return
+ learn(world,p,'survival',practice.spot,'spot:'+h.kind)
  for(const o of [p,...beside(world,p)])if(!o.beasts.includes(h.kind)){
   o.beasts.push(h.kind)
   if(o.ship)credit(o,{gold:3})

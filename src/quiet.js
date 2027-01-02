@@ -1,3 +1,4 @@
+import {maxHealth} from '../shared/growth.js'
 import {will} from '../shared/will.js'
 import {inUse} from './pocket.js'
 // The lake is what there is to look at. Everything laid over it shows when it
@@ -16,7 +17,7 @@ export function quiet(g,settings){
    if(g.mode!==mode){if(g.mode==='play'&&mode!=='survey')wake();mode=g.mode}
    if(mode!=='play')return
    const t=now(),{p}=g,full=settings.hudFull,using=inUse(p).length>0
-   const busy={vitals:p.wisp?.until>g.w.time||p.will<will(p).max||p.hp<96||(p.food??100)<45,goods:using,bar:false,tool:p.guard}
+   const busy={vitals:p.wisp?.until>g.w.time||p.will<will(p).max||p.hp<maxHealth(p)-4||(p.food??100)<45,goods:using,bar:false,tool:p.guard}
    for(const id in linger){
     const el=els[id]??=document.getElementById(id)
     el.classList.toggle('hush',!full&&!busy[id]&&t-(woke[id]??0)>linger[id])

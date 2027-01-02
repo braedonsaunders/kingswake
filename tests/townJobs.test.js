@@ -1,3 +1,4 @@
+import {setRank} from '../shared/growth.js'
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {attend} from '../shared/attend.js'
@@ -97,7 +98,7 @@ for(const pair of [false,true])test('every town path at its speakers and landmar
    if(opt.need?.startsWith('road-'))w.province.encounters[opt.need]={cleared:true}
    if(opt.need==='stars')book.done['town-star']=1
    p.food=25;p.justice={record:1}
-   p.skills.sailing=3;p.ship.victories++;p.skills.logging++;p.skills.mining++;p.angling.landed++;p.angling.released++
+   setRank(p,'sailing',3);p.ship.victories++;p.jobs.logging=(p.jobs.logging||0)+1;p.jobs.mining=(p.jobs.mining||0)+1;p.angling.landed++;p.angling.released++
    p.gold=100;Object.assign(p.goods,{food:4,wood:4,bar:1,stone:5,ore:2,ink:1,stave:1,leather:2,cloth:2,oil:2,peg:4,fish:2})
    assert.equal(optionBlock(w,p,e,opt),'',id+' '+opt.say)
    const bonus=e.job.together

@@ -8,7 +8,6 @@ import {rankOf} from '../shared/orders.js'
 import {runs,runFor,offerFor} from '../shared/running.js'
 import {colours,flagFinds,flying,hasFlag} from '../shared/colours.js'
 import {winterLine,breakerFare} from '../shared/iceLock.js'
-import {bySettlement} from './chartSettlements.js'
 import {patterns,measured} from '../shared/longSlip.js'
 import {balance} from '../shared/slipPatterns.js'
 import {hullRunes,reading,visitingBenches,yardCity,buildLock,rebuild,timbers,alloyNote,liftAlloy} from '../shared/shipTrades.js'
@@ -19,7 +18,7 @@ import {crowns,copper,pileOf} from '../shared/purse.js'
 import {distanceKm} from '../shared/harbors.js'
 import {pad,cap,words} from './pad.js'
 import {spoils,hulls,fitKey,liveries,prows,sails,emblems,ammo,special,lockerRoom,missing,priceOf,refillCost,orders,orderInfo,clashTime,commands,tells,fittings,estimate,specs,range,travelCredit,gearNames,steamNames,loadTime,clamp,watchRate,watchLine} from '../shared/navy.js'
-import {degrees,depthAt,distanceLabel,heading} from './navyChart.js'
+import {degrees,distanceLabel,heading} from './navyChart.js'
 import {end as pilotEnd} from '../shared/pilotage.js'
 const icons={
  hp:'M16 27L5 16C-3 6 10 0 16 10 22 0 35 6 27 16Z',
@@ -190,15 +189,6 @@ export function chartUI(s,point,goal,sites,tally){
  '<div class="lb-tools">'+(goal?tool('objective',icon('contract'),goal.name):'')+(sites?tool('outpost',sign('build'),'Outposts · '+sites):'')+tool('zoomin','+','Zoom in')+tool('zoomout','−','Zoom out')+tool('focus',sign('locate'),'My ship')+tool('resetmap',sign('whole'),'Full chart')+'</div>'+
  button('back','×','close')+'<div class="chart-keys" id="nv-keys"></div></div></div>'
 }
-export function chartInfo(s,q,chart,route){
- if(!q)return ''
- const pos=chart.lonlat(q.site?.x??q.x,q.site?.z??q.z),town=chart.nearest(q.x,q.z)
- const path=route?.length?route:s.route.length&&range(s.route.at(-1),q)<1?s.route:[]
- const length=path.reduce((sum,p,i)=>sum+range(p,i?path[i-1]:s),0)
- const kind=q.kindName||(q.id&&bySettlement.get('h.'+q.id)?.kind)
- return '<b>'+(q.name||(range(q,town)<12?town.name:'Chart pin'))+'</b><small>'+(kind?kind+' · ':'')+(length?distanceLabel(length)+' by water':distanceLabel(range(q,s))+' direct')+
- (q.site?' &nbsp; · &nbsp; '+distanceLabel(range(q.site,q))+' from anchorage':'')+'</small><small>'+pos.lat.toFixed(4)+'° N &nbsp; '+Math.abs(pos.lon).toFixed(4)+'° W &nbsp; / &nbsp; '+(q.dry?Math.round(chart.height(q.x,q.z))+' m above the lake':'Depth '+depthAt(chart,q).toFixed(1)+' m')+'</small>'
-}
 export function stationUI(s,id){
  const k=dutyOf(s,id),steam=specs(s).steam
  return '<div class="nv-overlay"><div class="nv-wheel"><small>'+esc(s.name)+'</small><h2>Choose a job</h2>Choose your current job again to leave it.<div class="nv-orders">'+Object.entries(duties).map(([job,[label,info]],i)=>{
@@ -329,14 +319,14 @@ export function guestUI(s,lead,at){
  '<div class="nv-launch">'+button('depart',(pad.on?'':key('Enter')+' ')+'Go aboard with '+who,'nv-gold')+button('ashore','Go ashore'+(at?.name?' at '+esc(at.name):''))+button('leave','Take your own ship')+'</div></div></div></div>'
 }
 export const helmUI=()=>'<div id="nv-crew"></div><canvas id="nv-bearings"></canvas><div class="nv-nav"><button data-nav="pause">'+key('Esc')+' Menu</button><button data-nav="guide">'+key('H')+' Controls</button><button data-nav="book">'+key('J')+' Lake book</button><button data-nav="hunt">'+key('I')+' Hunt</button><button data-nav="fly">'+key('F4')+' Fly</button></div><div id="nv-log"></div><div id="nv-vitals"></div><div id="nv-weapons"></div><div id="nv-mapbox"><button data-nav="map"><canvas id="nv-dial"></canvas><span>'+key('M')+' Chart</span></button></div><div id="nv-sail"></div><div id="nv-use"></div><div id="nv-tips"></div>'
-export function hudUI(set,s,depth,t,flow,port,interact,alert,aim,tip,combat,bound,you=100,walking=false,job,freight,berth,outing){
+export function hudUI(set,s,depth,t,flow,port,interact,alert,aim,tip,combat,bound,you=100,walking=false,job,freight,berth,outing,health=100){
  const h=specs(s),route=(s.pilot||!bound)&&s.route.at(-1)
  set('log','<small>'+esc(s.name)+' &nbsp; / &nbsp; '+h.name+(flying(s)?' · '+colours[s.ensign].name:'')+'</small><div>'+(route?(s.pilot?'Pilot':'Course')+' &nbsp; · &nbsp; '+distanceLabel(range(s,route)):bound?bound.name+' &nbsp; · &nbsp; '+distanceLabel(range(s,bound)):port.name+' &nbsp; · &nbsp; '+distanceLabel(range(s,port)))+'</div>'+
  (s.rune&&reading(s,t)?'<strong>'+reading(s,t)+'</strong>':'')+
  (freight?'<div class="nv-freight">Freight · '+esc(freight.name)+(berth?' pier':'')+' · '+distanceLabel(range(s,berth||freight))+' · '+crowns(s.bill.pay)+'</div>':'')+
  (s.fire?'<strong>Fire aboard &nbsp; · &nbsp; '+(pad.on?cap('Right'):'R')+' to repair</strong>':alert?'<strong>'+words(alert)+'</strong>':bound?.tip?'<em>'+words(bound.tip)+'</em>':'')+
  (!s.fire&&outing?'<span class="nv-outing">'+esc(outing)+'</span>':''))
- set('vitals',(you<100?'<div class="nv-you">'+icon('hp')+gauge(you,100)+'<b>'+Math.ceil(you)+'</b></div>':'')+'<div class="nv-hull">'+icon('hull')+gauge(s.hp,h.hp)+'<b>'+Math.ceil(s.hp)+'</b></div><div>'+icon('rig')+gauge(s.rig,100)+'<b>'+Math.ceil(s.rig)+'%</b></div><div>'+button('orders',(pad.on?'':key('Tab')+' ')+s.crew+(s.crew<h.hands?'/'+h.hands:'')+' '+(s.crew===1?orders[s.order].slice(0,-1):orders[s.order]))+button('repair',key('R')+' '+(s.repair?'Mending '+Math.ceil(s.repair/watchRate(s,h)/(s.stations?.mend?2:1))+'s':(s.hp<h.hp||s.rig<100||s.fire?'Repair':'Sound')+' · '+(!s.kits&&s.goods?.ribs?s.goods.ribs+' ribs':s.kits+(s.kits===1?' kit':' kits'))),s.repair?'on':!s.fire&&s.hp>=h.hp&&s.rig>=100||!s.kits&&!s.goods?.ribs?'nv-idle':'')+'</div>')
+ set('vitals',(you<health?'<div class="nv-you">'+icon('hp')+gauge(you,health)+'<b>'+Math.ceil(you)+'</b></div>':'')+'<div class="nv-hull">'+icon('hull')+gauge(s.hp,h.hp)+'<b>'+Math.ceil(s.hp)+'</b></div><div>'+icon('rig')+gauge(s.rig,100)+'<b>'+Math.ceil(s.rig)+'%</b></div><div>'+button('orders',(pad.on?'':key('Tab')+' ')+s.crew+(s.crew<h.hands?'/'+h.hands:'')+' '+(s.crew===1?orders[s.order].slice(0,-1):orders[s.order]))+button('repair',key('R')+' '+(s.repair?'Mending '+Math.ceil(s.repair/watchRate(s,h)/(s.stations?.mend?2:1))+'s':(s.hp<h.hp||s.rig<100||s.fire?'Repair':'Sound')+' · '+(!s.kits&&s.goods?.ribs?s.goods.ribs+' ribs':s.kits+(s.kits===1?' kit':' kits'))),s.repair?'on':!s.fire&&s.hp>=h.hp&&s.rig>=100||!s.kits&&!s.goods?.ribs?'nv-idle':'')+'</div>')
  const turn=Math.round(s.turn*180/Math.PI)
  if(walking&&aim&&job===aim){
   const cool=Math.max(0,s.ready[aim]-t),duration=loadTime(s,aim,h)*.75

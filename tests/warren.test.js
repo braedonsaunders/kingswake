@@ -3,7 +3,7 @@ import {attend} from '../shared/attend.js'
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {World} from '../server/world.js'
-import {castLane,seam,rank} from '../shared/angling.js'
+import {castLane,seam,rod} from '../shared/angling.js'
 import {seeded} from '../shared/rules.js'
 import {siteById,toWorld,siteFloor} from '../shared/sites.js'
 import {tickAngling} from '../server/angling.js'
@@ -24,7 +24,7 @@ function fish(world,p){
  p.travel.yaw=site.yaw+Math.PI
  const send=(op,a)=>world.action(p,{type:'angling',op,...a})
  const tick=()=>{world.w.time+=.1;tickAngling(world)}
- const lane=castLane(world.atlas,p.travel,rank(p.angling.xp))
+ const lane=castLane(world.atlas,p.travel,rod(p))
  assert.ok(lane,'open water at long pier')
  const held=Math.acos(1-2*seam(p.travel,lane,world.w.time))*1.32/Math.PI
  send('wind',{lure:0})

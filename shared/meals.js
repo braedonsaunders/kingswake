@@ -38,7 +38,7 @@ export const supplies={},recipes={
 }
 for(const [key,d] of Object.entries(dishes)){
  const fire=d.tech==='fire',station=fire?'Roast at a fire.':'Cook at a copper range.'
- const desc='Restore '+d.fill+' food. '+benefits[d.effect][1]+' for '+d.seconds/60+' minutes. Two different benefits at once.'
+ const desc='Restore '+d.fill+' food. '+benefits[d.effect][1]+' for '+d.seconds/60+' minutes. Different dishes can work together.'
  supplies[key]={name:d.name,desc,station,skill:'Cookery',icon:'food',batch:1,cost:d.cost}
  if(!fire)recipes['cook'+key]=['pot',d.name,d.tech,d.cost,key,1,desc]
 }

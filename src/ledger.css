@@ -120,15 +120,11 @@ body.ledger-on .jl{display:flex;flex-direction:column;height:100%;min-width:0}
 .jl .card strong{font-size:clamp(17px,1.43 * var(--font-vw),26px);display:block}
 .jl .card .desc{font:400 clamp(14px,1.1 * var(--font-vw),21px)/1.45 'Lora',serif}
 .jl .card .stock{font-size:clamp(16px,1.32 * var(--font-vw),22px)}
-.jl .jl-craft,.jl .jl-skill{display:grid;grid-template-columns:19% 1fr;align-items:center;gap:clamp(12px,1.35vw,28px)}
+.jl .jl-craft{display:grid;grid-template-columns:19% 1fr;align-items:center;gap:clamp(12px,1.35vw,28px)}
 .jl .jl-craft i{display:grid;place-items:center;background:radial-gradient(#ecbb6825,transparent 72%)}
 .jl .jl-craft i>*{width:100%;filter:drop-shadow(0 4px 5px #0006);color:#f0d49e}
 .jl .jl-craft .icon{height:auto}
 body[data-leaf=crafting] .jl>.grid{align-content:stretch;grid-auto-rows:minmax(min-content,1fr)}
-body[data-leaf=skills] .jl>.grid{grid-template-columns:1fr;grid-auto-rows:minmax(min-content,1fr);align-content:stretch}
-.jl .jl-skill{grid-template-columns:6% 25% 1fr 21%;padding-block:clamp(8px,1.45vh,22px)}
-.jl-skill .icon{width:clamp(32px,3.4vw,72px);color:var(--gold);justify-self:center}
-.jl-progress i{display:block;height:5px;margin-top:9px;background:linear-gradient(to right,#f0c17a var(--rank),#112126 var(--rank));outline:1px solid #d5b99750}
 .jl-summary,.jl-empty{grid-column:1/-1}
 .jl-empty{display:flex;align-items:center;align-self:center;justify-self:center;gap:4vw;padding:5vh 0;max-width:80vw}
 .jl-empty img{width:min(36vw,50vh);filter:drop-shadow(0 15px 25px #0007)}

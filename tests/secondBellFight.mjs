@@ -26,7 +26,7 @@ const {page,key,snap}=v,keys=page.keyboard
 const read=()=>page.evaluate(id=>{
  const {p,w,walker:q}=window.kw
  return {mode:kw.mode,t:w.time,hp:p.hp,down:!!p.down,tool:p.tool,step:p.jobs.open[id]?.s,hull:p.ship?.hp,
-  ship:p.ship?.active,sword:p.skills.fighting,foes:w.province.enemies.filter(e=>e.jobSpawn?.jobId===id&&e.hp>0)
+  ship:p.ship?.active,foes:w.province.enemies.filter(e=>e.jobSpawn?.jobId===id&&e.hp>0)
    .map(({x,z,hp,kind,wind})=>({x,z,hp,kind,wind,d:q?Math.hypot(q.x-x,q.z-z):0})).sort((a,b)=>a.d-b.d),
   q:q&&{x:q.x,z:q.z,yaw:q.yaw}}
 },id)

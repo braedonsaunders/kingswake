@@ -1,3 +1,5 @@
+import {stroke,lifeRate} from '../shared/life.js'
+import {perk} from '../shared/growth.js'
 import {awake} from '../shared/greatBeasts.js'
 import {boatless} from '../shared/start.js'
 import {hollow} from '../shared/caves/ground.js'
@@ -17,9 +19,10 @@ export function swimSpeed(g,q,input,dt){
   g.aim=g.p.guard=g.dodgeKey=false;g.swing=0
  }
  const moving=Math.min(1,Math.hypot(input.right,input.fwd))
+ if(!moving&&!s.submerged&&perk(g.p,'shakeOut'))s.energy=1
  if(s.energy<.015)s.tired=true
  if(s.energy>.38)s.tired=false
- s.sprint=!!(moving&&input.run&&!s.tired&&!s.recover)
+ s.sprint=!!(moving&&input.run&&(!s.tired&&!s.recover||s.recover&&perk(g.p,'lastStroke')))
  s.energy=clamp(s.energy+dt*(s.sprint?-.125:.135),0,1)
  s.pace=approach(s.pace,moving,5,dt)
  s.forward=input.fwd;s.strafe=input.right
@@ -33,7 +36,7 @@ export function swimSpeed(g,q,input,dt){
   }
  }
  const kick=Math.cos(Math.PI*2*(s.phase-.13)*(s.sprint?2:1))
- return (s.sprint?3.94:2.48)*(1+.18*kick)*(input.fwd<0?.72:1)*(g.p.perks?.sailor?1.45:1)*(awake(g.p,'bloodcurrent',g.w?.time)?1.46:1)
+ return (s.sprint?3.94:2.48)*(1+.18*kick)*(input.fwd<0&&!perk(g.p,'backStroke')?.72:1)*stroke(g.p)*(awake(g.p,'bloodcurrent',g.w?.time)?1.46:1)
 }
 export function swimDepth(g,q,input,dt,floor){
  const s=g.swimmer
@@ -48,7 +51,8 @@ export function swimDepth(g,q,input,dt,floor){
  if(!s.submerged&&s.air>6)s.recover=false
  s.diving=!!(input.dive&&!input.jump&&!s.recover)
  s.rising=!!(input.jump||s.recover)
- const speed=s.rising?-3.55:s.diving?2.48:g.handiwork?.busy&&s.depth>=1.05?0:s.depth<.61?-.91:-.09
+ const kick=input.run&&perk(g.p,'deepKick')
+ const speed=s.rising?(kick?-lifeRate.deep:-3.55):s.diving?2.48:g.handiwork?.busy&&s.depth>=1.05||s.depth>.61&&perk(g.p,'soundings')?0:s.depth<.61?-.91:-.09
  s.vertical=approach(s.vertical,speed,6.5,dt)
  s.depth=q.depth=clamp(s.depth+s.vertical*dt,minDepth,max)
  q.y=level-.59-s.depth;s.pond=!!q.pool&&!q.cave

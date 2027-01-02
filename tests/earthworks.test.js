@@ -40,7 +40,7 @@ test('banks cost nothing, and other players cannot be entombed',()=>{
  const other=new World(structuredClone(g.save()))
  assert.equal(other.atlas.height(x,z),t.height(x,z))
  assert.equal(Object.values(other.people)[0].goods.stone,0)
- assert.equal(p.skills.mining,0)
+ assert.equal(p.growth.xp.gathering||0,0)
 })
 
 test('a landing at a root corner fetches every sibling covering the four banks before the skyline',()=>{

@@ -60,7 +60,7 @@ test('a miner stays present for a raid without being a surface target or attacki
  assert.ok(world.marches.below.has(p.id)&&!world.marches.below.has(other.id))
  // A raider on the ground above goes for whoever is up there, never for them.
  const foe={...other.travel,x:x+2,z:z+2,id:9901,kind:'cutthroat',hp:80,wild:true,target:p.id,group:'test'}
- delete foe.skills;world.w.province.enemies.push(foe)
+ delete foe.growth;world.w.province.enemies.push(foe)
  const hp=p.hp;for(let i=0;i<60;i++)world.tick()
  assert.equal(p.hp,hp)
  world.action(p,{type:'expedition',op:'free'})

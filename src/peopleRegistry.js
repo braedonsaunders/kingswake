@@ -1,3 +1,4 @@
+import {maxHealth} from '../shared/growth.js'
 import {berthStory,handStories} from '../shared/handStories.js'
 import {firstFire,fireVisit,rookReach} from '../shared/firstFire.js'
 import {crowns} from '../shared/purse.js'
@@ -89,7 +90,7 @@ export function makePeople(g,{send,note}={}){
   return best
  }
  function food(p){
-  if(!p.scene||g.p.hp>=100&&g.p.food>94)return
+  if(!p.scene||g.p.hp>=maxHealth(g.p)&&g.p.food>94)return
   for(const k in street)if(street[k].scene===p.scene&&street[k].clip===p.doing)return k
  }
  // A story already begun comes before the day's business.
