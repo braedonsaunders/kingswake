@@ -15,7 +15,7 @@ try{
   const at=x=>import(x),{viewport}=await at('/src/viewport.js'),{warmStone}=await at('/src/wildStone.js'),{World}=await at('/server/world.js').catch(()=>({}));await warmStone()
   const {vessel}=await at('/shared/navy.js'),{loadAtlas}=await at('/src/atlas.js'),{realmLand}=await at('/shared/lakeside.js'),chart=realmLand(await loadAtlas(),[])
   const {stageWorld}=await import('/tests/studio.mjs')
-  const p={id:1,name:'A',tool:'hands',gear:{},perks:{},skills:{},ship:vessel(1,chart.ports[0]),travel:{}},g=window.g=stageWorld({w:{time:700,province:{builds:[],logs:{},felled:{},damage:{},enemies:[]},felled:{},fleet:{enemies:[],wrecks:[],shots:[]}},p,players:[p],options:{fov:72,quality},mode:'play',clock:0,homeEdits:[],clean:true})
+  const p={id:1,name:'A',tool:'hands',gear:{},ship:vessel(1,chart.ports[0]),travel:{}},g=window.g=stageWorld({w:{time:700,province:{builds:[],logs:{},felled:{},damage:{},enemies:[]},felled:{},fleet:{enemies:[],wrecks:[],shots:[]}},p,players:[p],options:{fov:72,quality},mode:'play',clock:0,homeEdits:[],clean:true})
   const {province,engine:T}=await at('/src/province.js'),{district}=await at('/shared/streets.js'),view=g.view=await viewport(g),env=await province(view.renderer,chart,g,{send(){}});view.mount();g.hold=view.hold
   window.flips=async(id,x,z,a,b)=>{
    const port=chart.ports.find(q=>q.id===id),d=district(chart,port),yaw=port.yaw+a,W=900,H=560

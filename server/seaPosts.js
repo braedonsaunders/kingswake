@@ -1,3 +1,4 @@
+import {maxHealth} from '../shared/growth.js'
 import {crowns} from '../shared/purse.js'
 import {alongsidePost,rovers,served,guards,roverById} from '../shared/rovers.js'
 import {atPost,postDecks} from '../shared/seaDecks.js'
@@ -124,7 +125,7 @@ export function postAction(world,p,a){
  if(!pay(p,{gold:3}))return tell(world,s,crowns(3)+' for the whole crew.')
  s.roundAt=now+day
  for(const o of hands(world,s))if(o.travel?.floatPost===id){
-  o.hp=Math.min(100,o.hp+35)
+  o.hp=Math.min(maxHealth(o),o.hp+35)
   reward(world,o,{food:2})
  }
  tell(world,s,'Ale, hot stew and two rations each. Ask in the back room for news.','haul')

@@ -1,3 +1,4 @@
+import {maxHealth,maxStamina} from '../shared/growth.js'
 import {crowns} from '../shared/purse.js'
 import {galleyHelm,pilotTick,pilotOf} from './paddle.js'
 import {damageBoat} from './marine.js'
@@ -157,7 +158,7 @@ function cabin(world,p,a){
  if(!stops.includes(a.to)||a.to===s.port)return
  if(roadThreat(world.w,p.travel)||page(world.w,d.id).alarm)return tell(world,p,'Nobody is sleeping through this')
  const h=headOf(world.atlas,a.to),from=s.port||s.from;ashore(world,p,{port:a.to,head:h})
- p.hp=min(100,p.hp+25);send(world,p,{ferried:{from,to:a.to,galley:d.id}})
+ p.hp=min(maxHealth(p),p.hp+25);send(world,p,{ferried:{from,to:a.to,galley:d.id}})
 }
 // --- Walking about -----------------------------------------------------------------
 export function deckMove(world,p,a){
@@ -338,9 +339,9 @@ export function galleyAction(world,p,a){
  if(a.op==='supper'){
   if(page(w,d.id).lost?.includes('steward'))return
   const c=crew.steward;if(hypot(c.x-d.x,c.z-d.z)>4||abs(d.y-Y1)>1)return
-  if(p.hp>=100&&p.food>99&&(p.fed||0)>w.time+30)return tell(world,p,'You could not eat another thing')
+  if(p.hp>=maxHealth(p)&&p.food>99&&(p.fed||0)>w.time+30)return tell(world,p,'You could not eat another thing')
   if(p.gold<supper)return tell(world,p,'Supper is '+crowns(supper))
-  debit(p,{gold:supper});p.hp=100;p.food=100;p.fed=max(p.fed||0,w.time+wellFed);p.stamina=100;return world.emit({type:'galley',id:d.id,op:'supper',only:p.id})
+  debit(p,{gold:supper});p.hp=maxHealth(p);p.food=100;p.fed=max(p.fed||0,w.time+wellFed);p.stamina=maxStamina(p);return world.emit({type:'galley',id:d.id,op:'supper',only:p.id})
  }
  if(a.op==='horn'){
   const c=crew.master,b=page(w,d.id);if(hypot(c.x-d.x,c.z-d.z)>3.4||abs(d.y-Y2)>1||b.blown>w.time)return

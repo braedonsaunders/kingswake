@@ -148,7 +148,7 @@ export function createWorkshop(g,{send,note,pose,mode,resume,modal,planDeck,dial
    <aside>${runnerPlans()}${product(key,recipes[recipe][1])}${tag(furniture[f.kind].name)}<h3>${recipes[recipe][1]} ${output}</h3>${controls}${copy(desc)}
    ${costs(cost)}${short(cost)}
    ${!available(need)?button('trade:'+need,'Study '+tech[need].name+' ›','wk-primary'):button('craft',key==='rest'?'Rest':timed(key)||key==='meal'?'Use':has&&!best?'Make it better':'Craft','wk-primary',!!issue)}
-   ${message(issue||(countMade?'Crew completions  ·  '+countMade:'First craft grants one building skill point.'),!!issue)}</aside>`
+   ${message(issue||(countMade?'Crew completions  ·  '+countMade:'Make an item to practise your trade.'),!!issue)}</aside>`
  }
  function research(b){
   const selectedTech=tech[trade],known=available(trade),requires=prerequisites(ws(),trade)

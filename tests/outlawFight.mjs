@@ -1,3 +1,4 @@
+import {setRank} from '../shared/growth.js'
 // Two players in turn, same ground. Foot movement checks the shared walk
 // collision, the lake decides range, shots, alarm, parries, wounds and loot.
 import {World} from './sailors.js'
@@ -21,7 +22,7 @@ function run(c,armed){
  const start=campPoint(c,0,c.kind==='toll'?25:c.radius+8),q=p.travel={...start,yaw:-c.facing,pitch:0,steps:0,y:a.t.height(start.x,start.z)}
  p.district='';p.tool='sword';p.stamina=100
  if(armed){
-  Object.assign(p.gear,{steel:2,pistol:2});p.skills.fighting=7
+  Object.assign(p.gear,{steel:2,pistol:2});setRank(p,'oneHanded',75)
   if(c.size===2){
    p.worn={head:'helm',body:'coat',hands:'plates',feet:'greaves'}
    for(const k of Object.values(p.worn))p.gear[k]=1

@@ -1,3 +1,4 @@
+import {setRank} from '../shared/growth.js'
 // Fights played through, filmed and measured. SCENE=guard|guards|bandits|sniper|bear
 // RTT=0,60,150 node tests/fights.mjs. PAD=1 fights with the controller and counts what it felt.
 // TWO=1 puts a second person in another browser beside it, watching the same fight.
@@ -31,7 +32,7 @@ const foes={
 const place=foes.watch&&town(),camp=byRoad.get(scene==='sniper'?'road-west':'road-ash'),face=scene==='sniper'?Math.PI/2:0
 let origin
 const setup=({world,p,w,ashore})=>{
- w.time=700;p.shipless=false;p.skills.fighting=3
+ w.time=700;p.shipless=false;setRank(p,'block',20)
  p.gear.pistol=p.gear.musket=true;p.belt=['sword','pistol','musket',null,'axe','lantern']
  Object.assign(p.goods,{ammo:60});p.loaded={pistol:6,musket:1}
  p.tool='sword'

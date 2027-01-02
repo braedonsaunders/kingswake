@@ -1,3 +1,4 @@
+import {setRank} from '../shared/growth.js'
 import {atPier,castOff} from './castOff.mjs'
 // Listens to the real game in a real page: starts its own server with its own
 // saves, visits a town, a camp and a sea fight, and records what comes out.
@@ -28,7 +29,7 @@ visitor('Iris',by.x,face.y,by.z,Math.atan2(face.x-by.x,by.z-face.z))
 const inn=town.lots.find(q=>q.room),room=town.world(inn.x,inn.z+inn.d*.2)
 visitor('Mab',room.x,inn.y,room.z,town.yaw)
 const camp=marches[0],hunter=visitor('Alba',camp.x,atlas.height(camp.x,camp.z+9),camp.z+9)
-Object.assign(hunter,{tool:'sword'});Object.assign(hunter.gear,{steel:true,coat:true});hunter.skills.fighting=6
+Object.assign(hunter,{tool:'sword'});Object.assign(hunter.gear,{steel:true,coat:true});setRank(hunter,'oneHanded',60)
 writeFileSync(data+'/lake.json',JSON.stringify(world.save()))
 const server=spawn(process.execPath,['server/index.js','--dev'],{env:{...process.env,PORT:process.env.PORT||'0',KINGSWAKE_DATA:data},stdio:['ignore','pipe','inherit']})
 const closed=once(server,'close'),errors=[]
