@@ -8,7 +8,7 @@ import {passage} from './factions.js'
 import {stride,footing} from './keptAnimals.js'
 import {crowns} from '../shared/purse.js'
 
-const {hypot,atan2,abs,max}=Math
+const {hypot,atan2,abs,max,sin,cos}=Math
 const gap=(a,b)=>hypot(a.x-b.x,a.z-b.z),face=(a,b)=>atan2(b.x-a.x,a.z-b.z)
 const within=(d,q)=>gap(d,q)<2.55&&abs(d.y-q.y)<1.35
 const health=ANIMAL_KINDS.dog.hp
@@ -58,8 +58,21 @@ function follow(world,d,q){
  let trail=trails.get(d)
  if(!trail){trail=[];trails.set(d,trail)}
  const far=gap(q,d)
- if((d.riding||far>32||trail.length>46)&&footing(world,q,q.x,q.z)){
-  Object.assign(d,{x:q.x,y:q.y,z:q.z,yaw:q.yaw,v:0});trail.length=0
+ if(d.riding||far>32||trail.length>46){
+  // Find a patch beside the boots after a long crossing, never in them.
+  for(let i=0;i<12;i++){
+   const a=q.yaw+i*Math.PI/6,x=q.x-1.28*sin(a),z=q.z+1.28*cos(a)
+   const patch=footing(world,q,x,z)
+   if(!patch)continue
+   let taken=false
+   for(const p of world.active.values()){
+    const other=p.companion
+    if(p.travel&&gap(p.travel,patch)<.8||other&&other!==d&&gap(other,patch)<.85||p.flock?.heads.some(h=>gap(h,patch)<.84)){taken=true;break}
+   }
+   if(taken)continue
+   Object.assign(d,{x,y:patch.y,z,yaw:q.yaw,v:0});trail.length=0
+   return
+  }
   return
  }
  if(!trail.length||gap(q,trail.at(-1))>.63)trail.push({x:q.x,z:q.z})

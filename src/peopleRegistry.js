@@ -71,7 +71,7 @@ export function makePeople(g,{send,note}={}){
   // Allow for a market counter or an inn table when looking straight
   // at the speaker. Keep the nearer range for passing greetings.
   const contact=p.contact||atFirstFire(p)
-  if(d>2.6&&(dot<.96||!(p.role==='vendor'||contact&&d<=talkReach)))return
+  if(d>2.6&&(dot<.96||!(p.role==='vendor'||p.inn||contact&&d<=talkReach)))return
   if(dot<(d<1.6?.55:.77))return
   const value=(1-dot)*12+d-(contact||p.inn||p.hold!=null?2.2:p.scene&&food(p)?1.6:0)
   if(value>=score||blocked(town,eye,p,d))return

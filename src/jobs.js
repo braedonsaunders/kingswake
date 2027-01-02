@@ -1,3 +1,5 @@
+import {padStart} from './startGroups.js'
+import {pad} from './pad.js'
 import {Mason} from './portsMason.js'
 import {callanderBoom} from './bayWatch.js'
 import {rowboat} from './backwoods.js'
@@ -59,7 +61,7 @@ export function createJobs(g,api){
  function outing(){
   const b=state(),o=b.outing
   if(!o||b.track!==o.track||g.w.time>=o.until||o.id==='litter'&&g.p.companion)return
-  return {id:'~outing',kind:'Expedition',tag:'Starting point',title:o.title,text:o.text}
+  return {id:'~outing',kind:'Expedition',tag:'Starting point',title:o.title,text:pad.on?padStart(o.text):o.text}
  }
  function guide(town){
   const first=outing()

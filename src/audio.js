@@ -6,7 +6,7 @@ import {lot,lineOf} from './sameEar.js'
 import {makeSoundCaptions} from './soundCaptions.js'
 import {feel} from './pad.js'
 import {seasonAt} from '../shared/season.js'
-import {bank,captions,fade,openAir,fierce,lineKey,Lru,patience,plain,sets,speakerOf,Stage,story,title,Turns} from './soundbank.js'
+import {bank,captions,loopEdges,fade,openAir,fierce,lineKey,Lru,patience,plain,sets,speakerOf,Stage,story,title,Turns} from './soundbank.js'
 import {Score} from './audioScore.js'
 import {CrewVoices} from './crewVoices.js'
 import {Director} from './audioDirector.js'
@@ -457,10 +457,11 @@ export class Sound{
   const ctx=this.ctx,gain=ctx.createGain(),l=this.loops[k]={gain,v:0,sources:[],at:null}
   gain.gain.value=0
   this.index('fx').then(async list=>{
-   const [a,z]=list?.[k]?.loop||[]
-   if(!z)return
+   const loop=list?.[k]?.loop
+   if(!loop)return
    const b=await this.buffer('fx/'+k,softRate)
    if(this.loops[k]!==l)return
+   const [a,z]=loopEdges(b,loop)
    const run=offset=>{
     const s=ctx.createBufferSource()
     s.buffer=b;s.loop=true;s.loopStart=a;s.loopEnd=z;s.start(ctx.currentTime+.02,a+offset)
