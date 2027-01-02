@@ -124,10 +124,10 @@ export class World{
   this.deliveries=saved.deliveries
   this.galleyTracks=saved.galleyTracks
   initMarches(this)
-  bridgeClock(this.w)
+  initPlaces(this);bridgeClock(this.w)
   this.checkThaw=true;checkIce(this)
   initAngling(this,starting)
-  initPlaces(this);initJobs(this,starting)
+  initJobs(this,starting)
   initRaces(this,saved.ghosts);initArchery(this);initThieves(this);initBarter(this);initWaterMeetings(this)
  }
  // Tests want to hear about it when something breaks. A lake with people on it
