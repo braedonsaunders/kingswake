@@ -182,7 +182,7 @@ export class World{
   const v=this.w.province
   const holds=v.holds?.map(h=>({...h,stock:v.hearths[h.id].stock,rack:v.hearths[h.id].rack,lay:v.hearths[h.id].lay}))
   const w={...this.w,roadBook:undefined,roadTime:undefined,roadSide:undefined,lifts:{...bridgeStates(this.w)},traffic:traffic(this),meetings:waterMeetings(this),roll:roll(this),province:{...v,holds,hearths:undefined,berths:berths(this),breakers:this.wintering?breakers(this):undefined}}
-  const players=[...this.active.values()].map(({ventureDraws,wonders,oddDays,farms,places,sights,keeps,heard,tales,maps,beasts,cards,deck,beat,odd,ways,skies,echoes,echoed,omen,hailed,ships,nextHull,auction,own,left,quay,goodsQuay,ateInFight,fightAt,_pairHp,soar,...p})=>({...p,growth:{...p.growth,trainer:trainerAt(this,p)},soar:!!soar,air:soar?.air,goodsQuay,jump:jumpHeight(this,p.travel),deckhand:deckhand(this,this.active.get(p.id)),chest:this.openChests.get(p.id)}))
+  const players=[...this.active.values()].map(({ventureDraws,wonders,oddDays,farms,places,sights,keeps,heard,tales,maps,beasts,cards,deck,beat,odd,ways,skies,echoes,echoed,omen,hailed,ships,nextHull,auction,own,left,quay,goodsQuay,ateInFight,fightAt,_pairHp,soar,...p})=>({...p,growth:Object.keys(p.growth.choices).length?{...p.growth,trainer:trainerAt(this,p)}:p.growth,soar:!!soar,air:soar?.air,goodsQuay,jump:jumpHeight(this,p.travel),deckhand:deckhand(this,this.active.get(p.id)),chest:this.openChests.get(p.id)}))
   return {w,players}
  }
  msg(text,sound='',only=0){this.emit({type:'notice',text,sound,only})}
