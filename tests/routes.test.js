@@ -33,7 +33,7 @@ test('a route has two ends, a landing at both, and goods that are sold there',()
 test('nobody can empty a market by buying and selling back',()=>{
  const d=store({gold:5000,...Object.fromEntries(wareKeys.map(k=>[k,900]))})
  for(const k of wareKeys){
-  if(['mouldstone','wheelstone','concentrate','goldOre','silverOre'].includes(k)){
+  if(['mouldstone','wheelstone','concentrate','goldOre','silverOre','krakenink'].includes(k)){
    assert.ok(!setPrice(d,k,{sell:wares[k].base}))
    assert.ok(setPrice(d,k,{buy:wares[k].base,to:2000}))
    assert.equal(forSale(d,k),0)
@@ -63,7 +63,7 @@ test('no place can make everything',()=>{
 
 test('no harbour or town can send a barge to fetch a deep find',()=>{
  const a={id:1},b={id:2,x:0,z:0},v={holds:[a,b],builds:[{kind:'wharf',done:true,x:0,z:0}]}
- for(const bring of ['mouldstone','wheelstone','concentrate','goldOre','silverOre'])for(const to of [townId(b),...Object.keys(trades)]){
+ for(const bring of ['mouldstone','wheelstone','concentrate','goldOre','silverOre','krakenink'])for(const to of [townId(b),...Object.keys(trades)]){
   assert.ok(!fetchable(to).includes(bring))
   assert.ok(routeError(v,a,{to,send:'best',bring}))
  }

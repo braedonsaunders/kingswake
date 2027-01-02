@@ -80,7 +80,7 @@ for(const [k,m] of Object.entries(stock)){
 }
 for(const [k,[supply,demand]] of Object.entries(localTrade))specialist[k]=[...supply,...demand]
 // Workshops buy them, but no harbour produces them for resale.
-const buyers={goldOre:['kiln','crown','bell'],silverOre:['thorn','elm','rook'],mouldstone:['kiln','west','crown'],wheelstone:['thorn','lamp','saint'],concentrate:['oak','rook','white']}
+const buyers={goldOre:['kiln','crown','bell'],silverOre:['thorn','elm','rook'],mouldstone:['kiln','west','crown'],wheelstone:['thorn','lamp','saint'],concentrate:['oak','rook','white'],krakenink:['crown','elm','bell']}
 export const minedOnly=k=>Object.hasOwn(buyers,k)
 export const role=(id,k)=>{
  const t=trades[id]

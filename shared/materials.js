@@ -32,7 +32,8 @@ export const finds={
  resin:{name:'Amber resin',base:630,weight:.25,from:'Entlings in old woods'},
  goldOre:{name:'Gold ore',base:12,weight:4,from:'Gold threads in pale quartz'},
  silverOre:{name:'Silver ore',base:2,weight:3,from:'Silver leaves in split grey stone'},
- bark:{name:'Tough bark',base:365,weight:.5,from:'Entlings in old woods'}
+ bark:{name:'Tough bark',base:365,weight:.5,from:'Entlings in old woods'},
+ krakenink:{name:'Kraken ink',base:520,weight:.5,from:'The Deep-Maw Kraken, off Iron Island'}
 }
 export const findNames=Object.fromEntries(Object.entries({...finds,...deepFinds,...stock}).map(([k,o])=>[k,o.name.toLowerCase()]))
 export const findWeights=Object.fromEntries(Object.entries({...finds,...deepFinds,...stock}).map(([k,o])=>[k,o.weight]))
@@ -79,7 +80,8 @@ export const recipes={
  garnetedge:['bench','Grind with garnet','arms',{garnet:1},'edge',900,'Increase bow and sword damage by 20% for 15 minutes.'],
  maplepins:['table','Carve maple pins','join',{maple:1},'peg',8,'Hard maple splits true. Eight pins from one piece.'],
  tanmoose:['tanner','Tan a moose hide','hides',{moosehide:1},'leather',5,'Makes five pieces of leather.'],
- tanbear:['tanner','Tan a bear skin','hides',{bearskin:1},'leather',4,'Makes four pieces of leather.']
+ tanbear:['tanner','Tan a bear skin','hides',{bearskin:1},'leather',4,'Makes four pieces of leather.'],
+ inkseal:['tanner','Seal leather with ink','hides',{krakenink:1,wood:1},'leather',6,'Kraken ink seals a hide against the wet. Six pieces of leather.']
 }
 // Said once, to whoever has just found their first.
 export const lessons={
@@ -96,5 +98,6 @@ export const lessons={
  soapstone:'Used as a mould. Six billets from two iron or 30 rounds from one iron.',
  nickel:'Smelt it with steel for nickel steel. Trade it at the quay.',
  moosehide:'Makes five pieces of leather.',
- bearskin:'Makes four pieces of leather.'
+ bearskin:'Makes four pieces of leather.',
+ krakenink:'Seals six pieces of leather at a tannery. Traders pay well for it.'
 }

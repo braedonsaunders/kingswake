@@ -16,6 +16,7 @@ import {armour,makes,isArmour} from './armour.js'
 import {isWeapon,expendables} from './weapons.js'
 import {isGun} from './arms.js'
 import {cargoKeys,cargoNames} from './goods.js'
+import {monsters} from './monsters.js'
 import {mealNames} from './meals.js'
 import {medicineNames} from './medicine.js'
 
@@ -52,6 +53,8 @@ for(const [k,h] of Object.entries(hulls)){
  add('Enemy ships','enemy',k,'Enemy '+h.name,'ship',{hint:h.type+' · At sea'})
 }
 add('Trouble','peace','near','Clear nearby enemies','whole')
+for(const [k,m] of Object.entries(monsters))add('Monsters','monster',k,m.name,'ship',{hint:'Your ship · Deep water'})
+add('Monsters','monster','away','Send it down','whole')
 add('Trouble','raid','attack','Raid','sword',{hint:'Attack your settlement'})
 for(const [k,f] of Object.entries(fighters))add('Trouble','fighter',k,f.name,f.gun||'sword',{hint:'Bandit'})
 for(const [k,h] of Object.entries(quarry))if(h.warn)add('Trouble','animal',k,k==='wolf'?'Wolves':creatures[k].name,'bow')

@@ -27,6 +27,7 @@ import {bolt} from './hunt.js'
 import {holdAt,manages} from '../shared/stores.js'
 import {open as openHold} from './holds.js'
 import {raid,standDown} from './raids.js'
+import {summon} from './monsters.js'
 
 // Keep the undo list with the session. Never take an object back from a new
 // owner or remove a seat while somebody is still in it.
@@ -190,6 +191,7 @@ function grant(world,p,o,n,tier,wear){
   case 'fighter':return encounter(world,p,o,q)
   case 'raid':return attack(world,p,q)
   case 'peace':return peace(world,p,q)
+  case 'monster':return summon(world,p,k)
   case 'go':{
    if(p.flight||p.travel?.ride||p.travel?.row||p.travel?.aboard||p.ship?.board||p.mate)return 'Step off first.'
    if(p.ship?.bill)return 'Deliver or release your cargo first.'

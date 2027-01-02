@@ -200,6 +200,18 @@ const work={
    }
   }
  },
+ tidegrip(b){
+  // The beak itself, hooked over, with two coils of sucker hide below it.
+  const upper=t=>[-.2+t*.34,.17*sin(PI*t*.8)-.02,.05+.02*sin(PI*t)]
+  b.tube('oak',black,path(12,upper),t=>.085*(1-t**1.4)+.004,10)
+  b.tube('oak',black,path(10,t=>[-.17+t*.22,-.06-.07*sin(PI*t*.7),.045]),t=>.05*(1-t)+.003,9)
+  for(const e of sides){
+   const coil=t=>[e*(.24-.17*t*cos(t*5)),-.13+.1*t*sin(t*5),.03]
+   b.tube('plain',0x5b2f3a,path(20,coil),t=>.034*(1-t)+.004,8)
+   for(let i=1;i<9;i++){const [x,y]=coil(i/10);stud(b,x,y,.056,.012*(1-i/12),ivory)}
+  }
+  stud(b,-.2,.04,.1,.022,brass)
+ },
  winterblood(b){
   for(let j=-3;j<=3;j++){
    const x=j*.102,h=.22-.057*Math.abs(j)
@@ -255,7 +267,7 @@ const work={
 }
 
 export function huntTrophy(b,gift,wall){
- const c=['deepcurrent','lifeline','winterblood','veilsight'].includes(gift)?0x172c37:
+ const c=['deepcurrent','lifeline','winterblood','veilsight','tidegrip'].includes(gift)?0x172c37:
   ['holdnote','drykeel','stoneskin','beastward','windcall'].includes(gift)?0x18352e:0x351c21
  work[gift](tablet(wall?b.at(0,0,.171-wall):b,wall?.171:0,c))
 }

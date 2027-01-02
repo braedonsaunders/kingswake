@@ -7,6 +7,7 @@ import {tickCompanions,companionAction} from './companions.js'
 import {coinSave,readCoins} from './coinSave.js'
 import {answer} from './clanWars.js'
 import {tickManitou} from './manitou.js'
+import {initMonsters,tickMonsters,monsterAction} from './monsters.js'
 import {magicAction,tickMagic,joinMagic,leaveMagic} from './magic.js'
 import {bowLike} from '../shared/weapons.js'
 import {armedAtOars} from '../shared/waterMeetings.js'
@@ -132,7 +133,7 @@ export class World{
   this.checkThaw=true;checkIce(this)
   initAngling(this,starting)
   initJobs(this,starting)
-  initRaces(this,saved.ghosts);initArchery(this);initThieves(this);initBarter(this);initWaterMeetings(this)
+  initRaces(this,saved.ghosts);initArchery(this);initThieves(this);initBarter(this);initWaterMeetings(this);initMonsters(this)
  }
  // Tests want to hear about it when something breaks. A lake with people on it
  // is given a guard instead.
@@ -227,6 +228,7 @@ export class World{
   if(a.type==='doing')return doingAction(this,p,a)
   if(a.type==='sign')return signAction(this,p,a)
   if(a.type==='look'){const l=tidyLook(a);if(l)p.look=l;return}
+  if(a.type==='monster')return monsterAction(this,p,a)
   if(a.type==='treasure')return treasureAction(this,p,a)
   if(a.type==='bottle')return takeBottle(this,p,a.id)
   if(a.type==='dive')return diveAction(this,p,a)
@@ -356,7 +358,7 @@ export class World{
   this.safe('shops',()=>tickShops(this))
   if(!(++this.beats%10))this.safe('farms',()=>tidyFarms(this))
   for(const p of this.active.values()){const rid=p.travel?.rideSite?.id;if(rid){const ox=p.travel.x,oz=p.travel.z;if(carryOnMovingSite(p.travel,w.time,w.province.sites?.state)&&p.doing?.track?.site===rid){p.doing.x+=p.travel.x-ox;p.doing.z+=p.travel.z-oz}}}
-  for(const part of [tickSoar,tickTransport,tickTraffic,underway,tickNavy,tickMarkets,workOutposts,tickHolds,tickGalleys,tickBoarders,tickMarches,tickBlood,tickMagic,tickAngling,tickFlights,tickCards,tickPlaces,tickManitou,tickJobs,tickDrift,tickWaterMeetings,tickRaces,tickArchery,tickThieves,tickSkies,tickTunes,tickFallen,tickDoing,tickCompany,tickBarter,tickSkiffs,tickCaves,tickBody,tickMeals,tickWaypoints,tickCompanions,tickFlocks])this.safe(part.name,()=>part(this))
+  for(const part of [tickSoar,tickTransport,tickTraffic,underway,tickNavy,tickMonsters,tickMarkets,workOutposts,tickHolds,tickGalleys,tickBoarders,tickMarches,tickBlood,tickMagic,tickAngling,tickFlights,tickCards,tickPlaces,tickManitou,tickJobs,tickDrift,tickWaterMeetings,tickRaces,tickArchery,tickThieves,tickSkies,tickTunes,tickFallen,tickDoing,tickCompany,tickBarter,tickSkiffs,tickCaves,tickBody,tickMeals,tickWaypoints,tickCompanions,tickFlocks])this.safe(part.name,()=>part(this))
   syncStorage(this)
  }
 }

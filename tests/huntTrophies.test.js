@@ -2,6 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import {World} from './sailors.js'
 import {dens} from '../shared/greatBeasts.js'
+import {monsters} from '../shared/monsters.js'
 import {keepsakes,trophyKey} from '../shared/huntTrophies.js'
 import {cleat,furniture} from '../shared/workshop.js'
 import {at} from '../shared/foundation.js'
@@ -12,7 +13,7 @@ import {roomBuilder} from '../src/roomBuild.js'
 import {PerspectiveCamera} from 'three'
 import {Mason} from '../src/portsMason.js'
 
-const gifts=Object.values(dens).filter(d=>d.gift).map(d=>d.gift)
+const gifts=[...Object.values(dens),...Object.values(monsters)].filter(d=>d.gift).map(d=>d.gift)
 test('every hunt has a distinct mount within its fitting, including the two from deep water',()=>{
  assert.deepEqual(new Set(Object.keys(keepsakes)),new Set(gifts))
  const sizes=new Set()
