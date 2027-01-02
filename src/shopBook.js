@@ -198,7 +198,7 @@ export function makeShops(g,{send,note}){
     const text=s.name+(book.fireUntil===book.until?'  ·  Under repair':'  ·  Closed after a hold-up')+'  ·  '+left+(left===1?' hour':' hours')+' left'
     return {soft:true,text,go:()=>note(text)}
    }
-   if(!openShop(g.w,s)&&s.lot&&counterAt(s,x,z)&&Math.abs(q.y-l.y)<=.8){
+   if(!openShop(g.w,s)&&s.lot&&!s.stall&&counterAt(s,x,z)&&Math.abs(q.y-l.y)<=.8){
     const empty=book?.raided===shopDay(g.w.time)||book?.gold===0
     if(empty)return {soft:true,text:'Empty drawer  ·  '+hours,go:()=>note('Open '+hours)}
     return {text:'Inspect the change drawer',go:()=>g.counter.open({

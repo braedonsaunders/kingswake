@@ -66,7 +66,7 @@ export function shopAction(world,p,a){
  if(!here||here.s.id!==a.id||Math.abs(q.y-here.l.y)>.8)return
  const {s,x,z}=here
  if(a.op==='pilfer'){
-  if(!s.lot||shopHours(w.time)||!counterAt(s,x,z)||w.shops?.[s.id]?.until>w.time)return
+  if(!s.lot||s.stall||shopHours(w.time)||!counterAt(s,x,z)||w.shops?.[s.id]?.until>w.time)return
   const book=books(w,s)
   if(book.raided===book.day||!book.gold)return world.msg('The change drawer is empty.','',p.id)
   const gold=Math.min(book.gold,2)

@@ -75,3 +75,26 @@ test('a hold-up closes the one counter and the keeper reports the right warrant'
  assert.equal(a.justice.charge,'robbery')
  assert.equal(a.justice.port,'crown')
 })
+
+test('each booth trades across its own counter with the keeper from the street cast',async()=>{
+ const {anchorCivic}=await import('../shared/anchorWards.js')
+ const {stallKeeper}=await import('../shared/lotKeeper.js')
+ const g=new World(),a=g.add('iris','Iris'),ids=new Set()
+ g.w.time=500
+ for(const o of anchorCivic.filter(o=>o.kind==='stall')){
+  const s=lotShop(o),key=stallKeeper(o).key
+  assert.equal(s.id,'crown.'+key)
+  assert.equal(s.counters[0].key,key)
+  assert.ok(!ids.has(s.id))
+  ids.add(s.id)
+  a.travel={...lotWorld(o,0,1.8),y:g.atlas.height(o.x,o.z),yaw:-o.yaw,pitch:0,steps:0}
+  assert.equal(lotShopAt(g.atlas,a.travel)?.s.id,s.id)
+  if(s.kind==='baker'){
+   a.gold=100
+   a.goods.bannock=0
+   g.action(a,{type:'shop',op:'buy',id:s.id,k:'bannock'})
+   assert.equal(a.goods.bannock,1)
+  }
+ }
+ assert.ok(ids.size)
+})
