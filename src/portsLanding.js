@@ -1,3 +1,4 @@
+import {washing} from './portsYards.js'
 // Quay work in the existing timber, stone and metal batches. The marks
 // grow out of the inner pair of mooring posts above the coils of line.
 import {moorings,streetRandom} from '../shared/streets.js'
@@ -93,8 +94,42 @@ function grind(b,d,[x,z]){
  }
 }
 
+function loft(m,f){
+ cap(m,3.95,honey)
+ m.beam('oak',oak,[-.4*f,1.74,0],[2.08*f,2.05,0],.115)
+ m.beam('oak',oak,[-.22*f,3.45,0],[1.04*f,4.16,0],.086)
+ const a=[.07*f,1.8,0],b=[1.96*f,2.08,0],c=[.92*f,4,0],e=[.07*f,3.48,0]
+ const stripe=(s,t,col)=>{
+  const at=(p,q,k)=>p.map((v,i)=>v+(q[i]-v)*k)
+  const points=[at(a,e,s),at(b,c,s),at(b,c,t),at(a,e,t)]
+  m.face('canvas',col,...points)
+  m.face('canvas',col,...points.reverse())
+ }
+ stripe(0,.12,0x286e7c);stripe(.12,.74,lime);stripe(.74,.84,0xb74229);stripe(.84,1,lime)
+ m.cord([[0,3.96,0],[1.4*f,2.86,0],[2*f,2.04,0]],.024)
+ m.lamp(0,1.73,.068)
+}
+function washDay(b,d,[x,z]){
+ const a=[-24.36,10.63,-32.92],e=[-16.67,10.59,-31.6]
+ const line=t=>[a[0]+t*(e[0]-a[0]),a[1]+t*(e[1]-a[1])-2.08*t*(1-t),a[2]+t*(e[2]-a[2])]
+ b.cord(Array.from({length:13},(_,i)=>line(i/12)),.024)
+ washing(b,line,hypot(a[0]-e[0],a[2]-e[2]),streetRandom(d.seed))
+ const m=b.at(x,d.height(x,z)+.32,z)
+ m.box('stone',granite,0,-.84,0,2.25,.84,1.46)
+ for(let i=0;i<8;i++)m.box('oak',oak,(i-3.5)*.28,0,0,.27,.09,1.46)
+ m.put('tub',-.47,.09,0,0,1.6)
+ m.put('bucket',.72,.09,-.32,.4,1.1)
+ m.put('basket',.61,.09,.32,-.65,1.35)
+ path(b,d,[[-20,-21],[-20.46,-26],[-20.2,-30],[-20.94,-34],[-23.66,-36.16]],[0xa69a87,0x787369,0xb6a58e],.68)
+ for(let i=0;i<18;i++){
+  const u=-18.74+.13*cos(i),v=-23-i*.58
+  plant(b,i%3?10:4,u,d.height(u,v)-.08,v,.49,.66,i)
+ }
+}
+
 const yards={
  ash:{colour:0x64402d,mark:smith,work:grind},
+ west:{colour:0x6b7b72,mark:loft,work:washDay},
 }
 
 export function quayside(b,p,d){

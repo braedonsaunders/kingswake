@@ -6,4 +6,5 @@
 // of the climb. Leave the original shifts alone on already busy streets.
 export const quayLanes={
  ash:{yard:[28.4,-28.8,3.2,2.4],loads:[['sack',18,0]]},
+ west:{yard:[-22.7,-28.4,2.4,1.5],loads:[['timber',18,0]]},
 }
