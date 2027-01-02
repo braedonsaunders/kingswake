@@ -200,6 +200,13 @@ function workbench(s,port){
   list.push({k:'chart.'+q.id,name:q.label,base:3,chart:q,lots:4,section:'Soundings',desc:'Mark '+q.find+' on your map. Replaces your waypoint.'})
  return list
 }
+export function shopStock(s,port){
+ if(s.kind==='gun')return armoury(s)
+ if(s.kind==='general')return groceries(s)
+ if(s.kind==='hardware')return hardware(s)
+ if(s.kind==='cloth')return clothes(s,port)
+ return workbench(s,port)
+}
 export function shopPlan(port,l,row,address){
  const slot=trades[port.id]?.findIndex(t=>t[0]===row)??-1
  const trade=trades[port.id]?.[slot],i=trade?4+slot:address?.i??rows[port.id]?.indexOf(row)
@@ -227,14 +234,13 @@ export function shopPlan(port,l,row,address){
   s.guard={x:X-1.12,z:c.z+1.29}
   return s
  }
- if(!trade)s.list=i===0?armoury(s):grocery?groceries(s):i===3?hardware(s):clothes(s,port)
+ if(trade)s.people=trade[4]||port.people[0]
+ s.list=shopStock(s,port)
  // A rail across each end keeps the space behind the till private.
  solid.push({x:0,z:(z+.43-Z)/2,w:l.w,d:z+.43+Z})
  const side=s.side={x:f*(X-.72),z:(z+Z)/2+.14,w:.6,d:min(3.2,Z-z-1.18)}
  solid.push(side)
  if(trade){
-  s.people=trade[4]||port.people[0]
-  s.list=workbench(s,port)
   fitTrade(s,l)
   s.keeps=slot===0
  }
@@ -289,7 +295,7 @@ export const buyingPrice=(s,o)=>o.sell??max(1,Math.floor(cost(s,o)*.48))
 // The barrel must be pointing over the counter at the keeper.
 export function threatened(here,town,q){
  if(!here)return
- const {s,l,x,z}=here,yaw=q.yaw-town.yaw+l.a
+ const {s,l,x,z}=here,yaw=q.yaw-(s.lot?0:town.yaw)+l.a
  return s.counters.find(c=>{
   const dx=c.x-x,dz=c.z-c.reach-z,r=dx*sin(yaw)-dz*cos(yaw)
   return z>c.z+.53&&r>.75&&r<4.2&&abs(dx*cos(yaw)+dz*sin(yaw))<.42&&abs(1.61+Math.tan(q.pitch)*r-1.42)<.4

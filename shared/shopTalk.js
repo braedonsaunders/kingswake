@@ -88,3 +88,11 @@ export function clerk(id,i,n){
  const lines=id==='deux'||id==='vieux'?['Bienvenue chez '+name+'. / Welcome to my shop.',...rive]:['I’m '+name+'. '+welcome[i][n%welcome[i].length],...voices[temper]]
  return {name,age,sex,temper,as,lines,dye:[0x2d5865,0x6e3031,0x4c5941,0x73523c,0x374063,0x83512c,0x483650][(n+i)%7]}
 }
+
+// Household traders use the common recorded replies, without the named
+// introduction of the keeper on the quay.
+export function householdClerk(person,role,kind){
+ const n=person.seed>>>8,types=Object.keys(voices),temper=types[n%types.length]
+ const line=role<5?welcome[role][n%welcome[role].length]:tradeIntro(kind)
+ return {...person,temper,lines:[line,...voices[temper]]}
+}

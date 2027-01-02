@@ -1,3 +1,4 @@
+import {lotShopAt} from '../shared/lotShops.js'
 import {bankEntries} from './bankBook.js'
 import {barKeys,looseMetals,metalCounter,metalPrices} from '../shared/banking.js'
 import {crowns,amountOf} from '../shared/purse.js'
@@ -104,6 +105,11 @@ function metalEntries(groups,s,p,w){
 export function makeShops(g,{send,note}){
  let shop,keeper,line
  function chat(s,c){
+  if(s.lot){
+   g.counter.close()
+   if(!g.people.talkTo(c.key))note('Come closer to '+c.keeper.name+'.')
+   return
+  }
   const d=g.townAt()
   if(!d||!d.shops.some(l=>l.shop===s))return
   const name=c.keeper.name
@@ -172,7 +178,7 @@ export function makeShops(g,{send,note}){
   event(m){
    const said='“'+m.line+'”'+(m.text?'   '+m.text:'')
    const c=shop?.id===m.id&&shop.counters.find(x=>x.keeper.name===m.by)
-   g.sound?.say(m.line,{voice:m.line===c?.keeper.lines[0]?m.by:c?.keeper.voice||m.by,by:m.by,sex:c?.keeper?.sex,place:m.id?.split('.')[0],rank:3,subtitle:false})
+   g.sound?.say(m.line,{voice:!shop?.lot&&m.line===c?.keeper.lines[0]?m.by:c?.keeper.voice||m.by,by:m.by,sex:c?.keeper?.sex,place:m.id?.split('.')[0],rank:3,subtitle:false})
    if(g.counter.active&&shop?.id===m.id){
     keeper=m.by
     const last=keepsakes(g.w,shop).at(-1)
@@ -181,7 +187,7 @@ export function makeShops(g,{send,note}){
    else note(m.by+'  ·  '+said)
   },
   offer(){
-   const q=g.walker,town=q&&g.townAt(),here=shopAt(town,q,1.8)
+   const q=g.walker,town=q&&g.townAt(),here=shopAt(town,q,1.8)||lotShopAt(g.shore,q,1.8)
    if(!here)return
    const {l,s,x,z}=here
    const book=g.w.shops?.[s.id]
@@ -200,7 +206,7 @@ export function makeShops(g,{send,note}){
     if(target&&rounds(g.p))return {text:'<span class="holdup">Hold up '+target.keeper.name+'</span>',go:()=>send('shop',{op:'rob',id:s.id})}
     return
    }
-   const c=counterAt(s,x,z),yaw=q.yaw-town.yaw+l.a
+   const c=counterAt(s,x,z),yaw=q.yaw-(s.lot?0:town.yaw)+l.a
    let best=.145,hit
    for(const d of s.displays){
     const dx=d.x-x,dz=d.z-z,r=dx*sin(yaw)-dz*cos(yaw)
