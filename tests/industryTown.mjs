@@ -17,8 +17,10 @@ export function run(world,seconds,until){
  }
  return false
 }
+// The nickel ridge, clear of the houses along the West Arm road.
+export const ridgeTown=[-39710,-234]
 export function industryTown(world,p,ridge=false){
- const {w,atlas:H}=world,V=w.province,[X,Z]=ridge?[-39510,-234]:[-18321,2187]
+ const {w,atlas:H}=world,V=w.province,[X,Z]=ridge?ridgeTown:[-18321,2187]
  w.time=300;w.yearStart=yearStartFor(w.time,7,5);p.shipless=false
  p.ship.active=false;p.goods.wood=20
  const put=({kind,x,z,r=0})=>{

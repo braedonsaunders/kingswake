@@ -188,7 +188,7 @@ test('West Arm sheets stream only on approach and both sides of a join match the
  }
  const client=await surveySheets(Object.assign(a,{ensureAt:async()=>{},prefetchNear:()=>{}}),41000,21000,read)
  // Far from the shore there is only the land behind it.
- assert.ok(reads.length&&reads.every(n=>/^(inland|crags|woods|roads)\//.test(n)))
+ assert.ok(reads.length&&reads.every(n=>/^(inland|crags|woods|roads|lots)\//.test(n)))
  assert.ok(reads.some(n=>n.startsWith('roads/')))
  const x=-39844,z=-1699
  assert.ok(!client.hasAt(x,z))
