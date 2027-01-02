@@ -163,6 +163,24 @@ function at(x,z,r,clearing){
  return null
 }
 export const lotAt=(x,z,pad=0)=>at(x,z,pad,false)
+// How many of the four quarters around a point have a house within reach.
+export function lotsAround(x,z,r){
+ const cuts=lotCuts(),halo=r+10
+ let sides=0
+ for(let j=band(z-halo);j<=band(z+halo);j++)for(let i=band(x-halo);i<=band(x+halo);i++){
+  const tile=sheet(sheetKey(i,j))
+  if(!tile)continue
+  for(let b=cell(z-r);b<=cell(z+r);b++)for(let a=cell(x-r);a<=cell(x+r);a++){
+   const bucket=tile.near.get(key(a,b))
+   if(bucket)for(const q of bucket){
+    const side=1<<(q.x<x?1:0)+(q.z<z?2:0)
+    if(!(sides&side)&&lotDistance2(q,x,z)<=r*r&&!hidden(q,cuts))sides|=side
+   }
+   if(sides===15)return 4
+  }
+ }
+ return (sides&1)+(sides>>1&1)+(sides>>2&1)+(sides>>3&1)
+}
 export const lotCleared=(x,z,pad=0)=>!!at(x,z,pad,garden)
 // Use the same circular distance when siting a new work as when hiding
 // a lot at load. In particular the long passage counts, even at its end.
