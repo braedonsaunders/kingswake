@@ -7,7 +7,7 @@ import {toWorld} from '../shared/monsters.js'
 import {hide,wet,limb,resample,foamTexture,smooth} from './monsterSkin.js'
 
 const {sin,cos,PI,max,min,hypot,abs,atan2,random}=Math
-const rings=56,around=16,cups=30
+const rings=56,around=16
 const back=new T.Color(0x3c1a24),flank=new T.Color(0x6c2f38),belly=new T.Color(0xc99c8c),tipTint=new T.Color(0x2a0f1b)
 
 function headShape(skin){
@@ -92,6 +92,8 @@ function beak(){
 }
 export function makeKraken(scene,{quality,wave}){
  const skin=hide(911,quality==='low'?256:512),material=wet(skin)
+ // Performance shows fewer and rounder-cornered suckers. They are most of it.
+ const cups=quality==='low'?18:30
  const root=new T.Group();root.name='Deep-Maw Kraken';scene.add(root)
  // Head: its own group, turned to face the ship it has come for.
  const head=new T.Group();root.add(head)
@@ -134,7 +136,7 @@ export function makeKraken(scene,{quality,wave}){
  })
  // Suckers: pale cups with a dark mouth, two rows down each belly.
  const profile=[[0,.16],[.36,.2],[.5,.5],[.74,.64],[.96,.48],[1.05,.1],[1,-.2]].map(([x,y])=>new T.Vector2(x,y))
- const cupShape=new T.LatheGeometry(profile,14),cupPaint=new Float32Array(cupShape.attributes.position.count*3),cupTint=new T.Color()
+ const cupShape=new T.LatheGeometry(profile,quality==='low'?9:14),cupPaint=new Float32Array(cupShape.attributes.position.count*3),cupTint=new T.Color()
  for(let i=0;i<cupShape.attributes.position.count;i++){
   const v=cupShape.attributes.position,d=hypot(v.getX(i),v.getZ(i))
   cupTint.set(d<.4?0x3f1821:d<.9?0xbd9183:0x86524f);cupPaint.set([cupTint.r,cupTint.g,cupTint.b],i*3)
