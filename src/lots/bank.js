@@ -7,11 +7,11 @@ import {bed} from '../portsYards.js'
 import {prop} from '../portsQuay.js'
 
 export function drawBank(b,{w,ledge:y,crop,city},stage,l,seed){
- const rand=streetRandom(seed),nets=crop==='nets',tree=crop==='tree'
+ const rand=streetRandom(seed),timber=crop==='nets'||crop==='cargo',tree=crop==='tree'
  const dwarf=city==='lamp'||city==='cairn',elf=city==='bell'||city==='pine'
  if(!stage){
   b.box('granite',l.rock,0,-1.85,0,w,1.85+y-.1,1.63)
-  if(nets){
+  if(timber){
    for(let i=0;i<6;i++)b.box('oak',oak,0,y-.11,(i-2.5)*.29,w,.11,.278)
    for(const f of sides)b.round('oak',oak,1.96*f,-1.65,.74,.127,1.76+y,.1,8)
    return
@@ -24,7 +24,16 @@ export function drawBank(b,{w,ledge:y,crop,city},stage,l,seed){
   if(tree)crown(b.at(0,y,0),rand,elf?13:15,3.5+rand()*1.45,.105)
   return
  }
- if(nets)return prop(b.at(0,y,0),{type:'nets',seed},l,1)
+ if(timber){
+  // Outbound goods on the upper stages. Leave the wet boards for fish.
+  const m=b.at(0,y,0,seed%2?Math.PI:0),load={type:crop,z:seed%3?9:0,seed}
+  prop(m,load,l,1)
+  if(crop==='cargo'){
+   prop(m,load,l,2)
+   m.put(seed%2?'coil':'bucket',1.77,0,.14,seed%6,.82)
+  }
+  return
+ }
  const n=dwarf?4:6
  for(const f of sides)for(let i=0;i<n;i++){
   const tint=i%3?l.rock:granite
