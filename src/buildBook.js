@@ -79,7 +79,7 @@ export function turnStuff(g,d,trigger){const o=stuff(g);if(!o||o.list.length<2)r
 // How high it goes, in words, or nothing where there is no choice about it.
 export function height(g){
  const s=g.survey,h=s.house,metres=n=>(n>0?'+':n<0?'−':'')+Math.abs(n*.5).toFixed(1)+' m'
- if(s.room){const o=s.room,b=o.base?.load;return [o.rise?Math.round(o.rise*100)+' cm':'',b?b.count+'/'+b.limit+' pieces · '+b.weight+'/'+b.kg+' kg · '+o.base.weigh(o.kind)+' kg each':''].filter(Boolean).join(' · ')}
+ if(s.room){const o=s.room,b=o.base?.load;return [o.hung?'Hang on wall':o.rise?Math.round(o.rise*100)+' cm':'',b?b.count+'/'+b.limit+' pieces · '+b.weight+'/'+b.kg+' kg · '+o.base.weigh(o.kind)+' kg each':''].filter(Boolean).join(' · ')}
  if(!h)return s.ghost?.on||!supportsStilts(s.kind)?'':s.trestle?'On posts'+(s.rise?' '+metres(s.rise):''):'On the ground'
  if(h.base)return s.site?.tied?s.rise?metres(s.rise)+' from the next floor':'Level with the next floor':s.rise>0?metres(s.rise):'On the ground'
  const type=panels[h.kind][1]

@@ -181,6 +181,7 @@ export function workshopAction(world,p,a){
  if(!has(furniture,kind)||!learned(ws,furniture[kind].need))return fail('Study this design first')
  if(!Number.isFinite(a.x)||!Number.isFinite(a.z)||!Number.isInteger(a.r)||a.r<0||a.r>3)return
  const f={kind,x:snap(a.x),z:snap(a.z),r:a.r}
+ if(a.hung||item?.hung)f.hung=a.hung===true
  if(a.rise||item?.rise)f.rise=a.rise||0
  if(ship&&Math.hypot(f.x-q.x,f.z-q.z)>11)return fail('Move closer to the spot.')
  if(a.op==='move')f.id=item.id

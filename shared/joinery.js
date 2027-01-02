@@ -353,9 +353,9 @@ export function stepsDown(b,r,ground){
   }
   return Infinity
 }
-export function furnishingClear(b,x,z,width=0,depth=width){
+export function furnishingClear(b,x,z,width=0,depth=width,hung=false){
   if(b.kind!=='deck')return true
-  if(max(abs(x-b.x)+width,abs(z-b.z)+depth)>1.1801)return false
+  if(max(abs(x-b.x)+width,abs(z-b.z)+depth)>(hung?1.4001:1.1801))return false
   // The flight going up from here, and the well of the one that comes up.
   for(const s of [b.joinery?.loft,b.joinery?.well]){
     if(s?.kind!=='stairs')continue

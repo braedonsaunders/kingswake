@@ -56,6 +56,10 @@ import {yearStartFor,lakeDay} from '../shared/season.js'
 import {iceHeight,bearingIce} from '../shared/ice.js'
 import {freezeWatch} from '../shared/iceLock.js'
 import {ahead,vehicle} from '../shared/transport.js'
+import {greatFish} from '../shared/greatFish.js'
+import {footing} from '../shared/foundation.js'
+import {refit} from '../shared/joinery.js'
+import {plans} from '../shared/rules.js'
 import {ownId,launch} from '../shared/skiffs.js'
 import {flattenSteps,storyStart,jobById,emptyJobs,allJobs,readJob,stepTarget} from '../shared/jobs.js'
 import {dens,bell} from '../shared/greatBeasts.js'
@@ -87,6 +91,21 @@ function lanterns(world,p,i){
  stand(world,p,q.x,q.z,iceHeight,b.yaw-Math.PI/2)
  p.travel.pitch=.14
 }
+
+// Each visitor gets one bay, with a solid back to hang the carving on.
+card('Animals','one-that-got-away','The one that got away','K or Fish. Cast a worm in gold for Brass Button. A friend can net him. Release and hang him behind you.',5,{time:965,place(world,p,i){
+ const {w,atlas}=world,x=greatFish.perch.x+i*3,z=greatFish.perch.z-12
+ const bay={id:++w.serial,kind:'deck',x,z,r:0,owner:p.id,done:true,trestle:true,joinRev:1,
+  joinery:{floor:{kind:'pine'},e02:{kind:'wall',mat:'timber'}},furniture:[]}
+ const base=footing(bay,atlas,plans.deck)
+ Object.assign(bay,base,{count:3,total:3,paid:{wood:base.cost.wood+3}})
+ w.province.builds.push(bay)
+ refit(w.province.builds,[bay])
+ stand(world,p,x,z+.65,bay.y,Math.PI)
+ p.travel.pitch=-.15
+ p.tool='hands'
+ p.angling.xp=36
+}})
 
 card('Animals','litter','One bell short','Choose a pup by the sheepfold at Lothalen. Whistle to call it back.',5,{month:7,time:590,chapter:'thorn.oars',place(world,p,i){
  p.tool='hands'
