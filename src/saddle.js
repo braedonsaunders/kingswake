@@ -1,3 +1,4 @@
+import {pad} from './pad.js'
 import {Vector3} from 'three'
 import {saddleHorse,temper,bond,earshot} from '../shared/saddle.js'
 import {driverOf} from '../shared/transport.js'
@@ -12,7 +13,7 @@ export function saddles(g,{send,began,modal,resume,escaped},drawn){
   modal(escaped(v.name||'Saddle horse'),
    '<p>'+temper(v)+'  ·  Bond '+bond(v)+'/100  ·  '+round(d)+' m together</p>'+
    '<p><label>Stable name <input id="horse-name" maxlength="20" autocomplete="off" value="'+escaped(v.name||'')+'"></label> <button id="horse-name-save" class="secondary">'+(known?'Rename':'Make my mount')+'</button></p>'+
-   (known?'<p>Call within '+round(earshot(v))+' m with Minus or the wheel. A brush, a handful of grain and miles together bring a quicker answer.</p><p><button class="secondary" id="horse-brush">Brush the neck</button> <button class="secondary" id="horse-feed">Feed one grain · '+(g.p.goods.grain||0)+' held</button></p>':'<p>Give this horse a name to teach it your whistle. You can still ride your other horses.</p>')+
+   (known?'<p>Call within '+round(earshot(v))+' m. '+(pad.on?'Hold Y and choose Call horse.':'Press Minus or use the wheel.')+' A brush, a handful of grain and miles together bring a quicker answer.</p><p><button class="secondary" id="horse-brush">Brush the neck</button> <button class="secondary" id="horse-feed">Feed one grain · '+(g.p.goods.grain||0)+' held</button></p>':'<p>Give this horse a name to teach it your whistle. You can still ride your other horses.</p>')+
    '<button id="horse-ride" class="action">Ride</button>','At the bridle')
   const el=id=>document.getElementById('horse-'+id),field=el('name')
   el('name-save').onclick=()=>action('nameHorse',field.value)

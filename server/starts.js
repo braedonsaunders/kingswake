@@ -663,13 +663,13 @@ function quarrel(world,p,i,{id}){
  const side=id==='together'?0:i%2
  const lead=f.enemies.find(e=>e.battle?.side===side&&!e.post)
  if(!lead)return
- Object.assign(s,{x:lead.x+(i%2?-23:23),z:lead.z+49})
+ Object.assign(s,{x:lead.x+(side?-95:95),z:lead.z+(i%2?-35:35)})
  s.yaw=bearing(s,lead)
  const invite=battleOffer(f,p)
  if(invite)world.action(p,{type:'navy',op:'war',id:invite.id})
 }
-card('Clan quarrels','together','Two receipts','Stand together by the Chain ships.',10,{time:3050,chapter:'lamp.glass',place:quarrel})
-card('Clan quarrels','apart','Opposite sides','Take different sides in the same fight.',10,{time:3050,chapter:'lamp.glass',place:quarrel})
+card('Clan quarrels','together','Two receipts','Press W to sail with The Tongs. Defend the Chain ships against The Lock.',10,{time:3050,chapter:'lamp.glass',place:quarrel})
+card('Clan quarrels','apart','Opposite sides','Press W to sail into the fight. One brig backs The Tongs, the other backs The Lock.',10,{time:3050,chapter:'lamp.glass',place:quarrel})
 
 function furnish(world,s){
  Object.assign(s,{cabinOpen:true,deckFurniture:[],quarterFurniture:[],lowerFurniture:[],furniture:[]})
@@ -757,14 +757,14 @@ function company(world,p,i,{hull,id}){
   const name=['Penny','Foam','Bell Cord','Skylark'][n]
   const ship=p.ships.find(o=>o.name===name)||build(p,{hull:kind,name},world.atlas.ports[0])
   muster(ship).captain??=recruit(ship,'captain',n,[s,...p.ships])
-  Object.assign(ship,{active:true,waiting:false,x:s.x-45*(n+1),z:s.z,yaw:s.yaw,grace:s.grace,ambush:s.ambush,escort:p.id,signal:'Follow'})
+  Object.assign(ship,{active:true,waiting:false,x:s.x+(n<2?60:127),z:s.z+(n%2?25:-25),yaw:s.yaw,grace:s.grace,ambush:s.ambush,escort:p.id,signal:'Follow'})
   if(!p.ships.includes(ship))p.ships.push(ship)
  }
 }
 for(const [id,hull,title,line] of [
- ['fleet','brig','Five captains','Give orders to four escorts from your brig.'],
- ['airship','packet','An airship for a home','Take the Runed Airship up and walk her decks.'],
- ['crown','crown','Man-o’-War','Take the wheel with every watch filled.']
+ ['fleet','brig','Five captains','Hold Backslash or R3, choose an order and release to signal all four escorts.'],
+ ['airship','packet','An airship for a home','Press U to lift the Runed Airship. Press E to leave the wheel and walk her decks.'],
+ ['crown','crown','Man-o’-War','Press Tab to station your crew. Press W to set sail with every watch filled.']
 ])card('Fleet',id,title,line,10,{hull,place:company,chapter:'crown.keys',time:680})
 
 const X=-18390,Z=2271
@@ -823,7 +823,16 @@ function town(world,p,i,{id}){
    Object.assign(d,{raidAt:now+18,raid:{n:0,won:0},boat:null})
   }
  }
- stand(world,p,X+(raid?3:11)+i*1.6,Z+5)
+ p.tool='hands'
+ if(raid){
+  stand(world,p,X+2+i%2*1.45,Z+5+Math.floor(i/2)*1.45)
+  p.travel.yaw=bearing(p.travel,v.holds[0])
+ }else{
+  const lift=v.shafts[0]
+  stand(world,p,lift.top.x+(i%2?.75:-.75),lift.top.z+.72+Math.floor(i/2)*1.5)
+  p.travel.yaw=bearing(p.travel,lift)
+  p.travel.pitch=-.54
+ }
  if(i){
   const lead=Object.values(world.people).find(o=>o.id===v.holds[0].owner)
   if(lead){
@@ -832,8 +841,8 @@ function town(world,p,i,{id}){
   }
  }
 }
-card('Fleet','raid','A town under siege','Rally the townsfolk against Grubb’s raiders.',10,{time:420,chapter:'lamp.glass',place:town,gold:500})
-card('Builder','builder','A town and a mine','Build by the fire or take the lift down to the cart.',15,{chapter:'crown.keys',place:town,gold:500})
+card('Fleet','raid','A town under siege','Press G for the Town book. Read Grubb’s warning under Factions and decide whether to fight.',10,{time:420,chapter:'lamp.glass',place:town,gold:500})
+card('Builder','builder','A town and a mine','Press E to ride the lift down to the cart, or B to build by the fire.',15,{chapter:'crown.keys',place:town,gold:500})
 // Approach along dry ground, with space beside the first reader for a
 // friend who joins after the lake has been saved.
 function treasure(world,p,i,{leaf,course,distance}){
@@ -935,10 +944,11 @@ export function placePlayer(world,p,i,point){
  // Standalone outings keep a real story to return to. Until then the
  // first page explains the activity the crew actually chose.
  const outing=point.group==='Animals'||['blockade','quays','plank','brig','irontusk','redthroat','frostking'].includes(point.id)||
-  [shallows,duel,wanted,petition,lanterns,pier,camp,duty,treasure,bank,investments,metals,further,master].includes(point.place)
+  [shallows,duel,wanted,petition,lanterns,pier,camp,duty,treasure,bank,investments,metals,further,master,quarrel,company,town].includes(point.place)
  if(outing){
   const {id,title,line}=point
   let text=line
+  if(id==='apart')text=i%2?'Sail with The Lock. Your rival flies the colours of The Tongs.':'Sail with The Tongs. Your rival flies the colours of The Lock.'
   if(i&&point.place===wanted)text='Sail alongside your wanted friend. You have a clean name.'
   if(i&&id==='harbour-office')text='Wait by the stocks. Lift the pin if your friend is arrested.'
   p.jobs.outing={id,title,text,track:p.jobs.track,until:world.w.time+120}

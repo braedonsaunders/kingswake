@@ -1,3 +1,6 @@
+import {makeKeeper} from '../src/keeper.js'
+import {makePeople} from '../src/peopleRegistry.js'
+import {barOf} from '../server/keepers.js'
 import {gangway,canBoard} from '../shared/gangway.js'
 import {helm} from './helm.js'
 import {shopPoint,remaining,cost,buyingPrice} from '../shared/shops.js'
@@ -227,4 +230,24 @@ test('both captains can board from the pier and sail, even with one lying outsid
   go('cast')
   assert.ok(ship.active&&!p.travel&&!ship.waiting&&!ship.rented)
  }
+})
+
+test('two guests can ask Ivy for a bed side by side across the Soft Shoe bar',()=>{
+ const lake=buildStart(starts.get('powder'),people)
+ const l=d.lots.find(l=>l.room),at=barOf(d)
+ for(const [i,{key}] of people.entries()){
+  const p=lake.people[key],q=p.travel
+  Object.assign(q,d.world(l.x+l.room.host.x+(i-.5)*1.2,l.z+l.room.host.z+2.8),{y:l.y})
+  q.yaw=Math.atan2(at.x-q.x,q.z-at.z)
+  assert.ok(!d.blocked(q.x,q.z))
+  const g={p,w:lake.w,walker:q,townAt:()=>d}
+  g.keeper=makeKeeper(g,{names:{powder:'The Soft Shoe'}})
+  const api=makePeople(g)
+  assert.equal(api.offer(q)?.person.role,'innkeeper')
+  assert.equal(api.offer({...q,yaw:q.yaw+Math.PI}),undefined)
+  lake.action(p,{type:'inn',op:'bed',till:'dusk'})
+  assert.equal(p.resting,'inn:powder')
+  if(!i)assert.ok(!lake.rest)
+ }
+ assert.equal(lake.rest.till,1300)
 })
