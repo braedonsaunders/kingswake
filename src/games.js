@@ -1,5 +1,5 @@
 import {pad} from './pad.js'
-import {startGroups,padStart} from './startGroups.js'
+import {startGroups,frontPage,padStart} from './startGroups.js'
 import {crowns} from '../shared/purse.js'
 import {asset} from './asset.js'
 import {inside} from './zoom.js'
