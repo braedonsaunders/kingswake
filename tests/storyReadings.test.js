@@ -3,6 +3,7 @@ import assert from 'node:assert/strict'
 import {openingQuestions} from '../shared/jobs.js'
 import {allJobs} from '../shared/settle/index.js'
 import {script} from '../tools/audio/script.mjs'
+import {Sound} from '../src/audio.js'
 import {lineKey} from '../src/soundbank.js'
 import {partOf} from '../shared/voiceParts.js'
 
@@ -40,4 +41,25 @@ test('The crossing and the night watch have readings on both paths, including th
  reading(at('pine.lock').steps[3].text,'','Hart Oxley')
  reading(at('reed.post').steps[1].options[0].after,'','Annis Holt')
  reading(at('vane.chart').steps[3].text,'','Old teller')
+})
+
+test('Kitto can use a shared take but never a passing greeting for his bet',async()=>{
+ const line=allJobs.find(o=>o.id==='ash.nail').steps[0].text
+ const root={isConnected:true,querySelectorAll:()=>[{dataset:{line}}]}
+ const lines={},played=[]
+ let spares=0
+ const sound=Object.assign(Object.create(Sound.prototype),{
+  master:{},main:{on:[]},failedVoice:new Set(),heard:new Map(),
+  ensureVoiceLines:async()=>({lines}),spareClip:async()=>{spares++},
+  offer:(where,item)=>played.push(item)
+ })
+ const read=scripted=>sound.read({...root},'.talk',null,null,'',{by:'Old Kitto, Nail seller',scripted})
+ await read(true)
+ assert.equal(spares,0)
+ assert.equal(played.length,0)
+ await read(false)
+ assert.equal(spares,1)
+ lines[lineKey(line)]=[['kitto',2,'Old Kitto']]
+ await read(true)
+ assert.equal(played[0].clips[0].file,'kitto')
 })
