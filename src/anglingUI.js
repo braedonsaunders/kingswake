@@ -30,12 +30,12 @@ function meter(m){
   return [ready?lures[m.lure].action:f.trail?greatFish[f.trail].name:'Let it sink',key(m.pad?'A':'E',ready?'now · tempt a trophy':'in gold · optional')+'<span>Wait to strike</span>','<div class="fish-meter sink"><i></i><b></b></div>']
  }
  if(phase==='nibble')return ['A nibble','Wait for the float to sink…','']
- if(phase==='bite')return ['Set the hook!',key(press,'strike now')+(m.pad?'':key(action,'strike')),'<div class="fish-count"></div>']
+ if(phase==='bite')return ['Set the hook!',key(press,'tap now')+(m.pad?'':key(action,'tap now')),'<div class="fish-count"></div>']
  if(phase==='fight'){
-  const text=f.tension>.78?'Ease off!':f.tension<.24?'Reel in!':f.ice&&f.run?'Diving!':f.run?'Running '+(f.side>0?'right':'left'):f.great?greatFish[f.id].name:species[f.id].name
+  const text=f.tension>.78?'Release to save the line!':f.tension<.24?'Reel in the slack!':f.ice&&f.run?'Diving!':f.run?'Running '+(f.side>0?'right':'left'):f.great?greatFish[f.id].name:species[f.id].name
   const dir=m.pad?'LS':f.side>0?'A':'D'
   const drag=['Light','Medium','Tight'][m.drag+1]
-  return [text,key(press,'reel')+key(dir,'lean '+(f.side>0?'left':'right'))+key('↑ ↓','drag · '+drag),
+  return [text,key(press,'reel')+key(dir,'lean '+(f.side>0?'left':'right'))+key(m.pad?'D-pad ↑ ↓':'↑ ↓','drag · '+drag),
    '<div class="fish-meter tension"><i></i><b></b></div><div class="fish-scale"><span>Slack</span><strong>'+(f.payout?'Giving line':'Release to ease')+'</strong><span>Snap</span></div><div class="fish-vigor"><i></i></div>']
  }
  if(phase==='net')return ['Lift the net!',key(m.pad?'A':'E','land your catch'),'<div class="fish-count"></div>']

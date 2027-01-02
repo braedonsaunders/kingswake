@@ -55,7 +55,7 @@ export function makeDogs(g,{send,note}){
  }
  function event(m){
   const c=dogOf(m.id);if(!c)return
-  if(m.n===1)g.places.say(c.name,c.first,{kind:'The dog of '+g.townAt()?.port.name,note:c.tale,time:9})
+  if(m.n===1)g.places.say(c.name,c.first,{kind:'The dog of '+g.townAt()?.port.name,note:c.tale+' Pet on three different days for a gift.',time:10})
   else if(m.gift)g.places.say(c.name+' has brought you something',gifts[m.gift],{kind:'Dropped at your feet',time:6})
   if(m.all)setTimeout(()=>g.places.say('Every dog on the lake','All eighteen of them. They have talked, and they are in agreement about you.',{kind:'A good reputation',note:'+'+crowns(60)+', from several people who would rather not be named',time:9}),m.gift||m.n===1?9500:300)
  }
