@@ -28,6 +28,13 @@ test('texture swaps wait for a complete replacement frame and its queue fence',a
  swap({texture:t('colour'),msaaTexture:sample,msaaTextures:[sample,t('layer')]},{isRenderTargetTexture:true})
  late.submitted();late.submitted()
  assert.equal(frames.length,0)
+ // Independent of the unfinished stage, the last speaker is gone.
+ swap({texture:t('portrait')},{userData:{privatePortrait:true}})
+ late.submitted();late.submitted()
+ assert.deepEqual(released,[])
+ frames.shift()()
+ await Promise.resolve()
+ assert.deepEqual(released.splice(0),['portrait'])
  late.pending=0
  late.submitted()
  swap({texture:t('depth')},{isDepthTexture:true})

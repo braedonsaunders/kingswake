@@ -26,6 +26,7 @@ import {away} from './figures.js'
 import {peoples} from '../shared/peoples.js'
 import {colours as flagsOfLake,flying} from '../shared/colours.js'
 import {prizeCargo} from './prizeCargo.js'
+import {sedgeCloth} from './sedgeYard.js'
 import {salvageCloth,boardLights} from './salvageYard.js'
 import {rime,winterCloth,splitHem} from './lampYard.js'
 import {crowCloth,crowSpar} from './blackWake.js'
@@ -34,7 +35,7 @@ import {deckFittings,shipCabin,companionway} from './shipCabin.js'
 import {cabinOf} from '../shared/cabins.js'
 import {mix,add,cross,norm,hash,band,moulding,lathe,slab,ringed,rail,wale,bead,scale} from './timbers.js'
 export * from './timbers.js'
-import {sweepSeats,sweepBay,machinery,quarterStores,form,stowage,lowerDeck,bowsprit,spars,shrouds,windlass,partners} from '../shared/hullDeck.js'
+import {deckLoads,sweepSeats,sweepBay,machinery,quarterStores,form,stowage,lowerDeck,bowsprit,spars,shrouds,windlass,partners} from '../shared/hullDeck.js'
 import {fittings,sinkingTime,pi,clamp,damp,liveries,gunAt,sailing,apparentWind,windAt,wrap} from '../shared/navy.js'
 import {profile,carving,silverTears,rails,lanternCap,stitch} from './shipCarving.js'
 import {steamworks,openHold} from './workboats.js'
@@ -342,12 +343,25 @@ function* planking(b,s,k){
 
 function* decks(b,s,k,ports){
  const {L,H,half,width,sheer,castle,floorY,quarter,beam,steps,run:flight,stairs}=k
+ const cargo=deckLoads(s)
+ // Ground-in dirt around the stowage. The boots of the watch wear a
+ // lighter track along either side of the centreline.
+ function wear(x,z){
+  if(!cargo||z>half*quarter)return 1
+  let soil=0
+  for(const p of cargo){
+   const dx=max(0,abs(x-p.x)-p.w),dz=max(0,abs(z-p.z)-p.d)
+   soil=max(soil,1/(1+2*dx*dx+dz*dz))
+  }
+  const walk=abs(x)-min(1.32,beam*.45)-.21*sin(z*.77)
+  return .69+.34/(1+3*walk*walk)-.32*soil+.098*hash(x*13,z*4)
+ }
  // Straight planks fore and aft, cut off along the waterway.
  const board=(x0,x1,z0,z1,y,edge,n)=>{
   const row=floor(hash(x0*7,z0)*13),slide=hash(x0*3,z1)
   band(b,'deck',n,(i,e)=>{
    const z=z0+(z1-z0)*i/n,w=edge(z/half),x=clamp(e?x1:x0,-w,w)
-   return [[x,y(x,z/half),z],[-.03*x/beam,1,0],z/1.8+slide,(row+.06+.88*e)/13,honey,.8+.3*hash(x0,z0*3)]
+   return [[x,y(x,z/half),z],[-.03*x/beam,1,0],z/1.8+slide,(row+.06+.88*e)/13,honey,(.8+.3*hash(x0,z0*3))*wear(x,z)]
   })
  }
  const c=cabinOf(s.hull),a=lowerDeck(s.hull),well=k.h.open
@@ -774,6 +788,7 @@ function* sew(s,badge,size){
  if(crow){g.fillStyle='#191b22';g.fillRect(0,0,n,n);g.fillStyle='#7e2923';g.fillRect(0,0,21,n)}
  else if(s.pale)winterCloth(g,badge,r)
  else if(s.hunt==='warden')salvageCloth(g,badge,s.post)
+ else if(s.hunt==='tongs')sedgeCloth(g,badge,s.post)
  else stitch(g,s,paint,trim,canvas,badge)
  // A doubled hem and contrasting sailmaker's marks on the foot.
  if(!crow&&bolt?.tier){
@@ -813,7 +828,7 @@ function* sew(s,badge,size){
    g.fillStyle='#872c29';g.fillRect(x+5,0,14,n)
   }
  }
- if(badge&&!crow&&!s.pale&&s.hunt!=='warden'){
+ if(badge&&!crow&&!s.pale&&s.hunt!=='warden'&&s.hunt!=='tongs'){
   if(s.fit.paint==='pie'){g.fillStyle='#e6e0cf';g.beginPath();g.ellipse(n*.5,n*.49,176,222,0,0,7);g.fill();g.strokeStyle='#15181d';g.lineWidth=7;g.stroke()}
   g.save();g.globalAlpha=.9;g.translate(n*.5,n*.495);g.scale(.77,1.09)
   if(s.raidFit)device(g,s.raidFit,dye(s.raidTrim,'#eeb444'),dye(s.colour,'#651814'))
@@ -2385,6 +2400,11 @@ function* construction(root,own,sheets,s,detail,lamps){
  const cabin=palette.cabin=glazing({name:'Ship · cabin',color:0x4a5658,emissive:0xff9a45,quarries:[3.3,2.9]})
  const panes=palette.glass=palette.glass.clone()
  panes.emissive.setHex(0xffa04e)
+ if(deckLoads(s)){
+  panes.color.multiplyScalar(.32)
+  panes.envMapIntensity*=.34
+  cabin.color.multiplyScalar(.52)
+ }
  own.push(cabin,panes)
  const b=new Mason(),fine=new Mason(),lights=[]
  if(s.id>0||s.yard){

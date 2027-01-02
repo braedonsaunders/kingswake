@@ -34,9 +34,26 @@ export function makeMirror(g,{send,modal,resume,page,renderer}){
  const syncHint=()=>{const el=$('.mr .hint');if(!el)return;const h=hintText();el.innerHTML=h;el.hidden=!h}
  pad.onchange(syncHint)
  // The first time is on the pier, before anybody has said a word; then says what comes next.
+ const initial=()=>tidyLook(lookOf(g.p,eldest(g.players,g.p)))||lookOf({},true)
+ // Use the actual room and outfit. Opening the mirror still owns the
+ // dialog and the first look, and closing it releases the same stage.
+ let prepared=false
+ function prepare(){
+  if(prepared||look||g.p.look||!renderer())return
+  const l=initial()
+  stage??=makeStage()
+  const cloth=dyed(bodyOf(l),l)
+  // A tailor's placeholder has neither the skin nor the real vertex
+  // attributes. Wait for those before drawing the hidden portrait.
+  outfitted(cloth,true)
+  if(!cloth.userData.cut.ready||renderer().late.people)return
+  prepared=true
+  look=l
+  try{draw(0)}finally{look=null}
+ }
  function open(o={}){
   if(g.p.down||g.p.flight||!renderer())return false
-  g.stowTool?.();look=tidyLook(lookOf(g.p,eldest(g.players,g.p)))||lookOf({},true);first=o.then||null;saved=JSON.stringify(look);away={};tab='body';slot='top';turn=0;spin=.6;zoom=1;stage??=makeStage();since=g.clock
+  g.stowTool?.();look=initial();first=o.then||null;saved=JSON.stringify(look);away={};tab='body';slot='top';turn=0;spin=.6;zoom=1;stage??=makeStage();since=g.clock
   order=null
   page('mirror');modal(first?'New character':'How you look',`<div class="mr"><div class="tabs mr-tabs"></div><div class="mr-page"></div><div class="mr-foot"><button class="secondary" data-mr="deal/">Surprise me</button><button class="action" data-mr="done/">${first?'Start':'Done'}</button></div><p class="hint"></p></div>`,first?'Who you are on the lake':'Kingswake')
   const d=document.getElementById('dialog');d.classList.add('mirror');veil=document.createElement('div')
@@ -182,5 +199,5 @@ export function makeMirror(g,{send,modal,resume,page,renderer}){
  addEventListener('pointermove',e=>{if(drag!=null&&look){turn-=(e.clientX-drag)*.011;drag=e.clientX}})
  addEventListener('pointerup',()=>drag=null)
  addEventListener('wheel',e=>{if(inside(e))zoom=min(1.5,max(.35,zoom*exp(e.deltaY*.0011)))},{passive:true})
- return {open,close,update,draw,get on(){return !!look},get look(){return look},change(o){change(o);fill()}}
+ return {open,prepare,close,update,draw,get on(){return !!look},get look(){return look},change(o){change(o);fill()}}
 }

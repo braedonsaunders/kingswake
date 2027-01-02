@@ -247,7 +247,7 @@ export const voiceParts={
  'vesk-lead7':["Tessik"],
  'vesk-lead8':["Lissk"],
  'vesk-lead9':["Mother Sesska"],
- 'vesk-m1':["Robert Brown"],
+ 'vesk-m1':["Captain Sellik","Robert Brown"],
  'vesk-m2':["Gord Pettigrew"],
  'vesk-m3':["Hess Rush","Bernard Penny","Édouard Lemieux"],
  'vesk-m4':["Venn","Tom Hume"],

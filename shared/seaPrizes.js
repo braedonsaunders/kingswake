@@ -31,13 +31,13 @@ export const seaPrizes={
   watch:[0,320],threat:['False colours · Answer the hail','Crossfire · Drop the false staff','Pike is coming alongside'],
   stages:['Answer, then shoot the hoist','Shoot the false flag afloat','Guard the trader · Fire inside 115 m'],calls:['Ask the trader for her signal','Send the trader back at Pike'],
   after:'The deserters are asking for passage. Their pardon has the wrong names on it.'},
- assize:{voice:'grubb',ship:'The Last Assize',name:'Grubb’s scales',end:'bow',captain:'Septimus Grubb',use:'Give up a broadside to direct fleet guns.',
+ assize:{voice:'grubb',ship:'The Sovereign’s Debt',name:'Grubb’s scales',end:'bow',captain:'Septimus Grubb',people:'human',use:'Give up a broadside to direct fleet guns.',
   watch:[1710,2100],threat:['Watch the signalling ship','Sentence · Break the lit scale','Stern guns · Cut across'],
   stages:['Silence the witness','Shoot the lit pan','Rake the stern inside 115 m'],calls:['Seize the writ','Unlock the debt books'],
   after:'Prisoners fished the pages out of the lake and fed them to the cook fire.'},
  night:{voice:'wick',name:'Wick’s cage',end:'bow',captain:'Ada Wick',use:'Mark wakes for every ship nearby.',
   stages:['Break the shutters','Sink the fire floats','Shoot Wick inside 115 m'],calls:['Pull the bell rope','Douse the last cage']},
- tongs:{voice:'bell',name:'Bell’s shears',end:'stern',captain:'Lockjaw Bell',use:'Cut nearby nets and hooks. If clear, release your prize tow.',
+ tongs:{voice:'bell',name:'Bell’s shears',end:'stern',captain:'Captain Sellik',people:'vesk',mate:'Lockjaw Bell',matePeople:'orc',use:'Cut nearby nets and hooks. If clear, release your prize tow.',
   stages:['Break Pincer’s hooks','Hit Anvil’s net drum','Shoot the flagship inside 115 m'],calls:['Hook the key from the yard','Open the prison hatches']}
 }
 // These five already have their own fights. Only the ten challenges
@@ -111,7 +111,7 @@ export function prizeOffer(f,s,t){
   const q=e.ruse
   if(!q){
    if(!prizeWatch(e,t)&&!(s.rematch?.[e.hunt]>t)||range(s,e)>310)continue
-   return {id:e.id,op:'pursue',text:e.pale?'Hail The Pale Lantern':seaPrizes[e.hunt].ship?'Hail '+seaPrizes[e.hunt].ship:e.hunt==='night'?'Hail Wick’s Lantern':'Challenge The Tongs'}
+   return {id:e.id,op:'pursue',text:e.pale?'Hail The Pale Lantern':seaPrizes[e.hunt].ship?'Hail '+seaPrizes[e.hunt].ship:e.hunt==='night'?'Hail Wick’s Lantern':'Challenge The Sedge-Barge'}
   }
   if(!q.hands.includes(s.id)){
    if(range(s,e)<=310)return {id:e.id,op:'pursue',text:'Join the chase'}
