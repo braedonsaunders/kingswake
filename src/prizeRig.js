@@ -4,7 +4,7 @@ import {bankShip} from './ironLedger.js'
 import {forgeBreaker} from './forgeBreaker.js'
 import {redTusk} from './redTusk.js'
 import {customsGear} from './customsGear.js'
-import {courtYard} from './courtYard.js'
+import {courtYard,witnessFly,witnessYard} from './courtYard.js'
 import {sedgeYard} from './sedgeYard.js'
 import {salvageYard} from './salvageYard.js'
 import {lampYard} from './lampYard.js'
@@ -266,6 +266,7 @@ export function prizeRig(b,k,s,lights,root,palette,fine,own){
  if(s.hunt==='queen')return crowGear(b,fine,k,root,palette,own)
  if(s.hunt==='raid'&&!s.post&&!s.warrant)return bankShip(b,fine,k,s,root,palette,lights,own)
  if(s.hunt==='assize'){
+  if(witnessFly(s))return witnessYard(b,fine,k,s,lights)
   if(s.post)colours(b.at(0,5,half),10,s.post===1?red:bone)
   else return courtYard(b,fine,k,root,palette,lights)
  }

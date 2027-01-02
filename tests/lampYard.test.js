@@ -3,6 +3,7 @@ import assert from 'node:assert/strict'
 import {Group,MeshStandardMaterial} from 'three'
 import {lines} from '../src/shipLines.js'
 import {Mason} from '../src/portsMason.js'
+import {witnessFly,witnessDrop} from '../src/courtYard.js'
 import {prizeRig} from '../src/prizeRig.js'
 
 test('Wick’s cages swing from the yard and the fire warning cuts through the cold light',()=>{
@@ -63,4 +64,16 @@ test('the Debt heels under the remaining pan after the witnesses fall',()=>{
  move(s,2,20)
  assert.ok(beam.rotation.z<0)
  assert.equal(pans.filter(p=>p.visible).length,1)
+ const post={hunt:'assize',post:1,hull:'gunscow',fit:{},ruse:{stage:0}}
+ const k=lines(post),b=new Mason(),fine=new Mason(),lights=[]
+ prizeRig(b,k,post,lights,new Group(),palette,fine)
+ assert.ok(witnessFly(post).height>k.half&&lights.length)
+ assert.ok(witnessDrop(post,true)<witnessDrop(post,false))
+ post.ruse.stage=1
+ assert.ok(witnessDrop(post,true)>3)
+ for(const m of [b,fine])for(const [key,g] of Object.entries(m.batches)){
+  assert.ok(key in palette)
+  assert.ok(g.minZ>=k.half-.3)
+  assert.ok(g.vertices.subarray(0,g.count*11).every(Number.isFinite))
+ }
 })

@@ -116,3 +116,112 @@ export function courtCloth(g,seal){
  }
  g.restore()
 }
+
+// The witnesses fly their answer from the stern ensign halyard. The
+// foremast keeps the crowned scales even if the other witness sinks.
+const gilt=0xe5b660,red=0x892235
+const curve=(n,f)=>Array.from({length:n+1},(_,i)=>f(i/n))
+const edge=(x,y,z,r)=>curve(20,t=>[x+r*sin(t*2*PI),y+r*cos(t*2*PI),z])
+export function witnessFly(s){
+ if(s.hunt==='assize'&&s.post===1)return {height:11.95,hoist:3.94,fly:7.8}
+}
+
+export function courtPennant(g){
+ g.save()
+ g.clearRect(0,0,512,512)
+ const tail=new Path2D('M0 0 H512 L357 245 512 512 H0Z')
+ g.clip(tail)
+ g.fillStyle='#831627';g.fillRect(0,0,512,512)
+ g.strokeStyle='#efd28a';g.lineWidth=28;g.stroke(tail)
+ g.strokeStyle='#411725';g.lineWidth=8;g.stroke(tail)
+ g.fillStyle='#361828';g.fillRect(25,0,33,512)
+ g.fillStyle='#efcf80'
+ for(let i=0;i<10;i++)g.fillRect(37,17+i*51,8,14)
+ // The rolled letters, ribbon and wax seal of the Writ.
+ g.fill(new Path2D('M111 100 H265 Q302 100 300 145 H272 V353 H115 Q142 345 142 318 V146 H92 Q84 110 111 100'))
+ g.fillStyle='#4d1b26'
+ for(let i=0;i<5;i++)g.fillRect(161,155+i*23,i===4?54:87,7)
+ g.fill(new Path2D('M178 311 L165 413 194 385 219 414 230 308'))
+ g.beginPath();g.arc(203,313,43,0,2*PI);g.fill()
+ g.fillStyle='#f1bf59'
+ g.fill(new Path2D('M171 296 L193 308 203 286 214 308 235 296 222 329 H183Z'))
+ g.restore()
+}
+
+// Lower the testimony when the witness is silenced. Never hoist through
+// a struck flag or the hand lowering it during boarding.
+export function witnessDrop(s,answer){
+ return s.struck||s.lost||s.ruse?.stage>0?3.35:answer?0:1.28
+}
+
+function sealPress(m,d){
+ // The seal press is bolted outside the counter. The clerk can stand
+ // at the rail and screw it down on a writ without blocking the helm.
+ for(const e of [-1,1]){
+  m.beam('oak',oak,[e*.54,.48,0],[e*.54,2.29,0],.16,.25)
+  for(const h of [.74,1.78,2.12]){
+   d.box('brass',iron,e*.54,h,0,.19,.115,.282)
+   d.box('brass',gilt,e*.54,h+.022,-.151,.064,.064,.035)
+  }
+ }
+ m.box('oak',tar,0,2.06,0,1.47,.224,.33)
+ m.box('oak',oak,0,.89,0,1.49,.16,.76)
+ for(let i=0;i<5;i++)d.box('oak',i%2?0xc79b5b:0xe8cf98,.012*i,1.05+.019*i,0,.84,.017,.51)
+ lathe(m,'brass',bronze,0,1.23,0,[[.26,0],[.257,.115],[.17,.17],[.084,.32],[.083,1.36],[0,1.4]],16)
+ d.tube('brass',iron,curve(86,t=>[.084*sin(t*PI*20),1.55+t*.52,.084*cos(t*PI*20)]),.018,5)
+ m.tube('oak',tar,[[-.64,2.51,0],[.64,2.51,0]],.045,8)
+ for(const e of [-1,1])d.tube('brass',gilt,[[e*.56,2.51,0],[e*.65,2.51,0]],.065,9)
+ for(const x of [-.21,.19]){
+  d.beam('oak',red,[x,1.14,-.17],[x,.966,-.397],.079,.017)
+  d.beam('oak',red,[x,.966,-.397],[x,.59,-.403],.074,.019)
+  d.tube('brass',red,[[x,.62,-.402],[x,.62,-.47]],.119,14)
+  d.tube('brass',gilt,edge(x,.62,-.47,.085),.011,5)
+ }
+}
+
+export function witnessYard(b,fine,k,s,lights){
+ const {height}=witnessFly(s),y=k.floorY,z=k.half
+ const m=b.at(0,y,z),d=(fine||b).at(0,y,z)
+ const at=h=>[0,h,.21+h*1.03/height]
+ const shaft=h=>.205-.112*h/height
+ m.tube('oak',oak,[at(-.68),at(0),at(height)],t=>.21-.113*t,12)
+ for(const h of [-.41,.87,2.93,4.22,5.46,8.3,height-.18,height]){
+  const p=shaft(h)
+  m.tube('brass',iron,[at(h-.083),at(h+.08)],p+.033,10)
+  d.tube('brass',gilt,[at(h+.058),at(h+.092)],p+.042,12)
+ }
+ for(const e of [-1,1]){
+  const foot=[e*(k.width(1)-.41),.46,.092],top=at(4.22)
+  m.beam('oak',tar,foot,top,.214,.24)
+  m.beam('oak',oak,[foot[0],-.57,-.052],foot,.27,.25)
+  m.beam('oak',tar,[e*1.16,.68,.12],[e*1.16,.7,.93],.206)
+  m.beam('oak',oak,[e*1.16,-.46,0],[e*1.16,.7,.93],.178)
+  m.tube('oak',cord,[foot,at(height-.18)],.039,6)
+  for(const t of [.028,.21,.61,.942]){
+   d.tube('brass',iron,[mix(foot,top,t-.018),mix(foot,top,t+.018)],.178,9)
+   const [x,h,l]=mix(foot,top,t)
+   d.tube('brass',gilt,[[x,h,l-.22],[x,h,l-.14]],.048,7)
+  }
+  // The halyard goes over a sheave and returns to the cleat.
+  const x=e*.244
+  d.tube('oak',cord,[[e*.88,1.54,.32],[x,5.43,.72],[x,height,1.24],[x,.86,.91]],.023,5)
+  for(let j=0;j<5;j++)d.tube('oak',cord,edge(e*.91,1.39,.23-j*.033,.181+.006*j),.023,5)
+  d.beam('oak',oak,[e*.91,1.57,.43],[e*.91,1.57,.023],.092)
+ }
+ m.beam('oak',tar,[-1.39,.8,.87],[1.39,.8,.87],.244,.19)
+ lathe(m,'brass',gilt,0,height,1.24,[[.19,0],[.2,.066],[.128,.12],[.18,.26],[.083,.36],[0,.412]],14)
+ sealPress(m.at(0,0,.91),d.at(0,0,.91))
+ const cross=4.26
+ m.beam('oak',oak,[-1.8,cross,.57],[1.8,cross,.57],.204,.22)
+ for(const e of [-1,1]){
+  m.beam('oak',tar,[0,cross-.86,.47],[e*1.36,cross,.57],.11)
+  const x=e*1.55,h=cross-.99
+  lathe(m,'brass',iron,x,h,.57,[[0,0],[.297,.09],[.245,.18],[.231,.69],[.33,.74],[.13,.86],[.055,.92]],10)
+  for(let j=0;j<8;j++){
+   const a=j*PI/4
+   d.beam('brass',bronze,[x+.236*sin(a),h+.13,.57+.236*cos(a)],[x+.256*sin(a),h+.72,.57+.256*cos(a)],.034)
+  }
+  lathe(m,'brass',gilt,x,h,.57,[[.249,.16],[.244,.695]],10)
+  lights.push(['wick',x,y+h+.29,z+.31,.215,.34],['halo',x,y+h+.425,z+.57,3.45])
+ }
+}
