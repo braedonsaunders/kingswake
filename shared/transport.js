@@ -1,4 +1,4 @@
-import {eachRig,rigOf} from './iceFleet.js'
+import {eachRig,rigOf,rigSpeed} from './iceFleet.js'
 import {iceMargin} from './ice.js'
 import {nearbyGrove,bulk} from './grove.js'
 import {bushNear} from './forestThings.js'
@@ -8,7 +8,7 @@ import {walkable,nearbyGround} from './lakeside.js'
 import {distance} from './rules.js'
 
 export const machines={
- ...eachRig(r=>({name:r.name,speed:r.fast*.44704,width:r.width,front:r.half,back:r.half,seat:r.seat-.02})),
+ ...eachRig(r=>({name:r.name,speed:rigSpeed(r.first+2,false),width:r.width,front:r.half,back:r.half,seat:r.seat-.02})),
  horse:{name:'Saddle horse',speed:13,width:.34,front:1,back:.85,seat:1.54},
  buggy:{name:'Horse and wain',speed:10.5,width:.84,front:3.65,back:1.33,seat:1.38,team:true},
  carriage:{name:'Mail wain',speed:9.4,width:.9,front:4.55,back:2,seat:2.01,team:true},
