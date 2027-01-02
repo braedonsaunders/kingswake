@@ -391,6 +391,7 @@ function press(game,e,p,refs,pack){
  const a=heading(e,p),rhythm=refs.stance(game,p)
  const circle=pack.some(o=>o!==e&&o.target===p.id&&o.hp>0&&(o.wind||rhythm.previous===e.id&&o.next<=now&&now<rhythm.pause+1.2&&distance(o,p)<5))
  if(circle||rhythm.pause>now||w.enemies.some(o=>o.target===p.id&&o.wind)){
+  if(e.kind==='rattlesnake')return
   const back=d<3?2.22:d>4.7?.36:1.4
   return stride(game,e,a+(e.index%2?back:-back),min(.26,d*.07))
  }
@@ -403,9 +404,10 @@ function press(game,e,p,refs,pack){
   if(wolf)stride(game,e,a+(e.index%2?2.3:-2.3),.19)
   return
  }
- const move=teams[e.team]?.move??(wolf?'leap':e.kind==='moose'?'charge':d>3?'rush':e.beat%2?'maul':'swipe')
+ const move=teams[e.team]?.move??(e.kind==='rattlesnake'?'fang':wolf?'leap':e.kind==='moose'?'charge':d>3?'rush':e.beat%2?'maul':'swipe')
  const m=attacks[move]
  if(d>(e.team&&m.pose==='leap'?3.7:wolf?4.6:e.kind==='moose'?8.7:m.speed?7:m.reach-.16)||!refs.visible(game,e,p)){
+  if(e.kind==='rattlesnake')return
   return stride(game,e,a,min(s.run*.1,d*.25))
  }
  e.yaw=a;e.move=move;e.beat++
@@ -563,6 +565,8 @@ function respond(game,e,players,refs,pack,leaders){
   if(now<e.warn||nearest>s.stand*quietClothes(foe))return
   e.warn=0;e.alert=now+8
  }
+ // The snake holds its patch of sun. One step back ends the threat.
+ if(e.kind==='rattlesnake'&&nearest>s.stand){calm(e);e.next=now+2;return}
  if(now>e.alert&&nearest>14){calm(e);e.next=now+4;return}
  if(nearest<9)e.alert=now+6
  press(game,e,foe,refs,pack)

@@ -118,20 +118,21 @@ export function makeTownBook({g,send,slots,called,jobName,arrivals,trade,seek,ch
  }
 
  // ---- People ----------------------------------------------------------------
- function sign(h,q){
-  const p=g.p,s=p.ship
-  if(!s||p.mate||p.shipless||h.owner!==p.id||q.kid||q.wed||s.crew>=specs(s).hands)return ''
-  return sure==='sail/'+q.id?b_('sign/'+q.id,'Leave town for good?<em>Yes, join the crew</em>','chip')+b_('no','Stay','chip'):
+ function sign(q,room){
+  if(!room||q.kid||q.wed)return ''
+  return sure==='sail/'+q.id?b_('sign/'+q.id,safe(firstOf(q))+' leaves town for good<em>Yes, join the crew</em>','chip')+b_('no','Stay','chip'):
    b_('sail/'+q.id,'Sign on at the fire<em>For a share of the prize</em>','chip')
  }
  function folk(h,d,t){
   if(!d.folk.length)return '<p>Nobody lives here yet. A boat will turn in when somebody sees the smoke.</p>'
   const s=stateOf(d,t,h),all=slots(h),first=nextWish(h,d.folk,suppliesAt(g.w,g.p,h))
-  return `<p class="hb-note">Grant a wish and they will stay for good. Daily requests are separate.</p><div class="hb-folk">${[...d.folk].sort((a,b)=>(b===first)-(a===first)||a.m-b.m||a.id-b.id).map(q=>{
+  const {p}=g,ship=p.ship,room=ship&&!p.mate&&!p.shipless&&h.owner===p.id&&ship.crew<specs(ship).hands
+  const hint=room?`<p class="hb-note">${safe(ship.name)} · ${ship.crew}/${specs(ship).hands} hands. Stand by the fire and open a settler’s job to sign them on.</p>`:''
+  return `${hint}<p class="hb-note">Grant a wish and they will stay for good. Daily requests are separate.</p><div class="hb-folk">${[...d.folk].sort((a,b)=>(b===first)-(a===first)||a.m-b.m||a.id-b.id).map(q=>{
    const on=open===q.id,wed=q.wed&&d.folk.find(o=>o.id===q.wed),job=jobName(q)
    return `<article class="${on?'on':''}"><div class="hb-name"><strong>${safe(q.n)}</strong><small>${traits[q.t].name}${wed?' · married to '+safe(firstOf(wed)):''}</small></div>
     <div class="hb-feel"><b style="--m:${q.m}%"></b><small>${moodOf(q.m)}</small></div>${b_('open/'+q.id,job.name+' <u>▾</u>','job','aria-expanded="'+on+'"')}${b_('find/'+q.id,'Find')}
-    ${on?`<div class="hb-more"><section><small>Work</small><div class="hb-chips">${all.map(o=>{const has=o.has.includes(q),full=o.has.length>=o.most&&!has;return b_(`assign/${q.id}/${o.b.id}`,`${jobs[o.job].name}${o.job==='militia'&&!q.militia?' · '+crowns(6):''}<em>${o.has.length}/${o.most}${full?' · instead of '+safe(firstOf(o.has[0])):''}</em>`,'chip'+(has?' on':''),`title="${safe(called(o.b))}"`)}).join('')}${b_(`assign/${q.id}/0`,'Helping hand<em>wherever needed</em>','chip'+(q.j?'':' on'))}${sign(h,q)}</div>${all.length?'':'<p class="hb-note">Build a yard and there will be other work.</p>'}</section>
+    ${on?`<div class="hb-more"><section><small>Work</small><div class="hb-chips">${sign(q,room)}${all.map(o=>{const has=o.has.includes(q),full=o.has.length>=o.most&&!has;return b_(`assign/${q.id}/${o.b.id}`,`${jobs[o.job].name}${o.job==='militia'&&!q.militia?' · '+crowns(6):''}<em>${o.has.length}/${o.most}${full?' · instead of '+safe(firstOf(o.has[0])):''}</em>`,'chip'+(has?' on':''),`title="${safe(called(o.b))}"`)}).join('')}${b_(`assign/${q.id}/0`,'Helping hand<em>wherever needed</em>','chip'+(q.j?'':' on'))}</div>${all.length?'':'<p class="hb-note">Build a yard and there will be other work.</p>'}</section>
     <section><small>Why they feel like that</small><div class="hb-why">${feelings(q,s,g.w.time).sort((a,b)=>b.n-a.n).map(o=>`<span class="${o.n<0?'bad':''}"><b>${o.n>0?'+':'−'}${Math.abs(o.n)}</b>${o.text}</span>`).join('')}</div></section></div>`:''}
     <p class="${q.g?'done':''}">${q.g?'“'+wants[q.w].thanks+'”':'“'+wants[q.w].ask+'”<span>'+wants[q.w].hint+'</span>'}</p></article>`}).join('')}</div>${small(d)}`
  }

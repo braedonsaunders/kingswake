@@ -1,3 +1,4 @@
+import {crowGear} from './blackWake.js'
 // Fit to the outside of the rail. The hinges are clear of cargo, gun
 // crews and the swept path of the oars even on the smallest craft.
 import {fightingRail,galleryRise} from './shipCarving.js'
@@ -197,7 +198,7 @@ function shuttle(m){
  for(let i=0;i<8;i++)lathe(m,'oak',i<3?red:bone,0,.65+.112*i,0,[[.14,0],[.24,.04],[.23,.09],[.14,.116]],11)
  loop(m,0,1.88,0,.105,.036)
 }
-export function prizeRig(b,k,s,lights,root,palette){
+export function prizeRig(b,k,s,lights,root,palette,fine,own){
  const {half,width,sheer}=k
  for(const sign of [-1,1]){
   const bow=sign<0
@@ -293,15 +294,7 @@ export function prizeRig(b,k,s,lights,root,palette){
    m.box('oak',red,0,-.15,0,.52,.46,.54)
   }
  }
- if(s.hunt==='queen'){
-  const z=half*.72,y=sheer(.72)
-  for(const e of [-1,1]){
-   const p=b.at(e*(width(.72)+.32),y,0)
-   p.tube('oak',tar,Array.from({length:19},(_,i)=>[0,20*sin(i*PI/18),z*cos(i*PI/18)]),.53,12)
-   for(let i=2;i<=16;i++)loop(p,0,18.8*sin(i*PI/18),.92*z*cos(i*PI/18),.92,.16,i%3?iron:brass,12)
-   windlass(p.at(e*.63,2,z),2.56)
-  }
- }
+ if(s.hunt==='queen')return crowGear(b,fine,k,root,palette,own)
  if(s.hunt==='raid'){
   for(const sign of [-1,1]){
    const x=sign*width(sign*.85),z=sign*half*.85,h=sign<0?13:17

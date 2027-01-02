@@ -715,6 +715,7 @@ function defend(game,p,e,damage,move,from=e){
   if(!braced&&move==='shove'&&!steady(p))p.stagger=now+.48
   p.hp-=n
   interruptEating(game.world,p,'hit')
+  if(!block&&e.kind==='rattlesnake'&&move==='fang')afflict(game,p,'poison',22)
   p.fellBy=e.beast?'beast':move==='shot'?'shot':move==='arrow'?'arrow':'fight'
   if(!block&&n>=15&&(e.beast?e.kind==='wolf'||e.kind==='bear':['knife','cut','pair','thrust'].includes(move)))afflict(game,p,'bleeding',1)
   // One bandit archer in five dips the heads in water hemlock.

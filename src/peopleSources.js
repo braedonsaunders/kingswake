@@ -150,7 +150,7 @@ export function peopleSources(g,register,registry){
    if(!w.group.visible||!reachable(a))continue
    const p=person(w)
    shipHand(p,s.id,w.index);p.at=a;p.kind=w.kind;p.doing=w.last?.job;p.role='crew';p.busy=!w.last?.walk
-   p.people=w.people||crewPeople(s)
+   p.name=s.signed?.[w.index];p.people=w.people||crewPeople(s)
    p.voice=crewCast[w.index%crewCast.length]
    visit(p)
   }
@@ -158,7 +158,7 @@ export function peopleSources(g,register,registry){
   for(const w of throng.closePeople||throng.people)if(w.shown&&w.talk?.ship===s.id&&reachable(w.talk)&&(w.drawn===true||w.prepared?.())){
    const p=person(w)
    shipHand(p,s.id,w.talk.index??6+w.talk.seed);p.at=w.talk;p.kind=w.kind;p.role='crew';p.doing=w.talk.activity;p.seed=w.talk.seed
-   p.officer=w.talk.officer;p.name=p.officer?.name
+   p.officer=w.talk.officer;p.name=p.officer?.name||s.signed?.[p.index]
    p.people=p.officer?.people||w.talk.people||crewPeople(s)
    p.voice=crewCast[p.seed%crewCast.length];p.busy=true
    visit(p)

@@ -648,6 +648,7 @@ function pause(){
  const go=[['Map','site-map','maps','M'],['Journal','ledger','cards','J']]
  if(fly)go.push(['Find a place','book','locate','Tab'],['Set down here','soar-land','places','Enter'],['Back to where I was','soar-stop','compass','F4'])
  else{
+  if(!boatless(g.p))go.push(['Crew','fleet-crew','ship'])
   if(!g.p.mate&&!boatless(g.p))go.push(['Fleet','fleet-open','ship'])
   if(!sea)go.push(['Workshop','workshop','tools','O'])
   if(canTest())go.push(['Take the raven’s view','soar','feather','F4'])
