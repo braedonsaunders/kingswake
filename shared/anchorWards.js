@@ -141,12 +141,13 @@ for(const o of [...anchorCivic,...otherCivic])if(o.kind!=='lamp')index(o)
 // Bound by the sheet owner so the plan itself needs no sheet imports.
 let excluded
 export function setWardExclusions(test){excluded=test}
-function hit(x,z,pad,y,chart){
+function hit(x,z,pad,includeBanks,y,chart){
  for(let i=Math.floor((x-pad)/64);i<=Math.floor((x+pad)/64);i++)
  for(let j=Math.floor((z-pad)/64);j<=Math.floor((z+pad)/64);j++){
   const group=cells.get(key(i,j))
   if(!group)continue
   for(const o of group){
+   if(!includeBanks&&o.kind==='bank')continue
    const a=x-o.x,b=z-o.z,arch=o.kind==='arch',u=Math.abs(a*o.c-b*o.s)
    if(o.kind==='well'||o.kind==='bastion'){
     if(a*a+b*b>(o.w/2+pad)**2)continue
@@ -169,10 +170,10 @@ function hit(x,z,pad,y,chart){
  }
  return false
 }
-export const wardSolid=(x,y,z,pad=0,chart)=>hit(x,z,pad,y,chart)
-export function wardReserved(x,z,r=0){
- return hit(x,z,r)||anchorSquares.some(p=>(x-p.x)**2+(z-p.z)**2<(r+p.r)**2)
+export const wardSolid=(x,y,z,pad=0,chart)=>hit(x,z,pad,true,y,chart)
+export function wardReserved(x,z,r=0,includeBanks=true){
+ return hit(x,z,r,includeBanks)||anchorSquares.some(p=>(x-p.x)**2+(z-p.z)**2<(r+p.r)**2)
 }
-export function anchorOpen(x,z,pad=0){
- return x>32000-pad&&x<35300+pad&&z> -10500-pad&&z< -7500+pad&&wardReserved(x,z,pad+2)
+export function anchorOpen(x,z,pad=0,includeBanks=true){
+ return x>32000-pad&&x<35300+pad&&z> -10500-pad&&z< -7500+pad&&wardReserved(x,z,pad+2,includeBanks)
 }
