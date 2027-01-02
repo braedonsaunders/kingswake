@@ -38,6 +38,8 @@ test('The old harbour keeps its homes and carts can follow all three streets bet
   const homes=d.lots.filter(l=>l.use==='outskirts')
   assert.equal(homes.length,count)
   for(const l of homes){
+   const centre=d.world(l.x,l.z)
+   assert.ok(d.yard(centre.x,centre.z),id+" "+l.seed)
    if(!movedYards.has(l.seed))continue
    moved++
    const {x,z}=d.world(l.x,l.z)

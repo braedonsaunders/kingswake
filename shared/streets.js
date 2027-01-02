@@ -24,7 +24,8 @@ export function streetRandom(seed){
 }
 // What a cottage off the paving has round it. Whoever draws the yard, whoever
 // works in it and whatever grows round it all read this.
-export function plot(p){
+export {yardPlan as plot}
+function yardPlan(p){
  const rng=streetRandom(p.seed^90913),D=p.d/2,W=p.w/2
  const hood=rng()<.55,shed=rng()<.5?(rng()<.5?-1:1):0,style=rng()<.55?'rail':'pale',tint=rng()
  const deep=4.5+rng()*4,left=1+rng()*3.2,right=1+rng()*3.2,z0=-D+1.2,z1=-D-deep
@@ -799,7 +800,7 @@ export function survey(chart,port,bare=false){
    tended=new Map()
    const mark=(x0,x1,z0,z1,q)=>{for(let i=floor(x0/16);i<=floor(x1/16);i++)for(let j=floor(z0/16);j<=floor(z1/16);j++){const k=i+j*4096;tended.has(k)?tended.get(k).push(q):tended.set(k,[q])}}
    for(const l of lots)if(l.use==='outskirts'){
-    const y=plot(l),r=hypot(max(-y.X0,y.X1),max(-y.z1,l.d/2+3))+2
+    const y=yardPlan(l),r=hypot(max(-y.X0,y.X1),max(-y.z1,l.d/2+3))+2
     mark(l.x-r,l.x+r,l.z-r,l.z+r,(x,z)=>{const dx=x-l.x,dz=z-l.z,u=dx*cos(l.a)-dz*sin(l.a),v=dx*sin(l.a)+dz*cos(l.a);return u>y.X0-1.6&&u<y.X1+1.6&&v>y.z1-1.6&&v<l.d/2+3.4})
    }
    for(const l of lots)if(l.type==='elder')mark(l.x-7,l.x+7,l.z-7,l.z+7,(x,z)=>hypot(x-l.x,z-l.z)<6.4)
