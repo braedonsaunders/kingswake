@@ -245,7 +245,10 @@ function pores({rgb,gloss,rise,flush,bare},u,p,head){
  })
 }
 function bump({uv},s,u){
- const normal=negateOnBackSide(normalWorldGeometry)
+ const surface=negateOnBackSide(normalWorldGeometry)
+ // At conversation distance each twist of a braid faces a different
+ // way. Borrow some of the outer locks’ normal inside the plait.
+ const normal=s.plait?mix(surface,vec4(positionView.normalize().negate(),0).mul(cameraViewMatrix).xyz,s.plait).normalize():surface
  // At twenty kilometres from the origin, adjacent pixels can round
  // to the same world point. Differentiate the interpolated view position
  // and rotate its two displacements back without normalising them.
@@ -288,8 +291,15 @@ function finish({reflectedLight:l,at,normal},s){
   const wrap=day.oneMinus().mul(s.skin,.58)
   const weights=vec3(.24,.68,.08)
   const hue=s.rgb.div(s.rgb.dot(weights).max(.018))
+  const combined=l.directDiffuse.add(l.indirectDiffuse)
+  const warm=combined.r.sub(combined.b.mul(2.5))
+  const hot=step(.03,.31,warm).mul(step(.13,.52,combined.r),s.skin).toVar()
+  const pigment=mix(hue,vec3(1),hot.mul(.22))
   for(const light of [l.directDiffuse,l.indirectDiffuse]){
-   light.assign(mix(light,hue.mul(light.dot(weights)),wrap))
+   // At a bright hearth, let some of the skin's own colour through
+   // before the red channel clips. Leave the softer amber shadows.
+   light.assign(mix(light,pigment.mul(light.dot(weights)),max(wrap,hot.mul(.78))))
+   light.mulAssign(hot.mul(.16).oneMinus())
   }
   // Light through the thin cartilage and the edge of the nostrils.
   const through=nl.negate().saturate().mul(edge).add(.13)
@@ -349,6 +359,7 @@ export function complexion(own,headData=null,row=null,maps=null,sheet=null){
    s.flush=zero()
    if(u.eye){
     s.close=step(6,3,positionView.length());s.flow=zero()
+    if(u.speaker)s.plait=zero()
     s.glint=zero();s.bounce=vec3(0).toVar()
    }
    const part=attribute('part','vec4')

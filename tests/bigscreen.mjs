@@ -29,7 +29,7 @@ try{
  await f.waitForSelector('#menu button',{timeout:60000});await wait(1500);await snap('title')
  const seen=await f.evaluate(()=>({w:innerWidth,h:innerHeight,d:devicePixelRatio}))
  if(!plain)assert.ok(Math.abs(seen.w-W/want)<2&&Math.abs(seen.h-H/want)<2,JSON.stringify(seen));if(!plain)assert.ok(Math.abs(seen.d-want*dpr)<.01,'sharpness '+seen.d)
- await f.click('[data-do="continue"]');await f.waitForFunction(()=>{try{return JSON.parse(window.render_game_to_text()).mode==='play'}catch{return false}},null,{timeout:90000});await wait(3000);await snap('play');await clear(f,'at first')
+ await f.click('[data-do="continue"]');await f.waitForFunction(()=>{try{return document.getElementById('loading')?.hidden&&JSON.parse(window.render_game_to_text()).mode==='play'}catch{return false}},null,{timeout:90000});await wait(3000);await snap('play');await clear(f,'at first')
  await wait(8000);await snap('play-later');assert.ok((await clear(f,'later')).small,'the notice steps aside')
  const pace=await f.evaluate(()=>new Promise(done=>{const t=performance.now(),all=[];let last=t;const n=()=>{const q=performance.now();all.push(q-last);last=q;q-t<5000?requestAnimationFrame(n):done({frames:all.length,worst:Math.max(...all.slice(2)).toFixed(0)})};requestAnimationFrame(n)}))
  console.log(plain?'plain':'framed','five seconds',JSON.stringify(pace));if(plain)throw 'measured'
@@ -48,7 +48,18 @@ try{
  for(let i=0;i<3&&!await f.isVisible('#dialog [data-do="settings"]');i++){await page.keyboard.press('Escape');await wait(900)}
  await snap('pause')
  await f.click('#dialog [data-do="settings"]');await wait(500);await snap('settings')
- await f.selectOption('#uiSize','120');await wait(600);const big=await f.evaluate(()=>innerWidth);assert.ok(Math.abs(big-W/want/1.2)<2,'larger: '+big);await snap('larger')
+ assert.deepEqual(await f.locator('#uiSize option').allTextContents(),['Small','Normal','Large','Extra large'])
+ const lineSize=()=>f.evaluate(()=>{
+  const line=document.createElement('div')
+  line.className='pl-line';document.body.append(line)
+  const size=parseFloat(getComputedStyle(line).fontSize)*parent.kwZoom
+  line.remove()
+  return size
+ })
+ const normal=await lineSize()
+ await f.selectOption('#uiSize','125');await wait(600);const big=await f.evaluate(()=>innerWidth);assert.ok(Math.abs(big-W/want/1.25)<2,'larger: '+big);await snap('larger')
+ assert.ok(Math.abs(await lineSize()/normal-1.25)<.015,'dialogue follows the setting even when its font uses viewport units')
+ assert.equal(await f.evaluate(()=>localStorage.getItem('kwTextSize:rowan')),'125')
  // Mirrored from a laptop, and back again.
  await f.selectOption('#uiSize','100');await page.setViewportSize({width:1440,height:810});await wait(900);assert.equal(await f.evaluate(()=>innerWidth),1440);await snap('laptop')
  assert.deepEqual(errors.filter(e=>!/status of 403/.test(e)),[]);console.log('ok bigscreen',JSON.stringify(seen))
