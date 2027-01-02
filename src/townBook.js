@@ -144,7 +144,7 @@ export function makeTownBook({g,send,slots,called,jobName,arrivals,trade,seek,ch
   <section>${site.length?`<h3>Being built</h3>${site.map((b,i)=>{
    const needs=buildingNeeds(b,suppliesAt(g.w,g.p,b))
    siteActions.set(b.id,needs.action)
-   const pills=needs.rows.map(r=>`<em class="hb-mat${r.done?' done':r.short?' short':''}">${r.name} ${r.paid}/${r.need}</em>`).join(' ')
+   const pills=needs.rows.map(r=>`<em class="hb-mat${r.done?' done':r.short?' short':''}">${r.name} ${r.progress}</em>`).join(' ')
    return `<div class="hb-goal hb-site"><span>${plans[b.kind].name}<small class="hb-mats">${pills}${needs.missingText?' · '+needs.missingText:''}</small></span><div>${b_('go-site/'+b.id,safe(needs.action.label),'in')}${i?b_('first/'+b.id,'First'):''}${away(b)}</div></div>`
   }).join('')}`:''}
   <h3>What stands here</h3>${done.map(b=>{const o=betterment(b),lock=o&&h.grade<o.grade;return `<div class="hb-goal hb-site"><img class="hb-pic" src="/art/plans/${b.kind}${b.level||''}.webp" alt=""><span>${plans[b.kind].name}${b.level?` <em>${finer[b.level]}</em>`:''}<small>${b.up?'Being done up · '+b.up.count+' of '+b.up.total:o?lock?'Can be done up when this is a '+grades[o.grade].name.toLowerCase():'Doing it up: '+gains(b):b.level?'It could not be finer':''}</small></span><div>${o&&!b.up&&!lock?b_('improve/'+b.id,'Do up '+cost(o.cost),'',can(h,o.cost)?'':'disabled')+fleetWork(b,o):''}${away(b)}</div></div>`}).join('')||'<p>Only a fire, so far.</p>'}
