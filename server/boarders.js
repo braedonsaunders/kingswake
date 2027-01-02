@@ -1,5 +1,5 @@
 import {loseHands,strikingPower} from './shipHands.js'
-import {seaPrizes} from '../shared/seaPrizes.js'
+import {prizeMate,prizePeople,seaPrizes} from '../shared/seaPrizes.js'
 import {crowns} from '../shared/purse.js'
 import {winterWild} from '../shared/winter.js'
 import {bearingIce} from '../shared/ice.js'
@@ -69,9 +69,9 @@ function muster(world,s,e,keel=false){
   const reserve=(flagship(e)||marines)&&i>=3&&room[1].length
   const q=pick(reserve?room[1]:waist.length?waist:plan.spots)
   const kind=keel?(i?'bandit':'outrider'):flagship(e)?['duelist','vanguard','outrider','mauler','vanguard'][i%5]:['corsair','outrider','duelist','vanguard','mauler'][i%5]
-  put(kind,q,i,keel?'Gral hook bearer':'Hand of '+the)
+  put(kind,q,i,keel?'Gral hook bearer':prizeMate(e,i)||'Hand of '+the)
   if(!keel&&e.hunt){
-   const folk=e.hunt==='queen'?['human','orc','dwarf','elf'][i%4]:seaPrizes[e.hunt]?.people
+   const folk=prizePeople(e,i)
    if(folk)w.province.enemies.at(-1).people=folk
   }
   if(keel){
@@ -85,7 +85,7 @@ function muster(world,s,e,keel=false){
    if(kind==='vanguard'||kind==='mauler'){
     armCaptain(man,kind==='mauler'?'hammer':'axe')
     man.plate=kind==='mauler'?10:6
-    man.name='Warden guard'
+    man.name='Urvek’s guard'
    }
    man.hp=man.full=fighters[kind].hp
    if(reserve){man.wave=2;man.waits=w.time+38}
@@ -93,14 +93,14 @@ function muster(world,s,e,keel=false){
  }
  if(lead){
   const q=pick(stern.length?stern:plan.spots)
-  put('captain',q,n,flagship(e)?'Captain Abel Flint':e.skipper||'Master of '+the)
+  put('captain',q,n,e.skipper||seaPrizes[e.hunt]?.captain||'Master of '+the)
   if(flagship(e)||e.ruse?.broken){
    const master=w.province.enemies.at(-1)
    armCaptain(master,'blade')
    // Keep the same captain even when a different number of hands muster.
    const as={night:'captain',bellows:'deckhand',needle:'captain',queen:'captain',warden:'sailor'}[e.hunt]||'lord'
    Object.assign(master,{name:seaPrizes[e.hunt]?.captain||master.name,people:seaPrizes[e.hunt]?.people||'human',as,plate:e.hunt==='night'?4:8})
-   if(flagship(e))Object.assign(master,{flint:true,plate:22,waits:w.time+48})
+   if(flagship(e))Object.assign(master,{flagCaptain:true,plate:22,waits:w.time+48})
   }
  }
  e.men=max(1,n)
@@ -261,7 +261,7 @@ export function boarderTick(world,o){
  const e=world.w.fleet.enemies.find(e=>deckId(e)===o.deck.id);if(!e)return
  if(o.waits){
   const near=[...world.active.values()].some(p=>p.travel?.deck?.id===o.deck.id&&hypot(p.travel.deck.x-o.deck.x,p.travel.deck.z-o.deck.z)<4&&abs(p.travel.deck.y-o.deck.y)<1)
-  const waiting=o.wave?crewOf(world,e).some(q=>!q.wave&&!q.flint):crewOf(world,e).length>(o.flint?1:2)
+  const waiting=o.wave?crewOf(world,e).some(q=>!q.wave&&!q.flagCaptain):crewOf(world,e).length>(o.flagCaptain?1:2)
   if(world.w.time<o.waits&&!near&&!o.flash&&waiting){standOff(world,o,e);return}
   delete o.waits
  }

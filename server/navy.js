@@ -697,8 +697,8 @@ function clash(world,s,choice){
    return msg(world,s,e.skipper+' holds the deck. Board to face the captain.','toll')
   }
   if(flagship(e)&&!e.headless){
-   e.crew=5;e.men=4;b.how='';b.duel=true
-   return msg(world,s,'Flint and four guards hold the deck. Board to face him.','toll')
+   e.crew=5;e.men=4;b.how='';b.duel='Captain Urvek'
+   return msg(world,s,'Urvek and four guards hold the deck. Board to face him.','toll')
   }
   b.clear=true
   // They bring the chest along with the ship.
@@ -866,7 +866,7 @@ export function navyAction(world,p,a){
   // While somebody is over there with a sword, nothing else happens.
   if(s.board.foot)return
   if(a.op==='marines'&&!s.board.clear&&!s.board.how){
-   if(s.board.duel)return msg(world,s,'Board to face '+(s.board.duel===true?'Captain Flint':s.board.duel)+'.')
+   if(s.board.duel)return msg(world,s,'Board to face '+s.board.duel+'.')
    if(s.crew<2)return msg(world,s,'There is nobody to send  ·  You will have to go yourself')
    return sendOver(world,s)
   }

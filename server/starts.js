@@ -770,7 +770,7 @@ function duel(world,p,i,{captain:r,hull,time}){
  for(const e of w.fleet.enemies)if(!e.warrant&&e.hunt&&range(s,e)<620)p.hunts[e.hunt]=true
  if(enemy)world.action(p,{type:'waypoint',op:'set',x:enemy.x,z:enemy.z,name:enemy.name,track:'hunt',id:r.id})
  if(ashore)return ashore
- if(lead&&enemy&&range(s,enemy)>=310)return 'Follow the chart mark with your friend. Close to hail Captain Abel Flint.'
+ if(lead&&enemy&&range(s,enemy)>=310)return 'Follow the chart mark with your friend. Close to hail the Keel-Ripper.'
 }
 const intercept={
  night:['liner',1497],raid:['swift',122],gold:['brig',600],toll:['schooner',680],queen:['brig',1140],warden:['frigate',720],
