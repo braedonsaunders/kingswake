@@ -158,3 +158,13 @@ for(const id of ['irontusk','cinderback']){
   }
  })
 }
+
+test('a fast crew beating the Needle gets the same opening as a late watch',()=>{
+ for(const id of ['ship-needle','ship-assize']){
+  const {world,p,guest}=open(id)
+  for(const {ship:s} of [p,guest]){
+   assert.equal(s.grace-world.w.time,180)
+   assert.equal(s.ambush-(s.total||0),180)
+  }
+ }
+})
