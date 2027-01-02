@@ -38,6 +38,7 @@ for(const point of starts.values())test('two players · '+point.id,t=>{
   assert.ok(Number.isFinite(q.x+q.z))
   const entry=readJob(p.jobs.track,p.jobs)
   if(point.id==='powder')assert.ok(entry.offer&&entry.job.giver==='powder.rusk')
+  else if(point.id==='proof')assert.ok(entry.offer&&entry.job.giver==='elm.tern')
   else assert.ok(entry?.step,p.jobs.track)
   const at=stepTarget(entry,w.time,w,p.id)
   assert.ok(at&&Number.isFinite(at.x+at.z),p.jobs.track)

@@ -19,7 +19,7 @@ const residents={
  saint:{market:'orc',court:'dwarf'},white:{local:'dwarf'},
  crown:{market:'orc',court:'elf',local:'human'},drift:{market:'dwarf',court:'human'},ash:{market:'dwarf'},powder:{market:'orc',court:'dwarf',local:'krell'}
 }
-export const resident=(id,role)=>id==='powder'&&hand(role)?hand(role).people:residents[id]?.[role]||founders(shores[id])
+export const resident=(id,role)=>hand(id,role)?.people||residents[id]?.[role]||founders(shores[id])
 export const tradeRate=(p,people)=>clamp(p?.standing?.[people])*.0015
 export const marketRate=(p,id)=>p?.standing?tradeRate(p,resident(id,'market')):0
 export function speaker(site,mark){
