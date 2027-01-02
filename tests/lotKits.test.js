@@ -1,9 +1,13 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {belfry} from '../src/lots/kits/belfry.js'
+import {yard} from '../src/lots/kits/yards.js'
+import {cutRoof} from '../src/lots/kits/roof.js'
 import {projections} from '../src/lots/kits/fronts.js'
 import {lotTrade} from '../shared/lotShops.js'
-import {lotPlan} from '../shared/lotPlan.js'
+import {DoubleSide,Mesh,MeshBasicMaterial,Raycaster,Vector3} from 'three'
+import {placesIn} from '../shared/settle/interiors.js'
+import {lotPlan,stairGap} from '../shared/lotPlan.js'
 import {peoples} from '../shared/peoples.js'
 import {profile,light,shell,cap,room} from '../src/lots/kits/index.js'
 import {Mason} from '../src/portsMason.js'
@@ -95,4 +99,70 @@ test('six built fronts and four roof cuts in every craft, with signs for the loc
    assert.equal(sizes.size,n,people+' '+key)
   }
  }
+})
+test('front yards, rear plots and gates keep the centre of the path open on sloping ground',()=>{
+ const kinds=['vegetables','orchard','green','yard']
+ for(const people of races)for(const court of kinds)for(const w of [5,11]){
+  const lot={...sample,people,court,w,set:27,seed:w===5?3:9},m=new Mason()
+  m.style=profile(lot).l.style
+  yard(m,lot,profile(lot),(x,z)=>-.4+.04*x-.06*z)
+  for(const g of m.goods){
+   const {elements:a}=g.matrix
+   assert.ok(Math.abs(a[12])>1.47)
+   assert.ok(a[14]>lot.d/2&&a[14]<lot.d/2+7.1)
+  }
+  assert.ok(m.batches.slate)
+  if(court==='green')assert.ok(m.batches.washing)
+  if(court==='vegetables')assert.ok(m.batches.rock)
+  if(court==='orchard')assert.ok(m.batches.bark)
+  for(const b of Object.values(m.batches)){
+   assert.ok(b.vertices.subarray(0,b.count*11).every(Number.isFinite))
+   for(let j=0;j<b.count;j++){
+    const [x,y,z]=b.vertices.subarray(j*11,j*11+3)
+    if(Math.abs(x)<1.2)assert.ok(y>-.4-.06*z+2.32,court+' '+people+' '+[x,y,z])
+   }
+  }
+ }
+})
+
+test('the three Gral roof cuts carry ribs at middle distance',()=>{
+ const hulls=new Set()
+ for(let seed=0;seed<64;seed++){
+  const lot={...sample,people:'gral',seed},p=profile(lot),m=new Mason()
+  cutRoof(m,lot,p,true)
+  assert.ok(m.batches.slate.used>=72&&m.batches.plain.used>=90)
+  assert.ok(triangles(m)<150)
+  hulls.add(triangles(m))
+ }
+ assert.equal(hulls.size,3)
+})
+
+test('both landing openings have head and shoulder clearance in the actual furniture meshes',()=>{
+ const material=new MeshBasicMaterial({side:DoubleSide})
+ for(const kind of ['house','inn','shop','smithy','hall','school','stable','mill','boathouse','bath']){
+  for(const d of [7,16]){
+   const lot={...sample,kind,d},plan=lotPlan(lot),m=new Mason()
+   room(m,lot)
+   const meshes=Object.values(m.batches).map(b=>new Mesh(b.geometry(),material))
+   for(const sign of [-1,1])for(const edge of [-.18,.18])for(const level of [0,plan.h]){
+    const z=sign*stairGap(plan).z+edge
+    for(const h of [.43,.86,1.25,1.71]){
+     const ray=new Raycaster(new Vector3(plan.stairs.x,h+level,z),new Vector3(-1,0,0),0,1.42)
+     assert.ok(!ray.intersectObjects(meshes).length,[kind,d,z,h,level].join(' '))
+    }
+   }
+   for(const mesh of meshes)mesh.geometry.dispose()
+  }
+ }
+ material.dispose()
+})
+test('the right bunk seats move with their beds in a stair house only',()=>{
+ const lot={...sample,kind:'bath'},p=lotPlan(lot),m=new Mason()
+ const plain={w:p.room.w,d:p.room.d,h:p.room.h}
+ const old=placesIn(p,plain),ward=placesIn(p,p.room)
+ room(m,lot)
+ assert.equal(old.seats.length,ward.seats.length)
+ assert.ok(old.seats[0].x-ward.seats[0].x>.9)
+ assert.equal(old.seats[1].x,ward.seats[1].x)
+ for(const q of ward.seats)assert.ok(m.goods.seats.some(([x,y,z])=>y<1&&Math.abs(x-p.offset-q.x)<.01&&Math.abs(q.z-z)<.5))
 })

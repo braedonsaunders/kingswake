@@ -1,3 +1,5 @@
+import {lotById,wardAt} from '../shared/lots.js'
+import {lotBase} from '../shared/lotPlan.js'
 // Lying down for the night. The eyes close, and until dawn the town is seen as
 // nobody in it ever sees it: from above the water, lamps going out one by one,
 // the sky turning over, somebody up early to light the stove.
@@ -49,6 +51,11 @@ export function makeNight(g,{send,after}){
    return {x:s.x,z:s.z,y:2,a:s.yaw+.9,r:33,h:{name:s.name}}
   }
   // From an inn, the whole harbour front, and the lights out on the piers.
+  if(/^inn:L-?\d+\./.test(on?.hold)){
+   const l=lotById(on.hold.slice(4))
+   if(!l)return null
+   return {x:l.x,z:l.z,y:lotBase(g.shore,l),a:l.yaw,r:30,h:{name:wardAt(l.x,l.z)?.name||'The road'}}
+  }
   if(/^inn:/.test(on?.hold)){
    const d=g.townAt?.();if(!d)return null
    const m=d.world(0,-14),o=d.world(0,40);return {x:m.x,z:m.z,y:max(0,g.shore.height(m.x,m.z)),a:Math.atan2(o.x-m.x,o.z-m.z),r:62,h:{name:d.port.name}}

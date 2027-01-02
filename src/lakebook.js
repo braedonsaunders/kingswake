@@ -94,7 +94,9 @@ function furtherLessons(p){
 export function makeLakebook(g,{send,modal,resume,note,chart}){
  let tab='places',drawer=false,tools,chosen=null,hover=null,pointed=null,drag=null,raf=0,glide=null,peek=null,peeking=null,peekAt=0,shown=null,keysNow='',home=false
  const self=()=>g.soar?.body&&g.soar.on?g.soar.body:g.walker||g.p.ship
- const edition=()=>JSON.stringify([tab,drawer,pad.on,g.p.blood,Object.keys(g.p.gifts||{}).length,g.p.places?.length,g.p.sights?.length,g.p.oddDays?.length,g.p.echoes?.length,g.p.keeps?.length,g.p.heard?.length,g.p.maps?.length,g.p.beasts?.length,g.p.skies?.length,g.p.cups&&Object.keys(g.p.cups).length,g.p.marbles?.length,g.p.noses?.length,Object.keys(g.p.dogs||{}).length,g.p.hauled?.length,g.p.returned?.length,tab==='skies'?Math.floor((g.w?.time||0)/20):0,g.p.cards?.length,g.p.beat?.length,g.players?.length])
+ const lodgings=()=>Object.entries(g.w.deeds||{}).filter(([,d])=>d.owner===g.p.id)
+  .map(([id,d])=>({...d,key:'l.'+id,kindName:'Your room',zoom:35,text:'Go just inside the front door to rest.'}))
+ const edition=()=>JSON.stringify([tab,drawer,Object.keys(g.w.deeds||{}).length,pad.on,g.p.blood,Object.keys(g.p.gifts||{}).length,g.p.places?.length,g.p.sights?.length,g.p.oddDays?.length,g.p.echoes?.length,g.p.keeps?.length,g.p.heard?.length,g.p.maps?.length,g.p.beasts?.length,g.p.skies?.length,g.p.cups&&Object.keys(g.p.cups).length,g.p.marbles?.length,g.p.noses?.length,Object.keys(g.p.dogs||{}).length,g.p.hauled?.length,g.p.returned?.length,tab==='skies'?Math.floor((g.w?.time||0)/20):0,g.p.cards?.length,g.p.beat?.length,g.players?.length])
  let last='',check=0,query='',answers=[],friendAt=0
  const el=k=>document.getElementById('lb-'+k)
  // What has no place on the lake opens out where it stands in the list.
@@ -153,7 +155,9 @@ export function makeLakebook(g,{send,modal,resume,note,chart}){
    for(const q of places)groups.get(region(q)).push(q)
    const main=towns.filter(t=>t.rank>=4)
    const townList=[5,4].map(rank=>'<h3>'+(rank===5?'Cities':'Towns')+'</h3>'+main.filter(t=>t.rank===rank).map(t=>row({name:t.q.name,key:t.key},knownPlace(t),far(t.q))).join('')).join('')
-   return townList+[...groups].map(([k,a])=>`<h3>${k} · ${a.filter(q=>known.includes(q.id)).length} / ${a.length}</h3>`+a.sort((a,b)=>b.weight-a.weight||a.name.localeCompare(b.name)).map(q=>row({name:q.name,key:'p.'+q.id},known.includes(q.id),kinds[q.kind])).join('')).join('')
+   const rooms=lodgings()
+   const homes=rooms.length?'<h3>Your rooms</h3>'+rooms.map(o=>row(o,true,far(o))).join(''):''
+   return homes+townList+[...groups].map(([k,a])=>`<h3>${k} · ${a.filter(q=>known.includes(q.id)).length} / ${a.length}</h3>`+a.sort((a,b)=>b.weight-a.weight||a.name.localeCompare(b.name)).map(q=>row({name:q.name,key:'p.'+q.id},known.includes(q.id),kinds[q.kind])).join('')).join('')
   }
   if(tab==='wonders'){
    const met=sites.filter(s=>!s.way&&!s.uncharted&&seen.includes(s.id)),told=sites.filter(s=>!s.way&&!s.uncharted&&!visited(p,s)&&heard.includes(s.id)),road=sites.filter(s=>s.way&&!s.uncharted)
@@ -248,6 +252,7 @@ export function makeLakebook(g,{send,modal,resume,note,chart}){
   if(!drawer)return []
   const p=g.p,known=p.places||[],out=[],put=(o,been,vague,tint)=>o&&out.push({x:o.x,z:o.z,key:o.key,been,vague,tint})
   if(tab==='resources')for(const q of survey)out.push({...q,been:true,resource:true})
+  if(tab==='places'&&!query)for(const o of lodgings())put(o,true)
   if(tab==='places'&&query){
    for(const q of answers)if(q.key.startsWith('p.'))put(q,known.includes(q.key.slice(2)))
   }else if(tab==='places')for(const q of places)put({...q,key:'p.'+q.id},known.includes(q.id))
@@ -422,6 +427,7 @@ export function makeLakebook(g,{send,modal,resume,note,chart}){
   const [kind,id]=[key[0],key.slice(2)]
   if(key==='bank')return upperBank
   if(kind==='a'&&byRoad.has(id))return camp(byRoad.get(id))
+  if(kind==='l')return lodgings().find(o=>o.key===key)
   if(kind==='f')return crew(g).find(o=>o.key===key)
   if(kind==='u')chosen={...survey.find(q=>q.key===key),resource:true}
   if(kind==='h'){const q=chart().ports.find(q=>q.id===id);chosen={id,name:q.name,x:q.x,z:q.z,quay:true,kindName:bySettlement.get(key)?.kind||'Town'}}

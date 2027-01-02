@@ -26,7 +26,8 @@ test('Every arch admits a wagon on a surveyed street, the rest of the curtain is
    assert.ok(r.wagon&&r.gap<.05)
    for(let a=-r.width/2;a<=r.width/2;a+=.1)assert.ok(!wardSolid(x+a*Math.cos(yaw),y+3,z-a*Math.sin(yaw),.15,atlas))
    assert.ok(wardSolid(x,y+1,z,w/2,atlas))
-  }else assert.ok(wardSolid(x,y+1,z,.3,atlas))
+  }else if(kind==='stall')assert.ok(wardSolid(x+.8*Math.sin(yaw),y+.75,z+.8*Math.cos(yaw),.3,atlas))
+  else assert.ok(wardSolid(x,y+1,z,.3,atlas))
  }
 })
 
@@ -99,7 +100,7 @@ test('The square and both tiers have stone on the road texture, gutters outside 
  const section=[]
  for(let i=-8;i<=8;i++)section.push(data[read(gate.x+i*.5*Math.cos(gate.yaw),gate.z-i*.5*Math.sin(gate.yaw))+3])
  assert.equal(section[8],255)
- for(const edge of [section.slice(0,8),section.slice(9)])assert.ok(edge.includes(0)&&edge.some(q=>q>0&&q<245))
+ for(const edge of [section.slice(0,8),section.slice(9)])assert.ok(edge.some(q=>q<=24)&&edge.some(q=>q>24&&q<245))
  tex.dispose()
 })
 

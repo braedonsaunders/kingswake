@@ -2,14 +2,17 @@
 // live here. Houses, rooms, families and shops remain on the common plan.
 import * as T from 'three'
 import {lotExcluded,lotRevision,lotsNear} from '../../shared/lots.js'
+import {lotLocal,lotWorld} from '../../shared/lotPlan.js'
 import {bridges} from '../../shared/roads.js'
 import {nearbyGrove} from '../../shared/grove.js'
 import {calendar} from '../../shared/season.js'
-import {fields,milestones,freeBank} from '../../shared/countryFields.js'
+import {fields,milestones,freeBank,millBank,innVerge} from '../../shared/countryFields.js'
 import {wheelSite,ferrySite} from '../../shared/countryPlaces.js'
 import {newGround} from '../newGround.js'
 import {pigments} from '../portsMason.js'
 import {straw} from '../farmYard.js'
+import {fruitBark} from './countryTrees.js'
+import {arrange,farmScene} from './countryYards.js'
 import {model} from './countryCraft.js'
 
 const {PI,atan2,abs,hypot,sin,cos,min,max,floor}=Math
@@ -42,6 +45,10 @@ function* cropland(chart,land,lot,put){
    for(const i of [0,w])rail(at(i,j),at(i,j+1))
    yield
   }
+  const gate=ground(at(floor(w/2)+.5,0))
+  if(freeBank(land,gate.x,gate.z,2,lotExcluded))put('gate',gate)
+  const heap=ground(at(w-.51,.51))
+  if(clear(heap,1.15))put('stones',heap,.7)
   if(crop==='orchard'){
    const cols=floor(w/2),rows=floor(d/2)
    for(let i=0;i<cols;i++)for(let j=0;j<rows;j++){
@@ -63,7 +70,7 @@ function* cropland(chart,land,lot,put){
      if(!j&&i===floor(w/2))continue
      if(!j&&!i&&clear(p,1.5))put('plough',{...p,yaw:p.yaw+.22})
      else if(j&&i%2&&j%2&&clear(p,1))put('stook',p)
-     if(i||j)put('oats',p)
+     if(i&&j&&i<w-1&&j<d-1)put('oats',p)
     }
     yield
    }
@@ -71,7 +78,21 @@ function* cropland(chart,land,lot,put){
  }
 }
 
-function* survey(chart,land,eye,put){
+// Wear the working places down into the ground. The water end of the
+// ferry walk clears reeds, without changing the bank or adding a pier.
+function frontage(worn,l,p){
+ const door=lotWorld(l,0,l.d/2+1)
+ worn.spots.push({...door,r:1.3})
+ worn.lines.push({a:door,b:l.road,width:.65,wear:.91})
+ if(!p)return
+ worn.spots.push({...p,r:l.kind==='boathouse'?2.65:1.96})
+ if(l.kind==='inn'){
+  const a=lotWorld(l,0,l.d/2+l.set-4)
+  worn.lines.push({a,b:p,width:.65,wear:.91})
+ }
+}
+
+function* survey(chart,land,eye,put,yards,worn){
  for(const p of milestones(land,eye.x,eye.z,reach,lotExcluded))put('stone'+p.n,p)
  yield
  for(const ends of approaches){
@@ -90,20 +111,38 @@ function* survey(chart,land,eye,put){
   }
   yield
  }
- const lots=lotsNear(eye.x,eye.z,reach).filter(l=>l.tier<2&&['farm','mill','boathouse'].includes(l.kind))
+ const lots=lotsNear(eye.x,eye.z,reach).filter(l=>l.tier<2&&['farm','mill','boathouse','inn','smithy','chapel'].includes(l.kind))
  lots.sort((a,b)=>distance(eye,a)-distance(eye,b))
  for(const l of lots){
-  if(l.kind==='farm')yield* cropland(chart,land,l,put)
-  else if(l.kind==='mill'){
-   const p=wheelSite(land,l)
-   if(p&&freeBank(land,p.x,p.z,1.85,lotExcluded)){
-    p.y+=1.19;p.yaw-=PI/2
-    put('axle',p);put('wheel',p)
+  if(l.kind==='farm'){
+   if(distance(l,eye)<155){
+    const yard=yield* arrange(chart,l)
+    yards.push(yard)
+    for(const p of yard.places)if(p.kind==='shade')put('shade',p,1.89)
    }
-  }else{
-   const p=ferrySite(land,l)
-   if(p&&freeBank(land,p.x,p.z,1.95,lotExcluded))put('landing',p)
+   yield* cropland(chart,land,l,put)
   }
+  else if(l.kind==='mill'){
+   const p=millBank(land,l,wheelSite(land,l))
+   if(p){
+    put('axle',p);put('wheel',p)
+    // A short shaft runs straight into the mill wall. At a distant
+    // wheel the gearing is out in the stream on its own trestle.
+    const {x,z}=lotLocal(l,p.x,p.z),r=hypot(x,z)
+    const length=r*(1-min(l.w/(2*abs(x)),l.d/(2*abs(z))))+.08
+    if(length>1.4&&length<7&&p.y>land.height(l.x,l.z)+.16)put('shaft',{...p,length})
+   }
+   frontage(worn,l,p)
+  }else if(l.kind==='inn'){
+   const p=innVerge(land,l,(x,z)=>!nearbyGrove(land,x,z,1.63).length)
+   if(p)put('inn',p)
+   frontage(worn,l,p)
+  }else if(l.kind==='boathouse'){
+   const p=ferrySite(land,l,(x,z,yaw,y)=>freeBank(land,x,z,1.95,lotExcluded)&&
+    [-1,1].every(f=>abs(land.height(x+f*1.1*cos(yaw),z-f*1.1*sin(yaw))-y)<.75))
+   if(p)put('landing',p)
+   frontage(worn,l,p)
+  }else frontage(worn,l)
   yield
  }
 }
@@ -117,10 +156,13 @@ export function country({scene,chart,quality}){
  scene.add(root)
  const near=quality==='low'?23:42
  const temp=new T.Object3D()
+ const farms=farmScene(root,chart)
+ let yards=[]
  let palette,work,anchor,revision,season,last,live=[],wheels=[],dirty=true
  function pool(name){
   if(!pools.has(name)){
    palette??=straw(pigments().palette)
+   if(name.startsWith('trunk'))palette.appleBark??=fruitBark()
    const parts=models.get(name),many=name==='snake'||name==='oats'||name==='snakeFar'||name==='oatsFar'
    const cap=many?2048:name.endsWith('Far')?512:96
    const meshes=parts.map(([key,geometry])=>{
@@ -140,7 +182,7 @@ export function country({scene,chart,quality}){
   if(meshes[0].count>=cap)return
   temp.position.set(p.x,p.y,p.z)
   temp.rotation.set(pitch,p.yaw,roll,'YXZ')
-  temp.scale.set(size,size*height,size)
+  temp.scale.set(p.length??size,size*height,size)
   temp.updateMatrix()
   for(const m of meshes)m.setMatrixAt(m.count++,temp.matrix)
  }
@@ -154,21 +196,24 @@ export function country({scene,chart,quality}){
   }
  }
  function* replace(eye){
-  const items=[],names=new Set()
+  const items=[],names=new Set(),plans=[]
+  const worn={id:'bank',lot:{...eye,yaw:0,set:0},spots:[],lines:[],places:[]}
   for(const _ of survey(chart,land,eye,(name,p,size=1,roll=0)=>{
-   names.add(name)
+   names.add(name==='shade'?'trunk':name)
    if(farForms.has(name))names.add(name+'Far')
    items.push({name,p,size,roll})
-  }))yield
+  },plans,worn))yield
   for(const name of names){
    yield* model(name,models)
    yield
   }
+  if(worn.spots.length)plans.push(worn)
+  yards=plans
   live=items.filter(o=>o.name!=='wheel')
   wheels=items.filter(o=>o.name==='wheel')
   dirty=true
  }
- function update(camera,g){
+ function update(camera,g,dt=0){
   const eye=camera.position
   const moved=changed()
   if(!anchor||distance(anchor,eye)>42||revision!==lotRevision||moved?.(eye.x-260,eye.z-260,520)){
@@ -179,22 +224,29 @@ export function country({scene,chart,quality}){
    const stop=performance.now()+.75
    do{if(work.next().done){work=null;break}}while(performance.now()<stop)
   }
+  const {month,season:now}=calendar(g.w)
+  if(yards.length)palette??=straw(pigments().palette)
+  farms.visit(yards,eye,g,dt,palette,month)
   if(!live.length&&!wheels.length&&!pools.size)return
-  const now=calendar(g.w).season
-  const redraw=dirty||!last||distance(eye,last)>5||season!==now
+  const redraw=dirty||!last||distance(eye,last)>5||season!==month
   if(redraw){
-   dirty=false;last={x:eye.x,z:eye.z};season=now
+   dirty=false;last={x:eye.x,z:eye.z};season=month
    for(const {meshes} of pools.values())for(const m of meshes)m.count=0
    for(const {name,p,size,roll} of live){
     const d=distance(p,eye)
     if(d>reach-32)continue
     const far=d>near?'Far':''
-    if(name==='oats'&&(season==='Winter'||season==='Autumn'))continue
-    if(name==='stook'&&season!=='Autumn'||name==='cock'&&season==='Winter')continue
-    place(name+(farForms.has(name)?far:''),p,size,roll,0,name==='oats'&&season==='Spring'?.55:1)
-    if(name==='trunk'&&season!=='Winter'){
-     place((season==='Spring'?'flowers':'leaves')+far,p,size,roll)
-     if(!far&&season==='Autumn')place('fruit',p,size,roll)
+    if(name==='shade'){
+     place('trunk'+far,p,size,roll)
+     if(month>=5&&month<=10)place('leaves'+far,p,size,roll)
+     continue
+    }
+    if(name==='oats'&&(now==='Winter'||now==='Autumn'))continue
+    if(name==='stook'&&now!=='Autumn'||name==='cock'&&now==='Winter')continue
+    place(name+(farForms.has(name)?far:''),p,size,roll,0,name==='oats'&&now==='Spring'?.55:1)
+    if(name==='trunk'&&month>=5&&month<=10){
+     place((month===5?'flowers':'leaves')+far,p,size,roll)
+     if(!far&&month===9)place('fruit',p,size,roll)
     }
    }
    for(const [name,{meshes}] of pools)if(name!=='wheel')flush(meshes)
@@ -202,14 +254,15 @@ export function country({scene,chart,quality}){
   const wheel=pools.get('wheel')
   if(wheel)for(const m of wheel.meshes)m.count=0
   for(const {p} of wheels)if(distance(p,eye)<=reach-32)
-   place('wheel',p,1,0,season==='Winter'?0:g.w.time*.51)
+   place('wheel',p,1,0,now==='Winter'?0:g.w.time*.51)
   if(pools.has('wheel'))flush(pools.get('wheel').meshes)
  }
  function dispose(){
+  farms.dispose()
   root.removeFromParent()
   for(const {meshes} of pools.values())for(const m of meshes)m.dispose()
   for(const parts of models.values())for(const [,geometry] of parts)geometry.dispose()
-  palette?.straw.map.dispose();palette?.straw.dispose()
+  palette?.appleBark?.dispose();palette?.straw.map.dispose();palette?.straw.dispose()
   models.clear();pools.clear()
  }
  return {update,dispose}

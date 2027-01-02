@@ -4,8 +4,9 @@ import {readFileSync} from 'node:fs'
 import {gunzipSync} from 'node:zlib'
 import {gameScope} from '../server/gameScope.js'
 import {sheetKey,sheetSide} from '../shared/lidar.js'
-import {lotSheetSteps,lotSheets,loadedLots,addLotSheet,dropLotSheet,lotAt,lotById,lotsNear,lotCleared,lotExcluded,setLotExclusions,wardAt,lotRevision} from '../shared/lots.js'
+import {lotSheetSteps,lotSheets,loadedLots,addLotSheet,dropLotSheet,lotAt,lotById,lotsNear,lotCleared,lotIntersects,lotExcluded,setLotExclusions,wardAt,lotRevision} from '../shared/lots.js'
 import {harbourCourts} from '../shared/harbourCourts.js'
+import {surveySill,lotWorld} from '../shared/lotPlan.js'
 import {isPeople} from '../shared/peoples.js'
 import {reserveAt} from '../shared/reserves.js'
 import {track,spans} from '../shared/roads.js'
@@ -34,6 +35,10 @@ test('a rotated lot and a long path cross the sheet edge without repeating a res
  assert.ok(lotCleared(x-9,z))
  assert.ok(lotCleared(x+82,z))
  assert.ok(!lotCleared(x+82,z+3))
+ assert.ok(lotIntersects(x+82,z+61,60))
+ assert.ok(!lotIntersects(x+82,z+62,60))
+ assert.ok(lotIntersects(x+97,z+5,5))
+ assert.ok(!lotIntersects(x+98,z+5,5))
  assert.ok([...loadedLots()].includes(q))
  const rev=lotRevision
  dropLotSheet(key)
@@ -71,6 +76,7 @@ test('all packed lots have stable addresses, a real street or harbour court and 
    assert.equal(Math.floor(z/sheetSide),j)
    assert.ok(!addresses.has(id)&&q&&q===lotAt(x,z),id)
    addresses.add(id)
+   assert.ok(Number.isFinite(q.sill),id)
    assert.ok(isPeople(q.people),id)
    assert.ok(q.w>=5&&q.w<=11&&q.d>=7&&q.d<=16&&q.set>=2.5,id)
    assert.ok(q.floors>=1&&q.floors<=(q.tier===3?4:3),id)
@@ -119,7 +125,7 @@ test('late plans remove cached trunks atomically, and a cut restores them only i
  const tree=nearbyGrove(chart,33500,-10000,120).find(o=>o.type==='tree')
  const {x,z}=tree,id=sheetKey(Math.floor(x/sheetSide),Math.floor(z/sheetSide))
  const trunk=()=>nearbyGrove(chart,x,z,1).some(o=>o.id===tree.id)
- const row=n=>JSON.stringify([n,x+n*50,z,0,8,9,2,'house','human',1,2,x+n*50,z+10,3])
+ const row=n=>JSON.stringify([n,x+n*120,z,0,8,9,2,'house','human',1,2,x+n*120,z+10,3])
  const steps=lotSheetSteps(id,new TextEncoder().encode('['+row(0)+',\n'+row(1)+']'))
  t.after(()=>dropLotSheet(id))
  assert.ok(trunk())
@@ -142,4 +148,16 @@ test('late plans remove cached trunks atomically, and a cut restores them only i
  })
  dropLotSheet(id)
  assert.ok(trunk())
+})
+
+test('the stored sill includes whole and half metre peaks, with a walkable rise at the steps',()=>{
+ const t=loadAtlas()
+ for(const id of ['L-385.244068434219186','L-451.255516345948392','L-451.104111671804183']){
+  const q=lotById(id)
+  assert.equal(q.sill,surveySill(t,q))
+ }
+ for(const q of lotsNear(0,0,60000)){
+  const a=lotWorld(q,0,q.d/2+1.4)
+  assert.ok(q.sill-t.height(a.x,a.z)<=3,q.id)
+ }
 })

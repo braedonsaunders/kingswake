@@ -2,17 +2,18 @@
 // and the roof preserve the pitch, eaves and paired ridges of the kit.
 import * as T from 'three'
 import {Mason} from '../portsMason.js'
-import {cutRoof} from './kits/roof.js'
+import {cutRoof,roofRise} from './kits/roof.js'
 
 const white=0xffffff
-function walls(floors,palette,small){
+function walls(key,palette,small){
+ const floors=Math.abs(key),salt=key<0
  const m=new Mason(),h=3.3*floors
  for(let i=0;i<4;i++){
   const a=m.at(0,0,0,i*Math.PI/2)
   if(small){
    a.panel('plain',0xd2d1cb,0,-3,4,8,h+3,.47)
    a.panel('plain',0x625952,0,h-.45,4.09,8,.45)
-   for(const f of [-1,1])a.panel('lit',0xbec3bc,f*2.12,h-2.41,4.13,1.56,1.38)
+   for(const f of [-1,1])a.panel('lit',salt?0x363b39:0xbec3bc,f*2.12,h-2.41,4.13,1.56,1.38)
   }else{
    // The darker backing shows between plaster panels as posts and sills.
    a.panel('plain',0x706257,0,-3,4,8,h+3,.53)
@@ -20,7 +21,7 @@ function walls(floors,palette,small){
     const y=j*3.3
     for(const f of [-1,1]){
      a.panel('plain',j?white:0xbcbec4,f*1.93,y,4.05,3.64,2.97,.66)
-     a.panel('lit',(i+j+f+1)%3?0xbec3bc:0x60564c,f*1.93,y+.89,4.12,1.41,1.39)
+     a.panel('lit',salt?0x363b39:(i+j+f+1)%3?0xbec3bc:0x60564c,f*1.93,y+.89,4.12,1.41,1.39)
     }
    }
    if(!i)a.panel('plain',0x514038,0,0,4.15,1.7,2.4)
@@ -32,13 +33,14 @@ function walls(floors,palette,small){
 function roof(key,palette){
  const m=new Mason(),pair=key.startsWith('pair'),hip=key.startsWith('hip')
  const peak=key.endsWith('-')?-.8:key.endsWith('+')?.8:0
- cutRoof(m,{w:8,d:8},{eave:0,ridge:3,roofColor:white,wallColor:0xb7aa98,front:true,pair,jet:0,
-  peak,roof:hip?'hip':'gable',race:key.startsWith('hipD')?'dwarf':'human'})
+ const race=key.startsWith('hipD')?'dwarf':key.startsWith('pairG')?'gral':key.startsWith('pairE')?'elf':'human'
+ const p={eave:0,ridge:3,roofColor:white,wallColor:0xb7aa98,front:true,pair,jet:0,seed:peak?2:0,
+  peak,roof:hip?'hip':'gable',race}
+ cutRoof(m,{w:8,d:8},p,'far')
  for(const f of [-1,1]){
   const a=m.at(0,0,0,f<0?Math.PI:0)
-  a.at(0,0,0,Math.PI/2).panel('plain',0x827061,0,-.26,4.37,8.9,.26)
   if(!hip)for(const k of pair?[-1,1]:[0]){
-   const X=pair?2:4,h=k>0?2.46:3
+   const X=pair?2:4,h=roofRise(p,k)
    for(const s of [-1,1]){
     const x=k*X+s*(X+.37),u=k*X+peak*f
     const q=[[x,-.27,4.45],[x,0,4.45],[u,h,4.45],[u,h-.27,4.45]]
@@ -56,7 +58,7 @@ export function skyline(stage,palette,profile){
    const wall=typeof key==='number'
    const parts=wall?walls(key,palette,false):roof(key,palette)
    const levels=wall?[{object:parts,until:1350},{object:walls(key,palette,true)}]:[{object:parts}]
-   models.set(key,{parts,levels,triangles:parts.reduce((n,m)=>n+m.geometry.index.count/3,0)})
+   models.set(key,{parts,levels,shadow:!wall,triangles:parts.reduce((n,m)=>n+m.geometry.index.count/3,0)})
   }
   return models.get(key)
  }
@@ -71,24 +73,26 @@ export function skyline(stage,palette,profile){
   }
   for(const {lot,y} of rows){
    const {x,z,w,d,yaw,floors}=lot,p=profile(lot),top=y+p.eave,jet=p.jet*2
-   put(floors,x,y,z,yaw,w+jet,p.eave/(3.3*floors),d+jet,p.wallColor)
-   const kind=p.pair?'pair':p.roof==='hip'&&p.race==='dwarf'?'hipD':p.roof
+   put(p.race==='gral'?-floors:floors,x,y,z,yaw,w+jet,p.eave/(3.3*floors),d+jet,p.wallColor)
+   const kind=p.pair?(p.race==='gral'?'pairG':p.race==='elf'?'pairE':'pair'):p.roof==='hip'&&p.race==='dwarf'?'hipD':p.roof
    const lean=p.peak>0?'+':p.peak<0?'-':''
    put(kind+lean,x,top,z,yaw+(p.front?0:-Math.PI/2),(p.front?w:d)+jet,(p.ridge-p.eave)/3,(p.front?d:w)+jet,p.roofColor)
   }
   const group=stage?null:new T.Group()
   let triangles=0
   for(const {model,poses,tints} of batches.values()){
-   const {parts,levels}=model,n=poses.length/16
+   // Beyond 500 m keep the shadow of the pitched roof. The wall
+   // frames and glass below it never need a second shadow draw.
+   const {parts,levels,shadow}=model,n=poses.length/16
    triangles+=model.triangles*n
    const colours=new Float32Array(tints)
    if(stage){
-    handles.push(stage.crowd(parts[0].geometry,parts[0].material,new Float32Array(poses),{colours,levels,shadow:true}))
+    handles.push(stage.crowd(parts[0].geometry,parts[0].material,new Float32Array(poses),{colours,levels,shadow}))
    }else for(const {geometry,material,castShadow} of parts){
     const mesh=new T.InstancedMesh(geometry,material,n)
     mesh.instanceMatrix.array.set(poses)
     mesh.instanceColor=new T.InstancedBufferAttribute(colours,3)
-    mesh.castShadow=castShadow;mesh.receiveShadow=true
+    mesh.castShadow=castShadow&&shadow;mesh.receiveShadow=true
     group.add(mesh)
    }
   }
