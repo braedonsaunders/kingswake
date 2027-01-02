@@ -263,7 +263,7 @@ export function shipDeckPeople(w,s,players=[],fleet=[],opts={}){
   const {look,hat}=shipDeckLook(i,s.hull,foe,!!at.wet,!!at.cabin)
   const talk=!foe?{ship:s.id,index:i,officer,seed:i,x:at.x,y:at.y,z:at.z,activity:at.job}:undefined
   out.push(vesselPerson({
-   id:i,key,as,name:officer?.name,people:s.relief?'dwarf':s.watchBoat?'elf':officer?.people,role:at.job||'crew',seed:abs(s.id)*13+i+1,
+   id:i,key,as,name:officer?.name||s.signed?.[i],people:s.relief?'dwarf':s.watchBoat?'elf':officer?.people,role:at.job||'crew',seed:abs(s.id)*13+i+1,
    size:(woman?.93:.96)+.08*hash(i,s.id),
    foe,friend:!foe,ship:s,seat:i,talk,
    deck:{id:deckId,hull:s.hull,x:at.x,y:at.y,z:at.z},

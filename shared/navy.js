@@ -247,7 +247,8 @@ export const supply=s=>{
  delete s.breaches;delete s.mastAt;delete s.mastSide;delete s.scorched
  // A new ship comes with her lockers full. After that they hold what was put in them.
  const h=specs(s),mag=Object.fromEntries(special.map(k=>[k,s.id<0?ammo[k].lot:Math.min(lockerRoom(s,k),s.mag?.[k]??lockerRoom(s,k))]))
- Object.assign(s,{rating:h.hp,hp:h.hp,rig:100,crew:h.hands,kits:h.kits,mag,ammo:'round',
+ if(s.watchHull&&s.hull!==s.watchHull){s.watchHull=s.hull;delete s.signed;s.crew=h.hands}
+ Object.assign(s,{rating:h.hp,hp:h.hp,rig:100,crew:s.watchHull===s.hull&&!s.escort?Math.min(h.hands,s.crew):h.hands,kits:h.kits,mag,ammo:'round',
   fire:0,repair:0,flood:0,breath:1,burst:false,ready:{left:0,right:0,deck:0,stern:0},shroud:0,fouled:0,board:null,brace:0})
 }
 export function builder(hull,port){
@@ -300,6 +301,16 @@ export const damp=(a,b,r,dt)=>b+(a-b)*Math.exp(-dt*r)
 export const astern=(h,k=Math.sqrt(22/h.mass))=>h.oared?h.speed*.43:h.steam?Math.max(3.6*k,h.speed*(h.plant==='tug'?.42:.28)):Math.max(3.2,3.7*k)
 // The helmsman gets leverage from sculling at low speed. Through-water
 // velocity lags hull yaw, so hard over costs speed and throws the stern out.
+// Work under the player's flag. Raiders and independently captained
+// escorts retain their own balance. One hand can always fire a gun.
+export const watchRate=(s,h=specs(s))=>s.morale==null||s.escort||s.hull!==s.watchHull?1:
+ (.35+.65*Math.min(1,s.crew/h.hands))*(1+(s.morale-75)/250)
+export const answering=(s,h,n=h.broadside)=>n?clamp(Math.round(n*watchRate(s,h)),1,n):0
+export function watchLine(s,h=specs(s)){
+ const guns=h.broadside?' · '+answering(s,h)+'/'+h.broadside+' guns per side':''
+ return s.crew+'/'+h.hands+' hands · '+(s.morale<40?'Low':s.morale>=85?'High':'Content')+' morale '+Math.round(s.morale??75)+
+  ' · '+Math.round(watchRate(s,h)*100)+'% work'+guns
+}
 export function drive(s,h,flow,helm,dt){
  const anchor=s.anchor||!!s.board,k=Math.sqrt(22/h.mass),row=s.oars*flow.crew*(s.order==='sheet'?1.25:1)
  const rudder=anchor?0:helm
@@ -307,7 +318,7 @@ export function drive(s,h,flow,helm,dt){
  // corrections used by the pilot on confined channels.
  const response=clamp(3.65*Math.sqrt(k),2.9,4.45)
  s.rudder=damp(s.rudder,rudder,s.pilot?6.4*k+2:response*1.23,dt)
- s.canvas=damp(s.canvas,anchor||row<0?0:s.sail/3,2.2*k+.9,dt)
+ s.canvas=damp(s.canvas,anchor||row<0?0:s.sail/3,(2.2*k+.9)*watchRate(s,h),dt)
  const side=flow.steam||h.oared?0:Math.sin(flow.rel)*s.canvas,v=s.speed
  // She turns tightest at a jog, and widest with everything set.
  const rate=h.turn*pi/180*s.rudder*(.5+.5*clamp(Math.abs(v)/4.5,0,1))*(1-.3*clamp((v/h.speed-.55)/.95,0,1))*(v<-.45?-1:1)
@@ -358,7 +369,7 @@ export const loft=(kind,d)=>kind==='pot'?Math.max(9,d*.26):Math.max(.6,d*.052)
 // Where every gun of a bank stands and where each of its shots will come down.
 // The guide on the water and the guns themselves both ask here.
 export function volley(s,bank,point,h=specs(s)){
- const aim=solution(s,bank,point),mid=offset({...s,yaw:aim.yaw},0,-aim.distance),n=h.oared?0:bank==='deck'?h.twins?2:1:h.broadside
+ const aim=solution(s,bank,point),mid=offset({...s,yaw:aim.yaw},0,-aim.distance),n=answering(s,h,h.oared?0:bank==='deck'?h.twins?2:1:h.broadside)
  const guns=Array.from({length:n},(_,i)=>{
   const [x,y,z]=muzzle(h,bank,i),k=bank==='deck'?0:z*.8
   return {i,y,from:offset(s,x,z),to:{x:mid.x-Math.sin(s.yaw)*k,z:mid.z+Math.cos(s.yaw)*k}}

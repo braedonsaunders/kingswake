@@ -1,3 +1,5 @@
+import {returnKit} from './kitOut.js'
+import {signHands} from './shipHands.js'
 import {townPlaces} from '../shared/townRoom.js'
 import {mineRoute,minerAt} from '../shared/mineWorks.js'
 import {claimWall} from '../shared/resources.js'
@@ -990,6 +992,19 @@ export function holdAction(world,p,a){
  }
  if(!manages(h,p)&&!['talk','bye','shoo','tag','rest','up'].includes(a.op))return world.msg('The owner has not shared this town with you. Ask for an invitation to their clan.','',p.id)
  const c=open(world,h),{d}=c,q=d.folk.find(q=>q.id===a.id),at=p.travel
+ if(a.op==='sail'){
+  if(!q||h.owner!==p.id||q.kid||q.wed||q.st||q.dazed||q.fighting||q.held||q.a==='aboard'||q.a==='skiff'||absent(w,workerKey(h.id,q.id)))return world.msg('That hand is needed here.','',p.id)
+  if(!at||at.swim||distance(at,h)>12)return world.msg('Sign hands beside your own campfire.','',p.id)
+  if(!signHands(world,p,q))return
+  if(q.haul)returnSacks(w,h,q.haul)
+  returnKit(world,c,q)
+  c.dirty.delete(q);c.minds.delete(q);d.folk.splice(d.folk.indexOf(q),1)
+  d.asks=(d.asks||[]).filter(o=>o.q!==q.id)
+  const text=q.n+' signed on aboard '+p.ship.name+'.'
+  log(world,c,text,'left');tellState(world,c)
+  world.emit({type:'hold',op:'left',id:h.id,q:q.id,name:q.n,text})
+  return
+ }
  if(a.op==='rename'){const name=(typeof a.name==='string'?a.name:'').replace(/[^\p{L}\d '’.-]/gu,'').replace(/\s+/g,' ').trim().slice(0,26);if(name.length<2)return
   // The chronicle remembers what it was called on the day, not a minute before.
   const lit=d.log?.[0];if(lit?.[2]==='found'&&!d.folk.length&&w.time-lit[0]<DAY/4){lit[1]=lit[1].replace(h.name,name);world.emit({type:'hold',op:'tale',id:h.id,log:d.log})}

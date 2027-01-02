@@ -1,3 +1,4 @@
+import {loseHands,strikingPower,shareLoot,mess} from './shipHands.js'
 import {shores} from '../shared/harbors.js'
 import {customs} from './customs.js'
 import {frozen,quarter} from './warrants.js'
@@ -80,7 +81,7 @@ import {fleetPayFrom} from './banking.js'
 import {give as credit,pay as debit,reward as award,exchange,captain,prize as splitPrize} from './goods.js'
 import {emptyGoods} from './goods.js'
 import {crowns} from '../shared/purse.js'
-import {maxWaypoints,sinkingTime,hulls,ammo,special,missing,priceOf,boardable,boardCheck,flagship,grapple,clashTime,crossing,beach,bearing,clamp,damp,defaults,design,direction,drive,estimate,fittings,knownKey,loadTime,maxDock,muzzle,nearest,offset,orders,draught,channel,plot,burst,loft,volley,pi,range,sailing,specs,supply,tiedToPort,travelCredit,traverse,vessel,warpMax,wrap,beamOf} from '../shared/navy.js'
+import {watchRate,maxWaypoints,sinkingTime,hulls,ammo,special,missing,priceOf,boardable,boardCheck,flagship,grapple,clashTime,crossing,beach,bearing,clamp,damp,defaults,design,direction,drive,estimate,fittings,knownKey,loadTime,maxDock,muzzle,nearest,offset,orders,draught,channel,plot,burst,loft,volley,pi,range,sailing,specs,supply,tiedToPort,travelCredit,traverse,vessel,warpMax,wrap,beamOf} from '../shared/navy.js'
 import {distanceKm,isPort} from '../shared/harbors.js'
 import {harbours,harbour,mooring,isOwn,dockTarget,pierside} from '../shared/harbours.js'
 import {inTurn} from './fairway.js'
@@ -663,13 +664,13 @@ function clash(world,s,choice){
  if(last===1&&b.stance===2&&choice<0)choice=2
  if(s.escort&&choice<0)choice=b.round%3===2?b.stance:b.round%3
  const right=choice===b.stance,steel=(s.order==='steel'?1.35:1)*(1+.03*rank(s,'boarding')),odds=clamp(b.men/Math.max(1,e.crew),.75,1.4)
- const took=Math.min(e.crew,Math.max(right?1:0,Math.round(b.foes*(right?.37:choice<0?.15:.09)*steel*odds)))
+ const took=Math.min(e.crew,Math.max(right?1:0,Math.round(b.foes*(right?.37:choice<0?.15:.09)*steel*odds*strikingPower(s))))
  let lost=charmed(world,s)?0:right?Number(e.crew-took>b.men):Math.max(1,Math.round(Math.min(b.men,e.crew)*(choice<0?.17:.27)/steel))
  if(last===0&&b.men-lost<=Math.floor(b.sent*.25))lost=Math.min(lost,Math.max(0,b.men-1))
- lost=Math.min(lost,b.men,s.crew-1)
+ lost=loseHands(world,s,Math.min(lost,b.men,s.crew-1),true)
  learn(s,'boarding',right?12:4)
  if(lost)note(slate(world,s),'deck','crew',lost)
- e.crew-=took;if(e.men)e.men=Math.max(1,Math.ceil(e.men*e.crew/(e.crew+took||1)));b.men-=lost;s.crew-=lost;b.round++
+ e.crew-=took;if(e.men)e.men=Math.max(1,Math.ceil(e.men*e.crew/(e.crew+took||1)));b.men-=lost;b.round++
  {
   const side=Math.sign(toShip(e,s.x,s.z).x)||1,mp=marinePlaces(e.hull,side)
   if(mp.pairs.length){
@@ -1177,18 +1178,20 @@ export function defeat(w,e,killer,prize=false,sailed=false,lost=0){
   if(e.contract)onJobShipKill(w,e,captain(w,killer),prize)
   killer.victories++;killer.prizes+=Number(prize)
   const reward=prize?pay*2+8:6
-  const paid=divide(reward+(prize?3:0))
+  const loot=reward+(prize?3:0),cut=shareLoot(w,killer,loot)
+  const paid=divide(loot-cut)
+  for(const ship of new Set([...others,...(crew||[]).map(p=>p.ship)]))if(ship!==killer)shareLoot(w,ship,0)
   for(const p of crew||[])if(p.id!==killer.id){
    const own=p.own||p.ship
    if(own!==killer)own.victories++
   }
   for(const s of others)s.victories++
-  let trophy=''
+  let trophy=cut?'  ·  '+crowns(cut)+' to the hands':''
   if(prize){
    const before=killer.crew
    killer.crew=Math.min(specs(killer).hands,killer.crew+3)
    const joined=killer.crew-before
-   const shot=stow(killer,Object.fromEntries(special.map(k=>[k,(e.mag?.[k]||0)+1])));if(shot)trophy='  ·  '+shot
+   const shot=stow(killer,Object.fromEntries(special.map(k=>[k,(e.mag?.[k]||0)+1])));if(shot)trophy+='  ·  '+shot
    // An intact ship yields a working fitting. Repeated captures never
    // duplicate an owned part or charge again when it is installed.
    for(const slot of ['deck','battery','frame','rig','cloth']){
@@ -1323,7 +1326,7 @@ function hit(w,v,attacker,damage,kind,x=v.x,z=v.z,ball){
  const stays=v.id<0&&(v.raidFit==='cutter'||v.raidFit==='boarders')&&!v.post&&!v.ruse
  if(kind==='bolt'&&ball?.bank==='deck')v.rig=Math.max(0,v.rig-(stays?2:9)*rig*brace)
  if(kind==='chain')v.rig=Math.max(0,v.rig-(line?5:attacker?.warrant?2+attacker.stars*2:chainRaider(attacker)?18:33)*rig*brace)
- if(!closed&&(kind==='bolt'&&!covered&&!plated||kind==='grape'))v.crew=Math.max(1,v.crew-(kind==='grape'?Math.ceil((line?1:3)*brace):1))
+ if(!closed&&(kind==='bolt'&&!covered&&!plated||kind==='grape'))loseHands(w,v,kind==='grape'?Math.ceil((line?1:3)*brace):1)
  const crewLost=Math.max(0,hands-v.crew)
  if(crewLost>0&&hulls[v.hull]){
   const f=form(v.hull),side=v.hitSide||1,dId=shipDeckId(v),outA=v.yaw+(side>0?Math.PI/2:-Math.PI/2)
@@ -2107,15 +2110,15 @@ function upkeep(w,s,ships){
   s.hp-=dt*1.8;if(s.id>0)note(slate(w,s),'fire','hull',dt*1.8)
  }
  if(s.repair>0){
-  const work=Math.min(s.repair,dt*(s.stations?.mend?2:1))
+  const work=Math.min(s.repair,dt*watchRate(s,h)*(s.stations?.mend?2:1))
   s.repair=Math.max(0,s.repair-work)
   s.hp=Math.min(h.hp,s.hp+h.hp*.05*work)
   s.rig=Math.min(100,s.rig+6*work)
  }else if(s.order==='pump'){
   const hand=s.id>0&&s.rune&&rankOf(w.active.get(s.id),'wakewrights')>=5
   if(hand||w.w.time-(s.hitAt||0)>6){
-   s.hp=Math.min(h.hp,s.hp+(hand?1.5:.75)*dt)
-   s.rig=Math.min(100,s.rig+dt)
+   s.hp=Math.min(h.hp,s.hp+(hand?1.5:.75)*dt*watchRate(s,h))
+   s.rig=Math.min(100,s.rig+dt*watchRate(s,h))
   }
  }
  rigDamage(s,w.w.time)
@@ -2367,6 +2370,7 @@ export function tickNavy(world){
   if(s.board&&!f.enemies.some(e=>e.id===s.board.enemy&&e.hp>0))s.board=null
   if(s.board?.how==='marines'&&!s.board.foot&&!s.board.clear&&s.board.until<now)clash(world,s,-1)
   if(!s.active)continue
+  mess(world,p,s,dt)
   // The hands haul for as long as the key is down and their wind lasts.
   const able=c.burst&&s.sail>0&&!s.anchor&&!s.board&&!s.passage&&!(s.fouled>0)
   if(able&&(s.burst?s.breath>0:s.breath>burst.again)){
