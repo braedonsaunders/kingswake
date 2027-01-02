@@ -15,7 +15,7 @@ test('one impact across a frame skip, none on a stopped or distant sling',()=>{
  assert.deepEqual(hits.map(([k])=>k),['cargo','rope'])
  assert.equal(hits[0][1].at,at)
 })
-test('the Powder Quay market is among the stalls and the axles are past the apron',()=>{
+test('the Cross Wake market is among the stalls and the axles are past the apron',()=>{
  const d=district(loadAtlas(),shores.powder),{market,wheels,bell}=powderSquare(d)
  const centre=d.local(market.x,market.z)
  assert.ok(centre.x>0&&centre.x<9&&centre.z<-32&&centre.z>-49)

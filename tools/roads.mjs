@@ -32,7 +32,7 @@ for(const port of atlas.ports){
 }
 const P=planner(a,{holds,keep:dealers.map(d=>({x:d.x,z:d.z,r:d.r+1.5,id:d.id}))})
 for(const [id,A] of Object.entries(anchor)){
- // The marsh separates Powder Quay from its camp. The pathfinder
+ // The marsh separates Cross Wake from its camp. The pathfinder
  // would ford water more than three metres deep here.
  if(id==='powder')continue
  const [x,z]=clearings[id],l=hypot(x-A[0],z-A[1]);if(l<24)continue

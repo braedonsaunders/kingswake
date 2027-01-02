@@ -1070,7 +1070,7 @@ export function script(){
  cast['Injured oarsman']??=[null,null,'orc, tired, relieved to be listened to']
  cast['Rag Fair sailmaker']??=[null,'f','human sailmaker, economical, busy with needle and palm']
  cast.Wren??=[null,'f','young girl from Shanty Bay, tired, particular, very matter of fact']
- // Powder Quay uses the passage cast and waits for the next takes.
+ // Cross Wake uses the passage cast and waits for the next takes.
  // A greeting has a named voice in buildTalk. Job pages use plain text,
  // even when the speaker changes halfway through a conversation.
  for(const [role,o] of Object.entries(hands)){

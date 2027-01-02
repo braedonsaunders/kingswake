@@ -810,7 +810,7 @@ card('Fleet','quays','The morning cargo','Watch the crews unload at Narrow Port.
 })
 
 const powderCall=callsAt('powder',0)[0]
-card('Fleet','plank','Fifty silver a head','Board the galley at Powder Quay. Visit the purser, then take the stairs to the saloon and the wheelhouse.',5,{
+card('Fleet','plank','Fifty silver a head','Board the galley at Cross Wake. Visit the purser, then take the stairs to the saloon and the wheelhouse.',5,{
  time:powderCall.at+7,chapter:'elm.chain',place(world,p,i){
   const s=galleyAt(world.atlas,powderCall.ship,world.w.time)
   if(s.port!=='powder')return starts.get('powder').place(world,p,i)

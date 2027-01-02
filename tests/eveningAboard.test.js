@@ -22,7 +22,7 @@ function evening(id){
  const [a,b]=people.map(({name,key})=>world.add(key,name))
  return {world,a,b}
 }
-test('Two fares at Powder Quay, through the office, saloon and wheelhouse and back to separate ships',()=>{
+test('Two fares at Cross Wake, through the office, saloon and wheelhouse and back to separate ships',()=>{
  const {world,a,b}=evening('plank'),{ship}=callsAt('powder',world.w.time)[0]
  for(const p of [a,b]){
   world.action(p,{type:'galley',op:'board',id:ship.id})
