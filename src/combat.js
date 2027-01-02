@@ -166,6 +166,8 @@ function wakes(scene){
       if(!w){if(pool.length>5)continue;pool.push(w={trace:smear(scene),id:null})}
       if(w.id!==e.id){w.id=e.id;w.trace.clear()}
       w.seen=true
+      // Only the outer third of the edge leaves anything behind it.
+      a.lerp(b,.5)
       w.trace.step(dt,a,b,1,day,e.move==='crush'?0xb86a30:0x808a99)
     }
     for(const w of pool){
