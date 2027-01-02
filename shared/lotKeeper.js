@@ -5,10 +5,10 @@ import {defaultVoice} from './voiceBase.js'
 // Use a second given name to distinguish all the smiths along one street.
 // The three members take different steps through the same name roll.
 export function lotKin(lot,i,sex){
- const pool=names[lot.people],given=pool[sex],n=lot.seed>>>0
+ const pool=names[lot.people]??names.human,given=pool[sex],n=lot.seed>>>0
  const first=given[((n>>>8)+i*5)%given.length]
  const middle=given[((n>>>16)+i*5)%given.length]
- const last=pool.last[(n>>>2)%pool.last.length].replaceAll('~',' ')
+ const last=pool.last[(n>>>2)%pool.last.length]
  return first+(middle===first?' ':' '+middle+' ')+last
 }
 
