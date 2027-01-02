@@ -9,7 +9,8 @@ import {flight} from '../shared/spells.js'
 import {powerAt,regionTier,enemyPower} from '../shared/ladder.js'
 import {refuge} from '../shared/encounters.js'
 import {challengeAt} from './encounters.js'
-import {siteBlocked} from '../shared/sites.js'
+import {siteBlocked,sitesNear,toLocal,toWorld} from '../shared/sites.js'
+import {routePoints} from '../shared/settle/kit.js'
 import {keepWatch} from './watch.js'
 import {announce,bladeLength,bladeNear,lunge} from './blade.js'
 import {boatTargets,swimAshore} from './getaway.js'
@@ -922,7 +923,7 @@ function move(game,e,dx,dz,avoid=true){
     if(yard&&yard.people.some(collides))continue
     const foot=yard?.feet.at(x,z)
     const q=e.battle?bearingIce(game.t,x,z)&&{x,y:iceHeight,z}:foot?foot.ok&&{x,z,y:foot.y}:ground(game,x,z,e.y)
-    if(!q||abs(q.y-e.y)>.47||e.people&&siteBlocked(x,q.y,z,game.w.sites))continue
+    if(!q||abs(q.y-e.y)>.47||(e.people||e.jobSpawn)&&siteBlocked(x,q.y,z,game.w.sites))continue
     if(offset)e.side=Math.sign(a)
     e.walk=min(1,d*3.6)
     Object.assign(e,q)
@@ -930,8 +931,31 @@ function move(game,e,dx,dz,avoid=true){
   }
   return false
 }
+// Once a guard meets a wall, follow the residents' way round to the door.
+// Keep the turns off the wire and abandon them if the quarry moves away.
+const detours=new WeakMap()
+function guardTurn(game,e,dest,speed){
+  let route=detours.get(e)
+  if(route&&distance(dest,route.end)>1.5){detours.delete(e);route=null}
+  if(!route){
+    const rate=min(1,speed*.1/max(.01,distance(e,dest)))
+    const x=e.x+(dest.x-e.x)*rate,z=e.z+(dest.z-e.z)*rate
+    if(!siteBlocked(x,e.y,z,game.w.sites))return dest
+    const site=sitesNear(x,z).find(s=>s.settle&&!s.gone&&hypot(x-s.x,z-s.z)<=s.r)
+    if(!site)return dest
+    const way=routePoints(site,toLocal(site,e.x,e.z),toLocal(site,dest.x,dest.z))
+    if(way.length<3)return dest
+    route={end:{x:dest.x,z:dest.z},turns:way.slice(1,-1).map(([x,z])=>toWorld(site,x,z))}
+    detours.set(e,route)
+  }
+  while(route.turns.length&&distance(e,route.turns[0])<.32)route.turns.shift()
+  if(route.turns.length)return route.turns[0]
+  detours.delete(e)
+  return dest
+}
 export function approach(game,e,dest,speed,turn=true){
   if(e.post)dest=waypoint(e,byRoad.get(e.group),dest)
+  else if(e.jobSpawn)dest=guardTurn(game,e,dest,speed)
   const d=distance(e,dest)
   if(d<.17)return
   const rate=min(d,speed*.1)/d
