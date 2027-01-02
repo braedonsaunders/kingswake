@@ -133,7 +133,7 @@ export function weather(scene,quality,renderer){
   const angle=seconds<daylight?Math.pow(Math.max(0,sin(arc)),.71)*(1.16-.77*cold):-.74*sin((seconds-daylight)/night*PI)
   // The highest point of the arc is due south in every season.
   // Keep the first arrival lit from the same side of the pier.
-  const altitude=lerp(angle,.32,dawn),bearingToSun=PI+tau*(seconds-daylight*.5)/2400
+  const altitude=lerp(angle,.082,dawn),bearingToSun=PI+tau*(seconds-daylight*.5)/2400
   const turn=bearingToSun-.151
   const azimuth=bearingToSun-dawn*Math.atan2(sin(turn),cos(turn))
   sun.set(sin(azimuth)*cos(altitude),sin(altitude),-cos(azimuth)*cos(altitude))

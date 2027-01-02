@@ -60,6 +60,11 @@ export function ashes(m,b,p,kit){
   }
   const [x,y,z]=m.point(-w*.23,.1,d*.21)
   kit.chimneys.push({x,y,z,r:.21+r*.22,stoked:true})
+  if(kit.site?.id==='shanty-bay'&&r>.53){
+   // What remains of a roof fire. Two eddies catch on the ridge,
+   // still blowing in the same wind as the smoke in the yard.
+   for(const f of sides)kit.chimneys.push({x:x+f*.85,y:y+.9+r*1.9,z:z+.34*f,r:1.15+r,stoked:true})
+  }
  }
  if(b.id==='longhouse'&&r<.8){
   for(const f of sides){
@@ -85,6 +90,27 @@ export function ashes(m,b,p,kit){
   for(const f of sides)a.box('plain',coal,f*.072,.246,.11,.017,.018,.02)
   a.beam('oak',0xc78641,[0,.074,-.07],[0,.16,-.21],.071)
  }
+}
+
+// The last shackle has torn out the rail. The broken end hangs
+// over the lake. Nothing solid projects into the walking line.
+export function brokenChain(end,width){
+ const b=end.at(width*.41,0,-9.35)
+ b.beam('oak',coal,[0,-.29,0],[.013,.89,.07],.165)
+ b.beam('oak',0x815736,[-.02,.61,.02],[0,.81,-1.14],.104)
+ for(let i=0;i<7;i++){
+  const x=.054*sin(i*2),z=.054*cos(i*2)
+  b.tube('oak',i%2?0xb68a5a:0x795735,[[x,.81,z+.07],[x,.9,z+.07],[x*1.6,.94+.14*hash(i),z*2+.06]],t=>.026*(1-t),5)
+ }
+ for(let i=0;i<5;i++)b.cord(Array.from({length:17},(_,j)=>[.114*sin(j*PI/8),.54+.022*i,.114*cos(j*PI/8)+.04]),.013,0xbb9467)
+ const link=(m,a,d,hole=0)=>m.tube('plain',iron,Array.from({length:21},(_,j)=>{
+  const k=hole+j*(PI-hole)*.1
+  return [a*sin(k),d*cos(k),0]
+ }),.018,7)
+ link(b.at(-.116,.59,.04,PI/2),.098,.14)
+ for(let i=0;i<5;i++)link(b.at(-.159-.012*sin(i*2),.426-.132*i,.04,PI/2*i),.051,.083)
+ link(b.at(-.192,.071,.04,.21),.124,.125,.41)
+ b.box('brass',0xac8245,-.262,.15,.05,.044,.066,.05)
 }
 
 export function dragMarks({b,ground}){
