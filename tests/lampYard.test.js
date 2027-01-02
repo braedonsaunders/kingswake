@@ -23,3 +23,15 @@ test('Wick’s cages swing from the yard and the fire warning cuts through the c
  move(ship,6)
  assert.ok(!last.visible&&!warning.visible)
 })
+
+test('the salvage hulk lets go of one load with each tow',()=>{
+ const s={hunt:'warden',hull:'twodeck',fit:{},ruse:{stage:0}},root=new Group()
+ const palette={oak:new MeshStandardMaterial(),brass:new MeshStandardMaterial()}
+ const move=prizeRig(new Mason(),lines(s),s,[],root,palette,new Mason(),[])
+ const count=(far=40)=>{move(s,1,far);return root.children.filter(m=>m.visible).length}
+ assert.equal(count(),2)
+ assert.notEqual(root.children[0].rotation.z,root.children[1].rotation.z)
+ assert.equal(count(600),0)
+ s.ruse.stage=1;assert.equal(count(),1)
+ s.ruse.stage=2;assert.equal(count(),0)
+})

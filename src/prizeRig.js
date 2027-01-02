@@ -1,3 +1,4 @@
+import {salvageYard} from './salvageYard.js'
 import {lampYard} from './lampYard.js'
 import {crowGear} from './blackWake.js'
 // Fit to the outside of the rail. The hinges are clear of cargo, gun
@@ -255,15 +256,7 @@ export function prizeRig(b,k,s,lights,root,palette,fine,own){
    }
   }
  }
- if(s.hunt==='warden'&&!s.post){
-  for(const side of [-1,1]){
-   const x=side*(width(.78)+.21),z=half*.78
-   b.beam('oak',tar,[x,sheer(.78),z],[x,12,z],.64)
-   b.beam('oak',tar,[x,sheer(.78),half*.42],[x,11,z],.34)
-   yoke(b.at(x,10.7,z),5.5)
-   windlass(b.at(x,7,z),3.1)
-  }
- }
+ if(s.hunt==='warden'&&!s.post)return salvageYard(b,fine,k,root,palette,lights)
  if(s.hunt==='match'){
   for(let i=-1;i<=1;i++){
    const z=half*i*.71,y=sheer(i*.71),x=width(i*.71)+.54,h=16-i*2.5
