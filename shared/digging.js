@@ -27,7 +27,7 @@ export function slopeLesson(atlas,p,hit){
 
 // Check whether a spade or crank borer stroke can cut or fill here.
 // Gives a pre-stroke depth forecast with its reason, or what to do instead when blocked.
-export function digCheck({atlas,v,q,tool,stroke=2,width,level,skill,fill=false,earthCount=0,people=[],me}){
+export function digCheck({atlas,v,q,tool,stroke=2,width,level,grade,fill=false,earthCount=0,people=[],me}){
  // Levelling is one stroke whichever hand gives it: what is missing goes in, what stands proud comes off.
  const flat=tool==='shovel'&&brushAt(stroke,width)
  if(flat?.tunnel){
@@ -67,7 +67,7 @@ export function digCheck({atlas,v,q,tool,stroke=2,width,level,skill,fill=false,e
   }
   return {...done.at(-1),hit:{...done.at(-1).hit,lane},hits:done.map(d=>d.hit),lane}
  }
- const hit=fill?fillTarget(atlas,q,stroke,width,level):digTarget(atlas,q,tool,stroke,width,level,skill)
+ const hit=fill?fillTarget(atlas,q,stroke,width,level):digTarget(atlas,q,tool,stroke,width,level,grade)
  if(!hit)return {ok:false,reason:'aim',hit:null,depth:0,prompt:'',notice:'Aim at earth within reach'}
  if(hit.box&&q.y>BEDROCK)hit.lo=Math.max(BEDROCK,hit.lo)
  // At the last landing a level blow can still extend the gallery.
