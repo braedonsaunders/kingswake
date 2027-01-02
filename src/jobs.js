@@ -165,6 +165,18 @@ export function createJobs(g,api){
   const line=guideLine(e,player(),g.w,g.population?.live,town,talkKey)
   if(e.step?.afloat)line.afloat=e.step.label
   if(e.id==='haddo.light'&&evening.ready())line.text='Light the ridge lamp now'
+  // Both boats are called Thumb Knot. Point at this sailor's ladder
+  // until aboard, then the wheel. Keep the ridge on the chart.
+  if(e.id==='haddo.light'&&e.index===1&&g.walker&&!g.p.mate){
+   const q=g.walker,s=g.p.ship
+   if(s?.hull==='skiff'&&s.waiting&&!s.active&&hypot(s.x+35144,s.z-5006)<112&&distance(q,s)<180){
+    const key=pad.on?buttonNames[pad.map.interact]:'E'
+    if(!q.aboard)return {...line,person:false,target:{x:s.x,z:s.z,name:s.name},
+     text:'Your Row-Skiff off the long pier · '+(q.row?'Row':'Swim')+' alongside · '+key+' to board'}
+    const helm=g.dock?.()?.helm
+    if(helm)return {...line,person:false,target:helm,text:'At the wheel · '+key+' to cast off for Haddo'}
+   }
+  }
   // The chart keeps Kit. From the ridge at night, point down to the
   // boat the sailor actually left, not across the bay to the far shore.
   if(e.id==='still.witness'&&!e.index&&g.walker&&!g.walker.row&&!g.walker.aboard){

@@ -124,3 +124,25 @@ test('at nine on a winter evening the way to Sella leads through the door, past 
   assert.match(guideLine(entry,p,w).text,/Here/)
  }
 })
+
+test('Each Thumb Knot has its own marker until cast-off, then the guide returns to Haddo',async()=>{
+ const {starts,buildStart}=await import('../server/starts.js')
+ const {createJobs}=await import('../src/jobs.js')
+ const {w,atlas,people}=buildStart(starts.get('january'),[{key:'iris',name:'Iris'},{key:'rowan',name:'Rowan'}])
+ for(const [i,p] of Object.values(people).entries()){
+  const id=p.jobs.track='haddo.light'
+  p.jobs.open={[id]:{s:1,b:[],n:0}}
+  const q=Object.assign(p.travel,{x:-35142,z:5012})
+  const s=Object.assign(p.ship,{hull:'skiff',x:-35156-6*i,z:4966,name:'Thumb Knot',active:false,waiting:true})
+  const helm={x:s.x,z:s.z+2}
+  const jobs=createJobs({w,p,walker:q,dock:()=>({helm})},{chart:()=>atlas})
+  assert.equal(jobs.guide().target.x,s.x)
+  assert.match(jobs.guide().text,/long pier.*E to board/)
+  assert.match(jobs.guide().spot.name,/lamp/i)
+  Object.assign(q,helm,{aboard:true})
+  assert.equal(jobs.guide().target,helm)
+  assert.match(jobs.guide().text,/E to cast off/)
+  s.waiting=false;s.active=true
+  assert.match(jobs.guide().text,/lamp/i)
+ }
+})
