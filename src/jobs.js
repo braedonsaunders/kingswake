@@ -5,7 +5,7 @@ import {bearingIce} from '../shared/ice.js'
 import {lowHouse,narrows,rookBoat,archway,ironMooring} from '../shared/watchPlaces.js'
 import {brokenDrum,crossing} from '../shared/tow.js'
 import {pillows} from '../shared/fortyOars.js'
-import {crossingMark,workPose,benchWork,placeWork} from './oarWork.js'
+import {crossingMark,workAtChoice,workPose,benchWork,placeWork} from './oarWork.js'
 import {dens,remembered} from '../shared/greatBeasts.js'
 import {slipOf} from '../shared/skiffs.js'
 import {rankOf} from '../shared/orders.js'
@@ -645,10 +645,15 @@ export function makeJobMarks(scene,chart,g,palette){
     if(who?.personKey)targets.add(who.personKey)
    }
    if(!tgt||tgt.anywhere||e.step.rite==='window'||hypot(tgt.x-q.x,tgt.z-q.z)>120)continue
-   if(id==='night.door'&&e.step.do==='choose'){
-    const entry={step:e.job.steps[1],settled:true}
-    want.set('pane',{kind:'sixHands-read',fixed:true,entry,...workPose(entry,w)})
-    continue
+   if(e.step.do==='choose'){
+    // At the arch both pieces are already laid out, even after the watch.
+    if(id==='night.watch')continue
+    const entry=workAtChoice(e)
+    if(entry){
+     const kind=entry.step.work+'-'+(entry.settled?'read':'before')+'-'+!!tgt.ice
+     want.set('work:'+id,{kind,entry,fixed:true,...workPose(entry,w)})
+     continue
+    }
    }
    if(e.step.work&&e.step.yaw!=null){
     if(e.step.tow){

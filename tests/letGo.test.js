@@ -13,7 +13,7 @@ import {checkIce} from '../server/ice.js'
 import {postDecks} from '../shared/seaDecks.js'
 import {floatingPoint} from '../shared/floatingDeck.js'
 import {walkable,nearbyGround} from '../shared/lakeside.js'
-import {benchWork,placeWork,workPose} from '../src/oarWork.js'
+import {benchWork,placeWork,workAtChoice,workPose} from '../src/oarWork.js'
 import {makeHandiwork} from '../src/handiwork.js'
 
 const crew=[{key:'one',name:'Pip'},{key:'two',name:'Sal'}]
@@ -427,4 +427,25 @@ for(const card of ['chapter5','chapter6'])test(card+' gives both players time to
  send(game,a,id)
  assert.equal(a.jobs.open[id].s,1)
  assert.equal(b.jobs.open[id].s,1)
+})
+
+for(const month of [1,7])test('The piece stays in sight while each player decides, month '+month,()=>{
+ const {w,a}=start(month)
+ for(const id of [...leads,'tarn.duck','box.lead','mill.file','reed.post','gale.quiet','vane.chart','rook.pay','night.door']){
+  const book={open:{[id]:{s:0,b:[]}},done:{}}
+  const index=readJob(id,book).job.steps.findIndex(s=>s.do==='choose')
+  book.open[id].s=index
+  const e=readJob(id,book),view=workAtChoice(e)
+  assert.ok(view,id)
+  assert.equal(view.settled,id!=='ash.nail')
+  const root=new Group(),pose=workPose(view,w)
+  assert.ok(Number.isFinite(pose.y),id)
+  placeWork(root,pose)
+  benchWork.make(root,{},{p:a,w,sites:{palette}},view).update(0,0)
+  let faces=0
+  root.traverseVisible(o=>{if(o.isMesh)faces+=o.geometry.attributes.position.count})
+  assert.ok(faces>30,id)
+  root.traverse(o=>o.geometry?.dispose())
+  assert.equal(e.step.do,'choose')
+ }
 })
