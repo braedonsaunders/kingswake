@@ -1,0 +1,96 @@
+// Read the lie of a field in three-metre fence panels. Each test runs
+// against the original atlas. No levelling, tree felling or new paths.
+import {crofts,openGround} from './countryPlaces.js'
+import {reserved} from './grove.js'
+import {yardAt} from './farms.js'
+import {reserveAt} from './reserves.js'
+import {lotEdge} from './farmland.js'
+import {track,roadLines,spans} from './roads.js'
+import {wardAt} from './lots.js'
+const {hypot,abs,min,floor,ceil,atan2,PI}=Math
+
+export function freeBank(land,x,z,pad,excluded){
+ return !reserveAt(x,z)&&!excluded(x,z,pad)&&!reserved(land,x,z,pad)&&!yardAt(land,x,z,pad)
+}
+
+// Largest continuous enclosure with at least three panels on each side.
+// A road through the middle splits a field. It never runs through a rail.
+export function enclosure(rows){
+ let best=null,area=0
+ const heights=new Int16Array(rows[0].length)
+ for(let j=0;j<rows.length;j++){
+  for(let i=0;i<heights.length;i++){
+   heights[i]=rows[j][i]?heights[i]+1:0
+   let h=heights[i]
+   for(let k=i;k>=0&&h>=3;k--){
+    h=min(h,heights[k])
+    const w=i-k+1
+    if(w>=3&&h>=3&&w*h>area){
+     area=w*h;best={i:k,j:j+1-h,w,d:h}
+    }
+   }
+  }
+ }
+ return best
+}
+
+export function* fields(land,lot,excluded){
+ let side=-1,used=0
+ for(const point of crofts(lot)){
+  side++
+  // Rear strip first. Leave a lane between its rails and the side plots.
+  const start=side===1?-13.5:side===2?-6:-15,n=side?7:10
+  const loc=(i,j)=>point(start+3*i,3*j+(side?0:4))
+  const rows=[]
+  for(let j=0;j<9;j++){
+   const row=[]
+   for(let i=0;i<n;i++){
+    const {x,z}=loc(i+.5,j+.5)
+    let ok=openGround(land.country,x,z)
+    if(ok)for(const a of [-1,1])for(const b of [-1,1]){
+     const p=loc(i+.5+a*.48,j+.5+b*.48)
+     if(!openGround(land.country,p.x,p.z))ok=false
+    }
+    if(ok&&(land.country.kind(x,z)===5&&lotEdge(x,z)<4||
+      !freeBank(land,x,z,2.5,excluded)||land.country.nearWater(x,z)<3))ok=false
+    if(ok){
+     const y=land.height(x,z)
+     ok=y>.6&&abs(land.height(x-1.5,z)-land.height(x+1.5,z))<.72&&
+       abs(land.height(x,z-1.5)-land.height(x,z+1.5))<.72
+    }
+    row.push(ok)
+   }
+   rows.push(row)
+   yield
+  }
+  const plot=enclosure(rows)
+  if(!plot)continue
+  const {i,j,w,d}=plot
+  const at=(u,v)=>loc(i+u,j+v)
+  const crop=['orchard','oats','pasture'][(lot.seed+used)%3]
+  yield {at,w,d,crop}
+  used++
+ }
+}
+
+// The carter's tallies count miles from one end of this surveyed road.
+// Use a half-open interval so an exact vertex never gets two stones.
+export function* milestones(land,x,z,r,excluded){
+ for(const s of spans(x,z,r+10)){
+  if(!s.on||s.bridge||roadLines[s.road].class==='forest')continue
+  const mile=1609.344
+  for(let n=Math.max(1,ceil(s.at/mile));n*mile<s.at+s.long;n++){
+   const d=n*mile-s.at,a=s.dx/s.long,b=s.dz/s.long
+   const u=s.u+d*a,v=s.v+d*b
+   if(hypot(u-x,v-z)>r||wardAt(u,v)?.tier>=2)continue
+   for(const sign of [1,-1]){
+    const off=sign*(s.r+2.15),X=u+off*b,Z=v-off*a
+    if(!freeBank(land,X,Z,.5,excluded)||track(X,Z,1.35))continue
+    const y=land.height(X,Z)
+    if(y<(land.still(X,Z)??0)+.3||abs(y-land.height(u,v))>1)continue
+    yield {n,x:X,z:Z,y,yaw:atan2(a,b)-sign*PI/2}
+    break
+   }
+  }
+ }
+}
