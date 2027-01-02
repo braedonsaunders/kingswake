@@ -28,7 +28,11 @@ function choices(w,p,walking){
 function mishap(world,p,kind){
  const {w}=world,o=p.isle,m=mishaps[kind],line=floor(random()*m.lines.length);let n
  if(kind==='trip')p.hp=max(1,p.hp-2)
- if(kind==='pocket'){n=min(p.gold,1+floor(random()*3),most.gold-o.gold);if(n<1)return false;debit(p,{gold:n});o.gold=plusCoin(o.gold,n)}
+ if(kind==='pocket'){
+  n=min(p.gold,1+floor(random()*3),plusCoin(most.gold,-o.gold))
+  if(n<1||!debit(p,{gold:n}))return false
+  o.gold=plusCoin(o.gold,n)
+ }
  if(kind==='raven'){if(p.goods.food<1)return false;debit(p,{food:1});o.food++}
  o.n++;o.last=[kind,...o.last||[]].slice(0,3)
  world.emit({type:'isle',op:'mishap',only:p.id,kind,line,n})

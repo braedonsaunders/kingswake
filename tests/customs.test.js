@@ -4,6 +4,7 @@ import {World} from '../server/world.js'
 import {buildStart,starts} from '../server/starts.js'
 import {customs} from '../server/customs.js'
 import {fences,gigNear,specialities,banned} from '../shared/tradeGoods.js'
+import {copper,plusCoin} from '../shared/purse.js'
 import {shipLoad} from '../shared/goods.js'
 import {costs,pays,role} from '../shared/market.js'
 import {existsSync} from 'node:fs'
@@ -24,6 +25,7 @@ test('all four public trades turn a profit and the other two never reach a marke
 })
 test('two captains at Narrow Port, a clean search and one seizure, then a sale once',()=>{
  const game=start(),[a,b]=Object.values(game.people)
+ a.gold=plusCoin(a.gold,.001)
  const before=a.gold,n=shipLoad(a.ship)
  for(let i=0;i<10;i++)game.tick()
  assert.ok(a.ship.search?.until&&b.ship.search?.until)
@@ -45,8 +47,14 @@ test('two captains at Narrow Port, a clean search and one seizure, then a sale o
  const f=fences.find(v=>v.port==='elm')
  Object.assign(p.ship,{x:f.x,z:f.z,speed:0})
  act(w,p,'sell:redWax');act(w,p,'sell:redWax')
- assert.equal(p.gold,before+f.sell.redWax)
+ assert.equal(p.gold,plusCoin(before,f.sell.redWax))
  assert.ok(!p.ship.pocket)
+ const saved=JSON.parse(JSON.stringify(w.save())),again=new World(saved)
+ assert.equal(saved.people.a.gold,copper(p.gold))
+ assert.equal(saved.people.b.justice.fine,copper(q.justice.fine))
+ assert.equal(again.people.a.gold,p.gold)
+ assert.equal(again.people.b.justice.fine,q.justice.fine)
+ assert.ok(!again.people.a.ship.pocket)
 })
 test('buy, stow, lift, outrun the inspection, then meet customs at the berth',()=>{
  const game=start(),p=game.people.a,s=p.ship,f=fences[0]
