@@ -24,12 +24,13 @@ export function makeKeeper(g,{converse,send,note,resume,names}){
   const purse=g.p.gold,cost=n=>`<span class="lr-note">${crowns(n)}${purse<n?'  ·  You have '+crowns(purse):''}</span>`,rival=rivalAt(k.id),lead=g.jobs.lead(k.id),day=((g.w.time%2400)+2400)%2400,guest=g.p.jobs&&hospitality(g.p.jobs,k.id)
   const menu=[{say:`${k.dish} ${cost(prices.meal)}`,op:'meal'},{say:'What have you heard?',op:'news'},{say:`A bed ${guest?'<span class="lr-note">On the house</span>':cost(prices.bed)}`,to:'bed'},...(lead?[{say:'Is anybody in trouble?',to:'lead'}]:[]),{say:'About the name over the door',to:'house'},{say:`A round for the whole room ${cost(prices.round)}`,op:'round'},...(rival?[{say:'Who plays cards in here?',to:'cards'}]:[]),{say:'Is there a mirror? <span class="lr-note">Change how you look</span>',op:'mirror'}]
   const s=g.p.ship,free=s&&!g.p.mate&&!g.p.shipless?specs(s).hands-s.crew:0
-  if(free>0)menu.splice(2,0,{say:'Sign on '+Math.min(free,4)+(free===1?' hand':' hands')+' <span class="lr-note">A tenth of the prize between them</span>',op:'hands'})
   const range=q=>hypot(q.x-g.walker.x,q.z-g.walker.z)
   const open=hideouts.filter(o=>!g.w.province.encounters?.[o.id]?.cleared&&!g.w.province.encounters?.[o.id]?.retired).sort((a,b)=>range(a)-range(b))
   const c=open.find(o=>o.size<2)||open[0],fort=open.find(o=>o.size===2)
   if(fort)menu.splice(2,0,{say:'Any word of a stronghold?',op:'stronghold',camp:fort})
   if(c)menu.splice(2,0,{say:'Who is robbing travellers?',op:'bounty',camp:c})
+  // Keep the berth offer on the first page, even where there are rumours.
+  if(free>0)menu.unshift({say:'Sign on '+Math.min(free,4)+(free===1?' hand':' hands')+' <span class="lr-note">'+s.crew+'/'+specs(s).hands+' aboard · One tenth of prizes for the crew</span>',op:'hands'})
   const i=floor(g.w.time/97)%dry.length
   const back=[{say:'And another thing',to:'menu'}],page=(text,o={})=>({text,leave:'Take your leave',choices:back,...o})
   return {id:'keeper',face:g.towns?.person(k.id,k.bar.index)?.actor,pick,talk:{name:k.name+', innkeeper',title:innName(k.id),voice:'inn-'+k.id,nodes:{

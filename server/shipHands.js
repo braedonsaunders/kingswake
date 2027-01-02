@@ -20,6 +20,7 @@ export function signHands(world,p,settler){
  if(n<1){say('Every hammock is taken.');return false}
  s.crew+=n
  if(settler)(s.signed??=[]).push(settler.n)
+ if(p.jobs?.outing?.id==='sign-on'&&s.crew===full)p.jobs.outing.text='Open Crew in the pause menu. Bring rations aboard and speak to a hand on deck.'
  say((settler?settler.n:n===1?'One hand':n+' hands')+' signed for a share aboard '+s.name+' · '+s.crew+'/'+full)
  return true
 }

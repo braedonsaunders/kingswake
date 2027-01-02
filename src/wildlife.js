@@ -38,7 +38,7 @@ import {seasonAt} from '../shared/season.js'
 
 const {sin,cos,hypot,atan2,min,max,abs,floor}=Math
 const wrap=a=>atan2(sin(a),cos(a))
-const voices={mink:'hiss',marten:'chitter',fisher:'fox',muskrat:'plop',elk:'moose',coyote:'wolf',lynx:'chitter',wolverine:'huff',loon:'loon',woodpecker:'woodpecker',chickadee:'songbird',squirrel:'squirrel',chipmunk:'chitter',mallard:'duck',merganser:'duck',grouse:'wings',hare:'step-grass',moose:'moose',deer:'step-forest',fox:'fox'}
+const voices={swan:'goose',turtle:'plop',rattlesnake:'hiss',mink:'hiss',marten:'chitter',fisher:'fox',muskrat:'plop',elk:'moose',coyote:'wolf',lynx:'chitter',wolverine:'huff',loon:'loon',woodpecker:'woodpecker',chickadee:'songbird',squirrel:'squirrel',chipmunk:'chitter',mallard:'duck',merganser:'duck',grouse:'wings',hare:'step-grass',moose:'moose',deer:'step-forest',fox:'fox'}
 const birds={heron:550,eagle:700,osprey:400,cormorant:400}
 const _v=new T.Vector3(),_p=new T.Vector3(),_d=new T.Vector3()
 // The birds above the wake and in the furrows have no hunt tracks.
@@ -250,7 +250,7 @@ export function makeWildlife(scene,chart,g,quality,palette){
   }
   if(e.flush&&flies(h.kind)&&a.flight!==e.flush.at){
    a.flight=e.flush.at
-   g.sound?.near(wet?'duck':'wings',{x,y,z},q)
+   g.sound?.near(wet&&h.kind!=='swan'?'duck':'wings',{x,y,z},q)
   }
   if(wet&&e.speed>.18&&!aloft&&y>-.52&&d<70&&clock>=(a.wake||0)){
    splash(x,z,e.phase==='dash'?.64:.25);a.wake=clock+(e.phase==='dash'?.11:.65)
@@ -258,7 +258,7 @@ export function makeWildlife(scene,chart,g,quality,palette){
   if(!k&&d<42&&clock>=(a.call??0)){
    const key=voices[h.kind]
    if(key&&(!wet||!e.flush)){
-    const rate={mink:1.36,marten:1.24,fisher:.76,muskrat:1.42,elk:1.52,coyote:1.43,lynx:.61,wolverine:.81}[h.kind]
+    const rate={swan:.64,turtle:1.27,rattlesnake:1.58,mink:1.36,marten:1.24,fisher:.76,muskrat:1.42,elk:1.52,coyote:1.43,lynx:.61,wolverine:.81}[h.kind]
     if(rate&&g.sound?.emit)g.sound.emit(key,{at:{x,y:y+.42,z},v:.55,r:48,rate})
     else g.sound?.near(key,{x,y:y+.42,z},q,.78)
    }
@@ -266,7 +266,7 @@ export function makeWildlife(scene,chart,g,quality,palette){
   }
   a.yaw=at.angle??e.yaw
   const u=sin(a.yaw)*.55,v=cos(a.yaw)*.55
-  const targetPitch=h.kind==='borrower'&&e.phase==='perch'&&level>ground(x,z)+.6?0:jaw?.205*heave:dens[e.den]?.ice||body.bones?.arm1?0:h.trunk?(e.climb<0?-1.35:1.32):wet||aloft||h.log||h.perch?0:max(-.5,min(.5,atan2(ground(x+u,z-v)-ground(x-u,z+v),1.1)))
+  const targetPitch=h.kind==='rattlesnake'?0:h.kind==='borrower'&&e.phase==='perch'&&level>ground(x,z)+.6?0:jaw?.205*heave:dens[e.den]?.ice||body.bones?.arm1?0:h.trunk?(e.climb<0?-1.35:1.32):wet||aloft||h.log||h.perch?0:max(-.5,min(.5,atan2(ground(x+u,z-v)-ground(x-u,z+v),1.1)))
   a.pitch+=(targetPitch-a.pitch)*min(1,dt*8)
   const fraction=t=>min(1,max(0,t)),warning=!!e.warn
   const wind=e.wind?fraction(1-(e.launch-clock)/move.wind):0

@@ -5,6 +5,8 @@ import {ANIMAL_KINDS} from './animals.js'
 import {dens,greatBlows} from './greatBeasts.js'
 const bird=(r,l,h,hp=9)=>({hp,body:[r,l,h],head:[l,h,.078],run:4,meat:1})
 export const quarry={
+ swan:bird(.29,.57,.36,22),
+ rattlesnake:{hp:11,body:[.11,.35,.09],head:[.34,.11,.063],warn:4,stand:1.26,run:1.3,meat:1},
  marten:{hp:9,body:[.069,.18,.19],head:[.26,.22,.069],run:5.7,furs:2},
  fisher:{hp:21,body:[.103,.26,.27],head:[.33,.27,.096],run:6.4,furs:3},
  mink:{hp:10,body:[.057,.17,.151],head:[.24,.141,.056],run:4.8,furs:2},
@@ -31,6 +33,7 @@ export const quarry={
 export const animalSpec=kind=>quarry[kind]||dens[kind]?.quarry||ANIMAL_KINDS[kind]
 export const beastScale=(h,k)=>(h.kind==='bear'?1.18:h.kind==='wolf'?1.1:h.kind==='skunk'?1.15:k&&h.kind==='moose'?.86:1)*(.94+.12*((h.seed*37+k*.31)%1))
 export const attacks={
+ fang:{wind:.83,lock:.48,reach:1.46,damage:4,rest:2.7,label:'Fangs',sound:'hiss'},
  ...greatBlows,
  swipe: {wind:.83,lock:.35,reach:2.45,damage:21,rest:1.1,label:'Swipe',sound:'huff'},
  maul:  {wind:1.36,lock:.53,reach:2.72,damage:39,rest:1.72,label:'Slam',sound:'bear',heavy:true},

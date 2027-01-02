@@ -4,8 +4,8 @@ import {dayOfYear,lakeDay} from './season.js'
 // Never transfer a scared bird straight from its escape path to its old
 // feeding position. Finish at the place the feeding path will reach.
 const {sin,cos,atan2,PI,max,min}=Math
-export const floats=k=>k==='muskrat'||k==='loon'||k==='mallard'||k==='merganser'||k==='beaver'||k==='otter'
-export const flies=k=>k==='heron'||k==='mallard'||k==='merganser'||k==='grouse'||k==='chickadee'||k==='woodpecker'
+export const floats=k=>k==='swan'||k==='muskrat'||k==='loon'||k==='mallard'||k==='merganser'||k==='beaver'||k==='otter'
+export const flies=k=>k==='swan'||k==='heron'||k==='mallard'||k==='merganser'||k==='grouse'||k==='chickadee'||k==='woodpecker'
 const ease=x=>x*x*(3-2*x)
 export function flush(chart,e,foe,now,seed){
  const yaw=atan2(e.x-foe.x,foe.z-e.z)

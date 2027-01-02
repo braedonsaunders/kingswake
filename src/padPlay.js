@@ -56,7 +56,7 @@ export function makePad(g,h){
  const ashore=()=>[
   ...(g.p.mount?[key('Call horse','orders','Minus','Whistle to your mount')]:[]),
   ...(g.p.companion?[key(g.p.companion.wait?'Call dog':'Wait here','orders','Backslash','Whistle to your dog')]:[]),
-  key('Ship','ship','KeyN','Shipyard and boarding'),key('Recall ship','orders','fleet','Choose a ship to sail here'),key('Quests','quests','KeyL'),key('Map','map','KeyM','And everything else to read'),key('Fish','fish','KeyK','Cast from here'),
+  key('Ship','ship','KeyN','Shipyard and boarding'),key('Fleet','orders','fleet','Crew, officers and ship recall'),key('Quests','quests','KeyL'),key('Map','map','KeyM','And everything else to read'),key('Fish','fish','KeyK','Cast from here'),
   ...(h.settings.flying?[key('Fly','stern','F4','Over the whole lake')]:[]),key('Build','build','KeyB'),key('Workshop','workshop','KeyO'),key('Journal','journal','KeyC','Crafting and skills'),key('Inventory','gear','KeyI'),
   ...(g.p.keeps?.includes('lute')?[key('Lute','lute','KeyU','Play something')]:[]),
   ...(g.town.near()&&!g.walker.deck&&!g.balloons?.riding?[key('Town book','book','KeyG','People, work and stores')]:[])]

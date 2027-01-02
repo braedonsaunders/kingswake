@@ -3,6 +3,12 @@
 export const crewCast=['bosun','gunner','qc-pierre','topman','qc-don','qc-kasandra','qc-louis','qc-old']
 export const crewKey=(event,i)=>'aboard-'+event+'-'+i
 export const watchWords={
+ low:'We used to pass the bucket. Now I run the length of the ship with it.',
+ weary:'Every empty hammock means a shorter night for somebody.',
+ fair:'I’ve put my share by. One more voyage and I can buy my sister a boat.',
+ steady:'I’ll mind the sheets. Go and see who’s winning at cards.',
+ high:'Hear that? One pull and the whole sail’s up.',
+ eager:'I took the dog watch. Three of them offered to take it with me.',
  hungry:'All we had for dinner was the bell. Bring rations.',
  cold:'I can’t feel the rope. Put timber in the hold.',
  fed:'Pass the pot. I’ll take the next watch.'

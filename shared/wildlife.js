@@ -16,6 +16,8 @@ import {marches,camps} from './marches.js'
 // can check that somebody really did see one.
 const {sin,cos,PI,hypot,floor,atan2,abs,min,max}=Math,tau=2*PI
 export const creatures={
+ swan:{name:'Trumpeter swan',n:[2,2],shy:26,wet:true,note:'Two white sails in the shallow bay. The nearer one stretches out its neck and both take off together.'},
+ rattlesnake:{name:'Massasauga rattlesnake',n:[1,1],shy:4,note:'A dry buzz where the marsh meets warm rock. Back away and it settles. A charcoal draught clears the venom.'},
  marten:{name:'Pine marten',n:[1,1],shy:15,note:'A yellow bib flashes against a mossy log. At first light in winter a double row of little prints leads straight to breakfast.'},
  fisher:{name:'Fisher',n:[1,1],shy:19,note:'A silver head in the last light under the firs. This one follows porcupines, for all that name suggests.'},
  mink:{name:'American mink',n:[1,1],shy:14,note:'A white chin just above the stones. Follows the bank from dusk till the frogs fall quiet.'},
@@ -55,6 +57,7 @@ const cell=560,caches=new WeakMap()
 const roll=(i,j,k)=>{let h=Math.imul(i*73856093^j*19349663^k*83492791,2654435761);h^=h>>>15;h=Math.imul(h,2246822519);return ((h^h>>>13)>>>0)/4294967296}
 // Ground each of them will stand on.
 const fits={
+ swan:h=>h<-.42,rattlesnake:h=>h>.05&&h<2.4,
  marten:h=>h>.6,fisher:h=>h>1.2,mink:h=>h>.025&&h<2.8,muskrat:h=>h<-.24,
  elk:h=>h>1.3,coyote:h=>h>.7,lynx:h=>h>1,wolverine:h=>h>3,
  mallard:h=>h<-.1,merganser:h=>h<-.1,squirrel:h=>h>.6,chipmunk:h=>h>.6,grouse:h=>h>.6,chickadee:h=>h>.4,woodpecker:h=>h>.4,frog:h=>h>-.3&&h<1,
@@ -314,6 +317,31 @@ function furRuns(chart,i,j,out){
   }
  }
 }
+function reedBanks(chart,i,j,out){
+ let snake=false,swans=false
+ for(const h of out){
+  if(!h.bank&&h.kind!=='otter'&&h.kind!=='beaver')continue
+  const seed=roll(i,j,Math.floor(h.seed*900)+41025)
+  for(let n=0;n<4;n++){
+   const a=seed*tau+n*1.6,x=h.x+24*sin(a),z=h.z-24*cos(a)
+   if(floor(x/cell)!==i||floor(z/cell)!==j)continue
+   const y=chart.height(x,z),wet=y<0
+   if(wet?swans||seed>.44||y< -2.8||y>-.68:snake||seed>.16||y<.14||y>1.12||hypot(x+19638,z+774)<1700)continue
+   if(siteCleared(x,z,42)||reserved(chart,x,z,3)||yardAt(chart,x,z,5)||roadAt(x,z,12)||chart.country?.still(x,z)!=null)continue
+   if(chart.ports.some(p=>hypot(x-p.landX,z-p.landZ)<290))continue
+   if(wet){
+    if([0,1,2,3].some(k=>chart.height(x+6*cos(k*PI/2),z+6*sin(k*PI/2))>-.43))continue
+    swans=true
+   }else{
+    if(chart.height(h.x,h.z)>.8||flatLog(chart,x,z,a,.6)===null)continue
+    snake=true
+   }
+   const kind=wet?'swan':'rattlesnake'
+   out.push({kind,id:i+'.'+j+'.'+kind,x,z,n:wet?2:1,seed})
+  }
+  if(swans&&snake)return
+ }
+}
 const shore={wet:true,dry:true}
 function* settle(chart,i,j){
  const out=[]
@@ -340,6 +368,7 @@ function* settle(chart,i,j){
  neighbours(chart,i,j,out)
  gameTrails(chart,i,j,out)
  furRuns(chart,i,j,out)
+ reedBanks(chart,i,j,out)
  return out
 }
 // A travelling camera may ask for just the finished cells and queue
@@ -381,7 +410,7 @@ export function herdById(chart,id){
 // Some of them like to stay where they are.
 const patient={mink:.44,fisher:.65,muskrat:.8,lynx:1.5,coyote:.49,elk:1.29,wolverine:.77,heron:3.4,turtle:9,sheep:1.8,otter:.5,hare:1.3,bear:1.5,deer:1.25}
 // A round of a few stops, walked over and over with a rest at each.
-const pace={mink:.81,fisher:1.07,muskrat:.53,elk:1.34,coyote:1.47,lynx:.91,wolverine:1.14,moose:1.2,bear:.95,deer:1.1,fox:1.1,wolf:1.5,skunk:.46,beaver:.8,loon:.55,heron:.28,eagle:1,otter:1.1,turtle:.09,hare:1.3,raccoon:.7,porcupine:.36,sheep:.5},range={mink:15,fisher:38,muskrat:18,elk:54,coyote:62,lynx:31,wolverine:44,moose:34,bear:46,deer:42,fox:40,wolf:70,skunk:22,beaver:40,loon:60,heron:13,eagle:20,otter:34,turtle:3,hare:26,raccoon:24,porcupine:22,sheep:20}
+const pace={swan:.84,rattlesnake:.26,mink:.81,fisher:1.07,muskrat:.53,elk:1.34,coyote:1.47,lynx:.91,wolverine:1.14,moose:1.2,bear:.95,deer:1.1,fox:1.1,wolf:1.5,skunk:.46,beaver:.8,loon:.55,heron:.28,eagle:1,otter:1.1,turtle:.09,hare:1.3,raccoon:.7,porcupine:.36,sheep:.5},range={swan:31,rattlesnake:6,mink:15,fisher:38,muskrat:18,elk:54,coyote:62,lynx:31,wolverine:44,moose:34,bear:46,deer:42,fox:40,wolf:70,skunk:22,beaver:40,loon:60,heron:13,eagle:20,otter:34,turtle:3,hare:26,raccoon:24,porcupine:22,sheep:20}
 Object.assign(pace,{squirrel:1.3,chipmunk:1.16,grouse:.58,chickadee:1.65,woodpecker:.46,frog:.38,mallard:.68,merganser:.79})
 Object.assign(range,{squirrel:9,chipmunk:7,grouse:12,chickadee:9,woodpecker:4,frog:2,mallard:22,merganser:29})
 const short={mallard:3,otter:8,beaver:5,sheep:6,hare:8,deer:10,fox:14,heron:5,turtle:2,loon:8,raccoon:9}
@@ -486,7 +515,7 @@ export function roam(chart,h,k,time){
  return out
 }
 const late=new Set(['wolf','raccoon']),always=new Set(['loon','beaver','skunk','moose','fox','otter','heron','eagle'])
-const away=new Set(['loon','heron','turtle','chipmunk','frog','mallard','merganser','osprey','cormorant'])
+const away=new Set(['swan','rattlesnake','loon','heron','turtle','chipmunk','frog','mallard','merganser','osprey','cormorant'])
 export function awake(kind,night,w){
  if(w&&southForWinter(w)&&(away.has(kind)||kind==='bear'))return false
  return late.has(kind)?night:always.has(kind)||!night||['hare','deer','porcupine','frog','mallard','merganser'].includes(kind)
@@ -498,6 +527,8 @@ export function activeHerd(h,w){
  if((h.woods||h.open)&&venison.has(h.kind)&&h.activity>=.36&&frozenFields(w))return false
  const night=isNight(w.time),t=(w.time%2400+2400)%2400,edge=t<180||t>1150&&t<1530||t>2180
  const cold=frozenFields(w)
+ if(h.kind==='rattlesnake')return !night&&!southForWinter(w)&&t>=250&&t<1110
+ if(h.kind==='swan')return !southForWinter(w)&&(!night||edge)
  if(h.kind==='marten')return edge||!night&&h.activity<(cold?.93:.52)
  if(h.kind==='fisher')return edge||night&&h.activity<(cold?.53:.78)
  if(h.kind==='mink')return edge||night&&!cold
