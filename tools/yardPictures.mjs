@@ -18,7 +18,7 @@ try{
  page.on('console',m=>{if(['error','log'].includes(m.type()))console.log(m.text().slice(0,320))})
  await page.route('**/blank',r=>r.fulfill({contentType:'text/html',body:'<body></body>'}))
  await page.goto(server.resolvedUrls.local[0]+'blank')
- await page.exposeFunction('savePicture',(key,data)=>writeFileSync(dir+'/yard-'+key+'.webp',Buffer.from(data,'base64')))
+ await page.exposeFunction('savePicture',(key,data)=>writeFileSync(dir+'/'+(key==='krakenink'?key:'yard-'+key)+'.webp',Buffer.from(data,'base64')))
  await page.evaluate(async keys=>{
   const {viewport}=await import('/src/viewport.js'),{renderer}=await viewport({options:{quality:'balanced'},p:{},clean:true})
   const {sharedLight}=await import('/src/webgpu/light.js');sharedLight(renderer)
@@ -118,6 +118,36 @@ try{
       for(const z of [-.27,0,.27])q.round('brass',brass,e*.54,.08,z,.047,.03,.035,10)
      }
     }
+   }else if(key==='krakenplate'){
+    // Three lapped plates off an arm, humped like the arm they came from,
+    // with the pale rounds its suckers left.
+    const pale=new T.MeshStandardMaterial({color:0xd8c0b0,roughness:.35})
+    const hump=x=>.34*(1-x*x/.72)
+    for(let i=0;i<3;i++){
+     const g=new T.BoxGeometry(1.5,.1,.86,48,2,24),v=g.attributes.position,paint=new Float32Array(v.count*3),tint=new T.Color()
+     for(let j=0;j<v.count;j++){
+      const x=v.getX(j),z=v.getZ(j),u=x/.75,w=z/.43
+      v.setXYZ(j,x*(1-.16*w*w),v.getY(j)+hump(x)+.018*Math.sin(x*23+z*9)*Math.sin(z*31),z*(1-.3*u*u*u*u))
+      tint.set(0x24111a).lerp(new T.Color(0x5c2c37),.5+.5*Math.sin(x*11+Math.sin(z*8)*2)*Math.sin(z*13+x*3))
+      paint.set([tint.r,tint.g,tint.b],j*3)
+     }
+     g.setAttribute('color',new T.BufferAttribute(paint,3));g.computeVertexNormals()
+     const plate=new T.Mesh(g,new T.MeshStandardMaterial({vertexColors:true,roughness:.28}))
+     plate.position.set(i*.2-.2,i*.17,i*.34-.34);plate.rotation.y=i*.13-.13;root.add(plate)
+     for(const [k,x] of [-.5,-.22,.06,.32,.55].entries()){
+      const r=.125-k*.017,o=new T.Mesh(new T.TorusGeometry(r,r*.34,12,28),pale)
+      o.position.set(x,hump(x)+.085,.13);o.rotation.set(Math.PI/2,Math.atan(-.94*x),0);plate.add(o)
+     }
+    }
+    pitch=.72
+   }else if(key==='krakenink'){
+    // A stoppered flask of it, black, with the neck waxed.
+    const glass=new T.MeshStandardMaterial({color:0x140c1c,roughness:.06,metalness:.35})
+    const body=new T.Mesh(new T.LatheGeometry([[0,0],[.42,0],[.52,.08],[.55,.4],[.47,.68],[.2,.84],[.16,1.08],[.2,1.12],[0,1.12]].map(([x,y])=>new T.Vector2(x,y)),48),glass)
+    const wax=new T.Mesh(new T.CylinderGeometry(.2,.21,.17,32),new T.MeshStandardMaterial({color:0x6d1a1e,roughness:.35}))
+    const cork=new T.Mesh(new T.CylinderGeometry(.13,.12,.16,24),new T.MeshStandardMaterial({color:0xa57a4c,roughness:.9}))
+    wax.position.y=1.1;cork.position.y=1.26;root.add(body,wax,cork)
+    yaw=-.4;pitch=.22
    }else if(key==='cedar')root.add(provision('wood'))
    else if(key==='reedbark'){
     for(let i=0;i<18;i++)b.tube('oak',i%2?0xb09145:0x65744a,[[-.68,.12*(i%3),.08*(i-9)],[0,.18+.08*(i%3),.08*(i-9)],[.68,.12*(i%3),.08*(i-9)]],.066,9)

@@ -108,7 +108,7 @@ export const bank={
  food:b('food',.38,16),toll:b('toll',.34,60,{late:1}),success:b('success',.34,20,{late:1}),catch:b('catch',.42),landed:b('landed',.42),snap:b('snap',.42),
  pluck:b('pluck',.36),reel:b('reel',.36),
  gate:b('gate',.62,120,{late:1,air:.3}),stone:b('stone',.5,40,{late:1}),bell:b('bell',.5,900,{late:1,air:.4}),match:b('match',.34,14),pan:b('pan',.6,160,{air:.5}),
- 'dog-bark':b('dog-bark',.6,90,{late:1,air:.3}),'dog-whine':b('dog-whine',.4,26,{late:1}),'dog-pant':b('dog-pant',.34,14,{late:1}),'glass-open':b('glass-open',.28,10),'glass-shut':b('glass-shut',.28,10),slap:b('slap',.5,200,{late:1,air:.4}),huff:b('huff',.52,60,{air:.2}),bear:b('bear',.7,140,{late:1,air:.25}),clatter:b('clatter',.55,120,{late:1,air:.3}),moose:b('moose',.42,420,{late:1,air:.4}),
+ 'dog-bark':b('dog-bark',.6,90,{late:1,air:.3}),'dog-whine':b('dog-whine',.4,26,{late:1}),'dog-pant':b('dog-pant',.34,14,{late:1}),'glass-open':b('glass-open',.28,10),'glass-shut':b('glass-shut',.28,10),slap:b('slap',.5,200,{late:1,air:.4}),huff:b('huff',.52,60,{air:.2}),bear:b('bear',.7,140,{late:1,air:.25}),clatter:b('clatter',.55,120,{late:1,air:.3}),moose:b('moose',.42,420,{late:1,air:.4}),'deep-roar':b('moose',.6,600,{late:1,air:.25}),
  hiss:b('hiss',.4,24),lantern:b('lantern',.34,16),card:b('card',.4,14),cardslap:b('cardslap',.5,18),iceboom:b('iceboom',.62,200,{late:1,air:.4}),flies:b('flies',.42,30,{late:1}),foghorn:b('foghorn',.55,300,{late:1,air:.4}),gust:b('gust',.55,120,{late:1}),munch:b('munch',.55,40,{late:1}),shuffle:b('shuffle',.4,14,{late:1}),burner:b('burner',.5,60,{late:1}),
  knock:b('knock',.5,24,{late:1}),sizzle:b('sizzle',.5,24,{late:1}),rush:b('rush',.5,20,{late:1}),
  'hoof-snow':b('hoof-snow',.42,40),'hoof-board':b('hoof-board',.39,65),

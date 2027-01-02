@@ -20,6 +20,7 @@ import {places,ranks,nextRank,placeById} from '../shared/places.js'
 import {kinds} from '../shared/gazetteer.js'
 import {chartSite,sites,visited} from '../shared/sites.js'
 import {creatures} from '../shared/wildlife.js'
+import {monsters} from '../shared/monsters.js'
 import {skies,skyIds,forecast} from '../shared/skies.js'
 import {hoards,chartWing,readable,fares,finds,slipsFound,missingPins} from '../shared/treasure.js'
 import {keeps} from '../shared/keeps.js'
@@ -132,6 +133,11 @@ export function makeLakebook(g,{send,modal,resume,note,chart}){
  const knownPlace=item=>!item||(item.port?g.p.ship?.known?.includes(item.q.id):visited(g.p,item.q))
  const findRow=o=>row({key:o.key,name:say(o.name)+'<small>'+o.detail+'</small>'},knownPlace(bySettlement.get(o.key)),far(o))
  const friendRow=o=>findRow({...o,detail:o.kindName})
+ // What lives out in the open water is listed once somebody has told of it.
+ function deeps(p){
+  const rows=Object.entries(monsters).filter(([k])=>p.monsters?.seen[k]||p.monsters?.told[k]).map(([k,q])=>p.monsters.seen[k]?row({name:q.name,key:'g.'+k},true,p.monsters.slain[k]?'Beaten':'Seen'):row({name:'Something in the deep water',key:'g.'+k},false,'Sailors’ talk'))
+  return rows.length?'<h3>Out in the deep water</h3>'+rows.join('')+'<h3>Creatures</h3>':''
+ }
  function list(){
   const p=g.p,known=p.places||[],seen=p.sights||[],heard=p.heard||[]
   if(tab==='legend')return legend()
@@ -163,7 +169,7 @@ export function makeLakebook(g,{send,modal,resume,note,chart}){
   }
   if(tab==='beasts'){
    const met=p.beasts||[],all=Object.entries(creatures)
-   return all.map(([k,c])=>met.includes(k)?row({name:c.name,key:'b.'+k},true,'Seen'):row({name:tracks[k]?.[0]||'Something',key:'b.'+k},false,tracks[k]?.[1]||'')).join('')
+   return deeps(p)+all.map(([k,c])=>met.includes(k)?row({name:c.name,key:'b.'+k},true,'Seen'):row({name:tracks[k]?.[0]||'Something',key:'b.'+k},false,tracks[k]?.[1]||'')).join('')
   }
   if(tab==='skies'){
    const met=p.skies||[],cold=frostLine(g.w)
@@ -450,6 +456,7 @@ export function makeLakebook(g,{send,modal,resume,note,chart}){
   if(kind==='j'){const r=racers[id],port=chart().ports.find(q=>q.id===id),won=g.p.marbles?.includes(id),next=marbleRanks.find(k=>k.n>(g.p.marbles?.length||0));chosen={kid:id,name:won?r.marble:'An empty place',x:port.x,z:port.z,place:true,race:true,kindName:port.name,note:won?'It was '+r.name+'’s. '+(next?next.n-g.p.marbles.length+' more, and they call you '+next.title+'.':'That is all of them.'):'Somebody small in '+port.name+' has the marble that goes here.'}}
   if(kind==='y'){const o=skies[id],met=g.p.skies?.includes(id);chosen={id,name:met?o.name:'Not seen yet',text:met?o.note:o.hint}}
   if(kind==='b'){const c=creatures[id],met=g.p.beasts?.includes(id);chosen={id,name:met?c.name:'Not seen yet',text:met?c.note:c.night?'Something that is only about after dark.':c.wet?'Something that lives on the water.':'Something that lives in the woods. Walk slowly.'}}
+  if(kind==='g'){const q=monsters[id],met=g.p.monsters?.seen[id],won=g.p.monsters?.slain[id];chosen={id,name:met?q.name:'Not seen yet',text:met?q.page+(won?'<br><br>You have sent it down'+(won>1?' '+won+' times.':'.'):''):q.rumour[1]}}
   if(kind==='d'||kind==='n'){
    const port=chart().ports.find(q=>q.id===id),d=dogs[id],c=culprits[id],met=kind==='n'||g.p.dogs?.[id],n=g.p.dogs?.[id]?.n
    chosen={id,name:kind==='n'?c.name:met?d.name:'Somebody with four legs',x:port.x,z:port.z,place:true,race:true,kindName:port.name,note:kind==='n'?'In the boards. '+c.crime+'.':met?d.tale+(n>1?' You have said hello '+n+' times.':''):'Every town has one dog. You have not been introduced.'}

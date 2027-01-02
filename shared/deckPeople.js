@@ -16,6 +16,7 @@ import {women,absent} from './citizens.js'
 import {factions} from './factions.js'
 import {looksLike} from './raids.js'
 import {netYaw} from './lakeHazards.js'
+import {fray,reared} from './kraken.js'
 
 const {sin,cos,abs,min,max,hypot,floor,ceil,sign,PI}=Math
 const ease=t=>{t=min(1,max(0,t));return t*t*(3-2*t)}
@@ -85,6 +86,9 @@ function shipJobClip(q,t){
  if(j==='sit'||j==='nap'||j==='doze'||j==='patience')return {clip:'sit',prop:null}
  if(j==='cards'||j==='deal')return {clip:'chat',prop:null}
  if(j==='powder'||j==='pump'||j==='relay'||j==='douse')return {clip:'pail',prop:'bucket'}
+ if(j==='hack')return {clip:'chop',prop:'axe',run:t*1.15+q.x*3}
+ if(j==='ward')return {clip:'brandish',prop:'axe',run:t+q.z*2}
+ if(j==='dragged')return {clip:'swim',prop:null,run:t*1.7}
  if(j==='cheer')return {clip:'cheer',prop:null}
  if(j==='alarm'||j==='rescue')return {clip:'shout',prop:null}
  if(j==='chat')return {clip:'chat',prop:null}
@@ -214,11 +218,15 @@ export function shipDeckPeople(w,s,players=[],fleet=[],opts={}){
  // Broadside hit: sailors near the breach flinch/duck, and gunners answer fire.
  const hitAge=s.hitAt?t-s.hitAt:Infinity
  if(hitAge<6&&foe)o.fight=true
+ // With the Kraken's head up the gunners run out for the broadside.
+ const beast=w.monster?.kind==='kraken'&&w.monster.arms.some(a=>a.ship===s.id)?w.monster:null
+ if(beast&&reared(beast,t)>0)o.fight=true
  const watch=Array.from({length:count},(_,i)=>i<avail&&shipLife(s,t,i,o))
  cabinWatch(s,t,watch,o,deckPlayers)
  changeWatch(s,t,watch,o)
  makeRoom(s.hull,watch,deckPlayers,s)
  companyLife(s,t,watch,o)
+ fray(w.monster,s,t,watch,deckPlayers)
 
  const takenSeats=new Set(activeBoarders.map(e=>e.seat).filter(v=>v!=null))
  // Enemy helmsman at the wheel (player helmsmen stay real avatars in shipCompany).
@@ -258,7 +266,8 @@ export function shipDeckPeople(w,s,players=[],fleet=[],opts={}){
   const officer=s.officers?.[watchRole(s,i,t)]
   const as=officer?officerKind(officer):(foe?theirKinds:watchKinds)[i%9]
   const woman=as==='deckhand'
-  const nearBlast=hitAge<1.6&&(s.hitZ==null||abs(at.z-s.hitZ)<6.5)
+  const braving=at.job==='hack'||at.job==='ward'||at.job==='dragged'
+  const nearBlast=!braving&&hitAge<1.6&&(s.hitZ==null||abs(at.z-s.hitZ)<6.5)
   const act=hulls[s.hull].oared?{clip:at.job==='row'?'row':'sit',run:t}:nearBlast?{clip:'crouch',prop:null}:shipJobClip(at,t)
   const world=toWorld(s,at.x,at.z)
   const {look,hat}=shipDeckLook(i,s.hull,foe,!!at.wet,!!at.cabin)
@@ -268,7 +277,7 @@ export function shipDeckPeople(w,s,players=[],fleet=[],opts={}){
    size:(woman?.93:.96)+.08*hash(i,s.id),
    foe,friend:!foe,ship:s,seat:i,talk,
    deck:{id:deckId,hull:s.hull,x:at.x,y:at.y,z:at.z},
-   deckHull:{kind:'ship',id:s.id,yaw:s.yaw,seat:i,ship:s},
+   deckHull:{kind:'ship',id:s.id,yaw:s.yaw,seat:i,ship:s,flat:at.job==='dragged'},
    look,hat,
    at:{x:world.x,y:at.y,z:world.z,a:at.yaw-s.yaw,clip:act.clip,run:act.run??t,prop:act.prop,lx:at.x,ly:at.y,lz:at.z,lyaw:at.yaw}
   }))

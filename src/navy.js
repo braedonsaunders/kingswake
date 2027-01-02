@@ -63,6 +63,7 @@ export function makeNavy(scene,g,chart,{send,note,ashore,wave,pause}){
  ui.id='navy';ui.hidden=true;document.body.append(ui)
  const fx=lakeBattle(scene,g),marks=fx.marks,marines=makeMarines(g,scene)
  fx.group.visible=false
+ g.waterColumn=fx.splash
  const map=mapTools(chart)
  const prepareChart=s=>map.prepare(s,g.p.race,g.options?.quality==='low')
  if(g.p.ship?.active)prepareChart(g.p.ship)
@@ -423,7 +424,7 @@ export function makeNavy(scene,g,chart,{send,note,ashore,wave,pause}){
  function raise(source){
   if(page!=='helm'||aim||!local||suspended||hulls[ship().hull].oared)return
   // Whoever is near the middle of the view is who the captain means.
-  const near=q=>Math.abs(wrap(bearing(local,q)-viewYaw)),ships=enemies()
+  const near=q=>Math.abs(wrap(bearing(local,q)-viewYaw)),ships=[...enemies(),...[g.monsters?.head()].filter(Boolean)]
   const ahead=ships.filter(q=>near(q)<.3&&range(local,q)<460).sort((a,b)=>near(a)-near(b))[0]
   const e=ships.find(q=>q.id===locked)||ahead||(!steady()&&clock>manual&&!drag&&
    nearest(local,ships.filter(q=>!q.quiet&&range(local,q)<265&&Math.abs(Math.sin(bearing(local,q)-local.yaw))>.8)))
@@ -474,6 +475,7 @@ export function makeNavy(scene,g,chart,{send,note,ashore,wave,pause}){
    const list=enemies().filter(inArc)
    const exposed=prizeShot(g.w.fleet,s,g.w.time)
    const best=list.find(e=>e.id===locked)||(exposed&&inArc(exposed)?exposed:nearest(s,list))
+   if(!best){const t=g.monsters?.target(bank,inArc);if(t)target={x:t.x,z:t.z}}
    if(best&&!best.hull)return act('fire',{bank,target:{x:best.x,z:best.z}})
    if(best){
     if(bank!=='deck'&&!aim&&!drag&&clock>manual&&!locked&&!steady())volley={id:best.id,until:clock+3.5}
@@ -621,6 +623,7 @@ export function makeNavy(scene,g,chart,{send,note,ashore,wave,pause}){
   if(g.fit.on){if(e.target.closest?.('#planner button'))return;e.preventDefault();grip();if(e.button===0)g.fit.click();return}
   if(aim&&e.button===0){e.preventDefault();trigger();return}
   if(e.target.closest('button,input,select,aside,.nv-bill'))return
+  if(e.button===0&&g.monsters?.ready()){e.preventDefault();grip();g.monsters.swing();return}
   if(page==='helm'&&e.pointerType===undefined){
    e.preventDefault()
    grip()
@@ -830,7 +833,7 @@ export function makeNavy(scene,g,chart,{send,note,ashore,wave,pause}){
   if(pad.tap(3))strike('KeyY')
   if(pad.hit(9)){if(glass)g.scope.set(false);else{press('Escape');return {}}}
   if(!glass&&pad.hit(6))raise('pad')
-  if(pad.hit(7))aim?trigger():press('KeyX')
+  if(pad.hit(7))aim?trigger():g.monsters?.ready()?g.monsters.swing():press('KeyX')
   if((aim?.source==='pad'||aim?.source==='post')&&!pad.down(7))holdFire=false
   const across=(pad.hit(15)?1:0)-(pad.hit(14)?1:0)
   if(aim){
@@ -1082,12 +1085,14 @@ export function makeNavy(scene,g,chart,{send,note,ashore,wave,pause}){
  // Follow the tilt in the direction the player faces. Looking across
  // the deck turns roll into pitch, and looking astern reverses it.
  let horizon=0,nod=0
+ // The planks jump when something heavy comes down on them.
+ const jar=()=>steady()?0:punch*.016*Math.sin(clock*38)
  function deckView(s,pitch,yaw,dt){
   const r=marks.get(s.id).model.root.rotation,a=yaw-s.yaw
   const k=g.options?.steadyDeck?.035:.3
   horizon=damp(horizon,clamp(r.z*Math.cos(a)-r.x*Math.sin(a),-.28,.28)*k,4.4,dt)
   nod=damp(nod,clamp(r.x*Math.cos(a)+r.z*Math.sin(a),-.22,.22)*k*.68,3.8,dt)
-  camera.rotation.set(pitch+nod,-yaw,horizon,'YXZ')
+  camera.rotation.set(pitch+nod+jar(),-yaw,horizon,'YXZ')
  }
  function eye(s,h,dt){
   const rod=g.angling.rail
@@ -1116,6 +1121,8 @@ export function makeNavy(scene,g,chart,{send,note,ashore,wave,pause}){
    if(q.seated)head.set(q.seated.x,q.y+q.seated.top+.69,q.seated.z)
    else head.set(q.x,q.y+(q.lift||0)+1.64+.021*Math.sin(deck.step*3.6),q.z)
    camera.position.copy(root.localToWorld(head))
+   // Nobody sees out from inside whatever has come aboard.
+   g.monsters?.clearEye(camera.position)
    deckView(s,-tilt,viewYaw,dt)
    camera.near=.055;camera.fov=g.scope.lens(dt,g.options?.fov||72)
    camera.updateProjectionMatrix();camera.updateMatrixWorld()
@@ -1207,7 +1214,7 @@ export function makeNavy(scene,g,chart,{send,note,ashore,wave,pause}){
   camera.position.set(targetX,targetY,targetZ)
   const extra=travel===1?0:Math.atan2(targetY-base,r)
   if(travel===1)deckView(s,-pitch,y-turn,dt)
-  else camera.rotation.set(-pitch-extra,-y+turn,g.options?.steadyDeck?0:s.heel*.13,'YXZ')
+  else camera.rotation.set(-pitch-extra+jar(),-y+turn,g.options?.steadyDeck?0:s.heel*.13,'YXZ')
   sailFov=snap?fov:damp(sailFov,fov,s.burst?3.4:2.6,dt)
   {const e=s.board&&enemies().find(q=>q.id===s.board.enemy);marines.pose(camera,e&&marks.get(e.id)?.model.root,dt)}
   // Coming back from somebody else's deck: over the rail, up, and round.
@@ -1604,8 +1611,12 @@ export function makeNavy(scene,g,chart,{send,note,ashore,wave,pause}){
  g.shipChart=()=>handle('map')
  g.deckPos=()=>deck.pos&&{...deck.pos,yaw:angle,pitch:-tilt}
  g.hullRoot=id=>marks.get(id)?.model.root
+ // Her pose as it is drawn, where one stands with a blade free, and a blow felt.
+ g.hullPose=id=>marks.get(id)?.q
+ g.deckStance=()=>page==='helm'&&deck.pos&&!deck.job&&!aim&&!g.scope.on?{...deck.pos,yaw:angle}:null
+ g.jolt=v=>{punch=Math.max(punch,v)}
  // Leaves the helm for a page of somebody else's.
- g.aside=then=>{blur();suspended=true;events.abort();ui.hidden=true;act('pause',{value:true});then()}
+ g.aside=then=>{blur();suspended=true;events.abort();ui.hidden=true;g.monsters?.hide();act('pause',{value:true});then()}
  // The lake book hands over a name. Steer for it, or for the nearest water to it.
  g.sailTo=q=>{
   const s=ship(),way=map.route(s,q),route=way.length?way:approach(chart,{...q,kind:'cottage'},s)?.route

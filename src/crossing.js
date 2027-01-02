@@ -210,6 +210,8 @@ export async function crossing(g,view,api){
   return navyLoad??=(async()=>{
    const start=performance.now(),{makeNavy}=await import('./navy.js')
    navy=makeNavy(env.scene,g,chart,{send,note,pause:api.pause,ashore:port=>move('land',{port}),wave:env.sea.wave})
+   const {makeMonsters}=await import('./monsters.js')
+   g.monsters=makeMonsters(env.scene,g,{send,note,wave:env.sea.wave,quality:g.options?.quality})
    performance.measure('ship.navigation',{start})
    return navy
   })().catch(e=>{navyLoad=null;throw e})
@@ -1132,6 +1134,10 @@ export async function crossing(g,view,api){
   seaView(env.scene,g.p.air||g.walker||g.p.ship,g.w.fleet,g.w.time,g.population,g.sound)
   if(g.w.province.piles.length||bundles.size)drawPiles()
   if(g.walker){
+   // It is seen from the shore and the water too, by anybody near enough.
+   const beast=g.w.monster
+   if(beast&&Math.hypot(beast.x-g.walker.x,beast.z-g.walker.z)<900&&!g.monsters)prepareNavy().catch(()=>{})
+   g.safe('monsters',()=>g.monsters?.update(dt))
    g.safe('balloon',()=>g.balloons.carry(dt,g.walker));g.safe('galley',()=>g.galley.carry(dt,g.walker))
    const mark=g.lakePin,near=mark?distance(mark,g.walker):1/0
    // Hearsay is only ever right to within a hundred metres. It stays up until the thing is found.
@@ -1142,6 +1148,7 @@ export async function crossing(g,view,api){
    g.safe('crowd',crowd.listen);env.onFoot(dt,g.walker);g.safe('names',()=>g.town.drift(env.camera,floating));g.safe('hail',g.hail.watch)
   }else if(navy&&g.mode==='nav'){
    const helm=g.helm=g.safe('navy',()=>navy.update(dt,env.camera))
+   g.safe('monsters',()=>g.monsters?.update(dt))
    if(helm){env.render(dt,helm);g.safe('hail',g.hail.watch)}
   }
  }
@@ -1157,5 +1164,5 @@ export async function crossing(g,view,api){
   return [position.x,position.y,position.z,-angle.y,angle.x]
  }
  return {chart,eye,render,preloadIdle,open,haul,battle:env.battle,walk,pose,interact,hud,position,move,
-  unpause:guide=>navy?.unpause(guide),disconnect:()=>{openSeq++;g.tender.cancel();navy?.close()},state:()=>navy?.state()}
+  unpause:guide=>navy?.unpause(guide),disconnect:()=>{openSeq++;g.tender.cancel();navy?.close();g.monsters?.hide()},state:()=>navy?.state()}
 }
