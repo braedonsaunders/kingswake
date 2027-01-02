@@ -2,10 +2,11 @@
 // live here. Houses, rooms, families and shops remain on the common plan.
 import * as T from 'three'
 import {lotExcluded,lotRevision,lotsNear} from '../../shared/lots.js'
+import {lotLocal,lotWorld} from '../../shared/lotPlan.js'
 import {bridges} from '../../shared/roads.js'
 import {nearbyGrove} from '../../shared/grove.js'
 import {calendar} from '../../shared/season.js'
-import {fields,milestones,freeBank} from '../../shared/countryFields.js'
+import {fields,milestones,freeBank,millBank,innVerge} from '../../shared/countryFields.js'
 import {wheelSite,ferrySite} from '../../shared/countryPlaces.js'
 import {newGround} from '../newGround.js'
 import {pigments} from '../portsMason.js'
@@ -77,7 +78,21 @@ function* cropland(chart,land,lot,put){
  }
 }
 
-function* survey(chart,land,eye,put,yards){
+// Wear the working places down into the ground. The water end of the
+// ferry walk clears reeds, without changing the bank or adding a pier.
+function frontage(worn,l,p){
+ const door=lotWorld(l,0,l.d/2+1)
+ worn.spots.push({...door,r:1.3})
+ worn.lines.push({a:door,b:l.road,width:.65,wear:.91})
+ if(!p)return
+ worn.spots.push({...p,r:l.kind==='boathouse'?2.65:1.96})
+ if(l.kind==='inn'){
+  const a=lotWorld(l,0,l.d/2+l.set-4)
+  worn.lines.push({a,b:p,width:.65,wear:.91})
+ }
+}
+
+function* survey(chart,land,eye,put,yards,worn){
  for(const p of milestones(land,eye.x,eye.z,reach,lotExcluded))put('stone'+p.n,p)
  yield
  for(const ends of approaches){
@@ -96,7 +111,7 @@ function* survey(chart,land,eye,put,yards){
   }
   yield
  }
- const lots=lotsNear(eye.x,eye.z,reach).filter(l=>l.tier<2&&['farm','mill','boathouse'].includes(l.kind))
+ const lots=lotsNear(eye.x,eye.z,reach).filter(l=>l.tier<2&&['farm','mill','boathouse','inn','smithy','chapel'].includes(l.kind))
  lots.sort((a,b)=>distance(eye,a)-distance(eye,b))
  for(const l of lots){
   if(l.kind==='farm'){
@@ -108,15 +123,26 @@ function* survey(chart,land,eye,put,yards){
    yield* cropland(chart,land,l,put)
   }
   else if(l.kind==='mill'){
-   const p=wheelSite(land,l)
-   if(p&&freeBank(land,p.x,p.z,1.85,lotExcluded)){
-    p.y+=1.19;p.yaw-=PI/2
+   const p=millBank(land,l,wheelSite(land,l))
+   if(p){
     put('axle',p);put('wheel',p)
+    // A short shaft runs straight into the mill wall. At a distant
+    // wheel the gearing is out in the stream on its own trestle.
+    const {x,z}=lotLocal(l,p.x,p.z),r=hypot(x,z)
+    const length=r*(1-min(l.w/(2*abs(x)),l.d/(2*abs(z))))+.08
+    if(length>1.4&&length<7&&p.y>land.height(l.x,l.z)+.16)put('shaft',{...p,length})
    }
-  }else{
-   const p=ferrySite(land,l)
-   if(p&&freeBank(land,p.x,p.z,1.95,lotExcluded))put('landing',p)
-  }
+   frontage(worn,l,p)
+  }else if(l.kind==='inn'){
+   const p=innVerge(land,l,(x,z)=>!nearbyGrove(land,x,z,1.63).length)
+   if(p)put('inn',p)
+   frontage(worn,l,p)
+  }else if(l.kind==='boathouse'){
+   const p=ferrySite(land,l,(x,z,yaw,y)=>freeBank(land,x,z,1.95,lotExcluded)&&
+    [-1,1].every(f=>abs(land.height(x+f*1.1*cos(yaw),z-f*1.1*sin(yaw))-y)<.75))
+   if(p)put('landing',p)
+   frontage(worn,l,p)
+  }else frontage(worn,l)
   yield
  }
 }
@@ -156,7 +182,7 @@ export function country({scene,chart,quality}){
   if(meshes[0].count>=cap)return
   temp.position.set(p.x,p.y,p.z)
   temp.rotation.set(pitch,p.yaw,roll,'YXZ')
-  temp.scale.set(size,size*height,size)
+  temp.scale.set(p.length??size,size*height,size)
   temp.updateMatrix()
   for(const m of meshes)m.setMatrixAt(m.count++,temp.matrix)
  }
@@ -171,15 +197,17 @@ export function country({scene,chart,quality}){
  }
  function* replace(eye){
   const items=[],names=new Set(),plans=[]
+  const worn={id:'bank',lot:{...eye,yaw:0,set:0},spots:[],lines:[],places:[]}
   for(const _ of survey(chart,land,eye,(name,p,size=1,roll=0)=>{
    names.add(name==='shade'?'trunk':name)
    if(farForms.has(name))names.add(name+'Far')
    items.push({name,p,size,roll})
-  },plans))yield
+  },plans,worn))yield
   for(const name of names){
    yield* model(name,models)
    yield
   }
+  if(worn.spots.length)plans.push(worn)
   yards=plans
   live=items.filter(o=>o.name!=='wheel')
   wheels=items.filter(o=>o.name==='wheel')
