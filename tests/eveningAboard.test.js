@@ -9,7 +9,16 @@ import {helmsman} from '../server/mates.js'
 import {cabinOf,shipLocal,paceCabin} from '../shared/cabins.js'
 import {lowerDeck} from '../shared/hullDeck.js'
 import {offset,range,specs} from '../shared/navy.js'
-import {tickNavy} from '../server/navy.js'
+import {settle,tickNavy} from '../server/navy.js'
+import {deckhand} from '../server/stations.js'
+import {harm,tickCitizens} from '../server/citizens.js'
+import {shipDeckPeople,deckTargets,deckCast} from '../shared/deckPeople.js'
+import {crewDeck} from '../shared/crewDeck.js'
+import {crewKey} from '../shared/shipLife.js'
+import {fighterKit} from '../shared/kitOut.js'
+import {helm} from './helm.js'
+import {Group} from 'three'
+import {deckPlace} from '../src/deckPeople.js'
 import {quaysNear} from '../shared/traffic.js'
 import {shape,touching} from '../shared/fending.js'
 import {jollyId,loweringSeconds} from '../shared/shipTrades.js'
@@ -200,4 +209,122 @@ test('Two lines to shore · walk up the bank, row back and climb the same brig',
  }
  act(a,'recover')
  assert.ok(!land.skiffs[id]&&s.anchor&&range(start,s)<.01)
+})
+
+function brigWatch(){
+ const {world,a,b}=evening('brig'),s=a.ship,{w}=world
+ world.action(b,{type:'mate',op:'aboard',id:a.id})
+ assert.equal(b.ship,s)
+ helm(a)
+ const nav=(op,extra)=>world.action(a,{type:'navy',op,rev:s.rev,...extra})
+ nav('depart',{port:s.port});settle(world,s)
+ assert.ok(s.active&&!a.travel&&!b.travel)
+ assert.equal(quaysNear(world.atlas,s.x,s.z,250).length,5)
+ const players=()=>[a,{...b,deckhand:deckhand(world,b)}]
+ const roster=()=>shipDeckPeople(w,s,players())
+ return {world,w,a,b,s,nav,players,roster}
+}
+
+test('Two aboard off High-Anchor · nine hands on both clients and the same targets at every station',()=>{
+ const {world,w,a,b,s,nav,players,roster}=brigWatch()
+ const c=cabinOf(s.hull),h=specs(s),feet=deckhand(world,b)
+ const distance=(p,q)=>Math.hypot(p.x-q.x,p.y-q.y,p.z-q.z)
+ const jobs=new Set(),watch=()=>{
+  const people=roster()
+  for(const p of people){
+   jobs.add(p.role)
+   const q=p.deck
+   assert.ok(distance(feet,q)>.54,p.key+' stood on Iris at '+w.time)
+   assert.ok(people.every(o=>o===p||distance(o.deck,q)>.56),p.key+' shared a place at '+w.time)
+   assert.ok(Math.abs(q.x-c.x)>.5||Math.abs(q.z-c.z)>.6||Math.abs(q.y-c.sill)>.7,p.key+' blocked the door')
+   assert.ok(Math.abs(q.z)<h.L/2&&Math.abs(q.x)<h.B/2+.25,p.key+' outside the rail')
+  }
+  return people
+ }
+ w.time=680;watch()
+ w.time=750;Object.assign(s,{anchor:true,sail:0,speed:0})
+ nav('order',{order:'gun'})
+ nav('fire',{bank:'left',target:offset(s,-70,0)})
+ assert.equal(w.fleet.shots.filter(o=>o.id===s.id).length,h.guns)
+ const run=()=>{w.time+=.1;tickNavy(world);watch()}
+ for(let n=0;n<40;n++)run()
+ assert.deepEqual([a.hp,b.hp,s.hp,s.crew],[100,100,h.hp,h.hands])
+ for(const post of crewDeck('brig').posts){
+  Object.assign(feet,post.at)
+  const g={players:players(),p:b,drawnHull:id=>id===s.id&&{visible:true}}
+  const low=deckCast.roster(w,world.atlas,s,80,[],'low',g).filter(o=>o.ship===s)
+  const targets=deckTargets(world,[[a,s]],s).filter(o=>o.ship===s)
+  const seen=watch()
+  assert.equal(seen.length,9)
+  for(const list of [low,targets])assert.deepEqual(list.map(o=>[o.key,o.deck]),seen.map(o=>[o.key,o.deck]),post.job)
+ }
+ nav('order',{order:'pump'})
+ s.hp-=10;s.flood=10;s.fire=4
+ for(let n=0;n<65;n++)run()
+ assert.ok(s.hp>h.hp-10&&s.flood<10&&!s.fire,[s.hp,s.flood,s.fire,s.order])
+ s.hp=h.hp;s.flood=0
+ nav('order',{order:'sheet'})
+ for(let n=12190;n<13700;n++){w.time=n/10;watch()}
+ w.time=1650
+ const bed=watch().find(q=>q.at.clip==='hammock')
+ assert.ok(bed&&bed.deck.y<1)
+ for(const job of ['haul','aim','powder','sponge','load','run','pump','douse','eat','cook','meal','nap'])assert.ok(jobs.has(job),job)
+})
+
+test('Supper and night relief never cross Iris or one another on the rendered companionway',()=>{
+ const {w,b,s,world,roster}=brigWatch(),d=lowerDeck(s.hull),root=new Group()
+ const g={drawnHull:()=>root,w},feet=deckhand(world,b),z=d.top+d.dir*.19
+ Object.assign(feet,{x:d.x,y:d.height(z),z})
+ s.cabinOpen=true
+ for(const bell of [1220,1510]){
+  let live=new Map()
+  for(let i=0;i<=300;i++){
+   g.clock=w.time=bell+i/10
+   const seen=[feet],next=new Map()
+   for(const p of roster()){
+    const q=live.get(p.key)||{hand:{}}
+    Object.assign(q,p.at);deckPlace(g,p,q)
+    assert.ok(seen.every(o=>Math.hypot(o.x-q.x,o.y-q.y,o.z-q.z)>.55),p.key+' at '+w.time)
+    seen.push(q);next.set(p.key,q)
+   }
+   live=next
+  }
+ }
+})
+
+test('A hand in their own coat is hurt, bandaged once for both players and leaves the coat aboard if lost',()=>{
+ const {world,w,a,b,s,roster}=brigWatch()
+ w.time=750;s.order='gun'
+ const key=crewKey(s,1),hand=()=>deckTargets(world,[[a,s]],s).find(t=>t.key===key)
+ const q=hand()
+ assert.ok(q.friend&&!q.foe)
+ const kit={body:{key:'coat',tier:5},hand:{key:'pistol',tier:2,loaded:3}}
+ s.outfits={1:{kit,kitRev:1}}
+ const {shot}=fighterKit(s.outfits[1])
+ assert.ok(shot>0)
+ const justice=JSON.stringify(b.justice)
+ b.travel={x:q.x+1,y:q.y,z:q.z,deck:{...q.deck,x:q.deck.x+1}}
+ const hit=n=>harm(world,b,hand(),n,null,[],null,{gun:'repeater'})
+ const c=hit(35)
+ assert.equal(c.hp,57-Math.round(35*(1-shot)))
+ assert.equal(w.province.casualties[key],c)
+ const hp=c.hp
+ const second=()=>{w.time++;tickCitizens(world)}
+ s.fire=1
+ for(let i=0;i<6;i++)second()
+ assert.equal(c.hp,hp)
+ s.fire=0;second()
+ assert.equal(c.hp,hp+4)
+ assert.equal(roster().find(o=>o.key===key).at.clip,'bandage')
+ while(w.time<770)second()
+ assert.equal(c.hp,57)
+ assert.equal(c.wound,undefined)
+ b.travel.deck.x=0;b.travel.deck.z=-4
+ assert.equal(hand().role,'aim')
+ hit(400)
+ assert.ok(!hand()&&!roster().some(o=>o.key===key))
+ assert.equal(s.rack.coat[0],5)
+ assert.equal(s.rack.pistol[3],3)
+ assert.equal(s.outfits[1].kit,undefined)
+ assert.equal(JSON.stringify(b.justice),justice)
 })

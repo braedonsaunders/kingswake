@@ -267,6 +267,27 @@ export const acts={
   put(b.L,1,[.194,1.04,-.28],{on:null,way:[-.52,0,-.86],thumb:[0,1,0]})
   put(b.R,-1,[.036+.047*cos(a),1.146+.36*taste,-.516+.045*sin(a)+.29*taste],{on:null,way:[.7,-.64+.64*taste,-.3],thumb:[.56,.72,-.2]})
  },
+ // The sling is measured at its lowest point. Curl up from the hips
+ // with the heels and shoulders supported by the rising ends.
+ hammock(b,t){
+  const breath=sin(t*PI/2)
+  b.hips.position.set(0,.155,.038)
+  b.hips.rotation.set(PI/2,0,0)
+  for(const [thigh,calf,foot] of b.legs){
+   thigh.rotation.x=.53;calf.rotation.x=-.21;foot.rotation.x=.22
+  }
+  b.chest.rotation.set(-.45-.014*breath,0,0)
+  b.head.rotation.set(-.15,.24,0)
+  arms(b,.21,1.51,.66,.26,1.63,.75)
+ },
+ // Hold the left forearm still and draw the dressing tight.
+ bandage(b,t){
+  const wind=t*PI,pull=.5+.5*cos(wind)
+  bend(b,.075)
+  b.chest.rotation.x=-.24;b.head.rotation.set(-.39,-.15,.04)
+  put(b.L,1,[-.12,-.2,-.28],{way:[-.94,.06,-.34],thumb:[0,1,0]})
+  put(b.R,-1,[.02+.065*pull,-.22+.085*sin(wind),-.27-.093*cos(wind)],{way:[.89,-.34,-.3],thumb:[0,1,0]})
+ },
  // Down on something knee high, elbows on the knees now and then.
  sit(b,t){
   const s=sin(t*.43),e=ease(sin(t*.17),.2,.6);b.hips.position.y-=.42

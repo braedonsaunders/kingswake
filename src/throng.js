@@ -53,7 +53,7 @@ const walks=['walk','ledger','crate','cradle','shoulder','sling','pail','barrow'
  chop:[1.55,20],hammer:[.92,20],hoe:[1.6,15],dig:[2.3,17],saw:[2.417,18],sow:[1.4,16],reap:[2.1,16],stir:[2.513,13],sit:[6,7],sweep:[2.167,14],heave:[2.2,14],clap:[1.366,18],cheer:[4.12,14],dance:[4.654,15],lute:[3.4,17],swim:[1.6,14],wave:[1.963,14],lean:[6,7],angle:[5.15,9],
  row:[2.7,12],paddle:[1.68,14],paddler:[1.68,14],peg:[5.2,11],steer:[4.189,8],dangle:[5.15,8],ahoy:[1.963,14],
  surrender:[3.6,14],crouch:[3.2,12],huddle:[3.2,12],shout:[2.6,16],brandish:[2.6,16],
- fiddle:[3.2,20],wheel:[4.189,8],dine:[6,11],bear:[5.6,7],bring:[5.6,7],lug:[5.6,7],sup:[7.2,10],skate:[1.6,17],skip:[.64,25],toss:[3,12]}
+ fiddle:[3.2,20],wheel:[4.189,8],dine:[6,11],bear:[5.6,7],bring:[5.6,7],lug:[5.6,7],sup:[7.2,10],skate:[1.6,17],skip:[.64,25],toss:[3,12],hammock:[4,4],bandage:[2,12]}
 export const clips={}
 // Routes measure metres on the street. The stride baked into a walk
 // stretches with the figure along its local Z axis. Other clips use seconds.
@@ -593,7 +593,7 @@ export function makeThrong(scene,{quality='balanced',room=160,close=quality==='l
   if(q.regard&&!attend(d.parts??=partsOf(group),q.regard,dt,spot.x-q.x,spot.y-q.y-1.56*q.size*q.height,spot.z-q.z,q.a))q.regard=null
   if(q.sayAt>performance.now()-240)man.speak?.(q.say)
   else if(clip==='sing')man.speak?.(.53+.26*sin(q.run*4.3+q.offset))
-  if(q.flat&&d.bones.lids)d.bones.lids.scale.x=2
+  if((q.flat||clip==='hammock')&&d.bones.lids)d.bones.lids.scale.x=2
   d.fresh=false
  }
  const glass=new T.Vector3()
