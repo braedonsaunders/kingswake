@@ -470,7 +470,8 @@ function battleEffects(scene,g,marks){
     if(hit!=='rock'&&hit!=='ram')play(told[hit]||'hull-smash')
    }
   }else if(kind==='splash'){
-   if(d<45&&t-lastSfx>.24){play(e.id<0?'whistle':'splash');lastSfx=t}
+   if(e.proof)play('splash')
+   else if(d<45&&t-lastSfx>.24){play(e.id<0?'whistle':'splash');lastSfx=t}
    const kind=e.kindOf||which(e,true)?.kind
    if(e.land){debris(x,.6,z,3,.5);for(let i=0;i<6;i++)puff(SMOKE,x+rnd(),e.y??.8,z+rnd(),rnd()*4,2+random()*3,rnd()*4,[.42,.36,.27],.5+random()*.4,1.4+random(),{grow:2.6,alpha:.8,fall:2})}
    else{plunge(x,z,kind);if(kind==='hot')play('hot-quench')}
