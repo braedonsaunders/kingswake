@@ -9,6 +9,8 @@ import {roadAt as nearest,spans,roadLines} from '../shared/roads.js'
 import {districtAt} from '../shared/lotDistricts.js'
 import {otherSquares} from '../shared/otherWards.js'
 import {anchorSquares} from '../shared/anchorWards.js'
+import {lotsNear,lotRevision} from '../shared/lots.js'
+import {courtWalks} from '../shared/courtWalks.js'
 import {trodden} from '../shared/sites.js'
 const {abs,min,max,floor,sqrt}=Math
 const squares=[...anchorSquares,...otherSquares]
@@ -35,13 +37,14 @@ export function roadMap(){
  const blank=new Uint32Array(new Uint8Array([0,127,0,0]).buffer)[0],map=new T.DataTexture(buf,n,n*2,T.RGBAFormat)
  map.minFilter=map.magFilter=T.LinearFilter
  const centre=new T.Vector4(1e8,1e8,1e8,1e8)
- let nearEmpty=false,farEmpty=false
+ let nearEmpty=false,farEmpty=false,revision=-1
  // One stroke of the brush, u,v to u+dx,v+dz.
- // On ward streets (3) alpha measures the distance inside the curb.
+ // Alpha 24 marks continuous paving, 25..255 measures the distance
+ // inside the kerb. Walks (4) and packed verges (5) carry no wheel marks.
  // Use the deepest road at a fork so gutters turn the corner.
  // mark: 0 = plain trodden earth, 1 = gravel road, -1 = cart street (ruts + grassy middle + puddles)
- function stroke(base,size,x,z,u,v,dx,dz,edge,blur,mark){
-  const k=n/size,X=(u-x+size/2)*k,Z=(v-z+size/2)*k,R=(mark?max(5,edge+blur):edge+blur)*k+1,rr=dx*dx+dz*dz||1,invK=1/k,invB=255/blur,reach=edge+blur*.5
+ function stroke(base,size,x,z,u,v,dx,dz,edge,blur,mark,kerb=edge){
+  const k=n/size,X=(u-x+size/2)*k,Z=(v-z+size/2)*k,R=(mark&&mark<4?max(5,edge+blur):edge+blur)*k+1,rr=dx*dx+dz*dz||1,invK=1/k,invB=255/blur,reach=edge+blur*.5
   const i0=max(0,floor(X+min(0,dx*k)-R)),i1=min(n,X+max(0,dx*k)+R),j0=max(0,floor(Z+min(0,dz*k)-R)),j1=min(n,Z+max(0,dz*k)+R)
   for(let j=j0;j<j1;j++){
    const b=(j+.5-Z)*invK,row=base+j*n*4
@@ -51,13 +54,16 @@ export function roadMap(){
     // outside verge fades only after leaving both carriageways.
     if(c>buf[q])buf[q]=c
     if(mark&&c>0){
-     if(mark>=2)buf[q+2]=max(buf[q+2],c)
-     if(mark===3)buf[q+3]=max(buf[q+3],min(255,(edge+.35-d)*142))
+     if(mark>=2&&mark<=4)buf[q+2]=max(buf[q+2],c)
+     if(mark===3||mark===4){
+      const inside=mark===3?max(0,kerb+.35-d):0
+      buf[q+3]=max(buf[q+3],min(255,24+inside*128))
+     }
      if(mark===-2)buf[q+3]=max(buf[q+3],c)
     }
     // The two halves of green are the old and numbered roads. Beyond
     // five metres both meet at neutral, leaving room for the wet ditch.
-    if(mark){
+    if(mark&&mark<4){
      const value=127-d*25.4
      if(value>abs(buf[q+1]-127))buf[q+1]=127+(mark>0?value:-value)
     }
@@ -66,14 +72,18 @@ export function roadMap(){
  }
  function update(x,z){
   const step=max(abs(x-centre.x),abs(z-centre.y))
-  if(step<48)return
+  if(step<48&&revision===lotRevision)return
+  revision=lotRevision
   x=Math.round(x);z=Math.round(z);centre.x=x;centre.y=z
   let dirty=false,drewNear=false
   const clearNear=()=>{if(!nearEmpty){words.fill(blank,0,n*n);dirty=true}}
-  for(const s of spans(x,z,NEAR/2))if(!s.bridge){
+  for(const s of spans(x,z,NEAR/2+9))if(!s.bridge){
    if(!drewNear){clearNear();drewNear=true}
-   const paved=s.on&&districtAt(s.u+s.dx/2,s.v+s.dz/2)?.paved
-   if(paved)stroke(0,NEAR,x,z,s.u,s.v,s.dx,s.dz,s.r+.48,.92,3)
+   const ward=s.on&&districtAt(s.u+s.dx/2,s.v+s.dz/2)
+   if(ward?.paved){
+    if(ward.tier===2)stroke(0,NEAR,x,z,s.u,s.v,s.dx,s.dz,s.r+4.3,1.5,5)
+    stroke(0,NEAR,x,z,s.u,s.v,s.dx,s.dz,s.r+(ward.tier===3?4.3:.92),.86,3,s.r+.48)
+   }
    else stroke(0,NEAR,x,z,s.u,s.v,s.dx,s.dz,s.r,min(2.18,s.r*1.15),s.r>3?2:s.r>2.4?1:s.r>1.6?-1:s.r>1.3?-2:0)
    // The first landing outside the city stair is still stone. Let the
    // split flags thin into dirt before the footpath reaches its fork.
@@ -83,10 +93,28 @@ export function roadMap(){
     stroke(0,NEAR,x,z,s.u,s.v,s.dx*t,s.dz*t,1.77,1.44,2)
    }
   }
+  function walk(u,v,dx,dz,r,mark=4){
+   if(!drewNear){clearNear();drewNear=true}
+   stroke(0,NEAR,x,z,u,v,dx,dz,r,.76,mark)
+  }
+  // Connect the road to each actual sill. Narrow walks continue through
+  // the breaks in the front row, leaving the beds in the yards alone.
+  for(const q of lotsNear(x,z,NEAR*.71+42)){
+   if(q.tier<2||!q.city||!q.road)continue
+   const c=Math.cos(q.yaw),s=Math.sin(q.yaw),u=q.x+s*q.d/2,v=q.z+c*q.d/2
+   const {x:a,z:b}=q.road
+   if(abs(u-x)>NEAR/2+55||abs(v-z)>NEAR/2+55)continue
+   walk(a,b,u-a,v-b,1.3)
+   if(!q.court){
+    const r=Math.max(1.3,q.set*.5+.5),w=q.w*.5
+    walk(u+s*(r-.5)-w*c,v+c*(r-.5)+w*s,2*w*c,-2*w*s,r,q.tier===3?4:5)
+   }
+  }
+  for(const line of courtWalks(x,z,NEAR/2))walk(...line)
   for(const p of squares){
    if(p.green||abs(p.x-x)>NEAR/2+p.r||abs(p.z-z)>NEAR/2+p.r)continue
    if(!drewNear){clearNear();drewNear=true}
-   stroke(0,NEAR,x,z,p.x,p.z,0,0,p.r-.5,.96,3)
+   stroke(0,NEAR,x,z,p.x,p.z,0,0,p.r-.5,.96,4)
   }
   // Narrow the worn bed to the two wheelways through the turn.
   for(const q of cartBend(x,z,NEAR/2)){
@@ -101,8 +129,15 @@ export function roadMap(){
    centre.z=x;centre.w=z;const o=n*n*4
    let drewFar=false
    const clearFar=()=>{if(!farEmpty){buf.fill(0,o);dirty=true}}
-   for(const s of spans(x,z,FAR/2)){if(!drewFar){clearFar();drewFar=true}const paved=s.on&&districtAt(s.u+s.dx*.5,s.v+s.dz*.5)?.paved
-    stroke(o,FAR,x,z,s.u,s.v,s.dx,s.dz,paved?s.r+.48:s.r,5,paved?2:0)}
+   for(const s of spans(x,z,FAR/2)){if(!drewFar){clearFar();drewFar=true}
+    const ward=s.on&&districtAt(s.u+s.dx*.5,s.v+s.dz*.5)
+    stroke(o,FAR,x,z,s.u,s.v,s.dx,s.dz,ward?.paved?s.r+(ward.tier===3?4.3:.92):s.r,5,ward?.paved?2:0)
+   }
+   for(const p of squares){
+    if(p.green||abs(p.x-x)>FAR/2+p.r||abs(p.z-z)>FAR/2+p.r)continue
+    if(!drewFar){clearFar();drewFar=true}
+    stroke(o,FAR,x,z,p.x,p.z,0,0,p.r,5,2)
+   }
    for(const [u,v,dx,dz,r] of trodden(x,z,FAR/2)){if(!drewFar){clearFar();drewFar=true}stroke(o,FAR,x,z,u,v,dx,dz,r,5,0)}
    if(drewFar){farEmpty=false;dirty=true}
    else if(!farEmpty){buf.fill(0,o);farEmpty=true;dirty=true}
