@@ -24,32 +24,40 @@ function seeded(seed){
  let a=seed*2654435761>>>0
  return ()=>{a=a+0x6d2b79f5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}
 }
-function dress(p,stage){
+// Each class of weapon with the skills that go with it. 'pair' is a sword
+// with a knife in the other hand.
+const weapons={
+ sword:['oneHanded','blade'],maul:['twoHanded','hammer'],waraxe:['twoHanded','axe'],boardingaxe:['oneHanded','axe'],
+ spear:['twoHanded'],pair:['dualWield','oneHanded','blade'],hands:['unarmed']
+}
+function dress(p,stage,weapon='sword'){
  const {rank,tier}=stages[stage]
- p.tool='sword';p.district=''
- for(const tree of ['oneHanded','blade','block','heavyArmor'])setRank(p,tree,rank)
+ p.tool=weapon==='pair'?'sword':weapon;p.district=''
+ if(weapon==='pair'){p.belt=['knife'];p.gear.knife=rank>1?tier:1}
+ else if(weapon!=='sword'&&weapon!=='hands')p.gear[weapon]=rank>1?tier:1
+ for(const tree of [...weapons[weapon],'block','heavyArmor'])setRank(p,tree,rank)
  if(rank>1){
-  p.gear.steel=tier
+  if(weapon==='sword'||weapon==='pair')p.gear.steel=tier
   for(const [k,a] of Object.entries(armour))if(a.make===(rank===50?'mail':'parade')){p.gear[k]=tier;p.worn[a.at]=k}
   for(const stat of ['strength','stamina','health'])p.growth.spent[stat]=tier
  }
  p.hp=maxHealth(p);p.stamina=maxStamina(p)
 }
 
-function fight(stage,kinds,plan,seed=1,{players=1,limit=150,gentle}={}){
+function fight(stage,kinds,plan,seed=1,{players=1,limit=150,gentle,weapon}={}){
  const was=Math.random,random=seeded(seed);Math.random=random
- try{return run(stage,kinds,plan,random,players,limit,gentle)}finally{Math.random=was}
+ try{return run(stage,kinds,plan,random,players,limit,gentle,weapon)}finally{Math.random=was}
 }
-function run(stage,kinds,plan,random,players,limit,gentle){
+function run(stage,kinds,plan,random,players,limit,gentle,weapon){
  const gone=new Set()
  const world=new World(null,m=>{if(m.fell||m.kind==='hurt'&&m.fatal)gone.add(m.only??m.id)}),{w}=world,v=w.province
  w.time=500+random()
  const crew=[]
- for(let i=0;i<players;i++){const p=world.add('p'+i,'Walker '+i);dress(p,stage);crew.push(p)}
+ for(let i=0;i<players;i++){const p=world.add('p'+i,'Walker '+i);dress(p,stage,weapon);crew.push(p)}
  let foes
  if(kinds[0]==='wolf'){
   const p=crew[0],{id}=clearing(world,p,'wolf',7+2*random())
-  dress(p,stage);world.tick()
+  dress(p,stage,weapon);world.tick()
   foes=Object.values(v.tracks).filter(o=>o.group===v.tracks[id].group)
  }else{
   const x=camp.x+9,z=camp.z+9
@@ -102,21 +110,28 @@ function act(world,h,foes,plan,random){
   if(end-t<soon){soon=end-t;threat={e,read,left:end-t}}
  }
  // Otherwise finish whoever is nearest done, if they are close enough.
- const near=o=>distance(q,o)<2.4?o.hp/(o.full||o.hp):2+distance(q,o)
+ const reach=p.tool==='spear'&&!foes[0].beast?3.4:p.tool==='hands'?1.9:2.4
+ const near=o=>distance(q,o)<reach?o.hp/(o.full||o.hp):2+distance(q,o)
  const e=threat?.e||foes.sort((a,b)=>near(a)-near(b))[0]
  const d=distance(q,e)
  q.yaw=Math.atan2(e.x-q.x,q.z-e.z)
  if(e.beast)q.pitch=Math.atan2(e.y+bodyHeight(e)*.68-q.y-1.61,d)
  // Step round whatever stands between them.
  const hidden=d<3&&!visible(world.marches,q,e),way=q.yaw+(hidden?1.6:0)
- if((d>1.7||hidden)&&!(p.stagger>t)){
+ if((d>(p.tool==='spear'&&!foes[0].beast?2.6:p.tool==='hands'?1.35:1.7)||hidden)&&!(p.stagger>t)){
   const x=q.x+.26*Math.sin(way),z=q.z-.26*Math.cos(way)
   if(walkable(world.atlas,q,x,z,w.province)){q.x=x;q.z=z}
  }
  const cool=!(world.marches.cool.get(p.id)>t)
  if(plan==='wild'){
   p.guard=false
-  if(d<2.6&&cool)world.action(p,{type:'combat',move:'attack',zone:zones[Math.floor(random()*4)]})
+  if(d<reach+.2&&cool)swing('attack',zones[Math.floor(random()*4)])
+  return
+ }
+ // The same, leaning on the heavy stroke.
+ if(plan==='flail'){
+  p.guard=false
+  if(d<reach+.2&&cool)swing(p.stamina>45?'heavy':'attack',zones[Math.floor(random()*4)])
   return
  }
  const guard=!!threat&&!threat.read.miss&&t>=threat.read.at&&threat.left<=threat.read.lead+.05
@@ -127,17 +142,25 @@ function act(world,h,foes,plan,random){
  }
  // Somebody new to it swings when it occurs to them, into whatever is there.
  if(plan==='new'){
-  if(d<2.45&&cool&&soon>.3&&random()<.2)world.action(p,{type:'combat',move:'attack',zone:zones[Math.floor(random()*4)]})
+  if(d<reach+.05&&cool&&soon>.3&&random()<.2)swing('attack',zones[Math.floor(random()*4)])
   return
  }
- if(soon<.55||d>=2.45||!cool||p.stamina<=24)return
+ if(soon<(p.tool==='maul'||p.tool==='waraxe'?.8:.55)||d>=reach+.05||!cool||p.stamina<=24)return
  const open=e.open>t||e.stun>t
  // Wait for an opening. Now and then try a line the guard is not on.
  if(!open&&random()>(e.beast?.5:.12))return
- const power=e.plate>0&&e.open>t&&p.stamina>48
+ // The slow edges are made to break a guard: put their weight into one.
+ const power=(e.plate>0&&e.open>t||['maul','waraxe','boardingaxe'].includes(p.tool)&&!open&&e.guard)&&p.stamina>48
  const lines=['right','top','left','low'].filter(z=>z!==h.line&&!(e.guard&&z===(e.zone||'right')))
  h.line=lines[Math.floor(random()*lines.length)]
- world.action(p,{type:'combat',move:power?'heavy':'attack',zone:h.line})
+ swing(power?'heavy':'attack',h.line)
+ // A knife in the other hand follows from behind a raised blade.
+ function swing(move,zone){
+  if(p.belt?.includes('knife')&&p.tool==='sword'&&move==='attack'&&random()<.5){
+   p.guard=true;world.action(p,{type:'combat',move:'pair',zone});return
+  }
+  world.action(p,{type:'combat',move,zone})
+ }
 }
 
 const median=list=>{const s=[...list].sort((a,b)=>a-b);return s.length?s[s.length>>1]:NaN}
@@ -154,10 +177,10 @@ const foeSets={
 }
 const firstFight=['bandit','bandit','archer']
 if(process.argv[1]?.endsWith('zoneBalance.mjs')){
- const seeds=+process.argv[2]||10,only=process.argv[3]
+ const seeds=+process.argv[2]||10,only=process.argv[3],weapon=process.argv[4]
  const text=r=>(r.wins?r.time.toFixed(1)+' s (worst '+r.worst.toFixed(1)+', '+r.hp+'% left)':'—')+' '+r.wins+'/'+r.seeds+(r.wins<r.seeds?', falls '+r.fall.toFixed(1):'')
  for(const [name,kinds] of Object.entries(foeSets))if(!only||name===only)for(const stage of Object.keys(stages)){
-  const options={players:name==='two against five'?2:1}
+  const options={players:name==='two against five'?2:1,weapon}
   console.log(name.padEnd(17),stage.padEnd(8),'read',text(trial(stage,kinds,'read',seeds,options)).padEnd(46),'wild',text(trial(stage,kinds,'wild',seeds,options)))
  }
  // The opening's three scavengers against somebody new to games.

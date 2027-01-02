@@ -108,3 +108,21 @@ test('one starter can run from three raiders and lose them',()=>{
   assert.ok(distance(q,camp)<120,`${Math.round(distance(q,camp))} m before they gave up`)
  }
 })
+
+// A hammer, an axe, a spear, two blades and bare fists answer to the same
+// table as the sword, with more room either way.
+const classes=['maul','waraxe','boardingaxe','spear','pair','hands']
+test('every class of weapon reads a fight at about the pace of the sword',()=>{
+ for(const weapon of classes)for(const [stage,raider,soldier] of [['starter',[6,13],[11,23]],['middle',[3,8],[6,15]]])
+  for(const [set,[low,high]] of [['raider',raider],['soldier',soldier]]){
+   const r=trial(stage,foeSets[set],'read',seeds,{weapon})
+   assert.ok(r.wins>=seeds*.6&&r.time>=low&&r.time<=high,`${weapon} ${stage} ${set}: ${r.wins}/${r.seeds} in ${r.time} s`)
+  }
+})
+test('wild swinging with any of them does not beat soldiers, light strokes or heavy',()=>{
+ for(const weapon of classes)for(const plan of ['wild','flail']){
+  const starter=trial('starter',foeSets.soldier,plan,seeds,{weapon}),middle=trial('middle',foeSets.soldier,plan,seeds,{weapon})
+  assert.ok(starter.wins<=seeds/5,`${weapon} starter ${plan}: ${starter.wins}/${seeds}`)
+  assert.ok(middle.wins<=seeds*.5,`${weapon} middle ${plan}: ${middle.wins}/${seeds}`)
+ }
+})

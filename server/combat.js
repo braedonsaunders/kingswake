@@ -224,7 +224,11 @@ export function impact(game,e,p,n,kind,at,force=0,gun,origin=p){
   const wound=reaction(e,p,at,n,kind,game.w.time,!!gun)
   // A light cut does not turn aside a blow somebody has already begun.
   // Only a hand cut says how hard it was swung. Shots land as they always have.
-  const committed=e.wind&&at.power===false&&!wound.grave&&footman(e)
+  // A heavy one breaks a swing once. Somebody who has felt that sets their
+  // feet, and the next few do not stop them either.
+  const heavyHand=at.power&&footman(e)&&!e.danger,set=heavyHand&&e.steady>game.w.time
+  if(heavyHand&&!set)e.steady=game.w.time+6
+  const committed=e.wind&&(at.power===false||set)&&!wound.grave&&footman(e)
   const head=gun&&(e.danger?(at.part?at.part==='head':at.y-e.y>1.5*e.size):wound.part==='head')
   if(head&&distance(e,p)<9&&!e.beast&&!e.danger)n=max(154,n)
   if(gun&&!e.beast&&!e.contact){
@@ -451,7 +455,10 @@ function strike(game,cut){
     const blocked=guarding&&matched&&!wearGuard(e,w.time,cut,true,stun)
     if(!guarding||!matched)wearGuard(e,w.time,cut,false,stun)
     if(guarding&&!matched&&!cut.changed&&cut.zone!=='low'&&weapon!=='maul')damage=Math.ceil(damage*r.glanceForce)
-    if(blocked&&(power||!foot||held)&&(weapon==='boardingaxe'||weapon==='maul'||weapon==='waraxe')){
+    // A man who has just had his head rung keeps his feet for a while.
+    const steeled=!e.beast&&!e.boss&&(e.shaken>w.time||e.steady>w.time)
+    if(blocked&&!steeled&&(power||!foot||held)&&(weapon==='boardingaxe'||weapon==='maul'||weapon==='waraxe')){
+      e.shaken=w.time+5
       stun(e,w.time,weapon==='maul'?1.5:weapon==='waraxe'?.8:1.04)
       e.open=e.stun
       const through=Math.ceil((weapon==='maul'?damage:weapon==='waraxe'?Math.round(damage*.6):9)*bladeShare(p,e,counter))
@@ -461,7 +468,7 @@ function strike(game,cut){
     if(blocked&&weapon==='hands'&&heavy&&perk(p,'fistPalm')){stun(e,w.time,.85);e.open=e.stun}
     const bind=tree==='blade'&&step===2&&e.bleed?.until>w.time&&perk(p,'bladeBind')
     // Only a blow meant to break a guard goes through a footman's.
-    if(blocked&&!(foot?power:heavy)&&!bind){
+    if(blocked&&!(foot?power&&!steeled:heavy)&&!bind){
       const s=stance(game,p)
       p.lastCuts=null
       glance(p,s,w.time,r.glanceCost)
@@ -479,13 +486,18 @@ function strike(game,cut){
       if(foot&&e.stun>w.time){e.stun=Math.min(e.stun,w.time+.3);e.next=w.time+1.9;giveGround(e,w.time,1.2)}
     }
     // A knife in the back finds nothing in its way.
-    if(!behind)damage=Math.ceil(damage*bladeShare(p,e,counter))
+    // The knife that follows is quick, and a great weight thrown at somebody
+    // ready for it is half wasted. Both want the way open first.
+    const unready=!foot||counter?1:cut.pair||power&&weapon!=='sword'?.65:weapon==='maul'?.75:1
+    if(!behind)damage=Math.ceil(damage*bladeShare(p,e,counter)*unready)
     at.power=power
-    if(!e.den&&weapon==='spear'&&(power||distance(p,e)>2.45)&&(e.wild||e.beast)){
+    if(!e.den&&weapon==='spear'&&(power||distance(p,e)>2.45)&&(e.wild||e.beast)&&!steeled){
       stun(e,w.time,power?1.24:.58);e.open=e.stun
+      if(!e.beast)e.shaken=w.time+5
     }
-    if(!e.den&&weapon==='maul'&&(e.wild||e.beast)&&(!e.wind||heavy)){
+    if(!e.den&&weapon==='maul'&&(e.wild||e.beast)&&(!e.wind||heavy)&&!steeled&&(e.beast||heavy||counter)){
       stun(e,w.time,heavy?1.36:.73);e.open=e.stun
+      if(!e.beast)e.shaken=w.time+5
     }
     if(e.wild&&!arm&&weapon!=='hands'){
       if(heavy&&(!e.wind||power||!foot)&&(!e.plate||blocked)||!e.danger&&!e.wind&&e.kind!=='captain'&&e.kind!=='vanguard')stun(e,w.time,heavy?.66:.27)
