@@ -181,7 +181,7 @@ export function makeShops(g,{send,note}){
     const key=shelf(s,o)
     if(!groups.has(key))groups.set(key,[])
     const full=item.price&&!item.repair&&original(g.p,s,o)
-    if(full)item.text='Before bargaining · '+crowns(full)+(item.text?'   '+item.text:'')
+    if(full)item.text='Before bargaining · '+crowns(full)+'.'+(item.text?' '+item.text:'')
     groups.get(key).push(item)
     if(item.repair&&perk(g.p,'fairMending'))groups.get(key).push({
      id:'mend.'+o.k,key:o.k,role:o.role,art:item.art,name:'Mend '+item.name,operation:'repairCloth',

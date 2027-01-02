@@ -50,6 +50,7 @@ test('a whole shoot, from the slate to the gilt arrow',()=>{
   if(s?.phase==='mark'&&c.left&&w.w.time>s.from+.2&&!(i%12)){c.left--;s.air.push({c,mark:s.mark,score:s.mark===5?20:10,lands:w.w.time+1})}
  }
  assert.equal(w.shoot,null);const end=say('end').at(-1)
+ assert.ok(p.growth.xp.marksman>0)
  assert.equal(end.prizes[0].total,120);assert.equal(end.prizes[0].place,1);assert.ok(p.keeps.includes('gilt'))
  assert.deepEqual(p.shoot,{best:120,won:1,shot:1});assert.equal(w.w.province.butts.best[0].n,120)
  assert.equal(w.snap().players[0].shoot.best,120,'the slate is for everybody')
