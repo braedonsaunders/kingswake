@@ -1,3 +1,4 @@
+import {lotClaims} from '../shared/lotClaims.js'
 import {tickFlocks} from './flocks.js'
 import {tickCompanions,companionAction} from './companions.js'
 import {coinSave,readCoins} from './coinSave.js'
@@ -117,6 +118,7 @@ export class World{
   this.openChests=new Map();this.active=new Map();this.still=new Set();this.cool=new Map();this.beats=0
   shopClock(this.w)
   this.earth=saved.earth
+  lotClaims(this.w.province,this.earth)
   kinfolk(this)
   initNavy(this,realmLand(chart,this.earth),starting)
   this.deliveries=saved.deliveries
@@ -334,6 +336,7 @@ export class World{
  }
  tick(){
   const {w}=this
+  lotClaims(w.province,this.earth)
   // A standing lake goes on when they have all gone to bed.
   this.alone=!!this.standing&&!this.active.size;keeping(this)
   // Nobody may stop the clock on a ship that is already going down.

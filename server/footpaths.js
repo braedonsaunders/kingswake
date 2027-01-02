@@ -1,3 +1,4 @@
+import {lotBlocked} from '../shared/lotRules.js'
 // Finding a way on foot across real ground: round trees and outcrops, over the
 // decks somebody laid, and rather along a path that others have worn already.
 import {nearbyGrove} from '../shared/grove.js'
@@ -67,7 +68,7 @@ export function footpaths(chart,v,home){
   if(ok&&!deck){
    if(chart.water(x,z)&&y<-.12){if(y<-.42)ok=false;else extra+=4}
    const pool=chart.still?.(x,z);if(pool!=null&&y<pool-.3){if(y<pool-.75)ok=false;else extra+=3}
-   if(ok&&siteBlocked(x,y,z,v.sites))ok=false
+   if(ok&&(siteBlocked(x,y,z,v.sites)||lotBlocked(chart,x,y,z)))ok=false
    if(ok)for(const n of nearbyGrove(source,x,z,2.2))if(!v.felled[n.id]&&hypot(n.x-x,n.z-z)<n.radius+.38){ok=false;break}
   }
   const w=wear[id]||0
@@ -95,7 +96,7 @@ export function footpaths(chart,v,home){
   if(ok&&!deck){
    if(y<-.42&&chart.water(x,z))ok=false
    const pool=chart.still?.(x,z);if(pool!=null&&y<pool-.75)ok=false
-   if(ok&&siteBlocked(x,y,z,v.sites))ok=false
+   if(ok&&(siteBlocked(x,y,z,v.sites)||lotBlocked(chart,x,y,z)))ok=false
    if(ok)for(const n of nearbyGrove(source,x,z,2.2))if(!v.felled[n.id]&&hypot(n.x-x,n.z-z)<n.radius+.2){ok=false;break}
   }
   if(fine.size>60000)fine.clear()
