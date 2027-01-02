@@ -7,7 +7,7 @@ import {stoppedByChain} from '../shared/sluice.js'
 import {test} from 'node:test'
 import assert from 'node:assert/strict'
 import {World} from './sailors.js'
-import {tickNavy,defeat,initNavy,goingDown,contact} from '../server/navy.js'
+import {tickNavy,defeat,initNavy,joinNavy,goingDown,contact} from '../server/navy.js'
 import {galleyAt,shipOf} from '../shared/galleys.js'
 import {tickPatrols,pirateShot} from '../server/patrols.js'
 import {exposed,spared,giveUp,landed,provoke} from '../server/rovers.js'
@@ -473,7 +473,10 @@ test('Only the roaming captains carry reinforcement. The old damage fraction sur
  assert.equal(e.rating,max)
  initNavy(g,g.atlas)
  assert.equal(e.hp,Math.round(max/3))
+ joinNavy(g,p)
  defeat(g,e,s,true)
+ assert.equal(s.prizeChoice.hull,'heron')
+ g.action(p,{type:'navy',op:'prize',choice:'fleet',serial:s.prizeChoice.serial})
  const prize=p.ships.find(o=>o.hull==='heron')
  assert.equal(specs(prize).hp,hulls.heron.hp)
  assert.ok(prize.hp<=hulls.heron.hp)
