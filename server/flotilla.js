@@ -35,11 +35,23 @@ const dock=(world,s,port)=>{
 // come back in the opposite order. Unsold, offline boats need no berth.
 export function westSlip(world,s,port){
  if(port.id!=='west'||!world.atlas.source)return
- const used=new Set()
+ const used=new Map()
  for(const [p,o] of shipsOf(world)){
   if(s===o||o.waiting||boatless(p)&&!world.active.has(p.id))continue
-  if(o.eta){if(o.destination===port.id)used.add(!!o.second);continue}
-  if(!o.active&&o.port===port.id||o.pilotage?.port===port.id)used.add(!!o.second)
+  const side=!!o.second
+  if(o.eta){if(o.destination===port.id)used.set(side,null);continue}
+  if(o.pilotage?.port===port.id){used.set(side,null);continue}
+  if(o.active||o.port!==port.id)continue
+  // Two skiffs and two newly bought sloops can fill both slips. Only a
+  // spare of our own crew, alone in its slip, can give way to an arrival.
+  const spare=!used.has(side)&&p.ship===s&&p.ships?.includes(o)&&!o.pilotage&&!o.winterCamp&&!o.limp&&o.hp>0
+  used.set(side,spare?o:null)
+ }
+ if(s.active&&used.size===2){
+  for(const side of [!!s.second,!s.second]){
+   const spare=used.get(side)
+   if(spare&&outside(world,spare,port)){used.delete(side);break}
+  }
  }
  if(used.has(!!s.second)&&!used.has(!s.second)){
   if(s.second)delete s.second
