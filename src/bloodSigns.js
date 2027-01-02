@@ -174,7 +174,7 @@ export function bloodSigns(){
    if(p.bloodCall?.until>t)voice(p.bloodCall,t)
    from(at,(ship||boat||q).yaw||0)
    const sail=ship||rig
-   if(sail&&!(ship?p.mate:q?.passenger)&&!sail.racing&&(sail.fairWind>t||sail.turnWind>t)){
+   if(sail&&!(ship?p.mate:q?.passenger)&&!sail.racing&&!(sail.calm&&sail.fairWind>t)&&(sail.fairWind>t||sail.turnWind>t)){
     from(sail,sail.yaw)
     if(sail.turnWind>t)streaming(t,rig?3:12,sail.yaw)
     if(sail.fairWind>t){from(sail,sailWind(sail,t).yaw);gust(t,rig?3:9)}

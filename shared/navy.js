@@ -283,7 +283,7 @@ export const burst={push:1.46,spend:6.5,rest:10,again:.3}
 export function sailWind(s,t,yaw=s.yaw){
  const w=windAt(t)
  if(!s.racing){
-  if(s.fairWind>t)w.speed=17
+  if(s.fairWind>t)w.speed=s.calm?0:17
   if(s.turnWind>t)w.yaw=yaw
  }
  return w
@@ -297,7 +297,7 @@ export function sailing(s,t,h=specs(s)){
  const crew=1-(.34-.012*rank(s,'boarding'))*(1-s.crew/h.hands)
  // Between racing buoys it blows the same for everybody, from wherever is kindest.
  // The wind helps those who use it. It never leaves anybody standing.
- const pull=h.oared?1:h.steam?1.12:s.racing?1.06:.76+.32*Math.min(Math.max(1.3,w.speed/10),polar*(.42+.58*w.speed/10))
+ const pull=h.oared?1:h.steam?1.12:s.racing?1.06:w.speed===0?0:.76+.32*Math.min(Math.max(1.3,w.speed/10),polar*(.42+.58*w.speed/10))
  const skilled=s.stations?.trim&&s.trim!=null&&!h.steam?1+.08*clamp(1-Math.abs(trim-wanted)/15,0,1):1
  const top=h.speed*(h.oared||s.oldSpeed||h.steam||h.enemy?1:.797)*(h.iceSkill?1+.012*h.iceSkill*weatherAt(t,s.x,s.z).storm:1)*pull*efficiency*skilled*(.36+.64*s.rig/100)*crew*(s.order==='sheet'?1.1:1)*(s.gust>t?1.3:1)*(s.burst?h.sweeps?1.72:burst.push:1)
  return {wind:w,rel,trim,wanted,efficiency,skilled,top,crew,steam:!!h.steam}
@@ -316,7 +316,7 @@ export function drive(s,h,flow,helm,dt){
  const response=clamp(3.65*Math.sqrt(k),2.9,4.45)
  s.rudder=damp(s.rudder,rudder,s.pilot?6.4*k+2:response*1.23,dt)
  s.canvas=damp(s.canvas,anchor||row<0?0:s.sail/3,2.2*k+.9,dt)
- const side=flow.steam||h.oared?0:Math.sin(flow.rel)*s.canvas,v=s.speed
+ const side=flow.steam||h.oared||flow.wind?.speed===0?0:Math.sin(flow.rel)*s.canvas,v=s.speed
  // She turns tightest at a jog, and widest with everything set.
  const rate=h.turn*pi/180*s.rudder*(.5+.5*clamp(Math.abs(v)/4.5,0,1))*(1-.3*clamp((v/h.speed-.55)/.95,0,1))*(v<-.45?-1:1)
  s.turn=damp(s.turn,anchor?0:rate,s.pilot?(rudder?5.4:6.6)*k+.5:response,dt)

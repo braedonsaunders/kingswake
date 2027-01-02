@@ -1,3 +1,4 @@
+import {grades} from './spells.js'
 import {mill} from './millwright.js'
 import {haul} from './lastHaul.js'
 import {reserveAt} from './reserves.js'
@@ -7,9 +8,9 @@ export const gifts={
  lifeline:{name:'Lifeline',cost:16,tap:true,burst:8,line:'On firm ground, face a swimmer or a fallen friend. Tap comma to throw a line.'},
  borrowedstep:{name:'Borrowed Step',cost:18,tap:true,burst:4,line:'Tap comma. Your shadow walks your last four seconds again, even in a canoe.'},
  holdnote:{name:'Hold the Note',cost:21,tap:true,burst:9,line:'Tap comma to catch an arrow or spell. Aim and tap again to send it on.'},
- hatchwing:{name:'Hatch-Wing',cost:18,tap:true,burst:7,line:'Tap comma to turn the wind behind your sail for twelve seconds. In a fall, spread wings to glide.'},
+ hatchwing:{name:'Hatch-Wing',cost:18,tap:true,burst:7,line:'Tap comma to turn the wind behind your sail. In a fall, spread wings to glide.'},
  drykeel:{name:'Dry Keel',cost:25,tap:true,burst:24,line:'At the oars tap comma. Carry the loaded boat over low ground for 24 seconds.'},
- windcall:{name:'Wind-Call',cost:30,tap:true,burst:12,line:'Tap comma for twelve seconds of stronger wind from the same quarter. Ashore it turns arrows aside.'},
+ windcall:{name:'Wind-Call',cost:30,tap:true,burst:12,line:'Tap comma to fill a sail or hold comma to calm it. Ashore it turns arrows aside.'},
  emberroar:{name:'Ember-Roar',cost:38,tap:true,line:'Tap comma to stagger foes, break ice and kindle wood and arrows.'},
  rootsnare:{name:'Root-Snare',cost:24,tap:true,burst:3,line:'Look down at soil and tap comma. Roots hold a five metre circle for three seconds.'},
  veilsight:{name:'Veil-Sight',cost:16,tap:true,burst:9,line:'Tap comma to see tracks, hidden folk and old stones within sixty metres.'},
@@ -199,8 +200,12 @@ export const dens={
 // A saved sailor may know the turn without ever meeting the Last Hatch.
 // Only a true kill earns the glide, the trophy and credit in the mill book.
 export const knowsGift=(p,k)=>p.gifts?.[k]||k==='hatchwing'&&p.keptWind
-export const giftHint=(p,k)=>k==='hatchwing'&&!p.gifts?.hatchwing?
- 'Tap comma to turn the wind behind your sail for twelve seconds. Hunt the Last Hatch to glide.':gifts[k].line
+export const windSeconds=p=>gifts.windcall.burst+grades.reduce((n,at)=>n+(p.skills?.magic>=at?3:0),0)
+export function giftHint(p,k){
+ const line=k==='hatchwing'&&!p.gifts?.hatchwing?
+  'Tap comma to turn the wind behind your sail. Hunt the Last Hatch to glide.':gifts[k].line
+ return k==='windcall'||k==='hatchwing'?line+' Wind lasts '+windSeconds(p)+' seconds and grows with magic.':line
+}
 export const remembered=(p,kind)=>p?.gifts?.[dens[kind]?.gift]
 export const awake=(p,key,now)=>p?.blood===key&&p.untilBlood>now
 // Each section falls separately. Leave a cart-width gap where the road ran.

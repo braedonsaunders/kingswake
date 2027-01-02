@@ -28,7 +28,7 @@ import {putFighter} from './jobs.js'
 import {reward,pay} from './goods.js'
 import {seasonAt} from '../shared/season.js'
 import {rigOf} from '../shared/iceFleet.js'
-import {knowsGift,hurtStage,companyHealth,overCrag,stockade,timber,wall,cut,wildGround,dens,gifts,remembered,awake} from '../shared/greatBeasts.js'
+import {windSeconds,knowsGift,hurtStage,companyHealth,overCrag,stockade,timber,wall,cut,wildGround,dens,gifts,remembered,awake} from '../shared/greatBeasts.js'
 import {attacks,animalSpec} from '../shared/hunt.js'
 import {distance} from '../shared/rules.js'
 import {nearWarmFire} from '../shared/cookFire.js'
@@ -244,7 +244,7 @@ export function bloodAction(world,p,a){
    // to add the other half without refreshing the first.
    const other=sail&&(turn?sail.fairWind:sail.turnWind)
    if(p.untilBlood>now||p.nextGift>now&&p.nextGift!==other)return
-   const until=now+(sail?gifts.windcall.burst:gift.burst)
+   const until=now+(wind&&(sail||!turn)?windSeconds(p):gift.burst)
    if(p.blood==='raftwood'&&!callRaft(world,p,until,clearDen))return world.msg('Face shallow, open water from a low bank away from homes and harbours.','',p.id)
    if(p.blood==='lifeline'&&!throwLine(world,p,until))return world.msg('Stand on firm ground and face a swimmer or a fallen friend within eighteen metres.','',p.id)
    if(p.blood==='holdnote'&&(!q||q.swim||q.deck||q.aboard))return
@@ -265,6 +265,7 @@ export function bloodAction(world,p,a){
      const key=turn?'turnWind':'fairWind'
      if(sail[key]>now)return
      sail[key]=until
+     if(!turn)sail.calm=a.calm===true
     }else if(!q||q.deck||q.swim||q.row||q.ride)return
     else q.sideWind=until
     const at=sail||q
