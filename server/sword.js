@@ -16,7 +16,7 @@ export function guardPose(p,a,now){
  const report=reports.get(q)||{}
  report.at=now
  if(p.guard&&!was){
-  report.press=Number.isFinite(seen)&&seen>=now-r.lag-.001&&seen<=now+.05?min(now,seen):now-r.perfect-.01
+  report.press=Number.isFinite(seen)&&seen>=now-r.lag-.001&&seen<=now+r.tick+.001?min(now,seen):now-r.perfect-.01
   report.received=now;report.zone=p.zone
  }
  reports.set(q,report)

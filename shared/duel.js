@@ -13,7 +13,7 @@ export const offhand=p=>p.tool==='sword'&&p.belt?.find(k=>(k==='knife'||k==='wan
 // Seconds on the lake clock, points of breath and relative force.
 export const duelRules={
  perfect:.32,master:.085,blade:.025,blockSkill:.00045,weaponSkill:.00025,dexterity:.0015,
- quiet:.018,point:.018,masterCap:.21,lag:.20,press:.65,
+ quiet:.018,point:.018,masterCap:.21,lag:.20,tick:.10,press:.65,
  reply:.84,replyTime:.095,chain:.97,feint:.16,wrist:.06,feintCost:4,
  pair:{contact:.12,delay:.31,cost:7},hands:{contact:.16,delay:.36,heavy:.36,power:.68,damage:10,cost:6},
  maul:41,hammerPlate:5,recovery:23,dodgeTime:.72,light:9,heavy:26,dodge:28,bash:32,shove:25,block:18,crush:34,
