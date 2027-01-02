@@ -111,11 +111,11 @@ export function makePeople(g,{send,note}={}){
    }}
   }
   if(p.role==='guard'&&practiceReady(g)&&!g.p.practice)return {text:'Greet  ·  '+introduction(p).name+'  ·  Practice',open:()=>{
-   const c=introduction(p)
+   const c=introduction(p),tutor=typeof p.id==='string'?{stand:p.id,name:c.name}:{}
    g.converse({id:p.place},{id:p.id,face:p.who,talk:{name:c.name,nodes:{first:{
     text:'Watch the shoulder. When it drops, meet the blade. We can try it here. Nobody gets hurt.',
     choices:[{say:'Show me how to parry.',train:true},{say:'Another time.'}]
-   }}},pick(choice){if(choice.train)g.practice();else g.resume();return true}},'first')
+   }}},pick(choice){if(choice.train)g.practice(tutor);else g.resume();return true}},'first')
   }}
   if(p.hold!=null)return {text:p.name.split(' ')[0]+'  ·  '+g.holds.titleOf(p.resident),priority:1.2,open:()=>g.town.resident(p)}
   if(p.inn){

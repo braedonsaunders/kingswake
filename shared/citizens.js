@@ -17,7 +17,9 @@ export function escorted(w,key){
  for(const id in all)if(all[id].who===key)return true
  return false
 }
-export const absent=(w,key)=>w.province?.casualties?.[key]?.back>w.time||escorted(w,key)
+export const absent=(w,key)=>w.province?.casualties?.[key]?.back>w.time||escorted(w,key)||sparring(w,key)
+// Somebody who has stepped out to show a stranger how to parry is not also at their post.
+export const sparring=(w,key)=>!!w.province?.sparring?.[key]&&!!w.province.enemies?.some(e=>e.stand===key&&e.hp>0)
 // Pause both the walk and any flight from the watch. After standing
 // up, close the gap with the day's schedule gradually.
 export function streetClock(w,key,time){

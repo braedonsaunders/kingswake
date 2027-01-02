@@ -5,7 +5,7 @@ import {Tailor,unfold} from './tailor.js'
 let body,hashes={}
 const urlOf=p=>hashes[p]?`/v/${hashes[p]}${p}`:p
 const cut=new Map(),load=u=>{let p=cut.get(u);if(!p){p=fetch(urlOf('/folk/'+u)).then(r=>{if(!r.ok)throw Error(u+' '+r.status);return unfold(r)});cut.set(u,p);p.catch(()=>cut.delete(u))}return p}
-export async function sew({sex,palm,pinions:flies,people,shape,wear,head,hairStyle,beard,crowd},order){
+export async function sew({sex,palm,pinions:flies,people,shape,wear,head,hairStyle,beard,crowd,tied},order){
  body??=load('body.bin').then(b=>new Tailor(b))
  if(palm)return (await body).palm(sex)
  const donor=hairStyle&&hairStyle!=='bald'&&hairStyle!==head?hairStyle:null
@@ -19,7 +19,7 @@ export async function sew({sex,palm,pinions:flies,people,shape,wear,head,hairSty
    w[i]=cut.body;fans=cut.fans
   }
  }
- const result=t.make({sex,people,shape,wear:w,head:h,hairHead:hh,hairStyle,beard,crowd,farOnly:crowd})
+ const result=t.make({sex,people,shape,wear:w,head:h,hairHead:hh,hairStyle,beard,crowd,farOnly:crowd,tied})
  // At the far end of a square keep the same rest pose, seams, weights
  // and dye slots. Only the indices change. Do this once per shared cut,
  // off the game thread, never on an individual actor or on the close rig.

@@ -86,7 +86,7 @@ export function makeParley(g){
    return true
   },
   face(o){
-   if(!o?.group||!o.group.getObjectByName('head'))return false
+   if(!o?.group?.getObjectByName?.('head'))return false
    if(listener)stop()
    if(who?.group===o.group){going=false;return true}
    releasePortrait?.()

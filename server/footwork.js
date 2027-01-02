@@ -58,6 +58,14 @@ export function bladeShare(p,e,opening){
  // Somebody who has given up has also given up covering.
  return !coat||e.surrendered||e.yield?1:Math.min(e.danger?4:1,heft(p,e)*(opening||e.danger?coat:coat*(lesser(e)?.65:fighters[e.kind]?.glance??.65)))
 }
+// A maul is slow to lift twice. Somebody who has just seen one great swing of
+// it is ready for the next: out from under it, or in underneath while it is
+// still going up.
+export function readsMaul(e,p,now){
+ const seen=e.lifter===p.id&&e.lifted>now
+ e.lifter=p.id;e.lifted=now+4
+ return seen
+}
 // Had the worst of an exchange: back out of reach and get their breath.
 export function giveGround(e,now,time){
  e.backoff=now+time;e.parrying=e.covering=now+time+.3
