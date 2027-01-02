@@ -569,6 +569,10 @@ function offBow(world,s,point,i,payroll){
 }
 function duel(world,p,i,{captain:r,hull}){
  const {w}=world,s=helm(world,p,hull),tier=hulls[hull].tier
+ // Pirates read grace in seconds and ambush in metres. Leave the
+ // opening three minutes to the named captain and her own escorts.
+ s.grace=w.time+180
+ s.ambush=(s.total||0)+180
  equip(p,Math.min(15,tier*2-2),r.id==='ox'?'fur':tier<=3?'quilt':tier<=5?'hide':'mail')
  p.gear.sword=p.gear.steel
  const point=r.stops?{...r,yaw:0}:patrolAt(r,w.time)
