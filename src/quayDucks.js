@@ -104,7 +104,7 @@ function afloat(kind,hen,near){
     const x=(w+t*(W-w)+.002)*sin(u),y=h+t*(H-h)+(l+t*(L-l)+.002)*cos(u)
     let tint=row<3?back:side
     if(loon)tint=black
-    else if(hen&&!long)tint=k===1?0x533720:k===2?0x876041:0xbe925e
+    else if(hen&&!long)tint=k===1?0x69462d:k===2?0x835936:0xab7847
     return [[f*x,y,d],norm([f*sin(u),cos(u),d*2.8]),0,0,tint,colour*(k===3?.85:1)]
    })
    if(loon&&j<10)band(b,'plain',3,(k,e)=>{
@@ -195,9 +195,9 @@ export function little(kind,scale,k=0,detail=true){
    wing.rotation.set(0,-f*(1.49*(1-flap)+.23*flap*Math.max(0,cos(phase))),f*(flap*1.08*beat-.08),'YXZ')
    wing.scale.set(.72+.28*flap,1,.31+.69*flap)
    if(swan){
-    wing.position.x=f*(.067+.02*flap)
-    wing.position.y=.125-.015*flap
-    wing.rotation.z+=f*.18*(1-flap)
+    wing.position.x=f*(.056+.031*flap)
+    wing.position.y=.111-.001*flap
+    wing.rotation.z+=f*.064*(1-flap)
    }
   }
   mesh.rotation.x=.04*sin(t*2)-.79*(want.dive||0)+.32*(want.rise||0)
