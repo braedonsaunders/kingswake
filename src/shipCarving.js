@@ -6,7 +6,7 @@ import {sides,iron,tau} from './portsMason.js'
 const {sin,cos,abs,min,PI}=Math
 const bone=0xf2dfb4,tar=0x261c19,bronze=0xc38944
 const timber={elf:0xebd29f,dwarf:0x45372c,orc:0x8b4025,human:0xa56231}
-const pirate=s=>s.raidFit||s.id<0&&s.company!=null&&!s.merchant&&s.hunt!=='gold'&&s.hunt!=='warden'
+const pirate=s=>s.raidFit||!naval(s)&&s.id<0&&s.company!=null&&!s.merchant&&s.hunt!=='gold'&&s.hunt!=='warden'
 
 // Carry the stem up through the animal's breast. The jaw has to stand
 // clear of the bow weapon even when the ship is wearing another yard's prow.
@@ -148,8 +148,10 @@ export function lanternCap(b,s,x,y,z,f){
 // Ship ownership, rather than the paint of the hull, decides the colours.
 // The Rag Fair, Magpies, merchants and crews sailing for the player keep
 // their own canvas. Named hunts have their own loft.
+export const naval=s=>s.warrant||s.patrol||s.company===5
 export function watchColours(s){
  if(!(s.id<0)||s.hunt||s.raidFit||s.merchant||s.haven||s.escort||s.pale||s.pie!=null||s.fit.paint==='pie')return
+ if(naval(s))return watchCloth
  if(s.company>=0&&s.company<5&&Number.isInteger(s.company))return raidingCloth
 }
 
@@ -330,4 +332,21 @@ export function profile(b,s,k){
    }
   }
  }
+}
+
+// Blue tops and ivory courses, with the crown on the stock of the anchor.
+function watchCloth(g,badge){
+ g.save()
+ g.fillStyle='#173354';g.fillRect(0,0,512,512)
+ g.fillStyle='#f4d99f';g.fill(new Path2D('M56 0H456V330Q402 438 256 465Q110 438 56 330Z'))
+ g.strokeStyle='#c5974f';g.lineWidth=9
+ g.stroke(new Path2D('M34 0V338Q98 457 256 489Q414 457 478 338V0'))
+ for(const x of [7,494])g.fillRect(x,0,11,512)
+ if(badge){
+  g.fillStyle='#162d4b';g.translate(256,255)
+  g.fill(new Path2D('M-82 -184L-37 -142 0 -201 37 -142 82 -184 59 -112H-59ZM-59 -104H59V-90H-59Z'))
+  g.beginPath();g.arc(0,-43,30,0,tau);g.strokeStyle='#162d4b';g.lineWidth=15;g.stroke()
+  g.fill(new Path2D('M-14 -20H14V4H105V28H14V111Q56 110 95 66L72 61 140 24 135 101 119 83Q86 135 20 147L0 166 -20 147Q-86 135 -119 83L-135 101 -140 24 -72 61 -95 66Q-56 110 -14 111V28H-105V4H-14Z'))
+ }
+ g.restore()
 }

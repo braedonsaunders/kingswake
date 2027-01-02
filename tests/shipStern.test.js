@@ -60,3 +60,14 @@ test('Every raiding company carries its grapnels outside the walking deck',()=>{
   for(let company=0;company<5;company++)checkWatch({hull,company,id:-7,fit:{}})
  }
 })
+
+import {watchColours} from '../src/shipCarving.js'
+test('The navy hoists its own colours, keeping player, trade, Magpie and prize sails separate',()=>{
+ const rogue={id:-7,company:1,fit:{}},guard={...rogue,company:5}
+ assert.ok(watchColours(guard)&&watchColours(guard)!==watchColours(rogue))
+ assert.equal(watchColours(guard),watchColours({...rogue,warrant:44}))
+ for(const flag of [{merchant:'cargo'},{escort:11},{pie:0},{id:12},{hunt:'night'},{pale:true},{fit:{paint:'pie'}}]){
+  assert.equal(watchColours({...guard,...flag}),undefined)
+ }
+ for(const hull of ['swift','heron','trader','brig','frigate','crown'])checkWatch({...guard,hull})
+})

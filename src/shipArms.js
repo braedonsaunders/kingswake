@@ -1,4 +1,4 @@
-import {watchColours} from './shipCarving.js'
+import {naval,watchColours} from './shipCarving.js'
 import {carriage,throwingGear} from './catapult.js'
 import * as T from 'three'
 import {Mason,sides,tau,iron,brass} from './portsMason.js'
@@ -294,7 +294,7 @@ export function train(guns,s,aim,dt){
 }
 
 export function watchStores(b,k,s){
- if(!k.oared&&watchColours(s))for(const e of sides)boarders(b,k,e)
+ if(!k.oared&&watchColours(s))for(const e of sides)(naval(s)?signals:boarders)(b,k,e)
  if(s.hunt==='gold'&&s.post)payBoxes(b,k,s.post)
  if(s.hunt==='warden'&&s.post)towStores(b,k,s.post)
 }
@@ -367,4 +367,27 @@ function boarders(b,k,e){
   m.round('oak',0x5e211b,.323*u,.187,0,.028,.172,.172,10)
   for(let i=0;i<2;i++)m.cord(ringed([u*(.197+i*.033),.187,0],[1,0,0],.181,0,1),.015,0xe4bf79,6)
  }
+}
+
+// Rolled signal flags and the watch officer’s glass, bedded in two forks.
+function signals(b,k,e){
+ const flags=brackets(b,k,e,1.1,.68)
+ const m=flags.at(0,0,-.141)
+ for(let i=0;i<3;i++){
+  const x=-.31+i*.171,h=.65+i*.145
+  lathe(flags,'oak',tar,x,0,0,[[.027,0],[.026,h+.16]],8)
+  lathe(flags,'oak',[0x17365b,0xb2341f,0xefd9a2][i],x,0,0,[[.076,.109],[.068,h],[.028,h+.039]],10)
+  for(const y of [.13,h-.11])lathe(flags,'oak',0xf0d288,x,y,0,[[.073,0],[.079,.039]],9)
+  flags.round('brass',edge,x,h+.158,0,.044,.044,.044,7)
+ }
+ flags.box('oak',tar,-.138,.089,0,.633,.178,.31)
+ for(const u of sides){
+  m.box('oak',0x8f532d,.289,.162,u*.118,.13,.326,.066)
+  m.box('brass',brass,.289,.348,u*.145,.213,.051,.069)
+ }
+ for(const [z,r,c] of [[-.33,.102,brass],[-.189,.094,tar],[.072,.081,edge],[.271,.065,bronze]]){
+  const l=z<-.3?.141:z<0?.261:z<.2?.199:.096
+  m.tube('brass',c,[[.289,.449,z],[.289,.449,z+l]],r,12)
+ }
+ for(const u of sides)m.round('brass',0x173840,.289,.449,u<0?-.333:.368,u<0?.097:.061,u<0?.097:.061,.02,10)
 }
