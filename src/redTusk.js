@@ -3,20 +3,12 @@
 import {Mason,tau} from './portsMason.js'
 import {hash,lathe,mix,add,ringed} from './timbers.js'
 import {burning} from './flames.js'
-import {skin} from './surfaces.js'
+import {wrought} from './shipIron.js'
 import {windAt,apparentWind} from '../shared/navy.js'
 const {sin,cos,PI,min}=Math
 const soot=0x221b20,iron=0x49414a,scale=0x795146,oak=0x6b3923,tar=0x331f1b
 const red=0xbb321a,lip=0xe4aa62,bronze=0xbb7137,rope=0xc99660,ember=0xff6718
 const sides=[-1,1]
-let plate
-function wrought(palette){
- if(!plate){
-  plate=skin(palette.brass.clone(),'iron',{unit:1.1,bump:1.35,own:.38,tone:[.82,.8,.78],rough:.84})
-  plate.name='Ship · wrought iron'
- }
- palette.iron=plate
-}
 
 // A tapered hook socketed in the wale below each cheek. The port
 // one split at the root and is fished on both sides of the old break.

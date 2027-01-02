@@ -7,14 +7,16 @@ import {lines} from '../src/shipLines.js'
 import {vessel} from '../shared/navy.js'
 import {gunSeat} from '../shared/hullDeck.js'
 
-for(const [hull,bank,index] of [['gunscow','deck',1],['brig','deck',0],['tug','left',0]]){
+for(const [hull,bank,index] of [['gunscow','deck',1],['brig','deck',0],['liner','deck',0],['tug','left',0]]){
  test(hull+' winds the catapult back, holds the stone and fires from the trained seat',()=>{
   const ship=vessel(-1,{x:0,z:0},hull)
-  ship.fit.deck='pot'
+  const pitch=hull==='liner'
+  if(pitch)ship.relics={siege:'ox'}
+  else ship.fit.deck='pot'
   const k=lines(ship),root=new Group(),oak=new MeshStandardMaterial()
-  const dressed=new MeshStandardMaterial()
- const guns=armament(root,new Mason(),ship,k,oak,{oak,dressed})
- assert.equal(root.getObjectByName('Catapult stone').material,dressed)
+  const dressed=new MeshStandardMaterial(),load=pitch?'pitch':'stone'
+  const guns=armament(root,new Mason(),ship,k,oak,{oak,dressed})
+  assert.equal(root.getObjectByName('Catapult '+load).material,dressed)
   const matrices=(name,i)=>{
    const m=root.getObjectByName('Catapult '+name),v=new Matrix4()
    m.getMatrixAt(i,v)
@@ -23,7 +25,7 @@ for(const [hull,bank,index] of [['gunscow','deck',1],['brig','deck',0],['tug','l
   }
   const i=guns.filter(q=>q.thrower).findIndex(q=>q.i===index&&q.bank===bank)
   assert.ok(i>=0)
-  const held=matrices('arm',i),loaded=matrices('stone',i)
+  const held=matrices('arm',i),loaded=matrices(load,i)
   const wheel=matrices('wheel',i)
   train(guns,ship,null,.1)
   assert.deepEqual(matrices('arm',i),held)
@@ -33,12 +35,12 @@ for(const [hull,bank,index] of [['gunscow','deck',1],['brig','deck',0],['tug','l
   const advance=n=>{for(let j=0;j<n;j++)train(guns,ship,null,.01)}
   advance(22)
   assert.notDeepEqual(matrices('arm',i),held)
-  assert.ok(Math.abs(matrices('stone',i).determinant())<1e-6)
+  assert.ok(Math.abs(matrices(load,i).determinant())<1e-6)
   advance(60)
   assert.notDeepEqual(matrices('wheel',i),wheel)
   advance(180)
   assert.deepEqual(matrices('arm',i),held)
-  assert.deepEqual(matrices('stone',i),loaded)
+  assert.deepEqual(matrices(load,i),loaded)
   assert.ok(guns.every(g=>g.released==null))
  })
 }

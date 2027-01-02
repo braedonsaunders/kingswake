@@ -11,7 +11,7 @@ process.env.VITE_DIAG='1'
 // MEASURE=1 uses native frames in headed Chrome. Run it in the exclusive slot.
 const measure=process.env.MEASURE==='1'
 const id=process.env.PRIZE||'queen'
-const {w,e,s,f}=encounter(id,{distance:105,time:id==='assize'?1790:800,hull:id==='assize'?'frigate':'skiff'})
+const {w,e,s,f}=encounter(id,{distance:105,time:id==='assize'?1790:id==='ox'?1050:800,hull:id==='assize'?'frigate':'skiff'})
 Object.assign(s,{sail:0,canvas:0,anchor:true,total:9000,yaw:bearing(s,e)})
 const start={time:w.w.time,ship:s,enemies:f.enemies.filter(a=>a.hunt===id),hunts:f.hunts,seq:f.seq}
 async function sample(page){
@@ -89,7 +89,14 @@ try{
   Object.assign(boat,{active:true,anchor:false,sail:2,canvas:.68,crew:10,company:1})
   boat.fit.paint=hulls[hull].people
   await v.ask('({w,arg})=>{w.fleet.enemies=[arg]}',prize?{...prize,id:e.id,x:e.x,z:e.z,yaw:e.yaw}:boat)
-  const views=process.env.PRIZE?[
+  const views=id==='ox'?[
+   ['400m',[-353,10,-188],[0,7,-2],4.9],
+   ['120m',[105,11,-58],[0,7,0],17],
+   ['10m',[13.8,9,-24],[4,8,-20],74],
+   ['deck',[-1.15,4.15,-11.8],[0,5.6,-17],78],
+   ['stem',[5,9,-34],[0,8,-19],71],
+   ['tops',[14,7,6],[4,6,10],62]
+  ]:process.env.PRIZE?[
    ['400m',[399,9,-28],[0,10,0],5.9],
    ['120m',[108,14,-51],[0,9,0],15],
    ['10m',[12,5.8,-10.5],[2,5,-5],62],
