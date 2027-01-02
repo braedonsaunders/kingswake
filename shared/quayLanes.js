@@ -1,0 +1,9 @@
+// A yard is a solid workbench or shelter in district coordinates. Register
+// its footprint before the market survey so carts and people go round it.
+// Loads are assigned to existing hands whose trips stayed on the quay.
+// Each run gives cargo, start and lateral offset in metres. Paired
+// hands work a 48-second circuit so the two loads pass at a wide part
+// of the climb. Leave the original shifts alone on already busy streets.
+export const quayLanes={
+ ash:{yard:[28.4,-28.8,3.2,2.4],loads:[['sack',18,0]]},
+}

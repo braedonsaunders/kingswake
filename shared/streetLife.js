@@ -1,3 +1,4 @@
+import {quayLanes} from './quayLanes.js'
 import {weatherAt} from './skies.js'
 import {crateTop,propSize} from './streetSizes.js'
 // Everybody else in a town. The people with names and errands were there
@@ -356,6 +357,33 @@ export function* streetPlan(d,{outfit=blank,size=k=>propSize[k]||[.6,.5,.6],high
  // to talk, with no parcel between them.
  for(const [i,q] of list.entries())if(q.job==='stroll'&&!q.thing&&q.off<DAY){
   q.thing=['books',null,'seed',null,'handbasket',null,null][i%7]
+ }
+ // Take provisions from either side of the landing to the foot of the
+ // market. Start each run from its usual house and finish a whole round
+ // before going home. Spread the crossings over the working day.
+ const loadsHere=quayLanes[d.port.id]?.loads
+ if(loadsHere?.length){
+  const hands=list.filter(q=>q.job==='porter'&&!q.lane&&!q.delivery&&q.legs.every(l=>l.at.z>=0))
+  for(const [i,[load,on,side]] of loadsHere.entries()){
+   const q=hands[i]
+   if(!q)break
+   const f=i%2?1:-1
+   const stop=(x,z,a)=>{
+    const p=free.near(x,z,3)
+    return p&&{x:p.i*cell,z:p.j*cell,a}
+   }
+   const A=stop(f*(i<2?3:5.25),3.75+i%2*1.5,PI)
+   const B=stop(f*(i<2?2.25:4.5),-15-i*1.5,-f*PI/2)
+   if(!A||!B)continue
+   const r=way(free,A,B);yield
+   if(!r||r.length>33)continue
+   const entry=yield* path(q.home?{x:q.home.points[0][0],z:q.home.points[0][1]}:home,A)
+   if(!entry)continue
+   const back={points:r.points.slice().reverse(),run:r.run.map(v=>r.length-v).reverse(),length:r.length}
+   const span=48,half=span/2,stay=3.5,walk=half-stay,speed=r.length/walk
+   const legs=[{at:A,r,from:0,walk,stay},{at:B,r:back,from:half,walk,stay}]
+   Object.assign(q,{delivery:true,legs,home:entry,span,shift:-on,speed,on,off:on+floor((1380-entry.length/1.15-on)/span)*span,side,load})
+  }
  }
  yield* evening(d,{list,dress,path,doors,free,home,passage})
  return {list,goods,bodies,pots}

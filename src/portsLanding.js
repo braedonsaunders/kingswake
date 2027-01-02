@@ -1,0 +1,109 @@
+// Quay work in the existing timber, stone and metal batches. The marks
+// grow out of the inner pair of mooring posts above the coils of line.
+import {moorings,streetRandom} from '../shared/streets.js'
+import {quayLanes} from '../shared/quayLanes.js'
+import {cartway} from './portsPaving.js'
+import {sides,honey,soot,oak,brass,lime,iron,granite} from './portsMason.js'
+import {plant} from './portsGreens.js'
+
+const {PI,sin,cos,hypot}=Math
+const coal=0x242328,ember=0xc44921
+
+// Worn wheel beds. Follow both the pitch and the bends, with the old
+// patches broken up where a paver has replaced individual broken stones.
+function ruts(b,p,d,colour){
+ const {axis,sections}=cartway(p,d),rng=streetRandom(d.seed+p.front)
+ const at=(x,z,h)=>[axis(z)+x,h+(p.d/2-z)*(p.end-p.y)/p.d,z]
+ const patch=(m,c,l,r,z,u,h)=>sections(z,u,(a,k)=>{
+  b.face(m,c,at(l,a,h),at(r,a,h),at(r,k,h),at(l,k,h))
+ })
+ const planks=p.type==='boards'
+ for(const f of sides){
+  for(let z=p.d/2;z>-p.d/2+.05;){
+   const x=f*.98+.074*sin(z*.62+p.z)+rng()*.047,w=.12+rng()*.13
+   const v=Math.max(-p.d/2,z-.4-rng()*1.3)
+   patch('shade',iron,x-w,x+w,z,v,.009)
+   if(rng()>.42)patch('shade',iron,x-.081,x+.081,z,v,.012)
+   z=v+rng()*-.17
+  }
+  for(let i=0;i<p.d/3;i++){
+   const z=p.d/2-.14-rng()*(p.d-1.15),x=f*(1.21+rng()*.36)
+   for(let j=0;j<3;j++){
+    const u=x+f*rng()*.33,t=z-j*.28
+    patch(planks?'boardwood':'dressed',j===0?colour:j===1?0x8a7761:0xb29e80,u-.25,u+.25,t,t-.26,.016)
+   }
+  }
+ }
+}
+
+// A row of split flags bedded in the slope. Each carries the fall of
+// its own short stretch of hill, with deep sides below the soil.
+function path(b,d,points,c,width){
+ const rng=streetRandom(d.seed)
+ for(let i=1;i<points.length;i++){
+  const [x,z]=points[i-1],[u,v]=points[i],dx=u-x,dz=v-z,L=hypot(dx,dz)
+  const n=Math.ceil(L/.78),a=Math.atan2(-dx,-dz),step=L/n
+  for(let j=0;j<n;j++){
+   const t=(j+.5)/n,X=x+dx*t,Z=z+dz*t
+   const rise=d.level(X+dx/n/2,Z+dz/n/2)-d.level(X-dx/n/2,Z-dz/n/2)
+   for(const f of sides){
+    const w=width*(.79+rng()*.2),h=w*.5+.022
+    const q=X+f*cos(a)*h,r=Z-f*sin(a)*h
+    b.at(q,d.level(q,r),r,a).box('dressed',c[j%3],0,-.34,0,w,.39+rng()*.018,step-.044,.82,null,null,rise)
+   }
+  }
+ }
+}
+
+function cap(m,h,c){
+ m.round('oak',soot,0,-.1,0,.18,h+.1,.134,9)
+ for(const y of [.12,h-.3,h-.11])m.round('brass',c,0,y,0,.19,.09,.19,9)
+ m.box('oak',oak,0,h,0,.59,.15,.47)
+}
+function smith(m,f){
+ cap(m,1.77,brass)
+ m.box('plain',coal,0,1.91,0,1,.17,.52)
+ m.round('plain',iron,0,2.08,0,.43,.48,.29,8)
+ m.box('plain',iron,0,2.52,0,1.36,.42,.52)
+ m.box('brass',brass,0,2.91,0,1.42,.084,.55)
+ for(let i=0;i<6;i++)m.box('plain',iron,f*(.74+i*.12),2.56+i*.045,0,.15,.39-i*.055,.41-i*.06)
+ m.beam('oak',honey,[-.64*f,2.98,0],[.5*f,4.39,0],.14)
+ m.beam('plain',coal,[.06*f,4.45,0],[.78*f,3.85,0],.39)
+ m.beam('brass',ember,[.08*f,4.44,0],[.23*f,4.32,0],.41)
+ m.beam('plain',iron,[0,1.63,0],[0,1.63,.39],.07)
+ m.lamp(0,1.63,.36,1.25)
+}
+function grind(b,d,[x,z]){
+ const m=b.at(x,d.height(x,z)+.55,z,-.23)
+ for(const f of sides){
+  for(const g of sides)m.box('oak',soot,f*1.17,-1.34,g*.78,.16,3.64,.16)
+  m.beam('oak',honey,[f*1.17,1.49,.78],[f*.51,2.14,.78],.12)
+  m.box('oak',oak,0,2.05,f*.78,2.8,.29-f*.152,.18)
+ }
+ m.box('stone',coal,0,-1.36,0,2.63,1.36,1.88)
+ for(let i=0;i<12;i++)m.box('oak',i%3?honey:oak,(i-5.5)*.264,2.28,0,.26,.115,2.08,.8,null,null,-.42)
+ m.put('grindstone',0,0,0,.15)
+ m.put('tub',-.92,0,.27,-.1,.88)
+ m.put('bucket',.91,0,.35,.28,1.24)
+ m.lamp(-.74,2.06,.79,1.24)
+ path(b,d,[[25,-21],[24.7,-26],[25.4,-30],[27,-32],[31.36,-32.6]],[0x835846,0x8e8171,0x674937],.73)
+ for(const f of sides)for(let i=0;i<14;i++){
+  const u=25+f*(1.7+.32*sin(i)),v=-22-i*.56
+  plant(b,i%2?2:10,u,d.height(u,v)-.085,v,.45,.62,i)
+ }
+}
+
+const yards={
+ ash:{colour:0x64402d,mark:smith,work:grind},
+}
+
+export function quayside(b,p,d){
+ const id=d.port.id,plan=yards[id]
+ if(!plan)return
+ if(p.type==='pier'&&p.back===8){
+  const t=moorings(p).at(-1)
+  for(const f of sides)plan.mark(b.at(f*(p.w/2-.23),.79+(p.end-p.y)*t/p.d,p.d/2-t),f)
+ }
+ if(p.front===-5&&p.road||p.front===8&&(p.type==='boards'||p.type==='quay'))ruts(b,p,d,plan.colour)
+ if(p.front===-23&&(p.type==='boards'||p.type==='court'))plan.work(b.at(0,-p.y,-p.z),d,quayLanes[id].yard)
+}

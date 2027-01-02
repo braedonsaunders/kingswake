@@ -1,3 +1,4 @@
+import {quayLanes} from './quayLanes.js'
 import {powderWork,proofWharf} from './powderWork.js'
 import {gameScope} from './gameScope.js'
 import {backRows} from './trades.js'
@@ -907,6 +908,8 @@ export function survey(chart,port,bare=false){
   for(const l of lots)if(l.type==='lamp')l.waterGlass=true
  }
  if(id==='crown')anchorYards(lots,plot,level,homes)
+ const bench=quayLanes[id]?.yard
+ if(bench)plot(...bench,true)
  function lensBlocked(X,Z){
   // The open shutters project almost 60 cm over the quay at eye height.
   // Leave the doorway and the path under them open to walkers.
