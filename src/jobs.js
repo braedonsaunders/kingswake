@@ -222,7 +222,7 @@ export function createJobs(g,api){
    ...(more?[{say:'Something else',more:1}]:[])
   ]
   const voice=job.guest||(place.roadside||job.order==='redwake'||job.order==='tidecallers'&&!job.contact?person.name:undefined)
-  api.converse(site,{id:person.id,face,
+  api.converse(site,{id:person.id,face,story:!!(job.main||job.personal),
    talk:{exact:!!voice,voice,name:title,title:job.title,tale:job.title,nodes:{first:{lead:lead||'',line:offer,text:lead?lead+' '+offer:offer||'Could you lend a hand?',leave:'Not right now',choices}}},
    leave(){sendOp(job.id,'decline')},
    pick:c=>{
@@ -255,7 +255,7 @@ export function createJobs(g,api){
   const whoOcc=who&&(who.craft||who.role||(typeof who.trade==='string'?who.trade:''))
   const name=step.guest?step.guest+', guest of '+who.name:who?(whoOcc?who.name+', '+whoOcc:who.name):step.label||job.title
   const voice=step.guest||(place.roadside||job.order==='redwake'||job.order==='tidecallers'&&!job.contact?who?.name:undefined)
-  const mark={id:who?.id||'step',face,talk:{exact:!!voice,voice,name,title:job.title,tale:job.title,nodes:{}}}
+  const mark={id:who?.id||'step',face,story:!!(job.main||job.personal),talk:{exact:!!voice,voice,name,title:job.title,tale:job.title,nodes:{}}}
 
   if(step.do==='find'&&step.work&&!worked&&g.handiwork){
    api.resume()

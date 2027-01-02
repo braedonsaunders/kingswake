@@ -316,7 +316,7 @@ async function converse(site,mark,node,opts={}){
  // A clue has a heading, not a speaker. Read its recorded passage if
  // available, but never borrow a passing stranger’s greeting for it.
  const clue=mark.id==='step'&&!mark.personId,voice=page.voice||t.voice
- sound.read($('dialog'),'.lead-voice,.talk',null,null,voice,{by:clue?'':t.name,reading:clue&&!voice,place:site?.id,exact:!!(site?.settle?.roadside||t.exact)})
+ sound.read($('dialog'),'.lead-voice,.talk',null,null,voice,{by:clue?'':t.name,reading:clue&&!voice,scripted:mark.story,place:site?.id,exact:!!(site?.settle?.roadside||t.exact)})
  $('dialog').querySelector('.replies').onclick=e=>{
   const b=e.target.closest('[data-say]')
   if(!b)return
