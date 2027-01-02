@@ -34,7 +34,7 @@ test('a warm home and a joiner’s shop share two hand-built bays',()=>{
 test('carrying an injured player home uses the actual door of a furnished workshop',()=>{
  const {a,b}=house(),h={id:1,x:12,z:4,name:'Home'}
  const province={builds:[a,b],enemies:[],holds:[h],hearths:{1:{folk:[{id:1}]}}}
- const world={w:{province,time:0},atlas:{height:()=>0},marches:{w:province,combat:{stances:new Map(),cuts:[],shots:[]}},emit(){}}
+ const world={w:{province,time:0},atlas:{height:()=>0},marches:{w:province,combat:{stances:new Map(),contacts:[],cuts:[],shots:[]}},emit(){}}
  const p={id:1,hp:0,food:0,travel:{x:16,z:1}}
  carry(world,p)
  assert.equal(p.travel.x,0);assert.equal(p.travel.z,2.15);assert.equal(p.hp,60)

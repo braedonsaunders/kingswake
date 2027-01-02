@@ -5,12 +5,12 @@ import {fighters} from '../shared/combat.js'
 
 export const footman=e=>!!(e.wild&&!e.beast&&!e.contact&&!e.den&&!e.trainer&&fighters[e.kind])
 // Seconds a band holds off after losing one.
-export const regroup=3.5
+export const regroup=6
 // How often a wolf on its guard is clear of a swing.
 export const wolfSlip=.75
 // Someone's very first fight. The foe is slow to guard, slow to strike,
 // does not answer a block and comes on one at a time.
-export const gentle={guard:.12,bite:.55,slow:1.35}
+export const gentle={guard:.12,bite:.5,slow:1.35,coat:.7}
 
 // A guard is there to be met while somebody is neither striking, fresh from
 // a stroke, thrown open nor out of breath.
@@ -37,7 +37,7 @@ export function answer(e,zone,now){
 // skill already grow faster than anybody's health, so the share does not.
 // A wolf that has chosen you is all fur and movement.
 export function bladeShare(p,e,opening){
- const coat=e.kind==='wolf'&&e.target===p.id?.19:!footman(e)?0:e.danger?.69:fighters[e.kind].coat
+ const coat=e.kind==='wolf'&&!e.den&&e.target===p.id?.18:!footman(e)?0:e.danger?.69:e.gentle?gentle.coat:fighters[e.kind].coat
  return !coat?1:opening||e.danger?coat:coat*.65
 }
 // Had the worst of an exchange: back out of reach and get their breath.

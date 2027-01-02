@@ -187,8 +187,8 @@ export function hitAnimal(game,e,p,n,knife=false){
  }
  for(const o of Object.values(game.hunt.animals)){
   if(o.hp<=0||o.group!==e.group)continue
-  // A pack keeps at it until one is left on its own.
-  if(o.young||!s.warn||!e.hp&&e.kind==='wolf'&&Object.values(game.hunt.animals).filter(q=>q.group===e.group&&q.hp>0).length<2){bolt(o,p,now);continue}
+  // A wild pack keeps at it until one is left on its own.
+  if(o.young||!s.warn||!e.hp&&e.kind==='wolf'&&(e.den||Object.values(game.hunt.animals).filter(q=>q.group===e.group&&q.hp>0).length<2)){bolt(o,p,now);continue}
   if(!o.wind){
    if(!o.target||o.warn)o.next=now+.52
    o.target=p.id;o.warn=0;o.alert=now+12;o.flee=0

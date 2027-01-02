@@ -22,7 +22,6 @@ export const fighters = {
 export const costs=rules
 export const parryWindow=rules.perfect
 export const replyWindow=rules.reply
-export const replyTime=rules.replyTime
 export const chainWindow=rules.chain
 export const focusTime = .62
 export const gravity = 9.81

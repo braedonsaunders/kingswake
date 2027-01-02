@@ -410,6 +410,9 @@ function strike(game,cut){
       sparHit(game,p,e,damage,bash?'shove':heavy||weapon==='maul'?'crush':weapon==='boardingaxe'||weapon==='waraxe'?'hook':cut.zone==='low'?'thrust':'cut',cut)
       continue
     }
+    // Footmen read the blade. Captains in plate and beasts of the great
+    // hunts hold the guard they chose.
+    const foot=footman(e)&&!e.danger
     const at=point(e,e.beast?contactHeight(e):1.27)
     if(weapon==='sword'&&!e.beast){
       at.y=e.y+max(.57,min(1.61,1.34+sin(p.pitch||0)*1.58+(power?.16:0)))
@@ -431,7 +434,7 @@ function strike(game,cut){
       if(trained&&e.hp<before)landed(game,p,e,s,{...cut,attacking,back,counter,broken:kind==='break',second:++struck===2},stun)
     }
     // Take a wolf as it comes in, or after it has missed or been stopped.
-    if(!bash&&e.kind==='wolf'&&e.target===p.id&&!e.wind&&!(e.open>w.time||e.stun>w.time)&&Math.random()<wolfSlip&&spring(game,e,p)){
+    if(!bash&&e.kind==='wolf'&&!e.den&&e.target===p.id&&!e.wind&&!(e.open>w.time||e.stun>w.time)&&Math.random()<wolfSlip&&spring(game,e,p)){
       emit(game,'miss',{enemy:e.id,at:point(e,.6)});continue
     }
     if(bash){
@@ -441,9 +444,6 @@ function strike(game,cut){
       hit(damage,'smash',.84)
       continue
     }
-    // Footmen read the blade. Captains in plate and beasts of the great
-    // hunts hold the guard they chose.
-    const foot=footman(e)&&!e.danger
     const guarding=!counter&&(foot?meets(e,p,cut,w.time,dot(e,p,e.angle)):e.guard&&!e.yield&&!e.surrendered&&!e.fled&&!e.leaving&&dot(e,p,e.angle)>.03)
     const matched=foot||!e.zone||e.zone===cut.zone
     const blocked=guarding&&matched&&!wearGuard(e,w.time,cut,true,stun)

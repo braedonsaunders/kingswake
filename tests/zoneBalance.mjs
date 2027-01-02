@@ -17,7 +17,7 @@ import {distance} from '../shared/rules.js'
 import {walkable} from '../shared/lakeside.js'
 import {clearing} from './huntSites.mjs'
 const camp=byRoad.get('road-ash')
-export const stages={starter:{rank:1,tier:1},middle:{rank:50,tier:5},late:{rank:100,tier:10}}
+const stages={starter:{rank:1,tier:1},middle:{rank:50,tier:5},late:{rank:100,tier:10}}
 
 // The same seed gives the same fight, whatever ran before it.
 function seeded(seed){
@@ -36,11 +36,11 @@ function dress(p,stage){
  p.hp=maxHealth(p);p.stamina=maxStamina(p)
 }
 
-export function fight(stage,kinds,plan,seed=1,{players=1,limit=150}={}){
+function fight(stage,kinds,plan,seed=1,{players=1,limit=150,gentle}={}){
  const was=Math.random,random=seeded(seed);Math.random=random
- try{return run(stage,kinds,plan,random,players,limit)}finally{Math.random=was}
+ try{return run(stage,kinds,plan,random,players,limit,gentle)}finally{Math.random=was}
 }
-function run(stage,kinds,plan,random,players,limit){
+function run(stage,kinds,plan,random,players,limit,gentle){
  const gone=new Set()
  const world=new World(null,m=>{if(m.fell||m.kind==='hurt'&&m.fatal)gone.add(m.only??m.id)}),{w}=world,v=w.province
  w.time=500+random()
@@ -59,7 +59,7 @@ function run(stage,kinds,plan,random,players,limit){
   foes=kinds.map((kind,i)=>{
    const at={x:x+(i%2?-1:1)*Math.ceil(i/2)*1.5,z:z-2.4-1.5*random()-(i>2?1.5:0)}
    const e={id:++w.serial,kind,wild:true,index:i,group:camp.id,...at,y:world.atlas.height(at.x,at.z),
-    angle:Math.PI,walk:0,next:w.time+i*.3,wind:0,beat:Math.floor(random()*6),target:crew[i%players].id,alert:w.time+5,tier:stages[stage].tier}
+    angle:Math.PI,walk:0,next:w.time+i*.3,wind:0,beat:Math.floor(random()*6),target:crew[i%players].id,alert:w.time+5,tier:stages[stage].tier,gentle}
    if(kind==='dwarf'){armCaptain(e,'hammer');e.look={people:'dwarf'};e.full=e.hp=Math.round(e.hp*powerAt(e.tier))}
    else e.full=e.hp=Math.round(fighters[kind].hp*powerAt(e.tier))
    v.enemies.push(e);return e
@@ -95,7 +95,8 @@ function act(world,h,foes,plan,random){
   if(!read){
    // One that starts outside the view is noticed late, if at all.
    const off=Math.abs(Math.atan2(Math.sin(Math.atan2(e.x-q.x,q.z-e.z)-q.yaw),Math.cos(Math.atan2(e.x-q.x,q.z-e.z)-q.yaw)))>.9
-   h.seen.set(key,read={at:t+.2+.12*random()+(off?.12:0),lead:.1+.14*random(),miss:random()<(off?.2:.07),wrong:random()<.07})
+   h.seen.set(key,read=plan==='new'?{at:t+.32+.25*random()+(off?.2:0),lead:.08+.3*random(),miss:random()<.35,wrong:random()<.35}:
+    {at:t+.2+.12*random()+(off?.12:0),lead:.1+.14*random(),miss:random()<(off?.2:.07),wrong:random()<.07})
   }
   if(end-t<soon){soon=end-t;threat={e,read,left:end-t}}
  }
@@ -123,6 +124,11 @@ function act(world,h,foes,plan,random){
   p.zone=threat.read.wrong?zones[(zones.indexOf(zoneOf(e))+1)%4]:zoneOf(e)
   return
  }
+ // Somebody new to it swings when it occurs to them, into whatever is there.
+ if(plan==='new'){
+  if(d<2.45&&cool&&soon>.3&&random()<.2)world.action(p,{type:'combat',move:'attack',zone:zones[Math.floor(random()*4)]})
+  return
+ }
  if(soon<.55||d>=2.45||!cool||p.stamina<=24)return
  const open=e.open>t||e.stun>t
  // Wait for an opening. Now and then try a line the guard is not on.
@@ -134,17 +140,18 @@ function act(world,h,foes,plan,random){
 }
 
 const median=list=>{const s=[...list].sort((a,b)=>a-b);return s.length?s[s.length>>1]:NaN}
-export function trial(stage,kinds,plan,seeds,options){
+function trial(stage,kinds,plan,seeds,options){
  const runs=Array.from({length:seeds},(_,i)=>fight(stage,kinds,plan,i+1,options))
  const wins=runs.filter(r=>r.won),losses=runs.filter(r=>!r.won)
  return {wins:wins.length,seeds,
   time:median(wins.map(r=>r.t)),worst:Math.max(...wins.map(r=>r.t)),
   hp:median(wins.map(r=>r.hp)),fall:median(losses.map(r=>r.t))}
 }
-export const foeSets={
+const foeSets={
  raider:['bandit'],soldier:['vanguard'],dwarf:['dwarf'],'wolf pack':['wolf'],
  'three raiders':['bandit','bandit','bandit'],'two against five':['bandit','bandit','bandit','bandit','bandit']
 }
+const firstFight=['bandit','bandit','archer']
 if(process.argv[1]?.endsWith('zoneBalance.mjs')){
  const seeds=+process.argv[2]||10,only=process.argv[3]
  const text=r=>(r.wins?r.time.toFixed(1)+' s (worst '+r.worst.toFixed(1)+', '+r.hp+'% left)':'—')+' '+r.wins+'/'+r.seeds+(r.wins<r.seeds?', falls '+r.fall.toFixed(1):'')
@@ -152,4 +159,7 @@ if(process.argv[1]?.endsWith('zoneBalance.mjs')){
   const options={players:name==='two against five'?2:1}
   console.log(name.padEnd(17),stage.padEnd(8),'read',text(trial(stage,kinds,'read',seeds,options)).padEnd(46),'wild',text(trial(stage,kinds,'wild',seeds,options)))
  }
+ // The opening's three scavengers against somebody new to games.
+ if(!only||only==='first fight')for(const gentle of [true,false])
+  console.log('first fight      ',gentle?'gentle  ':'ordinary','new ',text(trial('starter',firstFight,'new',seeds,{gentle})).padEnd(46),'wild',text(trial('starter',firstFight,'wild',seeds,{gentle})))
 }

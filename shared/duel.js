@@ -2,8 +2,7 @@
 // these names through wind-up, contact, replay and the fighting lesson.
 import {attr,perk,rank} from './growth.js'
 import {edgeTree,gripTree,fightRates,finishers} from './fighting.js'
-import {shieldOut} from './armour.js'
-import {melee,twoHands} from './weapons.js'
+import {melee} from './weapons.js'
 
 export const zones=['top','left','right','low']
 export const tempo=(p,pair)=>1-(rank(p,pair?'dualWield':gripTree(p.tool))-1)*fightRates.pace
@@ -57,7 +56,8 @@ export function feintWindow(p){
 function massive(e){
  return e?.kind==='quarrywarden'||e?.beast&&['keel','hewer','quake','rockfall','maul','charge','breach','rush','trample'].includes(e.move)
 }
-export const giantBlow=(p,e)=>!!(massive(e)&&(p.tool==='knife'||p.tool==='hands'||(e.den||!e.beast)&&!twoHands(p.tool)&&!shieldOut(p)))
+// Nothing that small turns a blow like that. A blade the length of an arm can.
+export const giantBlow=(p,e)=>!!(massive(e)&&(p.tool==='knife'||p.tool==='hands'))
 export const canSwitch=(p,left)=>left>0&&(left>=.04||!!offhand(p)&&perk(p,'twinWatch'))
 
 // A client can start the motion before the next round trip. Only
