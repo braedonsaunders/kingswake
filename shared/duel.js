@@ -1,7 +1,7 @@
 // An incoming left is met on the left of the defender's screen. Keep
 // these names through wind-up, contact, replay and the fighting lesson.
 import {attr,perk,rank} from './growth.js'
-import {edgeTree,gripTree,fightRates} from './fighting.js'
+import {edgeTree,gripTree,fightRates,finishers} from './fighting.js'
 import {shieldOut} from './armour.js'
 import {melee,twoHands} from './weapons.js'
 
@@ -53,3 +53,18 @@ function massive(e){
 }
 export const giantBlow=(p,e)=>!!(massive(e)&&(p.tool==='knife'||p.tool==='hands'||(e.den||!e.beast)&&!twoHands(p.tool)&&!shieldOut(p)))
 export const canSwitch=(p,left)=>left>0&&(left>=.04||!!offhand(p)&&perk(p,'twinWatch'))
+
+// A client can start the motion before the next round trip. Only
+// the server advances the sequence, after checking the actual target.
+export function predictFinish(p,zone,pair,at){
+ const h=p.lastCuts
+ if(!h||h.weapon!==p.tool||h.at+r.chain<at||!h.lines.length)return null
+ const edge=edgeTree(p.tool),grip=gripTree(p.tool)
+ for(const f of finishers){
+  const n=f.zones.length-1,start=h.lines.length-n
+  if(start<0||f.zones[n]!==zone)continue
+  if(f.tree!==edge&&f.tree!==grip&&!(f.tree==='dualWield'&&(pair||h.lines.slice(start).some(l=>l.pair))))continue
+  if(f.zones.every((z,i)=>i===n||h.lines[start+i].zone===z)&&perk(p,f.id))return f.effect
+ }
+ return null
+}

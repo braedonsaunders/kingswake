@@ -1,6 +1,6 @@
 import {heavyPiece,wornOf} from '../shared/armour.js'
-import {duelRules as r,offhand,tempo,feintWindow,canSwitch,zones} from '../shared/duel.js'
-import {edgeTree,gripTree,finishers,fightRates} from '../shared/fighting.js'
+import {duelRules as r,offhand,tempo,predictFinish,feintWindow,canSwitch,zones} from '../shared/duel.js'
+import {gripTree,fightRates} from '../shared/fighting.js'
 import {arms,twoHands} from '../shared/weapons.js'
 import {stature} from '../shared/posture.js'
 import {rank,perk} from '../shared/growth.js'
@@ -40,6 +40,7 @@ export function commitCut(game,p,s,a,power,pointed,origin){
  const pace=tempo(p,pair)
  const wait=(arm?(power?arm.power:arm.delay):power?.91:pointed?.71:.37)*pace
  const contact=reply?r.replyTime:(pair?r.pair.contact:k==='hands'?power?r.hands.heavy:r.hands.contact:impactTime(k,power))*pace
+ p.finishWind=predictFinish(p,zone,pair,now+contact)
  s.last=p.cutAt=now
  s.committed=now+(power?contact+.1:min(.32,wait))
  // Account for the full visible stroke when detecting an immediate
@@ -59,6 +60,7 @@ export function changeLine(game,p,state,zone){
  p.stamina-=r.feintCost
  p.fromZone=c.zone;p.feintAt=now;c.changed=true
  c.zone=p.zone=state.lastZone=zone
+ p.finishWind=predictFinish(p,zone,c.pair,c.at)
  if(zone==='left'||zone==='right')p.cutSide=zone==='left'?-1:1
 }
 
@@ -81,23 +83,20 @@ export function caught(game,p,c){
 
 // Only landed blows on the same target count. Resolve once per swing,
 // even on sweeps. Resting, changing target or changing weapon starts over.
-export function pattern(p,s,e,c,now){
- if(c.bash||c.counted||!c.zone)return
+export function pattern(p,e,c,now){
+ if(c.counted||!c.zone)return
  c.counted=true
- let h=s.pattern
- if(!h||h.id!==e.id||h.weapon!==c.weapon||h.at+r.chain<now)h=s.pattern={id:e.id,weapon:c.weapon,lines:[]}
- h.at=now
- h.lines.push({zone:c.zone,pair:c.pair})
- if(h.lines.length>3)h.lines.shift()
- const edge=edgeTree(c.weapon),grip=gripTree(c.weapon)
- for(const f of finishers){
-  const start=h.lines.length-f.zones.length
-  if(start<0||!(f.tree===edge||f.tree===grip||f.tree==='dualWield'&&h.lines.slice(start).some(l=>l.pair)))continue
-  if(f.zones.every((z,i)=>h.lines[start+i].zone===z)&&perk(p,f.id))return f.effect
- }
+ if(c.bash){p.lastCuts=null;return}
+ const h=p.lastCuts
+ const same=h&&h.id===e.id&&h.weapon===c.weapon&&h.at+r.chain>=now
+ const effect=same&&predictFinish(p,c.zone,c.pair,now)
+ const line={zone:c.zone,pair:c.pair}
+ p.lastCuts={id:e.id,weapon:c.weapon,at:now,lines:same?[h.lines.at(-1),line]:[line]}
+ return effect
 }
-export function finish(p,s,e,effect,t,stun,spar=false){
- s.pattern=null
+export function finish(p,e,effect,t,stun,spar=false){
+ p.lastCuts=null
+ e.finishedBy=effect;e.finishedAt=t
  p.finisher=effect;p.finishAt=t
  if(e.hp<=0)return
  const duration=effect==='down'?r.down:effect==='disarm'?r.disarm:.54

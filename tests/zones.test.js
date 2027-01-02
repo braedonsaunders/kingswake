@@ -52,11 +52,15 @@ for(const f of finishers)test(f.id+' takes learned, landed cuts in order',()=>{
    const hp=e.hp
    p.guard=f.tree==='dualWield'&&i===1
    move(p.guard?'pair':'attack',zone)
+   assert.equal(p.finishWind,learned&&i===f.zones.length-1?f.effect:null)
    do tick();while(g.cool.get(p.id)>w.time+.000001||g.combat.cuts.length)
    assert.ok(e.hp<hp,zone);assert.ok(Number.isFinite(p.stamina)&&p.stamina>=0)
   }
   assert.equal(p.finisher,learned?f.effect:undefined)
   if(!learned)continue
+  assert.equal(e.finishedBy,f.effect)
+  assert.equal(e.finishedAt,p.finishAt)
+  assert.equal(p.lastCuts,null)
   if(f.effect==='disarm')assert.ok(e.disarmed>w.time)
   if(f.effect==='down')assert.ok(e.knockedUntil>w.time)
  }

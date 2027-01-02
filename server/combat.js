@@ -323,7 +323,7 @@ function strike(game,cut){
   if(game.active.get(p.id)!==p||game.away?.(p)||p.down||p.stagger>w.time||(pointed?!bayonet(p):!canGuard(p.tool))||p.hp<=0||!p.deck?.id&&distance(p,origin)>2.3)return
   if(caught(game,p,cut)){
     const state=stance(game,p)
-    state.pattern=null;state.step=p.chain=0
+    p.lastCuts=null;state.step=p.chain=0
     emit(game,'surface',{id:p.id,at:point(p,1.35),yaw:p.yaw,pitch:0,reach:1.1})
     game.msg('No room for the swing.','',p.id)
     return
@@ -364,7 +364,7 @@ function strike(game,cut){
   if(!targets.length&&closing&&!cut.waited){cut.waited=true;cut.at=w.time+.09;return}
   if(!targets.length&&(weapon!=='sword'||!perk(p,'narrowMiss'))){
     const s=stance(game,p)
-    s.pattern=null
+    p.lastCuts=null
     if(weapon==='sword'){
       s.step=p.chain=0
       s.last=w.time
@@ -409,13 +409,13 @@ function strike(game,cut){
     }
     const hit=(n,kind,force)=>{
       const before=e.hp,s=stance(game,p)
-      const effect=clinch(p,e,s,w.time,cut)||pattern(p,s,e,cut,w.time)
+      const effect=clinch(p,e,s,w.time,cut)||pattern(p,e,cut,w.time)
       const gap=effect==='gap'
       if(gap)at.gap=true
       if(weapon==='hands')at.brawl=true
       impact(game,e,p,gap?Math.ceil(n*r.gap):n,gap?'counter':kind,at,force)
-      if(e.hp===before)s.pattern=null
-      if(effect&&e.hp<before&&!e.contact)finish(p,s,e,effect,w.time,stun)
+      if(e.hp===before)p.lastCuts=null
+      if(effect&&e.hp<before&&!e.contact)finish(p,e,effect,w.time,stun)
       if(shove&&e.deck&&!e.boss&&!e.flagCaptain&&e.hp>0)e.shoved=true
       if(trained&&e.hp<before)landed(game,p,e,s,{...cut,attacking,back,counter,broken:kind==='break',second:++struck===2},stun)
     }
@@ -442,7 +442,7 @@ function strike(game,cut){
     const bind=tree==='blade'&&step===2&&e.bleed?.until>w.time&&perk(p,'bladeBind')
     if(blocked&&!heavy&&!bind){
       const s=stance(game,p)
-      s.pattern=null
+      p.lastCuts=null
       glance(p,s,w.time,r.glanceCost)
       emit(game,'deflect',{id:p.id,enemy:e.id,at,wood:e.kind==='vanguard'})
       e.braced=w.time+.19
@@ -517,7 +517,7 @@ function activeMove(game,p,state,a){
     state.evadeUntil=now+.27
     state.dodgeReady=now+r.dodgeTime*(1+.42*loadPenalty(p))
     state.aimAt=null
-    if(!perk(p,'looseWrist')){state.step=p.chain=0;state.pattern=null}
+    if(!perk(p,'looseWrist')){state.step=p.chain=0;p.lastCuts=null}
     game.combat.cuts=game.combat.cuts.filter(c=>c.p!==p)
     if(grabbed)breakFree(game.world,real)
     game.cool.set(p.id,max(game.cool.get(p.id)||0,now+.25))
@@ -1438,7 +1438,7 @@ export function tickCombat(game){
 
 export function resetCombat(game,p){
   endPractice(game,p)
-  for(const key of ['practice','zone','fromZone','feintAt','masterAt','finisher','finishAt','pairAt','clinchAt','grappleAt','brokenUntil','knockedUntil','disarmed'])delete p[key]
+  for(const key of ['practice','zone','fromZone','feintAt','masterAt','finisher','finishAt','lastCuts','finishWind','finishedBy','finishedAt','pairAt','clinchAt','grappleAt','brokenUntil','knockedUntil','disarmed'])delete p[key]
   game.combat.contacts=game.combat.contacts.filter(c=>c.p.id!==p.id&&(!c.spar||c.e.id!==p.id))
   for(const e of game.w.enemies)if(e.wild&&e.target===p.id){
     e.wind=0;e.target=0
@@ -1506,6 +1506,7 @@ function sparHit(game,p,q,n,move,cut,pending){
  if(q.brokenUntil>now)n*=r.broken
  const result=!counter&&meet(q,s,now,move,front,cut||p,pending?.time),guard=result==='crack'
  if(result==='parry'||result==='block'){
+  if(cut)p.lastCuts=null
   if(result==='parry'&&move!=='arrow'){p.stagger=now+.75;p.exposed=now+r.open}
   if(s.master&&result==='parry'){
    const attacker=stance(game,p)
@@ -1519,8 +1520,8 @@ function sparHit(game,p,q,n,move,cut,pending){
  if(move==='hook'&&guard||move==='shove'&&!steady(q)){q.stagger=now+.65;q.exposed=now+1.08}
  else q.exposed=0
  if(cut){
-  const a=stance(game,p),effect=clinch(p,q,a,now,cut)||pattern(p,a,q,cut,now)
-  if(effect)finish(p,a,q,effect,now,stun,true)
+  const a=stance(game,p),effect=clinch(p,q,a,now,cut)||pattern(p,q,cut,now)
+  if(effect)finish(p,q,effect,now,stun,true)
   if(effect==='gap')n*=r.gap
   if(!guard)glance(q,s,now,cut.weapon==='maul'?r.maul:r.glanceCost)
  }
