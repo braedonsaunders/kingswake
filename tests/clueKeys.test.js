@@ -6,8 +6,9 @@ test('written clues take the same reply keys as a face, leaving workshops alone'
  const hooks=registerHooks({load(url,ctx,next){
   return url.endsWith('.css')?{format:'module',source:'',shortCircuit:true}:next(url,ctx)
  }})
- t.after(()=>{hooks.deregister();delete globalThis.addEventListener;delete globalThis.document})
+ t.after(()=>{hooks.deregister();delete globalThis.addEventListener;delete globalThis.matchMedia;delete globalThis.document})
  globalThis.addEventListener=()=>{}
+ globalThis.matchMedia=()=>({matches:false,addEventListener(){}})
  const {makeParley}=await import('../src/parley.js')
  const talk=makeParley({})
  let selected,selectors=[]

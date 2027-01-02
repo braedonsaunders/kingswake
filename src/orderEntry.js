@@ -26,3 +26,13 @@ export function orderEntry(p,q){
  }
  return ''
 }
+
+// The visitor has not yet triggered the hall's own entry card.
+export function hallEntry(q,room){
+ if(!room||q.swim||q.ride||q.row||q.aboard||Math.abs(q.y-room.lot.y)>2)return ''
+ const {id}=room
+ if(id!=='white'&&id!=='veil')return ''
+ const {x,z}=room.local(q)
+ if(Math.abs(x)>3||z<room.q.Z+1||z>room.q.Z+9)return ''
+ return room.q.name+(id==='white'?' · Climb the steps and look back down':' · Float a candle in the pool')
+}

@@ -114,13 +114,14 @@ test('The yoke takes a waiting fleet hull, never an occupied winter camp',()=>{
  assert.equal(p.nextRelic.warden,w.w.time+40)
 })
 test('Every prize makes a real mesh on every hull. All fifteen reuse the ship palette.',async()=>{
- const {Group,MeshBasicMaterial}=await import('three')
+ const {Group,MeshStandardMaterial}=await import('three')
  const {Mason}=await import('../src/portsMason.js')
  const {prizeRig}=await import('../src/prizeRig.js')
  const {form}=await import('../shared/hullDeck.js')
  const {huntById}=await import('../shared/patrols.js')
- const {hulls}=await import('../shared/navy.js')
- const palette=Object.fromEntries(['brass','plain','oak','glass','fire','hemp'].map(k=>[k,new MeshBasicMaterial()]))
+ const {hulls,vessel}=await import('../shared/navy.js')
+ const {lines}=await import('../src/shipLines.js')
+ const palette=Object.fromEntries(['brass','plain','oak','glass','canvas','hemp','fire'].map(k=>[k,new MeshStandardMaterial()]))
  for(const [key,part] of Object.entries(shipParts)){
   for(const [hull,h] of Object.entries(hulls)){
    if(h.enemy)continue
@@ -137,10 +138,14 @@ test('Every prize makes a real mesh on every hull. All fifteen reuse the ship pa
   }
   if(!part.ship)continue
   const hull=huntById.get(key).hull,b=new Mason()
-  prizeRig(b,{...hulls[hull],...form(hull)},{hull,hunt:key},[],new Group(),palette)
-  const root=b.finish(palette)
+  const ship=vessel(-1,{id:'elm',x:0,z:0},hull),fine=new Mason(),own=[]
+  ship.hunt=key
+  prizeRig(b,lines(ship),ship,[],new Group(),palette,fine,own)
+  const root=new Mason(b.batches).finish(palette)
   assert.ok(root.children.length>=2)
-  for(const m of root.children){
+  const detail=new Mason(fine.batches).finish(palette)
+  for(const item of own)item.dispose()
+  for(const m of [...root.children,...detail.children]){
    m.geometry.computeBoundingSphere()
    assert.ok(Number.isFinite(m.geometry.boundingSphere.radius))
    m.geometry.dispose()

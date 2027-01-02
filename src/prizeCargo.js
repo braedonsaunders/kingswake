@@ -243,7 +243,7 @@ export function prizeCargo(b,s){
  const z={assize:-5.26,tongs:2.26,raid:-3.34,ox:3.7}[s.hunt]
  if(z)grate(b.at(0,form(s.hull).sheer(z/form(s.hull).half),z),.59,.77)
  for(const {x,y,z,w,d,h,kind} of loads){
-  if(kind==='treasury')continue // built with its roof and hoist in customsGear
+  if(kind==='treasury'||kind==='vault')continue // The shipwright builds these with their roofs.
   const m=b.at(x,y,z)
   if(kind==='seizure'){
    bin(m,w,d,.94,tar)

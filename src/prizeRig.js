@@ -1,3 +1,6 @@
+import {galeGear} from './galeSpire.js'
+import {rookery} from './pinionRoost.js'
+import {bankShip} from './ironLedger.js'
 import {forgeBreaker} from './forgeBreaker.js'
 import {redTusk} from './redTusk.js'
 import {customsGear} from './customsGear.js'
@@ -11,7 +14,6 @@ import {crowGear} from './blackWake.js'
 import {fightingRail,galleryRise} from '../shared/hullDeck.js'
 import {Mason} from './portsMason.js'
 import {lathe,slab} from './timbers.js'
-import {liveries} from '../shared/navy.js'
 import {legendary} from '../shared/legendParts.js'
 import {rigged,shipParts} from '../shared/seaPrizes.js'
 const tar=0x251d23,brass=0xe3ab4f,red=0x943629,bone=0xffde8a,iron=0x49464f
@@ -259,35 +261,10 @@ export function prizeRig(b,k,s,lights,root,palette,fine,own){
  if(s.hunt==='ox')return forgeBreaker(b,fine||b,k,root,palette)
  if(s.hunt==='warden'&&!s.post)return salvageYard(b,fine,k,root,palette,lights)
  if(s.hunt==='match')return redTusk(b,fine||b,k,root,palette)
- if(s.hunt==='bellows'){
-  for(const v of [-.76,.76]){
-   const x=width(v),z=half*v
-   b.beam('oak',tar,[-x,sheer(v),z],[x,11,z],.28)
-   perch(b.at(x,sheer(v),z),v<0?15:19)
-  }
-  const m=b.at(-width(0)-1,sheer(0),0)
-  lathe(m,'brass',iron,0,0,0,[[1.25,0],[2.3,.9],[1.37,2.7],[1.46,7],[1.92,7.24],[1.91,8],[1.29,8],[1.14,4]],20)
-  for(let i=0;i<3;i++)lathe(m,'brass',brass,0,3+i*1.95,0,[[1.51,0],[1.54,.25]],20)
- }
- if(s.hunt==='needle'){
-  const z=-half*.78,y=sheer(-.78)
-  for(const e of [-1,1])b.beam('oak',tar,[e*width(-.78),y,z],[0,12,z-14],.29)
-  b.beam('brass',brass,[0,y+2,z+1],[0,13,z-16],.24)
-  for(let i=0;i<7;i++){
-   const m=b.at(0,5.4+1.12*i,z-3.6-1.86*i)
-   m.tube('brass',iron,[[0,.2,0],[0,-2,0],[0,-2.6,-.51],[0,-2.61,-1.28],[0,-1.73,-1.27]],t=>.19-.16*t*t,8)
-   m.box('oak',red,0,-.15,0,.52,.46,.54)
-  }
- }
+ if(s.hunt==='bellows'&&!s.post&&!s.warrant)return rookery(b,fine,k,s,root,palette,lights,own)
+ if(s.hunt==='needle'&&!s.post&&!s.warrant)return galeGear(b,fine,k,s,root,palette,lights,own)
  if(s.hunt==='queen')return crowGear(b,fine,k,root,palette,own)
- if(s.hunt==='raid'){
-  for(const sign of [-1,1]){
-   const x=sign*width(sign*.85),z=sign*half*.85,h=sign<0?13:17
-   b.beam('oak',tar,[x,sheer(sign*.85),z],[0,h*.64,z+sign*3],.34)
-   const colour=parseInt(liveries[s.ruse?.paint||'human'][1].slice(1),16)
-   colours(b.at(x,sheer(sign*.85),z,sign<0?PI:0),h,sign<0?red:colour)
-  }
- }
+ if(s.hunt==='raid'&&!s.post&&!s.warrant)return bankShip(b,fine,k,s,root,palette,lights,own)
  if(s.hunt==='assize'){
   if(s.post)colours(b.at(0,5,half),10,s.post===1?red:bone)
   else return courtYard(b,fine,k,root,palette,lights)
