@@ -15,6 +15,8 @@ import {isPeople} from '../shared/peoples.js'
 import {reserveAt} from '../shared/reserves.js'
 import {track,spans} from '../shared/roads.js'
 import {siteAt} from '../shared/sites.js'
+import {dens} from '../shared/greatBeasts.js'
+import {gate} from '../shared/pens.js'
 import {district} from '../shared/streets.js'
 import {groveCell,nearbyGrove} from '../shared/grove.js'
 import {loadAtlas} from '../server/atlas.js'
@@ -128,6 +130,21 @@ test('all packed lots have stable addresses, a real street or harbour court and 
  }
  assert.ok(addresses.size>40000)
  assert.equal(lotsNear(0,0,60000).length,addresses.size)
+})
+test('great hunts and stockyard gates stay clear of new houses, gardens and paths',()=>{
+ const a=loadAtlas()
+ for(const h of Object.values(dens))if(h.gift&&Number.isFinite(h.x+h.z))
+  assert.ok(!lotIntersects(h.x,h.z,h.r),h.name)
+ for(const p of a.ports){
+  const d=district(a,p)
+  for(const b of d.pens)for(let j=5.5;j<=8;j+=.5){
+   const q=gate(b,j)
+   for(let i=-2;i<=2;i+=.5){
+    const x=q.x+Math.cos(b.a)*i,z=q.z-Math.sin(b.a)*i
+    assert.ok(!lotCleared(x,z,.25)&&!d.blocked(x,z),b.id)
+   }
+  }
+ }
 })
 test('the original cottage gardens stay open and the two boulders beside doors leave room for a walker',()=>{
  const a=loadAtlas()

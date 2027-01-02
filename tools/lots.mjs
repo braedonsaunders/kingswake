@@ -6,12 +6,13 @@ import {loadAtlas} from '../server/atlas.js'
 import {roadLines,spans,toRoad} from '../shared/roads.js'
 import {sheetKey,sheetSide} from '../shared/lidar.js'
 import {easternLimit} from '../shared/mattawa.js'
+import {dens} from '../shared/greatBeasts.js'
 import {reserveAt} from '../shared/reserves.js'
 import {siteAt,bigCutBank} from '../shared/sites.js'
 import {surveySill,lotWorld} from '../shared/lotPlan.js'
 import {anchorSeats,hillMill} from '../shared/anchorWards.js'
 import {millBank} from '../shared/countryFields.js'
-import {garden,intersects} from '../shared/lots.js'
+import {garden,lotTouches} from '../shared/lots.js'
 import {harbourBanks} from '../shared/harbourBanks.js'
 import {wheelSite} from '../shared/countryPlaces.js'
 import {marketRows} from './marketRows.js'
@@ -85,6 +86,8 @@ const old=chart.ports.map(port=>{
   const centre=d.world(l.x,l.z),c=cos(l.a-d.yaw),s=sin(l.a-d.yaw)
   return {x:centre.x+c*u+s*v,z:centre.z-s*u+c*v,c,s,a:(g.X1-g.X0)/2+2,b:(l.d/2-g.z1)/2+3}
  })
+ // Include the keeper and the gate apron in front of the fence.
+ for(const b of d.pens)yards.push({x:b.x+sin(b.a)*1.5,z:b.z+cos(b.a)*1.5,c:cos(b.a),s:sin(b.a),a:6,b:6.5})
  return {port,yards}
 })
 function grounds(q,p){
@@ -380,12 +383,16 @@ for(const q of harbourJoins){
 // house, yard or approach. Use the same test as a circular building claim.
 for(const {x,z,w} of harbourBanks){
  const block=streets.get(bin(grid(x),grid(z)))
- const hit=block?.find(({q})=>intersects(q,x,z,w/2))
+ const hit=block?.find(({q})=>lotTouches(q,x,z,w/2))
  if(hit)throw Error('Retaining wall crosses '+hit.q.id)
 }
 streetRuns(false)
 const folder='public/lake/lots',tiles=new Map(),ids=new Set(),tiers=[0,0,0,0]
+// Keep a full arena, including the approach of any house outside it.
+// Filter after fitting the streets so adjacent addresses stay put.
+const hunts=Object.values(dens).filter(h=>h.gift&&Number.isFinite(h.x+h.z))
 for(const q of dryLots){
+ if(hunts.some(h=>lotTouches(q,h.x,h.z,h.r)))continue
  const sill=surveySill(chart,q)
  const foot=lotWorld(q,0,q.d/2+1.4)
  if(sill-chart.height(foot.x,foot.z)>3){
