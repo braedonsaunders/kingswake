@@ -16,7 +16,10 @@ export function opponent(game,p,e){
 }
 function train(game,p,e,tree,n){
  const who=game.world.active.get(p.id)
- if(who?.growth===p.growth)learn(game.world,who,tree,n,'fight:'+e.id)
+ if(!who?.growth||who.growth!==p.growth)return
+ // A new phase asks the hunter to learn a different attack.
+ const phase=e.den&&!e.index?':'+(e.stage||0):''
+ learn(game.world,who,tree,n,'fight:'+e.id+phase)
 }
 export function open(e,t,d=1.3){
  if(e.den&&!e.index)return
