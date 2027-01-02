@@ -1,0 +1,61 @@
+import {test} from 'node:test'
+import assert from 'node:assert/strict'
+import {World} from '../server/world.js'
+import {readJob,stepTarget} from '../shared/jobs.js'
+import {siteById} from '../shared/sites.js'
+import {firstLook} from '../src/firstLook.js'
+import {breath} from '../src/audio.js'
+
+const heard=[],lake=new World(undefined,m=>{if(m.op==='listen')heard.push(m)})
+const p=lake.add('rowan','Rowan'),friend=lake.add('holly','Holly'),visitor=lake.add('reed','Reed')
+const id='corkwater.line'
+lake.w.time=790
+p.kin=[friend.id]
+function standTogether(){
+ for(const o of [p,friend,visitor]){
+  o.jobs.open={[id]:{s:0,b:[]}}
+  const {x,y,z}=stepTarget(readJob(id,o.jobs),lake.w.time,lake.w,o.id)
+  o.travel={x,y,z,yaw:0,pitch:0,steps:0}
+ }
+}
+const ask=page=>lake.action(p,{type:'job',id,rev:p.jobs.rev,op:'listen',page})
+test('Only a companion within earshot on the same page hears Sella, without losing control or advancing',()=>{
+ standTogether()
+ const rev=friend.jobs.rev
+ ask('chain1')
+ assert.equal(heard.length,1)
+ assert.equal(heard[0].only,friend.id)
+ assert.equal(heard[0].key,'corkwater.sella')
+ assert.match(heard[0].text,/finger to her lips/)
+ assert.equal(friend.jobs.rev,rev)
+ assert.equal(friend.jobs.open[id].s,0)
+ ask('chain1')
+ lake.w.time+=8
+ ask('not a line')
+ friend.travel.x+=11
+ ask('break0')
+ lake.w.time+=8
+ standTogether()
+ friend.jobs.open[id].s=1
+ ask('break1')
+ lake.w.time+=8
+ standTogether()
+ p.travel.x+=30
+ ask('chain0')
+ assert.equal(heard.length,1)
+})
+test('The close views point at the built objects and keep the eye above the ground',()=>{
+ for(const [id,s] of [['shanty.morning',0],['shanty.morning',2],['shanty.cut',1],['shanty.cut',3],['corkwater.line',1],['corkwater.line',2]]){
+  const e=readJob(id,{open:{[id]:{s,b:[]}}}),{at,eye}=firstLook(e,lake.atlas)
+  const target=stepTarget(e,lake.w.time,lake.w,p.id)
+  assert.ok(Math.hypot(at.x-target.x,at.z-target.z)<2,id)
+  assert.ok(eye.y>Math.max(0,lake.atlas.height(eye.x,eye.z)),id)
+ }
+})
+test('A hand movement gets its own pause between recorded takes',()=>{
+ const line=siteById.get('shanty-bay').settle.jobs.find(o=>o.id==='shanty.cut').steps[2].text
+ const clips=[...line.matchAll(/“([^”]+)”/g)].map(([,text])=>({text,line}))
+ assert.equal(breath({clips},clips[0]),1030)
+ assert.equal(breath({clips},clips[1]),690)
+ assert.equal(breath({clips},clips[2]),140)
+})

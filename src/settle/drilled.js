@@ -1,3 +1,4 @@
+import {bow} from '../wool.js'
 // The drilling is straight. Everything below it ran downhill. One boulder at the
 // mouth of the Big Cut shows it: the cut itself is the surveyed ground, untouched.
 import {sides,iron} from '../portsMason.js'
@@ -48,7 +49,8 @@ export function spoil({b,site,ground},pr){
  for(let i=0;i<4;i++)collar(pay,.87+i*.24,0,.58+.3*sin(i*2),i)
  const {x,z}=pr,y=ground(x,z)
  const m=b.at(x,y,z,pr.a)
- const edge=[[-1.6,-.5], [1.72,-.5],[1.38,1.19],[1.12,1.43],[-.85,1.75],[-1.32,1.42]]
+ const edge=[[-1.48,-.51],[.41,-.71],[1.57,-.42],[1.42,.38],[1.62,.9],[1.39,1.34],
+  [.89,1.5],[.68,1.69],[.07,1.59],[-.34,1.78],[-.91,1.72],[-1.37,1.42],[-1.51,.95],[-1.38,.61]]
  for(let i=0;i<edge.length;i++){
   const j=(i+1)%edge.length,front=k=>[...edge[k],.68]
   const back=k=>[edge[k][0]*1.33,edge[k][1]*.5-.14,-.99-.45*hash(k)]
@@ -56,10 +58,24 @@ export function spoil({b,site,ground},pr){
   m.face('rock',0xa89b90,front(j),front(i),back(i),back(j))
  }
  for(const f of sides)boulder(m,1.21*f,.45,0,1.1,1.92,1.2,{seed:f+7,fine:1,moss:0,tint:chalk})
+ // A thin lip where the drill has blown off the weathered rind.
+ for(let i=0;i<32;i++){
+  const u=hash(i,2)*2.61-1.33,v=.09+hash(i,7)*.96
+  const len=.05+hash(i,5)*.25
+  m.tube('rock',0x655e56,[[u,v,.681],[u+.14*len,v-.5*len,.683],[u-.2*len,v-len,.681]],t=>.004*(1-t),3)
+ }
+ for(const f of sides){
+  boulder(m,f*1.49,.6,.53,.59,1.46,.61,{seed:7+f,fine:2,moss:0,tint:chalk})
+  boulder(m,f*.73,.13,.8,1.3,.53,.56,{seed:11+f,fine:2,moss:0,tint:chalk})
+ }
  for(let i=-5;i<=5;i++){
   const u=i*.235
   bore(m,(x,y,z)=>[x+u,1.22+y,.687+z],.064)
   const h=hash(i,31),len=.08+.98*h*h,r=.034+.04*hash(i,49)
+  for(let j=0;j<8;j++){
+   const a=j*PI*.25+.15
+   m.tube('brass',glass,[[u+.088*cos(a),1.22+.077*sin(a),.686],[u+.071*cos(a+.13),1.22+.052*sin(a+.13),.711]],t=>.014*(1-.75*t),5)
+  }
   if(i%4===0)continue
   const run=Array.from({length:10},(_,j)=>[u+.043*sin(j*.68+i)*len,1.16-len*j/9,.682])
   m.tube('brass',glass,run,t=>r*(t>.97?.14:t>.8?.72:.19+.74*(1-t)**3),7)
@@ -73,6 +89,16 @@ export function spoil({b,site,ground},pr){
  for(const f of sides){
   thorn.tube('bark',0x453028,[[0,-.21,0],[.29*f,.7,0],[.69*f,1,.21]],.042,5)
   for(let j=1;j<6;j++)thorn.beam('bark',0x534435,[.067*f*j,.15*j,0],[.14*f*j,.24*j,.18],.027)
-  thorn.tube('canvas',0xd82224,[[.3,.7,0],[.3+f*.21,.88,0],[.3+f*.23,.73,0],[.3,.7,.04],[.3+f*.09,.43,.03]],.024,5)
+  for(let i=1;i<=7;i++){
+   const x=f*(.088*i),y=.56+.063*i,v=hash(i,f)
+   const pt=t=>[x+f*t*(.27+.22*v),y+.27*t+.04*sin(6*t),.12-.41*t]
+   thorn.tube('bark',0x68503c,Array.from({length:8},(_,j)=>pt(j/7)),t=>.018*(1-t*.96),6)
+   for(let j=0;j<6;j++){
+    const [u,h,z]=pt(.12+j*.16),dx=(j%2?1:-1)*.043
+    thorn.tube('bark',0x7c5a38,[[u,h,z],[u+dx,h+.068,z+.014]],t=>.01*(1-t),4)
+    if(hash(i,j)>.62)thorn.facets('plain',0x692621,u,h+.024,z,.023,.041,.023,7)
+   }
+  }
  }
+ bow(thorn,.295,.736,.046)
 }

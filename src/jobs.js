@@ -15,7 +15,8 @@ import {hullRunes} from '../shared/shipTrades.js'
 import {balance} from '../shared/slipPatterns.js'
 import {atPost,onStocks,haulPost,sling,spareNote} from '../shared/longSlip.js'
 import {denSeason} from '../shared/encounters.js'
-import {markedLink} from '../shared/corkLine.js'
+import {firstLook} from './firstLook.js'
+import {markedLink,firstWitness} from '../shared/corkLine.js'
 import {shoalMarks} from './shoal.js'
 import {leads} from '../shared/orders/shoalwalkers.js'
 import {calendar,seasonAt} from '../shared/season.js'
@@ -272,6 +273,13 @@ export function createJobs(g,api){
   const voice=step.guest||(place.roadside||job.order==='redwake'||job.order==='tidecallers'&&!job.contact?who?.name:undefined)
   const mark={id:who?.id||'step',face,story:!!(job.main||job.personal),talk:{exact:!!voice,voice,name,title:job.title,tale:job.title,nodes:{}}}
 
+  if(!who&&!step.work&&firstWitness(id)){
+   mark.focus=firstLook(entry,api.chart())
+   if(mark.focus)mark.talk.name=mark.focus.name
+  }
+  if(step.do==='ask'&&firstWitness(id))mark.listen=key=>{
+   if(g.players?.length>1)sendOp(id,'listen',{page:key==='first'?'step':key})
+  }
   if(step.do==='find'&&step.work&&!worked&&g.handiwork){
    api.resume()
    g.handiwork.begin(entry,()=>{
@@ -503,7 +511,7 @@ export function createJobs(g,api){
     if(id===b.track&&d<=t.r&&!q.row){
      // Both readers can face the chalk ring through the same doorway
      // without offering a trade to the one in front.
-     if(id==='shanty.morning'&&e.index===0&&(t.x-q.x)*sin(q.yaw)-(t.z-q.z)*cos(q.yaw)>.85*d)urgent=true
+     if(id==='shanty.morning'&&(e.index===0||e.index===2)&&(t.x-q.x)*sin(q.yaw)-(t.z-q.z)*cos(q.yaw)>.85*d)urgent=true
      const work=e.step.work&&e.step.yaw!=null?e:workAtChoice(e)
      if(work){
       const at=workPose(work,w),dx=at.x-q.x,dz=at.z-q.z
@@ -538,6 +546,10 @@ export function createJobs(g,api){
  const offered=new Map()
  const invited=()=>{const b=state();for(const [id,o] of offered)if(b.open?.[id]||b.done?.[id]||performance.now()>o.until)offered.delete(id);return [...offered.values()]}
  function event(m){
+  if(m.op==='listen'&&g.mode==='play'&&!g.fight&&g.walker){
+   g.parley.listen(m)
+   return
+  }
   if(m.op==='sling'){
    const fresh=!help||help.by!==m.by||help.until<g.w.time
    help=m
@@ -745,7 +757,7 @@ export function makeJobMarks(scene,chart,g,palette){
    if(e.step.site||tgt.kind==='find'||tgt.kind==='mend'||tgt.kind==='choose'&&!tgt.personKey||tgt.kind==='reach'||tgt.kind==='reachRetry'||tgt.kind==='carryPlace'||tgt.kind==='bringPlace'){
     const high=tgt.kind==='reach'||tgt.kind==='reachRetry'||tgt.kind==='carryPlace'||tgt.kind==='bringPlace'
     const y=(e.step.floor??(e.step.trace?0:e.step.gaff?1.29:tgt.y??chart.height(tgt.x,tgt.z)))+(high?1.8:.9)
-    want.set('s:'+id,{kind:high?'step':'spot',x:tgt.x,y,z:tgt.z})
+    if(!g.parley?.inspecting)want.set('s:'+id,{kind:high?'step':'spot',x:tgt.x,y,z:tgt.z})
    }
   }
 

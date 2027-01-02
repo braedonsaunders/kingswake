@@ -351,6 +351,7 @@ export function actor(site,i,palette,successor=0){
    hat.tip(T.MathUtils.smoothstep(up,.4,.59)*(1-T.MathUtils.smoothstep(up,.78,.96)))
    if(regard&&group.visible&&!blow){const q=group.position;if(!attend(parts??=partsOf(group),regard,max(0,min(.1,t-before)),eye.x-q.x,(eye.y??q.y)-q.y,eye.z-q.z,group.rotation.y))regard=null}
    g?.parley?.regard?.(group,head)
+   if(npc)g?.parley?.stage?.(group,key,grasp,speak)
   },
   move(t,eye,talking,g){
   const now=g?.w?.time??t,farSkip=low?14:path?72:36

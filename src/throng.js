@@ -593,6 +593,7 @@ export function makeThrong(scene,{quality='balanced',room=160,close=quality==='l
   if(q.regard&&!attend(d.parts??=partsOf(group),q.regard,dt,spot.x-q.x,spot.y-q.y-1.56*q.size*q.height,spot.z-q.z,q.a))q.regard=null
   if(q.sayAt>performance.now()-240)man.speak?.(q.say)
   else if(clip==='sing')man.speak?.(.53+.26*sin(q.run*4.3+q.offset))
+  if(q.speaking)aside.stage?.(group,q.populationKey,man.grasp,man.speak)
   if((q.flat||clip==='hammock')&&d.bones.lids)d.bones.lids.scale.x=2
   d.fresh=false
  }

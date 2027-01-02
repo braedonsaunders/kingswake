@@ -30,8 +30,18 @@ export function leaf(m,w,h,r,tilt=0,col){
 }
 
 export function chalk(m){
- const at=t=>[.102*sin(t*PI*2),1.48+.111*cos(t*PI*2),.186]
- m.tube('plain',0xfff3d0,Array.from({length:19},(_,i)=>at(i/18)),.014,4)
+ // A blunt stick of chalk, twice round. Dust breaks at the grain.
+ for(let j=0;j<3;j++){
+  const at=i=>{
+   const a=i*PI/18+j*.13,r=.094+.007*j+.003*sin(5*a+j)+.004*hash(i,j)
+   return [r*sin(a),1.48+(r+.012)*cos(a),.186]
+  }
+  m.tube('plain',j===1?0xfff2c8:0xe6d4b4,Array.from({length:35+j*2},(_,i)=>at(i)),t=>.006+.0025*sin(t*57+j),5)
+  for(let i=0;i<33;i++){
+   const [x,y,z]=at(i)
+   m.box('plain',0xe7d8af,x+.034*(hash(i,j)-.5),y-.043*hash(j,i),z,.003+.008*hash(i+2),.005,.004)
+  }
+ }
  m.box('plain',0xfff3d0,0,1.465,.187,.031,.032,.009)
 }
 
@@ -119,7 +129,8 @@ export function brokenChain(end,width){
  b.box('brass',0xac8245,-.262,.15,.05,.044,.066,.05)
 }
 
-export function dragMarks({b,ground}){
+export function dragMarks(kit){
+ const {b,ground}=kit
  for(const f of sides){
   const at=(i,off)=>{
    const z=2+i*.35,x=-4.7+1.1*sin(i*.083)+f*(.28+.13*cos(i*.28))+off+.024*sin(i*1.2)
@@ -143,5 +154,19 @@ export function dragMarks({b,ground}){
   const x=-7+hash(i,6)*7,z=15+hash(i,10)*10
   const dx=.25+hash(i,1)*1.23,dz=sin(i)*.82
   b.beam('oak',i%3?0x392e24:0x786045,[x,ground(x,z)+.05,z],[x+dx,ground(x+dx,z+dz)+.04,z+dz],.056,.109)
+ }
+ // Four billets across each course, the way their father stacked it.
+ if(!kit.part)return
+ const stack=kit.part(m=>{
+  for(let i=0;i<5;i++)for(let j=0;j<4;j++){
+   const q=m.at(0,.071+.129*i,0,i%2?PI/2:0),x=(j-1.5)*.157
+   log(q,[x,0,-.395],[x+.017,0,.34+.08*hash(i,j)],.078,{tint:j%2?0x584234:0x75513a,top:.072})
+  }
+ },11.05,ground(11.05,-3.45),-3.45,-.3)
+ stack.visible=false
+ return ({g})=>{
+  const supplied=!!g.p?.jobs?.done?.['shanty.morning']
+  if(supplied&&!stack.visible&&g.p.jobs.open?.['shanty.cut']?.s===0)g.sound?.emit('split',{at:{...kit.toWorld(11.05,-3.45),y:kit.site.y+stack.position.y},r:7,v:.38})
+  stack.visible=supplied
  }
 }

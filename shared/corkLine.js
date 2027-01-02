@@ -1,5 +1,6 @@
 // One boat and one Nev, even when two companies are at different steps.
 // Until somebody is out on the water he can still be seen on the bank.
+export const firstWitness=id=>id==='shanty.morning'||id==='shanty.cut'||id==='corkwater.line'||id==='haddo.light'||id==='still.witness'
 export const markedLink='Kit turns the link over. “I know that stamp. The hook on the water boat had it.” '
 export const float={x:-10,z:79},snag={x:-23,z:117}
 export function hauling(site,players){

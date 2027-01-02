@@ -68,7 +68,7 @@ function lantern(m){
 }
 
 export function westWaters(scene,chart,g,palette){
- let buoy,boat,lid,lamp,flame,glow,last=0
+ let buoy,boat,lid,lamp,flame,glow,lens,lit,kindled=-10,last=0
  return eye=>{
   const t=g.clock,book=g.p?.jobs
   const mark=hypot(eye.x-mooring.x,eye.z-mooring.z),out=hypot(eye.x-relief.x,eye.z-relief.z)
@@ -104,14 +104,29 @@ export function westWaters(scene,chart,g,palette){
    lathe(fire,'fire',0xff9126,0,1.398,0,[[.009,0],[.032,.02],[.04,.06],[.024,.11],[.008,.172],[0,.201]],10)
    flame=fire.finish(palette)
    glow=glowball(0xffad48,6);glow.position.y=1.47
-   lamp.add(flame,glow);scene.add(lamp)
+   lens=glowball(0xff922e,-.95);lens.position.y=1.47
+   lamp.add(flame,lens,glow);scene.add(lamp)
   }
   if(lamp){
    const d=eye.distanceTo(lamp.position)
    lamp.visible=d<460
-   flame.visible=glow.visible=!!book?.done['haddo.light']
-   flame.scale.y=1+.012*sin(18*t)+.009*sin(32*t)
-   flame.position.y=1.35*(1-flame.scale.y)
+   // No camera cut in the Borrower's shadow. A match, the wick
+   // catching, then a double glint in the glass for the answering window.
+   const on=!!book?.done['haddo.light']
+   if(on&&lit===false&&d<9){
+    kindled=t
+    g.sound?.emit('match',{at:lamp.position,v:.91})
+    g.sound?.emit('lantern',{at:lamp.position,v:.66,delay:.32})
+   }
+   lit=on
+   flame.visible=glow.visible=lens.visible=on
+   if(!on)return
+   const age=t-kindled,flicker=1+.023*sin(t*18)+.018*sin(t*32)
+   const size=flicker*(1+.98*Math.exp(-3.6*age))
+   flame.scale.y=size
+   flame.position.y=1.35*(1-size)
+   const answer=Math.exp(-50*(age-1.22)**2)+Math.exp(-50*(age-2.14)**2)
+   lens.material.uniforms.power.value=.42*size+.49*answer
    glow.material.uniforms.power.value=(.87+.08*sin(t*12))*Math.min(1,d/36)
   }
  }
