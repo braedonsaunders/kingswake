@@ -116,3 +116,28 @@ test('The keeper can stand behind a solid counter and see a customer over it',()
   for(let d=-.45;d<=1.7;d+=.1)assert.ok(!blocked(d,1.36,0))
  }
 })
+
+test('Courts have packed earth from the gutter to the whole yard, including from the air',async()=>{
+ const {lotsNear}=await import('../shared/lots.js')
+ const {lotWorld}=await import('../shared/lotPlan.js')
+ const {roadMap}=await import('../src/roads.js')
+ const m=roadMap(),tex=m.uniforms.roadbed.value,{data,width}=tex.image
+ const x=33888,z=-8980
+ const courts=lotsNear(x,z,72).filter(q=>q.court&&q.city==='crown')
+ assert.ok(courts.length)
+ m.update(x,z)
+ const at=(q,u,v,far=false)=>{
+  const p=lotWorld(q,u,q.d/2+v),step=far?.2:2
+  const i=Math.floor((p.x-x)*step+width/2),j=Math.floor((p.z-z)*step+width/2)
+  return 4*(i+(j+(far?width:0))*width)
+ }
+ for(const q of courts){
+  const centre=at(q,0,3.5)
+  assert.equal(data[centre],255)
+  assert.equal(data[centre+2],0)
+  assert.ok(data[at(q,0,3.5,true)+3]>100)
+  for(let v=1;v<=6;v++)for(const u of [1-q.w/2,0,q.w/2-1])assert.equal(data[at(q,u,v)],255,q.id)
+  for(let v=7;v<q.set;v+=.5)assert.equal(data[at(q,0,v)],255,q.id)
+ }
+ tex.dispose()
+})

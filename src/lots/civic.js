@@ -5,7 +5,7 @@ import {crew,builders} from '../peoples/index.js'
 import {standard,copper} from '../peoples/dwarfStone.js'
 import {prop} from '../portsQuay.js'
 import {banner,roof,flag} from '../portsStreet.js'
-import {sides,oak,soot,brass} from '../portsMason.js'
+import {sides,oak,soot,brass,lime,navy,gilt} from '../portsMason.js'
 import {profile} from './kits/profile.js'
 import {belfry} from './kits/belfry.js'
 
@@ -85,7 +85,7 @@ function wardTower(m,q,near,l,ridge,eave){
 
 // A long, glazed trading floor with a hipped lead cap and corner vanes.
 function lantern(m,q,l,ridge,eave){
- const w=q.w*.65,d=q.d*.78,y=ridge+6
+ const w=q.w*.78,d=q.d*.87,y=ridge+6
  m.box('granite',l.rock,0,eave,0,w,y-eave,d)
  for(const v of [y-.5,y+4.2])m.box('oak',soot,0,v,0,w+.6,.55,d+.6)
  for(let i=0;i<4;i++){
@@ -99,9 +99,43 @@ function lantern(m,q,l,ridge,eave){
    if(k%2)banner(face,x,-.42,.4,1.03,4.1,l.dye)
   }
  }
- roof(m,y+4.7,w+1.38,d+1.32,5.7,l.roof,3.1)
+ roof(m,y+4.7,w+1.38,d+1.32,5.7,copper,3.1)
  for(const f of sides)flag(m,0,y+10.2,f*3,4.7,3.4,l.dye)
- m.round('brass',brass,0,y+10,0,.54,2.55,.02,8)
+ const cup=m.at(0,y+9,0,Math.PI/8)
+ cup.facets('marble',lime,0,0,0,1.84,3.2,1.64,8)
+ cup.facets('oak',soot,0,3.12,0,2.19,.41,2.19,8)
+ cup.facets('slate',copper,0,3.49,0,2.4,4.53,.22,8)
+ cup.round('brass',gilt,0,7.76,0,.42,2.16,.02,8)
+}
+
+// The keep's round foot would otherwise run all the way to the ground
+// through the nave. Both towers spring from the roof plate instead.
+function twinSpires(m,q,l,ridge,eave,near){
+ const {tower}=builders('human'),stone={...l,rich:true,rock:lime,roof:copper,dye:navy}
+ for(const f of sides){
+  const a=m.at(0,eave,q.d*.25*f)
+  const h=ridge-eave+(f>0?29:17),r=3.55,w=r*1.6
+  tower(a,r,h,'spire',stone,0,0)
+  if(near)tower(a,r,h,'spire',stone,1,0)
+  // The timber gallery and its posts carry the cap even from the lake.
+  for(let i=0;i<4;i++){
+   const side=a.at(0,0,0,i*Math.PI/2).at(0,0,w/2)
+   side.box('oak',soot,w/2+.87,h-2.87,.87,.32,2.87,.32)
+   side.box('marble',lime,w/2-.21,.9,.1,.68,h-4.1,.65)
+   for(const y of [h-12,h-4.7]){
+    side.box('marble',lime,0,y,.2,w+.68,.57,.77)
+    side.box('brass',brass,0,y+.52,.57,w+.66,.12,.07)
+   }
+   for(const k of sides){
+    const u=k*1.02
+    side.box('oak',soot,u,h-11.4,.18,1.51,5.57,.21)
+    side.panel('lit',0xffc56d,u,h-11.27,.31,1.11,5.31)
+    side.box('oak',navy,u,h-11.27,.34,.15,5.31,.16)
+    if(near)side.arch(u,h-5.86,.27,.73,.24,.35,lime)
+   }
+   banner(side,0,h-11.81,.68,2.3,Math.min(7,h-14),navy)
+  }
+ }
 }
 
 // Mill and bell chambers rise from the actual ridge, so that changing the
@@ -111,15 +145,7 @@ export function landmark(m,q,near){
  m.style=l.style
  if(q.seat)return wardTower(m,q,near,l,ridge,eave)
  if(q.id===highMarket)return lantern(m,q,l,ridge,eave)
- if(q.id===chapel){
-  const {tower}=builders('human')
-  for(const f of sides){
-   const a=m.at(0,eave,q.d*.29*f)
-   const h=ridge-eave+(f>0?18:12)
-   for(let i=0;i<=(near?1:0);i++)tower(a,3.25,h,'spire',{...l,rich:true},i)
-  }
-  return
- }
+ if(q.id===chapel)return twinSpires(m,q,l,ridge,eave,near)
  m.facets('granite',l.rock,0,eave,0,2.93,y-eave+1.95,2.17,12)
  m.facets('slate',l.roof,0,y+1.94,0,2.84,3.66,.22,12)
  m.facets('brass',copper,0,y+5.47,0,.32,1.15,.03,8)
