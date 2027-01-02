@@ -64,6 +64,7 @@ function workings(x,z){
 }
 const reservations=new WeakMap()
 const [sx,sz,yaw]=dens.mouth,ac=Math.cos(yaw),as=Math.sin(yaw)
+const [gx,gz,heading]=dens.depot,gc=Math.cos(heading),gs=Math.sin(heading)
 export function reserved(chart,x,z,pad=0,low=false){
  // Keep the walk between the two jambs clear down to the landing.
  if(Math.abs(x-archway.x)<6+pad&&Math.abs(z-archway.z+3)<12+pad)return true
@@ -76,6 +77,12 @@ export function reserved(chart,x,z,pad=0,low=false){
  if(low&&Math.abs(x-sx)<41&&Math.abs(z-sz)<41){
   const u=ac*(x-sx)-as*(z-sz),v=as*(x-sx)+ac*(z-sz)
   if(u>9&&u<39.3&&Math.abs(v)<4.65)return true
+ }
+ // High Skidway's gunners keep a narrow line through the two pines
+ // below the muzzle. The timber either side still covers a flanking party.
+ if(!low&&Math.abs(x-gx)<42&&Math.abs(z-gz)<42){
+  const u=gc*(x-gx)-gs*(z-gz),v=gs*(x-gx)+gc*(z-gz)
+  if(v>20&&v<40&&Math.abs(u+1.3)<2.2)return true
  }
  if(caveClear(x,z,pad,low)||track(x,z,low?.1:Math.min(4,pad+1))||siteCleared(x,z,pad,low))return true
  let index=reservations.get(chart)

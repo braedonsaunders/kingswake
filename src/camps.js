@@ -1,3 +1,4 @@
+import {seatKinds} from './clanGates.js'
 import {campPoint} from '../shared/combat.js'
 import {stencil,hex} from './bandColours.js'
 import {factions} from '../shared/factions.js'
@@ -265,6 +266,24 @@ function* pitch(scene,game,c){
  for(let i=0;i<q.count;i++){const u=q.getX(i)/.47,v=.5-q.getY(i)/1.56;q.setZ(i,.21*v);q.setY(i,q.getY(i)+max(0,v-.82)/.18*(.1+.17*abs(sin(u*7.3+1))))}
  const banner=new T.Mesh(geo,wind.material);banner.position.set(px,py+3.13,pz+.09);banner.castShadow=banner.receiveShadow=true;root.add(banner)
  yield
+ // Hoist the actual occupying clan's cloth on both jambs. It comes
+ // down when the fort falls. The standard in the yard stays on its pole.
+ const coloursAtGate=[]
+ if(seatKinds.has(c.kind)&&c.kind!=='mine'){
+  const [,x,z]=c.objects.find(o=>o[0]==='gate')
+  for(const side of sides){
+   const u=x+side*4.98,v=z+.62
+   const y=ground(u,v),high=ground(x,z)+5.4
+   b.round('bark',0x78452d,u,y-.33,v,.136,high-y+.64,.083,8)
+   b.tube('oak',0xb29867,[[u-.89,high,v+.13],[u+.89,high,v+.13]],.065,7)
+   b.facets('brass',0xc89450,u,high+.28,v,.126,.47,.012,6)
+   b.cord([[u-.75,high,v+.13],[u,high+.38,v],[u+.75,high,v+.13]],.026)
+   const flag=banner.clone()
+   flag.scale.set(1.55,1.71,1);flag.position.set(u,high-1.32,v+.21)
+   flag.castShadow=false
+   root.add(flag);coloursAtGate.push(flag)
+  }
+ }
  // --- the takings
  const [hx,hz]=c.chest||[-.94,.28],hy=ground(hx,hz),s=.86,small=new Mason(),top=new Mason(),gold=new Mason()
  box(small);lid(top);hoard(gold)
@@ -342,6 +361,7 @@ function* pitch(scene,game,c){
   if(!state.looted)opened=null
   if(state.looted)opened??=seen?clock:-99
   seen=true;loot.visible=opened!=null&&clock-opened<5
+  for(const flag of coloursAtGate)flag.visible=!state.cleared
   banner.position.y=damp(banner.position.y,py+(state.cleared?1.24:3.13),3,dt)
   wind.clock.value=clock%3600
   if(cord)cord.visible=!state.cut
