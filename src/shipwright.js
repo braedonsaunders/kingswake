@@ -25,7 +25,7 @@ export {berth} from './shipCompany.js'
 import {away} from './figures.js'
 import {peoples} from '../shared/peoples.js'
 import {colours as flagsOfLake,flying} from '../shared/colours.js'
-import {salvageCloth} from './salvageYard.js'
+import {salvageCloth,boardLights} from './salvageYard.js'
 import {rime,winterCloth,splitHem} from './lampYard.js'
 import {crowCloth,crowSpar} from './blackWake.js'
 import {heraldry,visualTrim,sailPlan} from './navyLoft.js'
@@ -2434,6 +2434,7 @@ function* construction(root,own,sheets,s,detail,lamps){
  yield
  bow(b,fine,s,k)
  yield
+ if(s.hunt==='warden'&&!s.post)boardLights(b,k,cabinOf(s.hull).lights)
  const fitDeck=deckFittings(root,s.hull,palette)
  const room=yield* shipCabin(root,b,s,palette,lights)
  yield
@@ -2552,7 +2553,7 @@ function* construction(root,own,sheets,s,detail,lamps){
    // Let somebody at the window see the night outside. Only the
    // observer on the quay sees the glow of the room through the glass.
    if(far>k.half+8)inside=false
-   panes.emissiveIntensity=s.unlit||inside?0:max(0,.64-day)*2.2
+   panes.emissiveIntensity=s.unlit||inside?0:max(0,.64-day)*2.2+(s.hunt==='warden'&&!s.post?.36:0)
    panes.opacity=inside?opacity*.43:opacity
    cabin.emissiveIntensity=s.unlit?0:.12+1.5*(1-day)
    small.visible=small.matrixWorldAutoUpdate=far<110

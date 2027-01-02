@@ -14,7 +14,30 @@ const across=8,span=across*plateSize,kinds=3,most=1500
 const chance=(i,j,k)=>(hash(i+k*131,j-k*977)>>>8)/16777216
 // A broken slab: an uneven outline, thick as the ice of midwinter, with a worn
 // heap of snow on its back.
+// Split across the grain. Separate vertices at the lip keep the
+// snow flat and the cut face in shadow even under a low moon.
+function cleaved(){
+ const p=[],c=[]
+ const edge=[[-.5,-.41],[-.08,-.51],[.49,-.32],[.46,.24],[.18,.49],[-.5,.35]]
+ const face=(a,b,d,colour)=>{
+  for(const v of [a,b,d]){p.push(...v);c.push(...colour)}
+ }
+ for(let i=0;i<edge.length;i++){
+  const at=(j,y,r=1)=>[edge[j][0]*r,y,edge[j][1]*r],j=(i+1)%edge.length
+  const a=at(i,.3),b=at(j,.3),u=at(i,-.61),v=at(j,-.61)
+  const top=at(i,.42,.96),next=at(j,.42,.96)
+  face([0,.47,0],next,top,[.77,.85,.91])
+  face(top,next,a,[.52,.65,.74]);face(a,next,b,[.51,.64,.71])
+  face(a,b,u,[.13,.29,.34]);face(u,b,v,[.08,.21,.26])
+  face([0,-.61,0],u,v,[.08,.18,.21])
+ }
+ const g=new T.BufferGeometry()
+ g.setAttribute('position',new T.Float32BufferAttribute(p,3));g.setAttribute('color',new T.Float32BufferAttribute(c,3))
+ g.computeVertexNormals()
+ return g
+}
 function slab(kind){
+ if(!kind)return cleaved()
  const n=11,p=[],c=[],index=[],snow=new T.Color(.84,.87,.915),ice=new T.Color(.27,.42,.46),deep=new T.Color(.13,.235,.275),tone=new T.Color()
  const roll=(i,k)=>chance(i+kind*31,k*17+5,3),corners=4+kind
  // Straight broken sides between a few corners, and those bitten into.
@@ -217,22 +240,29 @@ export function iceRafts(scene,chart,quality,grain){
   if(ship&&hypot(ship.x-seen.value.x,ship.z-seen.value.z)<reach+30){
    const {x,z,yaw}=ship,c=cos(yaw),s=sin(yaw)
    const step=hypot(foot[0]-x,foot[1]-z)
-   if(!scour.length||step>.88){
+   if(!scour.length||step>1.12){
     const fresh=!scour.length||step>12
-    for(let j=fresh?-13:6;j<=7;j+=.5)for(const side of [-1,1]){
+    if(fresh)scour.length=0
+    // A ragged, overlapping lip. Tilt the inside edge up against
+    // the runner. Snow and slivers spill over the outside edge.
+    for(let j=fresh?-12:6;j<=6;j+=1.5)for(const side of [-1,1]){
      const seed=floor((x+j*s)*17+z-j*c),r=k=>chance(seed,j+side,k)
-     const L=.15+r(0)**2*1.52,tip=.18+r(1)*1.19,b=side*(4.31+L*.55+r(2)**3*1.48)
-     const along=j+.37*r(5),X=x+b*c+along*s,Z=z+b*s-along*c
-     R.setFromAxisAngle(up,-yaw+r(3)*1.14).multiply(Q.setFromAxisAngle(axis.set(1,0,0),tip))
-     const m=M.compose(P.set(X,iceHeight+sin(tip)*L*.3,Z),R,S.set(L,.089+L*.08,L*.72))
-     scour.push({at:now,k:floor(r(4)*kinds),matrix:m.clone()})
+     for(let n=0;n<3;n++){
+      const w=n===0?1.48+r(0)*1.35:n===1?1+r(1):.3+.92*r(2)
+      const tip=n===0?.13+.37*r(3):n===1?.07+.22*r(4):.46+.58*r(5)
+      const b=side*(n===0?4.85:n===1?5.83+r(6)*.54:4.42+r(7)*.46)
+      const along=j+.39*r(8+n)+(n===1?.66:0),X=x+b*c+along*s,Z=z+b*s-along*c
+      R.setFromAxisAngle(up,-yaw+(r(11+n)-.5)*.58).multiply(Q.setFromAxisAngle(axis.set(0,0,1),-side*tip))
+      const m=M.compose(P.set(X,iceHeight+.12*w*sin(tip),Z),R,S.set(w,n===0?.23:.13,n===2?.71+r(14):2.31+.87*r(15+n)))
+      scour.push({at:now,matrix:m.clone()})
+     }
     }
     foot[0]=x;foot[1]=z
     if(scour.length>136)scour.splice(0,scour.length-136)
    }
   }
   for(const piece of scour){
-   const m=meshes[piece.k]
+   const m=meshes[0]
    if(m.count>=most)continue
    M.copy(piece.matrix)
    M.elements[13]-=max(0,now-piece.at-13)*.43

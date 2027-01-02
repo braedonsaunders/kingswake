@@ -267,6 +267,20 @@ export function sheetMaterial(u,own){
     })
     Continue()
    })
+   // Wick breaks a channel even through the winter sheet. Cracks
+   // radiate from the cut, with windblown snow above the split.
+   If(z.w.equal(2),()=>{
+    const along=dot(d,h.zw).toVar(),across=abs(dot(d,vec2(h.w.negate(),h.z))).toVar()
+    If(abs(along).greaterThan(26).or(across.greaterThan(13)),()=>{Continue()})
+    const edge=across.add(t2.b.sub(.5).mul(.71)).add(abs(along.add(5)).sub(11).max(0).mul(.52)).toVar()
+    If(edge.lessThan(4.18).and(along.lessThan(z.x)),()=>{Discard()})
+    const inner=smoothstep(4.1,5.65,edge).oneMinus()
+    const crack=abs(fract(along.mul(.22).add(across.mul(.096)).add(t2.r.mul(.38))).sub(.5))
+    const split=smoothstep(.003,.017,crack).oneMinus().mul(smoothstep(5,11,edge).oneMinus())
+    const dust=smoothstep(.47,.74,t2.g).mul(smoothstep(4.6,7.1,edge).oneMinus())
+    skin.assign(mix(mix(skin,white,dust),vec3(.025,.087,.115),max(inner,split)))
+    Continue()
+   })
    // Arms part only the floating pieces. A swimmer must still see
    // the very edge of the sound plate to climb back onto it.
    If(z.w.greaterThan(0),()=>{

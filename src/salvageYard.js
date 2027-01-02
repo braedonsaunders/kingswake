@@ -139,3 +139,22 @@ export function salvageCloth(g,badge,post){
  }
  g.restore()
 }
+
+// A sprung light by the sheer legs. Bed the patch against the curve
+// over the leaded frame, leaving the centre light clear for the lookout.
+export function boardLights(b,k,lights){
+ for(const side of [-1,1]){
+  const {a:start,b:end,y,head}=lights[side===1?0:lights.length-1]
+  for(const j of [-1,0,1]){
+   const point=t=>{
+    const z=start-.13+(end-start+.26)*t,u=z/k.half
+    return k.outer(side,u,(y+head)*.5+j*.265+side*(t-.5)*.69-k.sheer(u),.147)
+   }
+   for(let i=0;i<5;i++)b.beam('oak',j?0x543722:0x6f5036,point(i/5),point((i+1)/5),.089,.233)
+   for(const t of [.054,.94]){
+    const [x,h,z]=point(t)
+    b.tube('brass',iron,[[x,h,z],[x+side*.071,h,z]],.036,9)
+   }
+  }
+ }
+}
