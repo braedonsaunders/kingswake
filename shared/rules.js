@@ -90,7 +90,8 @@ export const strokes=[
  {name:'Shaft ladder',r:.3,fit:'ladder',hint:'Face a wall · 1 timber per 5 m'},
  {name:'Timber prop',r:.2,fit:'prop',hint:'Brace the roof · 2 timber'},
  {name:'Shaft lift',r:.5,fit:'hoist',hint:'Counterweight · Face a ladder · 5 timber, 3 iron and a tool'},
- {name:'Track and cart',r:.5,fit:'track',hint:'Lay timber rails on the floor · [ and ] turn it by degrees · Shift with them sets its length · It follows the bends'}
+ {name:'Track and cart',r:.5,fit:'track',hint:'Lay timber rails on the floor · [ and ] turn it by degrees · Shift with them sets its length · It follows the bends'},
+ {name:'Tunnel',r:1.25,tunnel:true}
 ]
 // Diameter is an integer number of centimetres on the wire. Keep the
 // four quick presets and let a builder fine-tune the active tool. Every shape
@@ -213,6 +214,15 @@ export function digTarget(t,p,tool,stroke=2,width,level=p.y,skill=0){
  const brush=tool==='shovel'?brushAt(stroke,width):strokes[2],grade=miningGrade(skill)
  const r=tool==='drill'?[0,1.83,2,2.15][grade]:tool==='pick'?[0,.72,.91,1.12][grade]:brush.r,eye={x:p.x,y:p.y+1.4,z:p.z}
  const v=heading(p.yaw,p.pitch)
+ if(brush.tunnel){
+  // Work straight ahead from the boots. Catch a rising bank below the
+  // crosshair, or a lip left overhead by a pick. Never plane off the roof.
+  const dir=heading(p.yaw),ray=h=>t.ray({...eye,y:p.y+h},dir,5.7)
+  const low=ray(.22),high=ray(1.75)
+  const at=low&&(!high||distance(p,low)<distance(p,high))?low:high
+  if(!at)return null
+  return {...at,r,lo:p.y,level:p.y,hi:cm(p.y+2.4)}
+ }
  if(brush.shaft){
   const {x,y,z}=p
   return {x,y,z,r:Math.SQRT2*brush.r,box:brush.r,lo:cm(y-2),hi:cm(y+.44)}

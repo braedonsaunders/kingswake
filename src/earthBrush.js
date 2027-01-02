@@ -4,7 +4,7 @@ import {heading,brushAt} from '../shared/rules.js'
 // Even a full eight-slot belt keeps all its assignments.
 export const shapes=[
  ['dig','Dig',2],['fill','Fill',1],['level','Level',3],['smooth','Smooth',3],
- ['ramp','Ramp',6],['steps','Steps',5],['tunnel','Tunnel',3],['shaft','Shaft',4],['detail','Detail',0]
+ ['ramp','Ramp',6],['steps','Steps',5],['tunnel','Tunnel',15],['shaft','Shaft',4],['detail','Detail',0]
 ]
 export const kit=[
  ['ladder','Ladder',11,{wood:1}],['prop','Prop',12,{wood:2}],['lift','Lift',13,{wood:5,ore:3,tools:1}],

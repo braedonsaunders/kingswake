@@ -44,7 +44,7 @@ import {beside} from './rejoin.js'
 import {deepVein,mineralsBelow,layerAt,deepFinds,deposit,seamDelay} from '../shared/resources.js'
 import {probe} from '../shared/mineChambers.js'
 import {worked,opening} from '../shared/earthArchive.js'
-import {digCheck,checkStroke,ARCHIVE_LIMIT} from '../shared/digging.js'
+import {digCheck,checkStroke,ARCHIVE_LIMIT,slopeLesson} from '../shared/digging.js'
 import {found,tended,finishing} from './holds.js'
 import {reserveAt} from '../shared/reserves.js'
 import {manages,clearedAt,forever} from '../shared/stores.js'
@@ -447,6 +447,7 @@ function workShore(world,p,a,notify){
  world.cool.set(p.id,time+.36)
  if(edgeOf(k,p))world.emit({type:'combat',kind:'surface',shore:true,id:p.id,at:{x:q.x,y:q.y+1.48,z:q.z},yaw:q.yaw,pitch:Math.min(-.17,q.pitch),reach:edgeOf(k,p)})
  const impact=(at,sound)=>world.emit({type:'shoreHit',at:{x:at.x,y:at.y,z:at.z},sound,id:p.id})
+ const lesson=at=>{const text=slopeLesson(atlas,p,at);if(text)notify(text)}
  if(k==='hammer'){
   const e=v.tracks?.['den:sedgemaw/0']
   if(e?.hp&&distance(e,q)<3.8&&mawGap(e,q)<3.26&&Math.cos(q.yaw-Math.atan2(e.x-q.x,q.z-e.z))>.6){
@@ -459,7 +460,7 @@ function workShore(world,p,a,notify){
   else{
    const plain=underMallet(v.builds,q,b=>b.up)
    if(plain&&canBuild(w,p,plain)){finishing(world,plain,p);impact({x:plain.x,y:plain.y+1,z:plain.z},'wood');p.skills.building++}
-   else notify(v.builds.some(b=>!b.done&&inside(b,q,malletReach))?'There is a wall in the way':'Place a plan nearby with B')
+   else{lesson();notify(v.builds.some(b=>!b.done&&inside(b,q,malletReach))?'There is a wall in the way':'Place a plan nearby with B')}
   }
   return
  }
@@ -479,7 +480,9 @@ function workShore(world,p,a,notify){
   const level=k==='shovel'&&Number.isFinite(a.level)&&Math.min(Math.abs(a.level-q.y),Math.abs(a.level-atlas.source.height(q.x,q.z)))<40?Math.round(a.level*100)/100:undefined
   const skill=p.skills.mining
   const check=digCheck({atlas,v,q,tool:k,stroke,width,level,skill,fill,earthCount:worked(world.earth),people:[...world.active.values()],me:p.id})
-  if(!check.ok)return void(check.notice&&notify(check.notice))
+  if(!check.ok&&check.notice)notify(check.notice)
+  if(!fill&&check.hit&&(k==='pick'||k==='shovel'&&stroke<=2))lesson(check.hit)
+  if(!check.ok)return
   const hits=check.hits||[check.hit],hit=hits.at(-1)
   for(const h of hits)if(h!==hit||h.fill)cutEarth(world,p,h)
   if(hit.fill)return check.lane&&void world.cool.set(p.id,time+.36)
@@ -530,6 +533,7 @@ function workShore(world,p,a,notify){
   }
  }
  const n=aimGrove(atlas.source,q,v.felled)
+ if((!n&&k==='axe')||(n?.type==='rock'&&k==='pick'))lesson()
  // A swing at the air is only worth a word to somebody who has never felled a tree.
  if(!n){if(!p.skills.logging&&!(hinted.get(p)>time)){hinted.set(p,time+60);notify('Face a tree or an outcrop')}return}
  const tree=n.type==='tree',own=reserveAt(n.x,n.z)
@@ -598,7 +602,7 @@ function cutEarth(world,p,hit){
  const {x,z}=hit,y=strokeLow(hit),depth=atlas.source.height(x,z)-y
  if(!p.mineLightShown&&depth>3){
   p.mineLightShown=true
-  world.msg('Keep a lantern on your belt to dig by its light. Build a lamp post with 1 timber and 1 iron.','',p.id)
+  world.msg('Keep a lantern on your belt for light. A candle post takes 1 timber and 1 iron.','',p.id)
  }
  // At depth even a rich seam gives a single piece. Take time to
  // free it, and leave it there if the pack is full.

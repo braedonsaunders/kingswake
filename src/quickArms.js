@@ -13,6 +13,7 @@ import './quickArms.css'
 export function makeQuickArms(g,{send,select,pose,note}){
  const el=document.createElement('div')
  el.id='quick-arms';el.hidden=true;document.body.append(el)
+ const toolHint={pick:'Chip rock · Break outcrops',shovel:'Dig earth · Cut tunnels',miner:'Ladders, props and lights'}
  const focusName={hand:'Bare hand',wand:'Wand',staff:'Staff'}
  let foci=[],focusAt=0
  let pending=0,device='',pages=[],page=0,items=[],index=-1,x=0,y=0
@@ -88,7 +89,7 @@ export function makeQuickArms(g,{send,select,pose,note}){
   const item=items[i]
   el.querySelectorAll('.qa-item').forEach((o,j)=>o.classList.toggle('selected',j===i))
   el.querySelector('b').textContent=item?.name||'Choose an item'
-  el.querySelector('span').textContent=!item?'':item.action?item.action.hint:item.focus?purpose[item.k]:item.gift?(device==='pad'?'Open the Y wheel and '+(gifts[item.k].tap?'tap':'hold')+' RB':'Choose gift · '+(gifts[item.k].tap?'Tap':'Hold')+' comma to use'):item.a?'Equip bow':trap(item.k)?'Place on the ground':isThrown(item.k)?'Throw':'Take in hand'
+  el.querySelector('span').textContent=!item?'':item.action?item.action.hint:item.focus?purpose[item.k]:item.gift?(device==='pad'?'Open the Y wheel and '+(gifts[item.k].tap?'tap':'hold')+' RB':'Choose gift · '+(gifts[item.k].tap?'Tap':'Hold')+' comma to use'):item.a?'Equip bow':trap(item.k)?'Place on the ground':isThrown(item.k)?'Throw':toolHint[item.k]||'Take in hand'
   const status=el.querySelector('strong')
   status.classList.remove('qa-warn')
   status.textContent=el.dataset.hint

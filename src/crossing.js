@@ -983,6 +983,7 @@ export async function crossing(g,view,api){
    const ready=p.tool===need,dx=node.x-q.x,dz=node.z-q.z,s=Math.sin(q.yaw),c=Math.cos(q.yaw)
    // With something else in hand it is only worth a word when you have walked right up to it.
    if(ready||v.damage[node.id]||dx*s-dz*c<node.radius+1.25&&Math.abs(dx*c+dz*s)<node.radius+.15)prompt=ready?called(node)+' &nbsp; · &nbsp; '+(tree?'Hold to chop':'Hold to mine'):'<span class="aside">'+called(node)+' &nbsp; · &nbsp; '+reach(p,need)+'</span>'
+   if(!tree&&ready)prompt+=' for stone · Spade for tunnels'
    if(v.damage[node.id])prompt+=' <span class="hint">'+v.damage[node.id]+' / '+hits+'</span>'
   }
   if(log)prompt=w.time-log.at<settleTime?'Stand clear':p.tool==='axe'?(log.hits?'Hold to split trunk':'Hold to remove branches'):'<span class="aside">Fallen trunk · '+reach(p,'axe')+'</span>'
@@ -1002,7 +1003,8 @@ export async function crossing(g,view,api){
    g.digBlocked=!d.ok&&!!d.hit&&d.reason!=='grade'
    if(!spade){
     const head=(p.tool==='pick'?'Iron pick':'Crank borer')+' · Grade '+miningGrade(skill)
-    prompt=d.prompt?head+' &nbsp; · &nbsp; '+(d.ok?d.prompt:'<span class="warn">'+d.prompt+'</span>'):head
+    const work=d.reason==='aim'?'Aim at bare ground within 5 m':p.tool==='pick'&&d.ok&&!d.rock?'Hold to chip the ground · Spade for tunnels':d.prompt
+    prompt=work?head+' &nbsp; · &nbsp; '+(d.ok?work:'<span class="warn">'+work+'</span>'):head
    }else if(!q.rung){
     minePrompt=true
     const action=pad.on?cap(buttonNames[pad.map.food]):'<kbd>R</kbd>'

@@ -146,6 +146,14 @@ test('the lake can be heard through the roof and a climbing miner catches their 
  assert.ok(director.look(g,{chart}).plan['ride-board'])
 })
 
+test('a belt lamp lights a new mouth before the digger steps inside',()=>{
+ const t=realmLand({height:(x,z)=>z<0?6:1,water:()=>false}),q={x:0,z:2,y:1,yaw:0,pitch:0}
+ t.apply({x:0,y:2,z:-.4,r:1.25,lo:1,hi:3.4})
+ assert.equal(t.height(0,-.4),6)
+ assert.ok(overCut(t,q))
+ assert.ok(!overCut(t,{...q,yaw:Math.PI}))
+})
+
 test('a belt lamp reaches across the rim even if the shaft bottom is out of reach',()=>{
  const land=realmLand({...loadAtlas(),height:()=>5,water:()=>false,still:null})
  const q={x:2,z:17,y:5,yaw:0,pitch:-1}
