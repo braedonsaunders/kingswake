@@ -128,3 +128,61 @@ export function yard(m,lot,p,height){
   }
  }
 }
+
+// Above the street the lines of light linen, dark furrows and fruit trees
+// are still visible between the roofs. Sample the real grade at each end.
+export function courtView(m,lot,p,winter,height){
+ const {w,d,seed,set,court}=lot,end=min(7,set-.5),S=w/2-.24,W=S-1.54,X=S-W/2
+ const b=m.at(0,0,d/2),g=(x,z)=>height(x,z+d/2),wood=p.l.style.wood
+ const strip=(c,a,e,h,back=false)=>{
+  const up=([x,y,z])=>[x,y+h,z]
+  b.face('plain',c,a,e,up(e),up(a))
+  if(back)b.face('plain',c,e,a,up(a),up(e))
+ }
+ if(set>11&&seed%3!==1){
+  const z=set-3.5,y=max(g(0,z),g(-1.54,z),g(1.54,z))+2.97
+  for(const f of sides){
+   const x=1.54*f,k=g(x,z)
+   strip(wood,[x-.12,k,z],[x+.12,k,z],y-k+.39,true)
+   b.face('slate',p.roofColor,[2.12*f,y+.32,z+.58*f],[2.12*f,y+.32,z-.58*f],[0,y+1,z-.58*f],[0,y+1,z+.58*f])
+  }
+  strip(wood,[-2,y,z],[2,y,z],.25)
+ }
+ for(const f of sides){
+  const x=X*f,s=f*S,lo=2.4,hi=end-.84
+  const left=[s,g(s,lo)+.12,lo],right=[s,g(s,hi)+.12,hi]
+  strip(wood,left,right,.66,true)
+  for(const [x,y,z] of [left,right])strip(wood,[x-.085,y-.25,z],[x+.085,y-.25,z],1.22,true)
+  if(court==='vegetables'){
+   for(let z=2.91;z<end-.42;z+=1.09){
+    const l=x-W/2+.1,r=x+W/2-.1,u=g(l,z),v=g(r,z)
+    const row=(colour,k,h)=>b.face('plain',colour,[l,u+h,z+k],[r,v+h,z+k],[r,v+h,z-k],[l,u+h,z-k])
+    row(winter?0xc3c6cd:0x523927,.41,.14)
+    if(!winter)row(0x506739,.21,.33)
+   }
+  }else if(court==='green'){
+   const z=2.36,L=end-2.98,y=g(x,z),v=g(x,z+L)
+   for(const [u,h] of [[z,y],[z+L,v]])strip(wood,[x-.064,h,u],[x+.064,h,u],2.22,true)
+   if(!winter)for(let j=0;j<3;j++){
+    const cloth=t=>[x+.07*t,y+(v-y)*t+.91+.09*(j%2),z+L*t]
+    strip(j===1?0xb1a698:0xf4e6c6,cloth((j+.12)/3),cloth((j+.98)/3),1.07,true)
+   }
+  }else if(court==='orchard'){
+   for(let z=3;z<end-.4;z+=2.9){
+    const y=g(x,z),t=y+4.18
+    strip(wood,[x-.136,y,z],[x+.136,y,z],4.69,true)
+    if(winter){
+     for(const k of sides)strip(wood,[x,y+3.21,z],[x+.89*k,y+4.77,z+.46*k],.14,true)
+    }else for(const k of sides){
+     const kind=(seed+f)%2?13:15
+     b.spray(kind,[x,t-.64,z-.61*k],[x,t+1.41,z+.83*k],[2.91,0,0],[0,1,0],{steps:1,shade:.94})
+     b.spray(kind,[x-.8*k,t-.48,z],[x+.97*k,t+1.18,z],[0,0,2.72],[0,1,0],{steps:1})
+    }
+   }
+  }else{
+   const y=g(x,2.94)
+   b.facets('plain',wood,x,y-.05,2.94,.34,.94,.38,6,false)
+   b.facets('plain',p.l.style.rim,x,y+.88,2.94,.38,.03,0,6,false)
+  }
+ }
+}

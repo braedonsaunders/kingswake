@@ -1,3 +1,4 @@
+import {courtView} from './yards.js'
 import {projections} from './fronts.js'
 import {profile} from './profile.js'
 import {cutRoof,roofRise} from './roof.js'
@@ -73,7 +74,7 @@ function frontage(m,lot,p){
 }
 
 // Keep a small cut available for previews of the survey.
-export function light(m,lot,{rich=false}={}){
+export function light(m,lot,{rich=false,winter=false,height=()=>-.12}={}){
  const p=profile(lot),{w,d,floors}=lot
  const {eave,chimney}=p
  if(rich)frontage(m,lot,p)
@@ -91,6 +92,7 @@ export function light(m,lot,{rich=false}={}){
  }
  cutRoof(m,lot,p,rich)
  if(rich)projections(m,lot,p,true)
+ if(rich&&lot.court)courtView(m,lot,p,winter,height)
  if(chimney){
   m.box('plain',0x796253,chimney.x,eave,chimney.z,.61,chimney.y-eave,.56,.48)
   if(rich)m.box('plain',0x564338,chimney.x,chimney.y-.23,chimney.z,.83,.23,.78)

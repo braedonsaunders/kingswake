@@ -187,3 +187,17 @@ test('snow replaces flowers with spruce and keeps washing and crops indoors with
   if(court==='green')assert.ok(linen)
  }
 })
+
+test('court outlines at middle distance follow the slope without exceeding 86 triangles',()=>{
+ for(const court of ['vegetables','orchard','green','yard'])for(const winter of [true,false]){
+  const lot={...sample,court,set:35,seed:12}
+  const render=q=>{
+   const m=new Mason()
+   light(m,q,{rich:true,winter,height:(x,z)=>-.5+.08*x-.07*z})
+   for(const b of Object.values(m.batches))assert.ok(b.vertices.subarray(0,b.count*11).every(Number.isFinite))
+   return triangles(m)
+  }
+  const extra=render(lot)-render({...lot,court:null})
+  assert.ok(extra>24&&extra<=86,court+' '+winter+' '+extra)
+ }
+})
