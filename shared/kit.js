@@ -1,5 +1,4 @@
 import {perk} from './growth.js'
-export const digSkill=p=>perk(p,'deepPick')?80:perk(p,'ironWedge')?20:0
 import {starter} from './equipment.js'
 import {guns,loadText} from './arms.js'
 import {suppliesAt} from './stores.js'

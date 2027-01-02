@@ -1,4 +1,3 @@
-import {digSkill} from '../shared/kit.js'
 import {perk,rank,learn as practise} from '../shared/growth.js'
 import {pine} from '../shared/longSlip.js'
 import {cutSilk} from './hollows.js'
@@ -486,8 +485,8 @@ function workShore(world,p,a,notify){
   if(strokes[stroke].water)return notify(mineTool(atlas,v,q,strokes[stroke].water,cost=>pay(p,cost),p.id))
   const fill=k==='shovel'&&a.fill===true,width=k==='shovel'?a.width:undefined
   const level=k==='shovel'&&Number.isFinite(a.level)&&Math.min(Math.abs(a.level-q.y),Math.abs(a.level-atlas.source.height(q.x,q.z)))<40?Math.round(a.level*100)/100:undefined
-  const skill=digSkill(p)
-  const check=digCheck({atlas,v,q,tool:k,stroke,width,level,skill,fill,earthCount:worked(world.earth),people:[...world.active.values()],me:p.id})
+  const grade=miningGrade(p)
+  const check=digCheck({atlas,v,q,tool:k,stroke,width,level,grade,fill,earthCount:worked(world.earth),people:[...world.active.values()],me:p.id})
   if(!check.ok&&check.notice)notify(check.notice)
   if(!fill&&check.hit&&(k==='pick'||k==='shovel'&&stroke<=2))lesson(check.hit)
   if(!check.ok)return
@@ -504,7 +503,7 @@ function workShore(world,p,a,notify){
    return
   }
   const depth=atlas.source.height(hit.x,hit.z)-strokeLow(hit),hard=layerAt(depth)
-  const rate=k==='shovel'?.18:(k==='pick'?.12:.08)/miningGrade(skill)
+  const rate=k==='shovel'?.18:(k==='pick'?.12:.08)/grade
   // Earth and clay keep the ordinary spade cadence. Only rock slows it.
   world.cool.set(p.id,time+.36+(k==='shovel'?Math.max(0,hard-1):hard)*rate)
   const spoil=(p.spoil||0)+spoilFor(stroke,width)
