@@ -22,7 +22,7 @@ for(const hunt of workingDecks)test(hunt+' leaves both rails and the colours rea
  }
  const crew=watches(hull,ship)
  for(const {kind,x,z,w,y,h} of loads){
-  assert.equal(!!plain.free(x,z,y),kind!=='treasury')
+  assert.equal(!!plain.free(x,z,y),kind!=='treasury'&&kind!=='vault')
   assert.ok(!p.free(x,z,y))
   const a={x:x-w-.33,z,y:y+1},b={...a,x:x+w+.33}
   assert.ok(loadHit(loads,a,b)<1)

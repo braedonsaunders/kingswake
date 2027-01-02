@@ -1,3 +1,4 @@
+import {bankShip} from './ironLedger.js'
 import {customsGear} from './customsGear.js'
 import {courtYard} from './courtYard.js'
 import {sedgeYard} from './sedgeYard.js'
@@ -9,7 +10,6 @@ import {crowGear} from './blackWake.js'
 import {fightingRail,galleryRise} from '../shared/hullDeck.js'
 import {Mason} from './portsMason.js'
 import {lathe,slab} from './timbers.js'
-import {liveries} from '../shared/navy.js'
 import {legendary} from '../shared/legendParts.js'
 import {rigged,shipParts} from '../shared/seaPrizes.js'
 const tar=0x251d23,brass=0xe3ab4f,red=0x943629,bone=0xffde8a,iron=0x49464f
@@ -297,14 +297,7 @@ export function prizeRig(b,k,s,lights,root,palette,fine,own){
   }
  }
  if(s.hunt==='queen')return crowGear(b,fine,k,root,palette,own)
- if(s.hunt==='raid'){
-  for(const sign of [-1,1]){
-   const x=sign*width(sign*.85),z=sign*half*.85,h=sign<0?13:17
-   b.beam('oak',tar,[x,sheer(sign*.85),z],[0,h*.64,z+sign*3],.34)
-   const colour=parseInt(liveries[s.ruse?.paint||'human'][1].slice(1),16)
-   colours(b.at(x,sheer(sign*.85),z,sign<0?PI:0),h,sign<0?red:colour)
-  }
- }
+ if(s.hunt==='raid'&&!s.post&&!s.warrant)return bankShip(b,fine,k,s,root,palette,lights,own)
  if(s.hunt==='assize'){
   if(s.post)colours(b.at(0,5,half),10,s.post===1?red:bone)
   else return courtYard(b,fine,k,root,palette,lights)
