@@ -13,6 +13,7 @@ const disk=o=>JSON.parse(JSON.stringify(o))
 test('one rate for the counter, change, pocket and journal',()=>{
  assert.equal(copper(1),1000)
  assert.equal(crowns(0),'0 silver')
+ for(const n of [undefined,null,NaN,Infinity,Number.MAX_VALUE])assert.equal(crowns(n),'—')
  assert.equal(crowns(.005),'5 copper')
  assert.equal(crowns(-1.015),'−10 silver 15 copper')
  assert.equal(crowns(1450),'14500 silver')

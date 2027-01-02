@@ -412,6 +412,9 @@ test('a clan keeps crowns in its store, and a stranger can only add to them',()=
  w.clans=[{id:900,name:'Two',lead:a.id,with:[a.id,b.id],asked:[]}];a.kin=[b.id];b.kin=[a.id];heard.length=0
  move(b,'store','pack',15);assert.equal(b.gold,18);assert.equal(kept(),was+10)
  assert.ok(heard.some(m=>m.text==='Elm took 150 silver from the store at '+left.name),'the other one is told')
+ heard.length=0
+ act(a,'move',{from:'pack',to:'store',all:true,key:'gold',n:500,hold:left.id})
+ assert.ok(!heard.some(m=>m.text.includes('5000 silver')),'moving cargo cannot announce a fictitious deposit')
  for(const n of [0,-5,1.5,9999])move(b,'store','pack',n)
  move(a,'pack','store',11);assert.equal(a.gold,10);assert.equal(b.gold,18);assert.equal(kept(),was+10)
 })
