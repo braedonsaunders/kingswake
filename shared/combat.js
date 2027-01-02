@@ -59,6 +59,21 @@ export function shelter(w,p) {
 // Standing actors have a shoulder radius. Arrows can skim over a chest
 // or the fire, but not through the pitched canvas or its closed back.
 export const campReach=c=>c.kind==='toll'?24:c.radius?c.radius*1.45:c.objects?.length?14:4
+// The survey includes space for patrols. Most sight samples through
+// that space are outside all the props. Only sample the ground under
+// a possible hit. Rotation cannot increase this enclosing radius.
+const propRadii=new WeakMap()
+function propRadius2(objects){
+ let radius=propRadii.get(objects)
+ if(radius!==undefined)return radius
+ let far=0
+ for(const [kind,x,z,w,d] of objects){
+  const reach=kind==='tent'?Math.hypot(x,z)+3.33:Math.hypot(Math.abs(x)+w/2+.28,Math.abs(z)+d/2+.28)
+  if(reach>far)far=reach
+ }
+ radius=far*far;propRadii.set(objects,radius)
+ return radius
+}
 export function campObstacle(w,p,terrain,projectile=false,camps=terrain.camps){
   if(blockedFort(p.x,p.z,w)&&(!projectile||p.y<5))return true
   for(const c of camps){
@@ -67,7 +82,7 @@ export function campObstacle(w,p,terrain,projectile=false,camps=terrain.camps){
     const dx=p.x-c.x,dz=p.z-c.z
     const u=dx*Math.cos(c.facing)-dz*Math.sin(c.facing)
     const v=dx*Math.sin(c.facing)+dz*Math.cos(c.facing)
-    if(c.objects?.length&&blockedBy(c,u,v,p.y-terrain.height(p.x,p.z),projectile,w.encounters?.[c.id]))return true
+    if(c.objects?.length&&dx*dx+dz*dz<=propRadius2(c.objects)&&blockedBy(c,u,v,p.y-terrain.height(p.x,p.z),projectile,w.encounters?.[c.id]))return true
     if(Math.abs(u)>4||Math.abs(v)>4)continue
     const base=terrain.height(c.x,c.z)
     if(base<=.15||p.y<base-1.8||p.y>base+3)continue
