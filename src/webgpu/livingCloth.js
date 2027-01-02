@@ -154,7 +154,7 @@ function body(s,u,{part,p,uv,dx,dy,vat},fine){
    const close=step(6.5,3.5,positionView.length()),plain=rgb.toVar()
    If(close.greaterThan(0),()=>{
     If(pic,()=>{tilt.assign(hi.select(sample(u.weftHi),sample(u.weft)).ra.mul(2).sub(1).mul(vec2(1,-1)))})
-    detail(s,p,uv,of,part.w.div(255))
+    detail(s,p,uv,of,part.w.div(255),u.speaker)
    })
    // The turned inside of a collar gets diffuse light reflected by
    // the neck. Its painted underside can be black on the cloth sheet.
@@ -215,6 +215,14 @@ function pores({rgb,gloss,rise,flush,bare},u,p,head){
   rgb.mulAssign(mix(vec3(1),vec3(1.13,1,.92),dark))
   gloss.assign(gloss.mul(.46).add(oil.mul(.64,bare.oneMinus()),dark.mul(.21)).sub(cheek.mul(.19),bare.mul(.28)))
   rise.addAssign(grain.mul(.000035,near))
+  if(u.speaker)If(u.speaker.greaterThan(0),()=>{
+   // Fine colour variation survives a soft diffuse key. Follow the
+   // skin in bind space so the texture stays put as the mouth moves.
+   const tooth=mottle(p.mul(vec3(570,710,570))).sub(.5)
+   const pore=tooth.mul(.65).add(grain.mul(.35)).mul(near,bare.oneMinus())
+   rgb.mulAssign(pore.mul(.16).add(1))
+   rise.addAssign(pore.mul(.00009))
+  })
   If(age.greaterThan(.01).and(front.greaterThan(.01)),()=>{
    const under=y.add(.01,side.mul(side,8),grain.mul(.0015))
    const bag=step(.002,.0003,under.abs()).mul(step(.024,.009,side.abs()))
@@ -317,7 +325,7 @@ export function complexion(own,headData=null,row=null,maps=null,sheet=null){
   u.detail=step(10,7,positionView.length()).max(row(15).z)
   u.eye=row(14);u.age=row(15).x;u.gaze=row(10);u.blood=u.gaze.w
   const detail=row(40)
-  u.skinUV=detail.xy;u.layer=int(detail.z.add(.5))
+  u.skinUV=detail.xy;u.layer=int(detail.z.add(.5));u.speaker=detail.w
  }
  // Each colour pass owns the intermediate values consumed by its lighting hooks.
  let s

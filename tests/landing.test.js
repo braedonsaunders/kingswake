@@ -202,6 +202,10 @@ test('a new body between hidden passes gets its own task and holds the curtain',
  const eye={}
  for(const step of landingDraws(renderer,()=>{},eye))assert.equal(step,undefined)
  const draw=()=>renderer._renderObjectDirect(object,material,null,eye,lightsNode)
+ // The last arrivals can come after glass, with no spare queue to service.
+ const wait=renderer._renderObjectDirect
+ late.nextGroup();late.nextGroup()
+ assert.equal(renderer._renderObjectDirect,wait)
  draw();draw()
  assert.equal(bundle.version,-1)
  assert.equal(drawn,0)
@@ -212,6 +216,10 @@ test('a new body between hidden passes gets its own task and holds the curtain',
  assert.equal(late.pending,0)
  draw()
  assert.equal(drawn,1)
+ late.people=false
+ late.background()
+ assert.notEqual(renderer._renderObjectDirect,wait)
+ assert.equal(late.background,undefined)
 })
 
 test('heavy sheets yield tasks while loading and wait for frames during play',async t=>{
@@ -386,7 +394,7 @@ test('a late title frame gives idle time back only once and still respects visib
  assert.deepEqual(done,[1,2,3])
 })
 
-test('the opening keeps people, traffic and the immediate skip in the first pass',t=>{
+test('the opening prepares empty colour layouts before the first visible frame',t=>{
  const pending=[],calls=[],late={opening:true,pending:0},idle=globalThis.requestIdleCallback
  globalThis.requestIdleCallback=f=>pending.push(f)
  t.after(()=>{if(idle)globalThis.requestIdleCallback=idle;else delete globalThis.requestIdleCallback})
@@ -407,13 +415,13 @@ test('the opening keeps people, traffic and the immediate skip in the first pass
  const draw=o=>renderer._renderObjectDirect(o,o.material,{},eye)
  const steps=landingDraws(renderer,()=>objects.forEach(draw),eye)
  while(!steps.next().done){}
- assert.deepEqual(calls,['Posed · people','sail','pier','unused wall'])
+ assert.deepEqual(calls,['Posed · people','sail','pier','unused wall','lamp'])
  assert.equal(late.survey,1)
  late.nextGroup();late.nextGroup()
  draw(objects[4])
  stage.warmOnly=false
  draw(stage)
- late.background()
- while(pending.length)pending.shift()()
- assert.deepEqual(calls,['Posed · people','sail','pier','unused wall','draw unused wall','lamp'])
+ assert.equal(late.background,undefined)
+ assert.equal(pending.length,0)
+ assert.deepEqual(calls,['Posed · people','sail','pier','unused wall','lamp','draw lamp','draw unused wall'])
 })

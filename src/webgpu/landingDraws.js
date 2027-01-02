@@ -65,10 +65,12 @@ export function* landingDraws(renderer,draw,eye,preview=false){
    if(preview&&!atTitle())return
    // Stage batches can take real trees and walls mid-flight. Keep
    // their colour and sun layouts, people and approaching traffic.
-   // Only the new character's empty props can use the flight for
-   // their colour pass. A returning player may turn into town at once.
+   // The opening crosses several stretches of water before the pier.
+   // A browser idle callback cannot interrupt a node build. Survey the
+   // layouts here, one per turn, instead of blocking the flight or mirror.
+   // Empty pipelines still use the driver's spare queue.
    const o=item.object
-   if(!preview&&spares(o)&&(!eye||!o.isStageBatch&&(item.camera!==eye||late.opening&&o.geometry.drawRange.count===0)))spare.push(item)
+   if(!preview&&!late.opening&&spares(o)&&(!eye||!o.isStageBatch&&item.camera!==eye))spare.push(item)
    else if(item.behind){
     // Leave uploads for the first real draw. Most rails share a graph.
     const {object,material,scene,camera,lightsNode,renderContext,clippingContext,passId}=item
@@ -118,7 +120,12 @@ function defer(renderer,direct,items,eye){
  if(eye)late.nextGroup=()=>{
   if(++part<2)return
   delete late.nextGroup
-  if(!items.length)restore()
+  // Keep intercepting geometry arriving behind the curtain even when
+  // all spare graphs were surveyed. No idle work survives the opening.
+  if(!items.length){
+   if(late.people)late.background=()=>{delete late.background;restore()}
+   else restore()
+  }
  }
  if(!items.length)return
  for(const item of items){

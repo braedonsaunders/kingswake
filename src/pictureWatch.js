@@ -56,8 +56,11 @@ export function pictureWatch(g,renderer,tell){
    from||=ms;gaps.push(gap)
    if(gap>120)stalls.set(phase,(stalls.get(phase)||0)+1)
    if(ms-from>60000){
-    gaps.sort((a,b)=>a-b);const at=p=>Math.round(gaps[Math.floor(gaps.length*p)]),q=g.walker||{}
-    if(gaps.length>300&&(at(.5)>21||at(.95)>34||gaps.filter(v=>v>120).length>3)&&slow++<8)say('slow',`${at(.5)} ms a picture, ${at(.95)} at worst 5%, ${at(.99)} at worst 1% · at ${[q.x,q.y,q.z].map(n=>Math.round(n))} with ${g.p?.tool} · ${renderer.info?.render?.drawCalls??renderer.info?.render?.calls} draws · ${Math.round((performance.memory?.usedJSHeapSize||0)/1e6)} MB JS heap · ${gaps.filter(v=>v>120).length} over 120 ms [${[...stalls].map(([name,n])=>name+' '+n).join(', ')}], longest ${Math.round(gaps.at(-1))} · ${held.sort((a,b)=>b[0]-a[0]).slice(0,4).map(([n,t])=>Math.round(n)+' ('+t+')').join('; ')}`)
+    gaps.sort((a,b)=>a-b);const at=p=>Math.round(gaps[Math.floor(gaps.length*p)])
+    const ship=g.mode==='nav'&&g.p?.ship,atSea=ship?.active
+    const q=atSea?ship:g.walker||g.p?.travel
+    const where=Number.isFinite(q?.x)&&Number.isFinite(q.z)?'at '+[q.x,atSea?ship.lift||0:q.y??0,q.z].map(n=>Math.round(n)).join(',')+(atSea?' aboard '+ship.hull:''):'position unknown'
+    if(gaps.length>300&&(at(.5)>21||at(.95)>34||gaps.filter(v=>v>120).length>3)&&slow++<8)say('slow',`${at(.5)} ms a picture, ${at(.95)} at worst 5%, ${at(.99)} at worst 1% · ${where} with ${g.p?.tool} · ${renderer.info?.render?.drawCalls??renderer.info?.render?.calls} draws · ${Math.round((performance.memory?.usedJSHeapSize||0)/1e6)} MB JS heap · ${gaps.filter(v=>v>120).length} over 120 ms [${[...stalls].map(([name,n])=>name+' '+n).join(', ')}], longest ${Math.round(gaps.at(-1))} · ${held.sort((a,b)=>b[0]-a[0]).slice(0,4).map(([n,t])=>Math.round(n)+' ('+t+')').join('; ')}`)
     gaps=[];from=0;held=[];stalls.clear()
    }
   }

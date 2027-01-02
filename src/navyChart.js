@@ -1,7 +1,7 @@
 import {watchChart} from './watchChart.js'
 import {fair,fairOpen,postedRoads} from '../shared/winter.js'
 import {shipless} from '../shared/start.js'
-import {towns,settlements,bySettlement,settlementBadge} from './chartSettlements.js'
+import {towns,settlements,bySettlement,settlementBadge,spaceTowns} from './chartSettlements.js'
 import {routeTo,surveyCourse} from './chartCourse.js'
 export {approach} from './chartCourse.js'
 import {caves} from '../shared/caves/index.js'
@@ -719,9 +719,10 @@ export function mapTools(chart){
   function contact(q,name,track,id,town){
    if(!mini)contacts.push({x:sx(q.x),y:sz(q.z),target:{x:q.x,z:q.z,name,track,id,town}})
   }
+  const overview=!mini&&view.zoom===1
   function settle(q,rank,port){
    const x=sx(q.x),y=sz(q.z)
-   if(x<-30||x>width+30||y<-30||y>height+30)return
+   if(!overview&&(x<-30||x>width+30||y<-30||y>height+30))return
    const current=chosen?.id===q.id,open=game.reveal||(port?s.known.includes(q.id):visited(game.p,q))
    const to=port&&(s.bill?.to===q.id||game.p.bale?.to===q.id)
    const col=to?teal:rank===5?'#ffda83':current?gold:open?cream:rank===4?'#dbb57e':'#f2c68d'
@@ -729,7 +730,7 @@ export function mapTools(chart){
    if(rank<4&&rects.some(o=>o.tag&&Math.abs(o.x-x)<o.w+r&&Math.abs(o.y-y)<r+9+o.h))return
    const tag={q,rank,port,x,y,r,col,current,open:open||to}
    tags.push(tag)
-   rects.push({x,y:y+5,w:r,h:r-9,tag,...(port?{port:q}:{wonder:q})})
+   if(!overview)rects.push({x,y:y+5,w:r,h:r-9,tag,...(port?{port:q}:{wonder:q})})
   }
   for(const port of chart.ports)settle(port,bySettlement.get('h.'+port.id)?.rank||4,true)
   for(const {q,rank,port} of (mini?settlements:towns)){
@@ -743,6 +744,23 @@ export function mapTools(chart){
   if(layered)yield
   if(!mini)for(const post of seaPosts)rects.push({x:sx(post.x),y:sz(post.z)+5,w:view.zoom>2?14:11,post})
   const camps=!mini&&campPins(game,view,width,height,sx,sz,rects)
+  if(overview){
+   const cx=sx((minX+maxX)/2),cy=sz((minZ+maxZ)/2),w=view.width/2,h=view.height/2
+   const fixed=rects.filter(o=>o.post||o.outlaw).map(o=>({x:o.x,y:o.y-4,w:o.w,h:12}))
+   spaceTowns(tags,{left:cx-w+Math.min(edge,76)+6,right:cx+w-6,top:cy-h+brow+6,bottom:cy+h-54},
+    (name,font)=>{c.font=font;return c.measureText(name).width},fixed)
+   for(const tag of tags){
+    const {x,y,r,landing,port,q,label}=tag
+    if(landing&&Math.hypot(landing.x-x,landing.y-y)>r){
+     line(x,y,landing.x,landing.y,'#091818df',3)
+     line(x,y,landing.x,landing.y,'#ffe4a8',1)
+     dot(landing.x,landing.y,3,'#0a1918');dot(landing.x,landing.y,1.8,'#ffe4a8')
+    }
+    const hit=port?{port:q}:{wonder:q}
+    rects.push({x,y:y+5,w:r+3,h:r-6,tag,...hit})
+    if(label)rects.push({x:label.x,y:label.y,w:label.w,h:label.h-10,caption:true,tag,...hit})
+   }
+  }
   // A tankard over the inn of whichever town one is in, a horseshoe at each
   // livery and the player's own parked vehicles.
   const active=dealers.filter(d=>!siteById.get(d.id).gone)
@@ -797,6 +815,7 @@ export function mapTools(chart){
   function townNames(){
    for(const tag of tags){
     const {q,port,rank,x,y,r,col,current}=tag
+    if(tag.label){text(q.name,tag.label.x,tag.label.y,col,tag.label.font);continue}
     if(x<mx+edge-r||x>width-mx+r||y<my+brow-r||y>height-my+r)continue
     if(rank===2&&view.zoom<5)continue
     const city=rank===5,size=city?step+7:rank===4?step+(current?2:0):rank===3?18:16
@@ -911,7 +930,8 @@ export function mapTools(chart){
   if(!mini){
    canvas.placeNames=labels=rects.filter(r=>!r.mark).map(r=>({...r}))
    if(chosen){
-    const x=sx(chosen.x),y=sz(chosen.z),r=(chosen.id?25:15)*grow+Math.cos(game.clock*4)
+    const sign=overview&&tags.find(t=>t.q.x===chosen.x&&t.q.z===chosen.z)
+    const x=sign?sign.x:sx(chosen.x),y=sign?sign.y:sz(chosen.z),r=(sign?sign.r+5:(chosen.id?25:15)*grow)+Math.cos(game.clock*4)
     c.strokeStyle='#0d1512';c.lineWidth=5;c.beginPath();c.arc(x,y,r,0,tau);c.stroke();c.strokeStyle=gold;c.lineWidth=2.6;c.stroke()
     if(!chosen.id)dot(x,y,5,gold)
     if(chosen.site){
@@ -1116,8 +1136,9 @@ export function mapTools(chart){
  function select(x,y){
   sliding?.hit(map)
   const p=point(map,x,y),port=nearest(p,chart.ports),pier=piers.find(q=>Math.hypot(q.landX-p.x,q.landZ-p.z)*map.scale<hand()||range(q,p)*map.scale<hand())
-  if(pier)return pier
   const label=labels.find(r=>Math.abs(x-r.x)<r.w&&Math.abs(y-r.y+6)<12+(r.h||0))
+  if(label?.tag?.landing&&label.port)return label.port
+  if(pier)return pier
   if(label?.post||label?.place||label?.wonder||label?.cave){
    const q=label.post||label.place||label.wonder||label.cave
    return chart.water(q.x,q.z)?{x:q.x,z:q.z,name:q.name}:{x:p.x,z:p.z,name:q.name,land:q}

@@ -39,6 +39,7 @@ try{
  await page.waitForFunction(()=>kw.mode==='play'&&kw.players.length===2)
  await key('F2')
  await view('water',51,2.6,126,-5,8,43)
+ await view('planks',24,5.2,84,-10,6.9,67)
  await view('stern',-4,14.5,36,-11,11.5,47)
  await page.evaluate(()=>kwSend('job',{op:'step',id:'sunday.launch',rev:kw.p.jobs.rev}))
  for(const tab of [page,b])await tab.waitForFunction(()=>kw.p.jobs.open['sunday.launch']?.s===3,null,{timeout:10000})
@@ -52,6 +53,7 @@ try{
   assert.ok(Math.abs(y-(deckY-4.35))<.15,'deck height '+y)
  }
  await view('sunday',-65,5,153,-27,8,110)
+ await view('afloat',25,3.6,169,-10,4,147)
  await view('quay',50,2.4,112,0,7,39)
  await view('boat',15,2.6,39,6,1.5,27)
  assert.deepEqual(game.errors,[])

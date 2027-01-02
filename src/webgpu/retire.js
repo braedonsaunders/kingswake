@@ -23,13 +23,16 @@ function retireQueue(queue){
 
 export function retireTextures(renderer){
  const {backend,late}=renderer,retire=retireQueue(backend.device.queue)
+ const portraits=retireQueue(backend.device.queue)
  const utils=backend.textureUtils,remove=utils.destroyTexture
  utils.destroyTexture=function(texture,shared=false){
   const data=backend.get(texture)
   // Three owns the shared defaults. External textures belong to the caller.
   if(data.texture&&!shared&&!texture.isExternalTexture&&!data.externalTexture){
-   const target=!!(texture.isRenderTargetTexture||texture.isDepthTexture||texture.isStorageTexture)
-   retire.keep(data.texture,target)
+   // Posed actors draw outside the static bundles. A private layer
+   // can retire after the next draw even if the town is still compiling.
+   if(texture.userData?.privatePortrait)portraits.keep(data.texture)
+   else retire.keep(data.texture,!!(texture.isRenderTargetTexture||texture.isDepthTexture||texture.isStorageTexture))
   }
   if(data.msaaTexture){retire.keep(data.msaaTexture);delete data.msaaTexture}
   if(data.msaaTextures){
@@ -41,5 +44,5 @@ export function retireTextures(renderer){
   return remove.call(this,texture,true)
  }
  // Give a pipeline that was still compiling a chance to record its draw.
- late.submitted=()=>{if(!late.pending)retire.submitted()}
+ late.submitted=()=>{portraits.submitted();if(!late.pending)retire.submitted()}
 }
