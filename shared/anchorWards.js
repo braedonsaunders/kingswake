@@ -154,7 +154,10 @@ function hit(x,z,pad,y,chart){
    if(excluded?.(o.x,o.z,o.w/2))continue
    if(!chart)return true
    const h=y-chart.height(o.x,o.z)
-   if(o.kind==='stall'&&a*o.s+b*o.c<.39-pad&&u<1.64-pad)continue
+   if(o.kind==='stall'&&u<1.64-pad){
+    if(a*o.s+b*o.c<.39-pad&&h<2.25)continue
+    if(pad===0&&h>1.12&&h<2.25)continue
+   }
    if(h>o.h+(arch?5.3:0)+pad||h< -3-pad)continue
    if(arch){
     const radius=o.w/2-1.25
