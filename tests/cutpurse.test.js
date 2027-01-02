@@ -57,8 +57,16 @@ test('double or nothing',()=>{
   const s=until(()=>{const s=street('oak'),j=s.stroll(200);return j&&s}),j=s.w.jobs[0]
   const catchUp=()=>{for(let i=0;i<500&&j.state==='run'&&!nabbed(s);i++){s.w.tick();if(i>26){Object.assign(s.p.travel,{x:j.x+.5,y:j.y,z:j.z});s.w.action(s.p,{type:'thief',op:'grab',who:'dunnock'})}}}
   catchUp();if(nabbed(s))return;assert.equal(j.state,'down');assert.equal(s.p.gold,50)
+  s.w.tick()
+  const stake=()=>s.w.w.province.rogues.find(r=>r.who==='dunnock').gold
+  assert.equal(stake(),10)
+  s.p.gold=9.999
+  s.w.action(s.p,{type:'thief',op:'again',who:'dunnock'})
+  assert.equal(j.state,'down');assert.equal(s.p.gold,9.999)
+  s.p.gold=50
   s.w.action(s.p,{type:'thief',op:'again',who:'dunnock'});assert.equal(j.state,'run');assert.equal(s.p.gold,40)
   catchUp();if(nabbed(s))return;assert.equal(j.state,'down');assert.equal(s.p.gold,60);assert.equal(s.thief('caught').at(-1).page,'twice')
+  s.w.tick();assert.equal(stake(),undefined)
   return {s,j}
  }
  const {s,j}=until(chase)

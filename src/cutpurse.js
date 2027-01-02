@@ -186,7 +186,7 @@ export function makeThieves(scene,chart,g,palette,{send=()=>{},modal=()=>{},resu
    if(s.t>s.T+.2){s.m.removeFromParent();pears.splice(i,1)}}
  }
  function event(m){
-  if(m.op==='nose'){g.sound?.play('coin',.7);g.places?.say('An itch seen to','A crown, somewhat warm.',{kind:'Noses scratched',note:m.n+' / 18  ·  +'+crowns(1),time:3.4});return}
+  if(m.op==='nose'){g.sound?.play('coin',.7);g.places?.say('An itch seen to','A handful of coins, somewhat warm.',{kind:'Noses scratched',note:m.n+' / 18  ·  +'+crowns(1),time:3.4});return}
   const mine=m.id===g.p.id||m.by===g.p.id,near=g.walker&&hypot(g.walker.x-m.x,g.walker.z-m.z)<60,s=g.sound,r=rogues[m.who];if(!near&&!mine)return
   if(m.op==='look')return cry(m.who,'look',m)
   if(m.op==='snatch'){
@@ -273,12 +273,13 @@ export function makeThieves(scene,chart,g,palette,{send=()=>{},modal=()=>{},resu
  }
  function talk(e,at,m){
   const r=rogues[e.who],line=at==='empty'?empty:pages[e.who][at],key=(g.p.gold||0)>=10
-  const say=e.kind==='down'?['down','grudge','twice'].includes(at)?[['Whistle for the watch','watch'],['“Go on, then. Off you go.”','free'],at!=='twice'&&g.p.gold>=4&&['“Twice as much says you cannot do it again.”','again']].filter(Boolean):[]
+  const stake=m?.gold??all.get(e.who)?.r?.gold
+  const say=e.kind==='down'?['down','grudge','twice'].includes(at)?[['Whistle for the watch','watch'],['“Go on, then. Off you go.”','free'],at!=='twice'&&stake>0&&['“Twice as much says you cannot do it again.”','again',g.p.gold<stake]].filter(Boolean):[]
    :at==='boards'||at==='pear'?[has('pear')&&['Throw a pear','pear'],['Pay for the key · '+crowns(10),'out',!key]].filter(Boolean):[]
   const back=e.kind==='down'&&say.length?'Think about it':'Carry on'
   const face=e.kind==='down'||e.kind==='gone'&&all.get(e.who)?.group.visible&&all.get(e.who)!==prisoner?all.get(e.who):prisoner
   g.converse({id:'rogue',name:town?.port.name||''},{id:'rogue',face:r&&face,talk:{name:r?r.name+', '+r.title.toLowerCase():'The stocks',title:r?r.title:'In the square',nodes:{first:{text:line,leave:back,
-   choices:say.map(([say,op,no])=>({say,op,why:no?'You have '+crowns(g.p.gold||0):''}))}}},pick:c=>{
+   choices:say.map(([say,op,no])=>({say,op,extra:op==='again'?'Stake '+crowns(stake)+' · Win '+crowns(stake*2):'',why:no?'You have '+crowns(g.p.gold||0):''}))}}},pick:c=>{
    const to=c.op
    send('thief',{op:to,who:e.who})
    if(to==='watch')g.sound?.play('guard-whistle',.9)
