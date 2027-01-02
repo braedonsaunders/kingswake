@@ -20,7 +20,7 @@ import {distanceKm} from '../shared/harbors.js'
 import {pad,cap,words} from './pad.js'
 import {spoils,hulls,ratedHull,fitKey,liveries,prows,sails,emblems,ammo,special,lockerRoom,missing,priceOf,refillCost,orders,orderInfo,clashTime,commands,tells,fittings,estimate,specs,range,travelCredit,gearNames,steamNames,loadTime,clamp,watchRate,watchLine} from '../shared/navy.js'
 import {degrees,depthAt,distanceLabel,heading} from './navyChart.js'
-import {end as pilotEnd} from '../shared/pilotage.js'
+import {end as pilotEnd,lasts} from '../shared/pilotage.js'
 const icons={
  hp:'M16 27L5 16C-3 6 10 0 16 10 22 0 35 6 27 16Z',
  anchor:'M16 4a3 3 0 1 0 .1 0M16 10v18M10 13h12M4 18c2 6 6 9 12 10 6-1 10-4 12-10M4 23v-5l5 2M23 20l5-2v5',
@@ -180,6 +180,13 @@ export function yardUI({p,s,d,tab,port,chart,ports=chart.ports,stock,pins,lock,w
  '<div class="nv-bill"><div><small>'+h.type+' &nbsp; / &nbsp; '+h.L+' m &nbsp; / &nbsp; '+(h.oared?'Oars':h.broadside+(h.broadside>1?' mounts':' mount')+' a side')+'</small><h2>'+h.name+'</h2><p>'+h.desc+'</p></div>'+
  '<div class="nv-metrics">'+stats.map(([name,q,max],i)=>'<span>'+name+'<b>'+(old[i][1]===q?'':'<del>'+old[i][1]+'</del> → ')+q+'</b>'+gauge(parseFloat(q),max)+'</span>').join('')+'</div>'+
  '<div class="nv-launch" id="nv-launch">'+launch(s,d,port,ports,lock,stock.gold,ws,p.jobs,stock)+'</div>'+(friends.length?'<div class="nv-friends">'+friends.map(q=>button('mate/'+q.id,icon('crew')+'<b>Sail with '+esc(q.name)+'</b><small>'+esc(q.ship)+' &nbsp; · &nbsp; one ship, two pairs of hands</small>')).join('')+'</div>':'')+'</div></div></div>'
+}
+// The harbour hands still own the helm. Navigation at sea begins
+// where their manoeuvre ends, which may be on the other side of a pier.
+export function chartWait(plan,time){
+ if(!plan)return ''
+ const left=Math.max(1,Math.ceil(plan.at+lasts(plan)-time))
+ return plan.kind==='off'?'Casting off · Plot your course in '+left+' s':'Coming alongside · '+left+' s to the pier'
 }
 // The same whole-screen map as ashore, with what a captain does about a course.
 export function chartUI(s,point,goal,sites,tally){

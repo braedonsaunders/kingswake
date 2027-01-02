@@ -46,7 +46,7 @@ import {makeMarines} from './marines.js'
 import {shipWorkshop} from './cabinUse.js'
 import {shipRoom} from '../shared/shipRooms.js'
 import {helmOf,shipmates,canTakeHelm,whereabouts,apart} from '../shared/crewmates.js'
-import {prizeUI,boarding,chartInfo,chartUI,guestUI,guide,helmLine,helmUI,hudUI,wheelUI,stationUI,yardUI,yardStock,changed,pinTabs,invoice,launch} from './navyUI.js'
+import {prizeUI,boarding,chartInfo,chartUI,chartWait,guestUI,guide,helmLine,helmUI,hudUI,wheelUI,stationUI,yardUI,yardStock,changed,pinTabs,invoice,launch} from './navyUI.js'
 import {lead,sight,targetAt,showPins} from './navySight.js'
 import {bankFor,gunsight} from './navyGuns.js'
 
@@ -172,6 +172,15 @@ export function makeNavy(scene,g,chart,{send,note,ashore,wave,pause}){
  function handle(command){
   const [op,k,v]=command.split('/'),s=ship()
   if(notMine(op)||s.active&&s.lost&&op!=='pause')return
+  if(s.pilotage&&['plot','follow','clear','pilot','passage'].includes(op)){
+   const message=chartWait(s.pilotage,g.w.time)
+   if(page==='map'){
+    const status=get('route-error')
+    status.dataset.held='1'
+    status.textContent=message
+   }else note(message)
+   return
+  }
   switch(op){
    case 'fly':{const to=page==='map'&&selected;g.soar.start().then(()=>{if(to&&g.soar.on)g.soar.go(to)});return}
    case 'ashore':ashore?.(s.port);return
@@ -1446,6 +1455,12 @@ export function makeNavy(scene,g,chart,{send,note,ashore,wave,pause}){
   // the glass there is no call to pose the crew, guns, sails or camera.
   if(page==='map'){
    trackChart()
+   const status=get('route-error')
+   if(status.dataset.held){
+    const message=chartWait(s.pilotage,g.w.time)
+    if(!message)delete status.dataset.held
+    if(status.textContent!==message)status.textContent=message
+   }
    const canvas=get('map')
    canvas.frame={left:76,top:0,bottom:18}
    if(map.draw(canvas,s,g,false,selected,planOrigin?.pending?false:routePreview,hover))chartCard(canvas)
