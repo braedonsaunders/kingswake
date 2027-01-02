@@ -1,3 +1,4 @@
+import {profile} from './kits/profile.js'
 import {green} from './countryGreen.js'
 import {stages,stageHeight,ferryLots,stageSlip} from '../../shared/countryFerries.js'
 // Country work follows A's lot sheets. Only the fields and verge furniture
@@ -142,9 +143,13 @@ function* survey(chart,land,eye,put,yards,worn){
     const head={...hub,yaw:p.yaw+(p.flow<0?PI:0)}
     put('race',head);put('froth',head)
    }else{
-    const scale=min(l.w/16,(l.floors*3.3-1.45)/7.6,.84)
-    const hub=lotWorld(l,0,l.d/2+1.44*scale)
-    put('sails',{...hub,yaw:l.yaw,y:lotBase(land,l)+l.floors*3.3+1.2},scale)
+    // The end of a hipped or sideways roof cannot carry the spindle.
+    // Brace it below the eaves, beyond the overhang and above the door.
+    const {eave}=profile(l),y=lotBase(land,l)+eave+1.31
+    const scale=min(l.w/16,(eave-1.24)/7.6,.84)
+    const hub={...lotWorld(l,0,l.d/2+1.81),yaw:l.yaw,y}
+    put('windshaft',hub)
+    put('sails',hub,scale)
    }
    // Load grain off the front path, never in the open doorway.
    loading:for(const v of [4,7,10,13])for(const f of [-1,1]){

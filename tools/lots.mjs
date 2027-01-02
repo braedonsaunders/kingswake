@@ -14,6 +14,7 @@ import {millBank} from '../shared/countryFields.js'
 import {garden} from '../shared/lots.js'
 import {wheelSite} from '../shared/countryPlaces.js'
 import {marketRows} from '../shared/marketRows.js'
+import {harbourJoins} from '../shared/harbourJoins.js'
 import {harbourCourts} from '../shared/harbourCourts.js'
 import {district,plot} from '../shared/streets.js'
 import {yardAt} from '../shared/farms.js'
@@ -192,10 +193,13 @@ for(const [n,x,z,yaw,w,d,u,v,set] of civic){
  if(!civicIds.has(id)||reason)throw Error('Civic plan '+id+' '+reason)
 }
 const courts={}
-for(const q of anchor?marketRows:[...marketRows,...harbourCourts]){
+function courtAddress(q){
  const tag='court/'+q.x+'/'+q.z
  q.seed=hash(tag)
  q.id='L'+sheetKey(band(q.x),band(q.z))+'.'+(q.seed*65536+(hash('lot/'+tag)&65535))
+}
+for(const q of anchor?marketRows:[...marketRows,...harbourCourts]){
+ courtAddress(q)
  const city=districtAt(q.x,q.z)?.city
  const result=survey(q)||city
  if(marketRows.includes(q)&&result!=='crown')throw Error('Market door '+q.id+' '+result)
@@ -361,6 +365,15 @@ console.log('Fronts',buildings.length)
 backCourts()
 prepareCountry(buildings,chart)
 const dryLots=bankSurvey()
+// Fit the approaches to the old quays last. A new court cannot take
+// the place of a street front, a back house or a relocated mill.
+for(const q of harbourJoins){
+ if(anchor&&districtAt(q.x,q.z)?.city!=='crown')continue
+ courtAddress(q)
+ const reason=crossesWater(q)?'bank':survey(q)
+ if(reason)throw Error('Harbour approach '+q.id+' '+reason)
+ dryLots.push(q)
+}
 streetRuns(false)
 const folder='public/lake/lots',tiles=new Map(),ids=new Set(),tiers=[0,0,0,0]
 for(const q of dryLots){
