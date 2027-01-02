@@ -1,6 +1,7 @@
 import {crowns} from '../purse.js'
 export const order={
  id:'shoalwalkers',name:'Shoalwalkers',colour:'#89d3bb',mark:'feather',house:'Low Water',
+ directions:'Look for the yellow awning on the far side of the islet a mile south of Cross Wake in West Bay. Tommy at Gander Island Fishery has the first job.',
  line:'Run a blockade with a shallow keel and a straight face. Bring back what the watch took.',
  ranks:[
   {name:'Wader',need:0,gives:'A berth under the wharf'},
@@ -98,7 +99,16 @@ const pike='drift-skiff-camp',ferry='strait-ferry',shore='fishermen-shoal-point'
 const chain='chain-strider',tower='listing-range-light',hall='floating-pavilion'
 const luc=pike+'.luc',nora=ferry+'.nora',celine=ferry+'.celine',sylvie=shore+'.sylvie',duncan=cove+'.duncan'
 const sea=(k,label,x,z,r,log)=>work(k,label,null,x,z,r,log)
-const low=(k,label,x,z,r,log)=>work(k,label,'low-water',x,z,r,log)
+const iceWork={
+ wet:['Kneel on the ice between the weighing floors and listen through the boards','A knock travels up the line. Someone is counting shoes.'],
+ launch:['Lash the yellow shop front to the runners off Low Water','The canvas catches the wind. Every glass turns towards us.'],
+ garden:['Haul the shop south-east between the inspection lights','Fourteen sledges slip past. Eero holds up a pot of clay. A green shoot above the rim.']
+}
+function low(k,label,x,z,r,log){
+ const step=work(k,label,'low-water',x,z,r,log),cold=iceWork[k]
+ if(cold)step.ice={do:'find',at:step.at,x,z,r,frozen:true,label:cold[0],log:cold[1]}
+ return step
+}
 chapter('pike','Pike light',luc,
  'Used to be I could spear a pike by my own light. Now I lift it and a boat comes to arrest me. Take a lantern down to the gravel. Lift it by the first screen, put it away and get round the second one on your knees. If they take the glass, dive for the spare. Mind the teeth.',
  'Yours or the pike’s?',62,[
@@ -129,7 +139,7 @@ chapter('inside','Wear it inside out',celine,
 chapter('loft','Low Water',sylvie,
  'There are two floors. When a customer comes in at the top, the bottom one rises. You can tell who it is by the pressure on your feet. Go under the yellow boards. Then come round by the wet steps and put your weight on the other side.',
  'I’ll come in by water.',72,[
-  low('wet','Swim between the two rows of piles under the balance',0,25,2.4,'A knock travels up the outside line. Somebody is counting shoes.'),
+  low('wet','At Low Water in West Bay, swim between the piles under the balance',0,25,2.4,'A knock travels up the outside line. Somebody is counting shoes.'),
   low('belay','Climb the west slip and crouch at the tackle',-4,17,2.2,'The line runs out of the loft to an empty seat in a boat.'),
   decide('I kept that seat for a friend. Now there is another ear on the end of my string. Shall I leave it there?',
    answer('Cut the line. Give the room its privacy.','private','There. The little sound of somebody deciding to sit down belongs to them again.'),
@@ -226,7 +236,7 @@ chapter('hammer','One careful owner',duncan,
 chapter('onion','The last onion',sylvie,
  'Eero wants to be home before the soil dries. One more crossing. Put the stamp over our front door, take the front off its hinges and sail it straight through the search. Your lookout will tell you when every head has turned. The others can go home then.',
  'And the garden?',180,[
-  low('stamp','Stand under the yellow awning and raise the stamp',0,5,2.3,'The frontage comes free on the pavilion barrels.'),
+  low('stamp','Raise the stamp under the yellow awning at Low Water in West Bay',0,5,2.3,'The frontage comes free on the pavilion barrels.'),
   low('launch','Take the helm off Low Water and run up the yellow pocket',0,85,40,'Every glass turns to the only shop on the lake making way.'),
   low('garden','Steer the shop between the inspection lights',0,235,47,'Fourteen boats slip past. Eero lifts an onion in a clay pot. He has been gardening aboard for eleven years.'),
   decide('He has set the pot down here. He wants to know what an onion will do if the ground holds still. What shall we do with the contracts?',

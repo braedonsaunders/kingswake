@@ -16,8 +16,9 @@ export function startGroups(cards){
 // where the very same keys stand for different buttons (e.g. J closes it).
 export function padStart(line){
  return line
-  .replace('Press B to light','D-pad down to light')
+  .replace('Press B, then click','Press D-pad down, then RT')
   .replace('Press O on the Ironclad','Hold Y and choose Workshop on the Ironclad')
+  .replace('Press K to fish here','Hold Y and choose Fish at the ice hole')
   .replace('Press K','Hold Y, choose Fish')
   .replace('Backslash calls the dog','Hold Y and choose Call dog')
   .replace('Minus calls it back','Hold Y and choose Call horse')
@@ -25,7 +26,7 @@ export function padStart(line){
   .replace('Raise sail with W','Push LS forward to raise sail')
   .replace('Press W to','Push LS forward to')
   .replace('Hold Backslash or R3','Press and hold the right stick (RS)')
-  .replace('Press U to lift','Hold Y and choose Lift to raise')
+  .replace('Press U to lift off','Hold Y and choose Lift')
   .replace('Press E to leave the wheel','Hold Y and choose Leave helm')
   .replace('Press Tab to station','Hold Y and choose Orders to station')
   .replace('Press G for the Town book','Hold Y and choose Town book')
@@ -42,6 +43,7 @@ export function padStart(line){
   .replace('Crouch before','Keep B held to crouch before')
   .replace('Press /','Hold RB').replace('press /','hold RB')
   .replace(' with / or hold RB',' by holding RB')
+  .replace('Hold R to choose','Hold LB to choose')
   .replace('Hold R or LB','Hold LB')
   .replace('Scroll or tap RB','Tap RB')
   .replace('Choose your focus, release','Tap X for focus, tilt LS, release LB')

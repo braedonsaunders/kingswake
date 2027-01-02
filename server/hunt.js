@@ -380,7 +380,7 @@ function strike(game,e,p,{defend,visible,stance}){
  }else if(!m.speed||now>=e.wind+(e.move==='gore'?.87:.22))finish(game,e,false)
 }
 function press(game,e,p,refs,pack){
- const {w}=game,now=w.time,s=animalSpec(e.kind),wolf=e.kind==='wolf',d=distance(e,p)
+ const {w}=game,now=w.time,s=animalSpec(e.kind),wolf=e.kind==='wolf'||e.kind==='wolverine',d=distance(e,p)
  if(e.wind)return strike(game,e,p,refs)
  if(e.swung+.52>now||e.open>now||e.stun>now)return
  const a=heading(e,p),rhythm=refs.stance(game,p)

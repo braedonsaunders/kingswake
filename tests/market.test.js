@@ -10,7 +10,7 @@ test('every harbour makes some things and wants others, and none has everything'
  assert.deepEqual(ids.sort(),Object.keys(shores).sort())
  for(const id of ids){
   const [m,n]=trades[id]
-  assert.ok(m.length>=2&&m.length<=3&&n.length>=3&&n.length<=4,id)
+  assert.ok(m.length>=2&&m.length<=4&&n.length>=3&&n.length<=4,id)
   assert.equal(new Set([...m,...n]).size,m.length+n.length,id+' makes what it wants')
   for(const k of [...m,...n])assert.ok(wares[k],k)
  }

@@ -2,7 +2,7 @@ import {crowns} from '../shared/purse.js'
 import {greatFish} from '../shared/greatFish.js'
 import {tackle} from './tackle.js'
 import {calendar} from '../shared/season.js'
-import {haunt,lureSkill,seasons,shoal,gramsAt} from '../shared/angling.js'
+import {smeltRun,haunt,lureSkill,seasons,shoal,gramsAt} from '../shared/angling.js'
 import {clamp,feeding,kg,lures,ranks,species,yieldFor,kept,cupLength,sunlight} from '../shared/angling.js'
 import {plate} from './anglingArt.js'
 import {fishingView} from './anglingView.js'
@@ -115,7 +115,7 @@ export function makeFisheryUI(){
    if(art&&!art.firstChild)art.append(plate(art.dataset.fish,art.hasAttribute('data-great')))
    return
   }
-  const name=point&&g.w.province?.holds?.find(h=>Math.hypot(h.x-point.x,h.z-point.z)<150)?.name||point?.place||'Lake Nipissing',zone=point?.ice?'Ice fishing':point?.zone
+  const name=point&&g.w.province?.holds?.find(h=>Math.hypot(h.x-point.x,h.z-point.z)<150)?.name||point?.place||'Lake Nipissing',zone=smeltRun(point)?'Smelt run · try a jig':point?.ice?'Ice fishing':point?.zone
   const ready=['ready','wind','lost'].includes(phase)
   const local=ready&&haunt(m.hotspot,m.lure)
   const hint=local&&now-(b.great?.[local]??-Infinity)>=2400?greatFish[local].name+' · '+(greatFish[local].lift<0?'Lift early':'Wait for gold'):point&&ready?species[feeding(point,m.lure)[0].id].name:null

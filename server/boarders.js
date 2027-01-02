@@ -1,3 +1,4 @@
+import {loseHands,strikingPower} from './shipHands.js'
 import {seaPrizes} from '../shared/seaPrizes.js'
 import {crowns} from '../shared/purse.js'
 import {winterWild} from '../shared/winter.js'
@@ -69,6 +70,10 @@ function muster(world,s,e,keel=false){
   const q=pick(reserve?room[1]:waist.length?waist:plan.spots)
   const kind=keel?(i?'bandit':'outrider'):flagship(e)?['duelist','vanguard','outrider','mauler','vanguard'][i%5]:['corsair','outrider','duelist','vanguard','mauler'][i%5]
   put(kind,q,i,keel?'Gral hook bearer':'Hand of '+the)
+  if(!keel&&e.hunt){
+   const folk=e.hunt==='queen'?['human','orc','dwarf','elf'][i%4]:seaPrizes[e.hunt]?.people
+   if(folk)w.province.enemies.at(-1).people=folk
+  }
   if(keel){
    const o=w.province.enemies.at(-1)
    Object.assign(o,{people:'gral',keel:s.id,full:o.hp})
@@ -94,7 +99,7 @@ function muster(world,s,e,keel=false){
    armCaptain(master,'blade')
    // Keep the same captain even when a different number of hands muster.
    const as={night:'captain',bellows:'deckhand',needle:'captain',queen:'captain',warden:'sailor'}[e.hunt]||'lord'
-   Object.assign(master,{people:seaPrizes[e.hunt]?.people||'human',as,plate:e.hunt==='night'?4:8})
+   Object.assign(master,{name:seaPrizes[e.hunt]?.captain||master.name,people:seaPrizes[e.hunt]?.people||'human',as,plate:e.hunt==='night'?4:8})
    if(flagship(e))Object.assign(master,{flint:true,plate:22,waits:w.time+48})
   }
  }
@@ -175,7 +180,7 @@ export function thrownBack(world,p){
   home(world,p,'back')
   return tell(world,p,'They cut the lashings and slip away.','splash')
  }
- if(s)s.crew=max(1,s.crew-2)
+ if(s)loseHands(world,s,2,true)
  const lost=had-(s?s.crew:0)
  let rem=0
  if(e){const left=crewOf(world,e);e.men=max(1,left.filter(o=>o.kind!=='captain').length);e.headless=!left.some(o=>o.kind==='captain');rem=e.men+(e.headless?0:1);e.crew=max(1,min(e.crew,rem))}
@@ -215,13 +220,13 @@ export function boardersAction(world,p,a){
  if(a.op==='colours'){
   if(!s.board.clear)return tell(world,p,'Not while they are still at it')
   if(!near(plan.colours,2.4))return
-  const crew=across(world,s)
+  const crew=across(world,s),ask=s.board.ask
   // Nobody forgets a chest. If you did, the hands did not.
   if(!e.chest)open(world,s,e,p,true)
   dismiss(world,e);s.board=null
   // Somebody has a look at the worst of it.
   for(const q of crew){q.hp=max(q.hp,min(100,q.hp+35));home(world,q,'prize',{name:e.name})}
-  return defeat(world,e,s,true)
+  return defeat(world,e,s,true,false,0,ask)
  }
 }
 const visitorShip=(world,d)=>world.active.get(d.visitor)?.ship||world.w.fleet?.enemies?.find(e=>e.id===d.visitor||deckId(e)===d.id)
@@ -279,7 +284,7 @@ function covering(world,s,e,b){
   if(d?.ship===s.id&&p.ship===s)friends.push({...toWorld(s,d.x,d.z),y:d.y})
  }
  for(const q of shipDeckPeople(w,s,players,w.fleet.enemies,{helms:world.helms}))friends.push(q.at)
- const sent=list.some(o=>!o.surrendered&&cover(world.marches,men[0],{...at,y:h.H+1.7},{x:o.x,y:o.y+1.12,z:o.z},11,{group:group(e),friends}))
+ const sent=list.some(o=>!o.surrendered&&cover(world.marches,men[0],{...at,y:h.H+1.7},{x:o.x,y:o.y+1.12,z:o.z},round(11*strikingPower(s)),{group:group(e),friends}))
  b.volley=w.time+(sent?max(3.6,8-s.crew*.18-(s.order==='steel'?1.5:0)):.3)
 }
 export function tickBoarders(world){

@@ -1046,6 +1046,11 @@ export async function crossing(g,view,api){
   if(now?.errand)prompt=node?'<kbd>E</kbd> '+(node.type==='tree'?'Have '+now.errand.name+' take this one down':'Have '+now.errand.name+' break this up'):'Look at a tree or a rock for '+now.errand.name
   else if(now&&!(now.soft&&prompt))prompt=(now.still?'':g.touch&&!pad.on?'<kbd>Tap</kbd> ':'<kbd>E</kbd> ')+now.text
 
+  // The canoe is within reach on arrival, but the door is up the pier.
+  // Keep both actions available. Turning back to the canoe drops the walk cue.
+  if(now?.id&&String(now.id).startsWith('own.')&&p.jobs?.track==='shanty.morning'&&p.jobs.open?.['shanty.morning']?.s===0&&clue?.target&&clue.spot.range>40&&
+   (clue.target.x-q.x)*Math.sin(q.yaw)-(clue.target.z-q.z)*Math.cos(q.yaw)>clue.spot.range*.75)
+   prompt=(pad.on?'Left stick forward':g.touch?'Walk':'<kbd>W</kbd> Walk')+' up the pier &nbsp; · &nbsp; '+prompt
   if(!prompt&&!danger&&!boating&&!document.pointerLockElement&&!g.pace&&!pad.on&&!g.touch&&!now?.saddle)prompt='Click to look around &nbsp; · &nbsp; WASD move'
   const up=g.balloons.ends()
   if(up)prompt=g.clock-sleepy<4&&up.left>34?'<kbd>E</kbd> Again, to sleep until '+up.name:up.t<30&&up.t>9?'WASD lean out &nbsp; · &nbsp; <kbd>T</kbd> Spyglass':''

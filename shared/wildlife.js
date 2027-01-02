@@ -16,6 +16,14 @@ import {marches,camps} from './marches.js'
 // can check that somebody really did see one.
 const {sin,cos,PI,hypot,floor,atan2,abs,min,max}=Math,tau=2*PI
 export const creatures={
+ marten:{name:'Pine marten',n:[1,1],shy:15,note:'A yellow bib flashes against a mossy log. At first light in winter a double row of little prints leads straight to breakfast.'},
+ fisher:{name:'Fisher',n:[1,1],shy:19,note:'A silver head in the last light under the firs. This one follows porcupines, for all that name suggests.'},
+ mink:{name:'American mink',n:[1,1],shy:14,note:'A white chin just above the stones. Follows the bank from dusk till the frogs fall quiet.'},
+ muskrat:{name:'Muskrat',n:[1,2],shy:11,wet:true,note:'A narrow wake forks the reeds at dusk. Look for a thin tail between the ripples before you call it a beaver.'},
+ elk:{name:'Elk',n:[1,1],shy:33,note:'A bull rakes his antlers against the young trees in autumn. Look along the open ridges just before sunset.'},
+ coyote:{name:'Coyote',n:[1,2],shy:24,note:'A pair can sound like a dozen. They use the cart tracks at night, especially when the snow is deep.'},
+ lynx:{name:'Canada lynx',n:[1,1],shy:32,note:'Look for round prints without claw marks where the hare turns back into cover. Best seen at dawn on snow.'},
+ wolverine:{name:'Wolverine',n:[1,1],shy:9,note:'High in the winter woods, a single set of broad tracks ends at a meat cache. Leave him room to defend it.'},
  moose:{name:'Moose',n:[1,2],shy:13,note:'Taller than the door of the inn, and he knows it. Do not get between him and the water lilies.'},
  bear:{name:'Black bear',n:[1,1],shy:11,note:'Eats berries, fish, boots and, on one well remembered morning, the seat of a perfectly good wagon.'},
  deer:{name:'White-tailed deer',n:[2,4],shy:30,note:'You will see the tail first and the deer not at all.'},
@@ -47,6 +55,8 @@ const cell=560,caches=new WeakMap()
 const roll=(i,j,k)=>{let h=Math.imul(i*73856093^j*19349663^k*83492791,2654435761);h^=h>>>15;h=Math.imul(h,2246822519);return ((h^h>>>13)>>>0)/4294967296}
 // Ground each of them will stand on.
 const fits={
+ marten:h=>h>.6,fisher:h=>h>1.2,mink:h=>h>.025&&h<2.8,muskrat:h=>h<-.24,
+ elk:h=>h>1.3,coyote:h=>h>.7,lynx:h=>h>1,wolverine:h=>h>3,
  mallard:h=>h<-.1,merganser:h=>h<-.1,squirrel:h=>h>.6,chipmunk:h=>h>.6,grouse:h=>h>.6,chickadee:h=>h>.4,woodpecker:h=>h>.4,frog:h=>h>-.3&&h<1,
  moose:h=>h>-.95,bear:h=>h>.7,deer:h=>h>1.2,fox:h=>h>.8,wolf:h=>h>1.6,skunk:h=>h>.55&&h<9,beaver:h=>h<-.55,loon:h=>h<-1.6,
  heron:h=>h>-.4&&h<-.08,eagle:h=>h>1,otter:h=>h<-.5,turtle:h=>h>.02&&h<.81,hare:h=>h>.9,raccoon:h=>h>.12,porcupine:h=>h>.9,sheep:h=>h>.52
@@ -259,6 +269,51 @@ function* openings(chart,i,j,out){
   out.push(h)
  }
 }
+// Independent addresses preserve every pre-existing trail and saved kill.
+// Follow the upland contours and the verges of the same openings we surveyed.
+function gameTrails(chart,i,j,out){
+ for(let k=0;k<6;k++){
+  const salt=26001+k*13,s=roll(i,j,salt)
+  const x=(i+roll(i,j,salt+1))*cell,z=(j+roll(i,j,salt+2))*cell
+  const y=chart.height(x,z)
+  if(y<1.4||siteCleared(x,z,24)||chart.country?.still(x,z)!=null||reserved(chart,x,z,4)||yardAt(chart,x,z,5))continue
+  const road=roadAt(x,z,42)
+  if(road&&road.edge<6||chart.ports.some(p=>hypot(p.landX-x,p.landZ-z)<220)||out.some(h=>hypot(x-h.x,z-h.z)<18))continue
+  const shade=chart.country?.forest(x,z).shut??.48
+  const kind=road?'coyote':shade<.48?'elk':y>6&&s<.13&&hypot(x+19638,z+774)>1700?'wolverine':'lynx'
+  if(kind==='lynx'&&s>.63||kind==='elk'&&s>.65)continue
+  const seed=roll(i,j,salt+3)
+  out.push({id:i+'.'+j+'.trail'+k,x,z,kind,n:kind==='coyote'&&seed<.35?2:1,seed,woods:true,open:true,site:road?'trail':'ridge',activity:roll(i,j,salt+4)})
+ }
+}
+// Look along a real wet margin or just inside cover. Walk back from
+// the old surveys so the new addresses never displace the older ones.
+function furRuns(chart,i,j,out){
+ const used=new Set()
+ for(let k=out.length-1;k>=0;k--){
+  const a=out[k]
+  if(a.local||a.fishing)continue
+  const seed=roll(i,j,k+30003)
+  let kind
+  if(a.bank||a.kind==='beaver'||a.kind==='otter'||a.kind==='heron')kind=seed<.5?'mink':'muskrat'
+  else if(a.kind==='porcupine'||a.kind==='squirrel')kind=a.kind==='squirrel'?'marten':'fisher'
+  if(!kind||used.has(kind))continue
+  for(let l=0;l<5;l++){
+   const yaw=seed*tau+l*2.4,x=a.x+16*sin(yaw),z=a.z-16*cos(yaw),y=chart.height(x,z)
+   if(floor(x/cell)!==i||floor(z/cell)!==j||!fits[kind](y)||y< -1.55||chart.country?.still(x,z)!=null)continue
+   if(siteCleared(x,z,18)||reserved(chart,x,z,2)||yardAt(chart,x,z,3)||roadAt(x,z,3))continue
+   if(kind==='mink'&&chart.country&&chart.country.nearWater(x,z)>18&&chart.height(a.x,a.z)>0&&chart.height(x+14*sin(yaw),z-14*cos(yaw))>0)continue
+   if(kind==='muskrat'&&chart.height(x+18*sin(yaw),z-18*cos(yaw))<0&&chart.height(a.x,a.z)<0)continue
+   const h={id:i+'.'+j+'.'+kind,x,z,kind,n:1,seed,woods:true,activity:roll(i,j,k+32027)}
+   if(kind==='marten'){
+    const axis=flatLog(chart,x,z,y,seed)
+    if(axis==null)continue
+    h.log={yaw:axis,y,kind:'moss'}
+   }
+   out.push(h);used.add(kind);break
+  }
+ }
+}
 const shore={wet:true,dry:true}
 function* settle(chart,i,j){
  const out=[]
@@ -283,6 +338,8 @@ function* settle(chart,i,j){
  yield* openings(chart,i,j,out)
  fishingSites(chart,i,j,cell,out)
  neighbours(chart,i,j,out)
+ gameTrails(chart,i,j,out)
+ furRuns(chart,i,j,out)
  return out
 }
 // A travelling camera may ask for just the finished cells and queue
@@ -322,9 +379,9 @@ export function herdById(chart,id){
  return herds(chart,(i+.5)*cell,(j+.5)*cell,cell*.71).find(h=>h.id===id)
 }
 // Some of them like to stay where they are.
-const patient={heron:3.4,turtle:9,sheep:1.8,otter:.5,hare:1.3,bear:1.5,deer:1.25}
+const patient={mink:.44,fisher:.65,muskrat:.8,lynx:1.5,coyote:.49,elk:1.29,wolverine:.77,heron:3.4,turtle:9,sheep:1.8,otter:.5,hare:1.3,bear:1.5,deer:1.25}
 // A round of a few stops, walked over and over with a rest at each.
-const pace={moose:1.2,bear:.95,deer:1.1,fox:1.1,wolf:1.5,skunk:.46,beaver:.8,loon:.55,heron:.28,eagle:1,otter:1.1,turtle:.09,hare:1.3,raccoon:.7,porcupine:.36,sheep:.5},range={moose:34,bear:46,deer:42,fox:40,wolf:70,skunk:22,beaver:40,loon:60,heron:13,eagle:20,otter:34,turtle:3,hare:26,raccoon:24,porcupine:22,sheep:20}
+const pace={mink:.81,fisher:1.07,muskrat:.53,elk:1.34,coyote:1.47,lynx:.91,wolverine:1.14,moose:1.2,bear:.95,deer:1.1,fox:1.1,wolf:1.5,skunk:.46,beaver:.8,loon:.55,heron:.28,eagle:1,otter:1.1,turtle:.09,hare:1.3,raccoon:.7,porcupine:.36,sheep:.5},range={mink:15,fisher:38,muskrat:18,elk:54,coyote:62,lynx:31,wolverine:44,moose:34,bear:46,deer:42,fox:40,wolf:70,skunk:22,beaver:40,loon:60,heron:13,eagle:20,otter:34,turtle:3,hare:26,raccoon:24,porcupine:22,sheep:20}
 Object.assign(pace,{squirrel:1.3,chipmunk:1.16,grouse:.58,chickadee:1.65,woodpecker:.46,frog:.38,mallard:.68,merganser:.79})
 Object.assign(range,{squirrel:9,chipmunk:7,grouse:12,chickadee:9,woodpecker:4,frog:2,mallard:22,merganser:29})
 const short={mallard:3,otter:8,beaver:5,sheep:6,hare:8,deer:10,fox:14,heron:5,turtle:2,loon:8,raccoon:9}
@@ -440,6 +497,15 @@ export function activeHerd(h,w){
  // at landmarks, domestic flocks and the dangers along the trails.
  if((h.woods||h.open)&&venison.has(h.kind)&&h.activity>=.36&&frozenFields(w))return false
  const night=isNight(w.time),t=(w.time%2400+2400)%2400,edge=t<180||t>1150&&t<1530||t>2180
+ const cold=frozenFields(w)
+ if(h.kind==='marten')return edge||!night&&h.activity<(cold?.93:.52)
+ if(h.kind==='fisher')return edge||night&&h.activity<(cold?.53:.78)
+ if(h.kind==='mink')return edge||night&&!cold
+ if(h.kind==='muskrat')return !cold&&(edge||!night&&h.activity<.48)
+ if(h.kind==='elk')return edge||!night&&h.activity<(cold?.26:.61)
+ if(h.kind==='coyote')return night||edge||cold&&h.activity<.36
+ if(h.kind==='lynx')return edge||night&&h.activity<(cold?.96:.3)||cold&&h.activity<.28
+ if(h.kind==='wolverine')return cold||night&&h.activity<.33
  // Wolves also move along ridges and timber openings at dusk, dawn and winter mornings.
  if(h.open&&h.kind==='wolf'){
   if(!night&&!edge&&!(w&&southForWinter(w)))return false

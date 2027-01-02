@@ -76,11 +76,11 @@ function card(group,id,title,line,minutes,options={}){
  starts.set(id,{id,group,title,line,minutes,picture:id,gold:options.opening?0:80,...options})
 }
 const beginning='The beginning',winter='Winter on the lake'
-card(beginning,'spring','Shanty Bay in spring','Chapter one. The ice is out. Make a character and follow the landing to your front door.',15,{opening:true,month:5,day:5})
-card(beginning,'july','Shanty Bay in July','Chapter one. Make a character and follow the landing to your front door.',15,{opening:true})
-card(beginning,'january','Shanty Bay in January','Chapter one in winter. Follow the snowy landing to your front door.',15,{opening:true,month:1})
-card(beginning,'bonfire',firstTitle,'Chapter two. Press B to light a bonfire in West Bay. Stay for the night visitor.',5,{month:1,time:1180,chapter:grove,place:bonfire})
-card(winter,'ice','Deep winter','Press K to fish through the hut floor. The Runner Skiff waits outside.',10,{month:1,time:680,chapter:'thorn.oars',place:camp})
+card(beginning,'spring','Shanty Bay in spring','Chapter one. The ice is out. Walk up the pier to your front door.',15,{opening:true,month:5,day:5})
+card(beginning,'july','Shanty Bay in July','Chapter one. Walk up the pier and find the chalk mark on your door.',15,{opening:true})
+card(beginning,'january','Shanty Bay in January','Chapter one. Follow the snowy pier to your front door.',15,{opening:true,month:1})
+card(beginning,'bonfire',firstTitle,'Chapter two. Press B, then click to place a bonfire. Wait by the fire for a visitor.',5,{month:1,time:1180,chapter:grove,place:bonfire})
+card(winter,'ice','Deep winter','Press K to fish here. Your Runner Skiff is outside.',10,{month:1,time:680,chapter:'thorn.oars',place:camp})
 card(winter,'iron-yard','Over the rail','Press O on the Ironclad to hoist or lower the Steam-Sledge. Four other rigs wait on the ice.',10,{month:1,day:7,time:680,chapter:'thorn.oars',place:iceYard})
 card(winter,'freeze','Freeze-up','Watch the December ice close over the shallows at Still Water.',5,{month:12,day:10,time:920,chapter:'thorn.oars',place:pier})
 card(winter,'thaw','The thaw','Look for open water at the end of March.',5,{month:3,day:12,time:810,chapter:'thorn.oars',place:pier})
@@ -212,7 +212,7 @@ card('Animals','flock','Six bells home','Walk behind six sheep to the gate. Back
  p.travel.pitch=-.16
 }})
 
-card('Animals','stalls','All aboard at Still Water','E at the plank to load or unload. Take the wheel and find another quay.',5,{time:680,chapter:'thorn.oars',place(world,p,i){
+card('Animals','stalls','All aboard at Still Water','E at the plank to load sheep. Sail to another quay to unload.',5,{time:680,chapter:'thorn.oars',place(world,p,i){
  p.tool='hands'
  const {w,atlas}=world,v=w.province
  if(!i){
@@ -485,6 +485,9 @@ function lesson(world,p,i,{order,index,tier}){
   const spot=movingToWorld((i%2-.5)*1.22,Math.floor(i/2)*.85-.85,{...at,yaw:pose.yaw})
   stand(world,p,spot.x,spot.z,at.y,Math.PI-pose.yaw)
   syncMovingSiteRide(p.travel,w.time,state)
+ }else if(id==='shoal.loft'){
+  const site=siteById.get(step.at),q=toWorld(site,i%2?-4:4,31-Math.floor(i/2)*1.4)
+  stand(world,p,q.x,q.z,siteFloor(q.x,q.z,4),bearing(q,at))
  }else if(id==='bell.coats')stand(world,p,at.x+i*2,at.z+12)
  else if(id==='bell.lamps'){
   const d=district(world.atlas,world.atlas.ports.find(o=>o.id==='lamp'))
@@ -545,6 +548,9 @@ for(const [order,o] of Object.entries(orders)){
   })
  }
 }
+card('Orders','lowwater','Low Water','On the West Bay slip. Swim between the piles and dive beneath the yellow boards.',15,{
+ order:'shoalwalkers',index:10,time:680,chapter:'lamp.glass',tier:6,place:lesson
+})
 card('Orders','sunday','Launch Sunday','Cast off together. Lift Kee’s red boat and mend it before dawn.',10,{
  order:'wakewrights',index:20,time:680,chapter:'white.stair',tier:11,place:lesson
 })
@@ -629,7 +635,7 @@ for(const [id,time,line,chapter] of [
  ['frostking',510,'Face the king at the frozen ferry. Watch the ice beneath your feet.','crown.keys']
 ])card(id==='borrower'?'Story':'Great beasts',id,dens[id].name,line,5,{month:dens[id].ice?1:7,time,chapter,place:hunt})
 
-card('Great beasts','millwright',dens.millwright.name,'Listen for the kits. Speak to Venn at the broken boom.',5,{
+card('Great beasts','millwright',dens.millwright.name,'Speak to Venn. Help three young beavers escape the log jam.',5,{
  month:6,day:3,time:2290,place(world,p,i){
   track(p,'town-mill',1)
   equip(p,5,'mail')
@@ -657,11 +663,11 @@ function yardLesson(world,p,i,id,job){
  p.travel=null
  world.action(p,{type:'expedition',op:'land',port:port.id})
 }
-card('Story','powder',powderName,'Turn left off the pier for Rusk. Choose a tier four hull and take home the plans for a Wind-Cutter Outrigger.',10,{
+card('Story','powder',powderName,'Turn left off the pier to find Rusk. Choose a tier 4 hull and get the Wind-Cutter plans.',10,{
  time:720,chapter:'elm.chain',gold:500,
  place(world,p,i){yardLesson(world,p,i,'powder',keelJob)}
 })
-card('Story','proof','The first cannon','At Narrow Port turn left past the inn. Help Tern Brasscap prove a gun and learn black powder for your Lake Brig.',10,{
+card('Story','proof','The first cannon','Narrow Port. Turn left past the inn. Find Tern Brasscap and test a cannon for your brig.',10,{
  time:720,chapter:'elm.chain',gold:500,
  place(world,p,i){
   p.jobs.done[keelJob]={b:[0,0],e:'First Shilling'}
@@ -679,6 +685,7 @@ function helm(world,p,hull){
  Object.assign(s,{hull,active:true,anchor:true,victories:8,sail:0,canvas:0,speed:0,grace:world.w.time+25,ambush:world.w.time+180})
  if(hulls[hull].tier>=5)s.powder=true
  delete s.mag
+ s.crew=specs(s).hands
  supply(s)
  return s
 }
@@ -722,7 +729,7 @@ function duel(world,p,i,{captain:r,hull,time}){
  const {w}=world,s=helm(world,p,hull),tier=hulls[hull].tier
  equip(p,Math.min(15,tier*2-2),r.id==='ox'?'fur':tier<=3?'quilt':tier<=5?'hide':'mail')
  p.gear.sword=p.gear.steel
- const point=r.stops?{...r,yaw:0}:patrolAt(r,w.time)
+ const point=r.stops?{...r,yaw:0}:patrolAt(r.winter||r,w.time)
  // The patrol comes into view on the approach. Let the real watch form
  // its escorts outside sight, then close to hailing distance.
  if(!i){
@@ -744,23 +751,23 @@ function duel(world,p,i,{captain:r,hull,time}){
  // These sails are already on the starting chart. A second sighting
  // announcement over the selected captain suggests the wrong pursuit.
  for(const e of w.fleet.enemies)if(!e.warrant&&e.hunt&&range(s,e)<620)p.hunts[e.hunt]=true
- if(enemy)world.action(p,{type:'waypoint',op:'set',x:enemy.x,z:enemy.z,name:r.name,track:'hunt',id:r.id})
+ if(enemy)world.action(p,{type:'waypoint',op:'set',x:enemy.x,z:enemy.z,name:enemy.name,track:'hunt',id:r.id})
  if(ashore)return ashore
  if(lead&&enemy&&range(s,enemy)>=310)return 'Follow the chart mark with your friend. Close to hail Captain Abel Flint.'
 }
 const intercept={
- night:['swift',1497],raid:['swift',122],gold:['brig',600],toll:['schooner',680],queen:['brig',1140],warden:['frigate',720],
+ night:['liner',1497],raid:['swift',122],gold:['brig',600],toll:['schooner',680],queen:['brig',1140],warden:['frigate',720],
  needle:['scow',330],tongs:['brig',86],gate:['brig',680],press:['brig',680],match:['scow',900],ox:['liner',1080],
  bellows:['frigate',740],assize:['crown',1790],snip:['scow',680]
 }
 for(const captain of captains){
  const {id,name}=captain,[hull,time]=intercept[id]||['brig',680]
  const prize=seaPrizes[id]
- const line=prize?'Press F to hail '+prize.captain+'. '+prize.stages[0]+'.':
+ const line=id==='warden'?'Press F to hail The Warden. Shoot the tow fitting on the Bailiff.':prize?'Press F to hail '+prize.captain+'. '+prize.stages[0]+'.':
   id==='toll'?'Run past Martha Gate’s guns or take her ship.':captain.story
- card('Boss ships','ship-'+id,id==='toll'?'The blockade at Lothalen':prize?.ship||name,
+ card('Boss ships','ship-'+id,id==='toll'?'The blockade at Lothalen':captain.winter?.name||prize?.ship||name,
   hulls[hull].name+' · '+line,5,
-  {hull,time,captain,month:id==='ox'?1:7,chapter:hulls[hull].tier<5?'lamp.glass':'crown.keys',place:duel})
+  {hull,time,captain,month:id==='ox'||captain.winter?1:7,chapter:hulls[hull].tier<5?'lamp.glass':'crown.keys',place:duel})
 }
 // The first skipper signed the prize receipt. A friend can run alongside
 // without starting with a warrant of their own.
@@ -877,7 +884,7 @@ card('Fleet','plank','Fifty silver a head','Board the galley at Cross Wake. Visi
   p.district=s.port
  }
 })
-card('Fleet','brig','One wheel between us','Board the Lake Brig at High-Anchor. Take turns at the wheel with your clan, then lower the jolly boat.',10,{
+card('Fleet','brig','One wheel between us','Board Daybreak, the Lake Brig. Take turns at the wheel, then lower the jolly boat.',10,{
  time:680,hull:'brig',chapter:'lamp.glass',place(world,p,i){
   const port=world.atlas.ports.find(o=>o.id==='crown'),s=helm(world,p,'brig')
   pullUp(world,s,port)
@@ -946,7 +953,7 @@ function company(world,p,i,{hull,id}){
 }
 for(const [id,hull,title,line] of [
  ['fleet','brig','Five captains','Hold Backslash or R3, choose an order and release to signal all four escorts.'],
- ['airship','packet','An airship for a home','Press U to lift the Runed Airship. Press E to leave the wheel and walk her decks.'],
+ ['airship','packet','An airship for a home','Press U to lift off. Press E to leave the wheel and explore.'],
  ['crown','crown','Man-o’-War','Press Tab to station your crew. Press W to set sail with every watch filled.']
 ])card('Fleet',id,title,line,10,{hull,place:company,chapter:'crown.keys',time:680})
 
@@ -1096,7 +1103,7 @@ function further(world,p,i){
  const site=siteById.get('still-pool'),{x,z}=toWorld(site,i%2?1.6:-1.6,-4+Math.floor(i/2)*1.2)
  stand(world,p,x,z,Math.max(world.atlas.height(x,z),siteFloor(x,z,5)),i%2?-1.57:1.57)
 }
-card('Top of the ladder','further','Two spells further','Cast a light with / or hold RB. Hold R or LB for Spells II, III and Hands and stitches at the basin. Practise fire outside, clear of people.',8,{chapter:'crown.keys',place:further,time:945})
+card('Top of the ladder','further','Two spells further','Press / to cast light. Hold R to choose a spell. Try fire outside, away from people.',8,{chapter:'crown.keys',place:further,time:945})
 function master(world,p,i){
  equip(p,BEST,'parade')
  for(const k of ['sword','axe','pick','shovel','cloak','staff','wand'])p.gear[k]=BEST

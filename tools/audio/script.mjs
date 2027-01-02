@@ -32,8 +32,9 @@ import {netWords,netter} from '../../shared/lastHaul.js'
 import {bowmen} from '../../shared/campCasts.js'
 import {cast as residents} from '../../shared/cast.js'
 import {tales,story as memory,signals} from '../../shared/officers.js'
-import {officerVoice,shipReplies} from '../../shared/officerTalk.js'
+import {officerVoice,shipReplies,parole} from '../../shared/officerTalk.js'
 import {townJobs} from '../../shared/townJobs.js'
+import {watchWords} from '../../shared/crewCalls.js'
 import {crewShouts} from './crew.mjs'
 import {stolen} from '../../shared/magpies.js'
 import {racers,rematch,tips} from '../../shared/youngsters.js'
@@ -884,6 +885,7 @@ for(const [speaker,entries] of Object.entries(pendingReplies())){
 const issued=new Set(),recordings=JSON.parse(readFileSync(new URL('../../public/sound/voice/index.json',import.meta.url))).lines
 export const unspoken={test(id){
  if(issued.has(id))return false
+ if(id.startsWith('watch.parole.')||id.startsWith('watch.mess.'))return true
  if(/^(ask\.powder|hello\.folk-\d)/.test(id))return true
  if(id.startsWith('hunt.haul.')||id.startsWith('hunt.mill.'))return true
  if(/^(counter\.(crown-5|elm-4|saint-4)|ask\.(crown|elm|saint)\.bank-\d+)\./.test(id))return true
@@ -967,6 +969,8 @@ export function script(){
   })
   list.push({id,key,clips})
  }
+ for(const [key,text] of Object.entries(parole))add('watch.parole.'+key,text,'bosun','bosun')
+ for(const [key,text] of Object.entries(watchWords))add('watch.mess.'+key,text,'bosun','bosun')
  for(const [key,text] of Object.entries(millWords))add('hunt.mill.'+key,text,boatman.voice,boatman.voice)
  for(const [key,text] of Object.entries(netWords))add('hunt.haul.'+key,text,netter.voice,netter.voice)
  for(const p of bowmen)for(const k of ['before','after'])add('hunt.bows.'+p.id+'-'+k,p[k],p.voice,p.voice)

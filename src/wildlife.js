@@ -1,3 +1,4 @@
+import {marshLife} from './marshLife.js'
 import {watchMill} from './millwright.js'
 import {watchNet} from './lastHaul.js'
 import {wingHunt,hatchTime} from '../shared/wingHunts.js'
@@ -37,7 +38,7 @@ import {seasonAt} from '../shared/season.js'
 
 const {sin,cos,hypot,atan2,min,max,abs,floor}=Math
 const wrap=a=>atan2(sin(a),cos(a))
-const voices={loon:'loon',woodpecker:'woodpecker',chickadee:'songbird',squirrel:'squirrel',chipmunk:'chitter',mallard:'duck',merganser:'duck',grouse:'wings',hare:'step-grass',moose:'moose',deer:'step-forest',fox:'fox'}
+const voices={mink:'hiss',marten:'chitter',fisher:'fox',muskrat:'plop',elk:'moose',coyote:'wolf',lynx:'chitter',wolverine:'huff',loon:'loon',woodpecker:'woodpecker',chickadee:'songbird',squirrel:'squirrel',chipmunk:'chitter',mallard:'duck',merganser:'duck',grouse:'wings',hare:'step-grass',moose:'moose',deer:'step-forest',fox:'fox'}
 const birds={heron:550,eagle:700,osprey:400,cormorant:400}
 const _v=new T.Vector3(),_p=new T.Vector3(),_d=new T.Vector3()
 // The birds above the wake and in the furrows have no hunt tracks.
@@ -115,6 +116,7 @@ export function makeWildlife(scene,chart,g,quality,palette){
  const root=new T.Group();root.name='Wildlife';scene.add(root)
  const nets=watchNet(root,g,palette),mill=watchMill(root,g,chart,palette)
  const wings=wingSigns(root,chart,g,palette)
+ const marsh=marshLife(root,chart,g)
  const crossing=carrySigns(root,chart,g,palette)
  const hollow=hollowSigns(root,chart,g,palette),ridge=haddo(root,chart,g,palette)
  const winter=winterView(root,chart,palette,g)
@@ -216,7 +218,7 @@ export function makeWildlife(scene,chart,g,quality,palette){
   const jaw=e.den==='ironjaw'
   const heave=jaw&&e.move==='upstrike'&&e.swung&&!(e.caught>clock)?max(0,1-abs(clock-e.swung-.16)/.56):0
   const keel=h.kind==='borrower'&&e.fell?max(chart.height(x,z),level-4.9*max(0,clock-e.fell)**2):jaw?min(level,e.caught>clock?-.18:-.54+.94*heave):level
-  const y=keel+wave-(e.tide||0)+(e.den==='sedgemaw'?(e.bellow>clock?-.76:e.target?e.stage===2?-.68:-.99:-1.545)+(e.move==='upwell'&&e.swung?.62*max(0,1-abs(clock-e.swung-.18)/.61):0):deep?0:h.kind==='marshdrake'?-.398+(e.running?.184:e.wind?.095:0):dens[h.kind]?.water?-.44:h.kind==='beaver'?-.208:h.kind==='otter'?-.398:0)
+  const y=keel+wave-(e.tide||0)+(e.den==='sedgemaw'?(e.bellow>clock?-.76:e.target?e.stage===2?-.68:-.99:-1.545)+(e.move==='upwell'&&e.swung?.62*max(0,1-abs(clock-e.swung-.18)/.61):0):deep?0:h.kind==='marshdrake'?-.398+(e.running?.184:e.wind?.095:0):dens[h.kind]?.water?-.44:h.kind==='muskrat'?-.127:h.kind==='beaver'?-.208:h.kind==='otter'?-.398:0)
   if(body.trim)body.trim.visible=d<(jaw?35:84)
   if(body.teeth)body.teeth.visible=d<24
   if(deep&&d<90){
@@ -255,7 +257,11 @@ export function makeWildlife(scene,chart,g,quality,palette){
   }
   if(!k&&d<42&&clock>=(a.call??0)){
    const key=voices[h.kind]
-   if(key&&(!wet||!e.flush))g.sound?.near(key,{x,y:y+.42,z},q,.78)
+   if(key&&(!wet||!e.flush)){
+    const rate={mink:1.36,marten:1.24,fisher:.76,muskrat:1.42,elk:1.52,coyote:1.43,lynx:.61,wolverine:.81}[h.kind]
+    if(rate&&g.sound?.emit)g.sound.emit(key,{at:{x,y:y+.42,z},v:.55,r:48,rate})
+    else g.sound?.near(key,{x,y:y+.42,z},q,.78)
+   }
    a.call=clock+18+23*h.seed
   }
   a.yaw=at.angle??e.yaw
@@ -316,7 +322,7 @@ export function makeWildlife(scene,chart,g,quality,palette){
   const cue=warning?e.warn:e.wind
   if(cue&&cue!==a.cue&&d<36){
    a.cue=cue
-   const key=warning?(bear?'huff':dens[e.kind]?.voice||e.kind):move.sound
+   const key=warning?(bear?'huff':dens[e.kind]?.voice||voices[e.kind]||e.kind):move.sound
    if(e.move!=='whitehart'&&(!warning||e.kind!=='wolf'||!k))g.sound?.near(key,{x,y:y+.9,z},q)
   }
   if(e.kind!=='hollowking'&&d<22&&e.running&&clock>(a.foot||0)){
@@ -363,6 +369,7 @@ export function makeWildlife(scene,chart,g,quality,palette){
   // Whether anything that bites is about, within r metres.
   fierce(x,z,r){for(const a of live.values())if(quarry[a.h?.kind]?.warn&&a.at&&!a.scare&&hypot(a.at.x-x,a.at.z-z)<r)return true;return false},
   offer(q,add){
+   marsh.offer(q,add)
    fieldSigns.offer(q,add,live,prints.near(),clock??g.w.time)
    for(const [id,h] of Object.entries(groves)){
     const v=g.w.province,e=v.tracks?.['den:'+id+'/0']
@@ -391,6 +398,7 @@ export function makeWildlife(scene,chart,g,quality,palette){
    nets(q,g.w.province,w)
    mill(q,g.w.province,w,dt)
    wings(q,g.w.province,w,snow)
+   marsh.update(q)
    rings(q,g.w.province)
    watch(q,g.w.province,w)
    hollow(q,g.w.province,w,dt);ridge(q,g.w.province,w,dt)

@@ -36,7 +36,7 @@ function buildCell(chart,i,j,defer){
   if(h.local||h.fishing||h.kind==='sheep')continue
   const seed=h.seed,idBase='s.'+h.id
   // 1. Rubbed bark at antler height on a real nearby tree for deer and moose.
-  if((h.kind==='deer'||h.kind==='moose')&&h.open){
+  if((h.kind==='deer'||h.kind==='elk'||h.kind==='moose')&&h.open){
    let tree=null,bestD=16
    for(const tr of nearbyGrove(chart,h.x,h.z,16)){
     if(tr.type!=='tree'||tr.radius<.13||tr.height<6||reserveAt(tr.x,tr.z)||reserved(chart,tr.x,tr.z,1.5))continue
@@ -57,7 +57,7 @@ function buildCell(chart,i,j,defer){
    if(by!==null)out.push({id:idBase+'.bed',type:'bed',kind:h.kind,herdId:h.id,x:bx,y:by,z:bz,yaw:a,scale:h.kind==='deer'?1:.58})
   }
   // 3. Fresh droppings placed along the herd's actual roaming path.
-  if(['deer','moose','bear','fox','wolf','hare'].includes(h.kind)&&(h.open||h.woods)){
+  if(['deer','moose','mink','marten','fisher','elk','coyote','wolverine','lynx','bear','fox','wolf','hare'].includes(h.kind)&&(h.open||h.woods)){
    const p=roam(chart,h,0,600+seed*400)
    const dy=okGround(chart,p.x,p.z)
    if(dy!==null)out.push({id:idBase+'.drop',type:'droppings',kind:h.kind,herdId:h.id,x:p.x,y:dy,z:p.z,yaw:p.yaw,scale:h.kind==='moose'||h.kind==='bear'?1.35:h.kind==='hare'?.62:1})

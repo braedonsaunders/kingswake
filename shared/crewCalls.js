@@ -2,6 +2,11 @@
 // Each pair shares an event, but each hand records only their own words.
 export const crewCast=['bosun','gunner','qc-pierre','topman','qc-don','qc-kasandra','qc-louis','qc-old']
 export const crewKey=(event,i)=>'aboard-'+event+'-'+i
+export const watchWords={
+ hungry:'All we had for dinner was the bell. Bring rations.',
+ cold:'I can’t feel the rope. Put timber in the hold.',
+ fed:'Pass the pot. I’ll take the next watch.'
+}
 export const crewCalls={
  land:[
   ['30','[long hail] Land ahead!','[calling back] How much of it?'],

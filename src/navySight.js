@@ -264,7 +264,7 @@ export function sight(canvas,camera,s,game,mouse,focus,view,labels){
      continue
     }
    }
-   const hint=seaPrizes[e.hunt].ship?targetOf(f,e,t).text:night?q.stage===1?q.left?'Fire float':'Last cage':!q.left?'Bell rope':'Wick’s Lantern':
+   const hint=seaPrizes[e.hunt].ship?targetOf(f,e,t).text:night?q.stage===1?q.left?'Fire float':'Last cage':!q.left?'Bell rope':e.pale?'The Pale Lantern':'Wick’s Lantern':
     q.stage===1&&!q.left?'Hatches':!q.stage&&!q.left?'Pincer’s key':at.name
    if(open&&(!q.left||q.scored[s.id]!==q.pass)){
     marker(at,at.hull?12:2,gold,hint+'  ·  '+remaining+' s')

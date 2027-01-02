@@ -1,3 +1,4 @@
+import {smeltRun} from '../shared/angling.js'
 // Listen to the line the lake actually sent. A reel stays with the angler,
 // the float and tail are out on the water. A netter hears the same sequence.
 export function anglingSound(){
@@ -26,7 +27,8 @@ export function anglingSound(){
    if(phase==='flight')play('swing',.57)
    if(phase==='wait'||phase==='nibble')play('plop',phase==='wait'?.88:.42,true)
    if(phase==='bite')play('strike',.68)
-   if(phase==='fight')play(f.ice?'bubbles':'splash',.76,true)
+   if(phase==='fight')play(f.ice?'bubbles':'splash',.76,true,f.id==='smelt'?1.45:1)
+   if(phase==='wait'&&smeltRun(f))play('bubbles',.36,true,1.62,.61)
    if(phase==='net')play('catch',.72,true)
    if(phase==='landed'&&rod.phase==='net')play('landed',.61,false,1,Math.max(0,rod.at+.95-t))
    if(phase==='lost')play(f.reason==='snap'?'snap':'plop',.7)

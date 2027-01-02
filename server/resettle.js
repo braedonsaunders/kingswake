@@ -1,3 +1,5 @@
+import {sites,toLocal,toWorld} from '../shared/sites.js'
+import {nearbyGround} from '../shared/lakeside.js'
 import {revision} from '../shared/wards.js'
 import {fitsOnLand,travelSeat} from '../shared/transport.js'
 import {ports} from '../shared/harbors.js'
@@ -25,6 +27,7 @@ const places=()=>Object.fromEntries(ports.map(p=>[p.id,revision(p.id)?[p.landX,p
 export function resettle(world,saved){
  const {atlas,people}=world,v=world.w.province,was=saved?saved.towns||first:{}
  world.towns=places()
+ moveHouses(world,saved)
  const moved=atlas.ports.filter(p=>was[p.id]&&hypot(p.landX-was[p.id][0],p.landZ-was[p.id][1])>1)
  for(const port of moved){
   const [x,z]=was[port.id],reach=port.kind==='capital'?430:290,here=q=>q&&hypot(q.x-x,q.z-z)<reach
@@ -104,4 +107,34 @@ function clearStreets(world,d){
   move(pin)
  }
  for(const list of [land.piles,land.loot,land.bodies,land.enemies,land.thieves])for(const o of Object.values(list||{}))move(o)
+}
+
+// Keep the same bunk, doorstep or landing, including which way the reader
+// was facing. The first lake after a move needs the old survey once. Later
+// saves remember each house independently, as the towns do above.
+function moveHouses(world,saved){
+ const poses=world.orderHouses={}
+ for(const site of sites){
+  if(!site.settle?.previous)continue
+  const {x,z,y,yaw,id}=site
+  poses[id]={x,z,y,yaw}
+  if(!saved)continue
+  const from=saved.orderHouses?.[id]||site.settle.previous
+  if(from.x===x&&from.z===z&&from.yaw===yaw)continue
+  const old={...from,c:Math.cos(from.yaw),n:Math.sin(from.yaw)}
+  const here=q=>q&&hypot(q.x-old.x,q.z-old.z)<site.r
+  function across(q){
+   const a=toLocal(old,q.x,q.z)
+   Object.assign(q,toWorld(site,a.x,a.z))
+  }
+  for(const p of Object.values(world.people)){
+   if(here(p.waypoint))across(p.waypoint)
+   const q=p.travel
+   if(!here(q)||q.deck||q.aboard||q.row||q.ride||q.gang||q.swim||q.rideSite||p.flight)continue
+   across(q)
+   q.yaw+=old.yaw-yaw
+   q.y+=y-old.y
+   q.y=nearbyGround(world.atlas,q,q.x,q.z,world.w.province)
+  }
+ }
 }

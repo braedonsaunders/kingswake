@@ -1,3 +1,5 @@
+import {signHands} from './shipHands.js'
+import {patrolTip} from './patrols.js'
 import {crowns} from '../shared/purse.js'
 import {walkDog} from '../shared/dogWalk.js'
 import {absent,townKey,vendorsOf} from '../shared/citizens.js'
@@ -33,6 +35,7 @@ export function innAction(world,p,a){
  const today=floor(w.time/DAY),book=p.inns??={},me=book[k.id]??={n:0},say=(op,o={})=>{world.emit({type:'inn',only:p.id,op,id:k.id,...o});return true}
  const pay=n=>{if(p.gold<n){fail('That is '+crowns(n)+'. You have '+crowns(p.gold));return false}debit(p,{gold:n});return true}
  if(a.op==='hello'){me.n=min(999,me.n+1);return true}
+ if(a.op==='hands'){signHands(world,p);return true}
  if(a.op==='meal'){
   if(p.hp>=100&&p.food>99&&(p.fed||0)>w.time+30)return fail('You could not eat another thing')
   if(!pay(prices.meal))return true
@@ -55,6 +58,7 @@ export function innAction(world,p,a){
   return true
  }
  if(a.op==='news'){
+  patrolTip(world,p,k.name)
   if(me.d===today&&me.t>=2)return say('dry')
   if(me.d!==today){me.d=today;me.t=0}
   const id=hear(world,p,q);if(!id)return say('dry')

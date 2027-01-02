@@ -5,7 +5,10 @@ import {followActor,markings} from './webgpu/livingBatches.js'
 import {Fn,If,uv,materialReference,mix as blendCoat,vec3,uniform,smoothstep,positionGeometry,varying} from 'three/tsl'
 import * as T from 'three'
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js'
-import book from './wildCast.js'
+import cast from './wildCast.js'
+import {relatives,shapeOf,cutCoat,coatPattern,addTrim} from './woodCoats.js'
+const book={...cast}
+for(const kind in relatives)book[kind]=shapeOf(cast,kind)
 import {transcoder,adopt,queueUpload} from './surfaces.js'
 import {asset,checkStale} from './asset.js'
 import {enqueue,PRI} from './streamQueue.js'
@@ -109,7 +112,7 @@ export function coatOf(kind){
  material.defines={...material.defines,KW_PACKED:1,...(manners[kind]?{KW_COAT:1}:{})}
  if(kind==='horse')material.color.setRGB(.37,.5,.55)
  if(manners[kind]&&!['beaver','otter','turtle','vesksnapper','longcarry','reddrummer','lasthatch','marshdrake','sedgemaw','cinderback','galebreaker','warbear'].includes(kind)){
-  material.kw=fur(kind)
+  material.kw=relatives[kind]?coatPattern(kind):fur(kind)
   // Keep the very dark undercoat warm even on the shadow side.
   if(kind==='bear')material.kw={...material.kw,key:'bear',output:({colour})=>blendCoat(colour,colour.dot(vec3(.299,.587,.114)).mul(vec3(1.22,.86,.62)),.84)}
  }
@@ -163,17 +166,19 @@ function milker(g){
 }
 const skinFile=kind=>fetch(asset('/wild/'+kind+'.bin')).then(r=>{checkStale(r);if(!r.ok)throw Error(r.status);return r.arrayBuffer()})
 async function load(kind,p,colour,normal){
+ const skin=relatives[kind]?.skin||kind
  const [raw,c,n,dry]=await enqueue({
   key:'beast:'+kind,priority:kind==='wolf'?PRI.NEAR:PRI.TOWN,afterCurtain:true,track:false,
   run:()=>{
    const ktx=transcoder(gpu)
    return Promise.all([
-    skinFile(kind),
-    ktx.loadAsync('/wild/'+kind+'.c.ktx2'),ktx.loadAsync('/wild/'+kind+'.n.ktx2'),
+    skinFile(skin),
+    ktx.loadAsync('/wild/'+skin+'.c.ktx2'),ktx.loadAsync('/wild/'+skin+'.n.ktx2'),
     kind==='quarrywarden'&&ktx.loadAsync('/wild/quarrywarden.d.ktx2')])
   }
  })
- unpack(raw,book[kind],p.levels)
+ unpack(raw,cast[skin],p.levels)
+ if(relatives[kind])for(const g of p.levels)cutCoat(kind,cast[skin],g)
  if(kind==='cow')for(const g of p.levels)milker(g)
  if(detail&&manners[kind]?.locks)p.levels[0]=guardHairs(kind,p.levels[0])
  keepModel(p)
@@ -205,7 +210,7 @@ export function statue(kind,h,{near=130,far=420,tint}={}) {
 }
 
 // How each of them carries itself. run and walk in metres a second.
-export const manners={
+export const manners={...relatives,
  borrower:{walk:1.9,run:8,swing:.45,roll:.042,arch:true},
  pineweaver:{walk:1.7,run:7.8,swing:.32,roll:.026},
  hollowking:{walk:1.47,run:11,swing:.41,roll:.018,gaits:1.54,rack:1.25,warn:-.26},
@@ -231,7 +236,7 @@ export const manners={
  goose:{walk:.85,run:4.2,swing:.45,roll:.06,heavy:.2},gander:{walk:.92,run:4.4,swing:.45,roll:.06,heavy:.2}
 }
 manners.dog=manners.cur={walk:1.25,run:6.2,swing:.446,roll:.022,heavy:.25}
-const bow={horse:1.55,goat:1.55,cow:1.37,ox:1.37,pig:1.03,moose:1.05,buck:1.4,doe:1.4,sheep:1.4}
+const bow={elk:1.36,horse:1.55,goat:1.55,cow:1.37,ox:1.37,pig:1.03,moose:1.05,buck:1.4,doe:1.4,sheep:1.4}
 const mix=(a,b,t)=>a+(b-a)*t,soft=t=>t<=0?0:t>=1?1:t*t*(3-2*t)
 let plume,white,preyGeo,preyMat
 // A few locks along a short-haired animal's outline. Each shares
@@ -403,6 +408,7 @@ export function makeBeast(kind,{scale=1,seed=0,index=0,palette,prey,pace,coat,cr
     }
    }}
  }
+ addTrim(kind,bones)
  const saddle=kind==='warbear'&&fitWarSeat(bones)
  const eyes=close&&pupils[kind]&&gaze(kind)
  if(eyes)bones.head.add(eyes)

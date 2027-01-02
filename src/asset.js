@@ -9,11 +9,6 @@ export function asset(url){
  return h?`/v/${h}${url}`:url
 }
 
-export function rawAsset(url){
- if(typeof url!=='string')return url
- return url.replace(/^\/v\/[A-Za-z0-9_-]{8,16}(?=\/)/,'')
-}
-
 export function prefixHashes(prefix){
  const out={}
  for(const [k,v] of Object.entries(hashes))if(k.startsWith(prefix))out[k]=v

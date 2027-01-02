@@ -1,3 +1,7 @@
+import {shipmate} from '../shared/anchorages.js'
+import {seaPrizes} from '../shared/seaPrizes.js'
+import {answerParole,parole} from '../shared/officerTalk.js'
+import {musterHands} from './shipHands.js'
 import {fitLegends} from '../shared/legendParts.js'
 import {crowns} from '../shared/purse.js'
 import {recoverBoat} from './skiffs.js'
@@ -139,6 +143,7 @@ export function build(p,d,port){
 export function register(world,p,legacy){
  const s=p.own||p.ship
  fitLegends(p)
+ musterHands(s)
  if(!s||p.ships)return
  p.ships=[];s.uid=serial(p)
  const port=portOf(world,s.port)||world.atlas.ports[0]
@@ -209,6 +214,7 @@ function changeShip(world,p,other,s=p.ship){
  for(const k of Object.keys(s))delete s[k]
  Object.assign(s,other,{id,owned,known,plans,rev:rev+1})
  fitLegends(p,stored)
+ musterHands(s)
  if(!known.includes(s.port))known.push(s.port)
  for(const k of ['owned','known','plans'])delete stored[k]
  p.ships=p.ships.filter(o=>o!==other);p.ships.push(stored)
@@ -237,8 +243,33 @@ export function commission(world,p,d){
  delete stored.second
  dock(world,s,port);park(world,p,stored,port)
 }
+export function keepable(p,e){
+ return !!p?.ships&&p.ship.hull!==e.hull&&!p.ships.some(s=>s.hull===e.hull)&&Object.hasOwn(hulls,e.hull)&&!hulls[e.hull].enemy
+}
+// Record only the prize and her spokesman. Never take a hull, a name or
+// a hold inventory from the client. Chest and bounty have already paid out.
+export function offerPrize(world,p,e){
+ const s=p.ship,boss=!e.post&&seaPrizes[e.hunt]
+ const people=boss?boss.people||'human':e.skipper?shipmate(e.company,0):e.fit.paint
+ const name=boss?.captain||e.skipper||recruit(s,'captain',Math.abs(e.id)%7,[s,...p.ships]).name
+ const {x,z,yaw,rig}=e
+ s.prizeChoice={...design(e),x,z,yaw,rig,hp:Math.round(specs(e).hp*.38),raid:!!e.raidFit,
+  serial:++world.w.serial,canKeep:keepable(p,e),captain:name,people:isPeople(people)?people:'human'}
+}
+export function paroleOfficer(p,e){
+ if(e.answer)return
+ const ships=[p.ship,...p.ships]
+ const post=roles.find(r=>!p.ship.officers?.[r])
+ const known=ships.some(s=>roles.some(r=>s.officers?.[r]?.name===e.captain))
+ e.answer=known?'taken':!post?'full':answerParole(e.captain)
+ if(e.answer==='share'||e.answer==='spared'){
+  e.post=post
+  muster(p.ship)[post]={...officer(e.captain,e.people,'Prize'),from:e.name}
+ }
+ return e.captain+' · “'+parole[e.answer]+'”'
+}
 export function prizeHull(world,p,e){
- if(!p?.ships||p.ship.hull===e.hull||p.ships?.some(s=>s.hull===e.hull)||!Object.hasOwn(hulls,e.hull)||hulls[e.hull].enemy)return ''
+ if(!keepable(p,e))return ''
  const s=build(p,design(e),portOf(world,p.ship.port)||world.atlas.ports[0])
  s.hp=Math.max(1,Math.round(specs(e).hp*.38));s.rig=Math.max(15,e.rig)
  s.mag=Object.fromEntries(Object.keys(s.mag).map(k=>[k,0]))
@@ -393,12 +424,25 @@ export function underway(world){
 
 // Trade places alongside an undefended prize. The old ship stays where she lay.
 export function sailPrize(world,p,e){
- if(hulls[e.hull]?.enemy||!p||p.mate||busy(world,p)||boatless(p)||tiedToPort(world.w,p))return false
+ if(hulls[e.hull]?.enemy||!p||p.mate||!e.canKeep&&busy(world,p)||boatless(p)||tiedToPort(p))return false
  const s=p.ship,other=build(p,design(e),portOf(world,s.port)||world.atlas.ports[0])
  settled(s,s,s.port);s.waiting=true
  Object.assign(other,{x:e.x,z:e.z,yaw:e.yaw,hp:e.hp,rig:e.rig,active:true,anchor:true,crew:Math.min(s.crew,specs(e).hands),
   victories:s.victories,prizes:s.prizes,total:s.total,ambush:s.total+11000,grace:world.w.time+10})
  prizeCrew(other,e)
+ if(e.canKeep){
+  // The whole party crosses together. Deck positions are remade for the
+  // new hull on the next tick. Leave the old ship and its cargo at anchor.
+  other.powder=!!s.powder
+  other.morale=s.morale??75
+  other.watchHull=other.hull
+  other.mag=Object.fromEntries(Object.keys(other.mag).map(k=>[k,0]))
+  if(e.post&&s.officers[e.post]?.name===e.captain){
+   other.officers[e.post]=s.officers[e.post];s.officers[e.post]=null
+  }
+  other.wheel=s.wheel;s.wheel=s.asked=0
+  delete s.stations
+ }
  p.ships.push(other)
  changeShip(world,p,other)
  if(!s.owned.includes(e.hull))s.owned.push(e.hull)
@@ -438,10 +482,16 @@ export function layEscort(s){
 }
 function prizeCrew(s,e){
  const c=muster(s)
+ // A prize crew can bring her in even if the former captain declined.
+ s.takenFrom=e.name
+ if(e.canKeep){
+  const relief=recruit(s,'captain',0)
+  c.captain=relief.name===e.captain?recruit(s,'captain',1):relief
+  return
+ }
  const name=e.skipper||huntById.get(e.hunt)?.name||recruit(s,'captain',0).name
  c.captain={...officer(name,hulls[e.hull].people||e.fit.paint,'Prize'),from:e.name}
  if(!isPeople(c.captain.people))c.captain.people='orc'
- s.takenFrom=e.name
 }
 export function freeHand(w,s,e){
  const p=w.active.get(s.id)
@@ -507,7 +557,7 @@ function orders(world,p,a){
   const h=specs(s)
   if(s.kits>=h.kits&&s.crew>=h.hands&&s.rig>=100&&s.hp>=h.hp)return say('Already seaworthy and fully supplied.')
   if(!pay(fleetPayFrom(p),{gold:5}))return say('The captain needs '+crowns(5)+' in the fleet fund.')
-  supply(s)
+  s.crew=h.hands;supply(s)
   return say(officer.name+' has hired hands, loaded repair kits and made '+s.name+' ready.')
  }
  if(a.op==='mend'&&s.limp&&!s.active){

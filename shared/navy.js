@@ -1,4 +1,5 @@
 import {tiers} from './ladder.js'
+import {legendary} from './legendParts.js'
 import {rank,muster,quarterPrice} from './officers.js'
 import {weatherAt} from './skies.js'
 import {founders,settled} from './peoples.js'
@@ -211,9 +212,11 @@ const siege=Object.fromEntries(Object.entries(fittings.battery).map(([key,gun])=
 // A paid falconet below the powder line keeps its reach and force in a ballista.
 const windlass={...fittings.deck.falcon,name:'Heavy siege crossbow',bow:true,desc:'Heavy bolts keep the old gun’s reach.'}
 const heavyBow={...fittings.deck.falcon,name:'Heavy bow cannon',dmg:44}
+const swivels={name:'Crow’s swivels',reach:132,load:1,dmg:4,v:218}
 export function specs(s){
  const h=ratedHull(s),f=s.fit,heavy=f.frame==='iron',square=f.rig==='square',late=f.rig==='lateen'
  const powder=h.tier>=5&&(s.id<0?!s.western&&h.people!=='orc'&&h.people!=='elf':!!s.powder)
+ const swivel=!h.oared&&s.ammo==='grape'&&s.mag?.grape>0&&legendary(s,'swivel')
  const deck=h.twins?'pot':h.plant==='tug'&&powder?'falcon':f.deck==='falcon'&&!powder?'bolt':f.deck
  const mass=h.mass*(heavy?1.26:1)+(f.battery==='basilisk'?1.1:.32)*h.guns+(f.deck==='pot'?1.3:.25)
  const skill=rank(s,'captain')
@@ -222,7 +225,7 @@ export function specs(s){
  return {...h,guard,awning:h.plant==='tug'&&s.oldDraft===.65,mass,broadside:h.guns+(s.hull==='crown'&&powder?h.lower:0),iceSkill:skill,hp:s.id<0&&s.raidFit&&s.rating||Math.round(h.hp*(heavy?1.35:f.frame==='reedbark'?1.22:1)),speed:Math.max(h.speed,s.oldSpeed||0)*(1+skill*.008)*(h.steam||h.oared&&fittings.cloth[f.cloth]?.tier?1:fittings.cloth[f.cloth]?.drive??1)*(h.mass/mass)**.3,
   draft:s.oldDraft||h.draft,turn:Math.max(s.oldTurn||0,h.turn*(1+skill*.015)*(h.steam?1:square?.87:late?1.14:1)*(h.mass/mass)**.42),hands:h.hands+(f.hold==='hammocks'?4:0),
   cargo:h.cargo+Math.ceil(rank(s,'quartermaster')/4)+(f.hold==='racks'?3:0),kits:f.hold==='shop'?3:f.hold==='locker'?1:2,
-  stern:fittings.stern[f.stern||'fog'],deck,shot:h.plant==='tug'?fittings.deck.pot:powder?fittings.battery[f.battery]:siege[f.battery],gun:h.plant==='tug'&&powder?heavyBow:s.oldSpeed&&deck==='bolt'&&f.deck==='falcon'?windlass:fittings.deck[deck]}
+  stern:fittings.stern[f.stern||'fog'],deck,shot:h.plant==='tug'?fittings.deck.pot:powder?fittings.battery[f.battery]:siege[f.battery],swivel,gun:swivel?swivels:h.plant==='tug'&&powder?heavyBow:s.oldSpeed&&deck==='bolt'&&f.deck==='falcon'?windlass:fittings.deck[deck]}
 }
 // A bigger hold is worth more, but not as many times more as it is bigger.
 export const travelCredit=(h,d)=>Math.round((8+d/1000*2.35)*(1+h.cargo**.8*.13)*(h.plant==='tug'?1.4:1))
@@ -255,11 +258,25 @@ export function boardCheck(s,e,now=0){
 // Seconds from the fatal hit until the keel disappears. The recovery
 // action can still take a lone captain straight back to the yard.
 export const sinkingTime=28
+// On a smaller hull give named hands the first hammocks. Those without
+// a berth wait ashore for a refit instead of vanishing from the book.
+export function fitWatch(s,h=specs(s)){
+ if(s.morale==null||s.escort){s.crew=h.hands;return}
+ s.watchHull=s.hull
+ const names=[...s.signed||[],...s.ashore||[]]
+ s.crew=Math.min(h.hands,s.crew+(s.ashore?.length||0))
+ if(names.length){
+  s.signed=names.slice(0,s.crew)
+  if(names.length>s.crew)s.ashore=names.slice(s.crew)
+  else delete s.ashore
+ }
+}
 export const supply=s=>{
  delete s.breaches;delete s.mastAt;delete s.mastSide;delete s.scorched
  // A new ship comes with her lockers full. After that they hold what was put in them.
  const h=specs(s),mag=Object.fromEntries(special.map(k=>[k,s.id<0?ammo[k].lot:Math.min(lockerRoom(s,k),s.mag?.[k]??lockerRoom(s,k))]))
- Object.assign(s,{rating:h.hp,hp:h.hp,rig:100,crew:h.hands,kits:h.kits,mag,ammo:'round',
+ fitWatch(s,h)
+ Object.assign(s,{rating:h.hp,hp:h.hp,rig:100,kits:h.kits,mag,ammo:'round',
   fire:0,repair:0,flood:0,breath:1,burst:false,ready:{left:0,right:0,deck:0,stern:0},shroud:0,fouled:0,board:null,brace:0})
 }
 export function builder(hull,port){
@@ -306,7 +323,7 @@ export function sailing(s,t,h=specs(s)){
  const efficiency=h.steam||h.oared?1:s.trim==null?.93:clamp(1.09-Math.abs(trim-wanted)*.009,.23,1.09)
  const polar=s.fit.rig==='square'?.15+1.08*run+.25*reach:s.fit.rig==='lateen'?.34+.46*run+.53*reach:.21+.79*run+.42*reach
  // The boarding master keeps a depleted watch at the braces.
- const crew=1-(.34-.012*rank(s,'boarding'))*(1-s.crew/h.hands)
+ const crew=Math.max(s.morale!=null&&!s.escort?.8:0,1-(.34-.012*rank(s,'boarding'))*(1-s.crew/h.hands))
  // Between racing buoys it blows the same for everybody, from wherever is kindest.
  // The wind helps those who use it. It never leaves anybody standing.
  const pull=h.oared?1:h.steam?1.12:s.racing?1.06:w.speed===0?0:.76+.32*Math.min(Math.max(1.3,w.speed/10),polar*(.42+.58*w.speed/10))
@@ -320,6 +337,18 @@ export const damp=(a,b,r,dt)=>b+(a-b)*Math.exp(-dt*r)
 export const astern=(h,k=Math.sqrt(22/h.mass))=>h.oared?h.speed*.43:h.steam?Math.max(3.6*k,h.speed*(h.plant==='tug'?.42:.28)):Math.max(3.2,3.7*k)
 // The helmsman gets leverage from sculling at low speed. Through-water
 // velocity lags hull yaw, so hard over costs speed and throws the stern out.
+// Work under the player's flag. Raiders and independently captained
+// escorts retain their own balance. One hand can always fire a gun.
+const manning=(s,h)=>s.morale==null||s.escort||s.hull!==s.watchHull?1:
+ (.35+.65*Math.min(1,s.crew/h.hands))*(1+(s.morale-75)/250)
+// Even alone the skipper can tend the sheets, oars and a patch.
+export const watchRate=(s,h=specs(s))=>Math.max(.55,manning(s,h))
+export const answering=(s,h,n=h.broadside)=>n?clamp(Math.round(n*manning(s,h)),1,n):0
+export function watchLine(s,h=specs(s)){
+ const guns=h.broadside?' · '+answering(s,h)+'/'+h.broadside+' guns per side':''
+ return s.crew+'/'+h.hands+' hands · '+(s.morale<40?'Low':s.morale>=85?'High':'Content')+' morale '+Math.round(s.morale??75)+
+  ' · '+Math.round(watchRate(s,h)*100)+'% work'+guns
+}
 export function drive(s,h,flow,helm,dt){
  const anchor=s.anchor||!!s.board,k=Math.sqrt(22/h.mass),row=s.oars*flow.crew*(s.order==='sheet'?1.25:1)
  const rudder=anchor?0:helm
@@ -327,7 +356,7 @@ export function drive(s,h,flow,helm,dt){
  // corrections used by the pilot on confined channels.
  const response=clamp(3.65*Math.sqrt(k),2.9,4.45)
  s.rudder=damp(s.rudder,rudder,s.pilot?6.4*k+2:response*1.23,dt)
- s.canvas=damp(s.canvas,anchor||row<0?0:s.sail/3,2.2*k+.9,dt)
+ s.canvas=damp(s.canvas,anchor||row<0?0:s.sail/3,(2.2*k+.9)*watchRate(s,h),dt)
  const side=flow.steam||h.oared||flow.wind?.speed===0?0:Math.sin(flow.rel)*s.canvas,v=s.speed
  // She turns tightest at a jog, and widest with everything set.
  const rate=h.turn*pi/180*s.rudder*(.5+.5*clamp(Math.abs(v)/4.5,0,1))*(1-.3*clamp((v/h.speed-.55)/.95,0,1))*(v<-.45?-1:1)
@@ -378,7 +407,7 @@ export const loft=(kind,d)=>kind==='pot'?Math.max(9,d*.26):Math.max(.6,d*.052)
 // Where every gun of a bank stands and where each of its shots will come down.
 // The guide on the water and the guns themselves both ask here.
 export function volley(s,bank,point,h=specs(s)){
- const aim=solution(s,bank,point),mid=offset({...s,yaw:aim.yaw},0,-aim.distance),n=h.oared?0:bank==='deck'?h.twins?2:1:h.broadside
+ const aim=solution(s,bank,point),mid=offset({...s,yaw:aim.yaw},0,-aim.distance),n=answering(s,h,h.oared?0:bank==='deck'?h.twins?2:1:h.broadside)
  const guns=Array.from({length:n},(_,i)=>{
   const [x,y,z]=muzzle(h,bank,i),k=bank==='deck'?0:z*.8
   return {i,y,from:offset(s,x,z),to:{x:mid.x-Math.sin(s.yaw)*k,z:mid.z+Math.cos(s.yaw)*k}}

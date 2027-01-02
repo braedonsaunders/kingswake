@@ -2,7 +2,7 @@ import {crowns} from '../shared/purse.js'
 import {breakerFare} from '../shared/iceLock.js'
 import {ours,berthSize,controlsPier,recallBlock} from '../shared/flotilla.js'
 import {boatless,noShip} from '../shared/start.js'
-import {specs,range} from '../shared/navy.js'
+import {specs,range,watchLine} from '../shared/navy.js'
 import {gangway,canBoard} from '../shared/gangway.js'
 import {harbour,harbours} from '../shared/harbours.js'
 import {roles,berths,skills,story,nextRank,wage,recruit,signals} from '../shared/officers.js'
@@ -68,7 +68,8 @@ export function fleetMenu(g,{modal,resume,note,send,escaped,btn,embark}){
   const piers=harbours(v).filter(o=>controlsPier(v,g.p,o.own)&&range(o,here)<215)
   const berth=piers.map(o=>{const ship=[...ships,...v.berths||[],...g.players.map(p=>p.ship)].find(s=>s.destination===o.id||(!s.active&&!s.waiting&&!s.eta&&s.port===o.id));return berthSize({L:o.own.span||40})+' berth · '+(ship?escaped(ship.name):'Available')}).join(' · ')
   const tip=sea?'Hold '+(pad.on?'RS and lean':'\\ and move the mouse or press 1–6')+' · Release to signal all, or look at one ship.':berth
-  modal('Fleet','<div class="fleet-book"><div class="shiplist">'+list+'</div><section><strong>'+escaped(s.name)+' · '+h.name+'</strong><small>'+(g.p.fleetFund?'Fleet fund · '+crowns(g.p.fleetFund.gold)+' · ':'')+h.type+(s.takenFrom?' · Prize from '+escaped(s.takenFrom):'')+'</small><div class="fleet-actions">'+actions+'</div>'+(why?'<small>'+escaped(why)+'</small>':'')+'<div class="fleet-actions">'+orders+'</div><div class="fleet-posts">'+posts+'</div>'+details+'<div class="fleet-actions">'+training+'</div></section></div><p class="desc">'+tip+'</p>'+(yard()?btn('Open shipyard','fleet-yard','action'):'')+btn('Close','resume'),'Ship’s book',true)
+  const watch=s===ships[0]?'<small>'+watchLine(s,h)+(s.signed?.length?' · '+escaped(s.signed.join(', ')):'')+(s.ashore?.length?' · Awaiting berths: '+escaped(s.ashore.join(', ')):'')+'</small><small>Keep rations and winter timber aboard. Hands share a tenth of prizes.'+(s.crew<h.hands?' Sign hands at a tavern or your fire (Town book · People).':'')+'</small>':''
+  modal('Fleet','<div class="fleet-book"><div class="shiplist">'+list+'</div><section><strong>'+escaped(s.name)+' · '+h.name+'</strong><small>'+(g.p.fleetFund?'Fleet fund · '+crowns(g.p.fleetFund.gold)+' · ':'')+h.type+(s.takenFrom?' · Prize from '+escaped(s.takenFrom):'')+'</small>'+watch+'<div class="fleet-actions">'+actions+'</div>'+(why?'<small>'+escaped(why)+'</small>':'')+'<div class="fleet-actions">'+orders+'</div><div class="fleet-posts">'+posts+'</div>'+details+'<div class="fleet-actions">'+training+'</div></section></div><p class="desc">'+tip+'</p>'+(yard()?btn('Open shipyard','fleet-yard','action'):'')+btn('Close','resume'),'Ship’s book',true)
  }
  function choose(k){
   if(k==='fleet-yard')return embark()
