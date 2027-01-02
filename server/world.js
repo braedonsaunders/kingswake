@@ -214,6 +214,7 @@ export class World{
   joinPlaces(p);joinJobs(this,p,fresh);joinManitou(p)
   p.race=null;delete p.resting;delete p.down;delete p.lifting;delete p.doing;delete p.eating;delete p.ateInFight;delete p.ping;delete p.sign;if(p.ship&&!p.mate)p.ship.racing=false
   fleetLog(this,p,fresh)
+  if(p.iceNotice){p.fleetNotice=(p.fleetNotice+' Your ice plans are safe. See Workshop for the next yard.').trim();delete p.iceNotice}
   if(p.justice?.oldFine){
    p.fleetNotice=(p.fleetNotice+' Old fines kept. No stars added.').trim()
    delete p.justice.oldFine

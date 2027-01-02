@@ -60,3 +60,13 @@ test('full woodland sheets upload on separate frames before the first draw needs
  assert.equal(frames.length,0)
  for(const name of names)assert.ok(copies.includes(plate(name)))
 })
+
+test('a single array layer uses the current texture source and shares the original storage',async()=>{
+ const {Texture,TextureSource}=await import('three')
+ const {layerView}=await import('../src/surfaces.js')
+ const t=new Texture(),array={mipmaps:[{width:16,height:16}],format:t.format,type:t.type}
+ layerView(t,array,{width:16,height:16,mipLevelCount:1,createView:v=>v},2)
+ assert.equal(t.source.constructor,TextureSource)
+ assert.equal(t.mipmaps,array.mipmaps)
+ assert.deepEqual(t.sourceTexture.createView(),{dimension:'2d',baseArrayLayer:2,arrayLayerCount:1})
+})
