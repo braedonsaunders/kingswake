@@ -221,8 +221,8 @@ function roads(root,g,chart,palette){
    market=village(palette);root.add(market.root)
   }
   if(market)market.root.visible=open&&hypot(q.x-fair.x,q.z-fair.z)<480&&fairOpen(chart,w)
-  if(open)for(const {x,z,a,dx,dz,hut} of roadStops(q,360)){
-   if(!winterWild(chart,v,x,z,12)||iceMargin(chart,x,z)<.1)continue
+  if(open)for(const {x,z,a,dx,dz,hut,landing} of roadStops(q,360)){
+   if(!winterWild(chart,v,x,z,12,landing)||iceMargin(chart,x,z)<.1)continue
    pattern??=spruce(palette)
    for(const k of [-1,1]){
     const o=tops[n]??=pattern.clone()

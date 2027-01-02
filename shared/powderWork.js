@@ -8,7 +8,7 @@ export const hands={
   hello:['Hold this end. Higher. There, now we can talk.'],
   again:['On the block, please. I’ve only got the two feet.'],
   evening:['See the little sparks on the lake? Fish turning in the lamplight. Gave me a fright my first night.'],
-  rain:['Water on the wrong side of the ship already.'],winter:['Build her on runners. Come spring the lake does the launching for us.'],
+  rain:['Water on the wrong side of the ship already.'],winter:['Build her on runners. Come spring the lake does the launching for us.','In deep winter the spruce road starts at the foot of the slip. Three huts on the way to Pickerel Shoal.'],
   known:['You can tell your own ship by the way she knocks.'],trouble:['Somebody’s been laying out keels with a clothesline.'],
   about:['Half a penny a nail when I started. I made the mistake of asking for a raise. Now they call me Master Halfpenny.']}},
  leth:{name:'Leth of the Fork',title:'Oak seller',people:'elf',as:'elder',at:[1.8,-32.4,Math.PI],lines:{
@@ -35,7 +35,7 @@ export const hands={
   winter:['Two horses, six men and a ship came in by road this morning.'],
   known:['I could write your name with either hand now.'],trouble:['Somebody’s still drawing wages on a ship that burnt.'],
   about:['I’ve never been out past the stakes. They did ask once. I had to stay and write down that they’d gone.']}},
- nel:{name:'Nel Wicker',title:'Dinner cook',people:'human',as:'crone',at:[13,4,-.3],lines:{
+ nel:{name:'Nel Wicker',title:'Dinner cook',people:'human',as:'crone',at:[11.3,4,-.3],lines:{
   hello:['A bowl for you? Pass the rest down.'],again:['You came in at the right door this time.'],
   evening:['Mind the bench. There’s a man asleep under it.'],rain:['Hang that up over the tub.'],
   winter:['You can bring the dogs in. Wipe their feet.'],
@@ -45,6 +45,9 @@ export const hands={
 export const hand=role=>Object.hasOwn(hands,role)?hands[role]:null
 export const slip={x:-62,z:28.5,w:12,d:29,high:2.8,low:.65}
 export const slipHeight=z=>slip.high+(slip.low-slip.high)*(z-14)/slip.d
+// The sloping quay under the bench rises away from the lake. The rail
+// between the two high posts holds the stock clear of the wet boards.
+export const shed={x:-72,z:5,half:3.22,back:-2.38,front:1.32}
 export const gun={x:-89,y:2.8,z:12}
 export function powderWork({walk,lot,plot,contact,level}){
  for(const [role,o] of Object.entries(hands))contact(role,...o.at).onWatch=true
@@ -57,7 +60,10 @@ export function powderWork({walk,lot,plot,contact,level}){
  lot('powderWork',gun.x,gun.z,gun.y,2,3,0,{work:'gun'})
  lot('powderWork',46,56,1.75,1.9,1.45,0,{work:'press'})
  lot('powderWork',38.6,56,1.75,1.65,1.3,0,{work:'vat'})
- lot('powderWork',-72,5,level(-72,5),2,1.2,0,{work:'bench'})
+ lot('powderWork',shed.x,shed.z,level(shed.x,shed.z),2,1.2,0,{work:'bench'})
+ plot(shed.x-1.23,shed.z,.46,.42,true)
+ for(const f of [-1,1])plot(shed.x+f*shed.half,shed.z+shed.front,.24,.24,true)
+ plot(shed.x,shed.z+shed.back,shed.half*2+.24,.36,true)
 }
 
 const who=role=>'powder.'+role

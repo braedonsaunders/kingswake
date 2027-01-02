@@ -1,3 +1,4 @@
+import {ironMooring,narrows} from '../shared/watchPlaces.js'
 import {Vector3} from 'three'
 import {vessel} from '../shared/navy.js'
 import {buildShip} from './shipwright.js'
@@ -8,7 +9,7 @@ import {sawRaid} from '../shared/corkLine.js'
 // Once under way the course is fixed in world space, even from a fast boat.
 export function ironPassage(g,u,send){
  const aim=new Vector3(),eye=new Vector3()
- let ship,model,ready=false,course,seen=false,since=0
+ let moored=false,ship,model,ready=false,course,seen=false,since=0
  function drop(){
   model?.dispose();ship=model=course=null;ready=false
  }
@@ -37,15 +38,25 @@ export function ironPassage(g,u,send){
   }
  }
  return (dt,camera,chart,indoors)=>{
-  if(!course&&(seen||g.p?.sawIron||!sawRaid(g.p))){if(model)drop();return}
+  const book=g.p?.jobs,here=camera.position
+  const tied=(book?.open?.['night.door']||book?.open?.['night.watch'])&&Math.hypot(here.x-narrows.x,here.z-narrows.z)<810
+  if(moored&&!tied){drop();moored=false}
+  if(!tied&&!course&&(seen||g.p?.sawIron||!sawRaid(g.p))){if(model)drop();return}
   const y=u.sunDir.value.y,late=(g.w.time+110)%2400>900
-  if(!course&&(!late||y>.29||y<-.095)){if(model)drop();return}
+  if(!tied&&!course&&(!late||y>.29||y<-.095)){if(model)drop();return}
   if(!model){
    ship=Object.assign(vessel(-191,{id:'west',x:0,z:0},'packet'),{name:'The Iron Hill',siege:true,active:true,anchor:false,speed:9,crew:0,yaw:Math.PI/2})
    model=buildShip(ship,false,null,()=>{ready=true})
    g.scene.add(model.root)
   }
   if(!ready)return
+  if(tied){
+   moored=true
+   Object.assign(ship,ironMooring,{speed:0,yaw:0,lift:28+.49*Math.sin(g.clock*.83),passageTime:6})
+   model.root.scale.setScalar(2.65)
+   model.update(ship,g.clock,dt,g.seaWave,null,false,g.day,g.w.time)
+   return
+  }
   const open=!g.opening?.active&&!g.p.soar&&!indoors&&!g.navPaused&&!g.swimmer?.submerged&&['play','nav'].includes(g.mode)&&u.storm.value<.26&&!(g.fog?.inside>.23)
   if(!course&&y<.116&&open)start(camera,chart)
   if(!course)return

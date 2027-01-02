@@ -11,6 +11,8 @@ const ships=['tug','liner']
 test('The yard honours steam research, charges once and keeps the previous ship, hold and cabin',()=>{
  for(const hull of ships){
   const world=new World(),p=world.add('a','Nora'),s=p.ship,h=hulls[hull]
+  // Somebody has laid the first keel at Powder Quay.
+  delete world.w.workshop.needsKeel
   p.travel=null;p.atYard=true;p.shipless=false;p.gold=1600
   s.furniture=[{id:88,kind:'lamp',x:.6,z:1,r:0,rev:2}];s.goods.wood=2
   const design={name:h.name,hull,fit:s.fit}
