@@ -103,7 +103,7 @@ export function peopleSources(g,register,registry){
  function describe(p,o,clip){
   const w=p.who,t=w.talk||o.talk,raw=o.person,c=p.population?.cast
   p.people=o.people||raw?.people||raw?.race||o.look?.people
-  p.sex=raw?.sex||o.sex;p.age=raw?.age??o.age;p.generated=raw?.generated;p.craft=raw?.craft;p.kid=o.kid
+  p.sex=raw?.sex||o.sex;p.age=raw?.age??o.age;p.generated=raw?.generated??o.generated;p.craft=raw?.craft;p.kid=o.kid
   p.kind=t?.kind||o.as||w.kind;p.name=o.name||raw?.name||t?.name
   if(child(o)&&!['lad','lass','cub'].includes(p.kind))p.kind='lad'
   p.seed=t?.seed??o.seed??w.voice??p.seed??0;p.voice=typeof o.voice==='string'?o.voice:t?.voice;p.place=t?.place||c?.site?.id||c?.id

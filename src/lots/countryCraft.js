@@ -1,5 +1,6 @@
 // The clay plain's split rails and sheaves, the dairy's apple standard,
 // a carter's mile stone and two sorts of waterside machinery.
+import {fruitTree} from './countryTrees.js'
 import {Mason,oak,brass,iron,honey,tau,sides} from '../portsMason.js'
 import {apple} from '../wonders/woodland.js'
 import {shapes,singles} from '../farmYard.js'
@@ -14,12 +15,10 @@ const parts=m=>Object.entries(m.batches).map(([name,b])=>[name,b.geometry()])
 function* standard(models){
  const trunk=new Mason(),layers=[]
  apple(trunk,false,{part(draw){const m=new Mason();draw(m);layers.push(parts(m));return m}})
- models.set('trunk',parts(trunk))
+ models.set('trunk',[['appleBark',fruitTree(false)]])
  for(const [i,k] of ['leaves','flowers','fruit'].entries())models.set(k,layers[i])
  yield
- const bare=new Mason()
- apple(bare,true)
- models.set('trunkFar',parts(bare))
+ models.set('trunkFar',[['appleBark',fruitTree(true)]])
  for(const k of ['leaves','flowers']){
   const m=new Mason()
   for(let i=0;i<16;i++){
@@ -50,6 +49,20 @@ function oats(m,far){
  }
 }
 
+function gate(m){
+ for(const f of sides){
+  m.round('oak',oak,f*1.39,-.42,0,.13,2.01,.113,8)
+  m.round('oak',honey,f*1.39,1.59,0,.115,.078,.035,8)
+  for(const y of [.34,1.13])m.round('plain',iron,f*1.39,y,0,.14,.068,.14,8)
+ }
+ // Both leaves stand open towards the cart coming up the lane.
+ for(const f of sides){
+  const a=m.at(f*1.39,0,-.1,-f*1.23)
+  for(const y of [.28,.62,.94,1.18])a.box('oak',y<.8?honey:oak,-f*.68,y,0,1.34,.096,.055)
+  for(const x of [.08,1.24])a.box('oak',oak,-f*x,.78,.06,.103,1.22,.07)
+  a.beam('oak',honey,[-f*.12,.26,-.06],[-f*1.23,1.24,-.06],.082)
+ }
+}
 function keeper(m){
  // A rack for the spare pike poles, a sounding line and the gate bell.
  for(const f of sides)m.round('oak',oak,f*.62,-.46,0,.098,2.57,.074,7)
@@ -114,11 +127,12 @@ export function* model(name,models){
  switch(name){
   case 'trunk':case 'trunkFar':yield* standard(models);return
   case 'oats':case 'oatsFar':oats(m,name==='oatsFar');break
+  case 'gate':gate(m);break
   case 'keeper':keeper(m);break
   case 'landing':landing(m);break
   case 'axle':axle(m);break
   case 'wheel':treadwheel(m,0,0,0,1.45,1.22);break
-  case 'skep':case 'plough':singles[name](m);break
+  case 'skep':case 'plough':case 'stones':singles[name](m);break
   default:if(name.startsWith('stone'))mileStone(m,Number(name.slice(5)))
   else throw Error('Unknown field detail '+name)
  }
