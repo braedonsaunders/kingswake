@@ -1,6 +1,7 @@
 // A block changes hands only when the replacement has finished uploading.
 // A new survey or a player's claim can arrive during any of the steps.
 import * as T from 'three'
+import {seasonAt} from '../../shared/season.js'
 import * as survey from '../../shared/lots.js'
 import {lotPlan,lotWorld,lotBase} from '../../shared/lotPlan.js'
 import * as kits from './kits/index.js'
@@ -59,7 +60,7 @@ export function makeLots({scene,chart,renderer,quality,g,source=survey,kit=kits,
  distancePalette.plain=plaster
  const far=skyline(stage,distancePalette,kit.profile),smoke=woodsmoke(root,kit.profile)
  const blocks=new Map(),changes=[],close=new Set(),uploading=new Set(),queues=Array.from({length:24},()=>[])
- let revision=-1,scan,work,eye,lastX=Infinity,lastZ=Infinity,lastY=Infinity
+ let winter=false,revision=-1,scan,work,eye,lastX=Infinity,lastZ=Infinity,lastY=Infinity
  let ms=0,peak=0,built=0,peakPart
  const counts={far:0,light:0,shell:0,triangles:0}
  function count(v,sign){
@@ -125,7 +126,7 @@ export function makeLots({scene,chart,renderer,quality,g,source=survey,kit=kits,
  }
  function draw(m,b,row,fn,lights,inside=false){
   const {lot,y}=row,a=m.at(lot.x-b.x,y,lot.z-b.z,lot.yaw)
-  fn(a,lot,{lights,inside,rich:true,height(x,z){
+  fn(a,lot,{lights,inside,winter,rich:true,height(x,z){
    const p=lotWorld(lot,x,z)
    return land.height(p.x,p.z)-y
   }})
@@ -263,6 +264,15 @@ export function makeLots({scene,chart,renderer,quality,g,source=survey,kit=kits,
   const {x,y,z}=eye
   if(revision!==source.lotRevision){
    revision=source.lotRevision;scan=index()
+  }
+  const snow=!!g.w&&seasonAt(g.w).snow>.1
+  if(snow!==winter){
+   winter=snow
+   const affected=new Set([...close,...uploading])
+   if(work)affected.add(work.block)
+   for(const b of affected)if(b.want==='shell'){
+    cancel(b);b.dirty=true;b.want=null;request(b)
+   }
   }
   const changed=came()
   if(changed)changes.push(reseat(changed))
