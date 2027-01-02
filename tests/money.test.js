@@ -143,3 +143,14 @@ test('one invalid calculation never stops the lake saving or changes a neighbour
  assert.ok(Number.isNaN(raw.w.shops.two.gold))
  assert.equal(readCoins({w:{},people:{a:{gold:1.23456}}}).people.a.gold,1.235)
 })
+
+test('large finite balances never round twice into an unreadable save',()=>{
+ for(const whole of [2**41,2**42,4452949572935,2**43]){
+  for(const sign of [1,-1]){
+   const w={gold:sign*(whole+.484375)}
+   const saved=coinSave({w})
+   assert.equal(saved.w.gold,sign*(whole*1000+484))
+   assert.deepEqual(coinSave(readCoins(disk(saved))),saved)
+  }
+ }
+})
