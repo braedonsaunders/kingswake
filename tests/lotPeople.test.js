@@ -8,10 +8,12 @@ import {lotLocal,lotInside,lotWorld} from '../shared/lotPlan.js'
 import {lotBlocked} from '../shared/lotRules.js'
 import {lotShop} from '../shared/lotShops.js'
 import {castsNear,worldPose} from '../shared/population.js'
-import {wardCast} from '../shared/lotPeople.js'
+import {approachWard,wardCast} from '../shared/lotPeople.js'
 import {warmSpeech} from '../shared/strangers.js'
-import {introduction} from '../shared/peopleTalk.js'
+import {introduction,reply} from '../shared/peopleTalk.js'
 import {makePeople} from '../src/peopleRegistry.js'
+import {readFileSync} from 'node:fs'
+import {lineKey,partKey} from '../src/soundbank.js'
 
 const atlas={height:()=>10}
 const world=()=>({time:350,shops:{},province:{casualties:{},justice:{},jobs:{escorts:{}}}})
@@ -28,7 +30,7 @@ function street(t,tier=3,people='orc'){
  const kinds=tier?['house','shop','row','inn','house','smithy']:['farm']
  const rows=kinds.map((kind,n)=>{
   const u=n*13-26,b=at(u,-11),r=at(u,0)
-  return [n,b.x,b.z,-a,9,10,2,kind,people,82200+n*179,tier,r.x,r.z,6-roadLines[0][2]/2]
+  return [n,b.x,b.z,-a,9,10,2,kind,people,tier?82200+n*179:82206,tier,r.x,r.z,6-roadLines[0][2]/2]
  })
  const put=()=>addLotSheet(id,new TextEncoder().encode(JSON.stringify(rows)))
  put()
@@ -123,4 +125,39 @@ test('a farm family answers through the register, out of sight behind walls, pri
  const before=people.map(p=>[p.name,p.key])
  dropLotSheet(id);put()
  assert.deepEqual(two(()=>roster(w,q)).map(p=>[p.name,p.key]),before)
+})
+
+test('a second lake can approach from the other end of the street and load the same actors',t=>{
+ const {at}=street(t),w=world(),a=gameScope(),b=gameScope(),player={}
+ const q=at(0,0)
+ const order=group=>group.map(p=>[p.key,p.name,pose(p,w,q)]).sort(([x],[y])=>x.localeCompare(y))
+ const first=a(()=>order(roster(w,q)))
+ b(()=>{
+  for(let i=0;i<50;i++)approachWard(atlas,player,at(45-i,0))
+  assert.deepEqual(order(roster(w,q)),first)
+ })
+ const group=a(()=>roster(w,q))
+ b(()=>setLotExclusions([]))
+ assert.equal(a(()=>roster(w,q)),group)
+})
+
+test('adults, old folk and children of all seven peoples can answer with an existing take',async t=>{
+ const {lines}=JSON.parse(readFileSync(new URL('../public/sound/voice/index.json',import.meta.url)))
+ const heard=new Set()
+ for(const people of 'human orc dwarf elf gral vesk krell'.split(' ')){
+  await warmSpeech(people)
+  const {at}=street(t,0,people)
+  for(const p of roster(world(),at(-26,0))){
+   const who={...p,kind:p.as,place:'ward',doing:'idle'}
+   const c=introduction(who)
+   if(p.kid)assert.match(c.voice,/young/)
+   if(p.age>=58)assert.match(c.voice,/old|Old teller/)
+   const {text}=reply(who,{...c,times:0,part:'day',luck:.24,deeds:[]},new Set())
+   assert.ok(text)
+   const keys=[lineKey(text,c.voice),lineKey(text),partKey(text,c.voice)]
+   assert.ok(keys.some(k=>lines[k]?.some(o=>o[2]===c.voice)),c.voice+' '+text)
+   heard.add(people)
+  }
+ }
+ assert.equal(heard.size,7)
 })
