@@ -61,6 +61,12 @@ if(process.send){
     await page.waitForFunction(({time,x,z})=>Math.abs(kw.w.time-time)<7&&kw.walker&&Math.hypot(kw.walker.x-x,kw.walker.z-z)<55,
      {time,x:site.x,z:site.z},{timeout:21000})
     await wait(1800)
+    // The stockade silhouette precedes the pier, plants and gate hardware.
+    await page.waitForFunction(id=>{
+     for(const [site,entry] of kw.sites.live)if(site.id===id)
+      return !entry.job&&(!entry.far||entry.near.visible)
+     return false
+    },id,{timeout:30000})
     if(time===980)await page.waitForFunction(()=>document.getElementById('prompt').textContent.trim(),null,{timeout:6500}).catch(()=>{})
     const q=await game.state()
     console.log(id,time,month,q.mode,q.travel?.y,q.prompt,JSON.stringify(q.travel?.rideSite||null))
@@ -68,7 +74,7 @@ if(process.send){
     assert.ok(!q.travel.swim)
    }
    async function view(name,waterView=false){
-    const [x,y,z,u,v,r]=waterView?water:[door[0],0,door[1],door[2],0,door[3]]
+    const [x,y,z,u,v,r]=name==='path'?[.2,2.7,-53,0,6.3,-28]:waterView?water:[door[0],0,door[1],door[2],0,door[3]]
     const pose=id===house?houseAt(...await page.evaluate(()=>[kw.w.time,{province:{sites:{state:kw.w.province.sites.state}}}])):site
     const point=(x,z)=>id===house?movingToWorld(x,z,pose):toWorld(site,x,z)
     const from=point(x,z),to=point(u,r)
@@ -83,7 +89,9 @@ if(process.send){
     await snap(id+'-'+name)
    }
    await stage(980)
-   await view('water',true);await view('door')
+   await view('water',true)
+   if(id==='second-bell')await view('path',true)
+   await view('door')
    await stage(990,7,true)
    await stage(1580);await view('evening')
    await stage(980,1);await view('winter')

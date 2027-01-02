@@ -80,6 +80,10 @@ function scarred(material,hurt,holed,shots){
 
 const X=[1,0,0],Y1=[0,1,0]
 
+// Also used by the Wakewrights while Sunday is still on the stocks.
+export function plankGrain(j,i,side){
+ return {row:floor(hash(j,i+side*9)*13),slide:hash(i,j),tone:.79+.39*hash(i*3+j,side)}
+}
 function* planking(b,s,k){
  const {H,B,half,width,sheer,wall,skinAt,outer,castle,guns,floorY,tall}=k
  const {glass,lights,counter}=cabinOf(s.hull),[,dye,trim]=liveries[s.fit.paint],{plain}=k,gilt=plain?'oak':'gilt'
@@ -124,14 +128,13 @@ function* planking(b,s,k){
     const t=stations[start+i]
     return [plank(side,t,j,e?.034:0),[side*.2,-.98,0],half*t/1.8,.02,pitch,.5]
    })
-   let from=0,row=0,slide=0
+   let from=0
    for(let i=1;i<stations.length;i++){
     if(cut&&gaps[i-1]){from=i;continue}
     // A strake is several planks long. Each is a plank of its own in the scan.
     const joint=(i*3+j*7)%19<3&&i<stations.length-2
     if(!joint&&i<stations.length-1&&!(cut&&gaps[i]))continue
-    row=floor(hash(j,i+side*9)*13);slide=hash(i,j)
-    const start=from,tone=.79+.39*hash(i*3+j,side)
+    const start=from,{row,slide,tone}=plankGrain(j,i,side)
     band(b,'hull',i-from,(q,e)=>{
      const t=stations[start+q],N=normal(side,t,e?v:u)
      return [plank(side,t,j+e,e?0:.034),e?N:norm(add(N,[0,-.18,0])),half*t/1.8+slide,(row+.05+.9*e)/13,mark,tone*(e?.73:1.1)]
