@@ -13,9 +13,15 @@ const seats=[
  ['Ragged Hem',34225,-7934,34217,-7915,0x826445,['row','row','workshop','inn']],
  ['Tanners’ Bank',34951,-7896,34930,-7900,0x713c28,['workshop','warehouse','workshop','row']]
 ]
+// The ten largest suitable fronts beside these crossings in the survey.
+// Keep the original dimensions, path and door, including after a rebake.
+export const hillMill='L-306.118210887948380'
+const halls=['L-242.235485100129','L-306.25888471351555','L-242.23886412215421',
+ 'L-306.56016628136344','L-242.27117235825941','L-241.152508924539429',
+ 'L-306.254455651275796','L-305.60859235233528','L-242.46483030791529','L-241.75445123756205']
 export const anchorSeats=seats.map(([name,x,z,wx,wz,colour,trades],i)=>{
  const ward={city:'crown',people:'human',name,colour,paved:true}
- return {name,x,z,wx,wz,colour,trades,i,inner:{...ward,tier:3},outer:{...ward,tier:2}}
+ return {name,x,z,wx,wz,colour,trades,i,hall:halls[i],inner:{...ward,tier:3},outer:{...ward,tier:2}}
 })
 function nearest(x,z){
  let best,low=Infinity
@@ -38,6 +44,20 @@ export function dressAnchor(lot){
  const {x,z,seed,kind}=lot
  if(!anchorWard(x,z))return lot
  const s=nearest(x,z),p=lot.road||lot
+ lot.city='crown'
+ if(lot.id===hillMill){
+  Object.assign(lot,{kind:'mill',floors:3,colour:s.colour})
+  return lot
+ }
+ if(lot.id===s.hall){
+  Object.assign(lot,{kind:'hall',seat:s.name,colour:s.colour,floors:3})
+  return lot
+ }
+ // Continue the flanking quarters of the old stair along the same streets.
+ const across=(x-33128.8)*.972+(z+8496.7)*.235
+ if((x-33128.8)**2+(z+8496.7)**2<300**2){
+  lot.people=across< -95?'krell':across<0?'elf':across>95?'orc':'human'
+ }
  const dx=p.x-s.x,dz=p.z-s.z
  const guild=Math.abs(.55*(p.x-33214)-.835*(p.z+9058))<6&&p.x>33010&&p.x<33670
  if(kind==='house'||kind==='row'){
@@ -47,6 +67,7 @@ export function dressAnchor(lot){
   if(s.i===3)lot.floors=Math.max(3,lot.floors)
   if(s.i===8)lot.floors=Math.min(2,lot.floors)
  }
+ if(s.i===9&&lot.kind==='workshop'&&seed%3)lot.trade='tanner'
  return lot
 }
 
@@ -55,12 +76,15 @@ export function dressAnchor(lot){
 const curtain=[
  [32817,-8701,33065,-9090,[[58.41],[88.78],[142.39],[215.41,14],[410.4]]],
  [33065,-9090,33611,-8731,[[23.4],[140.73,12],[283.57],[431.12,12]]],
- [33611,-8731,33411,-8418,[[46.22],[143.17],[245,14],[289.52]]]
+ [33611,-8731,33411,-8418,[[46.22],[143.17],[245,14],[289.52]]],
+ // The old high curtain commands the six streets coming down the ridge.
+ [33460,-9494,34230,-9494,[[67.4],[245.88],[419.78,14],[602.89,14],[672.25],[754.53]]]
 ]
 export const anchorCivic=[]
 for(const [x,z,X,Z,gates] of curtain){
  const L=Math.hypot(X-x,Z-z),c=(X-x)/L,s=(Z-z)/L,yaw=Math.atan2(-s,c)
  function piece(kind,a,w,h){
+  if(z===-9494)h+=kind==='wall'?4:7
   anchorCivic.push({kind,x:x+c*a,z:z+s*a,w,h,yaw,city:'crown'})
  }
  function run(a,b){
@@ -75,12 +99,20 @@ for(const [x,z,X,Z,gates] of curtain){
  }
  run(start,L+(X===33411?7:0))
  piece('bastion',x===32817?-10:0,6,13)
+ if(z===-9494)for(const at of [151,338,503,L])piece('bastion',at,7,17)
  if(X===33411)piece('bastion',L+4,6,13)
 }
 export const anchorSquares=[]
 for(const {i,x,z,wx,wz,colour} of anchorSeats){
  anchorCivic.push({kind:'well',city:'crown',x:wx,z:wz,w:3,h:3.5,yaw:Math.atan2(x-wx,z-wz),colour})
  anchorSquares.push({x:wx,z:wz,r:i===0?16:i===1||i===6?21:6,green:i===1||i===6})
+}
+
+// Leave the north-west side of the square open to the king's road.
+// Facing across the spring, the booths use the very same frames as the quay.
+for(const trader of [0,1,2,3,4,7]){
+ const a=trader*Math.PI/4
+ anchorCivic.push({kind:'stall',city:'crown',x:33167+9*Math.sin(a),z:-8709+9*Math.cos(a),yaw:a+Math.PI,w:3.84,h:3.1,trader})
 }
 
 // Local buckets are shared by the bake, navigation and munitions. Doorways
@@ -97,6 +129,9 @@ function index(o){
  }
 }
 for(const o of [...anchorCivic,...otherCivic])if(o.kind!=='lamp')index(o)
+// Bound by the sheet owner so the plan itself needs no sheet imports.
+let excluded
+export function setWardExclusions(test){excluded=test}
 function hit(x,z,pad,y,chart){
  for(let i=Math.floor((x-pad)/64);i<=Math.floor((x+pad)/64);i++)
  for(let j=Math.floor((z-pad)/64);j<=Math.floor((z+pad)/64);j++){
@@ -106,13 +141,15 @@ function hit(x,z,pad,y,chart){
    const a=x-o.x,b=z-o.z,arch=o.kind==='arch',u=Math.abs(a*o.c-b*o.s)
    if(o.kind==='well'||o.kind==='bastion'){
     if(a*a+b*b>(o.w/2+pad)**2)continue
-   }else if(u>o.w/2+pad||Math.abs(a*o.s+b*o.c)>(arch?1.7:.75)+pad)continue
+   }else if(u>o.w/2+pad||Math.abs(a*o.s+b*o.c)>(arch?1.7:o.kind==='stall'?1.06:.93)+pad)continue
+   if(excluded?.(o.x,o.z,o.w/2))continue
    if(!chart)return true
    const h=y-chart.height(o.x,o.z)
    if(h>o.h+(arch?5.3:0)+pad||h< -3-pad)continue
    if(arch){
     const radius=o.w/2-1.25
-    if(u+pad<radius&&h+pad<2.72+Math.sqrt(radius**2-(u+pad)**2))continue
+    const ceiling=o.city==='crown'?5.72-Math.max(0,u+pad-.61*radius):2.72+Math.sqrt(Math.max(0,radius**2-(u+pad)**2))
+    if(u+pad<radius&&h+pad<ceiling)continue
    }
    return true
   }
