@@ -1,0 +1,123 @@
+// Each sheet owns its lots by centre. Query neighbouring sheets as well
+// where a footprint (or a longer farm path) can cross the boundary.
+import {sheetKey,sheetSide} from './lidar.js'
+import {gameScope} from './gameScope.js'
+import {lotSheets} from './lotIndex.js'
+import {districtAt,dressLot} from './lotDistricts.js'
+export {lotSheets}
+const {abs,min,max,floor,cos,sin}=Math
+const local=typeof process!=='undefined'&&process.versions?.node
+const sheets=new Map(),names=new Map(lotSheets.map(([i,j])=>[sheetKey(i,j),i+'_'+j]))
+const cell=x=>floor(x/32),key=(i,j)=>i+j*4096
+const sq=x=>x*x
+export let lotRevision=0
+
+// Squared distance to the closed rectangular plan in its own frame.
+export function lotDistance2(lot,x,z){
+ const a=x-lot.x,b=z-lot.z,c=cos(lot.yaw),s=sin(lot.yaw)
+ return sq(max(0,abs(c*a-s*b)-lot.w/2))+sq(max(0,abs(s*a+c*b)-lot.d/2))
+}
+function index(map,q,x,z,u,v,pad){
+ for(let j=cell(min(z,v)-pad);j<=cell(max(z,v)+pad);j++)
+  for(let i=cell(min(x,u)-pad);i<=cell(max(x,u)+pad);i++){
+   const k=key(i,j),bucket=map.get(k)
+   if(bucket)bucket.push(q)
+   else map.set(k,[q])
+  }
+}
+function garden(q,x,z,r){
+ const a=x-q.x,b=z-q.z,c=cos(q.yaw),s=sin(q.yaw)
+ const u=abs(c*a-s*b),v=s*a+c*b
+ return u<=q.w/2+.7+r&&v>=-q.d/2-(q.tier>=2?2:4)-r&&v<=q.d/2+min(q.set,3)+r||
+  u<=1.2+r&&v>=q.d/2-r&&v<=q.d/2+q.set+6+r
+}
+
+// Save-specific cuts live outside the immutable surveyed sheets. One server
+// can run many independent lakes over the same cache.
+const filters=new WeakMap(),browser={}
+export function setLotExclusions(circles,scope=gameScope()){
+ const cuts=new Map()
+ for(const q of circles)index(cuts,q,q.x,q.z,q.x,q.z,q.r+11)
+ filters.set(scope??browser,cuts)
+ lotRevision++
+}
+function hidden(q,cuts){
+ const list=cuts?.get(key(cell(q.x),cell(q.z)))
+ if(list)for(const p of list)if(lotDistance2(q,p.x,p.z)<=p.r*p.r)return true
+ return false
+}
+const exclusions=()=>filters.get(gameScope()??browser)
+export function addLotSheet(id,bytes){
+ const rows=JSON.parse(new TextDecoder().decode(bytes))
+ const byId=new Map(),near=new Map(),yards=new Map()
+ for(const [n,x,z,yaw,w,d,floors,kind,people,seed,tier,u,v,set] of rows){
+  const q={id:'L'+id+'.'+n,x,z,yaw,w,d,floors,kind,people,seed,tier,road:{x:u,z:v},set}
+  dressLot(q)
+  byId.set(q.id,q)
+  index(near,q,x,z,x,z,10)
+  index(yards,q,x,z,u,v,15)
+ }
+ sheets.set(id,{byId,near,yards})
+ lotRevision++
+}
+export function dropLotSheet(id){
+ if(sheets.delete(id))lotRevision++
+}
+function sheet(id){
+ if(!local||sheets.has(id)||!names.has(id))return sheets.get(id)
+ const file=new URL('../public/lake/lots/'+names.get(id)+'.bin',import.meta.url)
+ const data=process.getBuiltinModule('fs').readFileSync(file)
+ if(sheets.size>=96)sheets.delete(sheets.keys().next().value)
+ addLotSheet(id,process.getBuiltinModule('zlib').gunzipSync(data))
+ return sheets.get(id)
+}
+export function* loadedLots(){
+ const cuts=exclusions()
+ for(const tile of sheets.values())for(const q of tile.byId.values())if(!hidden(q,cuts))yield q
+}
+export function lotById(id){
+ const q=sheet(Number(id.slice(1,id.indexOf('.'))))?.byId.get(id)
+ return q&&!hidden(q,exclusions())?q:null
+}
+const band=x=>floor(x/sheetSide)
+function at(x,z,r,clearing){
+ const halo=r+(clearing?192:10),cuts=exclusions()
+ for(let j=band(z-halo);j<=band(z+halo);j++)for(let i=band(x-halo);i<=band(x+halo);i++){
+  const tile=sheet(sheetKey(i,j))
+  if(!tile)continue
+  const map=clearing?tile.yards:tile.near
+  for(let b=cell(z-r);b<=cell(z+r);b++)for(let a=cell(x-r);a<=cell(x+r);a++){
+   const bucket=map.get(key(a,b))
+   if(bucket)for(const q of bucket)if((clearing?garden(q,x,z,r):lotDistance2(q,x,z)<=r*r)&&!hidden(q,cuts))return q
+  }
+ }
+ return null
+}
+export const lotAt=(x,z,pad=0)=>at(x,z,pad,false)
+export const lotCleared=(x,z,pad=0)=>!!at(x,z,pad,true)
+export function lotsNear(x,z,r){
+ const out=[],cuts=exclusions(),halo=r+10
+ for(let j=band(z-halo);j<=band(z+halo);j++)for(let i=band(x-halo);i<=band(x+halo);i++){
+  const tile=sheet(sheetKey(i,j))
+  if(!tile)continue
+  if(r>=256){
+   for(const q of tile.byId.values())if(lotDistance2(q,x,z)<=r*r&&!hidden(q,cuts))out.push(q)
+  }else{
+   const seen=new Set()
+   for(let b=cell(z-r);b<=cell(z+r);b++)for(let a=cell(x-r);a<=cell(x+r);a++){
+    const bucket=tile.near.get(key(a,b))
+    if(bucket)for(const q of bucket)if(!seen.has(q)){
+     seen.add(q)
+     if(lotDistance2(q,x,z)<=r*r&&!hidden(q,cuts))out.push(q)
+    }
+   }
+  }
+ }
+ return out
+}
+export function wardAt(x,z){
+ const w=districtAt(x,z)
+ if(w)return w
+ const q=lotAt(x,z,25)
+ return q?{city:null,name:'',tier:q.tier,paved:false}:null
+}
