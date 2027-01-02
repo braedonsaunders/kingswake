@@ -1,6 +1,6 @@
 import {track} from './roads.js'
 import {quayLanes} from './quayLanes.js'
-import {movedYards} from './movedYards.js'
+import {movedYards,gardenTrim} from './movedYards.js'
 import {powderWork,proofWharf} from './powderWork.js'
 import {gameScope} from './gameScope.js'
 import {backRows} from './trades.js'
@@ -29,7 +29,8 @@ export {yardPlan as plot}
 function yardPlan(p){
  const rng=streetRandom(p.seed^90913),D=p.d/2,W=p.w/2
  const hood=rng()<.55,shed=rng()<.5?(rng()<.5?-1:1):0,style=rng()<.55?'rail':'pale',tint=rng()
- const deep=4.5+rng()*4,left=1+rng()*3.2,right=1+rng()*3.2,z0=-D+1.2,z1=-D-deep
+ const [back,l,r]=gardenTrim.get(p.seed)||[0,0,0]
+ const deep=4.5+rng()*4-back,left=1+rng()*3.2-l,right=1+rng()*3.2-r,z0=-D+1.2,z1=-D-deep
  const wash=rng()<.55,crops=rng()<.7,wood=rng()<.6,f=rng()<.5?-1:1,bench=rng()<.55,hens=rng()<.35
  return {rng,D,W,hood,shed,style,tint,deep,left,right,z0,z1,X0:-W-left,X1:W+right,wash,crops,wood,f,bench,hens}
 }
@@ -633,7 +634,17 @@ export function survey(chart,port,bare=false){
  function footpaths(){
   const homes=lots.filter(l=>l.use==='outskirts');if(!homes.length)return []
   const shut=(x,z,pad)=>(cells.get(key(x,z))||[]).some(p=>p.solid&&inside(p,x,z,pad)),paved=(x,z)=>(cells.get(key(x,z))||[]).some(p=>p.deck&&inside(p,x,z,.001))
-  const clear=(a,b)=>{const n=Math.ceil(hypot(b.x-a.x,b.z-a.z)/.9);for(let i=1;i<n;i++){const x=a.x+(b.x-a.x)*i/n,z=a.z+(b.z-a.z)*i/n;if(shut(x,z,.75)||height(x,z)<.3)return false}return true}
+  // The lanes are surveyed before the pens go in. Leave room for
+  // the width of the path on both sides of its centre line.
+  const pens=yards[id]||[]
+  const clear=(a,b)=>{
+   const n=Math.ceil(hypot(b.x-a.x,b.z-a.z)/.9)
+   for(let i=1;i<n;i++){
+    const x=a.x+(b.x-a.x)*i/n,z=a.z+(b.z-a.z)*i/n
+    if(shut(x,z,.75)||height(x,z)<.3||pens.some(([,u,v])=>abs(x-u)<8.4&&abs(z-v)<7.4))return false
+   }
+   return true
+  }
   const tree=[],list=[]
   for(const p of decks){
    if(p.type==='pier'||p.type==='bridge'||p.type==='slip')continue
@@ -969,7 +980,7 @@ export function survey(chart,port,bare=false){
   blocked:(x,z)=>test(x,z,true),runner:(x,z)=>test(x,z,true,.45),reserved:(x,z)=>test(x,z,false),
   // A lens can fit between the table and the mantel where shoulders cannot.
   lensBlocked,
-  lots,decks,piers,boats,paths,lanes,side,q,r,street,back,high,tip,quay,court,top,landmark}
+  lots,decks,piers,boats,paths,lanes,side,q,r,street,back,high,watchBack:high-20-recess,tip,quay,court,top,landmark}
 }
 
 // The quay rooms and the street shops all open on local +z. Lead a
