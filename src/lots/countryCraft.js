@@ -14,13 +14,15 @@ const parts=m=>Object.entries(m.batches).map(([name,b])=>[name,b.geometry()])
 
 // Crown and fruit are separate instances. Change the season without
 // re-cutting the tree, or building fruit for each tree in the row.
+// A walker can move on before the tree is cut, and the work starts again.
+// Nothing is handed over until every part is there.
 function* standard(models){
- const trunk=new Mason(),layers=[]
+ const trunk=new Mason(),layers=[],ready=new Map()
  apple(trunk,false,{part(draw){const m=new Mason();draw(m);layers.push(parts(m));return m}})
- models.set('trunk',[['appleBark',fruitTree(false)]])
- for(const [i,k] of ['leaves','flowers','fruit'].entries())models.set(k,layers[i])
+ ready.set('trunk',[['appleBark',fruitTree(false)]])
+ for(const [i,k] of ['leaves','flowers','fruit'].entries())ready.set(k,layers[i])
  yield
- models.set('trunkFar',[['appleBark',fruitTree(true)]])
+ ready.set('trunkFar',[['appleBark',fruitTree(true)]])
  for(const k of ['leaves','flowers']){
   const m=new Mason()
   for(let i=0;i<16;i++){
@@ -31,9 +33,10 @@ function* standard(models){
     q.spray(k==='leaves'?12:13,[-.7*u,-.35,-.7*v],[1.36*u,.82,1.36*v],[v*1.94,.22,-u*1.94],[u,.78,v],{steps:1,shade:k==='leaves'?.94:1.2})
    }
   }
-  models.set(k+'Far',parts(m))
+  ready.set(k+'Far',parts(m))
   yield
  }
+ for(const [k,v] of ready)models.set(k,v)
 }
 
 function oats(m,far){

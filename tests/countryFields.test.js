@@ -187,3 +187,13 @@ test('a cross-gabled dry mill carries the sails out past the eave and above head
   assert.ok(Math.hypot(axis.x-mill.x,axis.z-mill.z)>mill.d/2+1.7)
  }finally{c.dispose()}
 })
+
+test('a fruit tree left half cut when somebody walks on is finished the next time',()=>{
+ for(let stop=1;stop<=3;stop++){
+  const models=new Map(),first=model('trunk',models)
+  for(let i=0;i<stop;i++)first.next()
+  for(const _ of model('trunk',models));
+  for(const _ of model('trunkFar',models));
+  for(const k of ['trunk','trunkFar','leaves','leavesFar','flowers','flowersFar','fruit'])assert.ok(models.get(k)?.length,k+' after a stop at '+stop)
+ }
+})
