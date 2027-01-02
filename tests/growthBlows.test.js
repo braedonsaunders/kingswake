@@ -57,7 +57,8 @@ test('a hammer counter gains a second hammer’s weight',()=>{
   return 300-e.hp
  }
  const before=strike(89)
- assert.ok(before>0&&strike(90)>before+20)
+ // The same blow with the weight of another, before the foe's dress takes its share.
+ assert.ok(before>0&&strike(90)>before*1.4)
 })
 test('a clean parry returns damage with Return stroke',()=>{
  for(const n of [19,20]){

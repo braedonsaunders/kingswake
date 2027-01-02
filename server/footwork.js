@@ -3,7 +3,7 @@
 // captains' plate and the people of a town have their own rules.
 import {fighters} from '../shared/combat.js'
 
-export const footman=e=>!!(e.wild&&!e.beast&&!e.contact&&!e.den&&!e.trainer&&fighters[e.kind])
+export const footman=e=>!!(e.wild&&!e.swim&&!e.beast&&!e.contact&&!e.den&&!e.trainer&&fighters[e.kind])
 // Seconds a band holds off after losing one.
 export const regroup=6
 // How often a wolf on its guard is clear of a swing.
@@ -28,7 +28,7 @@ export function meets(e,p,cut,now,facing,random=Math.random){
  const skill=(lesser(e)||fighters[e.kind]).guard
  // A changed line was read as the first one.
  if(cut.changed)return random()<skill*.4
- return repeated&&!e.gentle||e.guard&&e.zone===cut.zone||random()<skill
+ return repeated&&!e.gentle||e.guard&&(!e.zone||e.zone===cut.zone)||random()<skill
 }
 // The guard comes up on the line, and the answer follows while the blade
 // that was stopped is still out of the way.
@@ -44,7 +44,8 @@ export function answer(e,zone,now){
 // A wolf that has chosen you is all fur and movement.
 export function bladeShare(p,e,opening){
  const coat=e.kind==='wolf'&&!e.den&&e.target===p.id?.18:!footman(e)?0:e.danger?e.sailor?1:.69:(lesser(e)||fighters[e.kind]).coat
- return !coat?1:opening||e.danger?coat:coat*(lesser(e)?.65:fighters[e.kind]?.glance??.65)
+ // Somebody who has given up has also given up covering.
+ return !coat||e.surrendered||e.yield?1:opening||e.danger?coat:coat*(lesser(e)?.65:fighters[e.kind]?.glance??.65)
 }
 // Had the worst of an exchange: back out of reach and get their breath.
 export function giveGround(e,now,time){

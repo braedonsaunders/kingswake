@@ -223,7 +223,8 @@ export function impact(game,e,p,n,kind,at,force=0,gun,origin=p){
   }
   const wound=reaction(e,p,at,n,kind,game.w.time,!!gun)
   // A light cut does not turn aside a blow somebody has already begun.
-  const committed=e.wind&&!gun&&!at.power&&!wound.grave&&footman(e)
+  // Only a hand cut says how hard it was swung. Shots land as they always have.
+  const committed=e.wind&&at.power===false&&!wound.grave&&footman(e)
   const head=gun&&(e.danger?(at.part?at.part==='head':at.y-e.y>1.5*e.size):wound.part==='head')
   if(head&&distance(e,p)<9&&!e.beast&&!e.danger)n=max(154,n)
   if(gun&&!e.beast&&!e.contact){
@@ -444,15 +445,16 @@ function strike(game,cut){
       hit(damage,'smash',.84)
       continue
     }
+    const held=e.guard&&!(e.covering>w.time)
     const guarding=!counter&&(foot?meets(e,p,cut,w.time,dot(e,p,e.angle)):e.guard&&!e.yield&&!e.surrendered&&!e.fled&&!e.leaving&&dot(e,p,e.angle)>.03)
     const matched=foot||!e.zone||e.zone===cut.zone
     const blocked=guarding&&matched&&!wearGuard(e,w.time,cut,true,stun)
     if(!guarding||!matched)wearGuard(e,w.time,cut,false,stun)
     if(guarding&&!matched&&!cut.changed&&cut.zone!=='low'&&weapon!=='maul')damage=Math.ceil(damage*r.glanceForce)
-    if(blocked&&(power||!foot)&&(weapon==='boardingaxe'||weapon==='maul'||weapon==='waraxe')){
+    if(blocked&&(power||!foot||held)&&(weapon==='boardingaxe'||weapon==='maul'||weapon==='waraxe')){
       stun(e,w.time,weapon==='maul'?1.5:weapon==='waraxe'?.8:1.04)
       e.open=e.stun
-      const through=weapon==='maul'?damage:weapon==='waraxe'?Math.round(damage*.6):9
+      const through=Math.ceil((weapon==='maul'?damage:weapon==='waraxe'?Math.round(damage*.6):9)*bladeShare(p,e,counter))
       hit(through,'break',.26)
       continue
     }
@@ -474,7 +476,8 @@ function strike(game,cut){
       e.open=0
       if(foot&&e.stun>w.time){e.stun=Math.min(e.stun,w.time+.3);e.next=w.time+1.9;giveGround(e,w.time,1.2)}
     }
-    damage=Math.ceil(damage*bladeShare(p,e,counter))
+    // A knife in the back finds nothing in its way.
+    if(!behind)damage=Math.ceil(damage*bladeShare(p,e,counter))
     at.power=power
     if(!e.den&&weapon==='spear'&&(power||distance(p,e)>2.45)&&(e.wild||e.beast)){
       stun(e,w.time,power?1.24:.58);e.open=e.stun
@@ -821,7 +824,7 @@ function defend(game,p,e,damage,move,from=e,pending){
   interruptEating(game.world,p,'hit')
   if(!block&&e.kind==='rattlesnake'&&move==='fang')afflict(game,p,'poison',22)
   p.fellBy=e.beast?'beast':move==='shot'?'shot':move==='arrow'?'arrow':'fight'
-  if(!armour?.bound&&!block&&n>=15&&(e.beast?e.kind==='wolf'||e.kind==='bear':['knife','cut','pair','thrust'].includes(move)))afflict(game,p,'bleeding',1)
+  if(!armour?.bound&&!block&&n>=(e.beast?15:19)&&(e.beast?e.kind==='wolf'||e.kind==='bear':['knife','cut','pair','thrust'].includes(move)))afflict(game,p,'bleeding',1)
   // One bandit archer in five dips the heads in water hemlock.
   if(!block&&move==='arrow'&&e.kind==='archer'&&!e.sailor&&e.id%5===2)afflict(game,p,'poison',34)
   emit(game,block?'crack':'hurt',{id:p.id,enemy:e.id,at,blow:incoming(p,e,move,block?Math.ceil(raw)-n:0),from:point(from),n,move,wound,fatal:p.hp<=0})
@@ -1090,8 +1093,8 @@ function planAttack(game,e,p,d,clear){
   // Having stopped a blade, answer it while it is still out of the way.
   const answering=e.answers>now&&!shot&&!bow&&!second
   let move=shot?'shot':bow?'arrow':second?e.second:answering?(e.beat%3===2?'thrust':'cut'):readGuard(e,p,d,now)
-  // Only practised hands draw a guard with a false line.
-  if(move==='feint'&&footman(e)&&!e.danger&&(e.gentle||(e.tier||1)<5))move='cut'
+  // A raider has to be practised before drawing a guard with a false line.
+  if(move==='feint'&&(e.gentle||e.kind==='bandit'&&footman(e)&&(e.tier||1)<5))move='cut'
   const range=shot?shotReach(e,now):archer&&!bow?1.78:fighters[e.kind].reach
   // No blow is begun from further off than it can land, step and all.
   const reach=shot||bow?range:min(range+(move==='thrust'?.42:0),bladeLength(e,move)+.6+lunge(move))

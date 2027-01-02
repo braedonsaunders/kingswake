@@ -75,7 +75,7 @@ test('a moose charges past a sidestep and exposes its flank',()=>{
  until(()=>!e.wind)
  assert.equal(p.hp,100);assert.ok(e.open>w.time);assert.ok(log.some(m=>m.kind==='miss'))
 })
-test('wolves take turns, circle and scatter when one falls',()=>{
+test('wolves take turns, circle, and fight on after one falls',()=>{
  const {v,e,q,p,tick,until,log,world,w}=hunt('wolf',8)
  const pack=Object.values(v.tracks).filter(o=>o.group===e.group)
  assert.ok(pack.length>1)
@@ -86,13 +86,22 @@ test('wolves take turns, circle and scatter when one falls',()=>{
  assert.ok(pack.some((o,i)=>Math.abs(o.x-old[i])>.8))
  const bites=log.filter(m=>m.kind==='hurt')
  assert.ok(bites.length>0)
- const o=pack.find(o=>Math.hypot(o.x-q.x,o.z-q.z)<3)
- assert.ok(o)
  p.gear.steel=true
- q.yaw=Math.atan2(o.x-q.x,q.z-o.z)
- world.action(p,{type:'combat',move:'heavy'})
- until(()=>v.taken[o.id],10)
- assert.ok(pack.filter(a=>a!==o).every(a=>!a.target&&!a.wind&&a.flee>w.time))
+ // Cut down one that is caught off its feet and cannot spring away.
+ const cut=o=>{
+  Object.assign(o,{hp:1,open:w.time+3});Object.assign(q,{x:o.x,z:o.z+1.5,y:o.y})
+  q.yaw=0;q.pitch=Math.atan2(bodyHeight(o)*.68-1.61,1.5);p.stamina=100;p.hp=100
+  world.action(p,{type:'combat',move:'heavy'})
+  until(()=>v.taken[o.id],10)
+ }
+ // The pup runs. One grown wolf does not break for losing the other.
+ const [first,last]=pack.filter(a=>!a.young)
+ cut(first)
+ assert.ok(!(last.flee>w.time))
+ // A heavy blow takes a while to recover from.
+ tick(35)
+ cut(last)
+ assert.ok(pack.filter(a=>a.hp>0).every(a=>!a.target&&!a.wind&&a.flee>w.time))
 })
 test('still, absent, sheltered and swimming players cannot be struck',()=>{
  for(const why of ['still','leave','shelter','swim']){

@@ -3,6 +3,7 @@ import test from 'node:test'
 import {World} from './sailors.js'
 import {validGoods,newPockets,emptyGoods} from '../server/goods.js'
 import {visible} from '../server/combat.js'
+import {bladeShare} from '../server/footwork.js'
 import {armour,wearing,soak,steady,blockShare,breathing} from '../shared/armour.js'
 import {arms,expendables,recipes,edgeFactor,trapSite} from '../shared/weapons.js'
 import {cargoKeys} from '../shared/goods.js'
@@ -10,6 +11,8 @@ import {role,trades} from '../shared/market.js'
 import {clearing} from './huntSites.mjs'
 import {weaponHand,poseWeapon,tipOf} from '../src/armsHands.js'
 
+// What is left of a hand blow once the foe's dress and training have had it.
+const through=(p,e,n)=>Math.ceil(n*bladeShare(p,e,false))
 function field(tool,kind='deer',range=22){
  const log=[],game=new World(null,m=>log.push(structuredClone(m))),p=game.add('crew','Brook')
  const at=clearing(game,p,kind,range),q=p.travel,v=game.w.province
@@ -19,7 +22,8 @@ function field(tool,kind='deer',range=22){
  const move=(move,data={})=>game.action(p,{type:'combat',move,...data})
  const tick=(n=1)=>{while(n--)game.tick()}
  const foe=(d=1.65,props={})=>{
-  const e={id:++game.w.serial,kind:'vanguard',wild:true,x:q.x,z:q.z-d,y:game.atlas.height(q.x,q.z-d),hp:150,angle:Math.PI,...props}
+  // Nobody here guards by chance: only a foe asked to hold a guard does.
+  const e={id:++game.w.serial,kind:'vanguard',wild:true,disarmed:props.guard?0:1e12,x:q.x,z:q.z-d,y:game.atlas.height(q.x,q.z-d),hp:150,angle:Math.PI,...props}
   v.enemies.push(e);return e
  }
  const take=(f,who=p)=>game.action(who,{type:'field',op:'take',id:f.id})
@@ -66,16 +70,17 @@ test('knife rewards the back, axe hooks, maul breaks and the long spear stops a 
  ]){
   const {p,foe,move,tick,v}=field(k),e=foe(d,properties)
   tick();move('attack');tick(5)
-  assert.equal(150-e.hp,loss,k)
+  // Only a knife in the back finds nothing in its way.
+  assert.equal(150-e.hp,properties.angle===0?loss:through(p,e,loss),k)
   if(k!=='knife')assert.ok(e.open>v.time&&!e.wind,k)
   p.gear[k]=9;assert.ok(edgeFactor(p,k)>1.3)
  }
 })
 test('a sweeping greatsword catches two fighters in front and spares the one behind',()=>{
- const {foe,move,tick,q}=field('greatsword')
+ const {p,foe,move,tick,q}=field('greatsword')
  const a=foe(2,{x:q.x-.6}),b=foe(2,{x:q.x+.6}),c=foe(-1.8)
  tick();move('attack');tick(6)
- assert.deepEqual([a.hp,b.hp,c.hp],[98,98,150])
+ assert.deepEqual([a.hp,b.hp,c.hp],[150-through(p,a,52),150-through(p,b,52),150])
 })
 test('special arrows spend one, plain never runs out and a bodkin pierces a guard',()=>{
  for(const tool of ['bow','crossbow'])for(const k of ['broadhead','bodkin','firearrow','plain']){
