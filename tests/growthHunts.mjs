@@ -5,11 +5,12 @@ import {play} from './greatHunts.mjs'
 import {setRank,maxHealth,maxStamina} from '../shared/growth.js'
 import {zoneOf} from '../shared/duel.js'
 
-function trial(rank,read){
+function trial(rank,read,maul){
  let line=0
  return {
   equip(p){
-   for(const tree of ['oneHanded','blade','block','heavyArmor'])setRank(p,tree,rank)
+   if(maul)p.gear.maul=rank===1?1:rank===50?5:10
+   for(const tree of [maul?'twoHanded':'oneHanded',maul?'hammer':'blade','block','heavyArmor'])setRank(p,tree,rank)
    for(const key of ['strength','stamina','health'])p.growth.spent[key]=rank===1?0:rank===50?5:10
    p.hp=maxHealth(p);p.stamina=maxStamina(p)
   },
@@ -27,10 +28,10 @@ function trial(rank,read){
   }
  }
 }
-for(const rank of [1,50,100])for(const read of [true,false]){
+for(const kind of ['redthroat','quarrywarden'])for(const rank of [1,50,100])for(const read of [true,false]){
  const level=rank===1?1:rank===50?5:10
- const {seconds,won,e,low,log}=play('redthroat',1,rank===100,read,rank===1,{level,trial:trial(rank,read)})
- console.log(rank,read?'read':'rush',won?'win':low[0]?'stop':'lose',seconds,'s',low[0],'HP low',e?.hp,'left',
+ const {seconds,won,e,low,log}=play(kind,1,rank===100,read,rank===1,{level,trial:trial(rank,read,kind==='quarrywarden')})
+ console.log(kind,rank,read?'read':'rush',won?'win':low[0]?'stop':'lose',seconds,'s',low[0],'HP low',e?.hp,'left',
   log.filter(m=>m.kind==='parry').length,'parries',log.filter(m=>m.master).length,'master strikes')
  assert.equal(won,read)
  if(!read)assert.equal(low[0],0)

@@ -16,7 +16,7 @@ export function guardPose(p,a,now){
  const report=reports.get(q)||{}
  report.at=now
  if(p.guard&&!was){
-  report.press=Number.isFinite(seen)&&seen>=now-r.lag-.001&&seen<=now+.05?min(now,seen):now
+  report.press=Number.isFinite(seen)&&seen>=now-r.lag-.001&&seen<=now+.05?min(now,seen):now-r.perfect-.01
   report.received=now;report.zone=p.zone
  }
  reports.set(q,report)
@@ -46,9 +46,9 @@ export function meet(p,s,now,move,front,e,contact=now){
  const wrong=zone&&line&&zone!==line&&move!=='arrow'
  const cost=(giant?r.giant:hard?r.crush:r.block)*blockShare(p)*(offhand(p)?r.dualBlock:1)*(wrong?1.35:1)
  const elapsed=contact-s.guardAt
- if(!giant&&!wrong&&elapsed<=perfectWindow(p)+.001&&p.stamina>=r.block*blockShare(p)){
+ if(!giant&&elapsed<=perfectWindow(p)+.001&&p.stamina>=r.block*blockShare(p)){
   s.guardAt=-10
-  s.master=!!(zone&&line===zone&&move!=='arrow'&&elapsed<=masterWindow(p)+.001)
+  s.master=!!(!wrong&&zone&&line===zone&&move!=='arrow'&&elapsed<=masterWindow(p)+.001)
   if(s.master)p.masterAt=now
   if(move==='hook'&&perk(p,'shieldCatch'))p.stamina=maxStamina(p)
   if(!s.master&&(move!=='arrow'||setOf(p)==='lakeguard'))s.riposte=now+replyWindow

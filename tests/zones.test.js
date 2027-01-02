@@ -1,3 +1,4 @@
+import {harm} from '../server/citizens.js'
 import {deckTick} from '../server/decks.js'
 import {half,sheer} from '../shared/galleyDeck.js'
 import {caught,shotFactor} from '../server/duel.js'
@@ -209,4 +210,41 @@ test('the joint above the breastplate is a better shot than the plate',()=>{
  const e={kind:'vanguard',y:0}
  assert.ok(shotFactor(e,{y:1.4})>2*shotFactor(e,{y:1.1}))
  assert.equal(shotFactor(e,{y:1.1},true),1)
+})
+test('one player can earn a delayed master strike against another without harming either',()=>{
+ const {world,g,w,p,e,tick,move}=yard()
+ e.hp=0
+ const q=world.add('friend','Blue')
+ q.travel={...p.travel,z:p.travel.z-1.8,yaw:Math.PI};q.district='';q.tool='sword'
+ tick()
+ const invite=(a,b)=>world.action(a,{type:'combat',move:'spar',id:b.id})
+ invite(p,q);invite(q,p)
+ assert.equal(p.spar,q.id)
+ guardPose(q,{guard:false,zone:'top',pressSeen:w.time},w.time)
+ move('attack','top');tick(2)
+ assert.equal(g.combat.contacts.length,1)
+ guardPose(q,{guard:true,zone:'top',pressSeen:w.time-.07},w.time+.08)
+ tick()
+ assert.equal(q.masterAt,w.time)
+ assert.equal(p.hp,100);assert.equal(q.hp,100)
+ assert.ok(stance(g,p.travel).score<stance(g,q.travel).score)
+})
+test('future and stale timestamps cannot create an automatic answer',()=>{
+ for(const offset of [-.35,.2]){
+  const {p,s,g,e,w}=yard()
+  guardPose(p,{guard:true,zone:e.zone,pressSeen:w.time+offset},w.time)
+  stance(g,p.travel)
+  assert.equal(meet(p,s,w.time,'cut',1,e),'block')
+  assert.ok(!s.master)
+ }
+})
+test('bare fists leave a town resident hurt and down, never dead or lootable',()=>{
+ const {world,p,w}=yard('hands'),q=p.travel
+ const t={key:'test.brawler',name:'Green',x:q.x,y:q.y,z:q.z-1.1,friend:true,role:'worker'}
+ const msg=()=>({kind:'heavy',n:60,at:{x:t.x,y:t.y+1.44,z:t.z,brawl:true}})
+ const punch=()=>harm(world,p,t,60,null,[t],()=>true,msg())
+ punch()
+ const c=punch()
+ assert.equal(c.hp,1)
+ assert.ok(c.knockedUntil>w.time&&c.wound.grave&&!c.back)
 })
