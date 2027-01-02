@@ -6,9 +6,27 @@ import {errand} from '../src/errands.js'
 import {fist} from '../src/handy.js'
 import {poses} from '../src/folk.js'
 import {given} from '../src/throng.js'
-import {single,propGeometryView} from '../src/props.js'
+import {single,propGeometryView,stockSample} from '../src/props.js'
+import {warmLayout} from '../src/webgpu/warmLayout.js'
 import {toolOf} from '../shared/settle/kit.js'
 import {grips,grasped,upright} from '../src/propGrips.js'
+
+test('the opening keeps the stock colour layout with an empty draw list',()=>{
+ const sample=stockSample(),other=stockSample(),scene=new Object3D()
+ warmLayout(scene,sample)
+ assert.equal(sample.material,single('coil').children[0].material)
+ assert.ok(sample.isBatchedMesh&&sample._colorsTexture&&sample.receiveShadow)
+ assert.equal(sample.castShadow,false)
+ assert.equal(sample.geometry.drawRange.count,0)
+ assert.equal(other.geometry.drawRange.count,Infinity)
+ sample.onBeforeRender()
+ sample._updateDrawParameters()
+ assert.equal(sample._mergedDrawCount,0)
+ sample.onAfterRender({late:{on:true}},scene,{})
+ assert.equal(sample.visible,false)
+ sample.release()
+ other.release()
+})
 
 test('a batch borrows the prop buffers and keeps the bounds of its own cut',()=>{
  for(const name of ['wheelbarrow','hen','goose']){
