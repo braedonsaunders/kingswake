@@ -1,3 +1,6 @@
+import {firstFire,inWestBay,grove} from '../shared/firstFire.js'
+import {hasFlag,flying} from '../shared/colours.js'
+import {hulls} from '../shared/navy.js'
 import {makeEvening} from './duskWatch.js'
 import {padStart} from './startGroups.js'
 import {pad,buttonNames} from './pad.js'
@@ -66,6 +69,21 @@ export function createJobs(g,api){
   if(!o||b.track!==o.track||g.w.time>=o.until||o.id==='litter'&&g.p.companion)return
   return {id:'~outing',kind:'Expedition',tag:'Starting point',title:o.title,text:pad.on?padStart(o.text):o.text}
  }
+ // A plotted course to Sylhaven continues through two changes of task.
+ // Keep the next action visible without taking the wheel away from the pilot.
+ function crossingHint(){
+  const p=g.p,b=state(),s=p.ship
+  if(b.track!==grove||b.open[grove]?.s!==0||!s||p.mate)return
+  const fire=firstFire(p)
+  if(fire){
+   if(!fire.id&&inWestBay(s))return 'West Bay · Go ashore for a bonfire · 2 timber'
+   return
+  }
+  if(b.warren||b.firstNight||!hasFlag(p,'elf')||inWestBay(s))return
+  if(hulls[s.hull]?.tier<3)return 'Take the sloop from Still Water for Warren Bay'
+  if(flying(s)!=='elf')return (pad.on?'Hold Y':'Tab')+' · Orders · Hoist the Elven fir before Warren Bay'
+  return 'Sail between the lamps at Warren Bay'
+ }
  function passage(){
   return cutPassage(g.walker,g.w.province?.skiffs?.[ownId(g.p)],pad.on?buttonNames[pad.map.interact]:'E',g.w)
  }
@@ -98,8 +116,10 @@ export function createJobs(g,api){
    if(e.id==='powder.keel')line.text='Turn left off the pier · '+line.text
    if(e.id==='elm.proof')line.text='Turn left past the inn · '+line.text
   }
-  if(fire&&!fire.id&&line.spot.here&&g.p.goods.wood>=2)
-   line.text=(pad.on?'D-pad down, then RT':'Press B, then click')+' to place a bonfire on clear ground'
+  if(fire&&!fire.id&&inWestBay(g.walker)&&!g.walker.swim&&!g.walker.row&&!g.walker.aboard&&!g.walker.deck){
+   line.text=g.p.goods.wood>=2?(pad.on?'D-pad down, then RT':'Press B, then click')+' · Bonfire on any free ground in West Bay':'Fell a tree for two timber'
+   line.target=null
+  }
   if(line.target&&e.job.order==='redwake'&&line.target.name!=='Door'){
    // Keep the cue above the deck or water instead of the lake bed.
    line.target.y=line.spot.target?.y??Math.max(0,api.chart()?.height(line.target.x,line.target.z)??0)
@@ -593,7 +613,7 @@ export function createJobs(g,api){
  }
 
  return {
-  evening,state,outing,why:choiceBlock,lead,ask,pinned:()=>!!trackedEntry(),guide,pin,list,offer,rail,conversations,event,
+  evening,state,outing,crossingHint,why:choiceBlock,lead,ask,pinned:()=>!!trackedEntry(),guide,pin,list,offer,rail,conversations,event,
   joinOrder:id=>sendOp(id,'joinOrder'),
   leaveOrder:id=>sendOp(id,'leaveOrder'),
   atone:id=>sendOp(id,'atone'),

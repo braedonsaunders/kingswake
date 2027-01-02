@@ -149,3 +149,31 @@ test('a cut at the last slaver misses Tam, but a deliberate cut still hurts him'
   assert.equal(!!p.justice?.level,aimed)
  }
 })
+
+test('the fir and the first fire stay legible on a through course to Sylhaven',()=>{
+ const world=new World(),p=world.add('one','Marin'),{w}=world
+ p.jobs.track='oak.stone'
+ const rec={s:0,n:0,b:[]}
+ p.jobs.open={'oak.stone':rec}
+ p.jobs.flags=['elf']
+ p.travel=null
+ Object.assign(p.ship,{active:true,pilot:true,route:[world.atlas.ports.find(o=>o.id==='oak')]})
+ const g={p,w},jobs=createJobs(g,{chart:()=>world.atlas})
+ assert.match(jobs.crossingHint(),/Tab.*Elven fir/)
+ p.ship.ensign='elf'
+ assert.match(jobs.crossingHint(),/lamps/)
+ Object.assign(p.ship,{x:-30140,z:2540})
+ rec.fire={}
+ assert.match(jobs.crossingHint(),/Go ashore.*2 timber/)
+ assert.ok(p.ship.pilot&&p.ship.route.length)
+ g.walker=p.travel={x:p.ship.x,z:p.ship.z,yaw:0}
+ p.goods.wood=2
+ assert.match(jobs.guide().text,/Press B.*any free ground/)
+ assert.equal(jobs.guide().target,null)
+ assert.ok(jobs.pin().x!==p.travel.x)
+ p.goods.wood=1
+ assert.match(jobs.guide().text,/Fell a tree/)
+ rec.fire={id:1,...p.travel}
+ assert.equal(jobs.crossingHint(),undefined)
+ assert.match(jobs.guide().text,/tent|Gather/)
+})
