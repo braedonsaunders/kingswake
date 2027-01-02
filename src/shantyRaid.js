@@ -12,9 +12,6 @@ import {Mason} from './portsMason.js'
 import {burning,blaze} from './flames.js'
 import {taken} from '../shared/settle/shantyFolk.js'
 import {roleOf} from '../shared/settle/kit.js'
-import {likeness} from './visages.js'
-import {present} from './figures.js'
-import {outfit} from './wardrobe.js'
 
 const {sin,cos,max,PI,hypot}=Math,{smoothstep:ease,lerp}=MathUtils
 const shot=new Vector3(),turn=new Quaternion()
@@ -130,27 +127,33 @@ function launches(g,root){
  const line=new Mason(),axis=new Vector3(0,1,0),d=new Vector3()
  line.tube('plain',0x382b24,[[0,0,0],[0,1,0]],.057,5)
  const tackle=line.finish(g.sites.palette)
+ // Like the procession, these witnesses are in the journal's cast.
+ // The population driver dresses, poses and retires both seats.
+ const actors=[],seat=(id,as,seed)=>({id,key:'journal.shanty.watch.'+id,as,
+  seed,role:'visitor',visit:true,mobile:true,detail:4,at:{}})
  const boats=Array.from({length:24},(_,i)=>{
   const row=i%3,lane=Math.floor(i/3),u=(lane-3.5)*10+row*2.2
   const hull=model.clone()
   hull.add(stock(goods))
   const fall=tackle.clone()
   root.add(hull,fall)
-  const hand=g.towns.throng.add({as:'guard',look:outfit('guard',rnd,'dwarf'),detail:4})
+  const hand={...seat('guard'+i,'guard',174+i),people:'dwarf'}
   const p=taken[i]
   const as=p&&(p.age<16?p.sex==='f'?'lass':'lad':roleOf(p))
-  const guest=p&&g.towns.throng.add({as,look:likeness(p.name,present(as,p.sex==='f')),detail:4,size:p.age<16?.7+(p.age-7)*.03:1})
+  const guest=p&&{...seat(p.id,as,522+i),name:p.name,kid:p.age<16,size:p.age<16?.7+(p.age-7)*.03:1}
   const slot={x:(row-1)*4.5,z:(lane-3.5)*5.75}
   return {hand,guest,hull,fall,u,row,slot,delay:rnd()*1.5}
  })
  function update(t,ship){
+  actors.length=0
+  if(!g.jobCast||g.jobCast===actors)g.jobCast=actors
   for(const {hand,guest,hull,fall,u,row,slot,delay} of boats){
    // Three files of eight inside the double doors. Lower to the lake,
    // fan out for the landing and winch the loaded launches back aboard.
    const away=ease(t-delay,12,19),back=ease(t-delay,32,40),k=away-back
    hull.visible=k>0
    fall.visible=k>0&&k<1
-   if(!hull.visible){hand.hide();guest?.hide();continue}
+   if(!hull.visible)continue
    const march=1-ease(t,17,25),v=49+row*6+delay+march*32
    const p=at(u+march*26,v),a=lerp(-ship.yaw,-yaw+PI*ease(t-delay,28,32),k)
    const topX=ship.x+slot.x*cos(ship.yaw)-slot.z*sin(ship.yaw)
@@ -165,12 +168,15 @@ function launches(g,root){
    }
    hull.position.set(x,y-.5,z)
    hull.rotation.set(.04*cos(t+u),a,.047*sin(t*2+delay),'YXZ')
-   hand.put(x,y-.23,z,PI-a,'idle',t+delay,null)
-   if(t>29+delay)guest?.put(x+sin(a),y-.21,z+cos(a),PI-a,'crouch',t+delay,null)
-   else guest?.hide()
+   Object.assign(hand.at,{x,y:y-.23,z,a:-a,clip:'idle',run:t+delay})
+   actors.push(hand)
+   if(guest&&t>29+delay){
+    Object.assign(guest.at,{x:x+sin(a),y:y-.21,z:z+cos(a),a:-a,clip:'crouch',run:t+delay})
+    actors.push(guest)
+   }
   }
  }
- return {update,drop(){for(const o of boats){o.hand.leave();o.guest?.leave()}}}
+ return {update,drop(){if(g.jobCast===actors)delete g.jobCast}}
 }
 export function raidEffects(g,u){
  const root=new Group()
