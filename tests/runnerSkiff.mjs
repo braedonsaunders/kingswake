@@ -100,7 +100,11 @@ try{
   await lock(a)
   await game.face(Math.atan2(v.x-(await game.state()).travel.x,(await game.state()).travel.z-v.z))
   await key('KeyE');await until(s=>s.travel?.ride,6000)
-  if(kind==='steam'){await key('KeyB');await waitRig(o=>o.fuel>0);await key('KeyR');await waitRig(o=>o.powder)}
+  if(rig.engine){
+   await key('KeyB')
+   await waitRig(o=>o.fuel>0)
+   if(kind==='steam'){await key('KeyR');await waitRig(o=>o.powder)}
+  }
   if(rig.mounts){await key('KeyG');await waitRig(o=>o.reload?.length)}
   await key('KeyV');await wait(600);await snap('seat')
   await a.evaluate(()=>kw.transport.turn(0,-.42));await wait(400);await snap('tiller')
@@ -114,6 +118,7 @@ try{
   await b.keyboard.up('KeyW');await wait(300);await b.keyboard.press('KeyE')
   await b.waitForFunction(()=>kw.walker?.passenger===1,null,{timeout:5000})
   await a.bringToFront()
+  if(rig.engine)await a.waitForFunction(id=>kw.w.province.vehicles[id].boilAt<=kw.w.time,v.id,{timeout:70000})
   await pad.press('A')
   await wait(220);await pad.down('RT')
   await waitRig(o=>o.v>3)

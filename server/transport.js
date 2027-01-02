@@ -1,8 +1,9 @@
 import {saddleAction,comeToHand} from './saddle.js'
 import {temper} from '../shared/saddle.js'
 import {hoist,workYard} from './iceHoist.js'
-import {rigOf,eachRig} from '../shared/iceFleet.js'
-import {fitRig,checkRunner,looseSwivel,tendForge} from './iceRig.js'
+import {towing} from '../shared/iceRig.js'
+import {rigOf,rigLimit} from '../shared/iceFleet.js'
+import {fitRig,checkRunner,looseSwivel,tendForge,workRunners,overhaul} from './iceRig.js'
 import {crossesGate} from '../shared/roads.js'
 import {byId} from '../shared/wayfarers.js'
 import {ours} from '../shared/clans.js'
@@ -14,11 +15,13 @@ import {townAt,walkable} from '../shared/lakeside.js'
 import {holdTool} from '../shared/kit.js'
 // Whoever drives works out on their own machine how she goes (shared/driving.js).
 // Nobody is put back for a rail or a hedge the two of them saw differently.
-const top={...eachRig(r=>Math.ceil(r.fast*.44704)),wagon:29,horse:16,buggy:13,carriage:12},meters=new WeakMap()
+const top={wagon:29,horse:16,buggy:13,carriage:12},meters=new WeakMap()
 const n3=v=>Math.round(v*1e3)/1e3,n2=v=>Math.round(v*100)/100
 function ration(world,p,v){
- const now=world.standing?performance.now()*.001:world.w.time,m=meters.get(p),rate=top[v.kind]*1.5
- const left=m?.id===v.id?Math.min(rate*60,m.left+Math.max(0,now-m.at)*rate):rate+4
+ const now=world.standing?performance.now()*.001:world.w.time,m=meters.get(p)
+ const rig=rigOf(v),rate=1.5*(rig?Math.max(rigLimit(v,world.w.time,towing(v)),Math.abs(v.v)):top[v.kind])
+ const reserve=rig?.engine?rate*1.5:rate*60
+ const left=m?.id===v.id?Math.min(reserve,m.left+Math.max(0,now-m.at)*rate):Math.min(reserve,rate+4)
  return {left,dt:m?.id===v.id?Math.min(1,Math.max(0,now-m.at)):.08,spend(d){meters.set(p,{id:v.id,at:now,left:left-d,tick:world.w.time})}}
 }
 const put=(world,p,v,why)=>world.emit({type:'transport',op:'back',only:p.id,id:v.id,why,at:{x:v.x,y:v.y,z:v.z,yaw:v.yaw}})
@@ -96,6 +99,7 @@ export function transportAction(world,p,a){
  if(['launch','hitch','bolt'].includes(a.op))return fitRig(world,p,a)
  const wet=q.swim||q.wade>.3
  let v=Number.isSafeInteger(a.id)&&list[a.id]
+ if(a.op==='overhaul')return overhaul(world,p,v)
  if(v?.lifting||v?.carrier)return
  if(v?.hauled)return alert(world,p,'Set her down again from Workshop on the ice.')
  if(a.op==='passenger'){
@@ -148,6 +152,7 @@ export function tickTransport(world){
  for(const p of world.active.values()){
   const v=land.vehicles?.[p.travel?.ride]
   if(!v||driverOf(v,world.active.values())!==p)continue
+  if(rigOf(v))workRunners(world,p,v)
   if(v.restored>world.w.time)p.stamina=Math.min(100,p.stamina+.3)
   if((v.v||v.turn)&&!(world.w.time-(meters.get(p)?.tick??-9)<1.3))v.v=v.turn=0
  }

@@ -1,10 +1,12 @@
-import {rigOf,byTier,kitKey} from '../shared/iceFleet.js'
+import {trunkOf,trunks} from '../shared/trunks.js'
+import {pay,pack} from './goods.js'
+import {rigOf,byTier,kitKey,rigLimit,underSteam,bunker,raiseSteam,worn} from '../shared/iceFleet.js'
 import {ours} from '../shared/clans.js'
 import {iceHeight,iceMargin} from '../shared/ice.js'
 import {onSheet} from '../shared/winter.js'
 import {reserveAt} from '../shared/reserves.js'
 import {vehicle,ahead,driverOf,travelSeat} from '../shared/transport.js'
-import {campError,insideHut,needsIce,rigSpeed,setHut,towing,towPlace} from '../shared/iceRig.js'
+import {campError,insideHut,needsIce,setHut,towing,towPlace} from '../shared/iceRig.js'
 import {crowded} from '../shared/bodies.js'
 const {abs,hypot,min,max}=Math
 const gap=(a,b)=>hypot(a.x-b.x,a.z-b.z)
@@ -47,6 +49,7 @@ export function fitRig(world,p,a){
   if(v?(!v.hauled||v.owner!==p.id):!(kit?.[key]>0))return
   const at={...ahead(q,spec.half+1.3,spec.width+.8),y:iceHeight,yaw:q.yaw}
   const next={...vehicle(v?.id||w.serial+1,kind,p.id,at),tier:v?.tier||a.tier,onIce:true,articulation:0}
+  if(!v&&spec.engine)next.fuel=0
   if(v?.hut)next.hut=v.hut
   if(!safeStart(world,next))return say('Leave clear, thick ice ahead and behind.')
   if(v){Object.assign(v,next);delete v.hauled;delete v.haulingUntil}
@@ -83,9 +86,12 @@ export function fitRig(world,p,a){
 // The driver predicts the glide. The server sweeps the entire reported step,
 // including the trailer. Reject crossings before any passenger seat advances.
 export function checkRunner(world,v,a,d,put,p){
- const r=rigOf(v),t=world.atlas,now=world.w.time,tow=towing(v),speed=rigSpeed(v.tier,tow)
+ const r=rigOf(v),t=world.atlas,now=world.w.time,tow=towing(v),limitSpeed=rigLimit(v,now,tow)
+ // At the last coal, coast down from the last accepted speed. Never
+ // snap back on the ice and never accelerate above the hand drive.
+ const speed=max(limitSpeed,abs(v.v))
  if(v.hauled||v.rightAt>now||v.haulingUntil>now||abs(a.v)>speed+.1||d>speed*.48+.4||abs(a.y-iceHeight)>.01)return put(world,p,v,'ice')
- if(v.kind==='steam'&&!(v.fuel>0)&&(abs(a.v)>abs(v.v)+.001||d>abs(v.v)*.5+.005||d>.005&&abs(a.v)>=abs(v.v)))return put(world,p,v,'ice')
+ if(abs(a.v)>limitSpeed+.1&&abs(a.v)>=abs(v.v))return put(world,p,v,'ice')
  a.y=iceHeight
  const bend=max(-.72,min(.72,Number.isFinite(a.articulation)?a.articulation:0))
  const trailer=tow&&towPlace({...a,kind:v.kind,articulation:bend})
@@ -126,9 +132,6 @@ export function checkRunner(world,v,a,d,put,p){
    return put(world,p,v,'ice')
   }
  }
- // Charge by distance travelled so paused worlds, quick packets and a
- // change of driver all draw from the same bank of coals.
- if(v.kind==='steam'&&v.fuel>0)v.fuel=max(0,v.fuel-d/(r.fast*.44704))
  v.articulation=bend;v.throttle=max(0,min(1,Number.isFinite(a.throttle)?a.throttle:0))
  return true
 }
@@ -170,19 +173,67 @@ export function looseSwivel(world,p,v,a){
 }
 
 export function tendForge(world,p,v,op){
- if(v.kind!=='steam'||p.preview||v.haulingUntil>world.w.time)return
+ if(!rigOf(v)?.engine||p.preview||v.haulingUntil>world.w.time)return
  const say=msg=>world.msg(msg,'valve',p.id)
  if(op==='arm'){
+  if(v.kind!=='steam')return
   if(abs(v.v)>.1)return say('Stop to change the swivel.')
   v.powder=!v.powder
   return say(v.powder?'Powder swivel · uses one round':'Light swivel crossbow')
  }
- const coal=p.workshop?.forgeCoal>0
- if(!coal&&!(p.goods.wood>0))return say('Bring timber or fire charcoal in a kiln.')
- const charge=coal?180:60
- if((v.fuel||0)+charge>360)return say('The firebox is full.')
- if(coal)p.workshop.forgeCoal--
- else p.goods.wood--
- v.fuel=(v.fuel||0)+charge
- say((coal?'Charcoal':'Timber')+' on the fire · cab heated')
+ const now=world.w.time,old=v.fuel||0
+ let space=bunker-old
+ if(space<60)return say('The bunker is full.')
+ const hold=rigHold(world,v)
+ const take=(from,k,n,seconds)=>{
+  const amount=min(n||0,Math.floor(space/seconds))
+  if(amount>0&&pay(from,{[k]:amount}))space-=amount*seconds
+ }
+ // Empty the stern rack first. A loose log or a saved kiln charge
+ // is still usable by hand, without unloading an entire pack.
+ if(hold){
+  take(hold,'forgeCoal',hold.goods.forgeCoal,180)
+  take(hold,'wood',hold.goods.wood,60)
+ }
+ if(space===bunker-old){
+  if(p.workshop?.forgeCoal>0&&space>=180){p.workshop.forgeCoal--;space-=180}
+  else if(p.goods.forgeCoal>0&&space>=180)take(p,'forgeCoal',1,180)
+  else if(p.goods.wood>0)take(p,'wood',1,60)
+ }
+ if(space===bunker-old)return say('Load timber or sledge charcoal in the stern rack.')
+ if(!old)v.boilAt=now+raiseSteam
+ v.fuel=bunker-space
+ say('Bunker · '+Math.ceil(v.fuel/60)+' min'+(v.boilAt>now?' · Steam in '+Math.ceil(v.boilAt-now)+' s':''))
+}
+
+function rigHold(world,v){
+ const trunk=trunkOf(world.w.province,v)
+ return trunk&&{goods:trunk.goods,weighted:trunks[v.kind].weight}
+}
+
+// One tenth of a second per active server tick, irrespective of how
+// many passengers or position packets arrived. No charge for absence.
+const advance=n=>Math.min(3600,Math.round((n||0)*10+1)/10)
+export function workRunners(world,p,v){
+ if(abs(v.v)<.01||!v.onIce||v.hauled||v.carrier||v.lifting)return
+ const due=worn(v)
+ v.runnerUse=advance(v.runnerUse)
+ if(rigOf(v).engine&&underSteam(v,world.w.time)){
+  v.boilerUse=advance(v.boilerUse)
+  v.fuel=max(0,Math.round(v.fuel*10-1)/10)
+  if(!v.fuel)world.msg('Fire out. Hand drive will get you home.','valve',p.id)
+  else if(v.fuel===60)world.msg('One minute of steam left.','valve',p.id)
+ }
+ if(!due&&worn(v))world.msg('Overhaul due. Stop beside the rig and open Workshop.','page',p.id)
+}
+
+export function overhaul(world,p,v){
+ const r=rigOf(v),q=p.travel
+ if(!r||!ours(v.owner,p)||v.carrier||v.lifting||p.preview||q.swim||gap(q,v)>r.half+2.7||abs(q.y-v.y)>2.4)return
+ if(abs(v.v)>.05||driverOf(v,crew(world)))return world.msg('Stop and get off first.','',p.id)
+ if(!v.runnerUse&&!v.boilerUse)return
+ const hold=rigHold(world,v)
+ if(!pay(hold?[hold,pack(p)]:p,{wood:1,ore:1}))return world.msg('Bring one timber and one iron.','',p.id)
+ v.runnerUse=v.boilerUse=0
+ world.msg(r.engine?'Runners dressed. Boiler cleaned.':'Runners dressed.','build',p.id)
 }

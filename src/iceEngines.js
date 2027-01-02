@@ -139,7 +139,7 @@ export function engine(shop,n,swivel){
   const other=root.getObjectByName('starboard'),heart=root.getObjectByName('heart')
   return {root,vent:[1.46,2.95,-1.1],trim(v,t){
    gun.rotation.y=other.rotation.y=-(v.aim||0)
-   heart.scale.y=1+.15*sin(t*2)
+   heart.scale.y=v.fuel>0?1+.15*sin(t*2):.2
   }}
  }
  const helm=root.getObjectByName('lever'),wheel=root.getObjectByName('drive'),stove=root.getObjectByName('fire')
