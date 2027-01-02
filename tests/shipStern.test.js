@@ -1,3 +1,5 @@
+import {watchColours} from '../src/shipCarving.js'
+import {watchStores} from '../src/shipArms.js'
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import {hulls,vessel} from '../shared/navy.js'
@@ -28,20 +30,23 @@ test('Four different taffrail profiles, independent of the colour of the ship',(
  assert.equal(new Set(curves).size,4)
 })
 
-import {watchStores} from '../src/shipArms.js'
 
 function checkWatch(ship){
  const k=lines(ship),b=new Mason()
  watchStores(b,k,ship)
  const groups=Object.values(b.batches)
+ const legs=new Set()
  assert.ok(groups.length>0)
  for(const g of groups){
   assert.ok(g.vertices.subarray(0,11*g.count).every(Number.isFinite))
   for(let i=0;i<g.count*11;i+=11){
    const [x,y,z]=g.vertices.subarray(i,i+3)
+   const t=z/k.half
+   if(y<k.sheer(t)+k.wall(t)-.1&&Math.abs(Math.abs(x)-k.width(t)+k.inward(k.wall(t)))<.07)legs.add(Math.sign(x))
    assert.ok(Math.abs(x)>k.width(z/k.half)-.32,ship.hull+' '+[x,y,z])
   }
  }
+ assert.equal(legs.size,2,ship.hull)
  return groups.reduce((n,g)=>n+g.used,0)
 }
 
@@ -61,7 +66,6 @@ test('Every raiding company carries its grapnels outside the walking deck',()=>{
  }
 })
 
-import {watchColours} from '../src/shipCarving.js'
 test('The navy hoists its own colours, keeping player, trade, Magpie and prize sails separate',()=>{
  const rogue={id:-7,company:1,fit:{}},guard={...rogue,company:5}
  assert.ok(watchColours(guard)&&watchColours(guard)!==watchColours(rogue))

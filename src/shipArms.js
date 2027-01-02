@@ -28,7 +28,16 @@ function brackets(b,k,side,length,t){
  for(const e of sides){
   const u=e*length*.37
   m.beam('plain',iron,[u,-.23,-.08],[u,-.012,d*.46],.044,.048)
-  m.box('brass',brass,u,-.22,-.07,.059,.235,.124)
+  if(t==null)m.box('brass',brass,u,-.22,-.07,.059,.235,.124)
+  else{
+   // The height above the hammock net varies along each quarter.
+   // Seat both legs on the actual wale, even on the low frigate.
+   const top=m.point(u,-.017,-.07),v=top[2]/k.half
+   const foot=k.outer(side,v,k.wall(v)-.14)
+   b.beam('oak',tar,foot,top,.105,.115)
+   b.beam('brass',brass,foot,m.point(u,-.02,.202),.054,.055)
+   b.tube('brass',brass,[foot,[foot[0]+side*.102,foot[1],foot[2]]],.042,8)
+  }
   m.box('oak',tar,0,.032,e*(d*.5-.018),length,.054,.04)
   m.box('brass',brass,u,.029,0,.057,.009,d)
   m.box('oak',tar,e*(length*.5-.014),.028,0,.032,.065,d)
@@ -308,6 +317,7 @@ function payBoxes(b,k,post){
    const c=m.at((i-(count-1)*.5)*.85,0,0)
    for(let j=0;j<4;j++)c.box('oak',j%2?0x824425:0x56301e,0,.066+j*.115,0,.779,.111,.434)
    c.box('oak',tar,0,.483,0,.798,.047,.457)
+   c.box('oak',0x61371f,0,.537,0,.768,.085,.293)
    for(let j=-3;j<=3;j++){
     const z=j*.063,y=.59-.078*(j/3)**2
     c.box('oak',j%2?0x865332:0x9c6134,0,y,z,.773,.047,.071)
