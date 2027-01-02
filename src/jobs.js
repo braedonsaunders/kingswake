@@ -1,3 +1,4 @@
+import {mornings} from '../shared/shanty.js'
 import {startFrame} from '../shared/start.js'
 import {distance} from '../shared/rules.js'
 import {helmOf} from '../shared/crewmates.js'
@@ -164,9 +165,13 @@ export function createJobs(g,api){
   const e=trackedEntry()
   if(!e||fighting&&e.step?.do!=='clear')return null
   const line=guideLine(e,player(),g.w,g.population?.live,town,talkKey)
+  if(g.w.shanty.phase==='raid'&&mornings.includes(e.id))return {...line,target:null,text:'Look back at Shanty Bay'}
+  if(e.id==='shanty.morning'&&e.index===0&&g.walker?.row){
+   const target=startFrame().at(4.38,45.5)
+   return {...line,target,text:distance(g.walker,target)>6?'Row back to the landing at Shanty Bay':'Pull alongside the pier · '+(pad.on?buttonNames[pad.map.interact]:'E')+' to step ashore'}
+  }
   if(e.id==='shanty.watch'){
    const boat=g.w.province.skiffs?.[ownId(g.p)],s=g.w.shanty
-   if(s.phase==='raid')return {...line,target:null,text:'Look back at Shanty Bay'}
    if(!g.walker?.row&&boat)return {...line,target:boat,text:'Your canoe · '+(pad.on?buttonNames[pad.map.interact]:'E')+' to board at the landing'}
    if(s.wait!=null)return {...line,text:'Watch the village · Waiting for the others · '+Math.ceil(Math.max(0,60+s.wait-g.w.time))+' s'}
    if(line.spot.here)return {...line,text:'Stop rowing · '+(pad.on?'Fish on the wheel · Hold RT and release':'K to fish · Hold left mouse and release')}
@@ -631,7 +636,7 @@ export function createJobs(g,api){
    if(e.step.wet&&!t.ice&&!(q.swim&&q.depth>=1.05))
     return {at:t,text:'Dive down to the mark',go:()=>{}}
    if(e.step.trick==='duel'&&d<=t.r)return {at:t,urgent:true,focus:true,text:'Surrender to Patch',go:()=>sendOp(id,'surrender')}
-   if(e.step.rite||id==='shanty.watch')continue
+   if(e.step.rite||id==='shanty.watch'||g.w.shanty.phase==='raid'&&mornings.includes(id))continue
    if(e.step.site||t.kind==='choose'&&!t.who||t.kind==='find'||t.kind==='mend'){
     // Either seat can reach down, even when the float slips astern.
     if(q.row&&id==='corkwater.line'&&e.step.afloat&&d<=t.r)
@@ -642,6 +647,7 @@ export function createJobs(g,api){
     // The millers walk between the wheel and the door. Looking at the
     // tool should use it. Turn to the miller to talk or trade instead.
     if(id===b.track&&d<=t.r&&!q.row){
+     if(mornings.includes(id))urgent=true
      if(e.step.site==='powder.work'||e.step.work==='joint')urgent=true
      // Both readers can face the chalk ring through the same doorway
      // without offering a trade to the one in front.
