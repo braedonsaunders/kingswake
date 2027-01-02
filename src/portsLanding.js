@@ -127,9 +127,60 @@ function washDay(b,d,[x,z]){
  }
 }
 
+function racePaddles(m,f){
+ cap(m,1.67,brass)
+ m.round('oak',honey,0,1.8,0,.11,.68,.071,8)
+ for(const s of sides){
+  const c=f*s>0?0xc53b1d:0x168375
+  const at=y=>[s*(y-2.47)*.53,y,.1*s]
+  m.beam('oak',honey,at(1.56),at(4.2),.112)
+  m.beam('oak',c,at(3.04),at(4.12),.46,.12)
+  m.beam('oak',lime,at(3.28),at(3.42),.47,.14)
+  m.beam('oak',brass,at(4.1),at(4.24),.35,.13)
+ }
+ for(let i=0;i<4;i++)m.round('hemp',lime,0,2.32+i*.069,0,.24,.052,.24,9)
+}
+// Woven reed runners. The transverse sticks are bound in groups
+// with double bindings, leaving a narrow strip of old planks visible.
+function mats(b,x,z,n,colour,w=1.9){
+ for(let i=0;i<n;i++){
+  const m=b.at(x,0,z-i*3.14)
+  for(let j=0;j<31;j++){
+   const u=j*.09
+   m.face('oak',j%24<3?colour:j%3?0xcc9756:0xe5be81,[-w/2,.022,-u],[w/2,.022,-u],[w/2,.022,-u-.086],[-w/2,.022,-u-.086])
+  }
+  for(const f of sides)m.box('hemp',soot,f*w*.39,.018,-1.38,.04,.012,2.82)
+ }
+}
+function sunFish(b,d,[x,z]){
+ const m=b.at(x,d.level(x,z),z,-PI/2)
+ mats(b.at(0,d.court,0),18.64,-23.3,6,0x237c71,1.37)
+ for(const f of sides){
+  m.round('oak',oak,f*1.23,0,-.43,.084,2.82,.064)
+  m.round('oak',oak,f*.88,0,.47,.074,.85)
+  m.beam('oak',honey,[f*1.23,1.77,-.43],[f*.86,.84,.47],.083)
+ }
+ m.box('oak',honey,0,.8,0,2.63,.095,1.13)
+ m.box('oak',oak,0,2.51,-.43,2.8,.11,.12)
+ for(let i=0;i<8;i++){
+  const u=(i-3.5)*.29
+  const c=i%2?0x267973:0x9e4627
+  m.beam('hemp',lime,[u,2.62,-.41],[u,2.19,-.34],.035)
+  m.round('plain',c,u,2,-.34,.034,.32,.138,6)
+  m.round('plain',i%2?0x83ab98:0xe39764,u,1.55,-.34,.093,.46,.034,6)
+  m.round('plain',lime,u,1.45,-.34,.015,.1,.093,6)
+ }
+ m.put('fishbasket',-.7,.895,0,.42)
+ m.put('trout',.39,.895,.15,.38)
+ m.put('pike',.6,.895,-.11,.13)
+ m.put('trap',.7,0,0,.4)
+ m.put('netheap',-.43,0,0,-.2,.78)
+}
+
 const yards={
  ash:{colour:0x64402d,mark:smith,work:grind},
  west:{colour:0x6b7b72,mark:loft,work:washDay},
+ tarn:{colour:0x975433,mark:racePaddles,work:sunFish},
 }
 
 export function quayside(b,p,d){
