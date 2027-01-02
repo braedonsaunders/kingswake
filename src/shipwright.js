@@ -764,7 +764,7 @@ function ensign(s){
   if(witnessFly(s)){
    const g=m.map.image.getContext('2d')
    g.setTransform(.5,0,0,.5,0,0)
-   courtPennant(g)
+   courtPennant(g,s.post)
    m.map.needsUpdate=true
   }
   return m
