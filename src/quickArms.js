@@ -44,11 +44,16 @@ export function makeQuickArms(g,{send,select,pose,note}){
    for(const focus of ['hand','wand','staff'])if(focus==='hand'||p.gear[focus]){
     const name=focus==='hand'?'Bare hand':focus==='wand'?'Wand':'Staff'
     const keys=Object.keys(spells).filter(k=>learned(p,k))
-    pages.push([name,keys.slice(0,8),focus])
-    if(keys.length>8)pages.push([name+' · Forms',keys.slice(8),focus])
+    const old=keys.filter(k=>!spells[k].base)
+    for(let i=0;i<old.length;i+=8)pages.push([name+(i?' · Forms '+i/8:''),old.slice(i,i+8),focus])
+    for(const tier of [2,3]){
+     const more=keys.filter(k=>spells[k].base&&spells[k].tier===tier)
+     if(more.length)pages.push([name+(tier===2?' · II':' · III'),more,focus])
+    }
    }
   }
-  pages.push(...group('Hands and stitches',stitches(p,g.w.time)))
+  const sewing=stitches(p,g.w.time)
+  for(let i=0;i<sewing.length;i+=8)pages.push(['Hands and stitches',sewing.slice(i,i+8)])
   el.hidden=false
   draw()
  }
@@ -56,7 +61,7 @@ export function makeQuickArms(g,{send,select,pose,note}){
   const [name,keys,focus]=pages[page]
   x=y=0;index=-1
   items=keys.map(k=>{
-   if(name==='Hands and stitches')return {k:k.id,action:k,name:k.name,count:k.cost?k.cost+' Will':'Free',picture:k.key||'cloak'}
+   if(name==='Hands and stitches')return {k:k.id,action:k,name:k.name,count:k.price||(k.cost?k.cost+' Will':'Free'),picture:k.picture||k.key||'cloak'}
    if(focus)return {k,name:spells[k].name,focus,count:casting(g.p,k,focus).cost+' Will'}
    if(name==='Old blood')return {k,name:gifts[k].name,picture:k==='packscent'?'pelt':'moosehide',gift:true}
    if(k==='miner')return {k,name:'Miner’s kit'}

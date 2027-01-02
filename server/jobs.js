@@ -1,5 +1,6 @@
 import {keelJob} from '../shared/powderWork.js'
 import {launchBrig,proofClock,prove} from './powderWork.js'
+import {later} from '../shared/spells.js'
 import {slipOf} from '../shared/skiffs.js'
 import {hasPrint} from '../shared/slipPatterns.js'
 import {traceAt,atRig,inviteHand,signalHand,sling,winch,yardReach,yardWork} from './longSlip.js'
@@ -464,6 +465,7 @@ function completeJob(world,p,id,book,rec,flat,job,companions){
 }
 function followOn(world,p,job,tracked){
  if(job.id===keelJob)launchBrig(world,p,p.jobs.done[keelJob].e)
+ if(job.order==='tidecallers')for(const a of Object.values(later))if(job.id===a.job)world.msg(a.name+' learned · '+a.hint,'page',p.id)
  if(job.id==='tide.plait')apprentice(world,p)
  if(job.id==='tide.wash'||job.id==='red.late'){
   p.gear.cloak=Math.max(job.id==='red.late'?2:1,p.gear.cloak||0)

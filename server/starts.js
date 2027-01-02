@@ -764,6 +764,21 @@ function metals(world,p,i){
  Object.assign(p.goods,{goldOre:3,silverOre:2,goldPiece:1,silverPiece:1,goldBar:1,silverBar:1})
 }
 card('Fleet','metals','What the fence pays','Compare the offers for ore, bars and old coins. Take half now at Ashen Spit or sail to a bank.',5,{chapter:'crown.keys',place:metals,time:620,gold:12.05})
+function further(world,p,i){
+ equip(p,BEST,'parade')
+ for(const k of ['sword','cloak','staff','wand'])p.gear[k]=BEST
+ p.worn.cloak='cloak';p.skills.magic=150
+ join(world,p,'tidecallers')
+ for(const id of orders.tidecallers.quests){
+  finish(world,p,jobById(id))
+  credit(world,p,'tidecallers')
+ }
+ Object.assign(p.goods,{garnet:1,moosehide:1,silverOre:1})
+ p.tool='sword';p.focus='wand';p.spell=i%2?'trail':'fork'
+ const site=siteById.get('still-pool'),{x,z}=toWorld(site,i%2?1.6:-1.6,-4+Math.floor(i/2)*1.2)
+ stand(world,p,x,z,Math.max(world.atlas.height(x,z),siteFloor(x,z,5)),i%2?-1.57:1.57)
+}
+card('Top of the ladder','further','Two spells further','Hold R or LB by the basin. Find Hands and stitches to bind your blade, coat and prow. Choose a spell on II or III and cast with / or RB.',8,{chapter:'crown.keys',place:further,time:945})
 function master(world,p,i){
  equip(p,BEST,'parade')
  for(const k of ['sword','axe','pick','shovel','cloak','staff','wand'])p.gear[k]=BEST
@@ -789,7 +804,7 @@ export function placePlayer(world,p,i,point){
  giveTrophies(p)
  // Standalone outings keep a real story to return to. Until then the
  // first page explains the activity the crew actually chose.
- if(point.group==='Animals'||[duel,wanted,petition,lanterns,pier,camp,duty,treasure,bank,investments,metals].includes(point.place)){
+ if(point.group==='Animals'||[duel,wanted,petition,lanterns,pier,camp,duty,treasure,bank,investments,metals,further].includes(point.place)){
   const {id,title,line}=point
   let text=line
   if(i&&point.place===wanted)text='Sail alongside your wanted friend. You have a clean name.'
