@@ -304,6 +304,34 @@ function scales(b,d,[x,z]){
  }
 }
 
+// Reeds left in the round, bent outwards above each lashing.
+function reeds(m,f){
+ cap(m,1.57,0xaa782e)
+ for(let i=-3;i<=3;i++){
+  const a=i*.43,h=4.12-.1*i*i+.18*cos(i*5),z=sin(i*4)*.18
+  const tip=[a*f,h,z]
+  m.beam('oak',0x7d892d,[i*.034,.89,0],tip,.091)
+  m.beam('oak',i%2?0xa34c23:0xd89b41,[a*f*.88,h-.55,z],tip,.21)
+  const t=i>0?1:-1
+  m.beam('oak',i%2?0x497341:0x799449,[0,1.63,0],[f*(a+t*.36),h-.81,.08],.13,.075)
+ }
+ for(let i=0;i<4;i++)m.round('hemp',lime,0,1.26+i*.088,0,.38,.062,.38,12)
+}
+function nursery(b,d,[x,z]){
+ const m=b.at(x,d.court,z)
+ mats(b.at(0,d.court,0),-18.72,-23.67,6,0x5f8549,1.21)
+ for(const f of sides){
+  for(const g of sides)m.round('oak',oak,f*.76,-1.64,g,.071,2.73)
+  for(let i=0;i<7;i++){
+   m.box('oak',i%2?honey:oak,.79*f,.07+i*.083,0,.071,.078,2.04)
+   m.box('oak',i%2?honey:oak,0,.07+i*.083,f,1.61,.078,.071)
+  }
+ }
+ m.box('oak',soot,0,-.04,0,1.61,.25,2.04)
+ m.box('dressed',soot,0,.2,0,1.51,.39,1.94)
+ for(let j=0;j<6;j++)for(let i=0;i<4;i++)plant(m,[2,4,9,3][i],i*.37-.56,.56,j*.33-.81,.64+.35*cos(i+j),.74,i+j)
+}
+
 const yards={
  ash:{colour:0x64402d,mark:smith,work:grind},
  west:{colour:0x6b7b72,mark:loft,work:washDay},
@@ -312,6 +340,7 @@ const yards={
  rook:{colour:0x484644,mark:castle,work:colours},
  thorn:{colour:0x743f21,mark:tusk,work:hideLane},
  lamp:{colour:0x547877,mark:weight,work:scales},
+ veil:{colour:0x87792e,mark:reeds,work:nursery},
 }
 
 export function quayside(b,p,d){
