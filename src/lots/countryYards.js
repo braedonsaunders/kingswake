@@ -148,8 +148,13 @@ export function farmScene(root,chart){
  }
  function visit(yards,eye,g,dt,palette,month){
   let best,d=96
-  for(const y of yards){const r=gap(y.lot,eye);if(r<d){best=y;d=r}}
-  wearCroft(best)
+  let bank
+  for(const y of yards){
+   if(y.id==='bank'){bank=y;continue}
+   const r=gap(y.lot,eye)
+   if(r<d){best=y;d=r}
+  }
+  wearCroft(best||bank)
   const stage=month>=4&&month<=10
   if(best!==focus||stage!==season){
    release();focus=best;season=stage
