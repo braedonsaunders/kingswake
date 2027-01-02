@@ -11,6 +11,7 @@ import {newGround} from '../newGround.js'
 import {pigments} from '../portsMason.js'
 import {straw} from '../farmYard.js'
 import {fruitBark} from './countryTrees.js'
+import {arrange,farmScene} from './countryYards.js'
 import {model} from './countryCraft.js'
 
 const {PI,atan2,abs,hypot,sin,cos,min,max,floor}=Math
@@ -76,7 +77,7 @@ function* cropland(chart,land,lot,put){
  }
 }
 
-function* survey(chart,land,eye,put){
+function* survey(chart,land,eye,put,yards){
  for(const p of milestones(land,eye.x,eye.z,reach,lotExcluded))put('stone'+p.n,p)
  yield
  for(const ends of approaches){
@@ -98,7 +99,14 @@ function* survey(chart,land,eye,put){
  const lots=lotsNear(eye.x,eye.z,reach).filter(l=>l.tier<2&&['farm','mill','boathouse'].includes(l.kind))
  lots.sort((a,b)=>distance(eye,a)-distance(eye,b))
  for(const l of lots){
-  if(l.kind==='farm')yield* cropland(chart,land,l,put)
+  if(l.kind==='farm'){
+   if(distance(l,eye)<155){
+    const yard=yield* arrange(chart,l)
+    yards.push(yard)
+    for(const p of yard.places)if(p.kind==='shade')put('shade',p,1.89)
+   }
+   yield* cropland(chart,land,l,put)
+  }
   else if(l.kind==='mill'){
    const p=wheelSite(land,l)
    if(p&&freeBank(land,p.x,p.z,1.85,lotExcluded)){
@@ -122,6 +130,8 @@ export function country({scene,chart,quality}){
  scene.add(root)
  const near=quality==='low'?23:42
  const temp=new T.Object3D()
+ const farms=farmScene(root,chart)
+ let yards=[]
  let palette,work,anchor,revision,season,last,live=[],wheels=[],dirty=true
  function pool(name){
   if(!pools.has(name)){
@@ -160,21 +170,22 @@ export function country({scene,chart,quality}){
   }
  }
  function* replace(eye){
-  const items=[],names=new Set()
+  const items=[],names=new Set(),plans=[]
   for(const _ of survey(chart,land,eye,(name,p,size=1,roll=0)=>{
-   names.add(name)
+   names.add(name==='shade'?'trunk':name)
    if(farForms.has(name))names.add(name+'Far')
    items.push({name,p,size,roll})
-  }))yield
+  },plans))yield
   for(const name of names){
    yield* model(name,models)
    yield
   }
+  yards=plans
   live=items.filter(o=>o.name!=='wheel')
   wheels=items.filter(o=>o.name==='wheel')
   dirty=true
  }
- function update(camera,g){
+ function update(camera,g,dt=0){
   const eye=camera.position
   const moved=changed()
   if(!anchor||distance(anchor,eye)>42||revision!==lotRevision||moved?.(eye.x-260,eye.z-260,520)){
@@ -185,8 +196,10 @@ export function country({scene,chart,quality}){
    const stop=performance.now()+.75
    do{if(work.next().done){work=null;break}}while(performance.now()<stop)
   }
-  if(!live.length&&!wheels.length&&!pools.size)return
   const {month,season:now}=calendar(g.w)
+  if(yards.length)palette??=straw(pigments().palette)
+  farms.visit(yards,eye,g,dt,palette,month)
+  if(!live.length&&!wheels.length&&!pools.size)return
   const redraw=dirty||!last||distance(eye,last)>5||season!==month
   if(redraw){
    dirty=false;last={x:eye.x,z:eye.z};season=month
@@ -195,6 +208,11 @@ export function country({scene,chart,quality}){
     const d=distance(p,eye)
     if(d>reach-32)continue
     const far=d>near?'Far':''
+    if(name==='shade'){
+     place('trunk'+far,p,size,roll)
+     if(month>=5&&month<=10)place('leaves'+far,p,size,roll)
+     continue
+    }
     if(name==='oats'&&(now==='Winter'||now==='Autumn'))continue
     if(name==='stook'&&now!=='Autumn'||name==='cock'&&now==='Winter')continue
     place(name+(farForms.has(name)?far:''),p,size,roll,0,name==='oats'&&now==='Spring'?.55:1)
@@ -212,6 +230,7 @@ export function country({scene,chart,quality}){
   if(pools.has('wheel'))flush(pools.get('wheel').meshes)
  }
  function dispose(){
+  farms.dispose()
   root.removeFromParent()
   for(const {meshes} of pools.values())for(const m of meshes)m.dispose()
   for(const parts of models.values())for(const [,geometry] of parts)geometry.dispose()
