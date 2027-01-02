@@ -19,6 +19,8 @@ export function cutRoof(m,lot,p,rich=false){
    const x=f*(X+(k&&f!==k?0:.37)),u=f*(Z-hip)
    const from=[x,y,f*Z],to=[x,y,-f*Z],peak=[p.peak,t,u]
    a.face('slate',c,from,to,[p.peak,t,-u],peak,rich?.66:.8)
+   // The overhang is visible from below while the finer kit uploads.
+   if(rich)a.face('plain',0x513f32,peak,[p.peak,t,-u],to,from)
    if(rich&&(!k||k===f)){
     const edge=rich==='far'?0x877c70:0x493729
     a.face('plain',edge,[x,y-.26,f*Z],[x,y-.26,-f*Z],to,from,.51)
@@ -32,7 +34,7 @@ export function cutRoof(m,lot,p,rich=false){
    }
    if(rich===true&&!hip){
     const x1=p.peak+f*.16
-    a.face('slate',0x51493e,[x1,t-.04,u],[x1,t-.04,-u],[p.peak,t+.13,-u],[p.peak,t+.13,u])
+    a.face('plain',0x51493e,[x1,t-.04,u],[x1,t-.04,-u],[p.peak,t+.13,-u],[p.peak,t+.13,u])
    }
    if(hip)a.face('slate',c,[-x,y,f*Z],from,peak)
    else a.face('plain',p.wallColor,[-f*X,y,f*(Z-.45)],[f*X,y,f*(Z-.45)],[p.peak,t,f*(Z-.45)])

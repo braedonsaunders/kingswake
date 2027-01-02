@@ -3,7 +3,7 @@ import {Fn,float,cameraPosition,vec4,attribute,uniform,uniformArray,uv,varyingPr
 import {frames,gust,moving,parted,stipple,whim,gone,live} from './webgpu/land.js'
 import {exposure,snowOn,meadow,weathering,standingGrain} from './seasonView.js'
 import * as T from 'three'
-import {field,reserved,seedAt} from '../shared/grove.js'
+import {field,inBlock,reserved,seedAt} from '../shared/grove.js'
 import {iceRigs} from '../shared/longSlip.js'
 import {nearCarry,wornBank} from '../shared/longCarry.js'
 import {streetRandom,district} from '../shared/streets.js'
@@ -378,7 +378,7 @@ export function understory(chart,quality,clock,copse,patches){
    if(o%32===0)yield
    const i=o*STRIDE%(rare*rare)
    const x=tile.i*wide+(i%rare+rnd())*step,z=tile.j*wide+(floor(i/rare)+rnd())*step,a=rnd()*6.28318,pick=rnd(),size=rnd(),roll=rnd()
-   if(native.fast(x,z)<-2||reserved(native,x,z,0,true))continue
+   if(native.fast(x,z)<-2||inBlock(x,z)||reserved(native,x,z,0,true))continue
    const y=native.height(x,z);if(y<-1.2||!undergrowth(country,x,z,y,false,pick,size,roll)||wall(x,z,y))continue
    // The broad meadow is seeded independently. Leave flowers to
    // the permanent thickets and the denser belt inside them.
@@ -421,7 +421,7 @@ export function understory(chart,quality,clock,copse,patches){
    const i=o*STRIDE%(n*n)
    const x=tile.i*tile.span+(i%n+rnd())*step
    const z=tile.j*tile.span+(floor(i/n)+rnd())*step
-   if(native.fast(x,z)<-3.4)continue
+   if(native.fast(x,z)<-3.4||inBlock(x,z))continue
    if(country){
     const y=native.height(x,z),a=rnd()*6.28318,pick=rnd(),size=rnd(),roll=rnd()
     if(y<-1.4||!undergrowth(country,x,z,y,true,pick,size,roll)||reserved(native,x,z,0,true)||wall(x,z,y))continue
@@ -544,6 +544,18 @@ export function understory(chart,quality,clock,copse,patches){
    if(country){
     if(y<-1.4)continue
     const a=rnd()*6.28318,pick=rnd(),scale=rnd(),roll=rnd(),m=country.mix(x,z),pool=country.still(x,z),dry=y-(pool??0)
+    // Trodden ground and short grass in town. Keep the beds and fruit
+    // trees laid out by each household, with no wild scrub over them.
+    const tier=dry>.2&&inBlock(x,z)
+    if(tier){
+     if(pick<(tier===3?.14:.37)){
+      const h=.09+.14*scale
+      stems.push(x,y,z,h)
+      sprays.push(.35*cos(a),.35*sin(a),0,.65+.2*roll)
+      lo=min(lo,y);hi=max(hi,y+h)
+     }
+     continue
+    }
     const grown=undergrowth(country,x,z,y,false,pick,rnd(),roll),shield=plant.shield
     const strand=!shield&&pool===null&&dry<.62&&dry>-.38
     const ridge=strand?field(x*.22,z*.22):0

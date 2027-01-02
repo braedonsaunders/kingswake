@@ -19,7 +19,7 @@ test('an impassable strip splits a field and a narrow fringe stays wild',()=>{
 
 test('the split rails, crops and waterworks have finite, indexed geometry',()=>{
  const models=new Map()
- for(const k of ['snake','stook','cock','trunk','oats','oatsFar','keeper','landing','wheel','axle','skep','plough','stone5']){
+ for(const k of ['snake','stook','cock','trunk','oats','oatsFar','keeper','landing','wheel','axle','shaft','inn','gate','stones','skep','plough','stone5']){
   for(const _ of model(k,models)){}
  }
  for(const [k,parts] of models)for(const [,g] of parts){
@@ -99,4 +99,25 @@ test('a working yard shares the terrain wear map, leaves doors open and fits the
   assert.ok(inCroft(chart,p.x,p.z))
   assert.ok(!nearbyGrove(chart,p.x,p.z,23).some(n=>n.type==='rock'&&inCroft(chart,n.x,n.z)))
  }
+})
+
+test('the inn stays on the verge, the ferry bell on the bank and the wheel in the brook',async()=>{
+ const {isBare}=await import('../src/trodden.js')
+ const scene=new T.Scene(),chart=loadAtlas(),c=country({scene,chart,quality:'high'})
+ const eye={position:{x:-3059,z:-12451}}
+ try{
+  for(let i=0;i<80;i++)c.update(eye,{w:{time:600}})
+  for(const name of ['inn','landing','wheel']){
+   const mesh=scene.children[0].children.find(o=>o.name==='Country · '+name&&o.count>0)
+   assert.ok(mesh,name)
+   const m=new T.Matrix4()
+   mesh.getMatrixAt(0,m)
+   const {x,y,z}=new T.Vector3().setFromMatrixPosition(m)
+   assert.ok(!track(x,z,1.4)&&isBare(x,z),name)
+   if(name==='wheel'){
+    assert.ok(chart.still(x,z)>chart.height(x,z))
+    assert.ok(Math.abs(chart.still(x,z)+1.19-y)<.01)
+   }else assert.ok(!chart.water(x,z))
+  }
+ }finally{c.dispose()}
 })
