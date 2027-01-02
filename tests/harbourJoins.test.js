@@ -4,7 +4,7 @@ import {loadAtlas} from '../server/atlas.js'
 import {districtAt} from '../shared/lotDistricts.js'
 import {harbourJoins} from '../tools/harbourJoins.js'
 import {reserveAt} from '../shared/reserves.js'
-import {lotWorld} from '../shared/lotPlan.js'
+import {lotWorld,lotPlan} from '../shared/lotPlan.js'
 import {spans,track} from '../shared/roads.js'
 import {district} from '../shared/streets.js'
 
@@ -80,4 +80,20 @@ test('the old steps lead both ways to a street or court in all fourteen towns',a
    assert.ok(track(p.x+dx/2,p.z+dz/2)||lines.some(([x,z,u,v])=>x===p.x&&z===p.z&&u===dx&&v===dz),name)
   }
  }
+})
+
+test('every open door on a harbour join can be reached and left again past the old yards',async()=>{
+ const {World}=await import('../server/world.js')
+ const {walk}=await import('./cityProof.mjs')
+ const {lotAt}=await import('../shared/lots.js')
+ const world=new World(),blocked=[]
+ world.w.time=680
+ for(const {x,z} of harbourJoins){
+  const lot=lotAt(x,z),plan=lotPlan(lot)
+  if(!plan.enter)continue
+  const step=lotWorld(lot,0,lot.d/2+plan.ramp.d+.2),inside=lotWorld(lot,0,lot.d/2-1)
+  const run=walk(world,[lot.road,step,inside,step,lot.road])
+  if(run.blocked)blocked.push({city:lot.city,id:lot.id,at:run.blocked})
+ }
+ assert.deepEqual(blocked,[])
 })
