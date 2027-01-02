@@ -1,7 +1,7 @@
 import * as T from 'three'
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js'
 import {signsAround,signLabel,describeSign} from '../shared/wildSigns.js'
-import {herdById,roam,activeHerd} from '../shared/wildlife.js'
+import {herdById,herdSize,roam,activeHerd} from '../shared/wildlife.js'
 import {seasonAt} from '../shared/season.js'
 import {inside} from '../shared/rules.js'
 
@@ -89,6 +89,25 @@ function buildGeos(){
 
 const MAX={droppings:48,rub:48,beaver_stump:48,feathers:48,bed:48}
 
+export function trailEnd(chart,w,s,live){
+ const h=s.herdId&&herdById(chart,s.herdId)
+ if(!h)return
+ const v=w.province
+ for(let k=s.index??0;k<(s.index==null?herdSize(h,w):s.index+1);k++){
+  const id=h.id+'/'+k
+  if(v.taken?.[id]>w.time){
+   if(s.index==null)continue
+   const body=v.bodies?.find(o=>o.actor===id)
+   return body?{x:body.x,z:body.z,ended:true}:null
+  }
+  const track=v.tracks?.[id]
+  if(track?.hp>0)return track
+  if(!activeHerd(h,w)||k>=herdSize(h,w))continue
+  const a=live.get(id)
+  return a?.at||roam(chart,h,k,w.time)
+ }
+}
+
 export function makeWildSigns(root,chart,g){
  const shapes=buildGeos(),meshes={},group=new T.Group()
  group.name='WildSigns';root.add(group)
@@ -98,13 +117,6 @@ export function makeWildSigns(root,chart,g){
   group.add(m);meshes[k]=m
  }
  let list=[],lastX=1e9,lastZ=1e9,nextAt=-1
- function liveFor(s,live,clock){
-  if(!s.herdId)return null
-  for(const a of live.values())if(a.h?.id===s.herdId&&a.at)return a.at
-  const h=herdById(chart,s.herdId)
-  if(!h||!activeHerd(h,g.w))return null
-  return roam(chart,h,0,clock)
- }
  return {
   update(q,clock,defer){
    if(hypot(q.x-lastX,q.z-lastZ)<18&&clock<nextAt)return
@@ -130,13 +142,13 @@ export function makeWildSigns(root,chart,g){
     if(m.visible)m.instanceMatrix.needsUpdate=true
    }
   },
-  offer(q,add,live,trackNear,clock){
+  offer(q,add,live,trackNear){
    const snow=seasonAt(g.w).snow
    for(const s of list){
     const d=hypot(s.x-q.x,s.z-q.z)
     if(d>3.4||abs(s.y-q.y)>2.1)continue
     add(.84,s,{focus:true,text:signLabel(s),go:()=>{
-     const at=liveFor(s,live,clock)
+     const at=trailEnd(chart,g.w,s,live)
      g.note?.(describeSign(s,at,snow))
      g.sound?.near('step-forest',s,q,.55)
     }})
@@ -144,7 +156,7 @@ export function makeWildSigns(root,chart,g){
    if(trackNear&&trackInReach(g.w.province.builds,q,trackNear)){
     const t=trackNear
     add(.78,t,{soft:true,text:signLabel(t),go:()=>{
-     const at=liveFor(t,live,clock)
+     const at=trailEnd(chart,g.w,t,live)
      g.note?.(describeSign(t,at,snow))
      g.sound?.near(snow>.25?'step-grass':'step-forest',t,q,.5)
     }})

@@ -52,7 +52,7 @@ import {seaPrizes} from '../shared/seaPrizes.js'
 import {offset,bearing,range,specs,supply,hulls} from '../shared/navy.js'
 import {floatable} from '../shared/flotilla.js'
 import {orders} from '../shared/orders.js'
-import {passage,sundayAt} from '../shared/longSlip.js'
+import {passage,sundayAt,slip} from '../shared/longSlip.js'
 import {movingToWorld,syncMovingSiteRide} from '../shared/movingSites.js'
 import {shopPoint} from '../shared/shops.js'
 import {attend} from '../shared/attend.js'
@@ -547,7 +547,7 @@ const firstMoves={
  'red.sole':'Crouch before you approach the customer on the quay.',
  'red.well':'In South Bay, dive with X under the red float and lift the catch.',
  'red.peg':'Aboard the House in South Bay. Take the end of the rack with both hands free.',
- 'sunday.penny':'Speak to Kee at the Long Slip.',
+ 'sunday.penny':'Speak to Kee at the Long Slip in the Goose Islands.',
  'sunday.pads':'Ask Mairi Haldane at Cedar Slip.',
  'sunday.feet':'Steam the walnut at the silk loft.'
 }
@@ -770,7 +770,7 @@ function duel(world,p,i,{captain:r,hull,time}){
  for(const e of w.fleet.enemies)if(!e.warrant&&e.hunt&&range(s,e)<620)p.hunts[e.hunt]=true
  if(enemy)world.action(p,{type:'waypoint',op:'set',x:enemy.x,z:enemy.z,name:enemy.name,track:'hunt',id:r.id})
  if(ashore)return ashore
- if(lead&&enemy&&range(s,enemy)>=310)return 'Follow the chart mark with your friend. Close to hail Captain Abel Flint.'
+ if(lead&&enemy&&range(s,enemy)>=310)return 'Follow the chart mark with your friend. Close to hail the Keel-Ripper.'
 }
 const intercept={
  night:['liner',1497],raid:['swift',122],gold:['brig',600],toll:['schooner',680],queen:['brig',1140],warden:['frigate',720],
@@ -926,7 +926,9 @@ card('Fleet','brig','One wheel between us','Board Daybreak, the Lake Brig. Take 
 
 function shallows(world,p,i){
  const s=helm(world,p,'brig')
- Object.assign(s,{x:2448+42*(i%4),z:3612+42*Math.floor(i/4),yaw:0})
+ // The port falls line up with a straight run onto the bank. Farther east
+ // the sloping shoal turns the bow before both rowers can step ashore.
+ Object.assign(s,{x:slip.x+47+42*(i%4),z:slip.z+50+42*Math.floor(i/4),yaw:0})
 }
 card('Fleet','jolly','Two lines to shore','Press F at anchor to lower the jolly boat. Join a friend’s crew to take the other line.',5,
  {hull:'brig',place:shallows,chapter:'lamp.glass',time:680})

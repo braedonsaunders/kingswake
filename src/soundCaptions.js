@@ -2,6 +2,7 @@
 // edge of the picture, and which side of you it came from.
 const {sin,cos,hypot,atan2}=Math
 const once={
+ croak:'A frog croaks','elk-call':'An elk calls','coyote-call':'Coyotes howl','swan-call':'A trumpeter swan','falcon-call':'A falcon cries','osprey-call':'An osprey calls',
  collar:'A sheep bell',cluck:'A hen clucks',feed:'Grain pours out',
  'krell-cry':'A Krell cries out','bone-chimes':'Bone chimes',
  gull:'Gulls',songbird:'A bird sings',raven:'A raven',woodpecker:'A woodpecker at work',owl:'An owl',loon:'A loon calls',wolf:'Wolves, a long way off',heron:'A heron croaks',eagle:'An eagle',bear:'A bear',huff:'Something breathes out',moose:'A moose bellows',blow:'Something blows in the water',

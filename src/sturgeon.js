@@ -7,12 +7,12 @@ import {dyed} from './figures.js'
 import {outfit} from './wardrobe.js'
 import {seeded} from '../shared/rules.js'
 import {likeness} from './visages.js'
-import {enqueue,PRI} from './streamQueue.js'
+import {enqueue,PRI,bump} from './streamQueue.js'
 import {offset} from '../shared/navy.js'
 const {sin,cos,PI,atan2,hypot,min,max}=Math
 const gold=0xdca34d,hide=0x6d3625
 const coat=()=>dyed('sailor',likeness('Bell hand','sailor',{top:0x338080},null,'gral'))
-let yoke,line,net
+let yoke,line,net,mail
 
 function tackle(palette){
  if(yoke)return
@@ -34,12 +34,31 @@ function tackle(palette){
  }
  c.cord([[-.76,.27,0],[0,0,0]],.024)
  c.facets('oak',hide,0,-.79,0,.25,.5,.24,8)
+ // Small overlapping shields follow the sides of the leading scutes.
+ const shell=new Mason()
+ for(let i=0;i<7;i++){
+  const z=-1.13+i*.192,span=.85+.15*sin((i+.5)*.45)
+  const edge=(j,v)=>{
+   const t=j*.244,r=span*(1+v*.083)
+   return [.28*r*sin(t),.346*r*cos(t),z+.25*v-.037*j*j/36+.035*cos(t*4)*v]
+  }
+  for(let j=-6;j<6;j++){
+   const colour=(i+j)%2?0x457375:0x345359
+   shell.face('oak',colour,edge(j,1),edge(j+1,1),edge(j+1,0),edge(j,0))
+  }
+  shell.tube('brass',gold,Array.from({length:13},(_,j)=>edge(j-6,1)),.012,6)
+  for(const j of [-4,4]){
+   const [x,y,v]=edge(j,.62)
+   shell.tube('brass',gold,[[x*.94,y*.94,v],[x*1.12,y*1.12,v]],.022,6)
+  }
+ }
+ mail=shell.finish(palette)
  yoke=a.finish(palette);line=b.finish(palette);net=c.finish(palette)
 }
 
 export function prepareTow(palette){
  enqueue({key:'sturgeon-tow',priority:PRI.BG,afterCurtain:true,run:()=>{
-  beast('sturgeon');model('barge','gral');tackle(palette);coat()
+  beast('sturgeon');beast('ironjaw');model('barge','gral');tackle(palette);coat()
  }})
 }
 
@@ -61,10 +80,18 @@ export function tow(m,palette){
   if(m.stringer){stringer=net.clone();root.add(stringer)}
  }
  for(const s of wild?[0]:[-1,1]){
-  const b=makeBeast('sturgeon',{seed:s+1}),rope=wild?null:line.clone()
-  if(!wild){b.bones.hips.add(yoke.clone());root.add(rope)}
+  const pike=s===1&&m.pike
+  const b=makeBeast(pike?'ironjaw':'sturgeon',{seed:s+1,scale:pike?.46:1}),rope=wild?null:line.clone()
+  bump(pike?'beast:ironjaw':'beast:sturgeon',PRI.FIRST)
+  if(!wild){
+   const band=yoke.clone()
+   if(pike)band.scale.set(3,3,3)
+   else b.bones.hips.add(mail.clone())
+   b.bones.hips.add(band)
+   root.add(rope)
+  }
   root.add(b.group)
-  fish.push({s,b,rope})
+  fish.push({s,b,rope,pike})
  }
  return {root,fish,drover,barge,stringer,dispose(){
   root.removeFromParent()
@@ -100,29 +127,29 @@ export function swimAlong(e,at,t,dt,d,wave,g){
   if(at.age<12)g.trails?.pass(m.id,at.x,at.z,at.yaw,3,17,4.9)
  }
  for(const o of vis.fish){
-  const {s,b,rope}=o,body=b.group
+  const {s,b,rope,pike}=o,body=b.group
   const a=s?offset(at,s*1.84,-13.08):at
   let x=a.x,z=a.z,yaw=at.yaw,run=0,speed=at.speed
   if(s===1&&m.mark){
    const u=x-m.mark.x,v=z-m.mark.z
    run=min(1,max(0,1-(m.strike-t)/2.7))
-   yaw=atan2(-u,v)
-   x-=u*run;z-=v*run;speed=hypot(u,v)/2.7
+   if(run>0){yaw=atan2(-u,v);x-=u*run;z-=v*run;speed=hypot(u,v)/2.7}
   }
   const dive=s?run===1?max(0,t-m.strike)*3:0:max(0,3-at.age,3-at.left)
   // The scutes break the surface first, then the snout, then the tail.
   const surge=.13*max(0,cos(t*1.1+s))**3
-  const y=sea(x,z)-.185+.071*sin(t*2+s)+surge-dive
-  body.rotation.x=surge*.65+.05*sin(t*2+s+.9)
+  const breach=pike?sin(run*PI)**2:0
+  const y=sea(x,z)-(pike?.24:.185)+.071*sin(t*2+s)+surge+.38*breach-dive
+  body.rotation.x=surge*.65+.05*sin(t*2+s+.9)+.34*breach*cos(run*PI)
   if(!s&&o.ready){
    x=body.position.x+lag*(x-body.position.x);z=body.position.z+lag*(z-body.position.z)
   }
   o.ready=true
   body.position.set(x,y,z)
   body.rotation.y=-yaw
-  b.update(t,dt,speed,{},d)
+  b.update(t,dt,speed,{wind:run>0&&run<1?run:0,swing:run===1?max(0,1-dive):0},d)
   if(rope){
-   rope.visible=s<0||!m.mark
+   rope.visible=!run
    rope.position.set(x,y,z)
    rope.rotation.set(atan2(y-barge.position.y-8*barge.rotation.x,4.86),-yaw,0,'YXZ')
   }

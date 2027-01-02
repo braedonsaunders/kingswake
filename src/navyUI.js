@@ -154,7 +154,7 @@ function printPlan([id,[,title]]){
 }
 function workbench(p,s){
  const rank=rankOf(p,'wakewrights'),bench=visitingBenches[s.port]
- if(!rank)return s.port==='drift'?'<p>The Long Slip wants hands. Ask Kee about the little red boat.</p>':''
+ if(!rank)return s.port==='drift'?'<p>The Long Slip in the Goose Islands wants hands. Ask Kee about the little red boat.</p>':''
  const plans=Object.entries(patterns).filter(([id])=>measured(p.jobs,id))
  return '<h4>Wakewrights · '+(bench||'Long Slip')+'</h4>'+
   (bench&&rank>=3?'<p>The visiting bench supplies a spare repair kit on arrival.</p>':'')+

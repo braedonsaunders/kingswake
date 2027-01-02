@@ -1,3 +1,4 @@
+import {fieldcraft} from '../shared/fieldcraft.js'
 import {hearFlock} from './stockSound.js'
 import {prizeWatch} from '../shared/seaPrizes.js'
 import {coldSnap} from '../shared/winter.js'
@@ -96,7 +97,8 @@ export class Director{
  // ---- Beds and mood ------------------------------------------------------
  look(g,ocean){
   const s=this.sound,now=performance.now()/1000,plan={},spots={}
-  if(g?.mode==='loading'||g?.opening?.active)return {plan:{shore:.62,birds:.07},spots,mood:'menu',level:1,outdoors:true}
+  if(g?.opening?.active)return {plan:{shore:.84,birds:.012},spots,mood:'menu',level:.44,outdoors:true}
+  if(g?.mode==='loading')return {plan:{shore:.62,birds:.07},spots,mood:'menu',level:1,outdoors:true}
   if(!g){
    if(this.was)this.reset()
    Object.assign(plan,{shore:.4,birds:.06})
@@ -325,21 +327,13 @@ export class Director{
  }
 
  // ---- Living things ------------------------------------------------------
- wild(p,now,{ship,town,day,night,rain,storm,wet}){
+ wild(p,now,{ship,town,day,rain,storm,wet}){
   const s=this.sound,calm=storm<.35&&rain<.5
   if(!calm)return
-  const over=ship?.35:1
   if(day>.35){
    if(!ship&&this.due('songbird',now,4,15))s.emit('songbird',{v:town?.5:1,at:someone(p,10,34,9)})
    if((wet>.4||town)&&this.due('gull',now,town?6:14,town?22:60))s.emit('gull',{at:someone(p,16,90,24)})
-   if(!ship&&!town&&this.due('raven',now,45,140))s.emit('raven',{at:someone(p,30,90,20)})
-   if(!ship&&!town&&this.due('woodpecker',now,50,160))s.emit('woodpecker',{at:someone(p,28,80,10)})
   }
-  if(night>.55){
-   if(!town&&this.due('owl',now,25,90))s.emit('owl',{v:over,at:someone(p,24,80,10)})
-   if(!town&&this.due('wolf',now,150,420))s.emit('wolf',{at:someone(p,220,480,20)})
-  }
-  if(wet>.45&&abs(day-.5)<.42&&this.due('loon',now,50,170))s.emit('loon',{at:someone(p,90,260,1)})
   if(wet>.6&&this.due('fish',now,18,70))s.emit('fish',{at:someone(p,8,30,0)})
  }
 
@@ -671,7 +665,7 @@ export class Director{
   if(m.early){if(k==='deflect')put('parry',.85);else thud();return true}
   const voice=m.wound?.voice
   if(voice){
-   const beast={marshdrake:'slap',vesksnapper:'slap',barrowhound:'dog-whine',warbear:'huff',irontusk:'moose',redthroat:'dog-whine',wolf:'dog-whine',fox:'dog-whine',deer:'blow',bear:'huff',moose:'moose',hare:'dog-whine',raccoon:'dog-whine'}[voice]
+   const beast={marshdrake:'slap',vesksnapper:'slap',barrowhound:'dog-whine',warbear:'huff',irontusk:'moose',redthroat:'dog-whine',wolf:'dog-whine',fox:'dog-whine',deer:'blow',bear:'huff',moose:'moose',hare:'dog-whine',raccoon:'dog-whine'}[voice]||fieldcraft[voice]?.alarm
    const key=beast||(m.fatal?'dying':m.wound.part==='chest'&&m.wound.hard?'winded':'pain')+'-'+voice
    put(key,1.16,{rate:beast&&['fox','hare','raccoon'].includes(voice)?1.48:1,r:60})
    if((m.gun||m.move==='shot')&&!m.told)thud()

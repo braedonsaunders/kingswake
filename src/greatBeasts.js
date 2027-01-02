@@ -3,7 +3,9 @@ import {onShell} from '../shared/longCarry.js'
 import {pad} from './pad.js'
 import {summitWind} from '../shared/grove.js'
 import {iceMargin} from '../shared/ice.js'
-import {byRoad} from '../shared/marches.js'
+import {teams,watchPosts} from '../shared/warAnimals.js'
+import {sites} from '../shared/sites.js'
+import {byRoad,hideouts} from '../shared/marches.js'
 import {prisonerPoint} from '../shared/campLife.js'
 import {spread} from './woodlandColour.js'
 import {Mason} from './portsMason.js'
@@ -15,7 +17,14 @@ import {bump,PRI,isCurtain} from './streamQueue.js'
 import {beast} from './beasts.js'
 
 const {sin,cos,min,max,hypot,atan2,PI}=Math
+// An escort can already be on watch when the curtain lifts.
+const watchSkins={osprey:'eaglefly',eagle:'eaglefly',raven:'ravenfly',peregrine:'ravenfly',dog:'wolf',deer:'buck'}
+const posts=[...hideouts,...sites].filter(c=>watchPosts[c.id])
 export function approachDens(q){
+ for(const post of posts)if(hypot(q.x-post.x,q.z-post.z)<620){
+  const {kind}=teams[watchPosts[post.id]],skin=watchSkins[kind]||kind
+  if(!beast(skin).ready)bump('beast:'+skin,PRI.FIRST)
+ }
  for(const [kind,a] of Object.entries(dens))if(!a.ice&&(!a.work||a.kind)&&hypot(q.x-a.x,q.z-a.z)<(kind==='galebreaker'?3900:620)&&(!a.deep||!isCurtain())){
   for(const k of a.pack?[kind,'wolf']:[a.kind||kind]){
    const p=beast(k==='barkback'?'quarrywarden':k)

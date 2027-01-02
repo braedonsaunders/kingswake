@@ -139,8 +139,8 @@ export function household(site){
 // it is built. The same place gives the same people on every machine.
 export function residents(place){
  const size=placeSize({settle:place})
- // Open water has no streets to walk, and its few are all written down.
- if(!fill[size]||place.floating||place.on==='water')return []
+ // A fixed, piled yard still has streets and houses for the neighbours.
+ if(!fill[size]||place.floating||place.on==='water'&&!place.piled)return []
  const seed=seedOf(place.id),named=place.people||[],buildings=place.buildings||[],props=place.props||[]
  const [base,spread]=fill[size],child0=size==='village'&&(place.paths||[]).length?1:0
  // Named people already fill some places. Somebody must still sit up.

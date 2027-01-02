@@ -1,4 +1,9 @@
+import {teams} from '../shared/warAnimals.js'
+import {fieldCalls} from './fieldCalls.js'
+import {fieldcraft} from '../shared/fieldcraft.js'
 import {marshLife} from './marshLife.js'
+import {timberHound} from './dog.js'
+import {dressPatrol,watchBird} from './workingBeasts.js'
 import {watchMill} from './millwright.js'
 import {watchNet} from './lastHaul.js'
 import {wingHunt,hatchTime} from '../shared/wingHunts.js'
@@ -29,7 +34,7 @@ import {lotAt,lotEdge} from '../shared/farmland.js'
 import {makeBeast,dressBeasts,warmEyes} from './beasts.js'
 import {flies,floats,passage,passing} from '../shared/flush.js'
 import {makeHeron,makeEagle,warmBirds} from './wildfowl.js'
-import {herds,herdById,roam,perchHeight,activeHerd,creatures,habitat,roomForAnimal} from '../shared/wildlife.js'
+import {herds,herdById,roam,perchHeight,herdSize,activeHerd,creatures,habitat,roomForAnimal} from '../shared/wildlife.js'
 import {nearbyGrove} from '../shared/grove.js'
 import {walled} from '../shared/sightline.js'
 import {clearSight,visualHeight,pixelHeight} from '../shared/sight.js'
@@ -38,7 +43,6 @@ import {seasonAt} from '../shared/season.js'
 
 const {sin,cos,hypot,atan2,min,max,abs,floor}=Math
 const wrap=a=>atan2(sin(a),cos(a))
-const voices={owl:'owl',raven:'raven',canadaGoose:'goose',peregrine:'eagle',swan:'goose',turtle:'plop',rattlesnake:'hiss',mink:'hiss',marten:'chitter',fisher:'fox',muskrat:'plop',elk:'moose',coyote:'wolf',lynx:'chitter',wolverine:'huff',loon:'loon',woodpecker:'woodpecker',chickadee:'songbird',squirrel:'squirrel',chipmunk:'chitter',mallard:'duck',merganser:'duck',grouse:'wings',hare:'step-grass',moose:'moose',deer:'step-forest',fox:'fox'}
 const birds={heron:550,eagle:700,osprey:400,cormorant:400}
 const _v=new T.Vector3(),_p=new T.Vector3(),_d=new T.Vector3()
 // The birds above the wake and in the furrows have no hunt tracks.
@@ -105,11 +109,12 @@ function followers(root,g,chart,country){
 }
 
 // These beasts finish their fall in place without a separate carcass.
-const fallsInPlace=kind=>dens[kind]?.deep||dens[kind]?.hollow
+const fallsInPlace=(kind,team)=>team==='hound'||team==='charger'||dens[kind]?.deep||dens[kind]?.hollow
 
 // Puts the nearest animals on the ground and lets them notice you.
 export function makeWildlife(scene,chart,g,quality,palette){
  if(g.p?.travel)approachDens(g.p.travel)
+ const calls=fieldCalls(g)
  const live=new Map(),splash=(x,z,size)=>g.ripple?.(x,z,size),ground=(x,z)=>chart.height(x,z),limit=quality==='low'?12:26,seen=new Map()
  let frostCall=-1,nextScan=-1,scanned=false,near=[],builds=[],nextBleat=0,zoom=false
  g.crowns=new Set()
@@ -183,14 +188,15 @@ export function makeWildlife(scene,chart,g,quality,palette){
  }
  function enter(h,k){
   let body
-  if(birds[h.kind]){
+  if(!h.team&&birds[h.kind]){
    const fowl=h.fishing?makeFisher(h,{palette,g}):h.kind==='heron'?makeHeron(h,{chart,g,splash}):makeEagle(h,{chart,g,palette,splash})
    root.add(fowl.group);return {body:fowl,fowl,h,k,ox:0,oz:0,scare:0}
   }
   const kind=h.kind==='deer'?k?'doe':'buck':h.kind,scale=h.scale??beastScale(h,k)
-  body=winter.fighter(kind)||makeBeast(kind,{crowns:g.crowns,seed:h.seed*10+k,scale,index:k,prey:h.prey,close:quality!=='low'})
+  body=teams[h.team]?.air?watchBird(h.team,scale):h.team==='hound'?timberHound(scale):winter.fighter(kind)||makeBeast(kind,{crowns:g.crowns,seed:h.seed*10+k,scale,index:k,prey:k===0&&h.prey,close:quality!=='low'})
   if(!body)return null
   if(dens[kind]?.deep)dressDeep(body,palette)
+  if(h.team)body.tack=dressPatrol(body,h.team)
   if(!h.passenger){body.group.shotBones=body.bones;body.group.shotId=h.id+'/'+k;body.group.shotAs={kind:h.kind,scale}}
   root.add(body.group)
   return {body,h,k,scale:body.group.scale.x,ox:0,oz:0,vx:0,vz:0,scare:0,yaw:null,pitch:0,y:null}
@@ -211,14 +217,14 @@ export function makeWildlife(scene,chart,g,quality,palette){
   const alert=e.listen>clock,aim=!!(alert||e.target||e.flee>clock||e.flush),lag=1-Math.exp(-dt*(e.running?32:16))
   const at=g.w.province.tracks?.[G.shotId]===e?actorStep(a,e,g.w,G.shotId):e
   const {x,z}=at,d=hypot(x-q.x,z-q.z),deep=dens[e.den]?.deep,wet=deep||floats(h.kind)||dens[h.kind]?.water,aloft=e.phase==='fly'||e.phase==='land'
-  const level=deep?e.y-(e.fell?max(0,clock-e.fell)**2*2.7:0):h.sky||h.kind==='galebreaker'||h.kind==='borrower'||wingHunt(h.kind)?at.y??e.y:h.kind==='pineweaver'||dens[e.den]?.ice||e.flush||e.passage||h.trunk||h.perch?e.y:wet?0:perchHeight(chart,h,x,z)
+  const level=deep?e.y-(e.fell?max(0,clock-e.fell)**2*2.7:0):h.sky||e.team&&aloft||h.kind==='galebreaker'||h.kind==='borrower'||wingHunt(h.kind)?at.y??e.y:h.kind==='pineweaver'||dens[e.den]?.ice||e.flush||e.passage||h.trunk||h.perch?e.y:wet?0:perchHeight(chart,h,x,z)
   const wave=wet&&!aloft?g.seaWave?.(x,z,clock)||0:0
   // Keep the back at the waterline. Only a rising strike carries the
   // shoulders through. A grounded pike rolls onto its flank instead.
   const jaw=e.den==='ironjaw'
   const heave=jaw&&e.move==='upstrike'&&e.swung&&!(e.caught>clock)?max(0,1-abs(clock-e.swung-.16)/.56):0
   const keel=h.kind==='borrower'&&e.fell?max(chart.height(x,z),level-4.9*max(0,clock-e.fell)**2):jaw?min(level,e.caught>clock?-.18:-.54+.94*heave):level
-  const y=keel+wave-(e.tide||0)+(e.den==='sedgemaw'?(e.bellow>clock?-.76:e.target?e.stage===2?-.68:-.99:-1.545)+(e.move==='upwell'&&e.swung?.62*max(0,1-abs(clock-e.swung-.18)/.61):0):deep?0:h.kind==='marshdrake'?-.398+(e.running?.184:e.wind?.095:0):dens[h.kind]?.water?-.44:h.kind==='muskrat'?-.127:h.kind==='beaver'?-.208:h.kind==='otter'?-.398:0)
+  const y=keel+wave-(e.tide||0)+(e.den==='sedgemaw'?(e.bellow>clock?-.76:e.target?e.stage===2?-.68:-.99:-1.545)+(e.move==='upwell'&&e.swung?.62*max(0,1-abs(clock-e.swung-.18)/.61):0):deep?0:h.kind==='marshdrake'?-.398+(e.running?.184:e.wind?.095:0):dens[h.kind]?.water?-.44:(h.kind==='muskrat'?-.127:h.kind==='beaver'?-.208:h.kind==='otter'?-.398:0)*(k===h.n&&h.brood?h.brood[2]:1))
   if(body.trim)body.trim.visible=d<(jaw?35:84)
   if(body.teeth)body.teeth.visible=d<24
   if(deep&&d<90){
@@ -248,26 +254,18 @@ export function makeWildlife(scene,chart,g,quality,palette){
     splash(x,z,1.25);g.sound?.near(e.phase==='dash'?'wings':h.kind==='beaver'?'slap':'plop',{x,y:0,z},q)
    }
   }
-  if(e.flush&&flies(h.kind)&&a.flight!==e.flush.at){
+  if(e.flush&&!e.flush.paddle&&flies(h.kind)&&a.flight!==e.flush.at){
    a.flight=e.flush.at
    g.sound?.near(wet&&h.kind!=='swan'?'duck':'wings',{x,y,z},q)
   }
   if(wet&&e.speed>.18&&!aloft&&y>-.52&&d<70&&clock>=(a.wake||0)){
    splash(x,z,e.phase==='dash'?.64:.25);a.wake=clock+(e.phase==='dash'?.11:.65)
   }
-  if(!k&&d<(h.sky?118:42)&&clock>=(a.call??0)){
-   if(h.kind==='canadaGoose'&&d<100&&g.mode==='play'&&!(frostCall>clock)){
+  if(!k&&h.kind==='canadaGoose'&&d<100&&g.mode==='play'&&!(frostCall>clock)){
     g.note?.('Geese heading south. The shallows will freeze soon. Check the winter racks.')
     frostCall=clock+2400*19
-   }
-   const key=voices[h.kind]
-   if(key&&(!wet||!e.flush)){
-    const rate={owl:.94,raven:1.05,canadaGoose:.89,peregrine:1.51,swan:.64,turtle:1.27,rattlesnake:1.58,mink:1.36,marten:1.24,fisher:.76,muskrat:1.42,elk:1.52,coyote:1.43,lynx:.61,wolverine:.81}[h.kind]
-    if(rate&&g.sound?.emit)g.sound.emit(key,{at:{x,y:y+.42,z},v:.55,r:h.sky?148:48,rate})
-    else g.sound?.near(key,{x,y:y+.42,z},q,.78)
-   }
-   a.call=clock+18+23*h.seed
   }
+  calls(a,e,clock,q,x,y,z,d,snow)
   a.yaw=at.angle??e.yaw
   const u=sin(a.yaw)*.55,v=cos(a.yaw)*.55
   const targetPitch=h.sky?e.pitch||0:h.kind==='rattlesnake'?0:h.kind==='borrower'&&e.phase==='perch'&&level>ground(x,z)+.6?0:jaw?.205*heave:dens[e.den]?.ice||body.bones?.arm1?0:h.trunk?(e.climb<0?-1.35:1.32):wet||aloft||h.log||h.perch?0:max(-.5,min(.5,atan2(ground(x+u,z-v)-ground(x-u,z+v),1.1)))
@@ -306,14 +304,16 @@ export function makeWildlife(scene,chart,g,quality,palette){
    a.cooled=!fall&&e.cooled>clock
   }
   const bear=e.kind==='bear'||e.kind==='warbear'||e.kind==='cinderback',rear=e.kind==='pineweaver'&&e.wind?sin(Math.PI*wind*.85):bear?(warning?1:e.move==='maul'||e.move==='coalroar'?wind:0):0
+  const pounce=e.pounce&&e.stalk?sin(Math.PI*fraction((clock-e.pounce)/.48)):0
   body.update(clock+k*3,dt,at.speed??e.speed,{
    stage:e.stage,angry:!!e.target,shed:e.shed?fraction((clock-e.shed)/4.6):0,
    dusk:e.den==='lasthatch'?fraction((250-abs(hatchTime(g.w)))/132):0,
    loose:e.loose&&clock-e.loose,secondBow:e.secondBow&&clock-e.secondBow,lineSide:e.crossing===7?-1:1,
-   ground,floor:(h.kind==='borrower'||h.kind==='longcarry'||wingHunt(h.kind))&&!aloft&&level<ground(x,z)+.6?ground:null,watch:e.kind==='pineweaver'?sin(atan2(q.x-x,z-q.z)-a.yaw):0,sit:e.sit,cooled:a.cooled,heat:a.heat,dry:e.dry>clock,plates:e.plates,caught:e.caught>clock,call:e.call?fraction(1-(clock-e.call)/1.9):0,rear,tuck:e.tuck,beat:h.sky||e.flush||e.passage||h.perch?e.beat:0,air:aloft,spread:e.move==='castbranch'&&e.wind?.57*sin(wind*Math.PI):0,dive:h.kind==='galebreaker'?aloft&&e.move==='stoop'&&e.launch-clock<1.48:e.phase==='dive'?fraction(-level*2):0,rise:e.phase==='rise'?fraction(-level*2):0,swim:wet?1:0,graze:e.bow&&clock-e.bow<3?sin(Math.PI*(clock-e.bow)/3):aim?0:e.rest,up:aim&&!warning?.72:0,wind,swing,move:move?.pose||e.move,side:e.beat%2?1:-1,
-   run:e.running?fraction((clock-e.running+.1)/.28):0,flinch,fall,part:hit?.part,
+   ground,floor:(h.kind==='borrower'||h.kind==='longcarry'||wingHunt(h.kind))&&!aloft&&level<ground(x,z)+.6?ground:null,watch:e.kind==='pineweaver'?sin(atan2(q.x-x,z-q.z)-a.yaw):0,sit:e.sit,cooled:a.cooled,heat:a.heat,dry:e.dry>clock,plates:e.plates,caught:e.caught>clock,call:e.call?fraction(1-(clock-e.call)/1.9):0,rear,tuck:e.tuck,beat:h.sky||e.flush||e.passage||h.perch?e.beat:0,air:aloft,spread:e.move==='castbranch'&&e.wind?.57*sin(wind*Math.PI):0,dive:h.kind==='galebreaker'?aloft&&e.move==='stoop'&&e.launch-clock<1.48:e.phase==='dive'?fraction(-level*2):0,rise:e.phase==='rise'?fraction(-level*2):0,swim:wet?1:0,graze:e.feeding>clock?.97:e.stalk?.38:e.bow&&clock-e.bow<3?sin(Math.PI*(clock-e.bow)/3):aim?0:e.rest,up:aim&&!warning?.72:0,wind,swing:pounce||swing,move:pounce?'leap':move?.pose||e.move,side:e.beat%2?1:-1,
+   run:e.running?fraction((clock-e.running+.1)/.28):pounce,flinch,fall,part:hit?.part,
    tired:deep&&fall?fall:e.open>clock?fraction((e.open-clock)*2):0,alert:warning||alert?1:0,forage:aim?0:e.forage||0
   },d,e)
+  body.tack?.(d)
   if(e.den)callWood(g,a,e,q)
   if((e.kind==='galebreaker'||e.kind==='borrower')&&d<46){
    if(aloft&&!a.flying)g.sound?.near('wings',{x,y,z},q)
@@ -327,7 +327,7 @@ export function makeWildlife(scene,chart,g,quality,palette){
   const cue=warning?e.warn:e.wind
   if(cue&&cue!==a.cue&&d<36){
    a.cue=cue
-   const key=warning?(bear?'huff':dens[e.kind]?.voice||voices[e.kind]||e.kind):move.sound
+   const key=warning?(bear?'huff':dens[e.kind]?.voice||fieldcraft[e.kind]?.alarm||e.kind):move.sound
    if(e.move!=='whitehart'&&(!warning||e.kind!=='wolf'||!k))g.sound?.near(key,{x,y:y+.9,z},q)
   }
   if(e.kind!=='hollowking'&&d<22&&e.running&&clock>(a.foot||0)){
@@ -337,12 +337,9 @@ export function makeWildlife(scene,chart,g,quality,palette){
   if(d<22&&e.fell&&!a.thud&&e.kind!=='hollowking'){
    a.thud=true;g.sound?.near('thud',{x,y,z},q,min(1,bodyHeight(e)))
   }
-  if(e.flee>clock&&e.kind==='deer'&&clock>(a.blow||0)&&!k){
-   a.blow=clock+9;g.sound?.near('blow',{x,y:y+1,z},q)
-  }
   a.scare=0;a.ox=a.oz=a.vx=a.vz=0
   a.at={x,y:a.y,z,d,speed:e.speed,height:bodyHeight(e)}
-  if(!e.den&&e.hp>0&&a.y>-.5&&e.phase!=='below'&&body.mesh.visible&&G.visible)spot(h,k,x,a.y,z,d,camera,dt,snow)
+  if(!e.team&&!e.den&&e.hp>0&&a.y>-.5&&e.phase!=='below'&&body.mesh.visible&&G.visible)spot(h,k,x,a.y,z,d,camera,dt,snow)
  }
  const painted=new Map(),stories=new Map()
  function markTrees(q,v){
@@ -375,7 +372,7 @@ export function makeWildlife(scene,chart,g,quality,palette){
   fierce(x,z,r){for(const a of live.values())if(quarry[a.h?.kind]?.warn&&a.at&&!a.scare&&hypot(a.at.x-x,a.at.z-z)<r)return true;return false},
   offer(q,add){
    marsh.offer(q,add)
-   fieldSigns.offer(q,add,live,prints.near(),clock??g.w.time)
+   fieldSigns.offer(q,add,live,prints.near())
    for(const [id,h] of Object.entries(groves)){
     const v=g.w.province,e=v.tracks?.['den:'+id+'/0']
     if(!e||e.hp<=0||e.target||e.angry>g.w.time)continue
@@ -435,7 +432,7 @@ export function makeWildlife(scene,chart,g,quality,palette){
       if(out)continue
       const at=roam(chart,h,0,clock)
       if(hypot(at.x-q.x,at.z-q.z)>(zoom?700:310))continue
-      for(let k=0;k<h.n;k++){
+      for(let k=0;k<herdSize(h,g.w);k++){
        const id=h.id+'/'+k
        if(taken[id]>w)continue
        keep.add(id)
@@ -456,7 +453,7 @@ export function makeWildlife(scene,chart,g,quality,palette){
       if(!logs.has(h.id))logs.set(h.id,baskingLog(root,h,palette))
      }
      if(gap>(water?crossing?1700:1010:h.woods?(g.scope?.on?700:168):far+(h.local?24:85)))continue
-     for(let k=0;k<h.n;k++){
+     for(let k=0;k<herdSize(h,g.w);k++){
       const id=h.id+'/'+k,e=tracks[id]
       if(!e&&(out||taken[id]>w))continue
       if(water){
@@ -486,11 +483,11 @@ export function makeWildlife(scene,chart,g,quality,palette){
     // A boat can follow a diving loon over several cell boundaries.
     for(const id in tracks){
      const e=tracks[id]
-     if(g.mode==='loading'&&dens[e.den]?.ice||keep.has(id)||e.hp<=0&&!(live.has(id)&&fallsInPlace(e.den)))continue
+     if(g.mode==='loading'&&dens[e.den]?.ice||keep.has(id)||e.hp<=0&&!(live.has(id)&&fallsInPlace(e.den,e.team)))continue
      if(dens[e.den]?.deep&&isCurtain())continue
-     if((e.den||e.jobSpawn||e.testing)&&hypot(e.x-q.x,e.z-q.z)<(id===galeTrack?3210:far+40)){
+     if((e.team||e.den||e.jobSpawn||e.testing)&&hypot(e.x-q.x,e.z-q.z)<(id===galeTrack?3210:far+40)){
       keep.add(id)
-      if(!live.has(id)){const k=e.index||0,a=enter({id:e.group,den:e.den,scale:e.scale,kind:e.kind,x:e.x,z:e.z,r:30,n:k+1,seed:k+1},k);if(a){a.prints=[{x:e.x,z:e.z,yaw:e.yaw||0}];a.side=1;live.set(id,a)}}
+      if(!live.has(id)){const k=e.index||0,a=enter({id:e.group,team:e.team,den:e.den,scale:e.scale,kind:e.kind,x:e.x,z:e.z,r:30,n:k+1,seed:k+1},k);if(a){a.prints=[{x:e.x,z:e.z,yaw:e.yaw||0}];a.side=1;live.set(id,a)}}
       continue
      }
      if(!floats(e.kind)||hypot(e.x-q.x,e.z-q.z)>(zoom?815:465))continue
@@ -523,13 +520,14 @@ export function makeWildlife(scene,chart,g,quality,palette){
    prints(live,q,clock,snow)
    fieldSigns.update(q,clock,defer)
    for(const [id,a] of live){
+    if(a.h.brood&&a.k>=herdSize(a.h,g.w)){drop(id,a);continue}
     if(a.h.kind==='loon'&&season.ice>0){a.body.group.visible=false;a.at=null;continue}
     if(id===galeTrack&&high){
      const flight=overCrag(w,chart.height(peak.x,peak.z))
      tracked(a,{...flight,id,kind:'galebreaker',den:'galebreaker',hp:peak.quarry.hp,beast:true,scale:1},clock,dt,q,camera,snow)
      continue
     }
-    if(a.h.den&&!tracks[id]||tracks[id]?.fell!=null&&!fallsInPlace(a.h.kind)){drop(id,a);continue}
+    if((a.h.den||a.h.team)&&!tracks[id]||tracks[id]?.fell!=null&&!fallsInPlace(a.h.kind,a.h.team)){drop(id,a);continue}
     if(!a.fowl&&tracks[id]){tracked(a,tracks[id],clock,dt,q,camera,snow);continue}
     if(taken[id]>w){drop(id,a);continue}
     const {h,k,body}=a,p=tracks[id]||roam(chart,h,k,clock),kind=creatures[h.kind]
@@ -557,6 +555,7 @@ export function makeWildlife(scene,chart,g,quality,palette){
     // The pebble hums to them. So does a lute, if it is not the reel.
     if(a.fowl){
      const e=a.fowl.tend(p,foe,gap,(kind.shy||12)*loud,clock,dt,q,ground);a.at=e
+     if(!e.hidden&&h.fishing)calls(a,e,clock,q,e.x,e.y,e.z,e.d,snow)
      if(!e.hidden)spot(h,k,e.x,e.y-.3,e.z,e.d,camera,dt,snow)
      continue
     }

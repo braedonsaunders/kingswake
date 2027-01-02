@@ -60,6 +60,8 @@ const cries=['pain-her','pain-him','winded-her','winded-him','dying-her','dying-
 // Looping beds use the recording's loop points, outside the bank of one-shot hits.
 export const wheelBeds={board:'ride-board',snow:'ride-snow',water:'wash'}
 export const bank={
+ croak:b('frogs',.45,19),'elk-call':b('moose',.36,145),'coyote-call':b('wolf',.23,156),
+ 'swan-call':b('goose',.41,134),'falcon-call':b('eagle',.31,132),'osprey-call':b('eagle',.32,126),
  ...Object.fromEntries(cries.map(k=>[k,b(k,.84,58,{late:1})])),
  'step-grass':b('step-grass',.15,17),'step-forest':b('step-forest',.17,17),'step-wood':b('step-wood',.2,20),'step-board':b('step-board',.17,14),
  'step-stone':b('step-stone',.17,20),'step-gravel':b('step-gravel',.14,18),'step-sand':b('step-sand',.13,14),'step-shallow':b('step-shallow',.2,20),

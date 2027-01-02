@@ -46,6 +46,7 @@ import {cutsPainter} from './longCarry.js'
 import {cutSilk} from './hollows.js'
 import {decoy} from './borrowedStep.js'
 import {hideDamage} from './greatBeasts.js'
+import {teams} from '../shared/warAnimals.js'
 import {hitAnimal,scatter,survey,tickHunt,leaveHunt} from './hunt.js'
 import {animalSpec,bodyHeight} from '../shared/hunt.js'
 import {guns,isGun,bayonet,rounds,spare,loadTime} from '../shared/arms.js'
@@ -220,6 +221,7 @@ export function impact(game,e,p,n,kind,at,force=0,gun,origin=p){
     force*=wound.hard?.82:.25
   }else if(!e.contact&&(!e.danger||head||e.open>game.w.time))recoil(e,wound,game.w.time)
   if(e.beast){
+    if(teams[e.team]?.iron&&!(e.open>game.w.time)&&kind!=='smash'&&p.tool!=='maul')n=Math.max(1,Math.round(n*(kind==='pierce'?.34:.67)))
     if(kind==='pierce'&&bowLike(p.tool)&&!e.target&&!(e.flee>game.w.time)&&n>=35)n+=14
     if(at.mend&&e.den==='galebreaker'&&!e.pinned){
       e.pinned=true
@@ -977,7 +979,7 @@ function planAttack(game,e,p,d,clear){
     return null
   }
   if(now<e.swung+.42)return null
-  e.guard=(e.covering>now&&!(e.open>now))||(e.flint||e.kind==='vanguard'||e.kind==='duelist'||e.kind==='captain'&&e.beat%2||e.kind==='outrider'&&e.beat%3===2)&&clear&&d<6&&(e.flint||now>=e.next-.48)&&!(e.open>now)
+  e.guard=(e.covering>now&&!(e.open>now))||(e.flagCaptain||e.kind==='vanguard'||e.kind==='duelist'||e.kind==='captain'&&e.beat%2||e.kind==='outrider'&&e.beat%3===2)&&clear&&d<6&&(e.flagCaptain||now>=e.next-.48)&&!(e.open>now)
   return {reach,occupied,ranged:archer||e.kind==='musketeer'}
 }
 function aimAt(e,p){
