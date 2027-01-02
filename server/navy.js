@@ -2375,8 +2375,7 @@ export function tickNavy(world){
  for(const e of f.enemies){
   if(waitingForCrew(f,e)){
    e.speed=e.turn=e.sway=0
-   if(e.hunt==='toll'&&!e.warned)e.warned=now+6
-   continue
+   if(e.hunt!=='toll')continue
   }
   skipper(world,e,e.lock?line:boardable(e)||e.shy>now?afloat:e.hunt||e.haven||e.pie!=null?exposed:fight)
  }
