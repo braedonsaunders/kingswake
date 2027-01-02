@@ -338,7 +338,7 @@ export function makeBeast(kind,{scale=1,seed=0,index=0,palette,prey,pace,coat,cr
   bird.group.scale.setScalar(scale)
   return {...bird,update(t,dt,speed,want,d){bird.update(0,2,d)}}
  }
- if(!known(kind))return little(kind,scale,index,close)
+ if(!known(kind))return little(kind,scale,index,close,beast)
  const {group,bones,mesh,p,joints,way,high}=animalRig(kind,scale,pace)
  if(kind==='bat')return {group,bones,mesh,dispose(){mesh.skeleton.dispose()},
   update(t,dt,speed,want,d){

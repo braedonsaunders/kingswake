@@ -123,7 +123,8 @@ def build(name,e,rigid):
   p,n,k,e,painter=sculpt(name)
   uv=None;maps=dict(colour=None,orm=None)
  elif e.get('sculpt'):
-  if name=="bat":from bat import sculpt
+  if name in waterfowl:from waterfowl import sculpt
+  elif name=="bat":from bat import sculpt
   elif name in mustelids:from mustelids import sculpt
   elif name in divers:from fishing import sculpt
   elif name in woodland:from plumage import sculpt
@@ -230,6 +231,8 @@ def build(name,e,rigid):
 BEASTS['horse']=dict(tall=2.29,turn=0,tris=22000,px=1536,hips=(.52,-.325),chest=(.52,.1),neck=(.60,.164),head=(.845,.326),nose=(.735,.515),shoulder=(.509,.15),elbow=(.37,.126),wrist=(.18,0),hip=(.5,-.335),knee=(.37,-.30),hock=(.223,-.008),tail=[(.64,-.421),(.51,-.499),(.32,-.48),(.10,-.49)],belly=.39,girth=.119,rough=172,soft=5,low=.085,plumb=False,apart=True)
 BEASTS['cinderback']=dict(BEASTS['bear'],source='bear',solid=219,fit=True,hump=True,tall=3.2,paint=great.cinder,tris=23100,px=2048,rough=176)
 lake=['ironjaw','sturgeon','drowned']
+waterfowl=['drake','henDuck','trumpeter','honker','sawbill','redheadDuck','diver','yardDuck']
+for bird in waterfowl:STATUES[bird]=dict(sculpt=True)
 for bird in ['hooded','ravenfly']:STATUES[bird]=dict(sculpt=True)
 brush=['chipmunk','squirrel','frog']
 woodland=['chickadee','woodpecker','grouse']
@@ -241,6 +244,6 @@ upright=['lasthatch','reddrummer','longcarry','borrower','galebreaker','pineweav
 BEASTS.update({name:dict(upright=True) for name in upright})
 book_=root/'src/wildCast.js';book=json.loads(book_.read_text().split('export default ',1)[1]) if book_.exists() else {}
 for name in (sys.argv[4].split(',') if len(sys.argv)>4 else [*BEASTS,*STATUES]):
- if 'source' not in BEASTS.get(name,{}) and name not in livestock+upright and name not in ('hooded','ravenfly') and 'of' not in {**BEASTS,**STATUES}[name] and not (models/(name+'.glb')).exists():print('missing',name);continue
+ if 'source' not in BEASTS.get(name,{}) and name not in livestock+upright+waterfowl and name not in ('hooded','ravenfly') and 'of' not in {**BEASTS,**STATUES}[name] and not (models/(name+'.glb')).exists():print('missing',name);continue
  book[name]=build(name,{**BEASTS,**STATUES}[name],name in STATUES)
  book_.write_text('// Written by tools/wild/build.py\nexport default '+json.dumps(book,separators=(',',':'))+'\n')
