@@ -47,9 +47,9 @@ export const shoreStories=[
   'My gran could follow the canoe carry with her eyes shut. Hawthorn blossom all along the bend. She said the men ate dried meat with haws in it and spat the stones. See if you can trace the path down to the old ford.',
   'I’ll start where they shouldered the canoes.',[
    work('thorn','Raise the carry yoke by the hawthorns','On the underside of the yoke, two hollows just a neck apart. A sprig has grown through one. The old carry bends west to the water.'),
-   work('ford','Sight along the drowned path','The stakes run straight out into the lake. Beyond them the old point stands clear of the shore, an island now.')
+   work('ford','Sight along the drowned path','The stakes run straight out into the lake and go under one by one. The shore was out there once. The water has come up over the road.')
   ],'An empty notch in the signpost. Where does a path end when the water has walked up it?',
-  answer('Point to the island.','The old ford','Seen end on, the stakes make one post. From here you can still walk the whole way with your eyes.',{nightdrops:2}),
+  answer('Point out over the water.','The old ford','Seen end on, the stakes make one post. From here you can still walk the whole way with your eyes.',{nightdrops:2}),
   answer('Turn the sign back towards the blossom.','Dry feet','A lost man coming up from the water will meet a row of white trees. How they came here is anybody’s guess.',{trailbread:4})),
  story('post','salt.market','Three Addresses','speech',
   'We moved the fur trade to an island, then up the Sturgeon. My grandfather could tell you the weight of every bale we carried. Which island? He’d get out his scales. Have a look under the old trade weights.',

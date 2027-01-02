@@ -1,4 +1,4 @@
-// One family's recollection per teller. The offer keys on the ordinary
+// One family's recollection per teller, human unless a people is named. The offer keys on the ordinary
 // question pages are the resident's name or the inn's existing voice key.
 export const shoreTalk=[
  ['west','inn-west','Who gets the chair by the stove?',
@@ -24,8 +24,13 @@ export const shoreTalk=[
  ['salt','Vanna Tin','What do you save first when the ice breaks?',
   'There was a woman threw her baby clear in a basket. Then she went back for the horses. My mother always finished with the horses. I used to beg her to go back and pick up the basket.'],
  ['saint','Rufus Clay','Where did they all sleep after the fire?',
-  'Everywhere. Two hundred people. Gran slept three nights on a table. When she married she had one made just as long, though there were only the two of them.']
+  'Everywhere. Two hundred people. Gran slept three nights on a table. When she married she had one made just as long, though there were only the two of them.'],
+ // Twice, somebody of another people was there to see it.
+ ['ash','Old Kitto','Did your people see the mill burn?',
+  'My grandmother sold your lot every nail she had that week. Thirty roofs. She said it was the only time a human paid without arguing, and she didn’t care for it at all.','dwarf'],
+ ['west','Nell Hake','Have you ever seen a house walk?',
+  'My grandfather was one of the backs that hauled it over the ice. The old woman upstairs passed tea down to them the whole way across. He said he would have pulled it twice as far.','orc']
 ]
-export function familyStory(town,voice){
- return shoreTalk.find(([home,who])=>home===town&&who===voice)
+export function familyStory(town,voice,people='human'){
+ return shoreTalk.find(([home,who,,,kin='human'])=>home===town&&who===voice&&kin===people)
 }

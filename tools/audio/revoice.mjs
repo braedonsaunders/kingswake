@@ -58,7 +58,7 @@ export function recastLines(list,texts,barks){
   }
   // These pages have no older performance to preserve. Keep the whole
   // sequence at its original key, including the teller between two quotes.
-  if(group==='drop'&&action==='newSail'||group==='passage'||group==='shoal'||(group==='errand'||id.includes('.tide-'))&&clips.some(c=>c.who==='narrator')){
+  if(group==='drop'&&action==='newSail'||group==='passage'||group==='shoal'||group==='shore'||(group==='errand'||id.includes('.tide-'))&&clips.some(c=>c.who==='narrator')){
    for(const c of clips){
     const part=partOf(c.who)
     if(part&&!local(c)){c.speaker=c.who;c.who=part}

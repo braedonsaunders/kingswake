@@ -19,7 +19,7 @@ import {shoreTalk} from '../shared/shoreTalk.js'
 import {makeKeeper} from '../src/keeper.js'
 import {counterPeople} from '../src/counterPeople.js'
 
-const palette=Object.fromEntries(['plain','oak','bark','rock','brass','hemp','brick','stone'].map(name=>[name,{name}]))
+const palette=Object.fromEntries(['plain','oak','bark','rock','brass','hemp','brick','stone','bough'].map(name=>[name,{name}]))
 function handle(g,entry,read){
  const root=new Group(),cards=[]
  const a=benchWork.make(root,{card:x=>cards.push(x),sound(){},read},g,entry)
@@ -146,7 +146,7 @@ test('family stories appear only at their speakers, including the three inn menu
  const g={p,w,walker:{x:0,z:0},jobs:{lead(){}}}
  let page
  const inn=makeKeeper(g,{names:{},send(){},converse:(_,m)=>page=m.talk})
- for(const [town,voice,say,text] of shoreTalk){
+ for(const [town,voice,say,text,kin='human'] of shoreTalk){
   const port=world.atlas.ports.find(q=>q.id===town)
   if(voice==='inn-'+town){
    assert.deepEqual(port.people,['human'])
@@ -160,11 +160,11 @@ test('family stories appear only at their speakers, including the three inn menu
   const role=['market','court','local'].find(k=>castMember(town,k)?.name===voice)
   const counter=d.shops.flatMap(l=>l.shop.counters).find(c=>c.keeper.name===voice)
   const people=role?resident(town,role):counterPeople(d,counter)
-  assert.equal(people,'human',voice)
+  assert.equal(people,kin,voice)
   const {nodes,choices}=workTalk(g,people,voice,town,role||'general')
   assert.ok(choices.some(c=>c.say===say&&c.to==='shore'))
   assert.equal(nodes.shore.text,text)
   assert.equal(nodes.shore.voice,voice)
-  assert.ok(!workTalk(g,'orc',voice,town,role||'general').nodes.shore)
+  assert.ok(!workTalk(g,kin==='elf'?'vesk':'elf',voice,town,role||'general').nodes.shore)
  }
 })

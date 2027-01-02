@@ -20,6 +20,7 @@ import '../../shared/gralTalk.js'
 import '../../shared/elfTalk.js'
 import {isFrenchName} from '../../shared/quebec.js'
 import {workScript} from './work.mjs'
+import {shoreLines} from './shoreLines.mjs'
 import {recastLines} from './revoice.mjs'
 import {returning} from './returning.mjs'
 import {trades} from '../../shared/trades.js'
@@ -891,6 +892,8 @@ export const unspoken={test(id){
  if(id.startsWith('watch.parole.')||id.startsWith('watch.mess.'))return true
  if(/^(ask\.powder|hello\.folk-\d)/.test(id))return true
  if(id.startsWith('hunt.haul.')||id.startsWith('hunt.mill.'))return true
+ // Human memories of the lake: written, awaiting their recording.
+ if(id.startsWith('shore.'))return true
  if(/^(counter\.(crown-5|elm-4|saint-4)|ask\.(crown|elm|saint)\.bank-\d+)\./.test(id))return true
  if(id.startsWith('near.settle.long-slip.')||id.startsWith('near.rank.long-slip.')||id.startsWith('quest.sunday.'))return true
  if(id.startsWith('near.settle.listening-stone.linden.tide-')||id.startsWith('tide.')||id.startsWith('near.settle.still-pool.')||id.startsWith('near.settle.reef-salvagers.benji.tide-'))return true
@@ -1293,6 +1296,7 @@ export function script(){
  for(const [id,text,name,people] of workScript()){
   if(!seen.has(lineKey(text,name)))add('ask.'+id,text,name,name,text,'[conversational, '+people+'] ')
  }
+ shoreLines(add)
  // Good day, from anybody at all.
  const how={night:'[quietly] ',angler:'[hushed] ',child:'[bright] ',loaded:'[out of breath] ',storm:'[over the wind] ',rough:'[amused, a little impressed] ',landed:'[bright, friendly] '}
  for(const q of peopleScript())add('people.'+q.voice+'.'+q.id,q.text,q.voice,q.voice,q.text,q.direct)

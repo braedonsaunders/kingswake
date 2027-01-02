@@ -2,8 +2,9 @@
 // your hands, and stay as you left them. Coordinates are local metres.
 import {lathe,hash} from './timbers.js'
 import {iron,brass,sides,tau} from './portsMason.js'
+import {bough} from './foliage.js'
 
-const {cos,sin,PI}=Math
+const {cos,sin,PI,floor,hypot}=Math
 const oak=0x845438,pine=0xc59359,ash=0x5e4233,red=0xa73820,tar=0x332b25,cream=0xf3da9c,flax=0xcfbb94,blue=0x256275
 const path=(n,f)=>Array.from({length:n+1},(_,i)=>f(i/n))
 const ring=(b,x,y,z,r,w,col=iron)=>b.tube('plain',col,path(28,t=>[x+r*cos(t*tau),y,z+r*sin(t*tau)]),w)
@@ -45,11 +46,29 @@ function cask(b,x,y,z,r=.33,h=.84){
  }
  for(const t of [.075,.24,.77,.925])b.round('plain',iron,x,y+t*h-.025,z,(.87+.29*Math.min(t,1-t))*r,.05)
 }
+const unit=(x,y,z)=>{const l=hypot(x,y,z)||1;return [x/l,y/l,z/l]}
 function sack(b,x,y,z,r=.28,h=.6){
- const bag=b.at(x,y,z,hash(x,z)*.5)
- lathe(bag,'canvas',flax,0,0,0,[[.15,0],[r,.14*h],[r*.93,.54*h],[r*.38,.85*h],[r*.15,.9*h],[r*.4,h],[0,h]],14)
- ring(bag,0,h*.89,0,r*.2,.014,ash)
- for(const v of [.31,.38])ring(bag,0,h*v,0,r*(1.03-.17*v),.011,blue)
+ const seed=hash(x,z)*9,m=b.at(x,y,z,seed),n=18
+ const rings=[[.001,0],[.82,.015],[1.04,.13],[1,.34],[.93,.56],[.74,.71],[.42,.82],[.16,.87],[.2,.91],[.33,.97],[.001,.95]]
+ const shades=[0xc8b38b,0xbfa77f,0xd3c09b,0xb49a74]
+ const rows=rings.map(([wide,high],j)=>Array.from({length:n},(_,i)=>{
+  const a=tau*i/n,crease=1+(j>0&&j<7?.13*sin(a*3+seed+j*.55)+.09*(hash(i+seed,j)-.5):0)+(j>7?.42*sin(a*2+seed):0)
+  const lean=r*.22*high*high,R=r*wide*crease
+  return [R*sin(a)+lean*sin(seed*2),h*(high+(j>2&&j<7?.05*sin(a*2+seed*3):0)),R*cos(a)*.86+lean*cos(seed*2)]
+ }))
+ let last
+ rows.forEach((points,j)=>{
+  const row=points.map((p,i)=>{
+   const e=points[(i+1)%n],w=points[(i+n-1)%n],u=rows[Math.min(j+1,rows.length-1)][i],d=rows[Math.max(j-1,0)][i]
+   const a=[e[0]-w[0],e[1]-w[1],e[2]-w[2]],c=[u[0]-d[0],u[1]-d[1],u[2]-d[2]]
+   const N=j===0?[0,-1,0]:j===rows.length-1?[0,1,0]:unit(c[1]*a[2]-c[2]*a[1],c[2]*a[0]-c[0]*a[2],c[0]*a[1]-c[1]*a[0])
+   return m.vertex('canvas',shades[floor(seed)%4],p,N,i/n,rings[j][1],.86+.14*hash(i,j+seed)*(1-rings[j][1]*.3))
+  })
+  if(last)for(let i=0;i<n;i++){const k=(i+1)%n;m.link('canvas',last[i],last[k],row[k],last[i],row[k],row[i])}
+  last=row
+ })
+ for(const v of [.865,.885])ring(m,r*.2*v*v*sin(seed*2),h*v,r*.2*v*v*cos(seed*2),r*.18,.013,ash)
+ for(const v of [.3,.37])m.tube('plain',blue,path(30,t=>{const a=t*tau,lean=r*.2*v*v,R=r*(1.015-.06*(v-.3))*(1+.075*sin(a*3+seed+3))+.006;return [R*sin(a)+lean*sin(seed*2),h*v+h*.028*sin(a*2+seed*3),R*cos(a)*.86+lean*cos(seed*2)]}),.008)
 }
 function stool(b,x,y,z,a){
  const m=b.at(x,y,z,a)
@@ -70,7 +89,7 @@ function lantern(b,x,y,z){
 function trough(b){
  block(b,'oak',tar,0,0,0,1.66,.072,.32)
  block(b,'plain',blue,0,.045,0,1.64,.025,.29)
- for(const f of sides)block(b,'oak',pine,0,.064,f*.18,1.71,.154,.046)
+ for(const f of sides)block(b,'oak',pine,0,.035,f*.18,1.71,.098,.046)
 }
 function rise({part,spot}){
  part(b=>{
@@ -111,20 +130,38 @@ function sluice({part,spot}){
   stop.position.y=1.2-.285*k(0);gate.position.y=.95+.34*k(1);canoe.position.x=-.5+.954*k(1,1)
  }}
 }
+// One textured spray, lit with the rest of its crown.
+function leaves(b,from,to,wide,centre,shade){
+ const d=[to[0]-from[0],to[1]-from[1],to[2]-from[2]],s=unit(d[2],.25*d[0],-d[0])
+ let last
+ for(let j=0;j<3;j++){
+  const t=j/2,pair=sides.map(e=>{
+   const p=[0,1,2].map(k=>from[k]+d[k]*t+s[k]*wide*.5*e)
+   p[1]+=wide*.22*t*(1-t)
+   return b.vertex('bough',0xd8efc4,p,unit(p[0]-centre[0],p[1]-centre[1]+.35,p[2]-centre[2]),...bough(10,.5+.5*e,t),shade*(.72+.28*t))
+  })
+  if(j)b.link('bough',last[0],last[1],pair[1],last[0],pair[1],pair[0])
+  last=pair
+ }
+}
 function thorn({part,spot,plump}){
  part(b=>{
-  for(let i=0;i<6;i++){
-   const x=(i-2.5)*.77,z=-1.34+.23*sin(i),h=1.48+hash(i)
-   const trunk=[x,h,z]
-   b.tube('bark',ash,[[x,-.56,z],[x+.2*sin(i),h*.5,z+.2],trunk],t=>.11-.082*t,8)
-   for(let j=0;j<10;j++){
-    const a=j*2.4+i,v=[x+.82*cos(a),h+.58*sin(4*a),z+.63*sin(a)]
-    b.tube('bark',ash,[[x,h*.64,z],trunk,v],t=>.034-.027*t,6)
-    for(let n=0;n<10;n++){
-     const X=v[0]+.21*sin(n*4),Y=v[1]+hash(i*j,n)*.33,Z=v[2]+.17*cos(n*4)
-     b.facets('plain',n%2?0x586333:0x738348,X,Y,Z,.125,.065,.064,5)
-     if(n%3===0)b.facets('plain',n?0xfff2d5:0xae3923,X,Y+.038,Z+.065,.055,.065,.037,6)
-    }
+  for(let i=0;i<7;i++){
+   const x=(i-3)*.93+.3*(hash(i,2)-.5),z=-1.75+.62*(hash(i,5)-.5),H=1.18+.72*hash(i)
+   const centre=[x,H,z],wide=.74+.24*hash(i,7),tall=H*.7
+   for(let n=0;n<3;n++){
+    const a=n*2.1+i,foot=[x+.09*cos(a),-.56,z+.09*sin(a)]
+    b.tube('bark',ash,[foot,[x+.13*cos(a),.22,z+.12*sin(a)],[x+.36*cos(a+.4),H*.68,z+.3*sin(a+.4)],[x+.5*cos(a+.7),H+.2,z+.42*sin(a+.7)]],t=>.062*(1-.74*t),7)
+   }
+   for(let j=0;j<64;j++){
+    const up=1-1.94*(j+.5)/64,flat=Math.sqrt(1-up*up),a=j*2.39996+i
+    const out=.74+.4*hash(i,j),d=[flat*cos(a)*wide*out,up*tall*out,flat*sin(a)*wide*.86*out]
+    const from=[x+d[0]*.52,H+d[1]*.52,z+d[2]*.52],to=[x+d[0],H+d[1],z+d[2]]
+    if(j%5===0)b.tube('bark',ash,[[x,H*.55,z],from,to],t=>.022-.017*t,5)
+    leaves(b,from,to,.44+.16*hash(j,i),centre,.86+.36*hash(i+3,j))
+    // White blossom in flat heads, and last autumn's haws in bunches.
+    if(j%2===0&&up>-.3)for(let n=0;n<9;n++)b.facets('plain',n%3?0xf1ecda:0xdfdbc8,to[0]*.88+from[0]*.12+.14*(hash(n,j)-.5),to[1]*.88+from[1]*.12+.03+.04*hash(j,n),to[2]*.88+from[2]*.12+.14*(hash(n+j,i)-.5),.022,.013,.013,5)
+    else if(j%7===1)for(let n=0;n<6;n++)b.facets('plain',n%2?0x8f2d20:0xa83b27,to[0]*.9+from[0]*.1+.08*(hash(n,j+1)-.5),to[1]*.9+from[1]*.1-.05*hash(j+1,n),to[2]*.9+from[2]*.1+.08*(hash(n+j,i+1)-.5),.016,.03,.012,6)
    }
   }
   for(const f of sides){
@@ -223,11 +260,16 @@ function keg({part,spot}){
   })
   for(const f of sides)pin(b,f*.289,.664,.485,.012)
  })
- const hoop=part(b=>b.round('plain',iron,0,0,0,.515,.126,.513,25,false),0,.6,0)
+ const hoop=part(b=>{
+  b.round('plain',0x5d5248,0,-.043,0,.515,.086,.513,30,false,1)
+  for(const h of [-.043,.043])ring(b,0,h,0,.516,.009,0x8b7a66)
+  for(let i=0;i<10;i++)b.round('plain',0xa8957a,.516*sin(i*tau/10+.2),-.012,.516*cos(i*tau/10+.2),.014,.024)
+ },0,.66,0)
+ hoop.rotation.z=.19
  const nail=part(b=>{b.round('plain',iron,0,0,0,.012,.22);b.round('plain',iron,0,.22,0,.029,.014)},.17,.88,.32)
  spot(.17,1.09,.32,'Pull the bent nail');spot(0,.67,.51,'Drive the hoop down')
  return {hint:['Pull the iron nail.','Drive the loose hoop down.'],result:'Two words under a hoop.',move(n,k){
-  nail.position.y=.88+.18*k(0);nail.rotation.z=-k(0);hoop.position.y=.6-.315*k(1)
+  nail.position.y=.88+.18*k(0);nail.rotation.z=-k(0);hoop.position.y=.66-.375*k(1);hoop.rotation.z=.19*(1-k(1))
  }}
 }
 function cache({part,spot}){
@@ -339,8 +381,8 @@ function ford({part,spot}){
  part(b=>{
   for(let i=1;i<=9;i++)for(const f of sides){
    const z=-1.45*i
-   b.tube('bark',ash,[[.87*f,-2,z],[f*(.87+.12*sin(i)),1.25-.142*i,z]],.084)
-   for(let j=0;j<2;j++)ring(b,f*(.87+.12*sin(i)),1.15-.142*i+.032*j,z,.084,.019,cream)
+   b.tube('bark',ash,[[.87*f,-2,z],[f*(.87+.12*sin(i)),1.25-.178*i,z]],.084)
+   if(i<8)for(let j=0;j<2;j++)ring(b,f*(.87+.12*sin(i)),1.15-.178*i+.032*j,z,.084,.019,cream)
   }
   post(b,0,0,1.38)
   for(const f of sides)beam(b,[.51*f,-.21,0],[0,.49,0],.105)
@@ -366,27 +408,52 @@ function fish(b,x,y,z,r,col){
  pin(m,-.33*r,.027,.114*r,.018)
  for(let i=0;i<9;i++)block(m,'plain',cream,r*(i-4)*.068,.049,.13*r-.003*(i-4)**2,.014,.028,.018)
 }
-function wall({part,spot,plump}){
+// Corners run left to right along the bottom and back along the top.
+function paint(b,col,z,pts){
+ for(let i=1;i+1<pts.length;i++)b.face('canvas',col,...[pts[0],pts[i],pts[i+1]].map(([x,y])=>[x,y,z]))
+}
+const blob=(x,y,rx,ry,n=11)=>Array.from({length:n},(_,i)=>[x+rx*cos(i*tau/n),y+ry*sin(i*tau/n)])
+function portrait(b,seed,empty){
+ const h=k=>hash(seed,k),dx=.05*(h(1)-.5),top=.08+.07*h(2),w=.16+.07*h(3)
+ const coat=[0x5c5a42,0x47606a,0x7f4a3a,0x57443a,0x8f7044,0x676b63][seed%6],skin=[0xb98d6c,0xa97b5d,0xc49c7c][seed%3]
+ const hair=[0x3a2c22,0x6d4a2c,0x8c867b,0x2b2725][(seed*3)%4]
+ // A washed sky, a line of far trees and water to the knees.
+ paint(b,0xc3bda0,.072,[[-.31,-.35],[.31,-.35],[.31,.35],[-.31,.35]])
+ paint(b,0x7d8466,.0735,[[-.31,-.06],[.31,-.06],[.31,.03+.05*h(4)],[.08,.08*h(5)],[-.12,.02+.07*h(6)],[-.31,.01]])
+ paint(b,0x879692,.075,[[-.31,-.35],[.31,-.35],[.31,-.07],[-.31,-.055]])
+ paint(b,coat,.077,[[dx-w,-.35],[dx+w,-.35],[dx+w*.62,-.04],[dx+w*.5,top-.07],[dx-w*.5,top-.07],[dx-w*.66,-.04]])
+ paint(b,hair,.0785,blob(dx,top+.035,.096+.016*h(7),.105))
+ paint(b,skin,.08,blob(dx,top+.018,.074,.088))
+ for(const f of sides)paint(b,0x3a2d25,.0815,blob(dx+f*.028,top+.033,.009,.007,6))
+ paint(b,0x7b4a38,.0815,[[dx-.022,top-.025],[dx+.022,top-.025+.007*(h(8)-.5)],[dx+.016,top-.015],[dx-.016,top-.015]])
+ if(h(9)<.6)paint(b,[0x4a3b2c,0x9a7a45,0x3f4a52][seed%3],.083,[[dx-.14,top+.082],[dx+.14,top+.082+.02*(h(10)-.5)],[dx+.075,top+.108],[dx+.055,top+.17],[dx-.06,top+.166],[dx-.072,top+.108]])
+ else paint(b,[0x8c3d2d,0x355a62,0xa9874b][seed%3],.083,[[dx-.098,top+.04],[dx-.07,top+.095],[dx+.07,top+.095],[dx+.098,top+.04],[dx+.07,top+.14],[dx,top+.158],[dx-.07,top+.14]])
+ const y=-.15-.03*h(11)
+ for(const f of sides){
+  const edge=dx+f*w*.52,hand=empty?edge+f*.1:dx+f*.13
+  paint(b,coat,.0845,f>0?[[edge-.02,top-.14],[hand,y-.005],[hand+.01,y+.045],[edge+.015,top-.09]]:[[hand,y-.005],[edge+.02,top-.14],[edge-.015,top-.09],[hand-.01,y+.045]])
+  paint(b,skin,.089,blob(hand,y+.02,.032,empty?.04:.028,8))
+ }
+ if(empty)return
+ const col=seed%2?0x62807b:0xa4663c,L=.2+.07*h(12)
+ paint(b,col,.086,blob(dx,y-.012,L,.05+.015*h(13),16))
+ paint(b,col,.087,[[dx+L*.86,y-.012],[dx+L+.075,y-.07],[dx+L+.05,y-.012],[dx+L+.075,y+.05]])
+ paint(b,0xd3c6a2,.088,[[dx-L*.75,y-.03],[dx,y-.052],[dx+L*.7,y-.026],[dx,y-.022]])
+ paint(b,tar,.0895,blob(dx-L*.66,y+.002,.011,.011,7))
+}
+function wall({part,spot}){
  part(b=>{
   for(const f of sides)post(b,1.99*f,-.52,2.42,.134)
   for(let i=0;i<10;i++)block(b,'oak',i%2?ash:oak,0,.11+i*.219,-.55,4.06,.207,.11)
   for(let i=0;i<5;i++)block(b,'oak',oak,0,2.45-i*.071,-.85+i*.221,4.45,.09,.247)
   for(let i=-2;i<=2;i++)for(let j=0;j<2;j++){
-   const m=b.at(i*.76,.85+.83*j,-.46)
+   const m=b.at(i*.76,.85+.83*j,-.46),seed=i+2+5*j
    block(m,'oak',0x45352d,0,0,0,.71,.79,.07)
-   block(m,'canvas',0xd6b77c,0,0,.05,.644,.722,.04)
-   const coat=[0x4d5134,blue,0x963b26,ash,0xb8742d][(i+2+3*j)%5],face=j?pine:0xaa7047
-   m.facets('plain',coat,0,-.35,.089,.228,.43,.09,9)
-   plump(m,face,0,.135,.108,.103,.124,.08,'plain')
-   for(const s of sides){
-    plump(m,tar,.041*s,.161,.183,.011,.012,.006,'plain')
-    beam(m,[s*.101,-.036,.143],[s*.185,-.202,.284],.077,coat)
-    plump(m,face,s*.185,-.199,.284,.046,.052,.037,'plain')
+   portrait(m,seed,i===-1&&j===1)
+   for(const f of sides){
+    block(m,'oak',pine,0,f*.36,.085,.66,.038,.03)
+    block(m,'oak',pine,f*.31,0,.085,.038,.72,.03)
    }
-   block(m,'plain',i%2?cream:tar,0,.096,.19,.052,.009,.015)
-   m.round('plain',i?ash:blue,0,.211,.11,.153,.034,.154)
-   m.round('plain',i?ash:blue,0,.24,.11,.102,i%2?.079:.042,.081)
-   if(i||j)fish(m,0,-.159,.301,.46,i%2?0x658281:0xb36b3b)
   }
   trestle(b,.64)
  })
@@ -433,9 +500,22 @@ function dogs({part,spot}){
    b.cord([[1.47,.58,.41*f],[1.79,.17,.71*f],[2,.1,.99*f]],.016,flax)
   }
   for(let i=-2;i<=2;i++)plank(b,0,.392,.171*i,2.87,.16,pine)
-  for(let j=0;j<4;j++){
-   block(b,'canvas',j%2?blue:flax,-.82,.495+.102*j,0,.87,.096,.7)
-   for(const x of [-1.13,-.51])block(b,'canvas',red,x,.495+.102*j,0,.049,.099,.709)
+  // Two rolls and a folded one, strapped down.
+  for(const [x,y,col] of [[-1.05,.56,0x49606b],[-.74,.56,0xa79372],[-.9,.79,0x7c4436]]){
+   b.tube('canvas',col,[[x,y,-.36],[x,y+.012,0],[x,y,.36]],.145,14)
+   for(const f of sides)for(const r of [.05,.1])b.tube('plain',tar,path(20,t=>[x+r*cos(t*tau),y+r*sin(t*tau),f*.363]),.006)
+  }
+  for(const z of [-.22,.22])b.tube('plain',0x5a3a28,[[-1.22,.47,z],[-1.2,.7,z],[-.9,.945,z],[-.6,.7,z],[-.58,.47,z]],.017)
+  b.cord([[1.52,.4,0],[1.9,.06,0],[2.5,.035,.05],[3.1,.04,-.02]],.017,flax)
+  for(const x of [2.06,2.56,3.06])for(const f of sides){
+   const z=f*.34,m=b.at(x,.05,z,f*.4)
+   const oval=(grow,h)=>path(26,t=>{const a=t*tau;return [(.15+grow)*cos(a)*(1-.22*cos(a)),h,(.105+grow)*sin(a)]})
+   m.tube('plain',0x5c3826,oval(0,0),.036,9)
+   m.tube('plain',0x8a6a4a,oval(-.026,.03),.012,6)
+   for(const s of sides)m.tube('oak',pine,[[-.13,.03,s*.08],[0,.04,s*.135],[.12,.03,s*.085],[.2,.05,s*.075]],.017,6)
+   pin(m,.2,.06,0,.02)
+   b.cord([[x+.15,.05,z],[x+.28,.03,f*.14],[x+.38,.04,0]],.014,flax)
+   b.tube('plain',0x5c3826,[[x-.13,.05,z],[x-.2,.03,z*1.25],[x-.34,.025,z*1.05],[x-.43,.03,z*.6]],.02,6)
   }
   block(b,'oak',red,.51,.6,0,.71,.35,.61)
   for(const x of [.28,.74])block(b,'plain',iron,x,.6,0,.034,.36,.63)
@@ -455,31 +535,39 @@ function dogs({part,spot}){
 function plate({part,spot}){
  part(b=>{
   for(let i=0;i<10;i++)for(let j=-2;j<=2;j++)if((i<4||j)&&i<9-j*j+hash(i,j)*2){
-   block(b.at(j*.37+(i%2)*.15,.091+.213*i,-.84,hash(i,j)*.11),'brick',i%2?0x984831:0xac684d,0,0,0,.362,.206,.51)
+   block(b.at(j*.37+(i%2)*.15,.091+.213*i,-.84,hash(i,j)*.11),'brick',i%2?0x8b6a60:0xa08276,0,0,0,.362,.206,.51)
   }
   for(let i=0;i<22;i++){
    const x=sides[i%2]*(.77+hash(i)*.75)
-   block(b.at(x,.021+.074*hash(i,6),.19+hash(i,5)*.47,i),'brick',0x9d5944,0,0,0,.375,.19,.233)
+   block(b.at(x,.021+.074*hash(i,6),.19+hash(i,5)*.47,i),'brick',0x8d6d62,0,0,0,.25,.13,.17)
   }
   block(b,'rock',0x726759,0,.186,0,1.61,.94,.82)
   block(b,'rock',0x99917f,0,.705,0,1.77,.099,.88)
   for(let i=0;i<7;i++)beam(b,[.09*i-.42,.06,-.54],[.11*i-.28,.16,-.95],.12,tar)
  })
+ // The same ragged crack is cut into both halves.
+ const crack=z=>.044*sin(z*39)+.026*sin(z*97+1.3)+.01*sin(z*217)
  const halves=sides.map(f=>part(b=>{
+  const rings=[[.001,.01],[.035,.01],[.07,.01],[.105,.01],[.14,.01],[.175,.01],[.206,.01],[.259,.061],[.283,.062],[.296,.078]]
+  const at=(x,z)=>x+crack(z)*Math.max(0,1-Math.abs(x)/.11)
   for(let i=0;i<24;i++){
-   const pt=(j,r,y)=>[f*r*sin(j*PI/24),y,r*cos(j*PI/24)]
-   const p=[[.001,.01],[.206,.01],[.259,.061],[.283,.062],[.296,.078]]
-   for(let j=1;j<p.length;j++){
-    const a=p[j-1],c=p[j],v=[pt(i,...a),pt(i,...c),pt(i+1,...c),pt(i+1,...a)]
-    b.face('plain',j===3?blue:cream,...(f>0?v:v.reverse()))
+   const pt=(j,r,y)=>{const z=r*cos(j*PI/24);return [at(f*r*sin(j*PI/24),z),y,z]}
+   for(let j=1;j<rings.length;j++){
+    const a=rings[j-1],c=rings[j],v=[pt(i,...a),pt(i,...c),pt(i+1,...c),pt(i+1,...a)]
+    b.face('plain',j===8?blue:cream,...(f>0?v:v.reverse()))
    }
   }
-  b.tube('plain',blue,[[.204*f,.02,-.02],[.05*f,.02,.04],[0,.02,.04]],.014)
-  b.tube('plain',ash,[[.074*f,.02,.13],[.074*f,.05,.065],[.074*f,.05,-.021],[.074*f,.02,-.084]],.013)
- },f*.29,.76,.04))
+  const line=(col,y,pts,w)=>b.tube('plain',col,pts.map(([x,z])=>[at(f*x,z),y,z]),w)
+  // Apex away from whoever is kneeling at the hearth, water under it.
+  for(const z of [.045,.085])line(blue,.012,path(12,t=>[.19*(1-t),z+.012*sin(t*7)]),.007)
+  line(0x6b4632,.016,path(12,t=>[.15*(1-t),.045-.11*sin(t*PI/2)]),.011)
+  line(0x6b4632,.017,path(12,t=>[.1*(1-t),.045-.065*sin(t*PI/2)]),.007)
+  line(0x6b4632,.018,path(12,t=>[.15*(1-t),.02-.105*sin(t*PI/2)]),.005)
+  line(ash,.013,f>0?[[.09,-.17],[.09,-.135],[.07,-.135]]:[[.075,-.165],[.095,-.135],[.09,-.17]],.0045)
+},f*.29,.76,.04))
  for(const f of sides)spot(.416*f,.79,.04,f<0?'Turn the river up':'Join the bridge')
  return {hint:['Turn the left half round.','Bring the two banks together.'],sound:'stone',result:'Two hands cut their names in the clay.',move(n,k){
-  halves.forEach((o,i)=>{o.position.x=sides[i]*.29*(1-k(i));o.rotation.y=sides[i]*.84*(1-k(i))})
+  halves.forEach((o,i)=>{o.position.x=sides[i]*.25*(1-k(i));o.rotation.y=sides[i]*.62*(1-k(i))})
  }}
 }
 function hatch({part,spot}){
