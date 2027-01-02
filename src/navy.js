@@ -299,8 +299,7 @@ export function makeNavy(scene,g,chart,{send,note,ashore,wave,pause}){
     else if(now.op==='chased')note('They would follow you up the beach. Outrun them, sink them, or make for a harbour: its guns will see them off')
     else if(now.op==='piloted')act('canvas',{sail:2})
     else if(now.op==='near')note('A little closer  ·  Within '+grapple+' m the hooks will reach')
-    else if(now.op==='board')act('board',{id:now.id,prize:'ask'})
-    else if(now.op==='loot')act('loot',{id:now.id})
+    else if(now.op==='board'||now.op==='loot')act(now.op,{id:now.id})
     else if(now.op)act(now.op)
     return
    }

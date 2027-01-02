@@ -1,7 +1,6 @@
 import {shipmate} from '../shared/anchorages.js'
 import {seaPrizes} from '../shared/seaPrizes.js'
 import {answerParole,parole} from '../shared/officerTalk.js'
-import {musterHands} from './shipHands.js'
 import {fitLegends} from '../shared/legendParts.js'
 import {crowns} from '../shared/purse.js'
 import {recoverBoat} from './skiffs.js'
@@ -136,6 +135,7 @@ export function outside(world,s,port){
 export function build(p,d,port){
  const id=serial(p),s=vessel(id,port,d.hull)
  Object.assign(s,{uid:id,fit:{...s.fit,...d.fit},name:d.name,goods:emptyGoods()})
+ s.crew=specs(s).hands
  delete s.mag;supply(s);return s
 }
 // Called on loading the lake, before anyone has to sign in. The selected
@@ -143,7 +143,6 @@ export function build(p,d,port){
 export function register(world,p,legacy){
  const s=p.own||p.ship
  fitLegends(p)
- musterHands(s)
  if(!s||p.ships)return
  p.ships=[];s.uid=serial(p)
  const port=portOf(world,s.port)||world.atlas.ports[0]
@@ -214,7 +213,6 @@ function changeShip(world,p,other,s=p.ship){
  for(const k of Object.keys(s))delete s[k]
  Object.assign(s,other,{id,owned,known,plans,rev:rev+1})
  fitLegends(p,stored)
- musterHands(s)
  if(!known.includes(s.port))known.push(s.port)
  for(const k of ['owned','known','plans'])delete stored[k]
  p.ships=p.ships.filter(o=>o!==other);p.ships.push(stored)
@@ -434,8 +432,7 @@ export function sailPrize(world,p,e){
   // The whole party crosses together. Deck positions are remade for the
   // new hull on the next tick. Leave the old ship and its cargo at anchor.
   other.powder=!!s.powder
-  other.morale=s.morale??75
-  other.watchHull=other.hull
+  other.morale=s.morale
   other.mag=Object.fromEntries(Object.keys(other.mag).map(k=>[k,0]))
   if(e.post&&s.officers[e.post]?.name===e.captain){
    other.officers[e.post]=s.officers[e.post];s.officers[e.post]=null

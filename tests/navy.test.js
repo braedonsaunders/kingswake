@@ -556,7 +556,7 @@ test('hands on the sheets give a burst of speed that has to be earned again',()=
 test('the guide and the guns agree on where every shot of a broadside comes down',()=>{
  for(const hull of Object.keys(hulls)){
   const t=fixture(),{act,s,w,f}=t
-  launch(t);s.hull=hull;s.anchor=true;s.speed=s.sway=0;s.ready.right=0
+  launch(t);s.hull=hull;s.crew=specs(s).hands;s.anchor=true;s.speed=s.sway=0;s.ready.right=0
   const at=offset(s,120,-14),plan=volley(s,'right',at)
   assert.equal(plan.guns.length,specs(s).guns)
   act('fire',{bank:'right',target:at})
