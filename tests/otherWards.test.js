@@ -74,3 +74,10 @@ test('every ward bell hangs over an open hall, and the fair leaves the spring ac
    assert.ok(Math.abs(atlas.height(x+c*u+s*v,z-s*u+c*v)-y)<.2)
  }
 })
+
+test('the lot survey can omit garden clearance without releasing the old seats',()=>{
+ const bank=otherCivic.find(p=>p.kind==='bank')
+ assert.ok(otherOpen(bank.x,bank.z))
+ assert.ok(!otherOpen(bank.x,bank.z,0,false))
+ for(const s of otherSeats)assert.ok(otherOpen(s.wx,s.wz,0,false))
+})
