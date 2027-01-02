@@ -20,7 +20,7 @@ import {leaveLoot} from './loot.js'
 import {beside,hitBy,wounded} from './together.js'
 import {quiet as quietClothes} from '../shared/armour.js'
 import {creatures,herds,herdSize,activeHerd,habitat,roam,perchHeight,roomForAnimal} from '../shared/wildlife.js'
-import {attacks,quarry,animalSpec,beastScale,butcher} from '../shared/hunt.js'
+import {snapperReach,attacks,quarry,animalSpec,beastScale,butcher} from '../shared/hunt.js'
 import {placeAnimalId,placeAnimalTraits,placeAnimalPose} from '../shared/animals.js'
 import {sitesNear,toWorld,siteBlocked} from '../shared/sites.js'
 import {distance} from '../shared/rules.js'
@@ -339,7 +339,8 @@ function strike(game,e,p,{defend,visible,stance}){
  const now=game.w.time,m=attacks[e.move],d=distance(e,p)
  // The head reaches the gunwale. The centre of a four metre animal
  // must stay outside the canoe, including on a head-on charge.
- const reach=p.row&&dens[e.den]?.water?m.reach+1.68:m.reach
+ const snapper=p.row&&e.kind==='vesksnapper'
+ const reach=snapper?snapperReach:p.row&&dens[e.den]?.water?m.reach+1.68:m.reach
  if(e.launch-now>m.lock){
   const shade=m.speed&&decoy(game,e,14)
   e.yaw=heading(e,shade&&visible(game,e,shade)?shade:p)
@@ -367,10 +368,10 @@ function strike(game,e,p,{defend,visible,stance}){
  const along=dx*sin(e.yaw)-dz*cos(e.yaw)
  const lined=m.speed?abs(dx*cos(e.yaw)+dz*sin(e.yaw))<(e.kind==='wolf'?.74:1.04)&&along>=0:along>=gap*(m.arc??.23)
  if(gap<=reach&&lined&&abs(p.y-e.y)<1.65&&visible(game,e,p)){
-  if(e.kind==='vesksnapper'&&p.row&&!p.guard&&along>gap*.25){
+  if(snapper&&!p.guard&&along>gap*.25){
    // Catching the punt is still a blow. A passive rower used to
    // cancel every bite, even with no guard up.
-   if(e.punt)defend(game,p,e,m.damage,e.move)
+   if(e.punt||e.meeting)defend(game,p,e,m.damage,e.move)
    e.tow=p.row;e.pull=now+4.5;e.swung=now;e.wind=e.launch=e.running=0
    e.yaw=heading(e,game.hunt.herds.get(e.id))
    return
