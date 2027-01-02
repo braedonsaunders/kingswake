@@ -103,3 +103,20 @@ test('a private invitation shares the witnesses, one camp and the fire, without 
  for(const p of [a,b])assert.equal(p.jobs.open[cut].s,1)
  assert.ok(!sameCompany(world.w,a,b))
 })
+
+test('A second sailor can reach the same joint without offering a trade',async()=>{
+ const {starts,buildStart}=await import('../server/starts.js')
+ const {createJobs}=await import('../src/jobs.js')
+ const world=buildStart(starts.get('chapter3'),[{key:'iris',name:'Iris'},{key:'rowan',name:'Rowan'}])
+ const players=Object.values(world.people)
+ for(const [i,p] of players.entries()){
+  p.jobs.track='thorn.oars'
+  p.jobs.open={'thorn.oars':{s:2,b:[],n:0}}
+  const q=Object.assign(p.travel,{x:-28212.3,z:3383.79-.7*i,yaw:2.89})
+  const jobs=createJobs({w:world.w,p,walker:q,players},{chart:()=>world.atlas})
+  assert.match(jobs.offer().text,/Cut meat/)
+  assert.equal(jobs.offer().urgent,true)
+  p.jobs.track=''
+  assert.ok(!jobs.offer()?.urgent)
+ }
+})

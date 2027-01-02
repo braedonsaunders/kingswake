@@ -602,7 +602,7 @@ export function createJobs(g,api){
    // for an open errand without putting a second person in the street.
    if(t.hidden){
     if(e.step.do==='ask'&&hypot(t.x-q.x,t.z-q.z)<=talkReach&&!absent(w,t.personKey))
-     consider(.8,t,{focus:true,text:'Knock for '+t.name,go:()=>showStep(e,null,null)})
+     consider(.8,t,{urgent:id===b.track&&firstWitness(id),focus:true,text:'Knock for '+t.name,go:()=>showStep(e,null,null)})
     continue
    }
    if(!t||t.anywhere||t.hidden||t.dive)continue
@@ -622,6 +622,7 @@ export function createJobs(g,api){
     // The millers walk between the wheel and the door. Looking at the
     // tool should use it. Turn to the miller to talk or trade instead.
     if(id===b.track&&d<=t.r&&!q.row){
+     if(e.step.site==='powder.work'||e.step.work==='joint')urgent=true
      // Both readers can face the chalk ring through the same doorway
      // without offering a trade to the one in front.
      if(id==='shanty.morning'&&(e.index===0||e.index===2)&&(t.x-q.x)*sin(q.yaw)-(t.z-q.z)*cos(q.yaw)>.85*d)urgent=true
