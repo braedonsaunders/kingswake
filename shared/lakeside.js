@@ -1,3 +1,5 @@
+import {lotFloor,lotBlocked} from './lotRules.js'
+import {lotReserved} from './lotClaims.js'
 import {houseGround,houseWall,archWall} from './watchPlaces.js'
 import {shellTop,carryId} from './longCarry.js'
 import {mawGap,granite,timber,ringPost,ringFloor,ringClear,ringLevel} from './greatBeasts.js'
@@ -222,6 +224,7 @@ export function outpostError(w,chart,b){
  const held=fitting&&!reserveAt(b.x,b.z)?'':holdError(w,chart,b)
  if(held)return held
  const [sx,sz]=size(b)
+ if(lotReserved(b.x,b.z,Math.hypot(sx,sz)/2,true,b.kind==='camp'))return 'Too close to a settled street or farm'
  if(isPen(b)&&chart.country)for(let i=-6;i<=6;i+=2)for(let j=-6;j<=6;j+=2)
   if(chart.country.still(b.x+i,b.z+j)!==null||chart.height(b.x+i,b.z+j)<.2)return 'The whole pen needs dry ground.'
  if(siteCleared(b.x,b.z,3)||siteAt(b.x,b.z)&&b.kind!=='deck'&&siteCleared(b.x,b.z,9))return 'This ground is spoken for'
@@ -317,7 +320,7 @@ export function nearbyGround(chart,p,x,z,w){
   const surface=underfoot(w,x,z)
   if(surface)y=Math.max(y,surface.y)
  }
- y=Math.max(y,siteFloor(x,z,p.y,p.y<0?1.1:.62,w?.time??bridgeTime(w)?.time,w?.province?.sites?.state??w?.sites?.state),farmFloor(chart.source||chart,x,z,p.y),roadFloor(x,z,p.y,p.y<0?1.1:.62,bridgeTime(w)))
+ y=Math.max(y,lotFloor(chart,x,z,p.y),siteFloor(x,z,p.y,p.y<0?1.1:.62,w?.time??bridgeTime(w)?.time,w?.province?.sites?.state??w?.sites?.state),farmFloor(chart.source||chart,x,z,p.y),roadFloor(x,z,p.y,p.y<0?1.1:.62,bridgeTime(w)))
  if(w&&!p.ride)y=Math.max(y,bodyFloor(w,x,z,p.y))
  if(w)for(const b of w.builds){const span=13+(b.jetty||(b.stage?30:0));if(!b.done||Math.abs(b.x-x)>span||Math.abs(b.z-z)>span)continue
   const deck=Math.max(floorAt(b,x,z,p.y),approachFloor(b,x,z))
@@ -428,7 +431,7 @@ export function airRoom(chart,p,w,want=p.lift||0){
  const q={x,y,z,posture:posture(p)}
  for(let up=.12;;up+=.12){
   const h=Math.min(want,up);q.y=y+h
-  if(chart.solid(x,y+head+h,z)||builds.some(b=>structureCollision(b,q,.19)))return Math.max(0,h-.12)
+  if(lotBlocked(chart,x,y+head+h,z,0,0)||chart.solid(x,y+head+h,z)||builds.some(b=>structureCollision(b,q,.19)))return Math.max(0,h-.12)
   if(h===want)return want
  }
 }
@@ -476,6 +479,7 @@ function tread(chart,p,x,z,w,checkGrove){
  // Room for a pair of shoulders beside a quay, or the eye goes into the stone.
  if(town&&shy(town,x,z,p.y+step)&&!shy(town,p.x,p.z,p.y+step))return false
  const head=p.swim?.95:stature(p),under=Math.max(y,p.swim?(p.pool||0)-.59:y)
+ if(lotBlocked(chart,x,Math.max(y,p.y+lift),z,p.ride?.5:.18,head))return false
  const _ot=w?.time??bridgeTime(w)?.time,_os=w?.province?.sites?.state??w?.sites?.state
  if(siteOver(x,z,under+Math.min(.62,head*.5),under+head,_ot,_os)&&!siteOver(p.x,p.z,p.y+Math.min(.62,head*.5),p.y+head,_ot,_os))return false
  // A pond, or a river above the lake, has a level of its own.
@@ -638,6 +642,7 @@ export function roomToRise(chart,land,q,target=0){
  if(q.deck||target>=posture(q))return true
  const next={...q,posture:target}
  const from=q.y+stature(q),top=q.y+stature(next)
+ if(lotBlocked(chart,q.x,from,q.z,0,top-from))return false
  if(siteOver(q.x,q.z,from,top,land?.time??bridgeTime(land)?.time,land?.province?.sites?.state??land?.sites?.state))return false
  for(let y=top;y>from;y-=.16)if(chart.solid(q.x,y,q.z))return false
  return !land.builds.some(b=>b.done&&distance(b,q)<12&&structureCollision(b,next,.19)&&!structureCollision(b,q,.19))
