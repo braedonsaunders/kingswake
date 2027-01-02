@@ -223,4 +223,4 @@ export function greet(o,luck,told){
  const k=list.find(k=>mine(k).length)||'common',all=mine(k).length?mine(k):lines[k];return {heap:k,text:all[floor(luck*997)%all.length]}
 }
 const names={docker:'A docker',sailor:'A sailor',rover:'A traveller',smith:'A smith',cook:'A cook',elder:'An old man',clerk:'A clerk',merchant:'A merchant',goodwife:'A townswoman',maid:'A young woman',crone:'An old woman',deckhand:'A deckhand',captain:'A captain',lord:'A gentleman',abbess:'A sister',lad:'A boy',cub:'A small boy',lass:'A girl'}
-export const called=o=>o.child?names[o.as]||'A child':o.job==='angler'?'Somebody fishing':o.job==='porter'?'A porter':o.clip==='lute'?'The musician':names[o.as]||'Somebody'
+export const called=o=>o.child?names[o.as]||'A child':o.job==='angler'?'Somebody fishing':o.job==='guard'?'A guard':o.job==='porter'?'A porter':o.clip==='lute'?'The musician':names[o.as]||'Somebody'
