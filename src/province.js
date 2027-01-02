@@ -1,3 +1,4 @@
+import {lanternLit} from '../shared/legendParts.js'
 import {reek} from './reek.js'
 import {seasonAt} from '../shared/season.js'
 import {hasBasket,holdBasket} from './oarWork.js'
@@ -733,7 +734,7 @@ export async function province(renderer,chart,g,api,ready){
   if(g.scope.k&&!g.swimmer?.active)scene.fog.density=visibility.value*=1-.66*g.scope.k
   // Weather makes way for another year.
   // And for whoever is drawing a town: a plan is read on a clear day.
-  plain=T.MathUtils.damp(plain,g.mode==='survey'?1:g.night?.aloft?.8:0,7,dt);const clear=Math.max(dusk.value,plain)
+  plain=T.MathUtils.damp(plain,g.mode==='survey'?1:g.night?.aloft?.8:0,7,dt);const clear=Math.max(dusk.value,plain,lanternLit(g.p)?.65:0)
   if(clear>.01){const q=1-.8*clear;scene.fog.density=visibility.value*=q;sea.uniforms.inside.value*=1-clear;sea.uniforms.wall.value.w*=1-clear}
   // Prepare the aerial view during landing. Send compact rings, not a
   // separate structured clone of every point of the shore.

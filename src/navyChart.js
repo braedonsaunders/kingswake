@@ -11,7 +11,7 @@ import {readJob} from '../shared/jobs.js'
 import {camps as allCamps} from '../shared/marches.js'
 import {companies,factions} from '../shared/factions.js'
 import {campStrength} from '../shared/campLife.js'
-import {captains,courseOf} from '../shared/patrols.js'
+import {onWatch,captains,courseOf} from '../shared/patrols.js'
 import {seaPosts} from '../shared/rovers.js'
 import {coves,captainAt} from '../shared/anchorages.js'
 import {privateIce} from './iceHulls.js'
@@ -1018,7 +1018,7 @@ export function mapTools(chart){
    if(!mini)for(const r of captains)if(game.p.hunts?.[r.id]){
     const off=game.w.fleet.hunts?.[r.id]?.lost?.[0],live=game.w.fleet.enemies.find(e=>e.hunt===r.id&&!e.post)
     const q=live||courseOf(game.w.fleet,r,game.w.time),x=sx(q.x),y=sz(q.z)
-    const name=r.name+' · '+(off?'Defeated':live?.iced?'Frozen in':live?'In sight':q.speed?'Expected course':'At anchor')
+    const name=onWatch(game.w.fleet,r).name+' · '+(off?'Defeated':live?.iced?'Frozen in':live?'In sight':q.speed?'Expected course':'At anchor')
     if(!live&&!off)vessel(x,y,q.yaw,1.5*grow,red)
     if(x>0&&y>0&&x<width&&y<height){
      const font='600 17px "Barlow Condensed"'

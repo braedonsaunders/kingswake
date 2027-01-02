@@ -1,3 +1,4 @@
+import {legendUse} from '../shared/legendParts.js'
 import {powderLesson} from '../shared/arms.js'
 import {shipParts,ownsPart,rigged} from '../shared/seaPrizes.js'
 import {banned,fences,gigNear,illicit,forbidden,parcelSize} from '../shared/tradeGoods.js'
@@ -252,7 +253,7 @@ function pocketUI(s,p,w){
 export function wheelUI(s,mate,p,w){
  const keeps=mate||s.id!==p?.id?'':Object.keys(shipParts).filter(k=>ownsPart(p,k)).map(k=>{
   const part=shipParts[k]
-  return button('fitting/'+k,'<b>'+(pad.on||s.relics?.[part.end]&&!rigged(s,k)?'':key(part.end==='bow'?5:6)+' ')+(rigged(s,k)?'Use ':'Fit ')+part.name+'</b>'+part.use)
+  return button('fitting/'+k,'<b>'+(pad.on||s.relics?.[part.end]&&!rigged(s,k)?'':key(part.end==='bow'?5:6)+' ')+(rigged(s,k)?'Use ':'Fit ')+part.name+'</b>'+part.use+(p.seaPrizes?.[k]===true&&legendUse[k]?' '+legendUse[k]:''))
  }).join('')
  const c=s.winterCamp,f=s.freezeWatch
  const watch=c?(c.visitor?button('winter/tea','Share tea','nv-gold'):'')+button('winter/sleep','Sleep in the tent')+button('winter/land','Step onto the ice')+(c.tow?'':button('winter/cut',c.cutting?'Stop sawing':'Saw and burn · 4 min')+'<small>Fleet at any harbour · '+crowns(breakerFare(s))+' for a breaker</small>'):f&&!p?.mate?button('winter/stay',f.stay?'Bring us home':'Stay out all winter','nv-gold'):''

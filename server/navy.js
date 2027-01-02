@@ -1058,13 +1058,13 @@ function fire(world,s,bank,target,gunner,lower=false,challenge){
  const deck=bank==='deck',npc=s.id<0,h=specs(s),f=world.w.fleet,now=world.w.time
  if(h.oared)return
  if(!lower&&s.ready[bank]>now||s.brace>7||s.hp<=0)return
- let kind=lower?s.phase==='hot'?'hot':'round':deck?h.deck:s.ammo
+ let kind=lower?s.phase==='hot'?'hot':'round':deck?h.swivel?'grape':h.deck:s.ammo
  // Nobody stands at an empty locker in a fight. There is always round shot.
  if(!lower&&!deck&&kind!=='round'&&!s.mag[kind]){msg(world,s,'No '+ammo[kind].name.toLowerCase()+(kind==='hot'?'':' shot')+' left  ·  Round shot loaded');s.ammo=kind='round'}
  let aim=volley(s,bank,target,h)
  if(Math.abs(aim.angle)>traverse(bank)+.45)return
  if(f.holdFire?.host===s.id)delete f.holdFire
- if(!lower&&!deck&&kind!=='round')s.mag[kind]--
+ if(!lower&&(!deck||h.swivel)&&kind!=='round')s.mag[kind]--
  s.passage=false
  if(challenge)callOut(world,s,challenge,target)
  if(!npc&&!s.escort){
@@ -2013,7 +2013,7 @@ function step(w,s,h,helm,pilot){
    return
   }
   // Thin ice slows her, sound ice stops her, and the way back stays free.
-  const ice=!(s.cutUntil>now)&&throughIce(chart,h,{x:s.x,z:s.z,yaw:priorYaw},{x:q.x,z:q.z,yaw:s.yaw})
+  const ice=!s.pale&&!(s.cutUntil>now)&&throughIce(chart,h,{x:s.x,z:s.z,yaw:priorYaw},{x:q.x,z:q.z,yaw:s.yaw})
   if(ice){
    const hard=Math.hypot(s.speed,s.sway);if(ice.stop&&hard>.8)impact(w,s,hard,'ice',q.x,q.z)
    q.x=ice.x;q.z=ice.z;s.yaw=ice.yaw;s.speed=slowed(s.speed,ice.top,dt);s.sway*=.8;s.passage=false;s.warp=1

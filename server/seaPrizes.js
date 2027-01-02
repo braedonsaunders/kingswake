@@ -1,4 +1,4 @@
-import {fitLegends} from '../shared/legendParts.js'
+import {fitLegends,legendUse} from '../shared/legendParts.js'
 import {seaPrizes,shipParts,ownsPart,prizeOffer,targetOf,bellLine,netEnds,rigged,witness} from '../shared/seaPrizes.js'
 import {trafficNear} from './marine.js'
 import {hail} from './rovers.js'
@@ -55,12 +55,17 @@ export function earnFitting(w,e,crew){
   if(!s.winterCamp&&!(s.boundUntil>w.w.time))s.cutUntil=Math.max(s.cutUntil||0,w.w.time+100)
  }
  for(const p of crew){
-  if(ownsPart(p,e.hunt))continue
-  ;(p.seaPrizes??={})[e.hunt]=true
+  // The old summer hunt still earns the cage and its drawing. Only the
+  // ghost gives the light. Existing wins (true) retain both.
+  const summer=e.hunt==='night'&&!e.pale
+  const upgrade=e.pale&&p.seaPrizes?.night==='cage'
+  if(ownsPart(p,e.hunt)&&!upgrade)continue
+  ;(p.seaPrizes??={})[e.hunt]=summer?'cage':true
   fitLegends(p)
   const mine=p.own||p.ship
-  ;(mine.relics??={})[part.end]=e.hunt
-  w.msg(part.name+' fitted · '+part.use+' See Orders.','bell',p.id)
+  if(!upgrade)(mine.relics??={})[part.end]=e.hunt
+  const extra=!summer&&legendUse[e.hunt]
+  w.msg((upgrade?'':part.name+' fitted · ')+(extra||part.use+' See Orders.'),'bell',p.id)
  }
  if(seaPrizes[e.hunt])w.rumour?.(part.after||(e.hunt==='night'?'Little coats are washing up in cork boxes. Every one has a name sewn in.':'They opened the prison hatches. Even the turnkey went over the side.'))
 }

@@ -60,8 +60,8 @@ const rig=(work,first,label,winter,text,log)=>field(work,...(first?forward:stern
 export const crossing={id:'stair.tow',main:1,giver:'sal',title:'Who Let Go First',kind:'rescue',
  offer:'“When she brings the chain up you can see the rivets. They’re red first. Then they go white.”',
  ask:'How do we take them out?',steps:[
- {do:'ask',who:'salt-stair.sal',text:'“Crow’s Widow has a hot chain across the cut. You can break her drum, or take the tow wide.” Sal sets six pairs of boots in a row, toes pointing home. “One of you forward at the block. One by the boats. Alone, take a turn and leave it. It’ll hold.”',
- won:{flag:'queen',text:'“You broke the drum on Crow’s Widow. We can go straight out. Take the line to the outer block. Leave somebody at the boats if you can. If you can’t, take a turn. It’ll hold.”'},log:'One hand at the outer block, one by the boats. The line holds if I go alone.'},
+ {do:'ask',who:'salt-stair.sal',text:'“Crow left a hot chain across the cut. Break her drum on the Black Wake in West Bay, or take the tow wide.” Sal sets six pairs of boots in a row, toes pointing home. “One of you forward at the block. One by the boats. Alone, take a turn and leave it. It’ll hold.”',
+ won:{flag:'queen',text:'“You broke the drum on the Black Wake. We can go straight out. Take the line to the outer block. Leave somebody at the boats if you can. If you can’t, take a turn. It’ll hold.”'},log:'One hand at the outer block, one by the boats. The line holds if I go alone.'},
  {do:'ask',who:'salt-stair.sal',memory:{id:'elm.lining',coats:'Sal turns the lining out of her coat. Giles’s little stair is still there.'},text:'“Down the laundry. I can draw it with my eyes shut.” She does. There’s a little window at the foot. “Mind you don’t wake the woman in there. She’s been on her feet since before you were born.”',log:'The way into the iron ship is down the laundry. Nine of ours are still aboard.'},
  rig('dog',true,'Set the outer block on the rock','Drive the dog into sound ice. Set the block.',
  'You lay the rope in the cheek of the block. There is an old red thread in the grease. Jon must have practised this in the dark.',

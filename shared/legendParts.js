@@ -17,3 +17,9 @@ export function fitLegends(p,stored){
   ;(s.relics??={})[slot]=id
  }
 }
+
+export const lanternLit=p=>p?.ship?.active&&(!p.travel||p.travel.aboard)&&legendary(p.ship,'lantern')
+export const legendUse={
+ queen:'Crow’s swivels · Load grape and fire the foredeck gun to sweep a deck.',
+ night:'Pale lantern · Thins fog, steadies hands and restores Will at sea.'
+}

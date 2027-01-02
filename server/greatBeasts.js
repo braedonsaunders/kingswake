@@ -1,3 +1,4 @@
+import {lanternLit} from '../shared/legendParts.js'
 import {watchMill,handleMill,callRaft} from './millwright.js'
 import {watchHaul,handleNet,throwLine,takeLine} from './lastHaul.js'
 import {releaseNote} from './combat.js'
@@ -326,7 +327,7 @@ export function tickBlood(world){
    if(pool.now>=pool.max){if(p.will>pool.max)p.will=pool.max;continue}
    const still=p.travel&&!(p.travel.moving>now-2)&&p.stamina>=98
    const rate=p.resting?.6:still?.12:.05
-   p.will=min(pool.max,pool.now+rate+(p.fed>now?.15:0)+(nearWarmFire(world.w.province,p.travel)?.3:0))
+   p.will=min(pool.max,pool.now+rate+(lanternLit(p)?.12:0)+(p.fed>now?.15:0)+(nearWarmFire(world.w.province,p.travel)?.3:0))
   }
  }
 }

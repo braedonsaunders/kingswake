@@ -5,10 +5,10 @@ import {battleClock,exchange} from './clanWars.js'
 import {forming,refuge} from '../shared/encounters.js'
 import {challengeAt} from './encounters.js'
 import {sailStation,musterRovers,cruise,roverOrders,returnPurse} from './rovers.js'
-import {hunts,captains,huntById,patrolAt,formation,nextCaptain,challengeFrom} from '../shared/patrols.js'
+import {hunts,onWatch,captains,huntById,patrolAt,formation,nextCaptain,challengeFrom} from '../shared/patrols.js'
 import {rovers} from '../shared/rovers.js'
 import {day,laidUp} from '../shared/traffic.js'
-import {bearingIce} from '../shared/ice.js'
+import {bearingIce,iceState} from '../shared/ice.js'
 import {vessel,range,nearest,specs,offset,wrap,bearing,clamp,boardable,loft,supply,flagship} from '../shared/navy.js'
 import {prize,reward} from './goods.js'
 import {takePrint} from './longSlip.js'
@@ -34,6 +34,11 @@ function sail(f,r,i,q,memory,returning){
  const guard=r.id==='warden',e=vessel(-++f.seq,q,i?guard?'brig':i===1?'swift':'gunscow':r.hull)
  Object.assign(e.fit,{paint:r.id==='gold'?'human':'dwarf',crest:'star',deck:'falcon',battery:r.id==='queen'?'basilisk':'saker',
   frame:r.id==='queen'?'beak':'cedar',rig:i?'lateen':'square'})
+ if(r.id==='queen')Object.assign(e.fit,{paint:'pie',crest:'star'})
+ if(r.pale){
+  e.pale=true
+  Object.assign(e.fit,{paint:'elf',crest:'fir'})
+ }
  if(guard){
   Object.assign(e.fit,{paint:i?'orc':'warden',crest:'fir',...!i&&{frame:'iron',battery:'basilisk',hold:'hammocks'}})
   supply(e)
@@ -75,18 +80,22 @@ export function tickPatrols(world,players,spawn){
   battleClock(world,people,ice)
   musterRovers(world,people,ice,last)
   if(spawn&&!ice)dispatch(world,players,spawn)
-  for(const r of hunts){
-   let state=all[r.id]??={lost:{},saved:{}},q=patrolAt(r,time)
-   if(state.due<=time&&!near(q,people,2400)&&!f.enemies.some(e=>e.hunt===r.id))state=all[r.id]={lost:{},saved:{},returning:true}
-   const live=f.enemies.filter(e=>e.hunt===r.id)
+  for(const base of hunts){
+   let state=all[base.id]??={lost:{},saved:{}}
+   const live=f.enemies.filter(e=>e.hunt===base.id)
+   // Never move a visible ship or reset a win on a change of season.
+   if(base.winter&&!live.length)state.winter=(iceState(atlas)?.level||0)>.05
+   const r=onWatch(f,base),q=patrolAt(r,time)
+   const pale=r===base.winter
+   if(state.due<=time&&!near(q,people,2400)&&!live.length)state=all[r.id]={lost:{},saved:{},returning:true,winter:state.winter}
    for(const e of live)if(!near(e,people,2500)&&!e.lock){
     state.saved[e.post]={id:e.id,hp:e.hp,rig:e.rig,crew:e.crew,mag:e.mag,missing:e.missing||0}
     f.enemies.splice(f.enemies.indexOf(e),1)
    }
-   if(ice||!forming(q,people)||refuge(world,q,true))continue
+   if(ice&&!pale||!forming(q,people)||refuge(world,q,true))continue
    for(let i=0;i<formation(r);i++){
     const at=patrolAt(r,time,i)
-    if(state.lost[i]||live.some(e=>e.post===i)||bearingIce(atlas,at.x,at.z))continue
+    if(state.lost[i]||live.some(e=>e.post===i)||!pale&&bearingIce(atlas,at.x,at.z))continue
     sail(f,r,i,at,state.saved[i],state.returning);delete state.saved[i]
    }
   }
@@ -104,26 +113,23 @@ export function tickPatrols(world,players,spawn){
    for(const e of f.enemies)if(!e.warrant&&e.hunt&&!book[e.hunt]&&range(q,e)<620){
     book[e.hunt]=true
     if(!p.travel&&q.hp<=q.rating*.2)continue
-    world.msg(huntById.get(e.hunt).name+' sighted. Course marked on the chart.','toll',p.id)
+    world.msg(onWatch(f,huntById.get(e.hunt)).name+' sighted. Course marked on the chart.','toll',p.id)
    }
    if(shipless(p)||p.huntNotice>time||p.lastNotice>time+day-90||!atlas.ports.some(o=>range(q,o)<180))continue
-   const r=nearest(q,captains.filter(o=>!book[o.id]&&!w.factions?.[o.faction]?.gone))
-   if(!r)continue
-   book[r.id]=true;p.huntNotice=time+day
-   world.msg(r.name+' · '+crowns(r.bounty)+'. '+r.story,'toll',p.id)
+   patrolTip(world,p)
   }
  }
  for(const e of f.enemies)if(!e.warrant&&e.hunt&&e.hp>0&&!e.lock){
   if(waitingForCrew(f,e))continue
   if(e.battle){exchange(world,e,players,skirmish,sailStation);continue}
-  const r=huntById.get(e.hunt)
+  const r=onWatch(f,huntById.get(e.hunt))
   if(r.stops){
    cruise(world,e,r)
    if(!e.ruse&&!e.iced&&!e.post&&!e.free&&!(e.nextRaid>time)&&!w.factions?.[e.faction]?.gone&&!boardable(e)&&players.some(s=>range(s,e)<900&&canHunt(world,s)))ambush(world,e)
    continue
   }
   const at=patrolAt(r,time,e.post)
-  if(bearingIce(atlas,e.x,e.z)||bearingIce(atlas,at.x,at.z)){
+  if(!e.pale&&(bearingIce(atlas,e.x,e.z)||bearingIce(atlas,at.x,at.z))){
    e.iced=true;e.speed=e.turn=e.sway=e.sail=e.aimAt=0;e.anchor=true;continue
   }
   if(e.iced){delete e.iced;e.free=true}
@@ -192,7 +198,7 @@ export function pirateShot(world,b){
  return damageBoat(world,null,{s:v,x:b.x,z:b.z,pirate:true},b.dmg)
 }
 export function huntPrize(world,e,s,divide=n=>prize(world,s,n),crew){
- const {w}=world,state=w.fleet.hunts[e.hunt],r=huntById.get(e.hunt)
+ const {w}=world,state=w.fleet.hunts[e.hunt],r=onWatch(w.fleet,huntById.get(e.hunt))
  if(e.haul)returnPurse(world,e)
  state.lost[e.post]=true;state.due??=w.time+day*3
  if(!s||s.id<0||e.post)return
@@ -254,7 +260,7 @@ export function patrolOrders(world,e,targets,step,sheltered){
  if(e.iced)return []
  if(boardable(e))return targets
  if(e.raidFit)return roverOrders(world,e,targets,step,sheltered)
- const {time}=world.w,r=huntById.get(e.hunt),h=specs(e)
+ const {time,fleet}=world.w,r=onWatch(fleet,huntById.get(e.hunt)),h=specs(e)
  const nearby=targets.filter(q=>canHunt(world,q)&&range(e,q)<370&&!sheltered(world,q)&&!(e.hunt==='toll'&&q.tollUntil>time)&&challengeAt(world,q,'fleet:'+r.id,!!e.hitAt))
  const s=nearest(e,nearby)
  if(e.hunt==='toll'&&s&&!e.warned){
@@ -299,4 +305,18 @@ export function patrolOrders(world,e,targets,step,sheltered){
  e.anchor=false;e.sail=fleeing||d>65?3:1;e.oars=0
  step(world,e,h,clamp(wrap(a-e.yaw)*2.5,-1,1))
  return []
+}
+
+// A spoken tip and the quay notice enter the same captain on the chart.
+// A second greeting cannot empty the whole book in an afternoon.
+export function patrolTip(world,p,speaker){
+ const {w}=world,q=p.travel||p.ship
+ if(!q||shipless(p)||speaker&&p.patrolTold>w.time)return
+ const book=p.hunts??={},fleet=w.fleet
+ const r=nearest(q,captains.map(r=>onWatch(fleet,r)).filter(o=>!book[o.id]&&!w.factions?.[o.faction]?.gone&&!fleet.hunts?.[o.id]?.lost?.[0]))
+ if(!r)return
+ book[r.id]=true
+ if(speaker)p.patrolTold=w.time+day
+ else p.huntNotice=w.time+day
+ world.msg((speaker?speaker+' · ':'')+r.name+' · '+crowns(r.bounty)+'. '+r.story,'toll',p.id)
 }

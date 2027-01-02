@@ -723,7 +723,7 @@ function duel(world,p,i,{captain:r,hull,time}){
  const {w}=world,s=helm(world,p,hull),tier=hulls[hull].tier
  equip(p,Math.min(15,tier*2-2),r.id==='ox'?'fur':tier<=3?'quilt':tier<=5?'hide':'mail')
  p.gear.sword=p.gear.steel
- const point=r.stops?{...r,yaw:0}:patrolAt(r,w.time)
+ const point=r.stops?{...r,yaw:0}:patrolAt(r.winter||r,w.time)
  // The patrol comes into view on the approach. Let the real watch form
  // its escorts outside sight, then close to hailing distance.
  if(!i){
@@ -745,12 +745,12 @@ function duel(world,p,i,{captain:r,hull,time}){
  // These sails are already on the starting chart. A second sighting
  // announcement over the selected captain suggests the wrong pursuit.
  for(const e of w.fleet.enemies)if(!e.warrant&&e.hunt&&range(s,e)<620)p.hunts[e.hunt]=true
- if(enemy)world.action(p,{type:'waypoint',op:'set',x:enemy.x,z:enemy.z,name:r.name,track:'hunt',id:r.id})
+ if(enemy)world.action(p,{type:'waypoint',op:'set',x:enemy.x,z:enemy.z,name:enemy.name,track:'hunt',id:r.id})
  if(ashore)return ashore
  if(lead&&enemy&&range(s,enemy)>=310)return 'Follow the chart mark with your friend. Close to hail Captain Abel Flint.'
 }
 const intercept={
- night:['swift',1497],raid:['swift',122],gold:['brig',600],toll:['schooner',680],queen:['brig',1140],warden:['frigate',720],
+ night:['liner',1497],raid:['swift',122],gold:['brig',600],toll:['schooner',680],queen:['brig',1140],warden:['frigate',720],
  needle:['scow',330],tongs:['brig',86],gate:['brig',680],press:['brig',680],match:['scow',900],ox:['liner',1080],
  bellows:['frigate',740],assize:['crown',1790],snip:['scow',680]
 }
@@ -759,9 +759,9 @@ for(const captain of captains){
  const prize=seaPrizes[id]
  const line=prize?'Press F to hail '+prize.captain+'. '+prize.stages[0]+'.':
   id==='toll'?'Run past Martha Gate’s guns or take her ship.':captain.story
- card('Boss ships','ship-'+id,id==='toll'?'The blockade at Lothalen':prize?.ship||name,
+ card('Boss ships','ship-'+id,id==='toll'?'The blockade at Lothalen':captain.winter?.name||prize?.ship||name,
   hulls[hull].name+' · '+line,5,
-  {hull,time,captain,month:id==='ox'?1:7,chapter:hulls[hull].tier<5?'lamp.glass':'crown.keys',place:duel})
+  {hull,time,captain,month:id==='ox'||captain.winter?1:7,chapter:hulls[hull].tier<5?'lamp.glass':'crown.keys',place:duel})
 }
 // The first skipper signed the prize receipt. A friend can run alongside
 // without starting with a warrant of their own.
