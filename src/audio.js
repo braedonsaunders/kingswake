@@ -563,7 +563,7 @@ export class Sound{
  }
  // Reads the voiced text of an open page once. Call it after every repaint.
  async read(root,selector,who,at,voice='',meta={}){
-  const {exact=false,fallback='',by='',place='',sex='',kind=''}=typeof meta==='string'?{fallback:meta}:(meta||{})
+  const {exact=false,reading=false,fallback='',by='',place='',sex='',kind=''}=typeof meta==='string'?{fallback:meta}:(meta||{})
   const asked=performance.now()
   const list=[...root.querySelectorAll(selector)].map(e=>e.dataset.line||e.textContent)
   if(!this.master)return
@@ -573,7 +573,11 @@ export class Sound{
   const takes=new Map()
   for(const t of list.map(plain)){
    const fr=isFrenchPerson({voice,name:by||voice,place,text:t})
-   const raw=this.performance(words,t,by,voice,exact)||voice&&words.lines[lineKey(t,voice)]||!exact&&words.lines[lineKey(t)]?.filter(c=>sameAccent(voice,c[2],fr))||[]
+   // A written clue can quote a character cast from a town voice.
+   // For a face, only that speaker can use the borrowed voice.
+   const part=!voice&&by&&namedPart(by)
+   const raw=this.performance(words,t,by,voice,exact)||voice&&words.lines[lineKey(t,voice)]||
+    !exact&&words.lines[lineKey(t)]?.filter(c=>reading||c[2]===part||sameAccent(voice,c[2],fr))||[]
    const clips=this.spoken(raw,this.game?.parley?.on).filter(c=>!this.failedVoice.has(c[0]))
    if(clips.length)takes.set(t,clips)
   }
