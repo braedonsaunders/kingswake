@@ -1078,6 +1078,8 @@ export function readGuard(e,p,d,now){
   if(d>1.85&&(p.reload||p.stamina<costs.block)&&e.kind!=='mauler')return 'thrust'
   return base
 }
+// Somebody waiting for a turn circles for a while, then stands and watches.
+const waits=(e,now)=>(now*.4+e.index*.37)%1>.4&&footman(e)
 function planAttack(game,e,p,d,clear){
   if(e.disarmed>game.w.time)return
   if(!p.guard)e.guarded=null
@@ -1101,10 +1103,11 @@ function planAttack(game,e,p,d,clear){
   // a guard can meet both. The others circle and wait for a turn.
   const due=now+(answering?fighters[e.kind].tell:blows[move][0])
   let pressing=0,crowded=false
+  const foot=footman(e),quick=!foot||e.gentle
   for(const a of game.w.enemies){
     if(a===e||!(a.hp>0))continue
-    if(a.target!==p.id){if(a.wind&&footman(e)&&a.group===e.group)pressing++;continue}
-    if(a.wind){pressing++;if(abs(a.wind-due)<.4||!footman(e)||e.gentle)crowded=true}
+    if(a.target!==p.id){if(a.wind&&foot&&a.group===e.group)pressing++;continue}
+    if(a.wind){pressing++;if(quick||abs(a.wind-due)<.4)crowded=true}
     else if(yieldTurn&&a.next<=now&&!(a.stun>now)&&distance(a,p)<3.7)crowded=true
   }
   const occupied=pressing>1||crowded||Object.values(game.w.tracks||{}).some(o=>o.wind&&o.target===p.id)
@@ -1371,9 +1374,10 @@ export function fight(game,e,c,players){
     // Flank the guard, or fall back to shooting distance after a knife cut.
     const orbit=e.index%2?1:-1
     const back=(ranged&&d<6.7&&d>1.85?1.9:d<(e.covering>now?2.3:occupied?2.9:1.48)?1.17:0)
-    const across=(occupied?1.54:e.kind==='duelist'?1.65:e.kind==='mauler'?.27:.72)*orbit
+    const across=(occupied?waits(e,game.w.time)?0:1.54:e.kind==='duelist'?1.65:e.kind==='mauler'?.27:.72)*orbit
+    // Circling tries one step: a blocked place in the ring is simply waited in.
     move(game,e,(cos(e.angle)*across+sin(e.angle)*back)*.1,
-      (-sin(e.angle)*across+cos(e.angle)*back)*.1)
+      (-sin(e.angle)*across+cos(e.angle)*back)*.1,!!back||!occupied)
   }
 }
 // The same fight on a floor that is going somewhere. Whoever owns the deck
@@ -1398,7 +1402,7 @@ export function duel(game,e,p,{gap,same,chase,shift}){
   if(!action)return
   const {occupied,reach}=action
   if(!clear||gap>reach-.42&&(!occupied||gap>3.2))return chase(stats.speed*(e.limp>now?.56:1)*(e.guard?.7:1))
-  const across=(occupied?1.3:.6)*(e.index%2?1:-1),back=gap<(occupied?2.4:1.3)?1.1:0
+  const across=(occupied?waits(e,now)?0:1.3:.6)*(e.index%2?1:-1),back=gap<(occupied?2.4:1.3)?1.1:0
   shift((cos(e.angle)*across+sin(e.angle)*back)*.1,(-sin(e.angle)*across+cos(e.angle)*back)*.1)
 }
 export const outlawOps={ground,approach,fight,defend,place,campRoutine,wake,sight:(game,a,b,h)=>!obscured(game,a,b)&&!obstacle(game,point(a,1.55),{x:b.x,y:b.y+h,z:b.z})}
