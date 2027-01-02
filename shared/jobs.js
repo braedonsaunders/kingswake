@@ -688,6 +688,20 @@ export function cutPassage(q,boat,key,w,home=false){
  return {text:'At the shallows, '+key+' to launch your canoe · Paddle '+goal}
 }
 
+// The straight line from the landing ends in Rush’s cabin. Turn inland
+// between the two drying racks, then pass the well on the house side.
+function homeward(q){
+ if(!q||q.row||q.swim)return
+ const place=byPlace.get('shanty-bay'),a=place.yaw,dx=q.x-place.x,dz=q.z-place.z
+ const x=dx*cos(a)-dz*sin(a),z=dx*sin(a)+dz*cos(a)
+ if(x< -10||x>12||z<6||z>54)return
+ const point=(u,v)=>({...placeWorld(place,u,v),name:'Path'})
+ if(z>44)return point(3.96,42.8)
+ if(z>30)return point(3.1,29)
+ if(z>18&&x> -2)return point(-3.6,25)
+ if(z>14)return point(-3.2,13)
+ if(x>1&&z>8)return point(2,16.5)
+}
 export function guideLine(entry,p,w,live,town,talkKey){
  const spot=locateJob(entry,p,w?.time,w)
  if(entry.step?.rite==='yards'&&spot.range<=60){
@@ -722,9 +736,9 @@ export function guideLine(entry,p,w,live,town,talkKey){
  const pay=entry.job.main||entry.job.personal?'':bundleText(entry.reward)
  const room=spot.target?.room
  const place=spot.range>120&&spot.area&&!task.includes(spot.area)?spot.area:room&&!task.includes(room)?room:''
- const firstDoor=entry.id==='shanty.morning'&&entry.index===0&&spot.range>14&&p.travel?.z>4748
+ const firstDoor=entry.id==='shanty.morning'&&entry.index===0&&homeward(p.travel)
  const parts=[firstDoor?'Keep left off the pier':null,task,place,dist,pay?'For '+pay:''].filter(Boolean)
- return {title:entry.job.title,text:parts.join(' · '),target:door||(spot.target&&!spot.target.anywhere?{x:spot.target.x,z:spot.target.z,name:spot.name}:null),person:!!spot.who,spot}
+ return {title:entry.job.title,text:parts.join(' · '),target:firstDoor||door||(spot.target&&!spot.target.anywhere?{x:spot.target.x,z:spot.target.z,name:spot.name}:null),person:!!spot.who,spot}
 }
 
 // What mark sits over a person's head: active step target ('step') beats a new offer ('offer').

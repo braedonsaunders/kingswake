@@ -79,3 +79,26 @@ test('Fire to canoe, round the headland and through the Cut with a passenger',as
  assert.match(jobs.guide().text,/Canoe.*E to board/)
  assert.equal(jobs.guide().target.z,4922)
 })
+
+test('following the chalk marker from either side of the landing clears Rush’s walls and the fish racks',async()=>{
+ const {starts,buildStart}=await import('../server/starts.js')
+ const {walkable}=await import('../shared/lakeside.js')
+ const {startSpot}=await import('../shared/start.js')
+ const {guideLine}=await import('../shared/jobs.js')
+ for(const card of ['january','july']){
+  const {atlas,w,people}=buildStart(starts.get(card),[{key:'iris',name:'Iris'}])
+  const p=people.iris,entry=readJob('shanty.morning',p.jobs,true,w)
+  for(const seat of [0,1]){
+   const q=p.travel=startSpot(atlas,seat)
+   for(let i=0;i<360;i++){
+    const line=guideLine(entry,p,w),{x,z}=line.target
+    if(line.spot.here)break
+    const length=Math.hypot(x-q.x,z-q.z)
+    assert.ok(length>.1)
+    assert.ok(walkable(atlas,q,q.x+(x-q.x)*.2/length,q.z+(z-q.z)*.2/length,w.province),card+' · '+seat+' at '+q.x+', '+q.z)
+    assert.ok(!q.swim)
+   }
+   assert.ok(guideLine(entry,p,w).spot.here)
+  }
+ }
+})
