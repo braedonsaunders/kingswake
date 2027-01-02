@@ -45,6 +45,7 @@ function launch(world,r,state,i,at){
  const e=vessel(-++f.seq,at||station(q,i),i?hull:r.hull),company=livery(world,r)
  Object.assign(e.fit,fit,{crest:'star'})
  if(r.id==='gate')e.fit.battery='basilisk'
+ if(!i&&r.id==='ox')e.relics={siege:'ox'}
  supply(e)
  Object.assign(e,{hunt:r.id,raidFit:role,post:i,faction:r.faction,colour:company?.colour,raidTrim:company?.trim,
   active:true,name:i?r.wing[i-1]||'Second Wind':r.name,company:1,order,quiet:true,yaw:q.yaw,speed:q.speed,
