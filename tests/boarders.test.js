@@ -6,6 +6,7 @@ import {cabinOf,below,inRoom} from '../shared/cabins.js'
 import {makeBoarders} from '../src/boarders.js'
 import {hullPlan,lowerDeck,deckId} from '../shared/hullDeck.js'
 import {alongside} from '../server/boarders.js'
+import {cover,tickCombat} from '../server/combat.js'
 import {defeat} from '../server/navy.js'
 import {toShip} from '../shared/galleyDeck.js'
 const {hypot,abs}=Math
@@ -119,6 +120,23 @@ test('over the side there is water, or your own deck',()=>{
  go(t,p,far);p.travel.deck.yaw=side>0?-Math.PI/2:Math.PI/2;w.action(p,{type:'expedition',op:'move',pitch:0,air:.32,deck:{...p.travel.deck,x:far.x-side*.11,velocity:[-4*side,0]}})
  assert.ok(p.travel.fall);step(w,12);assert.ok(p.travel.swim);assert.ok(!p.travel.deck);step(w,3);assert.ok(!s.board.foot);assert.ok(s.board)
  const men=alive(w,e).length;act(p,'storm');assert.ok(p.travel.deck,'up the hooks again');assert.equal(alive(w,e).length,men)
+})
+test('Rail bows hold for a friend and a late contact cannot take the arrow',()=>{
+ const t=hooked('brig',true),{w,p,q,e,act}=t
+ ready(t);act(p,'storm');act(q,'storm');step(w,2)
+ const game=w.marches,enemy=alive(w,e)[0],hp=enemy.hp
+ const target={x:enemy.x,y:enemy.y+1.12,z:enemy.z},from={...target,x:target.x-2.4}
+ const crossing={...q.travel,x:target.x-1.2,z:target.z,y:enemy.y}
+ const fire=friends=>cover(game,p,from,target,11,{group:enemy.group,friends})
+ assert.equal(fire([crossing]),false)
+ assert.ok(!game.combat.shots.some(o=>o.source.coverGroup))
+ assert.equal(fire([]),true)
+ // The same short-lived body used for a sailor in the civilian sweep.
+ const contact={...crossing,id:-200000001,contact:true,hp:1}
+ game.w.enemies.unshift(contact)
+ tickCombat(game);tickCombat(game)
+ assert.equal(contact.hp,1)
+ assert.equal(enemy.hp,hp-11)
 })
 test('your own crew keep shooting from the rail while you are over there',()=>{
  const t=hooked('crown'),{w,p,s,e,act,heard}=t;ready(t);act(p,'storm');p.god=true;s.crew=12

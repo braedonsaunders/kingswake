@@ -10,6 +10,7 @@ import {openLake} from './deep.js'
 import {shipmate} from '../shared/anchorages.js'
 import {armedTool} from '../shared/arms.js'
 import {prize as splitPrize} from './goods.js'
+import {shipDeckPeople} from '../shared/deckPeople.js'
 import {hullPlan,deckId} from '../shared/hullDeck.js'
 import {inRoom,pacePrize,prizeChest,prizeOpen} from '../shared/cabins.js'
 import {hulls,specs,flagship,beamOf,offset,range} from '../shared/navy.js'
@@ -270,9 +271,16 @@ function covering(world,s,e,b){
  const {w}=world;b.volley??=w.time+5;if(w.time<b.volley||s.crew<3)return
  const men=across(world,s),far=o=>min(...men.map(p=>hypot(p.travel.deck.x-o.deck.x,p.travel.deck.z-o.deck.z))),list=crewOf(world,e).filter(o=>!o.waits&&!(o.stun>w.time)&&far(o)>1.9).sort((a,c)=>far(a)-far(c))
  if(!list.length)return
- b.volley=w.time+max(3.6,8-s.crew*.18-(s.order==='steel'?1.5:0))
- const o=list[0],h=specs(s),l=toShip(s,e.x,e.z),z=((round(w.time*10)%7)/7-.5)*h.L*.36,at=toWorld(s,Math.sign(l.x)*(h.B/2-.5),z)
- cover(world.marches,men[0],{x:at.x,y:h.H+1.7,z:at.z},{x:o.x,y:o.y+1.12,z:o.z},11)
+ const h=specs(s),l=toShip(s,e.x,e.z),z=((round(w.time*10)%7)/7-.5)*h.L*.36,at=toWorld(s,Math.sign(l.x)*(h.B/2-.5),z)
+ const players=[...world.active.values()],friends=[]
+ for(const p of players){
+  if(p.travel){friends.push(p.travel);continue}
+  const d=world.helms.get(p.id)?.deck
+  if(d?.ship===s.id&&p.ship===s)friends.push({...toWorld(s,d.x,d.z),y:d.y})
+ }
+ for(const q of shipDeckPeople(w,s,players,w.fleet.enemies,{helms:world.helms}))friends.push(q.at)
+ const sent=list.some(o=>!o.surrendered&&cover(world.marches,men[0],{...at,y:h.H+1.7},{x:o.x,y:o.y+1.12,z:o.z},11,{group:group(e),friends}))
+ b.volley=w.time+(sent?max(3.6,8-s.crew*.18-(s.order==='steel'?1.5:0)):.3)
 }
 export function tickBoarders(world){
  const {w}=world,land=w.province;if(!land?.enemies||!w.fleet)return

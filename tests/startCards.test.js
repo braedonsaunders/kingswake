@@ -231,3 +231,15 @@ test('both airships can lift at once',()=>{
   assert.ok(player.ship.ballast)
  }
 })
+
+test('Martha hails both schooners and lays her guns on the crossing after the toll offer',()=>{
+ const {world,p,guest}=open('ship-toll'),hailed=new Set()
+ const e=world.w.fleet.enemies.find(o=>o.hunt==='toll')
+ const msg=world.msg.bind(world)
+ world.msg=(line,kind,id)=>{if(line.startsWith('Martha Gate demands'))hailed.add(id);msg(line,kind,id)}
+ for(const o of [p,guest])world.action(o,{type:'navy',op:'canvas',sail:3,rev:o.ship.rev})
+ for(let i=0;i<150&&!e.aimAt;i++)world.tick()
+ assert.deepEqual(hailed,new Set([p.ship.id,guest.ship.id]))
+ assert.ok(world.w.time>=e.warned&&e.aimAt>world.w.time+1.2)
+ assert.ok(hailed.has(e.chasing))
+})
