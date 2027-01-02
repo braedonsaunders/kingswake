@@ -813,7 +813,26 @@ function company(world,p,i,{hull,id}){
  Object.assign(s,{x:-13940,z:746+95*i,yaw:Math.PI/2})
  const crew=muster(s)
  for(const role of roles)crew[role]=recruit(s,role,i)
- if(id==='airship')furnish(world,s)
+ if(id==='airship'){
+  furnish(world,s)
+  const lead=i&&skipper(world,p)
+  if(!lead)return
+  const ashore=meetAshore(world,p,lead)
+  if(ashore)return ashore
+  const other=lead.ship
+  if(!other.active||!other.lift&&!other.ballast&&range(s,other)<110)return
+  // Keep the same climb clock. At a mast or over land there may only
+  // be one safe berth, so join the captain on the furnished deck.
+  if(other.mast||other.ballast?.mast||!layBy(world,s,other)){
+   if(underWay(world,p,lead))return 'You are on your friend’s airship. Explore the cabin and the decks below.'
+   return
+  }
+  if(other.lift||other.ballast){
+   s.lift=other.lift||0
+   if(other.ballast)s.ballast=structuredClone(other.ballast)
+   return 'Fly beside your friend. Press E to leave the wheel and walk the decks.'
+  }
+ }
  if(id!=='fleet')return
  for(const [n,kind] of ['swift','heron','mackinaw','schooner'].entries()){
   const name=['Penny','Foam','Bell Cord','Skylark'][n]

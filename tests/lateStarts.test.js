@@ -93,3 +93,24 @@ test('the Warden invitation follows a rescued captain to the same port',()=>{
  assert.ok(range(guest.ship,s)>30&&range(guest.ship,s)<500)
  assert.match(guest.jobs.outing.text,/Cast off/)
 })
+
+test('the second airship finishes climbing with the first, under its own helm',()=>{
+ const {world,p,join}=start('airship')
+ world.action(p,{type:'navy',op:'ballast'})
+ world.w.time+=60
+ world.tick()
+ const guest=join()
+ assert.ok(p.ship.lift>0)
+ assert.equal(guest.ship.lift,p.ship.lift)
+ assert.notEqual(guest.ship,p.ship)
+ assert.deepEqual(guest.ship.ballast,p.ship.ballast)
+ assert.notEqual(guest.ship.ballast,p.ship.ballast)
+ assert.ok(range(p.ship,guest.ship)<80)
+ assert.match(guest.jobs.outing.text,/Fly beside/)
+ world.w.time+=60
+ world.tick()
+ assert.ok(!guest.ship.ballast)
+ assert.equal(guest.ship.lift,p.ship.lift)
+ world.action(guest,{type:'navy',op:'ballast'})
+ assert.ok(guest.ship.ballast&&!p.ship.ballast)
+})
