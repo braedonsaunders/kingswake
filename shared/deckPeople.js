@@ -624,7 +624,7 @@ export const deckCast={
   const addShip=s=>{
    if(!s||seen.has(s.id)||!hulls[s.hull])return
    const d=hypot(s.x-q.x,s.z-q.z)
-   if(d>175)return
+   if(d>(s.pale?43:175))return
    seen.add(s.id)
    const root=g.drawnHull?.(s.id)
    if(!root||!root.visible)return

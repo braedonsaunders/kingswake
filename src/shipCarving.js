@@ -94,7 +94,7 @@ export function rails(b,s,k){
    if(abs(z-gang)<.84+r||guns.some(u=>abs(u-z)<r+.34)||k.guard&&abs(z-k.house.at*k.L)<k.guard*2.3)continue
    const a=Math.atan((width(t+.01)-width(t-.01))/(half*.02)),m=b.at(...sideAt(e,t,-r*.74,.075),e*(PI/2+a))
    const stolen=pirate(s)&&i%3===1
-   if(s.hunt==='queen'){
+   if(s.hunt==='queen'||s.pale){
     if(i%3!==1&&t<.51)continue
     crowShield(m,r,i+e*sign)
    }else shield(m,stolen?'dwarf':id,r,stolen?0x286264:i%2?paint:timber[id]||tar,stolen?bronze:trim)
