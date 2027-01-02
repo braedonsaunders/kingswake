@@ -63,6 +63,7 @@ export function makeNavy(scene,g,chart,{send,note,ashore,wave,pause}){
  ui.id='navy';ui.hidden=true;document.body.append(ui)
  const fx=lakeBattle(scene,g),marks=fx.marks,marines=makeMarines(g,scene)
  fx.group.visible=false
+ g.waterColumn=fx.splash
  const map=mapTools(chart)
  const prepareChart=s=>map.prepare(s,g.p.race,g.options?.quality==='low')
  if(g.p.ship?.active)prepareChart(g.p.ship)
@@ -1120,6 +1121,8 @@ export function makeNavy(scene,g,chart,{send,note,ashore,wave,pause}){
    if(q.seated)head.set(q.seated.x,q.y+q.seated.top+.69,q.seated.z)
    else head.set(q.x,q.y+(q.lift||0)+1.64+.021*Math.sin(deck.step*3.6),q.z)
    camera.position.copy(root.localToWorld(head))
+   // Nobody sees out from inside whatever has come aboard.
+   g.monsters?.clearEye(camera.position)
    deckView(s,-tilt,viewYaw,dt)
    camera.near=.055;camera.fov=g.scope.lens(dt,g.options?.fov||72)
    camera.updateProjectionMatrix();camera.updateMatrixWorld()

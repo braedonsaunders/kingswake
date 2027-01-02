@@ -1,5 +1,6 @@
 import {bowStrike,wreckWash} from './webgpu/lakeWake.js'
 import {wakeMaterial} from './webgpu/waterTrails.js'
+import {monsterWash} from './webgpu/monsterWash.js'
 import {form} from '../shared/hullDeck.js'
 import {hulls} from '../shared/navy.js'
 import * as T from 'three/webgpu'
@@ -37,6 +38,9 @@ export function makeTrails(renderer,quality,u,wave){
  const scene=new T.Scene();scene.add(mesh);scene.matrixWorldAutoUpdate=false
  const camera=new T.OrthographicCamera(-1,1,1,-1,0,1),centre=[new T.Vector2(),new T.Vector2()],windows=[new T.Vector3(0,0,1/spans[0]),new T.Vector3(0,0,1/spans[1])]
  Object.assign(u,{trailMap:{value:film.texture},trailNear:{value:windows[0]},trailFar:{value:windows[1]},trailCount:{value:0}})
+ // And whatever rises out of it stirs it in its own way.
+ let stirrer
+ const wash=()=>stirrer??=monsterWash(scene,m.uniforms.frame)
  let wrecks
  function wreck(q,age,h){
   wrecks??=wreckWash(scene,m.uniforms.frame)
@@ -96,8 +100,8 @@ export function makeTrails(renderer,quality,u,wave){
   list.sort((a,b)=>a.d-b.d);list.length=min(list.length,most)
   for(const [i,span] of spans.entries()){const s=span/n*(i?8:4),c=centre[i].set(round(eye.x/s)*s,round(eye.z/s)*s);windows[i].set((eye.x-c.x)/span+.5,(eye.z-c.y)/span+.5,1/span)}
   const ox=round(eye.x/64)*64,oz=round(eye.z/64)*64
-  const boil=wrecks?.flush(ox,oz)
-  u.trailCount.value=list.length+(boil?1:0)
+  const boil=wrecks?.flush(ox,oz),stirred=stirrer?.flush(ox,oz)
+  u.trailCount.value=list.length+(boil?1:0)+(stirred?1:0)
   if(!u.trailCount.value){if(wiped)return list;wiped=true}else wiped=false
   // Pack just the strips in the water. A moored fleet used to send
   // 33 extra rows per hull, folded onto the last one at the rudder.
@@ -133,5 +137,5 @@ export function makeTrails(renderer,quality,u,wave){
   renderer.setRenderTarget(was);renderer.setClearColor(kept,alpha);renderer.autoClear=auto
   return list
  }
- return {pass,swim,wreck,update,clear(){tracks.clear();swimmers.clear();wrecks?.flush(0,0)},tracks,film}
+ return {pass,swim,wreck,wash,update,clear(){tracks.clear();swimmers.clear();wrecks?.flush(0,0)},tracks,film}
 }
