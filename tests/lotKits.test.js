@@ -56,6 +56,23 @@ test('street doors, stairs and rooms all use the shared survey',()=>{
   if(kind==='smithy')assert.ok(inside.goods.some(g=>g.name==='anvil'))
  }
 })
+test('a hollow between any two corners stays behind the masonry at both street distances',()=>{
+ const material=new MeshBasicMaterial({side:DoubleSide})
+ const lot={...sample,w:9.58,d:13.17,kind:'row'}
+ for(const [nx,nz] of [[1,0],[-1,0],[0,1],[0,-1]]){
+  const x=nx*lot.w/2+nz*1.37,z=nz*lot.d/2+nx*2.56
+  const height=(u,v)=>Math.min(-.24,-3.76+Math.hypot(u-x,v-z))
+  for(const [build,rich] of [[shell,false],[light,true],[light,false]]){
+   const m=new Mason()
+   build(m,lot,{height,rich})
+   const b=m.batches[build===shell?'granite':'plain'],mesh=new Mesh(b.geometry(),material)
+   const ray=new Raycaster(new Vector3(x+nx,-3.74,z+nz),new Vector3(-nx,0,-nz),.99,1.01)
+   assert.ok(ray.intersectObject(mesh).length,[build.name,rich,nx,nz].join(' '))
+   mesh.geometry.dispose()
+  }
+ }
+ material.dispose()
+})
 test('only an inn with a real stair loses the roped-off stair',()=>{
  function inn(stairs){
   const m=new Mason(),sp={w:10,d:9,h:3.3,ridge:0,race:'human',door:1.6,stone:0x654321,wood:0x997766}
