@@ -1,6 +1,7 @@
 // What there is to hear, without touching the browser. The tools that record
 // the voices and the tests read this file too.
 import {watches} from '../shared/justice.js'
+import {isAmbientVoice} from '../shared/voiceBase.js'
 
 // Text is the address of a spoken line. A line that was rewritten after it
 // was recorded has a new address, so the game stays silent instead of wrong.
@@ -175,7 +176,8 @@ export const troupe={
  young:['young-1','young-2','young-3'],folk:['folk-1','folk-2','folk-3','folk-4','folk-5','folk-6'],watch:['watch-fort','watch-north','watch-quay','watch-pine','watch-gate','watch-abbey']
 }
 const titles={magpie:'Thief',young:'',bandit:'Raider',captain:'Captain',folk:'',qc:'',watch:'Watch',bosun:'Bosun',topman:'Lookout',gunner:'Gunner',narrator:''}
-export const title=who=>titles[who]??titles[who.replace(/-.*/,'')]??who
+// A street voice can be shared by several people. Its recording ID is no name.
+export const title=who=>isAmbientVoice(who)?'':titles[who]??titles[who.replace(/-.*/,'')]??who
 export const speakerOf=(kind,id=0)=>troupe[kind]?.[Math.abs(Math.floor(id)||0)%troupe[kind].length]||kind
 // Seconds before the same thing is said again by anybody of that kind.
 export const patience={
