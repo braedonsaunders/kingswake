@@ -8,6 +8,7 @@ import {sheetKey,sheetSide} from '../shared/lidar.js'
 import {easternLimit} from '../shared/mattawa.js'
 import {reserveAt} from '../shared/reserves.js'
 import {siteAt,bigCutBank} from '../shared/sites.js'
+import {anchorSeats,hillMill} from '../shared/anchorWards.js'
 import {harbourCourts} from '../shared/harbourCourts.js'
 import {district,plot} from '../shared/streets.js'
 import {yardAt} from '../shared/farms.js'
@@ -32,7 +33,7 @@ function house(q){
 }
 function path(q,p){
  const reach=hypot(q.road.x-q.x,q.road.z-q.z)-p.b
- return {...p,x:p.x+p.s*(p.b+reach/2),z:p.z+p.c*(p.b+reach/2),a:1.05,b:reach/2}
+ return {...p,x:p.x+p.s*(p.b+reach/2),z:p.z+p.c*(p.b+reach/2),a:q.court?1.46:1.05,b:reach/2}
 }
 // Separating axes in the frames of both houses. Also test each wall
 // against the other front walk. Two walks may meet.
@@ -50,7 +51,7 @@ function touches(p,s){
  return abs(u)<abs(dx)+p.a+r&&abs(v)<abs(dz)+p.b+r&&
   abs(u*dz-v*dx)<abs(dx)*p.b+abs(dz)*p.a+s.long*.5*r
 }
-function covered(q,p,walk,save){
+function covered(q,p,walk,save,skip){
  const halo=11
  for(let j=grid(min(q.z,q.road.z)-halo);j<=grid(max(q.z,q.road.z)+halo);j++)
   for(let i=grid(min(q.x,q.road.x)-halo);i<=grid(max(q.x,q.road.x)+halo);i++){
@@ -59,6 +60,7 @@ function covered(q,p,walk,save){
     if(list)list.push(save)
     else streets.set(k,[save])
    }else if(list)for(const b of list){
+    if(b===skip)continue
     if(!apart(p,b.p,.34)||!apart(walk,b.p,.18)||!apart(b.walk,p,.18))return true
    }
   }
@@ -78,33 +80,43 @@ const old=chart.ports.map(port=>{
  })
  return {port,yards}
 })
-function survey(q){
+function survey(q,skip){
+ // A rear court has a private strip at its door, and a narrower public
+ // passage from there to the street. Reserve both before filling any gap.
  const p=house(q),walk=path(q,p)
- if(covered(q,p,walk))return 'occupied'
+ const yard=q.court?{...p,x:p.x+p.s*3.55,z:p.z+p.c*3.55,b:p.b+3.55}:p
+ if(covered(q,yard,walk,null,skip))return 'occupied'
  if(bad(q.x,q.z,hypot(p.a,p.b)))return 'reserved'
  for(const {port,yards} of old)if(abs(q.x-port.landX)<520&&abs(q.z-port.landZ)<520){
-  if(yards.some(y=>!apart(p,y,.5)||!apart(walk,y,.5)))return 'garden'
+  if(yards.some(y=>!apart(yard,y,.5)||!apart(walk,y,.5)))return 'garden'
  }
- if(spans(q.x,q.z,16).some(s=>touches(p,s)))return 'street'
+ if(spans(yard.x,yard.z,20).some(s=>touches(yard,s)))return 'street'
  let lo=Infinity,hi=-Infinity,last
- for(const u of [-p.a,0,p.a])for(const v of [-p.b,0,p.b]){
+ for(const u of [-p.a,0,p.a])for(const v of q.court?[-p.b,0,p.b,p.b+3.5,p.b+7.1]:[-p.b,0,p.b]){
   const x=p.x+p.c*u+p.s*v,z=p.z-p.s*u+p.c*v
   if(bad(x,z,.8)||reservedGround(chart,x,z))return 'plan'
   const h=chart.height(x,z)
   if(!(h>(chart.still(x,z)??0)+.36))return 'wet'
   lo=min(lo,h);hi=max(hi,h)
   if(hi-lo>min(2,q.w*.23))return 'slope'
-  if(!u&&v>0)last=h
+  if(!u&&v===p.b)last=h
  }
- const n=ceil(walk.b)
+ // Sub-metre ledges can lie entirely between two metre samples.
+ const n=ceil(2*walk.b/.36)
+ let landing=last
  for(let i=1;i<=n;i++){
   const v=p.b+walk.b*2*i/n,x=p.x+p.s*v,z=p.z+p.c*v
-  if(bad(x,z,1.1))return 'blocked'
+  if((i%3===0||i===n)&&(bad(x,z,1.1)||reservedGround(chart,x,z,1.1,false,true)))return 'blocked'
   const h=chart.height(x,z)
   if(!(h>(chart.still(x,z)??0)+.2)||abs(h-last)>.18+.26*walk.b*2/n)return 'approach'
+  if(i%5===0){
+   if(abs(h-landing)>.18+.26*walk.b*10/n)return 'approach'
+   landing=h
+  }
   last=h
  }
- covered(q,p,walk,{p,walk})
+ if(skip)return null
+ covered(q,yard,walk,{p:yard,walk,q})
  buildings.push(q)
  return null
 }
@@ -147,6 +159,30 @@ function make(o,front,w,d,set,tag,big=false){
 }
 // The headlands with no road have hand-sited courts on dry rock.
 // The open end of each walk is on a shared landing instead of a road.
+// These foundations were selected from the first survey. Keep them
+// stable when fitting the neighbours around an edited gate or square.
+const civicIds=new Set([hillMill,'L-242.181552469219535','L-242.232124933380754',...anchorSeats.map(s=>s.hall)])
+const civic=[
+ [235485100129,33181.06,-8732.79,-2.164339,9.72,11,33172.69,-8738.44,2.7],
+ [25888471351555,32909.2,-9271.48,-.57259,10.11,12,32903.02,-9261.9,2.7],
+ [23886412215421,33460.89,-8909.39,-.620249,9.22,9,33455.13,-8901.33,2.7],
+ [56016628136344,34042.91,-9619.01,.005494,10.21,11,34042.96,-9608.91,2.7],
+ [27117235825941,34076.09,-8535.9,-.035699,9.2,10,34075.72,-8525.51,2.7],
+ [152508924539429,34751.94,-8900.89,1.58585,10.44,13,34763.84,-8901.07,2.7],
+ [254455651275796,33441.84,-10139.63,.018254,8.48,16,33442.1,-10125.38,3.55],
+ [60859235233528,34756.43,-10143.75,-3.101614,10.19,11,34756,-10154.64,2.7],
+ [46483030791529,34225.21,-7953.45,-1.017502,10.77,10,34216.36,-7947.99,2.7],
+ [75445123756205,34945.79,-7934.69,-1.022446,7.87,10.05,34932.38,-7926.49,8],
+ [181552469219535,33874.81,-8997.74,1.582701,10.05,16,33888.26,-8997.9,3.55],
+ [232124933380754,33898.43,-9077.32,-1.559169,10.82,13,33887.33,-9077.19,2.7],
+ [118210887948380,33838.45,-9460.17,.01724,11,10.91,33838.64,-9449.27,3.55]
+]
+for(const [n,x,z,yaw,w,d,u,v,set] of civic){
+ const id='L'+sheetKey(band(x),band(z))+'.'+n
+ const reason=survey({id,x,z,yaw,w,d,road:{x:u,z:v},set,tier:districtAt(x,z).tier,
+  seed:floor(n/65536),floors:3,kind:id===hillMill?'mill':n===181552469219535?'market':n===232124933380754?'chapel':'hall',people:'human'})
+ if(!civicIds.has(id)||reason)throw Error('Civic plan '+id+' '+reason)
+}
 const courts={}
 if(!anchor)for(const q of harbourCourts){
  const tag='court/'+q.x+'/'+q.z
@@ -201,6 +237,7 @@ function place(o){
    const f=seat(road,at+(j-(n-1)*.5)*(w+.58)+shift,side)
    if(!f)continue
    const q=make(o,f,shift?max(5,cm(w*.76)):w,shift?max(7,cm(d*.8)):d,setback,key,n>1)
+   if(civicIds.has(q.id)){made++;break}
    reason=survey(q)
    if(!reason){made++;break}
    if(reason==='reserved'||reason==='wet')break
@@ -225,31 +262,62 @@ function wall(p){
  const list=streets.get(bin(grid(p.x),grid(p.z)))
  return list?.some(b=>!apart(p,b.p,0))
 }
-function fill(road,side,a,b){
+// Keep the dense grid around the market, then let runs split into
+// terraces, cottage pairs and isolated gardens within the outer ward.
+function density(w,x,z){
+ if(w.tier===3)return 1
+ if(w.city==='crown')return max(0,1-(hypot(x-33800,z+9150)-1400)/1730)
+ return max(0,(1-hypot(x-w.x,z-w.z)/w.r)/.44)
+}
+function fill(road,side,a,b,outer){
  const n=ceil((b-a)/11.45),pitch=(b-a)/n
  if(pitch<5.45)return
  for(let j=0;j<n;j++){
   const at=a+(j+.5)*pitch,f=seat(road,at,side)
   if(!f)continue
   const tag='row/'+cm(f.x)+'/'+cm(f.z)+'/'+side
+  const p=strip(f),ward=districtAt(p.x,p.z)
+  if(!ward)continue
+  const weight=density(ward,p.x,p.z)
+  if(outer&&(hash('terrace/'+floor(f.x/38)+'/'+floor(f.z/38))%100>weight*90||hash(tag)%100>weight*100))continue
+  const distance=outer?cm(3.4+(1-weight)*8+hash(tag)%3):2.7
   for(const trim of [0,.75,2,4,6]){
    const w=cm(min(11,max(5,pitch-.48-trim)))
-   const q=make({},f,w,trim?7:9+hash(tag)%5,2.7,tag)
-   if(q.tier!==3)break
-   q.kind='row'
+   const q=make({},f,w,trim?7:8+hash(tag)%9,distance,tag)
+   if(q.tier!==(outer?2:3))break
+   if(!outer)q.kind='row'
+   else if(weight<.55)q.floors=1+q.seed%2
    const fault=survey(q)
    if(!fault||fault==='reserved'||fault==='wet'||w===5&&trim)break
   }
  }
 }
-function streetRuns(add){
+// Junctions and short bends can leave room for a shop next to one
+// long blank gable. Work back from both ends before leaving an alley.
+function closeGap(id,side,a,b){
+ if(b-a<4.3)return
+ for(let s=a+2.5;s<b-1.5;s+=1.12){
+  const f=seat(id,s,side)
+  if(!f)continue
+  const tag='corner/'+cm(f.x)+'/'+cm(f.z)+'/'+side
+  for(const w of [11,8,6.3,5]){
+   const q=make({},f,w,7,2.55,tag)
+   if(q.tier!==3)break
+   q.kind=q.seed%2?'shop':'row'
+   q.floors=w>=8?4:2+q.seed%2
+   if(!survey(q)){s+=w*.5+1.9;break}
+  }
+ }
+}
+function streetRuns(add,outer=false,tight=false){
+ const cities={}
  let frontage=0,built=0
  for(const [id,road] of roadLines.entries()){
   if(!road.class)continue
   const l=road[3],S=road.S
   for(const side of [-1,1]){
    let a=null,b
-   const finish=()=>{if(a!==null&&add)fill(id,side,a,b);a=null}
+   const finish=()=>{if(a!==null&&add)(tight?closeGap:fill)(id,side,a,b,outer);a=null}
    for(let i=0;i<S.length-1;i++){
     if(!wanted(l[2*i],l[2*i+1])){finish();continue}
     const len=S[i+1]-S[i],n=ceil(len),step=len/n
@@ -258,23 +326,30 @@ function streetRuns(add){
      const at=S[i]+step*(j+.5),f=seat(id,at,side)
      if(!f){finish();break}
      const p=strip(f)
-     if(districtAt(p.x,p.z)?.tier!==3){finish();j+=20;continue}
+     const ward=districtAt(p.x,p.z)
+     if(ward?.tier!==(outer?2:3)){finish();j+=ward?4:20;continue}
+     const city=cities[ward.city]??={front:0,built:0}
      j++
-     if(wall(p)){built+=step;frontage+=step;finish();continue}
+     if(wall(p)){city.front+=step;city.built+=step;built+=step;frontage+=step;finish();continue}
      if(add){
       if(a===null)a=at-step/2
       b=at+step/2
      }else if(!bad(p.x,p.z,0)&&!reservedGround(chart,p.x,p.z)&&chart.height(p.x,p.z)>(chart.still(p.x,p.z)??0)+.36){
-      frontage+=step
+      city.front+=step;frontage+=step
      }
     }
    }
    finish()
   }
  }
+ if(!add)for(const [name,c] of Object.entries(cities))console.log(name,round(c.built),round(c.front),cm(100*c.built/c.front))
  if(!add)console.log('Core street sides',round(built),'of',round(frontage),'m',cm(100*built/frontage)+'%')
 }
 streetRuns(true)
+streetRuns(true,false,true)
+streetRuns(true,true)
+console.log('Fronts',buildings.length)
+backCourts()
 streetRuns(false)
 prepareCountry(buildings,chart)
 const folder='public/lake/lots',tiles=new Map(),ids=new Set(),tiers=[0,0,0,0]
@@ -285,7 +360,9 @@ for(const q of buildings){
  tiers[q.tier]++
  const i=band(q.x),j=band(q.z),key=sheetKey(i,j)
  if(!tiles.has(key))tiles.set(key,{i,j,rows:[]})
- tiles.get(key).rows.push([Number(q.id.split('.')[1]),q.x,q.z,q.yaw,q.w,q.d,q.floors,q.kind,q.people,q.seed,q.tier,q.road.x,q.road.z,q.set])
+ const row=[Number(q.id.split('.')[1]),q.x,q.z,q.yaw,q.w,q.d,q.floors,q.kind,q.people,q.seed,q.tier,q.road.x,q.road.z,q.set]
+ if(q.court)row.push(q.court)
+ tiles.get(key).rows.push(row)
 }
 mkdirSync(folder,{recursive:true})
 const list=[],files=[]
@@ -299,7 +376,84 @@ for(const {i,j,rows} of [...tiles.values()].sort((a,b)=>a.j-b.j||a.i-b.i)){
  bytes+=data.length
 }
 for(const f of readdirSync(folder))if(/^-?\d+_-?\d+\.bin$/.test(f)&&!files.includes(f))unlinkSync(folder+'/'+f)
-const format=['number','x','z','yaw','width','depth','floors','kind','people','seed','tier','roadX','roadZ','setback']
+const format=['number','x','z','yaw','width','depth','floors','kind','people','seed','tier','roadX','roadZ','setback','court']
 writeFileSync(folder+'/sheets.json',JSON.stringify({format,files})+'\n')
 writeFileSync('shared/lotIndex.js','// Generated by tools/lots.mjs\nexport const lotSheets='+JSON.stringify(list)+'\n')
 console.log('Lots',ids.size,tiers,'sheets',tiles.size,'bytes',bytes)
+
+// Look down the sides of existing houses, in their own frame. Use the
+// interstices first. In a close terrace a pair can yield a strip of their
+// frontage to a passage. Recheck both shifted doorways first.
+function recede({q,p},amount){
+ if(!amount)return q
+ const d=amount/2,shift=(x,z)=>({x:cm(x+p.c*d),z:cm(z-p.s*d)})
+ const road=shift(q.road.x,q.road.z),near=toRoad(road.x,road.z,.009)
+ if(!near||abs(near.r+q.set+p.b-hypot(q.x-q.road.x,q.z-q.road.z))>.012)return
+ const move={...q,...shift(q.x,q.z),w:cm(q.w-abs(amount)),road}
+ if(sheet(move)!==sheet(q)||districtAt(move.x,move.z)?.tier!==q.tier)return
+ const b=streets.get(bin(grid(q.x),grid(q.z))).find(b=>b.q===q)
+ if(!survey(move,b))return move
+}
+function backCourts(){
+ const protectedIds=civicIds
+ const gateways=new Map(),pairs=[]
+ for(const q of buildings){
+  if(q.tier<2||q.set>12||protectedIds.has(q.id))continue
+  const nearby=streets.get(bin(grid(q.x),grid(q.z)))
+  const a=nearby.find(b=>b.q===q),{p}=a
+  let second,space=11
+  for(const b of nearby){
+   if(b===a||b.q.tier!==q.tier||b.q.set>12||protectedIds.has(b.q.id))continue
+   if(p.c*b.p.c+p.s*b.p.s<.997)continue
+   const dx=b.q.x-q.x,dz=b.q.z-q.z
+   if(abs(p.s*dx+p.c*dz)>8)continue
+   const gap=p.c*dx-p.s*dz-p.a-b.p.a
+   if(gap>=0&&gap<space){space=gap;second=b}
+  }
+  if(second)pairs.push({a,b:second,space})
+ }
+ pairs.sort((a,b)=>b.space-a.space)
+ for(const {a,b,space} of pairs){
+  const {p,q}=a,w=districtAt(q.x,q.z)
+  if(!w||q.seed%100>=density(w,q.x,q.z)*100)continue
+  const trim=max(0,3.55-space)
+  if(trim&&min(q.w,b.q.w)-trim/2<5)continue
+  const offset=(q.w+space)/2
+  const x=q.road.x+p.c*offset,z=q.road.z-p.s*offset
+  const road=toRoad(x,z,.6)
+  if(!road||abs(road.tz*p.s-road.tx*p.c)<.999)continue
+  const side=Math.sign(road.tz*p.s-road.tx*p.c)
+  const f={...road,side}
+  const tag='yard/'+q.id+'/'+b.q.id,seed=hash(tag)
+  const spacing=q.tier===3?20:25
+  if(gateways.get(bin(grid(x),grid(z)))?.some(pt=>hypot(pt.x-x,pt.z-z)<spacing))continue
+  const left=recede(a,-trim/2),right=recede(b,trim/2)
+  if(!left||!right)continue
+  const first=a.p,next=b.p
+  a.p=house(left)
+  b.p=house(right)
+  const reach=max(q.set+q.d,b.q.set+b.q.d)
+  let found=false
+  for(const depth of [seed%3?10:23,9,27,41]){
+   const rear=make({},f,depth===9?6:7+seed%5,depth===9?7:8+(seed>>>8)%6,cm(reach+depth),tag)
+   if(!(rear.tier>=2))continue
+   rear.kind=['shed','house','workshop','house','stable','workshop','shed','house'][(seed>>>4)%8]
+   rear.floors=rear.kind==='house'?2+(seed>>>9)%2:rear.kind==='workshop'?1+(seed>>>9)%2:1
+   rear.court=['vegetables','orchard','green','yard'][(seed>>>13)%4]
+   if(survey(rear))continue
+   found=true
+   Object.assign(q,left)
+   Object.assign(b.q,right)
+   a.walk=path(q,a.p)
+   b.walk=path(b.q,b.p)
+   for(let i=grid(x-spacing);i<=grid(x+spacing);i++)for(let j=grid(z-spacing);j<=grid(z+spacing);j++){
+    const k=bin(i,j)
+    if(!gateways.has(k))gateways.set(k,[])
+    gateways.get(k).push({x,z})
+   }
+   break
+  }
+  if(!found){a.p=first;b.p=next}
+ }
+ console.log('Back courts',buildings.filter(q=>q.court).length)
+}
