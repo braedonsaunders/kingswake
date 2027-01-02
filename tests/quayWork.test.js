@@ -11,6 +11,7 @@ import {hull as galley,routeOf,ships,galleyAt} from '../shared/galleys.js'
 import {laneBoats,craft,whereAt,around,boatById} from '../shared/traffic.js'
 import {merchant} from '../shared/afloat.js'
 import {World} from './sailors.js'
+import {inTurn} from '../server/fairway.js'
 import {trafficNear} from '../server/marine.js'
 import {steerTraffic} from '../server/rightOfWay.js'
 const {sin,cos,abs,max}=Math,chart=realmLand(loadAtlas())
@@ -54,15 +55,26 @@ for(const id of ['elm','saint','crown','powder']){
 test('All the scheduled galleys, packets, barges and traders clear the loading berths',()=>{
  const out={}
  function check(o,L,B){
-  if(!o||o.gone)return
+  if(!o||o.gone===true)return
   for(const q of quays)if(abs(q.x-o.x)<50&&abs(q.z-o.z)<50&&range(q,o)<L/2+q.L/2+4)
-   assert.ok(gap(q,{...o,L,B})>.6,q.name+' fouls a scheduled crossing')
+   assert.ok(gap(q,{...o,L,B})>.6,q.name+' fouls '+(o.ship?.name||'a scheduled crossing'))
  }
  for(const s of new Map(ships.map(s=>[s.round.id,s])).values()){
   const {P}=routeOf(s.round)
-  for(let t=0;t<P;t++)check(galleyAt(chart,s,t,null,out),galley.L,galley.W)
+  for(let t=0;t<P;t+=.25)check(galleyAt(chart,s,t,null,out),galley.L,galley.W)
  }
  for(const o of laneBoats(chart))for(let t=0;t<o.P;t++)check(whereAt(o,t,out),craft[o.k].L,craft[o.k].B)
+})
+
+test('The pilot sees a galley under way across the head of Powder Quay',()=>{
+ const world=new World(),port=world.atlas.ports.find(p=>p.id==='powder')
+ const ship=ships.find(o=>o.id==='winifred'),s=vessel(1,port,'swift')
+ const at=world.w.time=1300,g=galleyAt(world.atlas,ship,at)
+ assert.ok(g.gone>0)
+ Object.assign(s,mooring(port,s,world.atlas))
+ const {plan,first}=inTurn(world,s,port,()=>({kind:'off',at,x:g.x,z:g.z,yaw:g.yaw,runs:[[1,1,1,1,[1,0]]]}))
+ assert.ok(!plan)
+ assert.equal(first?.ship?.id,ship.id)
 })
 
 test('The server sees those same twenty keels, steers around them and remembers damage',()=>{

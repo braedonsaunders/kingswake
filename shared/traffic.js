@@ -255,10 +255,10 @@ export {laidUp}
 // Along the working piers, in the district's own coordinates.
 // Hull, centre across and out, quarter turns, ring on the pier.
 const quayPlan={
- elm:[['trader',-39,29,0,-30,34],['swift',-16,32,0,-26,35],['brig',40,29,0,30,31],['mackinaw',22,42,0,26,32],['scow',57,31,1,54,21]],
+ elm:[['trader',-39,29,0,-30,34],['swift',-16,32,0,-26,35],['brig',40,29,0,30,31],['mackinaw',30,39,0,29,32],['scow',57,31,1,54,21]],
  saint:[['trader',-36,26,0,-23.5,28],['swift',-20,37,1,-22,29],['mackinaw',-50,23,1,-49,13],['scow',26,23,0,23,8],['brig',41,24,0,22,8]],
  crown:[['schooner',-65,38,0,-59,40],['trader',-41,38,0,-47,40],['brig',66,39,0,59,40],['heron',42,36,0,47,40],['swift',-18,32,0,-29,39]],
- powder:[['trader',-24,50,0,-29,29],['swift',-13,42,0,-28.5,29],['brig',-39,53,0,-31,29],['mackinaw',25,63,0,40,52],['tug',48,84,1,48,71]]
+ powder:[['trader',-24,50,0,-29,29],['swift',-13,42,0,-28.5,29],['brig',-39,53,0,-31,29],['mackinaw',25,63,0,40,52],['tug',30,39,0,40,39]]
 }
 export const craftOf=o=>o.quay||craft[o.k]
 const workingPorts=Object.keys(quayPlan),firstQuay=108000000

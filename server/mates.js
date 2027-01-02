@@ -179,7 +179,7 @@ export function mayTake(world,p){
 }
 export function takeOut(world,p,lead){
  // A clan's ship can leave while her owner stays at work ashore.
- if(lead.travel&&ours(lead.id,p))world.msg(p.name+' takes '+p.ship.name+' out','bell',lead.id)
+ if(lead.travel&&!lead.travel.aboard&&!lead.travel.gang&&ours(lead.id,p))world.msg(p.name+' takes '+p.ship.name+' out','bell',lead.id)
  else if(lead.travel)carry(world,lead)
  give(world,p.ship,p)
 }
