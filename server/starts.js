@@ -180,9 +180,10 @@ function bonfire(world,p,i){
  }
  watchFire(world,p)
 }
+const farmShore={x:-31745,z:2258}
 card('Animals','flock','Six bells home','Backslash calls the dog. Walk behind the six sheep to guide them through the gate.',5,{month:1,time:680,chapter:'thorn.oars',place(world,p,i){
  p.tool='hands'
- const x=-31232,z=2471,v=world.w.province
+ const x=farmShore.x-14,z=farmShore.z,v=world.w.province
  equip(p,3,'fur')
  p.goods.grain=5
  if(!i){
@@ -259,7 +260,7 @@ card('Animals','bridle','At the bridle','Name a horse, tend its coat and ride. M
 
 card('Animals','nest','Eggs for breakfast','Gather eggs at the lean-to by the fire. Scatter grain and watch the hens come running.',5,{month:7,time:320,chapter:'thorn.oars',place(world,p,i){
  p.tool='hands'
- const x=-31218,z=2471,{w}=world,v=w.province
+ const {x,z}=farmShore,{w}=world,v=w.province
  p.goods.grain=4
  if(!i){
   stand(world,p,x,z+6)

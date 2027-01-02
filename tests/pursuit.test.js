@@ -14,7 +14,7 @@ function step(w){
 test('the inland patrol follows beyond the surveyed streets of all towns',()=>{
  const w=new World(),p=w.add('one','Marin')
  const roads={
-  thorn:[14,0,0],cairn:[18,2,0],lamp:[18,2,0],salt:[24,-4,0],
+  thorn:[14,0,0],cairn:[18,2,0],lamp:[24,2,0],salt:[24,-4,0],
   rook:[24,0,0],crown:[18,0,-.6],tarn:[-4,0,0],powder:[18,-5.3,0]
  }
  for(const port of w.atlas.ports){
