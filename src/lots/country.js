@@ -2,7 +2,7 @@
 // live here. Houses, rooms, families and shops remain on the common plan.
 import * as T from 'three'
 import {lotExcluded,lotRevision,lotsNear} from '../../shared/lots.js'
-import {lotLocal,lotWorld} from '../../shared/lotPlan.js'
+import {lotBase,lotWorld} from '../../shared/lotPlan.js'
 import {bridges} from '../../shared/roads.js'
 import {nearbyGrove} from '../../shared/grove.js'
 import {calendar} from '../../shared/season.js'
@@ -17,6 +17,7 @@ import {model} from './countryCraft.js'
 
 const {PI,atan2,abs,hypot,sin,cos,min,max,floor}=Math
 const reach=222
+const turning=new Set(['wheel','froth','sails'])
 const farForms=new Set(['snake','stook','oats','cock','trunk'])
 const distance=(a,b)=>hypot(a.x-b.x,a.z-b.z)
 const approaches=bridges.filter(b=>b.long>=18&&!b.fork).map(b=>
@@ -125,12 +126,31 @@ function* survey(chart,land,eye,put,yards,worn){
   else if(l.kind==='mill'){
    const p=millBank(land,l,wheelSite(land,l))
    if(p){
-    put('axle',p);put('wheel',p)
-    // A short shaft runs straight into the mill wall. At a distant
-    // wheel the gearing is out in the stream on its own trestle.
-    const {x,z}=lotLocal(l,p.x,p.z),r=hypot(x,z)
-    const length=r*(1-min(l.w/(2*abs(x)),l.d/(2*abs(z))))+.08
-    if(length>1.4&&length<7&&p.y>land.height(l.x,l.z)+.16)put('shaft',{...p,length})
+    const {length,...hub}=p
+    put('shaft',p)
+    put('axle',hub)
+    put('wheel',{...hub,length:1},1.53)
+    const head={...hub,yaw:p.yaw+(p.flow<0?PI:0)}
+    put('race',head);put('froth',head)
+   }else{
+    const scale=min(l.w/16,(l.floors*3.3-1.45)/7.6,.84)
+    const hub=lotWorld(l,0,l.d/2+1.44*scale)
+    put('sails',{...hub,yaw:l.yaw,y:lotBase(land,l)+l.floors*3.3+1.2},scale)
+   }
+   // Load grain off the front path, never in the open doorway.
+   loading:for(const v of [4,7,10,13])for(const f of [-1,1]){
+    const q=lotWorld(l,f*(l.w/2+2.8),l.d/2+v)
+    const y=chart.height(q.x,q.z)
+    if(y<.45||!freeBank(land,q.x,q.z,2.42,lotExcluded)||nearbyGrove(land,q.x,q.z,2.5).length)continue
+    const sacks=lotWorld({...q,yaw:l.yaw},-f*1.85,.5),sy=chart.height(sacks.x,sacks.z)
+    if(abs(y-sy)>.34||[2,-2,4].some(t=>{
+     const pt=lotWorld({...q,yaw:l.yaw},0,t)
+     return abs(chart.height(pt.x,pt.z)-y)>.25||!freeBank(land,pt.x,pt.z,1,lotExcluded)
+    }))continue
+    put('grainCart',{...q,y,yaw:l.yaw},.85)
+    put('sacks',{...sacks,y:sy,yaw:l.yaw})
+    worn.spots.push({...q,r:3})
+    break loading
    }
    frontage(worn,l,p)
   }else if(l.kind==='inn'){
@@ -209,8 +229,8 @@ export function country({scene,chart,quality}){
   }
   if(worn.spots.length)plans.push(worn)
   yards=plans
-  live=items.filter(o=>o.name!=='wheel')
-  wheels=items.filter(o=>o.name==='wheel')
+  live=items.filter(o=>!turning.has(o.name))
+  wheels=items.filter(o=>turning.has(o.name))
   dirty=true
  }
  function update(camera,g,dt=0){
@@ -249,13 +269,27 @@ export function country({scene,chart,quality}){
      if(!far&&month===9)place('fruit',p,size,roll)
     }
    }
-   for(const [name,{meshes}] of pools)if(name!=='wheel')flush(meshes)
+   for(const [name,{meshes}] of pools)if(!turning.has(name))flush(meshes)
   }
-  const wheel=pools.get('wheel')
-  if(wheel)for(const m of wheel.meshes)m.count=0
-  for(const {p} of wheels)if(distance(p,eye)<=reach-32)
-   place('wheel',p,1,0,now==='Winter'?0:g.w.time*.51)
-  if(pools.has('wheel'))flush(pools.get('wheel').meshes)
+  for(const name of turning)for(const m of pools.get(name)?.meshes||[])m.count=0
+  for(const item of wheels){
+   const {name,p,size}=item,d=distance(p,eye)
+   if(d>reach-32)continue
+   const t=g.w.time,wind=name==='sails',stopped=!wind&&now==='Winter'
+   if(name==='froth'){
+    if(!stopped&&d<near)place(name,{...p,...lotWorld(p,0,.42*(t*2%1))},1,0)
+    continue
+   }
+   const angle=stopped?0:t*(wind?.28:-.51*p.flow)
+   place(name,p,size,wind?angle:0,wind?0:angle)
+   const beat=floor(abs(angle)*8/PI)
+   if(!stopped&&d<42&&item.beat!==beat&&item.beat!=null){
+    if(!wind)g.sound?.emit?.('splash',{at:p,v:.23,rate:.82+.08*sin(beat),r:32})
+    if(beat%4===0)g.sound?.emit?.('creak',{at:p,v:.36,rate:.76,r:42})
+   }
+   item.beat=beat
+  }
+  for(const name of turning)if(pools.has(name))flush(pools.get(name).meshes)
  }
  function dispose(){
   farms.dispose()

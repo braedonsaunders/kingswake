@@ -19,7 +19,7 @@ test('an impassable strip splits a field and a narrow fringe stays wild',()=>{
 
 test('the split rails, crops and waterworks have finite, indexed geometry',()=>{
  const models=new Map()
- for(const k of ['snake','stook','cock','trunk','oats','oatsFar','keeper','landing','wheel','axle','shaft','inn','gate','stones','skep','plough','stone5']){
+ for(const k of ['snake','stook','cock','trunk','oats','oatsFar','keeper','landing','race','froth','sails','sacks','grainCart','wheel','axle','shaft','inn','gate','stones','skep','plough','stone5']){
   for(const _ of model(k,models)){}
  }
  for(const [k,parts] of models)for(const [,g] of parts){
@@ -116,8 +116,32 @@ test('the inn stays on the verge, the ferry bell on the bank and the wheel in th
    assert.ok(!track(x,z,1.4)&&isBare(x,z),name)
    if(name==='wheel'){
     assert.ok(chart.still(x,z)>chart.height(x,z))
-    assert.ok(Math.abs(chart.still(x,z)+1.19-y)<.01)
+    assert.ok(Math.abs(chart.still(x,z)+2.04-y)<.01)
    }else assert.ok(!chart.water(x,z))
   }
+ }finally{c.dispose()}
+})
+
+test('the mill shaft reaches the building, the paddles dip and make sound only while turning',async()=>{
+ const {lotInside,lotWorld}=await import('../shared/lotPlan.js')
+ const {wheelSite}=await import('../shared/countryPlaces.js')
+ const {millBank}=await import('../shared/countryFields.js')
+ const chart=loadAtlas(),x=-3059,z=-12451,l=lotsNear(x,z,12).find(l=>l.kind==='mill')
+ const hub=millBank(chart,l,wheelSite(chart,l)),end=lotWorld(hub,-hub.length,0)
+ assert.ok(lotInside(l,end.x,end.z))
+ assert.equal(millBank(chart,l,null),null)
+ const scene=new T.Scene(),c=country({scene,chart}),sounds=[]
+ const update=month=>{
+  for(let i=0;i<100;i++)c.update({position:{x,z}},{w:{time:600+i*.1,yearStart:yearStartFor(600,month,14)},sound:{emit:k=>sounds.push(k)}})
+ }
+ try{
+  update(7)
+  const meshes=scene.children[0].children
+  for(const k of ['shaft','race','froth','wheel','sacks','grainCart'])assert.ok(meshes.some(m=>m.name==='Country · '+k&&m.count),k)
+  assert.ok(sounds.includes('splash')&&sounds.includes('creak'))
+  sounds.length=0
+  update(1)
+  assert.equal(sounds.length,0)
+  assert.ok(!meshes.some(m=>m.name==='Country · froth'&&m.count))
  }finally{c.dispose()}
 })

@@ -3,8 +3,9 @@
 import {fruitTree} from './countryTrees.js'
 import {Mason,oak,brass,iron,honey,tau,sides} from '../portsMason.js'
 import {apple} from '../wonders/woodland.js'
-import {shapes,singles} from '../farmYard.js'
-import {runningWheel,ferryMark,aleStake} from './countryBanks.js'
+import {shapes,singles,wagon} from '../farmYard.js'
+import {sailFrame} from '../portsCivic.js'
+import {millRace,froth,flour,runningWheel,ferryMark,aleStake} from './countryBanks.js'
 import {hash} from '../timbers.js'
 
 const {sin,cos,PI}=Math
@@ -132,6 +133,11 @@ export function* model(name,models){
   case 'landing':landing(m);ferryMark(m);break
   case 'inn':aleStake(m);break
   case 'axle':axle(m);break
+  case 'race':millRace(m);break
+  case 'froth':froth(m);break
+  case 'sails':sailFrame(m,0xa0371d);break
+  case 'sacks':flour(m);break
+  case 'grainCart':wagon(m,0);flour(m.at(0,.89,-1));flour(m.at(0,.89,.36));break
   case 'wheel':runningWheel(m);break
   case 'shaft':m.tube('oak',oak,[[0,0,0],[-1,0,0]],.134,9);break
   case 'skep':case 'plough':case 'stones':singles[name](m);break

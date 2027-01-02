@@ -8,12 +8,16 @@ import {shores} from '../shared/harbors.js'
 import {roadAt as nearest,spans,roadLines} from '../shared/roads.js'
 import {districtAt} from '../shared/lotDistricts.js'
 import {otherSquares} from '../shared/otherWards.js'
-import {anchorSquares} from '../shared/anchorWards.js'
+import {anchorSquares,marketOrigin} from '../shared/anchorWards.js'
 import {lotsNear,lotRevision,loadedLots} from '../shared/lots.js'
 import {courtWalks} from '../shared/courtWalks.js'
 import {trodden} from '../shared/sites.js'
 const {abs,min,max,floor,sqrt}=Math
-const squares=[...anchorSquares,...otherSquares]
+// The stalls follow the two axes of the crossing. Use the diagonal for
+// culling so a corner is still paved when the well is off the texture.
+const marketHalf=25.5
+const market={...marketOrigin,r:Math.SQRT2*marketHalf}
+const squares=[market,...anchorSquares.slice(1),...otherSquares]
 const NEAR=256,FAR=2560
 // The carts turn just beyond the east cottages at Stone Keel. Follow
 // the existing road for thirty metres each way from that bend. The
@@ -76,18 +80,31 @@ export function roadMap(){
  // so a new sheet can update its courts without repainting every road.
  function court(q,base,size,x,z){
   const c=Math.cos(q.yaw),s=Math.sin(q.yaw),u=q.x+s*q.d/2,v=q.z+c*q.d/2
-  const k=n/size,blur=base?5:.95,r=base?2:1.25
+  const blur=base?5:.95,r=base?2:1.25
   stroke(base,size,x,z,q.road.x,q.road.z,u-q.road.x,v-q.road.z,r,blur,base?6:5)
-  const X=(u+s*3.5-x)*k+n/2,Z=(v+c*3.5-z)*k+n/2
-  const w=q.w/2,h=3.5,R=(max(w,h)*1.42+blur*.5)*k
+  rectangle(base,size,u+s*3.5-x,v+c*3.5-z,c,s,q.w/2,3.5,blur,false)
+ }
+ function rectangle(base,size,u,v,c,s,w,h,blur,paved){
+  const k=n/size,X=u*k+n/2,Z=v*k+n/2
+  const R=(max(w,h)*1.42+blur)*k
   for(let j=max(0,floor(Z-R));j<min(n,Z+R);j++){
-   const b=(j+.5-Z)/k,row=base+j*n*4+(base?3:0)
+   const b=(j+.5-Z)/k,row=base+j*n*4+(base&&!paved?3:0)
    for(let i=max(0,floor(X-R));i<min(n,X+R);i++){
     const a=(i+.5-X)/k,d=min(w-abs(c*a-s*b),h-abs(s*a+c*b))
-    const t=row+i*4
-    buf[t]=max(buf[t],min(255,255*(.5+d/blur)))
+    const t=row+i*4,value=min(255,255*(.5+d/blur))
+    if(value<=0)continue
+    buf[t]=max(buf[t],value)
+    if(paved){
+     buf[t+2]=max(buf[t+2],value)
+     if(!base)buf[t+3]=max(buf[t+3],24)
+    }
    }
   }
+ }
+ function square(p,base,size,x,z){
+  if(p===market){
+   rectangle(base,size,p.x-x,p.z-z,Math.cos(p.yaw),Math.sin(p.yaw),marketHalf,marketHalf,size/n,true)
+  }else stroke(base,size,x,z,p.x,p.z,0,0,base?p.r:p.r-.5,base?5:.96,base?2:4)
  }
  function update(x,z){
   const step=max(abs(x-centre.x),abs(z-centre.y))
@@ -137,7 +154,7 @@ export function roadMap(){
   for(const p of squares){
    if(p.green||abs(p.x-x)>NEAR/2+p.r||abs(p.z-z)>NEAR/2+p.r)continue
    if(!drewNear){clearNear();drewNear=true}
-   stroke(0,NEAR,x,z,p.x,p.z,0,0,p.r-.5,.96,4)
+   square(p,0,NEAR,x,z)
   }
   // Narrow the worn bed to the two wheelways through the turn.
   for(const q of cartBend(x,z,NEAR/2)){
@@ -160,7 +177,7 @@ export function roadMap(){
    for(const p of squares){
     if(p.green||abs(p.x-x)>FAR/2+p.r||abs(p.z-z)>FAR/2+p.r)continue
     if(!drewFar){clearFar();drewFar=true}
-    stroke(o,FAR,x,z,p.x,p.z,0,0,p.r,5,2)
+    square(p,o,FAR,x,z)
    }
    for(const [u,v,dx,dz,r] of trodden(x,z,FAR/2)){if(!drewFar){clearFar();drewFar=true}stroke(o,FAR,x,z,u,v,dx,dz,r,5,0)}
    if(drewFar){farEmpty=false;dirty=true}
