@@ -1,3 +1,6 @@
+import {wardAt,lotAt,lotsNear} from './lots.js'
+import {lotBlocked,lotFloor,lotScreened} from './lotRules.js'
+import {shores} from './harbors.js'
 // Every place on the lake answers to somebody, and nobody has to say so.
 // A city, a village, a town or a camp keeps a watch of its own, by the
 // size the lake counts it. Everywhere else, the people look after themselves
@@ -71,8 +74,11 @@ export function precinct(chart,place){
   }
   return v
  }
- const ground=(x,z)=>kept(heights,x,z,(X,Z)=>{const h=chart.height(X,Z);return max(h,siteFloor(X,Z,h,1.3))})
- const blocked=(x,z)=>kept(solid,x,z,(X,Z)=>{const y=ground(X,Z);return y<.03||siteBlocked(X,y,Z)})
+ const ground=(x,z)=>kept(heights,x,z,(X,Z)=>{
+  const h=chart.height(X,Z)
+  return max(h,siteFloor(X,Z,h,1.3),place.ward?lotFloor(chart,X,Z,h):-Infinity)
+ })
+ const blocked=(x,z)=>kept(solid,x,z,(X,Z)=>{const y=ground(X,Z);return y<.03||siteBlocked(X,y,Z)||!!place.ward&&lotBlocked(chart,X,y,Z)})
  const reserved=(x,z)=>hypot(x-cx,z-cz)<r+40
  // A way a pair of boots can go without climbing or swimming.
  function walks(a,b){
@@ -91,6 +97,16 @@ export function precinct(chart,place){
  function survey(){
   if(spots)return spots
   spots=[]
+  // Street routes already have surveyed points. Keep the watch on the
+  // real street rather than searching a whole grid on the first footstep.
+  if(place.ward){
+   for(const {road:{x,z}} of place.city.lots){
+    const u=x-cx,v=z-cz
+    if(hypot(u,v)>r||blocked(x,z))continue
+    spots.push({x,z,u,v})
+   }
+   return spots
+  }
   const R=min(r,190),step=max(4,R/28)
   for(let u=-R;u<=R;u+=step)for(let v=-R;v<=R;v+=step){
    if(hypot(u,v)>R)continue
@@ -149,15 +165,33 @@ export function precinct(chart,place){
  }
  // Walls a relief can come round without being seen arriving.
  let lots
- const walls=()=>lots??=(place.city?.lots||[]).map(l=>({type:'house',x:l.x-cx,z:l.z-cz,w:l.w,d:l.d,a:l.a,y:l.y??ground(l.x,l.z),h:l.h||6,floors:2}))
+ const walls=()=>lots??=(place.city?.lots||[]).map(l=>({type:'house',x:l.x-cx,z:l.z-cz,w:l.w,d:l.d,a:l.yaw??l.a,y:l.y??ground(l.x,l.z),h:l.h||6,floors:2}))
  let paths
- d={precinct:true,key:place.id,number:place.number,seed:hash(place.id),port:{id:place.port?.id||place.id,name:place.port?.name||place.name,kind:place.kind,landX:cx,landZ:cz,x:cx,z:cz},
+ d={precinct:true,ward:place.ward,key:place.id,number:place.number,seed:hash(place.id),port:{id:place.port?.id||place.id,name:place.port?.name||place.name,kind:place.kind,landX:cx,landZ:cz,x:cx,z:cz},
   yaw:0,side:1,r,q:r,tip:r,high:-r,back:-r,street:0,piers:[],local,world,ground,level:(u,v)=>ground(cx+u,cz+v),
   blocked,runner:blocked,reserved,walks,beats,
   get boards(){return stocks()},
   get lots(){return walls()},
   get paths(){return paths??=[{points:survey().filter((_,i)=>i%5===0).map(s=>[s.u,s.v])}]}}
+ if(place.ward)d.screened=(a,b)=>lotScreened(chart,a,b)
  if(!place.port)made.set(place.id,d)
+ return d
+}
+// Each street watch answers to the port's existing warrant book. Bound
+// patrols to the surrounding blocks and keep their routes local to this lake.
+const blocks=new WeakMap()
+export function wardWatch(chart,x,z,margin=0){
+ const city=wardAt(x,z)?.city
+ if(!city||!lotAt(x,z,38+margin)||marches.some(c=>hypot(x-c.x,z-c.z)<70))return null
+ const i=Math.floor(x/144),j=Math.floor(z/144),number=100000+(i+360)*320+j+160
+ const id='ward.'+city+'.'+number
+ let book=blocks.get(chart)
+ if(!book)blocks.set(chart,book=new Map())
+ if(book.has(id))return book.get(id)
+ const u=144*i+72,v=144*j+72,lots=lotsNear(u,v,132)
+ if(!lots.length)return null
+ const d=precinct(chart,{id,number,ward:true,city:{lots},port:shores[city],kind:'ward',x:u,z:v,r:146,posts:3})
+ book.set(id,d)
  return d
 }
 // Whose ground this is. A town's own streets first, then a place with a watch.
@@ -165,5 +199,5 @@ export function lawAt(chart,x,z,margin=0){
  const town=townAt(chart,x,z)
  if(town?.reserved(x,z))return town
  const p=placeAt(x,z,margin)
- return p?precinct(chart,p):null
+ return p?precinct(chart,p):wardWatch(chart,x,z,margin)
 }

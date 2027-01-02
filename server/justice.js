@@ -36,7 +36,7 @@ import {refuge} from '../shared/encounters.js'
 import {atOffice,watchDesk,bribePrice,pastChain,territory,armed,watchHp,watches,watchCalls,sentence,charges,decisionTime,arrestMoveTime} from '../shared/justice.js'
 import {holdTool} from '../shared/kit.js'
 import {townAt,walkable,inDig} from '../shared/lakeside.js'
-import {placeAt,precinct,lawAt} from '../shared/lawPlaces.js'
+import {placeAt,precinct,lawAt,wardWatch} from '../shared/lawPlaces.js'
 import {byRoad} from '../shared/marches.js'
 import {distance} from '../shared/rules.js'
 import {windUp,blows} from '../shared/combat.js'
@@ -208,7 +208,8 @@ export function jurisdiction(w,q,margin=0){
  }
  if(d?.reserved(q.x,q.z))return null
  const place=placeAt(q.x,q.z,margin)
- return place?precinct(w.atlas,place):null
+ if(place)return precinct(w.atlas,place)
+ return wardWatch(w.atlas,q.x,q.z,margin)
 }
 const postOf=(w,d)=>w.watch.posts.get(d.key||d.port.id)
 
@@ -445,10 +446,11 @@ function overCounter(d,counter,x,z){
  return abs(dx*c-dz*s)<counter.w/2+.35&&abs(dz*c+dx*s)<counter.d/2+.35
 }
 export function clear(d,a,b){
+ if(d.screened?.(a,b))return false
  const n=Math.ceil(distance(a,b)/.22)
  for(let i=1;i<n;i++){
   const t=i/n,x=a.x+(b.x-a.x)*t,z=a.z+(b.z-a.z)*t
-  if(d.blocked(x,z)&&!overCounter(d,b.counter,x,z))return false
+  if(!d.screened&&d.blocked(x,z)&&!overCounter(d,b.counter,x,z))return false
   if(d.ground(x,z)>a.y+1.48+(b.y-a.y)*t)return false
  }
  return true
@@ -1114,6 +1116,7 @@ export function finishJustice(w){
  const frame=w.marches?.combat?.frames?.at(-1)
  for(const p of w.active.values())if(p.justice?.level&&p.travel&&!p.soar&&!held(w,p)&&!jurisdiction(w,p.travel,watchMargin))neighboursFight(w,p,now)
  for(const [key,post] of w.watch.posts){
+  if(post.d.ward&&!post.people.length&&!post.hunts.size&&!post.guards.some(g=>!g.hp)){w.watch.posts.delete(key);continue}
   // A patrol that has lost its quarry rides home once nobody is looking.
   if(post.patrol&&!post.hunts.size&&![...w.active.values()].some(p=>p.travel&&post.guards.some(g=>distance(g,p.travel)<120))){
    // It takes them a while to set out again.
