@@ -13,7 +13,7 @@ import {will,spend} from '../shared/will.js'
 import {caveById} from '../shared/caves/index.js'
 import {caveState} from './caves.js'
 import {weatherAt,DAY} from '../shared/skies.js'
-import {spellBook as spells,learned,grades,forceLine,casting,practised,casterOf,throughCut,wakeAge,firstLight,awakening} from '../shared/spells.js'
+import {spellBook as spells,learned,castBlock,grades,forceLine,casting,practised,casterOf,throughCut,wakeAge,firstLight,awakening} from '../shared/spells.js'
 import {roadThreat} from '../shared/marches.js'
 import {cookFire} from '../shared/cookFire.js'
 import {obstacle} from '../shared/cover.js'
@@ -71,7 +71,12 @@ export function tickMagic(world){
    tend(world,p)
    const c=p.cast
    if(!c)continue
-   if(c.focus==='staff'&&!practised(p)&&p.guard||!ready(world,p)||p.hp<c.hp||p.stagger>t){delete p.cast;continue}
+   const shield=c.focus==='staff'&&!practised(p)&&p.guard
+   if(shield||!ready(world,p)||p.hp<c.hp||p.stagger>t){
+    delete p.cast
+    if(!p.down&&p.hp>0)world.msg(spells[c.key].name+' interrupted · '+(shield?'Lower your shield.':p.hp<c.hp?'You took a hit.':'Steady yourself.'),'',p.id)
+    continue
+   }
    if(c.release<=t+.001){
     delete p.cast
     p.skills.magic=(p.skills.magic||0)+1
@@ -104,19 +109,24 @@ const point=(q,h=0)=>({x:q.x,y:q.y+h,z:q.z})
 const ready=(world,p)=>p.awakened&&p.hp>0&&!p.down&&!p.flight&&!p.soar&&!world.still.has(p.id)&&p.travel&&!p.travel.rung&&!p.travel.swim&&!p.doing&&!p.resting
 export function magicAction(world,p,a){
  const t=world.w.time
- if(!ready(world,p)||p.cast)return
- if(p.travel.ride&&world.w.province.vehicles?.[p.travel.ride]?.kind!=='horse')return
+ const fail=text=>world.msg(text,'',p.id)
+ if(!p.awakened||p.down||p.hp<=0)return
+ if(p.cast)return fail('Finish casting '+spells[p.cast.key].name+' first.')
+ if(!ready(world,p))return fail(castBlock(p,t)||'Find your footing before casting.')
+ if(p.travel.ride&&world.w.province.vehicles?.[p.travel.ride]?.kind!=='horse')return fail('Step off to cast.')
  if(a.stitch)return stitchAction(world,p,a)
  if(a.choose){
-  if(typeof a.choose!=='string'||!learned(p,a.choose))return
+  if(typeof a.choose!=='string'||!learned(p,a.choose))return fail('Return to the lesson or choose a spell you know.')
   const f=a.focus
-  if(f!=='hand'&&(!(f==='wand'||f==='staff')||!p.gear[f]))return
+  if(f!=='hand'&&(!(f==='wand'||f==='staff')||!p.gear[f]))return fail('Take up that focus first.')
   p.spell=a.choose;p.focus=f
   return
  }
- if(!learned(p,p.spell)||p.nextCast>t||p.stagger>t||p.reload||world.cool.get(p.id)>t)return
+ const blocked=castBlock(p,t,world.w.province.fields||[])
+ if(blocked)return fail(blocked)
+ if(world.cool.get(p.id)>t)return fail('Finish your swing before casting.')
+ if(world.w.province.fields?.length>=(p.spell==='fork'?299:300))return fail('Too many spells and traps here. Wait a moment.')
  const key=p.spell,s=spells[key],power=casting(p,key)
- if(power.focus==='staff'&&!practised(p)&&p.guard)return world.msg('Lower your shield to take the staff.','',p.id)
  if(key==='kiln'&&!dryFoot(world,p.travel))return world.msg('Stand on dry ground to lay a coal.','',p.id)
  if(!spend(p,power.cost))return world.msg('You need '+power.cost+' Will.','',p.id)
  p.cast={key,...power,start:t,release:t+s.wind,hp:p.hp}
@@ -128,6 +138,10 @@ function release(world,p,c){
  const game=world.marches,q=p.travel,t=world.w.time,a=spells[c.key],h=q.ride?2.35:1.52
  const {yaw,pitch}=q.ride&&c.yaw!=null?c:q
  const pos=point(q,h),v={x:sin(yaw)*cos(pitch),y:sin(pitch),z:-cos(yaw)*cos(pitch)}
+ if(game.w.fields?.length>=(c.key==='fork'?299:300)){
+  p.will=min(will(p).max,will(p).now+c.cost)
+  return world.msg('Too many spells and traps here. Will returned.','',p.id)
+ }
  if(a.base)return furtherCast(world,p,c,pos,v,a)
  if(c.key==='mend'){
   restore(world,p,pos,v,c)
@@ -266,7 +280,7 @@ export function spellHit(game,shot,at,e,targets,defend){
  }
  if(key==='frost'&&caster&&water){
   if(f.plate||bearingIce(game.world.atlas,at.x,at.z))lessonCast(game.world,caster,key,at)
-  else if(caster.jobs?.open?.['tide.thumb'])game.msg('Wait for calm water clear of boats.','',p.id)
+  else game.msg('Wait for calm water clear of boats.','',p.id)
  }
  if(key==='bolt'&&!f.arcs){
   if(distance(at,bell)<3||w.fields.some(b=>b.k==='tripbell'&&distance(at,b)<3))game.world.emit({type:'shoreHit',sound:'bell-ship',at})

@@ -14,7 +14,7 @@ export function castingPose(c,t,p){
  const tip=bare?at.clone().add(new Vector3(-.5,.74,-.93)):tipOf(c.focus,c.tier).multiplyScalar(10).applyEuler(turn).add(at)
  // Once the ice leaves the tip, follow through to the right. The
  // projectile keeps the line it left on, clear of the crook and sleeve.
- if(staff&&c.key==='frost'&&after>0){
+ if(staff&&(spells[c.key].base||c.key)==='frost'&&after>0){
   const sweep=ease(after/.106)
   at.x+=1.13*sweep
   turn.y-=.54*sweep
@@ -40,15 +40,17 @@ export function focusIn(group,cast,scale){
 const palm=new Vector3(),axis=new Vector3()
 export function castOther(man,p,t){
  man.spellTip=null
- const c=p.cast,held=focusIn(man.group,c,1)
+ const c=p.cast,held=focusIn(man.group,c,1),base=c&&(spells[c.key].base||c.key)
  if(!c&&p.waking==null)return
  const out=c?ease(1+(t-c.release)*4):ease((t-p.waking-9)/5)*(1-ease((t-p.waking-18)/2))
  if(!c&&!out)return
  const low=man.aboard?.34:0
  palm.set(.29,1.21+.17*out-low,-.38-.22*out)
- axis.set(-.16,.38-.22*out,-.85).normalize()
+ // Keep the bright head of a raised staff outside the line of
+ // sight between two people facing one another at the basin.
+ axis.set(held?.16:-.16,.38-.22*out,-.85).normalize()
  man.hold(1,palm,axis,c?1:out)
- man.grasp(1,held?1:c?.key==='fire'?.53:.16)
+ man.grasp(1,held?1:base==='fire'?.53:base==='bolt'?.34:.16)
  if(c){
   const tip=man.spark??=new Vector3()
   tip.copy(palm).addScaledVector(axis,held?-tipOf(c.focus,c.tier).z:.123)
@@ -60,7 +62,7 @@ export function castOther(man,p,t){
  }
  if(c?.focus==='staff'&&!practised(p)){
   man.hold(-1,palm.addScaledVector(axis,.34),axis);man.grasp(-1,1)
- }else if(!c||c.key==='mend'){
+ }else if(!c||base==='mend'){
   man.hold(-1,palm.set(-.26,1.29-low,-.41),axis,out)
   man.grasp(-1,.14)
  }
