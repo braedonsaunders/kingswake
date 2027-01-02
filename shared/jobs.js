@@ -140,7 +140,7 @@ export function personSpot(p,person,time=0,estimate=false,w=null){
   const pose=site.crawler?.(w?.time??time,w)
   const at=pose?movingToWorld(loc.x,loc.z,pose):placeWorld(p,loc.x||0,loc.z||0)
   const y=pose?(loc.y||0)+movingWaveAt(loc.x,loc.z,pose):site._ground&&loc.y!=null?(site.y||0)+loc.y:undefined
-  return {...at,y,act:loc.act||'',hidden:!!loc.hidden,placeId:p.id,placeName:p.name,personId:person.id,name:person.name,key:p.id+'.'+person.id,person,place:p}
+  return {...at,y,room:loc.indoors&&!loc.hidden&&p.buildings?.find(b=>b.id===loc.building)?.name,act:loc.act||'',hidden:!!loc.hidden,placeId:p.id,placeName:p.name,personId:person.id,name:person.name,key:p.id+'.'+person.id,person,place:p}
  }
  const h=clockHour(time),day=person.day||[]
  let pick=day[day.length-1]||null
@@ -457,7 +457,7 @@ function supper(entry,chart,w){
 // Preserve the speaker's floor. At a floating settlement the lake bed
 // may be many metres below the deck on which the conversation happens.
 function speakerTarget(g,kind,r=5.5){
- return g?{x:g.x,y:g.y,z:g.z,r,name:g.name,area:g.placeName,who:g.person,personKey:g.key,hidden:!!g.hidden,kind}:null
+ return g?{x:g.x,y:g.y,z:g.z,r,name:g.name,room:g.room,area:g.placeName,who:g.person,personKey:g.key,hidden:!!g.hidden,kind}:null
 }
 export function stepTarget(entry,time=0,w=null,playerId=0){
  const work=supper(entry,chart,w)
@@ -642,11 +642,15 @@ export function guideLine(entry,p,w,live,town){
   const left=Math.max(0,Math.ceil(50-spot.range/.9144))
   return {title:entry.job.title,text:'Walk away from the pipes · '+left+' yards left',target:null,person:false,spot}
  }
+ if(entry.id==='shanty.morning'&&entry.step?.do==='mend'&&!hasCost(p,stepCost(entry.step))){
+  return {title:entry.job.title,text:'Firewood · Fell a tree with the axe, split the trunk and take 4 timber',target:null,person:false,spot}
+ }
  const task=spot.target?.dive?spot.name:spot.target?.hidden&&entry.step?.do==='ask'?'Knock for '+spot.name:stepTask(entry,p,w)
  // The speaker may be between stops. Show the same person the player
  // can talk to, and keep the server's allowance for a delayed reply.
  const seen=!spot.target?.hidden&&spot.personKey&&live?.get(spot.personKey)
  if(seen&&p.travel){
+  if(spot.target.room&&distance(seen,spot.target)>4)spot.target.room=null
   spot.target={...spot.target,x:seen.x,z:seen.z}
   spot.range=distance(p.travel,seen)
   spot.here=!p.travel.swim&&spot.range<=spot.target.r
@@ -656,7 +660,8 @@ export function guideLine(entry,p,w,live,town){
  const dist=door&&spot.range<12?'Through the door':here?'Here':Number.isFinite(spot.range)?metres(spot.range):''
  // Nobody looks for the people they have lost for six rations.
  const pay=entry.job.main?'':bundleText(entry.reward)
- const place=spot.range>120&&spot.area&&!task.includes(spot.area)?spot.area:''
+ const room=spot.target?.room
+ const place=spot.range>120&&spot.area&&!task.includes(spot.area)?spot.area:room&&!task.includes(room)?room:''
  const parts=[task,place,dist,pay?'For '+pay:''].filter(Boolean)
  return {title:entry.job.title,text:parts.join(' · '),target:door||(spot.target&&!spot.target.anywhere?{x:spot.target.x,z:spot.target.z,name:spot.name}:null),person:!!spot.who,spot}
 }

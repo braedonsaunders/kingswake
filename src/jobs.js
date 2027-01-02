@@ -289,7 +289,7 @@ export function createJobs(g,api){
   }
 
   let say='Continue',reason='',extra='',cost=null
-  if(step.do==='find'){say=step.label||'Note it down'}
+  if(step.do==='find'){say=step.label&&!step.label.startsWith('Look at ')?step.label:'Note it down'}
   else if(step.do==='ask'){say='Go on'}
   else if(step.do==='bring'){
    cost=stepCost(step)
