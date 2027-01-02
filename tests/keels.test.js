@@ -5,7 +5,7 @@ import {keepsake} from '../shared/cabins.js'
 import {shipDeckPeople} from '../shared/deckPeople.js'
 import {crewDeck} from '../shared/crewDeck.js'
 import {hullPlan} from '../shared/hullDeck.js'
-import {hulls,range,drive,vessel,specs,sailing} from '../shared/navy.js'
+import {hulls,range,drive,vessel,specs,sailing,windAt,design,ratedHull} from '../shared/navy.js'
 
 test('Both benches keep rowing through the watch’s card game and chatter',()=>{
  for(const hull of ['canoe','skiff']){
@@ -42,6 +42,33 @@ test('Bow to stern on the boards of every hull',()=>{
   assert.ok(path,key)
   for(const to of path)plan.pacing(q,to.x-q.x,to.z-q.z)
   assert.ok(range(q,end)<.7,key+' short by '+range(q,end))
+ }
+})
+test('The yard quotes an owned early Wind-Runner at her old speed, and a new one at 70',()=>{
+ const s=vessel(1,{x:0,z:0},'heron')
+ s.hullVersion=1
+ assert.equal(specs(design(s)).mph,75)
+ s.plans={heron:design(s)}
+ s.hull='brig';s.owned=['heron']
+ assert.equal(ratedHull(s,'heron').mph,75)
+ s.owned=[]
+ assert.equal(ratedHull(s,'heron').mph,70)
+})
+test('Under cambric on a reach the fastest new keels make 60, 70 and 75 mph over ground without a burst',()=>{
+ for(const [key,tier,target] of [['schooner',5,60],['heron',6,70],['sovereign',7,75],['heron',6,75]]){
+  const s=vessel(1,{x:-17000,z:1500},key)
+  if(tier===6&&target===75)s.hullVersion=1 // a captain who already owns one
+  else assert.equal(Math.max(...Object.values(hulls).filter(h=>h.tier===tier).map(h=>h.mph)),target)
+  s.fit.cloth='silk'
+  Object.assign(s,{sail:3,anchor:false,canvas:1,trim:31,yaw:windAt(650).yaw-1})
+  const h=specs(s)
+  let peak=0
+  for(let i=0;i<3600;i++){
+   const q=drive(s,h,sailing(s,650+i/30,h),0,1/30)
+   peak=Math.max(peak,range(s,q)*30/.44704)
+   Object.assign(s,q)
+  }
+  assert.ok(Math.abs(peak-target)<.001,key+' '+peak)
  }
 })
 test('A full reach and a burst stay within the engraved speed including leeway',()=>{
