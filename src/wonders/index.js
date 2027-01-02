@@ -1,3 +1,4 @@
+import {insect} from '../insects.js'
 import * as T from 'three'
 import {stakeRate} from './voices.js'
 import {addPart,mergeParts,beamGeo,onKitClose,sharedTimberMaterial,sharedPaintedWoodMaterial,sharedMetalMaterial,addCastBellParts} from './stopArt.js'
@@ -928,20 +929,13 @@ function hiveSwarm(kit){
  const s=kit.site
  if(s.id!=='the-tuned-hives')return null
  const ground=kit.ground,COUNT=420
- const bodyGeo=new T.SphereGeometry(.0115,6,5)
- bodyGeo.scale(.82,.72,1.6)
- const bodyMat=new T.MeshStandardMaterial({color:0x1c1208,roughness:.55,metalness:.06})
+ const bodyGeo=insect('bee')
+ const bodyMat=new T.MeshStandardMaterial({vertexColors:true,roughness:.65})
  const bodies=new T.InstancedMesh(bodyGeo,bodyMat,COUNT)
  bodies.frustumCulled=false
 
  // Twin angled translucent wings that catch sunlight as they beat along the ribbons.
- const wPos=new Float32Array([
-  0,0,0, .022,.005,.009, .027,.002,-.007,
-  0,0,0, -.027,.002,-.007, -.022,.005,.009
- ])
- const wingGeo=new T.BufferGeometry()
- wingGeo.setAttribute('position',new T.BufferAttribute(wPos,3))
- wingGeo.computeVertexNormals()
+ const wingGeo=insect('bee',true)
  const wingMat=new T.MeshBasicMaterial({color:0xfffbe8,transparent:true,opacity:.84,side:T.DoubleSide,depthWrite:false})
  const wings=new T.InstancedMesh(wingGeo,wingMat,COUNT)
  wings.frustumCulled=false
@@ -987,7 +981,7 @@ function hiveSwarm(kit){
     const vz=2*(paired?1.25:live?.95:.72)*Math.cos(2*a+m.r*.95)*(m.r===1?-1:1)
     const yaw=Math.atan2(vx,vz)
     dummy.position.set(x,y,z)
-    dummy.rotation.set(0,yaw,0)
+    dummy.rotation.set(0,yaw+PI,0)
     const sc=paired?1.08:live?1.0:.92
     dummy.scale.set(sc,sc,sc)
     dummy.updateMatrix()
@@ -995,8 +989,8 @@ function hiveSwarm(kit){
 
     // Rapid wing flutter catching sunlight along the ribbon.
     const beat=Math.sin(t*46+m.wPh)
-    dummy.position.set(x,y+.009,z)
-    dummy.rotation.set(.24*beat,yaw,.68*beat)
+    dummy.position.set(x,y+.002,z)
+    dummy.rotation.set(.24*beat,yaw+PI,.68*beat)
     const ws=sc*(.92+.38*Math.abs(beat))
     dummy.scale.set(ws,ws,ws)
     dummy.updateMatrix()

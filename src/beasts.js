@@ -329,6 +329,19 @@ export function makeBeast(kind,{scale=1,seed=0,index=0,palette,prey,pace,coat,cr
  mesh.bind(new T.Skeleton(Object.values(bones)))
  mesh.boundingSphere=new T.Sphere(new T.Vector3(0,.5*(joints.hips[2]),0),4)
  group.add(mesh);group.scale.setScalar(scale);const {low,high}=book[kind];carry(group,high[0]+.28,high[1]+.25,max(high[2],-low[2])+(way.gaits?.55:.2))
+ if(kind==='bat')return {group,bones,mesh,dispose(){mesh.skeleton.dispose()},
+  update(t,dt,speed,want,d){
+   mesh.geometry=p.levels[d<6?0:d<18?1:2];mesh.visible=p.ready
+   const phase=t*24+seed,beat=sin(phase)
+   bones.hips.position.y=joints.hips[2]-.011*beat
+   bones.head.rotation.x=.09*cos(phase)
+   for(const side of ['+','-']){
+    const s=side==='+'?-1:1
+    bones['arm'+side].rotation.z=s*(.13+.7*beat)
+    bones['hand'+side].rotation.z=s*(.48*sin(phase-1.22)-.14)
+    bones['hand'+side].rotation.y=s*.51*max(0,cos(phase))
+   }
+  }}
  if(kind==='frog'||kind==='squirrel'||kind==='chipmunk')return brushPose(kind,group,mesh,bones,p,close,seed)
  const armour=kind==='cinderback'&&siegeIron(bones)
  const island=kind==='sedgemaw'&&roost(bones)

@@ -1,3 +1,4 @@
+import {insect} from './insects.js'
 import * as T from 'three'
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js'
 import {dayOfYear} from '../shared/season.js'
@@ -37,6 +38,7 @@ function reeds(c,x,z,y){
 // At arm's length a blackfly has a humped back and a mosquito is all legs.
 // Merge the bands and wings once, then instance the whole cloud in one draw.
 function specimens(kind){
+ if(kind==='blackfly')return insect(kind)
  const parts=[],black=kind==='blackfly',worm=kind==='leech'
  function bit(x,y,z,a,b,c,col,roll=0,tilt=0){
   const shape=new T.SphereGeometry(1,8,5).scale(a,b,c).rotateX(tilt).rotateZ(roll).translate(x,y,z)
@@ -76,7 +78,7 @@ export function marshLife(root,chart,g){
   kind=k
   if(!k)return
   if(!models[k]){
-   const mesh=new T.InstancedMesh(specimens(k),new T.MeshStandardMaterial({vertexColors:true,roughness:k==='leech'?.32:.8}),k==='leech'?1:k==='blackfly'?21:7)
+   const mesh=new T.InstancedMesh(specimens(k),new T.MeshStandardMaterial({vertexColors:true,side:T.DoubleSide,roughness:k==='leech'?.32:.8}),k==='leech'?1:k==='blackfly'?21:7)
    mesh.name=k;mesh.frustumCulled=false;root.add(mesh);models[k]=mesh
   }
   models[k].visible=true
