@@ -1,5 +1,6 @@
 // In from the lake the way the raiders came: through the new cut in the rock,
 // across the bay and up to the landing. Never move the character or the clock.
+import {bump,PRI} from './streamQueue.js'
 import {lineKey,story} from './soundbank.js'
 import {shipless,startFrame} from '../shared/start.js'
 
@@ -34,15 +35,50 @@ function course(keys,time,out){
  return out
 }
 
+// Two loose groups of ravens cross the inlet on the way to the smoke.
+// Coordinates belong to the bay. The camera overtakes them on the turn.
+export function crossingBird(i,time){
+ const near=i>=4,j=near?i-4:i,t=time-(near?11.65:9.7)
+ const a=near?-1.74:.34,v=11.5+.65*(j%3),along=v*t-4.1*j
+ const side=[0,-4.6,3.7,-2.8,5.5][j]+1.3*Math.sin(t+i)
+ const x=(near?126:214)+Math.sin(a)*along+Math.cos(a)*side
+ const z=(near?136:212)-Math.cos(a)*along+Math.sin(a)*side
+ const y=(near?7.5:11.25)+1.8*Math.sin(4*i)+.55*Math.sin(i+t)
+ return {x,y,z,a,roll:.18*Math.sin(t+i)}
+}
+
 export function makeOpening(g){
  const motion=matchMedia('(prefers-reduced-motion: reduce)')
  const sound=g.sound,pose=[],[voice,text]=story.arrival
  let active=false,quiet=false,dressing=false,playing=false,returning=false,spoken=false,loaded=false,skipped=false
  let place,origin,keys,card,started=0,landed=0,pass=0,echo=0,abort,lastTool,night=false
+ const ravens=[]
+ function fly(makeBird,t,c){
+  if(!ravens.length){
+   for(let i=0;i<9;i++){
+    const b=makeBird('raven')
+    g.scene.add(b.group)
+    ravens.push(b)
+   }
+   bump('beast:ravenfly',PRI.FIRST)
+  }
+  ravens.forEach(({group,pose,draw},i)=>{
+   group.visible=i<4?t>=5&&t<=11.25:t>=7&&t<=14.5
+   if(!group.visible)return
+   const {x,y,z,a,roll}=crossingBird(i,t),p=place.at(x,z)
+   group.position.set(p.x,y,p.z)
+   group.rotation.set(.04,-place.yaw-a,roll,'YXZ')
+   pose.beat=t*(21.6+i*.33)+i
+   pose.power=.16+.8*ease(.5+.6*Math.sin(t*2.1+i*1.41))
+   draw(0,c.position.distanceTo(group.position))
+  })
+ }
  const wake=()=>{document.body.classList.remove('first-pier','pier-hint','pier-walk');quiet=false}
  function finish(){
   if(!active)return
   active=playing=false;returning=true
+  for(const b of ravens){b.group.removeFromParent();b.dispose()}
+  ravens.length=0
   abort.abort()
   card.remove()
   sound.hushGroup('crossing')
@@ -102,7 +138,7 @@ export function makeOpening(g){
    if(skipped)finish()
   }
  }
- function camera(c){
+ function camera(c,makeBird){
   if(!active||skipped)return 0
   // Walk the camera keys backwards behind the curtain, from the pier
   // to the opening shot. Only the visible journey needs interpolation.
@@ -112,8 +148,9 @@ export function makeOpening(g){
    // What reaches the bay first is the crack. Eight seconds of open
    // water after the voice, then the broken shackle against the boards.
    if(!echo){echo=1;sound.play('iceboom',.58,-.42)}
-   if(echo===1&&time>10.2){echo=2;sound.play('thunder',.27,-.17)}
-   if(echo===2&&time>16.5){echo=3;sound.play('creak',.66,.34);sound.play('metal',.25,.34,.36)}
+   if(echo===1&&time>8.57){echo=2;sound.play('raven',.62,.32)}
+   if(echo===2&&time>10.2){echo=3;sound.play('thunder',.27,-.17)}
+   if(echo===3&&time>16.5){echo=4;sound.play('creak',.66,.34);sound.play('metal',.25,.34,.36)}
    if(time>=1.25&&time<6)narrate()
    card.style.opacity=String(ease((time-3.3)/1.3)*(1-ease((time-7.4)/1.3)))
   }
@@ -122,6 +159,7 @@ export function makeOpening(g){
   c.position.set(point.x,height,point.z)
   c.rotation.set(pitch,-place.yaw-yaw,0,'YXZ')
   c.fov=fov
+  if(makeBird&&(ravens.length||time>=5&&time<=14.5))fly(makeBird,time,c)
   return 1
  }
  // The dressing screen can take ten seconds or half an hour. Fade on

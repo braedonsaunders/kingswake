@@ -138,3 +138,23 @@ test('a late half turn moves the feet without snapping the body about',()=>{
  assert.ok(raised)
  assert.ok(Math.abs(last+Math.PI)<.001)
 })
+
+test('the first bow gives the wearer one case, even when the bow is put away',()=>{
+ const o=makePerson('player'),gear={}
+ const wear=(tool,worn={})=>o.update(2,0,0,false,{tool,gear,worn})
+ wear('hands')
+ assert.ok(!o.bones.chest.getObjectByName('quiver'))
+ gear.bow=1
+ wear('bow')
+ const case_=o.bones.chest.getObjectByName('quiver')
+ assert.ok(case_.visible)
+ assert.equal(case_.parent,o.bones.chest)
+ wear('hands')
+ assert.ok(case_.visible)
+ gear.rangerBody=1
+ wear('bow',{body:'rangerBody'})
+ assert.ok(!case_.visible)
+ delete gear.bow
+ wear('hands')
+ assert.ok(!case_.visible)
+})

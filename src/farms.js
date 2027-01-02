@@ -1,3 +1,4 @@
+import {newGround} from './newGround.js'
 import {crowns} from '../shared/purse.js'
 import * as T from 'three'
 import {Mason} from './portsMason.js'
@@ -84,6 +85,21 @@ export function makeFarms(scene,chart,g,shared,quality,throng){
  }
  // --- the farms
  const homes=[],live=new Map();let shades=null
+ const came=newGround(land.country,200,800)
+ function renew(under){
+  // A panel may cross a sheet, and the lot lines meander with the road.
+  for(const [id,l] of lots)if(under((l.i-.2)*wide,l.j*deep-12,deep+24)){
+   lots.delete(id);waiting=true
+  }
+  for(const h of homes)if(under(h.x-130,h.z-130,260)){
+   const next=homeAt(land,h.i,h.j)
+   if(!next)continue
+   const entry=live.get(h)
+   if(entry){entry.folk?.dispose();fell(entry.root);live.delete(h)}
+   // The distant meshes keep references to this same family.
+   Object.assign(h,next);drawn=''
+  }
+ }
  const survey=(function*(){let n=0;for(let i=-245;i<=245;i++)for(let j=-50;j<=50;j++){const h=homeAt(land,i,j);if(h)homes.push(h);if(++n%700===0)yield}})()
  let surveyed=false,drawn=''
  function distance_(x,z){
@@ -110,6 +126,8 @@ export function makeFarms(scene,chart,g,shared,quality,throng){
  const update=(dt,camera)=>landing(dt,camera,false).next().value
  function* landing(dt,camera,slice=true){
   const {x,y,z}=camera.position,start=performance.now(),first=early;early=false
+  const under=came()
+  if(under)renew(under)
   if(slice&&!surveyed){yield* survey;surveyed=true}
   if(!surveyed){do{if(survey.next().done){surveyed=true;break}}while(first||performance.now()-start<1.2)}
   let count=g.w?.province?.builds?.length||0;const all=g.w?.province?.farms;for(const k in all)count+=1000*all[k].gone.length+.5

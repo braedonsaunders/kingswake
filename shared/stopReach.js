@@ -82,6 +82,9 @@ export function applySiteReach(site,buildingSpec){
 // Runtime reach (horizontal radius and vertical allowance) for foot, saddle or skiff.
 export function markReach(q,site,mark,radius){
  let r=radius??mark.reach??2.4
+ // A long bow can bring a floating find within reach. It cannot hold a
+ // walking speaker on the pier, or put them ahead of the landing prompt.
+ if(q?.row&&mark.personId&&site?.settle&&!site.settle.floating)return {r,dy:2.6}
  if(q?.row)return {r:r+SKIFF_REACH,dy:4.2}
  if(q?.ride)return {r:r+SADDLE_REACH,dy:3.6}
  return {r,dy:2.6}

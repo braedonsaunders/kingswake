@@ -31,6 +31,10 @@ The [Ontario Road Network Composite](https://data.ontario.ca/dataset/ontario-roa
 
 Additional road geometry © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright). The combined road database is made available under the [Open Database License 1.0](https://opendatacommons.org/licenses/odbl/1-0/). This applies to the road database. The terrain, artwork and game code remain separate. The [machine-readable road files](../public/lake/roads/) and [survey method](../tools/roadSurvey.py) are available with the game. Neither source certifies access rights or endorses the game.
 
+### Building outlines
+
+[Canadian Building Footprints](https://github.com/microsoft/CanadianBuildingFootprints) © Microsoft Corporation. The [adapted building database](../public/lake/lots/sheets.json) is available under the [Open Database License 1.0 (ODbL)](https://opendatacommons.org/licenses/odbl/1-0/). The [survey](../tools/lots.py) takes position and approximate dimensions from the outlines. The [lot builder](../tools/lots.mjs) aligns plans with the roads credited above. Building designs, uses and inhabitants are fictional. See the [distribution notice](../public/lake/lots/notice.html).
+
 ## Models and pictures
 
 The individual works, authors, changes and licences are listed for [people and clothes](../public/folk/CREDITS.md), [weapons](../public/guns/CREDITS.md) and [vehicles and horses](../public/rides/CREDITS.md). Many ground and wall textures use [Poly Haven](https://polyhaven.com/license) material under CC0. See the [game credits](../README.md#credits) for audio and other artwork.

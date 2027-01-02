@@ -169,6 +169,7 @@ export function holdError(w,chart,b){
 // Settlers have no way to carry supplies down a shaft.
 export const onSurface=b=>!Number.isFinite(b.mine)
 const drawn=new WeakMap()
+export const forgetRooms=(chart,hold)=>drawn.get(chart)?.delete(hold)
 // The buildings of a town: what was planned whole, and the houses people drew.
 export function buildsOf(v,hold,chart){
  const list=v.builds.filter(b=>onSurface(b)&&distance(b,hold)<reach+8)

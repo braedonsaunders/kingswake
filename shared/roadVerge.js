@@ -14,6 +14,14 @@ function sample(r,s){
  const dx=l[b*2]-l[a*2],dz=l[b*2+1]-l[a*2+1],d=r.S[b]-r.S[a],t=(s-r.S[a])/d
  return {x:l[a*2]+t*dx,z:l[a*2+1]+t*dz,y:y[a]+t*(y[b]-y[a]),u:dx/d,v:dz/d}
 }
+export function forgetVerges(chart,under){
+ const tiles=cache.get(chart.source||chart)
+ if(!tiles)return
+ for(const k of tiles.keys()){
+  const j=Math.round(k/2048),i=k-2048*j
+  if(under(i*tile,j*tile,tile))tiles.delete(k)
+ }
+}
 function candidates(chart,i,j){
  const a=chart.source||chart,k=key(i,j)
  if(!cache.has(a))cache.set(a,new Map())

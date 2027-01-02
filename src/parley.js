@@ -184,7 +184,7 @@ export function makeParley(g){
     // Use the conversation lamp for the object too. No stale position
     // from the preceding witness when the reader arrives after dark.
     const light=E.copy(P).lerp(H,.47)
-    g.keyLight={x:light.x+.34,y:light.y+.47,z:light.z,k:1-(g.day??1)}
+    g.keyLight={x:light.x+.34,y:light.y+.47,z:light.z,k:1-.68*(g.day??1)}
     const rise=camera.aspect>1.15?.28:-.13,v=tan(fov*PI/360)
     camera.fov=fov
     camera.rotation.set(atan2(H.y-P.y,Math.hypot(P.x-H.x,P.z-H.z))-rise*v,atan2(P.x-H.x,P.z-H.z)-(camera.aspect>1.15?.27*v*camera.aspect:0),0,'YXZ')

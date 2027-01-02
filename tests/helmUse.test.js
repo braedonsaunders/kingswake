@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import {test} from 'node:test'
 import {PerspectiveCamera} from 'three'
 import {loadAtlas} from '../server/atlas.js'
-import {helmPrompt,looking,combatWatch,bendHint} from '../src/helmUse.js'
+import {helmPrompt,looking,combatWatch,bendHint,passageHints} from '../src/helmUse.js'
 import {galleyInView} from '../src/helmUse.js'
 
 const s={x:0,z:0,yaw:0,speed:1}
@@ -148,4 +148,17 @@ test('a passing cutter lifts the chase view only when her sails cross the stern'
  assert.ok(view(-Math.PI/2)>.5)
  cutter.model.root.visible=false
  assert.equal(view(-Math.PI/2),0)
+})
+
+test('a long pilot leg offers fast passage and things to do while boats pass',()=>{
+ const ship={...s,pilot:true,route:[at(85),at(1500)]}
+ const keys=(foes=[])=>passageHints(ship,foes)?.map(row=>row[0])
+ assert.deepEqual(keys(),['N','T','Tab'])
+ ship.passage=true
+ assert.deepEqual(keys(),['T','Tab'])
+ assert.deepEqual(keys([at(700)]),['Tab'])
+ ship.route.pop()
+ assert.equal(keys(),undefined)
+ ship.route.push(at(1500));ship.pilot=false
+ assert.equal(keys(),undefined)
 })

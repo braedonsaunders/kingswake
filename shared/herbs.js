@@ -27,12 +27,23 @@ function herbAt(chart,i,j){
  if(chart.fast(x,z)<-1)return null
  const y=chart.height(x,z);if(y<.12)return null
  const pool=c.still(x,z);if(pool!==null&&pool>y)return null
- const k=sort(c,chart,x,z,y,roll(i,j,3));if(!k)return null
+ // Jory's cuttings along the west bank of Corkwater. Two separate
+ // patches so the next hand needn't cross the bay for a strip of bark.
+ const cuttings=i===-1852&&j===263||i===-1853&&j===262
+ const k=cuttings?'willow':sort(c,chart,x,z,y,roll(i,j,3));if(!k)return null
  if(abs(chart.height(x+.8,z)-chart.height(x-.8,z))+abs(chart.height(x,z+.8)-chart.height(x,z-.8))>1.1)return null
  if(reserved(chart,x,z,1,true)||reserveAt(x,z)||nearbyGrove(chart,x,z,3).some(n=>hypot(n.x-x,n.z-z)<n.radius+.7))return null
  return {id:i+','+j,k,x,y,z,turn:roll(i,j,4)*6.2832,size:.85+.3*roll(i,j,5)}
 }
 const caches=new WeakMap()
+export function forgetHerbs(chart,under){
+ const cache=caches.get(chart)
+ if(!cache)return
+ for(const key of cache.keys()){
+  const j=Math.round(key/65536),i=key-j*65536
+  if(under(i*patch,j*patch,patch))cache.delete(key)
+ }
+}
 function herbFrom(chart,i,j){
  let cache=caches.get(chart);if(!cache)caches.set(chart,cache=new Map())
  const key=i+j*65536;let h=cache.get(key)

@@ -1,4 +1,6 @@
+import {newGround} from './newGround.js'
 import * as T from 'three'
+import {dispose} from './boatwright.js'
 import {mortice} from './islandFort.js'
 import {coves} from '../shared/anchorages.js'
 import {range} from '../shared/navy.js'
@@ -10,12 +12,20 @@ import {burning,blaze} from './flames.js'
 
 // Two lights on a fish pole distinguish a watch from a cabin or a harbour.
 export function signals(scene,chart,g){
+ const came=newGround((chart.source||chart).country,140,600)
  const posts=new Map(),lens={t:chart}
  const light=new T.PointLight(0xff963f,0,13)
  scene.add(light)
  return (dt,camera)=>{
   lens.w=g.w.province;lens.clock=g.clock;lens.p=camera.position
   light.intensity=0
+  const under=came()
+  if(under)for(const [c,post] of posts)if(under(c.x-64,c.z-64,128)){
+   if(c.fort){
+    // The fort has level gun floors and sloping log walks, both relative to the lamp.
+    post.camp?.dispose();dispose(post.root);posts.delete(c)
+   }else post.root.position.y=chart.height(c.x,c.z)
+  }
   for(const c of coves){
    const d=range(c,camera.position)
    let post=posts.get(c)

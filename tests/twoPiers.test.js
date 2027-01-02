@@ -87,3 +87,30 @@ test('a complete passage to Lothalen leaves the spare hull in its rented mooring
  assert.equal(other.goods.fish,19)
  assert(other.rented&&range(other,start)<.01)
 })
+
+import {registerHooks} from 'node:module'
+test('Fleet marks the plank on the other pier instead of sending for a ship already here',async t=>{
+ const hooks=registerHooks({load(url,ctx,next){
+  return url.endsWith('.css')?{format:'module',source:'',shortCircuit:true}:next(url,ctx)
+ }})
+ t.after(()=>hooks.deregister())
+ const {fleetMenu}=await import('../src/flotilla.js')
+ const world=new World(),p=world.add('1','Aster'),s=world.add('2','Birch').ship
+ const dock=gangway(world.atlas,world.w.province,s)
+ world.w.province.berths=[{...s,owner:p.id}]
+ const g={p,w:world.w,shore:world.atlas,walker:p.travel,players:[],townAt:()=>dock.at.D}
+ let mark,html
+ const menu=fleetMenu(g,{resume(){},escaped:v=>v,btn:v=>v,modal:(_,body)=>html=body,send:(_,o)=>mark=o})
+ menu.open(s.uid)
+ assert.match(html,/Mark plank/)
+ assert.doesNotMatch(html,/Send for/)
+ menu.choose('fleet-mark-'+s.uid)
+ assert.equal(range(mark,dock.foot),0)
+ g.walker=dock.foot
+ menu.open(s.uid)
+ assert.match(html,/Take out/)
+ g.townAt=()=>null
+ g.walker=p.travel
+ menu.open(s.uid)
+ assert.match(html,/Send for/)
+})

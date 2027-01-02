@@ -1,6 +1,7 @@
 import {foreRail,gunSeat,gunMount,trainedGun} from '../shared/hullDeck.js'
 import {district} from '../shared/streets.js'
 import {helm} from './helm.js'
+import {trafficNear} from '../server/marine.js'
 import {newPockets} from '../server/goods.js'
 import test from 'node:test'
 import assert from 'node:assert/strict'
@@ -988,6 +989,36 @@ test('the pilot stops short of the floating market on the run in to Hammer Point
  assert.ok(s.anchor&&!s.pilot)
  assert.equal(s.hp,hp)
  assert.equal(s.speed,0)
+})
+
+test('a pilot holds normal speed past traffic and resumes the requested passage in open water',()=>{
+ const w=new World(),p=w.add('a','Marin'),chart=w.atlas,port=id=>chart.ports.find(o=>o.id===id)
+ w.w.time=1800
+ const s=p.ship=vessel(p.id,port('west'),'skiff')
+ p.travel=null
+ Object.assign(s,{active:true,anchor:false,yaw:.5})
+ act(w,p,'route',{route:plot(chart,s,port('drift'),specs(s))})
+ act(w,p,'pilot')
+ let slowed=false,resumed=false
+ for(let i=0;i<1800&&s.pilot;i++){
+  if(!s.passage&&!slowed)act(w,p,'passage')
+  const engaged=s.passage
+  advance(w,1)
+  if(!engaged)continue
+  if(!s.passage)assert.fail('passage cancelled '+w.w.time)
+  if(trafficNear(w,s).some(q=>range(q,s)<145)){
+   assert.equal(s.warp,1)
+   if(!slowed){
+    act(w,p,'passage')
+    assert.ok(!s.passage)
+    act(w,p,'passage')
+    assert.ok(s.passage&&s.warp===1)
+   }
+   slowed=true
+  }
+  if(slowed&&s.warp>2){resumed=true;break}
+ }
+ assert.ok(slowed&&resumed)
 })
 
 test('the Tea Thief answers a stationary bow mount before striking her colours',()=>{

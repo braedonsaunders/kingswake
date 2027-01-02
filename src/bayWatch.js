@@ -1,3 +1,4 @@
+import {newGround} from './newGround.js'
 import {westWaters} from './westWaters.js'
 import {Group,MathUtils} from 'three'
 import {Mason,brass,iron} from './portsMason.js'
@@ -102,7 +103,8 @@ export function makeWarren(scene,chart,g,palette){
   return Object.assign(s,{name:['Six Trips','Little Cup','Kindling','Last Measure'][i],ensign:'elf',crew:4,active:true,anchor:false,canvas:.56,sail:2,watchBoat:true})
  })
  root.position.x=warren.x;root.name='Warren Bay'
- let raised=false
+ const came=newGround((chart.source||chart).country,200,800)
+ let raised=false,stations
  function assemble(){
   const b=new Mason()
   for(const z of posts)station(b,z,z===2310||z===2429||z===2598||z===2742)
@@ -112,7 +114,12 @@ export function makeWarren(scene,chart,g,palette){
    b.round('brass',brass,0,h+8.4,z,.29,.25,.29,7)
    lens(b,0,h+9.38,z,1.45)
   }
-  root.add(b.finish(palette))
+  if(stations){
+   stations.removeFromParent()
+   stations.traverse(m=>{if(!m.isGoods&&!m.geometry?.userData.shared)m.geometry?.dispose()})
+  }
+  stations=b.finish(palette);root.add(stations)
+  if(gates.length)return
   for(const span of spans){
    const gate=crossing(palette,span)
    gates.push(gate);root.add(gate.group)
@@ -123,7 +130,7 @@ export function makeWarren(scene,chart,g,palette){
   marks(eye)
   ships.length=guards.length=0
   if(abs(eye.x-warren.x)>900||eye.z<770||eye.z>4170){root.visible=raised=false;return}
-  if(!gates.length)assemble()
+  if(came()?.(warren.x-32,1450,2040)||!gates.length)assemble()
   root.visible=true
   const open=[]
   for(const p of g.players||[]){

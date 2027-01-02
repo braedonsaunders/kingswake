@@ -15,6 +15,45 @@ import {createJobs} from '../src/jobs.js'
 
 const world=new World(),{atlas,w}=world,site=siteById.get('corkwater')
 const deck=id=>site.floors.find(f=>f._prop?.id===id)
+test('a short drift while reading the net preserves contact only for the same boat and mark',()=>{
+ const lake=new World(),p=lake.add('net','Holly'),id='corkwater.line'
+ p.jobs.track=id
+ p.jobs.open={[id]:{s:1,b:[],n:0}}
+ const stage=()=>p.jobs.open[id].s
+ const act=op=>lake.action(p,{type:'job',op,id,rev:p.jobs.rev,choice:1})
+ for(const [index,point] of [[1,float],[2,snag]]){
+  const at=toWorld(site,point.x,point.z)
+  p.travel={...at,y:0,row:ownId(p),yaw:0,pitch:0,seat:1}
+  const jobs=createJobs({p,w:lake.w,walker:p.travel},{chart:()=>lake.atlas})
+  p.travel.z-=4
+  assert.match(jobs.offer().text,index===1?/float/:/Nev/)
+  p.travel.z-=8
+  act('alongside');act('step')
+  assert.equal(stage(),index)
+  p.travel.z=at.z;act('alongside')
+  p.travel.z-=12;p.travel.row='different'
+  act('step');assert.equal(stage(),index)
+  p.travel.row=ownId(p);lake.w.time+=50
+  act('step');assert.equal(stage(),index)
+  p.travel.z=at.z;act('alongside')
+  p.travel.z-=32;act('step');assert.equal(stage(),index)
+  p.travel.z+=20;lake.w.time+=21
+  act('step');assert.equal(stage(),index+1)
+ }
+})
+test('Nev has already gone when the canoe comes alongside Sella’s pier',()=>{
+ const lake=new World(),p=lake.add('row','Rowan'),id='corkwater.line'
+ lake.w.time=1216
+ p.travel={x:-35155.6,z:4974.8,y:0,row:ownId(p)}
+ const net=toWorld(site,snag.x,snag.z)
+ const nev=()=>castPeople(lake,p.travel,145,true).filter(o=>o.key==='corkwater.nev')
+ for(const s of [0,1,2,3]){
+  p.jobs.open={[id]:{s,b:[]}}
+  const cast=nev()
+  assert.equal(cast.length,1)
+  assert.equal(distance(net,cast[0])<2,s<3)
+ }
+})
 test('The white float rides beside the canoe and the far end stays with Nev',()=>{
  const net={position:{...float},rotation:{y:0},scale:{}}
  const dx=snag.x-float.x,dz=snag.z-float.z
@@ -146,7 +185,8 @@ for(const choice of [0,1])test('the family skiff survives the button auction and
  a.action(p,{type:'sky',id:'iron'})
  assert.equal(p.sawIron,true)
  a.remove(p)
- const b=new World(JSON.parse(JSON.stringify(a.save()))),q=b.add('row','Rowan')
+ const notices=[],b=new World(JSON.parse(JSON.stringify(a.save())),m=>{if(m.type==='notice')notices.push(m.text)})
+ const q=b.add('row','Rowan')
  assert.equal(q.sawIron,true)
  assert.deepEqual(q.jobs.done[line].b,[choice])
  assert.equal(q.ship.uid,skiff)
@@ -164,6 +204,7 @@ for(const choice of [0,1])test('the family skiff survives the button auction and
  q.jobs.open['still.boat']={s:0,n:0,b:[]}
  step(b,q,'still.boat',choice)
  if(choice)step(b,q,'still.boat')
+ assert.ok(notices.some(text=>/^Daybreak.*Still Water.*Runner Skiff plans/.test(text)))
  assert.equal(q.ship.uid,uid)
  assert.equal(q.ship.goods.wood,wood)
  assert.equal(q.ships.filter(s=>s.uid===skiff).length,1)

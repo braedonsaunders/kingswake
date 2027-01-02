@@ -1,3 +1,4 @@
+import {newGround} from './newGround.js'
 import * as T from 'three/webgpu'
 import {Mason,pigments,tau} from './portsMason.js'
 import {hash} from './timbers.js'
@@ -154,6 +155,7 @@ export function chambers(scene,chart,lamp){
  palette.rubble=mineRock(null,[light])
  palette.cast=mineRock(null,[dim])
  palette.quartz=quartzGlass(lamp)
+ const came=newGround((chart.source||chart).country)
  let x0=Infinity,y0,z0,version
  function model(e){
   const m=new Mason()
@@ -216,14 +218,15 @@ export function chambers(scene,chart,lamp){
  return eye=>{
   light.copy(lamp.value);light.w*=.29
   dim.copy(light);dim.w*=.39
-  if(version===chart.version&&Math.abs(x0-eye.x)+Math.abs(y0-eye.y)+Math.abs(z0-eye.z)<3)return
+  const under=came()
+  if(!under&&version===chart.version&&Math.abs(x0-eye.x)+Math.abs(y0-eye.y)+Math.abs(z0-eye.z)<3)return
   x0=eye.x;y0=eye.y;z0=eye.z;version=chart.version
   const wanted=new Set()
   for(let i=-1;i<=1;i++)for(let j=-1;j<=1;j++){
    const cuts=chart.map.get(square(eye.x+i*16,eye.z+j*16))
    if(cuts)for(const e of cuts)if(e.discovery&&Math.hypot(e.x-eye.x,e.y-eye.y,e.z-eye.z)<20)wanted.add(e)
   }
-  for(const [e,obj] of models)if(!wanted.has(e)){
+  for(const [e,obj] of models)if(!wanted.has(e)||under?.(e.x,e.z,0)){
    obj.traverse(o=>o.geometry?.dispose())
    root.remove(obj);models.delete(e)
   }

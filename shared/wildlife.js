@@ -1,6 +1,6 @@
 import {family} from './fieldcraft.js'
 import {skyKinds,skySites,onWing,flightLine} from './frostFlights.js'
-import {fishingSites,fishingPosition,eaglePosition} from './fishingBirds.js'
+import {forgetNests,fishingSites,fishingPosition,eaglePosition} from './fishingBirds.js'
 import {isNight} from './talk.js'
 import {southForWinter,frozenFields,dayOfYear} from './season.js'
 import {siteCleared} from './sites.js'
@@ -57,6 +57,16 @@ export const creatures={
  sheep:{name:'Sheep',n:[5,8],shy:4,note:'They were on that hill yesterday too. They are of the opinion that you are the one who keeps turning up.'}
 }
 const cell=560,caches=new WeakMap()
+// A perch, a basking log and the field signs of a herd are all part of
+// the same survey. Include the bank on the other side of a cell boundary.
+export function forgetHerds(chart,under,signs){
+ chart=chart.source||chart
+ forgetNests(chart,under)
+ for(const map of [caches.get(chart),signs])if(map)for(const key of map.keys()){
+  const [i,j]=key.split(',')
+  if(under(i*cell-120,j*cell-120,cell+240))map.delete(key)
+ }
+}
 const roll=(i,j,k)=>{let h=Math.imul(i*73856093^j*19349663^k*83492791,2654435761);h^=h>>>15;h=Math.imul(h,2246822519);return ((h^h>>>13)>>>0)/4294967296}
 // Ground each of them will stand on.
 const fits={
