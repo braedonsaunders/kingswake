@@ -51,6 +51,7 @@ import {burden,pileDistance,chestSize,nearby,suppliesAt} from '../shared/goods.j
 import {buildingNeeds} from '../shared/checklists.js'
 import {owns} from '../shared/kit.js'
 import {pocketLine} from './pocket.js'
+import {atShanty} from '../shared/shanty.js'
 import {boatless,shipless,noShip,startSpot,needsCanoe} from '../shared/start.js'
 import {behind as hidden,walled,screened} from '../shared/sightline.js'
 import {pad,cap,buttonNames,stickName} from './pad.js'
@@ -1060,6 +1061,7 @@ export async function crossing(g,view,api){
   // At this distance the ordinary prompt covers the dancer's mouth.
   document.getElementById('prompt').style.top=q.ride?'84%':warning||minePrompt?'72%':''
   if(q.ride){write('bar','');write('keys','');write('tool','');if(!now?.saddle)prompt=''}
+  if(g.w.shanty?.phase==='raid'&&atShanty(p))prompt=''
   write('prompt',g.sitting.seat?.free?g.seats.line():g.haul||g.sitting.busy||g.youngsters.racing()?'':q.swim&&now&&(g.handiwork?.busy||now.underwater)?'<kbd>E</kbd> '+now.text:q.swim&&g.diveFind?.()?'<kbd>E</kbd> '+g.diveFind().label:grip&&!now?.vehicle&&!now?.bottle?'<kbd>E</kbd> Climb up':q.swim?now?(now.still?'':'<kbd>E</kbd> ')+now.text:'':prompt)
   const swim=q.swim&&g.mode==='play'&&!g.haul?swimPrompt(g):''
   write('swimkeys',swim.includes('<kbd>')&&!hints(g,'swim/'+!!g.swimmer?.submerged,[['swim',swim]]).length?'':swim)
