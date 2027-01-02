@@ -1,4 +1,4 @@
-import {newGrowth,setRank} from '../shared/growth.js'
+import {newGrowth,setRank,choose,attr} from '../shared/growth.js'
 import {cabinOf} from '../shared/cabins.js'
 import {hulls,vessel} from '../shared/navy.js'
 import {hullPlan} from '../shared/hullDeck.js'
@@ -226,7 +226,7 @@ test('netting persists one pending catch, reward may be redeemed only once',()=>
   assert.equal(p.angling.released,choice==='release'?1:0)
  }
 })
-test('servo at human reaction intervals lands a full progression of rank and lure combinations',()=>{
+test('servo at human reaction intervals trains through the first rod upgrade with a choice of lures',()=>{
  const {world,p,input,cast,fight,reel}=lake()
  for(let i=0;i<120;i++){
   const level=rod(p)
@@ -419,4 +419,54 @@ test('A passenger can trail a line out of the moving stern but not cast across t
  world.helms.get(other.id).deck.z=c.z
  tick();assert.equal(other.fishing,null)
  act();assert.equal(other.fishing,null)
+})
+
+test('rods follow Fishing, a bought spoon works early, and Luck only changes the trophy roll',()=>{
+ const {p,input}=lake()
+ input('wind',{lure:2});assert.ok(!p.fishing)
+ p.angling.spoon=true;input('wind',{lure:2});assert.equal(p.fishing.phase,'wind')
+ input('stop');delete p.angling.spoon
+ for(const [skill,index] of [[9,0],[10,1],[20,2],[45,3]]){
+  setRank(p,'fishing',skill);assert.equal(rod(p),index)
+  if(index){
+   input('wind',{lure:Math.min(3,index+1)})
+   assert.equal(p.fishing.phase,'wind');input('stop')
+  }
+ }
+ const roll=()=>specimen({x:0,z:0,depth:4,light:'Dusk'},0,true,()=>.065,false,0,attr(p,'luck'))
+ assert.ok(!roll().trophy)
+ p.growth.spent.luck=19;assert.ok(roll().trophy)
+})
+test('a line has one reprieve and only of the kind chosen',()=>{
+ for(const snap of [false,true]){
+  const {p,cast,world,fight,tick}=lake()
+  setRank(p,'fishing',30);choose(p,snap?'slipDrag':'takeSlack')
+  cast();fight()
+  const line=world.lines.get(p.id)
+  for(let attempt=0;attempt<2;attempt++){
+   Object.assign(p.fishing,{tension:snap?1:0,run:snap?1:0,reeling:snap})
+   line.slack=1.18;tick()
+   if(!attempt)assert.equal(p.fishing.phase,'fight')
+  }
+  assert.equal(p.fishing.reason,snap?'snap':'slack')
+ }
+})
+test('a second bite, a clean hook, a long net, a pair and a solo lift are different landings',()=>{
+ for(const mode of ['longNet','netPair','liftFish']){
+  const {p,cast,world,until,input,tick,join}=lake()
+  setRank(p,'fishing',mode==='liftFish'?100:90)
+  if(mode!=='liftFish')choose(p,mode)
+  cast();until('bite');until('nibble');until('bite')
+  const line=world.lines.get(p.id)
+  tick(Math.round(line.strike*3.8));input('strike')
+  assert.ok(p.fishing.precise&&line.change-world.w.time>=3)
+  if(mode==='netPair'){const other=join(2);cast(other)}
+  Object.assign(p.fishing,{energy:0,range:line.lane.min+(mode==='longNet'?2:1),reeling:true})
+  tick()
+  if(mode==='liftFish')assert.equal(p.angling.landed,1)
+  else{
+   assert.equal(p.fishing.phase,'net')
+   if(mode==='netPair')assert.ok(Math.abs(p.fishing.until-world.w.time-10)<.01)
+  }
+ }
 })

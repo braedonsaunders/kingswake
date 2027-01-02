@@ -1,3 +1,4 @@
+import {choose,setRank} from '../shared/growth.js'
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {recipes as armoury,armour,makes,bodyPlaces} from '../shared/armour.js'
@@ -291,4 +292,23 @@ test('a bellows furnace pours a bar once and never strikes money',()=>{
  assert.ok(!p.gear.goldBar&&!p.gear.silverBar)
  assert.equal(p.goods.goldBar,1)
  assert.equal(p.goods.silverBar,1)
+})
+
+test('crafting choices return only the byproducts of paid work and hone the right equipment',()=>{
+ for(const [id,bonus,count] of [['pins','cloth1',1],['cast','forgeCoal',1],['spin','dressing',1],['recast','peg',2],['parts','ammo',3],['mat','cloth',1],['sharpen'],['coat','dressing',1],['sword']]){
+  const {p,ws,place,b,act,w}=start()
+  for(const k of Object.keys(tech))ws.known[k]=true
+  ws.blackPowder=true
+  setRank(p,'crafting',95)
+  choose(p,id==='spin'?'loomRag':'castCoal');choose(p,id==='mat'?'loomThread':'powderCase')
+  Object.assign(p.goods,{wood:10,stone:10,peg:10,bar:10,cloth:4,ore:6,food:6,metal1:4,wood1:4,cloth1:4})
+  if(id==='sword')delete p.gear.sword
+  place(recipes[id][0])
+  assert.ok(b.furniture?.length,id+" station")
+  const before=p.goods[bonus]||0
+  act('craft',id,{id:b.furniture[0].id})
+  assert.equal(ws.made[id],1,id)
+  if(bonus)assert.equal(p.goods[bonus],before+count,id)
+  else assert.ok(p.workshop.edge>w.time,id)
+ }
 })
