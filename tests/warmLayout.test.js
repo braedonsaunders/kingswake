@@ -12,9 +12,11 @@ import {signs} from '../src/animalTracks.js'
 test('travel layouts draw no indices and stay until the first ordinary colour pass',()=>{
  const scene=new Scene(),r={late:{all:false,on:false}}
  warmHarness(scene)
- globalThis.document={createElement:()=>({})}
+ let pixels
+ globalThis.document={createElement:()=>({getContext:()=>({fillRect:(...args)=>{pixels=args}})})}
  try{warmStandard(scene)}finally{delete globalThis.document}
  assert.ok(scene.children.some(m=>m.material.map instanceof CanvasTexture))
+ assert.deepEqual(pixels,[0,0,2,2])
  warmBirds(scene)
  signs(scene,{})
  const dust=rideDust(scene)
@@ -71,4 +73,18 @@ test('The first harbour draws are needed before a fast sailing start',()=>{
  assert.equal(spares(sample),true)
  sample.userData.approach=true
  assert.equal(spares(sample),false)
+})
+
+test('empty samples stop before drawIndexed while live and batched work reaches the GPU',async()=>{
+ const {patience}=await import('../src/late.js')
+ const draws=[],renderer={debug:{},backend:{draw(work){draws.push(work.object)}}}
+ patience(renderer)
+ const object={},drawRange={count:0}
+ renderer.backend.draw({object,drawRange})
+ assert.deepEqual(draws,[])
+ drawRange.count=3
+ renderer.backend.draw({object,drawRange})
+ const batch={isBatchedMesh:true}
+ renderer.backend.draw({object:batch,drawRange:{count:0}})
+ assert.deepEqual(draws,[object,batch])
 })

@@ -93,7 +93,7 @@ export function adopt(t,real){
 export function layerView(t,array,texture,layer){
  const {width,height,mipLevelCount,format}=texture
  t.dispose()
- t.source=new T.Source({width,height})
+ t.source=new T.TextureSource({width,height})
  t.mipmaps=array.mipmaps
  t.type=array.type;t.format=array.format
  t.isExternalTexture=true;t.onUpdate=null

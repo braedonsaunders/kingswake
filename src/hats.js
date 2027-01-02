@@ -83,8 +83,7 @@ export function warmHat(root){
   m.frustumCulled=false
   // Keep the batch for every loading pass, including the sun cameras.
   m.onBeforeRender=m.onBeforeShadow=()=>{
-   m._multiDrawCount=1
-   m._multiDrawCounts[0]=0
+   m._multiDrawCount=0
   }
  })
  return sample

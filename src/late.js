@@ -113,6 +113,13 @@ export function patience(renderer){
    return false
   }
  }
+ // A warm layout needs the real pipeline and its bindings, but has
+ // no triangles. Three r188 still submits drawIndexed(0) for it.
+ const draw=backend.draw
+ backend.draw=function(work,info){
+  if(work.drawRange?.count===0&&!work.object.isBatchedMesh)return
+  return draw.call(this,work,info)
+ }
  // The draw path checks readiness, the compute path doesn't.
  const compute=backend.compute
  backend.compute=function(group,node,bindings,pipeline,size){
