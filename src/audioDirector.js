@@ -234,7 +234,7 @@ export class Director{
   if(submerged){for(const k in plan)plan[k]*=.12;put('deep',.5)}
   if(frost>.5&&storm>.1)put('gale',(.12+.43*storm)*open)
   else if(rain>.02||storm>.1){
-   if(ship){put('rain-canvas',rain*.3);put('rain-water',rain*.26)}
+   if(ship){put(hulls[own.ship?.hull]?.oared?'rain':'rain-canvas',rain*.3);put('rain-water',rain*.26)}
    else if(roofed)put('rain-roof',rain*.42)
    else{put('rain',rain*.34*open);put('rain-water',rain*.24*wet*open)}
    put('squall',storm*.26*open)
@@ -372,6 +372,9 @@ export class Director{
   if(steam&&n.sail!==was.sail){
    for(let i=0;i<min(3,abs(n.sail-was.sail)+1);i++)s.emit('engine-bell',{delay:i*.24,at:part(0,L*.3,2)})
    if(n.sail&&!was.sail&&!n.anchor)s.emit(plant==='liner'?'steam-whistle':'tug-whistle',{rate:plant==='tug'?.78:1,delay:.9,at:part(0,-L*.1,6)})
+  }else if(h?.oared){
+   // On the skiff the same lever sets the stroke. There is no canvas.
+   if(n.sail&&!was.sail&&!n.anchor&&!n.oars)crew('bosun','oars')
   }else if(n.sail!==was.sail){
    s.emit(n.sail>was.sail?'sail':'furl',{at:part(0,-L*.2,6)})
    if(n.sail&&!was.sail)s.emit('pipe',{v:.8,delay:.1,at:part(1,L*.4,2)})
@@ -384,7 +387,16 @@ export class Director{
    crew('bosun',n.anchor?'anchor':'weigh',{delay:.3})
    if(!n.anchor)s.emit('heave',{delay:1.4,v:.8,at:part(0,-L*.6,2)})
   }
-  if(q.burst&&!this.hauling){if(steam)s.emit('valve',{at:part(0,-L*.1,3)});else{s.emit('heave',{v:.9,at:part(0,0,2)});s.emit('sail',{delay:.25,at:part(0,-L*.2,6)});crew('bosun','burst',{delay:.1})}}
+  if(q.burst&&!this.hauling){
+   if(steam)s.emit('valve',{at:part(0,-L*.1,3)})
+   else{
+    s.emit('heave',{v:.9,at:part(0,0,2)})
+    if(!h?.oared){
+     s.emit('sail',{delay:.25,at:part(0,-L*.2,6)})
+     crew('bosun','burst',{delay:.1})
+    }
+   }
+  }
   if(!q.burst&&this.hauling&&!steam&&(q.breath??1)<.06)crew('bosun','blown',{delay:.4})
   this.hauling=!!q.burst
   if(n.oars&&!was.oars&&!steam)crew('bosun',q.oars<0?'back':'oars')

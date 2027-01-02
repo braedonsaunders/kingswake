@@ -106,10 +106,11 @@ const point=p=>Number.isFinite(p?.x)&&Number.isFinite(p.z)&&Math.abs(p.x)<100000
 // A ship whose captain has gone over the enemy's rail is still in the fight.
 const combatants=w=>[...new Set([...w.active.values()].filter(p=>(!p.travel||p.travel.deck?.hull||(p.travel.swim||p.travel.fall)&&p.ship?.board&&range(p.travel,p.ship)<90)&&!p.soar).map(p=>p.ship))].filter(s=>s?.active&&s.hp>0)
 // Look before taking the order as well as before each long stride.
+const trafficBlock='Leave 150 m to passing boats.'
 function passageBlock(w,s){
  if(nearPost(s,210))return 'Get 210 m clear of the floating stop.'
  for(const o of w.active.values())if(o.ship!==s&&o.ship?.active&&range(s,o.ship)<160)return 'Leave 160 m between ships.'
- if(w.w.province&&w.atlas.source&&trafficNear(w,s).some(q=>range(s,q)<150))return 'Leave 150 m to passing boats.'
+ if(w.w.province&&w.atlas.source&&trafficNear(w,s).some(q=>range(s,q)<150))return trafficBlock
 }
 const danger=(w,s,r=300)=>w.w.fleet.enemies.some(e=>e.hp>0&&!e.quiet&&!e.struck&&(e.pie===undefined||e.roused)&&range(e,s)<r)
 const closePort=(w,s)=>haven(w,s)
@@ -166,8 +167,8 @@ export function joinNavy(world,p,fresh){
  untangle(world,p)
  if(!s.active&&!s.eta&&!s.waiting){const at=portOf(world,s.port);if(at){westSlip(world,s,at);reberth(world,p,s,at)}}
 }
-function still(s){
- delete s.lift;delete s.ballast;delete s.mast
+function still(s,keepHeight=false){
+ if(!keepHeight){delete s.lift;delete s.ballast;delete s.mast}
  if(s.stations)for(const id of Object.values(s.stations))release(s,id)
  delete s.approach;delete s.pilotage;delete s.departureWatch
  Object.assign(s,{aground:false,poled:0,passage:false,warp:1,burst:false,breath:1,anchor:true,oars:0,sail:0,turn:0,heel:0,speed:0,sway:0,rudder:0,canvas:0,pilot:false,board:null})
@@ -240,7 +241,8 @@ export function leaveNavy(world,p,lost=false){
  if(p.mate)signOff(world,p)
  else for(const q of hands(world,p.ship))if(q!==p){signOff(world,q);world.msg(p.name+' has gone ashore for the night. You have your own ship','canvas',q.id)}
  world.helms.delete(p.id)
- still(p.ship)
+ // Stop horizontal travel on sign-out. Only a landing brings a packet down.
+ still(p.ship,true)
 }
 
 // Where she lies in port, and where she is once the lines are off.
@@ -272,7 +274,8 @@ function piloted(world,s,time=world.w.time){
  if(!q.done)return
  delete s.pilotage
  if(plan.kind==='off'){
-  s.sail=plan.still?0:2;s.anchor=false;s.turn=0
+  s.sail=s.pilot?3:plan.still?0:2;s.anchor=false;s.turn=0
+  if(s.pilot)s.leg={x:s.x,z:s.z}
   // Another captain may change course after the hands let go.
   if(!plan.still)s.departureWatch=world.w.time+120
   // Plot from the actual end of the cast-off, after clearing the pier.
@@ -498,7 +501,16 @@ function bringIn(world,s,port,again=false){
  }
  const now=world.w.time,{plan,first,late,clearAt}=inTurn(world,s,port,(wait,foul)=>comeIn(world.atlas,port,s,now,{wait,foul,land,ships}))
  if(!plan){
-  if(!first){delete s.turnIn;return msg(world,s,'No clear way in from here. Sail to open water in front of the pier and try again.')}
+  if(!first){
+   delete s.turnIn
+   if(!vacant(world,s,port)){
+    const friend=[...world.active.values()].find(p=>p.ship!==s&&p.ship.port===port.id&&!p.ship.active&&
+     p.travel&&!p.travel.swim&&!p.travel.row&&!p.travel.aboard&&range(p.travel,port)<240&&range(s,p.travel)>30)
+    return msg(world,s,friend?'Berth taken. Open the pause menu and choose Join '+friend.name+' ashore.':
+     'Berth taken. Wait offshore until the other ship casts off.')
+   }
+   return msg(world,s,'No clear way in from here. Sail to open water in front of the pier and try again.')
+  }
   hold(s);s.turnIn={port:port.id,next:now+2,clearAt:again?s.turnIn.clearAt:clearAt,until:again?s.turnIn.until:now+240}
   if(!again)msg(world,s,(first.ship?'The '+first.ship.name:'The packet boat')+' is in the way. Your ship waits here and docks by itself when the way is clear.','bell-ship')
   return
@@ -787,7 +799,8 @@ export function navyAction(world,p,a){
  if(a.op==='runCargo')return runCargo(world,p,a.action)
  if(a.op==='war')return answer(world,p,a.id)
  if(a.op==='ensign')return hoist(world,p,a.flag)
- if(s.pilotage&&(helmsman(world,s)!==p.id||!takeWheel(world,s,a)))return
+ const plotting=s.pilotage?.kind==='off'&&(a.op==='route'||a.op==='pilot')
+ if(s.pilotage&&!plotting&&(helmsman(world,s)!==p.id||!takeWheel(world,s,a)))return
  if((s.ballast||s.lift)&&['dock','board','loot','passage','pilot','pole','tow','challenge','stern','post'].includes(a.op))return msg(world,s,'Land first.')
  if((s.ballast||s.mast)&&['helm','anchor','canvas'].includes(a.op))return
  if(s.aground){
@@ -831,6 +844,10 @@ export function navyAction(world,p,a){
    if(!s.passage&&(danger(world,s,245)&&!s.shroud||s.fire>0))return msg(world,s,'Break contact and quench fires first')
    if(!s.passage){
     const why=passageBlock(world,s)
+    if(why===trafficBlock&&s.pilot&&!s.anchor&&s.sail){
+     s.passage=true;s.warp=1
+     return msg(world,s,'The pilot will speed up when the boats are clear.','canvas')
+    }
     if(why)return msg(world,s,why)
    }
    s.passage=!s.passage
@@ -847,6 +864,7 @@ export function navyAction(world,p,a){
   case 'pilot':
    if(!s.route.length)return msg(world,s,'Plot a course on the chart first  ·  M')
    s.pilot=!s.pilot
+   if(plotting)return msg(world,s,s.pilot?'The pilot takes over once we clear the pier.':'Pilot cancelled.')
    s.leg={x:s.x,z:s.z}
    if(s.pilot){
     const raising=s.anchor
@@ -1894,8 +1912,13 @@ function step(w,s,h,helm,pilot){
  let limit=warp
  const blocked=s.passage&&passageBlock(w,s)
  if(blocked){
-  s.passage=false;s.warp=limit=1
-  msg(w,s,'Fast passage ended. '+blocked)
+  // A pilot already under way can wait for ordinary traffic to clear.
+  // Keep every collision step at normal speed inside the same margin.
+  if(!s.pilot||blocked!==trafficBlock){
+   s.passage=false
+   msg(w,s,'Fast passage ended. '+blocked)
+  }
+  s.warp=limit=1
  }
  if(s.passage){
   // Compress distance only. Steering, weapons and the rest of the world stay

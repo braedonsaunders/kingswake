@@ -1,4 +1,5 @@
 import {warmSpeech} from '../shared/strangers.js'
+import {newGround} from './newGround.js'
 import {patchAway} from '../shared/driftingHouse.js'
 import {pool,crossed} from '../shared/stillPool.js'
 import {likeness} from './visages.js'
@@ -16,7 +17,7 @@ import {strideOf} from './throng.js'
 
 export function population(throng){
  const live=new Map(),players=[],pose={}
- let frame=0,game
+ let frame=0,game,came
  function hold(key,point){
   const q=live.get(key)
   if(!q||!point)return
@@ -37,6 +38,17 @@ export function population(throng){
  function update(g,eye){
   if(!g.w||!g.shore)return
   bindStations(throng,g);game=g;frame++
+  came??=newGround((g.shore.source||g.shore).country)
+  const under=came()
+  if(under){
+   // worldPose caches the ground under stationary feet. The scratch pose
+   // also survives between casts, including across a flight back here.
+   pose.chart=null
+   for(const q of live.values())if(q.chart&&under(q.gx,q.gz,0)){
+    q.chart=null
+    if(q.held>=frame&&q.stop)q.stop.y=g.shore.height(q.stop.x,q.stop.z)+q.rise
+   }
+  }
   players.length=0
   for(const p of g.players||[])if((p.travel||p.flight)&&!p.soar)players.push(p)
   for(const c of castsNear(g.shore,eye,140,g.w)){

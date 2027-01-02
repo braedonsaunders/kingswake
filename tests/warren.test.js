@@ -58,6 +58,22 @@ function doStep(l,p,id,choice=0){
  l.action(p,{type:'job',op:'step',id,choice,rev:p.jobs.rev})
  assert.ok(p.jobs.done[id]||p.jobs.open[id]?.s>e.index,id+' '+e.index+' '+e.step.do)
 }
+for(const month of [1,7])test('two willow cuttings on Corkwater’s west bank · month '+month,()=>{
+ const l=new World(),{w,atlas}=l
+ w.time=720;w.yearStart=yearStartFor(w.time,month,5)
+ const hands=[l.add('a','Iris'),l.add('b','Rowan')]
+ for(const p of hands){
+  p.jobs.open={[line]:{s:5,n:0,b:[1],supper:1}};p.jobs.track=line
+  const t=stepTarget(readJob(line,p.jobs),w.time,w,p.id)
+  const h=herbsNear(atlas,site.x,site.z,70).find(h=>h.x===t.x&&h.z===t.z)
+  assert.ok(h&&h.k==='willow'&&h.x<site.x&&standing(w,h),JSON.stringify(t))
+  shore(l,p,h)
+  l.action(p,{type:'pick',id:h.id})
+  assert.equal(p.jobs.open[line].supper,3)
+  assert.ok(!standing(w,h))
+ }
+})
+
 test('a companion’s landing and loose goods cannot fill a second sailor’s bowl',()=>{
  const l=new World(),p=l.add('p','Rowan'),q=l.add('q','Reed')
  l.w.time=720;l.w.yearStart=yearStartFor(l.w.time,7,10);l.anglerRandom=seeded(791)

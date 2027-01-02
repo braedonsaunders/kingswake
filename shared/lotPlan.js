@@ -11,6 +11,7 @@ export function lotPlan(lot){
  const enter=publicRooms.has(type)||type==='house'&&(lot.seed&3)<2
  const stairs=enter&&floors>1&&w>=8.2&&d>=7?{x:w/2-.8,z:0,w:1.05,d:4.2}:null
  const offset=stairs?-.675:0,room={w:w+2*offset,d,h}
+ if(stairs&&type==='bunkhouse')room.stairs=true
  plan={type,w,d,h,a:lot.yaw,enter,door:1.6,lintel:2.35,stairs,room,offset,ramp:{w:2.1,d:min(1.4,max(0,lot.set))}}
  plans.set(lot,plan)
  return plan

@@ -1,3 +1,4 @@
+import {newGround} from './newGround.js'
 import {crowns} from '../shared/purse.js'
 import * as T from 'three'
 import {Mason,tau} from './portsMason.js'
@@ -156,7 +157,19 @@ export function makeDrift(scene,chart,g,palette){
  }
  const wisp=glowball(0x7fdcff,1.5);wisp.visible=false;scene.add(wisp);const way=new T.Vector3();let lit=0
  let swept=0
+ const came=newGround((chart.source||chart).country)
  function update(dt,camera){
+  const under=came()
+  if(under){
+   for(const [id,{root}] of spots){
+    const {x,z}=root.position,h=hoards[id]
+    if(under(x,z,0))root.position.y=chart.height(x,z)-(h.cache||h.bed!=null ? .07 : 0)
+   }
+   for(const {root} of shows){
+    const {x,z}=root.position
+    if(under(x,z,0))root.position.y=chart.height(x,z)-.12
+   }
+  }
   const eye=camera.position,t=g.clock,list=g.w.province?.drift||[],ids=new Set()
   for(const [name,h] of races){
    const id='rival.'+name,deadline=g.w.province?.sites?.state?.['race.'+name]

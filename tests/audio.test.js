@@ -330,3 +330,19 @@ test('each officer keeps a voice at the rail, in the hold and after taking a pri
  for(const job of townJobs.filter(j=>j.kind==='hunt'))
   for(const text of [job.offer,...job.steps.map(s=>s.text),job.after])assert.ok(lines.has(lineKey(text)),job.id)
 })
+
+test('setting the stroke in a row-skiff calls for oars, even when the pilot goes straight to full speed',()=>{
+ const sound=ear(),d=new Director(sound),g=voyage()
+ sound.game=g
+ Object.assign(g.p.ship,{hull:'skiff',anchor:false})
+ g.weather.rain=.5
+ const {plan}=d.look(g)
+ assert.ok(plan.rain&&plan['rain-water']&&!plan['rain-canvas'])
+ for(const sail of [0,3,2,1,0]){
+  Object.assign(g.p.ship,{sail,burst:sail===3})
+  d.look(g)
+ }
+ assert.ok(sound.heard('bark','bosun','oars'))
+ assert.ok(!sound.heard('emit','sail')&&!sound.heard('emit','furl'))
+ for(let i=0;i<=3;i++)assert.ok(!sound.heard('bark','bosun','sail'+i))
+})

@@ -1,3 +1,5 @@
+import {deedAt} from '../shared/lotDeeds.js'
+import {prices} from '../shared/keepers.js'
 import {lotShopAt} from '../shared/lotShops.js'
 import {bankEntries} from './bankBook.js'
 import {barKeys,looseMetals,metalCounter,metalPrices} from '../shared/banking.js'
@@ -104,6 +106,28 @@ function metalEntries(groups,s,p,w){
 }
 export function makeShops(g,{send,note}){
  let shop,keeper,line
+ const beds=price=>['morning','dusk'].map(till=>({
+  id:'lodging.'+till,till,art:'<svg viewBox="0 0 96 72" fill="#78441c" stroke="#edc386" stroke-width="2"><path d="M9 19h7v24h64V30h7v32h-7V51H16v11H9z"/><path fill="#f5e3ba" d="M17 42v-9q6-6 23 0v9z"/><path fill="#345c5e" d="M34 42v-9q12-7 45-1v10z"/></svg>',limit:1,price,badge:price?'':'By deed',
+  name:'Sleep until '+till,actions:{buy:'Rest'},text:'Recover your health. Time passes when everyone has turned in.'
+ }))
+ function lodging(id,i){
+  g.counter.close()
+  send('inn',{op:i.till?'lodging':'deed',id,till:i.till,price:i.price})
+ }
+ function homeOffer(q){
+  const h=deedAt(g.shore,q)
+  if(!h)return
+  const owner=g.w.deeds?.[h.id]?.owner
+  if(owner!=null&&owner!==g.p.id)return
+  const mine=owner===g.p.id
+  return {text:mine?'Rest in your room':'Read the lodging deed',go:()=>g.counter.open({
+   title:h.name,keeper:mine?'Your room':'Lodging deed',purse:g.p.gold,
+   sections:[{name:mine?'Rest':'Terms',items:mine?beds():[{
+    id:'deed',name:'A permanent room',price:h.price,art:'ink',limit:1,actions:{buy:'Sign and pay'},
+    text:'One payment secures a bed here for good. The family stays and the door goes on your map.'
+   }]}],on:{buy:i=>lodging(h.id,i)}
+  })}
+ }
  function chat(s,c){
   if(s.lot){
    g.counter.close()
@@ -126,6 +150,7 @@ export function makeShops(g,{send,note}){
   let pledge
   const tell=(op,i,extra)=>send('shop',{op,k:i?.key||i?.id,role:i?.role??c.role,id:s.id,...extra})
   const on={buy(i,lots){
+   if(i.till)return lodging(s.lot,i)
    if(i.operation==='donate'&&(pledge?.id!==i.id||pledge.lots!==lots)){
     pledge={id:i.id,lots}
     line='Pledge '+(i.formatQty?crowns(amountOf(lots)):valuables[i.key].name)+' permanently? Press again to confirm.'
@@ -146,6 +171,7 @@ export function makeShops(g,{send,note}){
   }
   g.counter.open(()=>{
    const groups=new Map()
+   if(s.inn)groups.set('Rooms',beds(prices.bed))
    for(const o of s.list){
     const item=stock(g,s,o)
     if(!item)continue
@@ -188,7 +214,7 @@ export function makeShops(g,{send,note}){
   },
   offer(){
    const q=g.walker,town=q&&g.townAt(),here=shopAt(town,q,1.8)||lotShopAt(g.shore,q,1.8)
-   if(!here)return
+   if(!here)return homeOffer(q)
    const {l,s,x,z}=here
    const book=g.w.shops?.[s.id]
    if(book?.until>g.w.time){
@@ -199,6 +225,10 @@ export function makeShops(g,{send,note}){
     return {soft:true,text,go:()=>note(text)}
    }
    if(!openShop(g.w,s)&&s.lot&&!s.stall&&counterAt(s,x,z)&&Math.abs(q.y-l.y)<=.8){
+    if(s.inn)return {text:'Sign the night book',go:()=>g.counter.open({
+     title:s.name,keeper:'Night book',line:'Leave the money for your bed in the box.',purse:g.p.gold,
+     sections:[{name:'Rooms',items:beds(prices.bed)}],on:{buy:i=>lodging(s.lot,i)}
+    })}
     const empty=book?.raided===shopDay(g.w.time)||book?.gold===0
     if(empty)return {soft:true,text:'Empty drawer  ·  '+hours,go:()=>note('Open '+hours)}
     return {text:'Inspect the change drawer',go:()=>g.counter.open({

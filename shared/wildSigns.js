@@ -1,4 +1,4 @@
-import {herds,roam,creatures} from './wildlife.js'
+import {forgetHerds,herds,roam,creatures} from './wildlife.js'
 import {nearbyGrove,reserved} from './grove.js'
 import {yardAt} from './farms.js'
 import {siteCleared} from './sites.js'
@@ -92,6 +92,7 @@ function buildCell(chart,i,j,defer){
  return out
 }
 
+export const forgetSigns=(chart,under)=>forgetHerds(chart,under,caches.get(chart.source||chart))
 export function signsAround(chart,x,z,radius=140,defer){
  chart=chart.source||chart
  let cache=caches.get(chart)

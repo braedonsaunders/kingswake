@@ -1,3 +1,4 @@
+import {newGround} from './newGround.js'
 import {buildersOf,landAt} from '../shared/stores.js'
 import {entrance} from './holdIndoors.js'
 import {removeTarget,lookingAt} from './buildRemove.js'
@@ -179,7 +180,13 @@ export function makeOutposts(scene,chart){
   if(cursor.visible){survey(g.survey,camera,q,g);g.survey.room?g.survey.remove=g.rooms.look():removeTarget(g,camera,entries)}
   measure({clean:g.clean,land:g.w.province,mode:q?g.mode:'none',p:q?{...q,tool:g.p.tool}:g.p,stroke:g.stroke,width:g.width,swim:q?.swim,gradeAt:g.gradeAt,digAt:g.digAt,digBlocked:g.digBlocked})
  }
+ const came=newGround((chart.source||chart).country,180,700)
  function update(g,camera,enclosed=false){
+  const under=came()
+  if(under)for(const b of g.w.province.builds){
+   const obj=entries.get(b.id)
+   if(obj&&!obj.userData.mineKeep&&under(b.x-48,b.z-48,96))obj.userData.refit=true
+  }
   const seen=new Set()
   let until=0
   for(const b of g.w.province.builds){
@@ -196,7 +203,7 @@ export function makeOutposts(scene,chart){
    // Stream the view of a new town and refit an existing one over several
    // frames. Keep the old drawing live until its replacement is ready.
    const doused=b.doused>g.w.time
-   let redraw=!obj||obj.userData.builders!==builders||obj.userData.doused!==doused
+   let redraw=!obj||obj.userData.refit||obj.userData.builders!==builders||obj.userData.doused!==doused
    if(redraw&&!mine&&b.done){
     const now=performance.now()
     if(!until)until=now+3

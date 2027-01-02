@@ -1,3 +1,5 @@
+import {dispose} from './boatwright.js'
+import {newGround} from './newGround.js'
 import {Group} from 'three'
 import {mooring,relief,ridgeLamp,lampSeat} from '../shared/corkLine.js'
 import {Mason,brass,iron} from './portsMason.js'
@@ -68,6 +70,7 @@ function lantern(m){
 }
 
 export function westWaters(scene,chart,g,palette){
+ const came=newGround((chart.source||chart).country,150,600)
  let buoy,boat,lid,lamp,flame,glow,lens,lit,kindled=-10,last=0
  return eye=>{
   const t=g.clock,book=g.p?.jobs
@@ -95,6 +98,9 @@ export function westWaters(scene,chart,g,palette){
    }
    last=sin(k)
   }
+  if(lamp&&came()?.(ridgeLamp.x-32,ridgeLamp.z-32,64)){
+   lamp.remove(glow,lens);dispose(lamp);lamp=null
+  }
   if(hypot(eye.x-ridgeLamp.x,eye.z-ridgeLamp.z)<460&&!lamp){
    const b=new Mason(),fire=new Mason()
    // The lamplighter's seat is two split boards on a pair of oak stumps.
@@ -112,8 +118,8 @@ export function westWaters(scene,chart,g,palette){
    fire.round('hemp',0x2f180c,0,1.37,0,.013,.048,.009,6)
    lathe(fire,'fire',0xff9126,0,1.398,0,[[.009,0],[.032,.02],[.04,.06],[.024,.11],[.008,.172],[0,.201]],10)
    flame=fire.finish(palette)
-   glow=glowball(0xffad48,6);glow.position.y=1.47
-   lens=glowball(0xff922e,-.95);lens.position.y=1.47
+   glow??=glowball(0xffad48,6);glow.position.y=1.47
+   lens??=glowball(0xff922e,-.95);lens.position.y=1.47
    lamp.add(flame,lens,glow);scene.add(lamp)
   }
   if(lamp){

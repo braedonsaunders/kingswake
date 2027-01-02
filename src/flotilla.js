@@ -20,6 +20,12 @@ export function fleetMenu(g,{modal,resume,note,send,escaped,btn,embark}){
  const all=()=>[g.p.ship,...ours(g.w.province,g.p)]
  const dock=s=>gangway(g.shore,g.w.province,s.active&&s.escort&&s.anchor?{...s,active:false,waiting:true}:s)
  const accessible=s=>!s.limp&&(!s.active||s.escort&&s.anchor)&&canBoard(dock(s),g.walker,s)
+ function localPlank(s){
+  const q=g.walker
+  if(!q||q.swim||q.row||q.deck||q.gang||q.aboard||s.active||s.waiting||s.eta||s.winterCamp||s.limp)return
+  const d=dock(s)
+  if(d?.at&&range(q,d.at.D.port)<220&&g.townAt()?.port.id===s.port)return d.foot
+ }
  const request=(op,s)=>send('fleet',{op,uid:s.uid})
  function offer(q){
   if(g.p.mate||boatless(g.p))return
@@ -92,11 +98,12 @@ export function fleetMenu(g,{modal,resume,note,send,escaped,btn,embark}){
    return btn((o?face(o):'<i class="fleet-face vacant">⚓</i>')+'<span><b>'+escaped(s.name)+'</b>  ·  '+Math.ceil(100*s.hp/h.hp)+'%<small>'+escaped(state)+' · '+(s===ships[0]?'Your ship':distance)+'</small><small>'+(o?escaped(o.name)+' · '+o.level:'No captain')+'</small></span>','fleet-log-'+s.uid,'secondary '+(s===chosen?'chosen':''))
   }).join('')
   const s=chosen,h=specs(s),sunk=s.hp<=0||v.damageAtSea?.['m'+s.id]?.sunk!=null
-  const why=g.walker&&!sunk&&!s.eta&&!accessible(s)?recallBlock(g.w,g.p,s,g.w.time,{at:here}):''
-  const change=s.winterCamp?(s.winterCamp.tow?'Breaker on the way':act('Hire ice-breaker · '+crowns(breakerFare(s)),'breaker')):s.limp&&s.eta?'':s.limp?act('Mend · '+crowns(5),'mend'):sunk?(s.hp<=0?'Raise at the yard':'Salvage in two minutes'):s.eta?'':g.walker&&accessible(s)?act('Take out','take'):g.walker?act('Send for','send'):''
+  const plank=!sunk&&!accessible(s)&&localPlank(s)
+  const why=plank?'Already here · Walk to the marked plank to take her out.':g.walker&&!sunk&&!s.eta&&!accessible(s)?recallBlock(g.w,g.p,s,g.w.time,{at:here}):''
+  const change=s.winterCamp?(s.winterCamp.tow?'Breaker on the way':act('Hire ice-breaker · '+crowns(breakerFare(s)),'breaker')):s.limp&&s.eta?'':s.limp?act('Mend · '+crowns(5),'mend'):sunk?(s.hp<=0?'Raise at the yard':'Salvage in two minutes'):s.eta?'':g.walker&&accessible(s)?act('Take out','take'):plank?act('Mark plank','mark'):g.walker?act('Send for','send'):''
   const join=s!==ships[0]&&!s.limp&&!sunk&&s.officers?.captain?(s.escort?act('Leave fleet','leave'):act('Join fleet','join','',true)):''
   const supply=g.p.fleetFund&&s.officers?.captain&&!s.active&&!s.waiting&&!s.limp&&!s.winterCamp&&!sunk&&!s.eta&&(s.kits<h.kits||s.crew<h.hands||s.rig<100||s.hp<h.hp)
-  const actions=(s===ships[0]?btn('Crew','fleet-crew','secondary small'):'')+change+join+(supply?act('Send captain for repairs and hands · '+crowns(5),'provision'):'')+act('Mark on map','mark')
+  const actions=(s===ships[0]?btn('Crew','fleet-crew','secondary small'):'')+change+join+(supply?act('Send captain for repairs and hands · '+crowns(5),'provision'):'')+(plank?'':act('Mark on map','mark'))
   const posts=roles.map(k=>{
    const o=s.officers?.[k]
    return act(berths[k]+'<small>'+(o?escaped(o.name)+' · '+o.level:'Open')+'</small>','post','-'+k,k===role)
@@ -132,7 +139,10 @@ export function fleetMenu(g,{modal,resume,note,send,escaped,btn,embark}){
   }
   if(op==='hear')return send('fleet',{op,uid:s.uid,key:role,step:i,choice:+level,name:s.handStories?.[role]?.name})
   if(op==='breaker')return send('winter',{op:'hire'})
-  if(op==='mark')return send('waypoint',{op:'set',x:s.x,z:s.z,name:s.name})
+  if(op==='mark'){
+   const {x,z}=localPlank(s)||s
+   return send('waypoint',{op:'set',x,z,name:s.name})
+  }
   if(op==='signal')return send('fleet',{op,uid:s.uid,signal:signals[+role]})
   if(op==='hire'||op==='skill')return send('fleet',{op,uid:s.uid,role,i:+i,level:+level})
   request(op,s)
