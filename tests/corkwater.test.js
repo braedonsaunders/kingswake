@@ -185,7 +185,8 @@ for(const choice of [0,1])test('the family skiff survives the button auction and
  a.action(p,{type:'sky',id:'iron'})
  assert.equal(p.sawIron,true)
  a.remove(p)
- const b=new World(JSON.parse(JSON.stringify(a.save()))),q=b.add('row','Rowan')
+ const notices=[],b=new World(JSON.parse(JSON.stringify(a.save())),m=>{if(m.type==='notice')notices.push(m.text)})
+ const q=b.add('row','Rowan')
  assert.equal(q.sawIron,true)
  assert.deepEqual(q.jobs.done[line].b,[choice])
  assert.equal(q.ship.uid,skiff)
@@ -203,6 +204,7 @@ for(const choice of [0,1])test('the family skiff survives the button auction and
  q.jobs.open['still.boat']={s:0,n:0,b:[]}
  step(b,q,'still.boat',choice)
  if(choice)step(b,q,'still.boat')
+ assert.ok(notices.some(text=>/^Daybreak.*Still Water.*Runner Skiff plans/.test(text)))
  assert.equal(q.ship.uid,uid)
  assert.equal(q.ship.goods.wood,wood)
  assert.equal(q.ships.filter(s=>s.uid===skiff).length,1)

@@ -447,7 +447,7 @@ function completeJob(world,p,id,book,rec,flat,job,companions){
 }
 function followOn(world,p,job,tracked){
  if(job.id==='oak.stone')world.msg('Moss gives you Timber Ice-Yacht plans. Open Workshop to see what you need.','page',p.id)
- if(job.id==='still.boat')world.msg('Runner Skiff plans received. Build by a bonfire in Workshop.','page',p.id)
+ if(job.id==='still.boat')world.msg('Daybreak is yours at Still Water · Runner Skiff plans are in Workshop.','page',p.id)
  if(job.id===keelJob||job.id===proofJob)launch(world,p,job.id)
  // Keep Lord Alder's story open. Point out the two yards on the route
  // to the chain without accepting an apprenticeship on the player's behalf.

@@ -588,9 +588,9 @@ export function locateJob(entry,p,time=0,w=null){
   ?min(distance(q,hold),distance(q,target)):distance(q,target)
  const onBoat=(!p?.travel&&entry.step?.afloat||target.kind==='reach'||target.kind==='reachRetry')&&p?.ship?.active
  const here=(!!p?.travel&&(!p.travel.swim||entry.step?.wet||entry.step?.trick==='bid')||onBoat)&&range<=target.r
- // The fight counts across the whole clearing. On the far bank of the
- // Cut, keep pointing to the camp until the tents are close at hand.
- const camp=entry.id==='shanty.cut'&&target.kind==='clear'&&range>8&&range<=120?
+ // A fight counts across the whole clearing. Keep pointing through
+ // the trees until the tents or the ice house are close at hand.
+ const camp=(entry.id==='shanty.cut'||entry.id==='drift.things')&&target.kind==='clear'&&range>8&&range<=120?
   'Camp '+metres(range)+' '+compass(target.x-q.x,target.z-q.z):''
  return {target,range,here,area:target.area||'',name:target.name||'',who:target.who,personKey:target.personKey,camp}
 }
@@ -741,11 +741,13 @@ export function guideLine(entry,p,w,live,town,talkKey){
  // On foot, “Here” for a settlement speaker means E will actually talk to
  // that person. The chart and journal have no interaction prompt.
  let dist=here?'Here':metres(spot.range)
- if(here&&talkKey!==undefined&&spot.personKey&&!spot.target.hidden&&bySite.has(spot.personKey.split('.')[0])&&talkKey!==spot.personKey){
+ if(here&&talkKey!==undefined&&spot.personKey&&!spot.target.hidden&&talkKey!==spot.personKey&&
+   (bySite.has(spot.personKey.split('.')[0])||spot.personKey.startsWith('town.'))){
   const q=p.travel,dx=spot.target.x-q.x,dz=spot.target.z-q.z
   dist=dx*sin(q.yaw)-dz*cos(q.yaw)<0?'Turn around':metres(spot.range)+' '+compass(dx,dz)
  }
- if(door&&spot.range<12)dist='Through the door'
+ if(door?.name==='Corner')dist='Round the corner · '+metres(distance(p.travel,door))
+ else if(door&&spot.range<12)dist='Through the door'
  if(spot.camp)dist=spot.camp
  // Nobody looks for the people they have lost for six rations.
  const pay=entry.job.main||entry.job.personal?'':bundleText(entry.reward)

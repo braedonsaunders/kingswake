@@ -336,6 +336,14 @@ function strike(game,cut){
     const side=(e.x-p.x)*cos(p.yaw)+(e.z-p.z)*sin(p.yaw)
     targets.push({e,score:d-1.65*front-(weapon==='sword'&&!power?.38*side*(p.cutSide||1):0)})
   }
+  // A captive beside a guard can be closer than the guard. Keep the
+  // broad arc for the fight, but require a direct aim at a bystander.
+  if(targets.length>1&&targets.some(({e})=>e.jobSpawn)){
+    for(let i=targets.length-1;i>=0;i--){
+      const {e}=targets[i]
+      if(e.contact&&!game.world?.watch?.contacts.get(e.id)?.t.id&&dot(p,e,-p.yaw)<.965)targets.splice(i,1)
+    }
+  }
   // The last sample of a forward step may come in the next walk packet.
   // Allow one more tick, but repeat the entire range and visibility check.
   if(!targets.length&&closing&&!cut.waited){cut.waited=true;cut.at=w.time+.09;return}

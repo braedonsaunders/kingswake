@@ -106,10 +106,11 @@ const point=p=>Number.isFinite(p?.x)&&Number.isFinite(p.z)&&Math.abs(p.x)<100000
 // A ship whose captain has gone over the enemy's rail is still in the fight.
 const combatants=w=>[...new Set([...w.active.values()].filter(p=>(!p.travel||p.travel.deck?.hull||(p.travel.swim||p.travel.fall)&&p.ship?.board&&range(p.travel,p.ship)<90)&&!p.soar).map(p=>p.ship))].filter(s=>s?.active&&s.hp>0)
 // Look before taking the order as well as before each long stride.
+const trafficBlock='Leave 150 m to passing boats.'
 function passageBlock(w,s){
  if(nearPost(s,210))return 'Get 210 m clear of the floating stop.'
  for(const o of w.active.values())if(o.ship!==s&&o.ship?.active&&range(s,o.ship)<160)return 'Leave 160 m between ships.'
- if(w.w.province&&w.atlas.source&&trafficNear(w,s).some(q=>range(s,q)<150))return 'Leave 150 m to passing boats.'
+ if(w.w.province&&w.atlas.source&&trafficNear(w,s).some(q=>range(s,q)<150))return trafficBlock
 }
 const danger=(w,s,r=300)=>w.w.fleet.enemies.some(e=>e.hp>0&&!e.quiet&&!e.struck&&(e.pie===undefined||e.roused)&&range(e,s)<r)
 const closePort=(w,s)=>haven(w,s)
@@ -843,6 +844,10 @@ export function navyAction(world,p,a){
    if(!s.passage&&(danger(world,s,245)&&!s.shroud||s.fire>0))return msg(world,s,'Break contact and quench fires first')
    if(!s.passage){
     const why=passageBlock(world,s)
+    if(why===trafficBlock&&s.pilot&&!s.anchor&&s.sail){
+     s.passage=true;s.warp=1
+     return msg(world,s,'The pilot will speed up when the boats are clear.','canvas')
+    }
     if(why)return msg(world,s,why)
    }
    s.passage=!s.passage
@@ -1907,8 +1912,13 @@ function step(w,s,h,helm,pilot){
  let limit=warp
  const blocked=s.passage&&passageBlock(w,s)
  if(blocked){
-  s.passage=false;s.warp=limit=1
-  msg(w,s,'Fast passage ended. '+blocked)
+  // A pilot already under way can wait for ordinary traffic to clear.
+  // Keep every collision step at normal speed inside the same margin.
+  if(!s.pilot||blocked!==trafficBlock){
+   s.passage=false
+   msg(w,s,'Fast passage ended. '+blocked)
+  }
+  s.warp=limit=1
  }
  if(s.passage){
   // Compress distance only. Steering, weapons and the rest of the world stay
