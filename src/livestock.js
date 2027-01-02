@@ -56,7 +56,7 @@ function yard(scene,chart,g,throng,b){
   return (gridH[o]*(1-fu)+gridH[o+1]*fu)*(1-fv)+(gridH[o+GN]*(1-fu)+gridH[o+GN+1]*fu)*fv
  }
  root.name='Livestock · '+b.id;root.position.set(b.x,b.y,b.z);root.rotation.y=a;root.updateMatrix();root.matrixAutoUpdate=false;scene.add(root);root.updateWorldMatrix(true,false)
- let fixtures,goods,keeper,voice=4,anim=0
+ let fixtures,goods,keeper,voice=4,anim=0,scratch=0
  const roost=b.roost&&leanTo(root,ground)
  const birds=!b.run&&(kind==='henHouse'||kind==='goose')&&penBirds(root,kind==='henHouse'?'hen':'goose',36)
  const animals=[],seedBase=Math.round(b.x*15+b.z*37),rnd=seeded(seedBase)
@@ -146,10 +146,14 @@ function yard(scene,chart,g,throng,b){
   root.matrixWorldAutoUpdate=n>0&&!birds
   dt=anim;anim=0
   frame++;visit(t,d,dt)
+  const ver=chart.version
+  if(gridVer!==ver&&b.platform===undefined)bakeGround(ver)
   const night=partOf(g.w?.time??t)==='night'
   if(n&&d<56&&(!night||kind==='henHouse'&&t%2400<180)&&(voice-=dt)<0){
    voice=11+12*rnd()
-   g.sound?.near(kind==='henHouse'&&t%2400<180?'cockcrow':call[kind],gate(b,0),eye)
+   const h=herd.animals[Math.floor(t/12)%n],hen=kind==='henHouse'
+   const at=hen||kind==='sheepfold'?{x:X(h.x,h.z),z:Z(h.x,h.z),y:b.y+fastGround(h.x,h.z)+(hen?.31:.78)}:gate(b,0)
+   g.sound?.near(hen&&t%2400<180&&!roost?'cockcrow':call[kind],at,eye,hen||kind==='sheepfold'?.58:1)
   }
   const toward=g.walker||eye
   if(toward){
@@ -162,9 +166,17 @@ function yard(scene,chart,g,throng,b){
   stepOpts.feeder=night?null:seed||findFeeder()
   stepOpts.peck=!!seed
   stepYardHerd(herd,dt,t,stepOpts)
+  if((kind==='henHouse'||kind==='sheepfold')&&!night&&d<14&&t>scratch){
+   const hen=kind==='henHouse',h=herd.animals.find(h=>hen&&h.graze>.4||h.speed>.32)
+   if(h){
+    const peck=hen&&h.graze>.4
+    const at={x:X(h.x,h.z),y:b.y+fastGround(h.x,h.z)+.07,z:Z(h.x,h.z)}
+    if(hen)g.sound?.emit(peck?'knock':'step-grass',{at,r:11,v:peck?.14:.43,rate:peck?2.12:1.58})
+    else g.sound?.emit('hoof',{at,r:14,v:.21,rate:1.35})
+    scratch=t+(peck?1.42:.87)+h.seed
+   }
+  }
 
-  const ver=chart.version
-  if(gridVer!==ver&&b.platform===undefined)bakeGround(ver)
   for(let i=0;i<n;i++){
    const animal=animals[i],h=herd.animals[i]
    if(animal.version===ver&&d>14&&d<=34&&!animal.wait&&((i+frame)&1)){

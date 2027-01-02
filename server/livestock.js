@@ -1,13 +1,13 @@
 import {crowns} from '../shared/purse.js'
 import {nearNest,nestAt,basket,roostPrice} from '../shared/campHens.js'
 import {stockAction} from './stockShips.js'
-import {drove,lead} from './flocks.js'
+import {drove,lead,stockCall} from './flocks.js'
 import {absent} from '../shared/citizens.js'
 import {DAY} from '../shared/holds.js'
 import {landOf,manages} from '../shared/stores.js'
-import {isPen,breeds,pairPrice,nearGate,countIn} from '../shared/pens.js'
+import {gate,isPen,breeds,pairPrice,nearGate,countIn} from '../shared/pens.js'
 import {keeperOf,remember} from '../shared/yardTalk.js'
-import {managed,offer,trading,bid} from '../shared/livestock.js'
+import {managed,offer,trading,bid,counter} from '../shared/livestock.js'
 import {pay,give,store} from './goods.js'
 
 const interval=DAY/2
@@ -58,7 +58,8 @@ function tendNest(world,p,b,op,say){
   b.paid.wood=(b.paid.wood||0)+2
   b.paid.gold=(b.paid.gold||0)+roostPrice
   b.roost={n:2,at:w.time,fed:w.time,eggs:0}
-  return say('The pair will lay here twice a day.','cluck')
+  stockCall(world,q,'cluck')
+  return say('The pair will lay here twice a day.')
  }
  if(!s)return
  const {eggs,at}=basket(s,w.time)
@@ -66,12 +67,14 @@ function tendNest(world,p,b,op,say){
   if(!eggs)return say('The nest is empty.')
   if(!give(p,{food:eggs}))return say('Make room in your pack for '+eggs+' food.')
   Object.assign(s,{eggs:0,at})
-  return say('Collected '+eggs+' eggs.  ·  +'+eggs+' food','cluck')
+  stockCall(world,nestAt(b),'cluck')
+  return say('Collected '+eggs+' eggs.  ·  +'+eggs+' food')
  }
  if(s.fed>w.time)return say('There is still grain in the run.')
  if(!pay(p,{grain:1}))return say('Bring one grain.')
  Object.assign(s,{eggs,at,fed:w.time+DAY})
- return say('The hens will lay twice as many for a day.','feed')
+ stockCall(world,nestAt(b),'feed')
+ return say('The hens will lay twice as many for a day.')
 }
 export function livestockAction(world,p,a){
  const {w}=world,v=w.province,b=v.builds.find(b=>b.id===a.id),say=(text,fx='')=>world.msg(text,fx,p.id)
@@ -90,7 +93,9 @@ export function livestockAction(world,p,a){
    if(!flock)return say('The gate is blocked.')
    if(!pay(p,{gold:pairPrice(pen.kind,pen.id)}))return say('You need more coin.')
    p.flock=flock
-   return say('Two on foot. Walk behind them or lead with grain.','baa')
+   stockCall(world,counter(pen),'coin')
+   stockCall(world,flock.heads[0])
+   return say('Two on foot. Walk behind them or lead with grain.')
   }
   const f=p.flock
   if(!f||a.count!==f.heads.length)return
@@ -98,7 +103,8 @@ export function livestockAction(world,p,a){
   const price=bid(pen)*f.heads.length
   if(!give(p,{gold:price}))return
   delete p.flock
-  return say('The whole flock delivered.  ·  +'+crowns(price),'coin')
+  stockCall(world,counter(pen),'coin')
+  return say('The whole flock delivered.  ·  +'+crowns(price))
  }
  if(!isPen(b))return
  if(!managed(v,p,b))return say('Only a manager of this town can change this pen.')
@@ -118,7 +124,11 @@ export function livestockAction(world,p,a){
   if(a.keeper!==person.name)return
   if(!trading(w.time))return say(person.name+' returns at 6 am.')
   const reply=(op,text)=>{
-   if(op==='sell'||op==='buy')remember(p,person)
+   if(op==='sell'||op==='buy'){
+    remember(p,person)
+    stockCall(world,counter(vendor),'coin')
+    if(op==='buy')stockCall(world,counter(vendor),'hay',.34)
+   }
    world.emit({type:'stockkeeper',only:p.id,from:vendor.id,kind,op,text})
   }
   if(a.op==='sell'){
@@ -144,7 +154,8 @@ export function livestockAction(world,p,a){
    const f=drove(world,p,b,s.n)
    if(!f)return say('Clear space outside the gate.')
    p.flock=f;delete b.herd
-   return say(s.n+' sheep on foot. Walk behind them or lead with grain.','baa')
+   stockCall(world,f.heads[0])
+   return say(s.n+' sheep on foot. Walk behind them or lead with grain.')
   }
   const f=p.flock
   if(!f)return
@@ -157,12 +168,13 @@ export function livestockAction(world,p,a){
   for(const {id,coat} of f.heads)heads.push({id,coat})
   b.herd={n,heads,at:s?.at??w.time,fed:s?.fed??w.time,birth:s&&s.birth>w.time?s.birth:w.time+season(kind)}
   delete p.flock
-  return say(n+' safely in the fold.','baa')
+  stockCall(world,gate(b,0))
+  return say(n+' safely in the fold.')
  }
  if(!s)return say('Buy a pair at a farm or harbour first.')
  if(a.op==='feed'){
   if(s.fed>w.time+interval)return say('There is still plenty of feed.')
-  feed(w,h,b);return say('Feed added for one day.','feed')
+  feed(w,h,b);stockCall(world,gate(b,0),'feed');return say('Feed added for one day.')
  }
  if(a.op==='meat'){
   if(a.count!==s.n)return say('The number of animals changed. Check the pen again.')
