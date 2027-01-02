@@ -1,3 +1,6 @@
+import {customsGear} from './customsGear.js'
+import {courtYard} from './courtYard.js'
+import {sedgeYard} from './sedgeYard.js'
 import {salvageYard} from './salvageYard.js'
 import {lampYard} from './lampYard.js'
 import {crowGear} from './blackWake.js'
@@ -250,6 +253,7 @@ export function prizeRig(b,k,s,lights,root,palette,fine,own){
   piece.name=shipParts[key].name
   piece.position.set(x,y,z);piece.scale.setScalar(q);root.add(piece)
  }
+ if(s.hunt==='gold'||s.hunt==='toll')return customsGear(b,fine,k,s,root,palette,lights)
  if(s.hunt==='ox'){
   horns(b.at(0,sheer(-.94),-half*.94),7.8)
   for(let i=0;i<4;i++){
@@ -303,52 +307,8 @@ export function prizeRig(b,k,s,lights,root,palette,fine,own){
  }
  if(s.hunt==='assize'){
   if(s.post)colours(b.at(0,5,half),10,s.post===1?red:bone)
-  else{
-   for(const side of [-1,1]){
-    const x=side*width(.82)
-    b.beam('oak',tar,[x,sheer(.82),half*.82],[0,14,half],.59)
-    b.beam('brass',brass,[x,7,half*.82],[0,17,half],.21)
-   }
-   balance(b.at(0,11,half),8.4)
-  }
+  else return courtYard(b,fine,k,root,palette,lights)
  }
  if(s.hunt==='night')return lampYard(b,k,s,lights,root,palette,fine,own,cage)
- if(s.hunt!=='tongs')return
- // The paired hooked davits of the turnkey's three prison ships.
- const tall=s.post?6.6:10.5,z=-half*.76
- for(const e of [-1,1]){
-  const x=e*width(-.76),m=b.at(x,sheer(-.76),z)
-  const curve=[[0,0,0],[0,tall*.52,-1],[0,tall*.89,-3],[0,tall,-4.7],[0,tall,-6],[0,tall-.87,-7],[0,tall-2,-7],[0,tall-2.68,-6],[0,tall-2.66,-5.3]]
-  m.tube('plain',tar,curve,t=>.61-.54*t*t,10)
-  m.tube('brass',brass,curve.map(([a,y,d])=>[a+e*.52,y,d]),t=>.092*(1-t)+.016,8)
-  for(let j=1;j<=4;j++){
-   const h=tall*j*.12
-   m.box('brass',j===2?red:brass,0,h,-j*.23,1.22,.25,1.26)
-  }
-  m.beam('oak',tar,[0,.18,2.37],[0,tall*.77,-2.4],.38)
- }
- const y=sheer(-.76)+tall
- b.beam('brass',iron,[-width(-.76),y,-half*.76-5],[width(-.76),y,-half*.76-5],.28)
- if(s.post!==2){
-  const u=z-5,m=new Mason()
-  loop(m,0,y-1.02,u,.61,.136)
-  m.beam('brass',brass,[0,y,u],[0,y-.44,u],.106)
-  m.beam('brass',brass,[0,y-1.61,u],[0,y-3.92,u],.29)
-  for(const d of [0,.4])m.beam('brass',brass,[0,y-3.31-d,u],[0,y-3.31-d,u-.76],.22)
-  const cord=new Mason()
-  cord.beam('plain',tar,[0,0,0],[0,-1,0],.084)
-  const rope=cord.finish(palette)
-  rope.position.set(0,y,u);root.add(rope)
-  const key=m.finish(palette)
-  root.add(key)
-  return (ship,t)=>{
-   const chase=ship.ruse
-   key.visible=(ship.post===1||!!chase?.spare)&&!chase?.stage
-   rope.visible=false
-   if(!chase){key.position.y=0;return}
-   const left=(chase.openUntil||0)-t
-   key.position.y=-2.25*Math.max(0,Math.min(1,8-left,left))
-   if(key.visible&&key.position.y<-.01){rope.scale.y=-key.position.y;rope.visible=true}
-  }
- }
+ if(s.hunt==='tongs')return sedgeYard(b,fine,k,s,root,palette,lights)
 }

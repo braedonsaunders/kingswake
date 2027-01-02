@@ -31,11 +31,12 @@ test('a broken flagship shares its part with the hands on board, once per owner'
  assert.ok(legendary(a.ship,'weapons'))
 })
 
-test('old victories fill ten distinct slots on load without replacing either working trophy',()=>{
+test('ten equipped parts survive a restart without replacing either working trophy',()=>{
  assert.deepEqual(Object.values(legendSlots).sort(),Object.keys(seaPrizes).sort())
  const world=new World(),a=world.add('a','Kit'),b=world.add('b','Bell')
  a.seaPrizes=Object.fromEntries(Object.keys(seaPrizes).map(k=>[k,true]))
  a.ship.relics={bow:'ox',stern:'gold'}
+ fitLegends(a)
  b.seaFlags={assize:23}
  b.jobs.orders={wakewrights:{prints:{night:true}}}
  const restored=new World(JSON.parse(JSON.stringify(world.save())))
@@ -111,4 +112,87 @@ test('Urvek’s wheel answers faster by hand and limits leeway in a gale',()=>{
  assert.ok(steer(true,1).turn>1.15*steer(false,1).turn)
  assert.ok(steer(true,0).sway<.4*steer(false,0).sway)
  assert.ok(steer(true,0).sway<steer(true,0,5).sway)
+})
+
+test('only the host starts wanted at six stars, with a clear invitation window at High-Anchor',()=>{
+ const w=pair('assize'),a=w.people.a,b=w.people.b
+ assert.equal(a.justice.level,6)
+ assert.ok(!b.justice?.level)
+ assert.ok(a.justice.grace>=w.w.time+179)
+ const debt=w.w.fleet.enemies.find(e=>!e.post&&e.hunt==='assize')
+ assert.equal(debt.name,'The Sovereign’s Debt')
+ assert.ok(debt.x>31000&&debt.z< -7000)
+ const s=a.ship
+ s.powder=true
+ const standard=specs(s).shot
+ s.relics={cannons:'assize'}
+ const gun=specs(s).shot
+ assert.ok(gun.piercing&&gun.reach>1.25*standard.reach)
+ assert.equal(gun.load,standard.load)
+ assert.ok(!standard.piercing)
+ s.powder=false
+ assert.ok(specs(s).shot.bow&&!specs(s).shot.piercing)
+})
+test('the Sedge-Barge’s resin takes one hit in five from a keel strike',async()=>{
+ const {keelHit}=await import('../server/navy.js')
+ const w=pair('tongs'),s=w.people.a.ship
+ const e=w.w.fleet.enemies.find(e=>!e.post&&e.hunt==='tongs')
+ assert.equal(e.name,'The Sedge-Barge')
+ assert.ok(e.x< -23000)
+ const before=s.hp
+ keelHit(w,s,e,25)
+ assert.equal(s.hp,before-25)
+ s.relics={hull:'tongs'}
+ keelHit(w,s,e,25)
+ assert.equal(s.hp,before-45)
+})
+
+test('the ram equips both crews for sound ice and silk beats ordinary canvas outside a race',async()=>{
+ const {freezeIn}=await import('../server/ice.js')
+ const {yearStartFor}=await import('../shared/season.js')
+ const {checkIce}=await import('../server/ice.js')
+ const {beset}=await import('../shared/iceHull.js')
+ const w=pair('match'),crew=[w.people.a,w.people.b]
+ const e=w.w.fleet.enemies.find(o=>o.hunt==='match'&&!o.post)
+ assert.equal(e.name,'The Red Tusk')
+ w.w.yearStart=yearStartFor(w.w.time,1,9)
+ checkIce(w)
+ for(const {ship:s} of crew){
+  s.fit.cloth='silk'
+  assert.ok(beset(w.atlas,specs(s),s).fast>0)
+ }
+ const speed=specs(crew[0].ship).speed
+ earnFitting(w,{...e,ruse:{broken:true}},crew)
+ earnFitting(w,{hunt:'needle',ruse:{broken:true}},crew)
+ for(const {ship:s} of crew){
+  const h=specs(s)
+  assert.ok(h.tusk&&h.speed>speed)
+  assert.equal(beset(w.atlas,h,s).fast,0)
+  assert.equal(freezeIn(w,s,crew),false)
+  s.racing=true
+  assert.equal(specs(s).speed,speed)
+ }
+})
+
+test('Pike’s arms, Ashwing’s mail and the Forge-Breaker’s pitch reach both crews',async()=>{
+ const {loseHands,strikingPower}=await import('../server/shipHands.js')
+ const {prizePeople,prizeMate}=await import('../shared/seaPrizes.js')
+ const {fitKey}=await import('../shared/navy.js')
+ const w=pair('ox'),crew=[w.people.a,w.people.b],s=crew[0].ship
+ assert.equal(prizePeople({hunt:'raid'},2),'human')
+ assert.equal(prizePeople({hunt:'bellows'},1),'krell')
+ assert.equal(prizeMate({hunt:'bellows'},0),'Reed')
+ assert.equal(prizePeople({hunt:'bellows'},0),'vesk')
+ const before=fitKey(s)
+ for(const id of ['ox','raid','bellows'])earnFitting(w,{hunt:id,ruse:{broken:true}},crew)
+ assert.notEqual(fitKey(s),before)
+ for(const {ship} of crew){
+  assert.equal(strikingPower(ship),1.2)
+  assert.equal(loseHands(w,ship,5,true),4)
+  const h=specs(ship)
+  assert.equal(h.deck,'pot')
+  assert.ok(h.gun.reach>220)
+ }
+ w.action(crew[0],{type:'navy',op:'fire',bank:'deck',target:offset(s,0,-230),rev:s.rev})
+ assert.equal(w.w.fleet.shots.at(-1)?.kind,'pot')
 })

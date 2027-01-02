@@ -1,5 +1,5 @@
 import * as T from 'three/webgpu'
-import {heading} from '../shared/rules.js'
+import {heading,strokes} from '../shared/rules.js'
 
 const {PI,sin,cos,abs,max,min}=Math
 const N=40,M=8
@@ -95,7 +95,8 @@ export function earthGuide(scene,t){
   if(now<next||old===key)return
   old=key;next=now+32
   at.set(x,base,z)
-  height(at,column&&!h.box)
+  const tunnel=strokes[game.stroke]?.tunnel
+  height(at,column&&!h.box&&!tunnel)
   const tint=h.fill?fill:cut
   if(!column){
    const hit=t.ray({x:q.x,y:q.y+1.4,z:q.z},heading(q.yaw,q.pitch),6.5)||h
@@ -144,7 +145,17 @@ export function earthGuide(scene,t){
     if(i%10===0)line(A[k-1],A[k],C[k])
    }
   }
-  if(column){
+  if(tunnel){
+   // Outline the far edge of the cut and both sides of its opening.
+   const tint=game.digBlocked?stop:edge
+   for(let i=0;i<N;i++){
+    const j=(i+1)%N
+    a.copy(rows[i][M]);b.copy(rows[j][M])
+    a.y=b.y=h.hi
+    line(a,b,tint)
+    if(i%10===0)line(rows[i][M],a,tint)
+   }
+  }else if(column){
    const dx=cos(q.yaw),dz=sin(q.yaw),length=h.box?min(3,h.hi-base):1
    for(let j=0;j<length*10;j++){
     const w=j%5?.043:.095,color=j%2?white:dim

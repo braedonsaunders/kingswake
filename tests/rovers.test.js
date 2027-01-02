@@ -1,3 +1,4 @@
+import {ports} from '../shared/harbors.js'
 import {postDecks} from '../shared/seaDecks.js'
 import {floatingPoint} from '../shared/floatingDeck.js'
 import {skiffAction,skiffs} from '../server/skiffs.js'
@@ -10,12 +11,12 @@ import {World} from './sailors.js'
 import {tickNavy,defeat,initNavy,joinNavy,goingDown,contact} from '../server/navy.js'
 import {galleyAt,shipOf} from '../shared/galleys.js'
 import {tickPatrols,pirateShot} from '../server/patrols.js'
-import {exposed,spared,giveUp,landed,provoke} from '../server/rovers.js'
+import {callOut,exposed,spared,giveUp,landed,provoke} from '../server/rovers.js'
 import {rovers,seaPosts,roverById} from '../shared/rovers.js'
 import {hulls,offset,range,bearing,supply,specs,boardable,vessel} from '../shared/navy.js'
 import {reserveAt} from '../shared/reserves.js'
 
-function meet(id,hull='brig',friend=false,victories=0){
+function meet(id,hull='brig',friend=false,victories=0,stars=0){
  const g=new World(),p=g.add('test','Test'),s=p.ship,r=roverById.get(id),f=g.w.fleet
  g.w.time=640;p.shipless=false;p.travel=null;p.atYard=false
  Object.assign(s,{hull,victories,active:true,anchor:true,x:r.x+240,z:r.z,grace:1e9,ambush:1e9})
@@ -26,6 +27,7 @@ function meet(id,hull='brig',friend=false,victories=0){
   other.travel=null;other.shipless=false
   Object.assign(other.ship,{active:true,anchor:true,x:s.x+150,z:s.z+50,grace:1e9,ambush:1e9})
  }
+ if(stars)p.justice={level:stars}
  tickPatrols(g,[s])
  const fleet=f.enemies.filter(e=>e.hunt===id)
  return {g,p,s,r,f,run,fleet,e:fleet[0]}
@@ -34,7 +36,9 @@ test('Both wings have room to turn on every leg, clear of shore and protected la
  const {atlas}=new World()
  for(const p of seaPosts)assert.ok(atlas.height(p.x,p.z)<-3&&!reserveAt(p.x,p.z))
  for(const r of rovers){
-  assert.ok(seaPosts.some(p=>p.id===r.home&&range(r,p)<500))
+  assert.ok(seaPosts.some(p=>p.id===r.home))
+  const [places,id,reach]=r.waters?[ports,r.waters,4000]:[seaPosts,r.home,500]
+  assert.ok(places.some(p=>p.id===id&&range(r,p)<reach),r.name)
   for(const a of r.stops)for(const b of r.stops)if(a!==b){
    const from={...a,yaw:bearing(a,b)}
    const margin=r.role==='dread'?250:150
@@ -229,10 +233,13 @@ test('Even a full charge from the Ox leaves a sound Tern afloat',()=>{
 })
 test('The three-decker keeps her lower batteries for the second attack',()=>{
  assert.equal(meet('assize','frigate').fleet.length,0)
- const {run,s,e,f,g,fleet}=meet('assize','frigate',true)
+ assert.equal(meet('assize','frigate',true,12,5).fleet.length,0)
+ const {run,s,e,f,g,fleet}=meet('assize','frigate',true,0,6)
  assert.equal(fleet.length,3)
  assert.ok(e.rating>1620)
- run(94)
+ run(20)
+ callOut(g,s,e.id,e)
+ run(74)
  Object.assign(s,offset(e,155,0))
  const gunsReady=()=>{e.lowerAt=g.w.time;e.lowerSide='right';e.mark={x:s.x,z:s.z}}
  gunsReady();run(1)
@@ -396,7 +403,7 @@ test('A landing belongs to one ship on each side. Crewmates return together and 
 
 test('Every roaming captain leaves a first Tern alone, even in company',()=>{
  for(const {id} of rovers){
-  const {g,s,e,run,p}=meet(id,'swift',id==='assize')
+  const {g,s,e,run,p}=meet(id,'swift',id==='assize',0,id==='assize'?6:0)
   p.gold=60
   assert.equal(s.victories,0)
   run(148)
@@ -434,7 +441,7 @@ test('The ram turns shot on her bow but a broadside through the flank bites',()=
 })
 
 test('A passing veteran has to accept the Assize by aiming and firing after the warning',()=>{
- const {g,p,s,e,run,fleet}=meet('assize','frigate',false,12)
+ const {g,p,s,e,run,fleet}=meet('assize','frigate',false,12,6)
  s.pursuit={id:0,start:100,last:220,next:1300}
  assert.equal(fleet.length,3)
  // Pincer starts 201 m away. Keep the companies at peace so that
@@ -484,7 +491,7 @@ test('Only the roaming captains carry reinforcement. The old damage fraction sur
 
 test('The second captain keeps a share and a flag after sinking and signing on',()=>{
  for(const rejoin of [false,true]){
-  const {g,p,s,e,run,f}=meet('assize','frigate',true,12)
+  const {g,p,s,e,run,f}=meet('assize','frigate',true,12,6)
   const q=[...g.active.values()].find(o=>o!==p),own=q.ship
   Object.assign(own,{hull:'frigate',victories:12})
   supply(own);g.helms.get(q.id).calm=0
@@ -571,7 +578,7 @@ test('The nine colours survive a save. The chart, notices and the Last Drop tell
  }
  g.msg=t=>news.push(t)
  defeat(g,e,s)
- assert.equal(rumour,'The Needle is beaten.')
+ assert.equal(rumour,'The Gale-Spire is beaten.')
  assert.equal(nextCaptain(g.w,p).id,'snip')
  assert.ok(p.hunts.snip)
  run(86)
@@ -581,7 +588,7 @@ test('The nine colours survive a save. The chart, notices and the Last Drop tell
  Object.assign(s,{x:tap.x+16,z:tap.z,anchor:true,speed:0})
  g.action(p,{type:'navy',op:'post',id:'tap'})
  walk(g,p,0,0);walk(g,p,0,7.5);visit(g,p,'tip')
- assert.ok(news.some(t=>t.includes('The Needle is beaten. The Snip marked.')))
+ assert.ok(news.some(t=>t.includes('The Gale-Spire is beaten. The Snip marked.')))
  visit(g,p,'tip')
  assert.ok(news.at(-1).startsWith('The Snip marked.'))
  for(let i=1;i<9;i++){
@@ -655,7 +662,7 @@ test('A company truce stays the guns. Both captains report only one fight betwee
 })
 
 test('All nine skippers, the challengers and the twenty-one regulars have their own recording cues',async()=>{
- const {skipper,drop}=await import('../shared/seaTalk.js')
+ const {skipper,drop,seaLineId}=await import('../shared/seaTalk.js')
  const {partOf}=await import('../shared/voiceParts.js')
  const {seaPrizes}=await import('../shared/seaPrizes.js')
  const voicesAtSea=Object.values(seaPrizes).map(p=>p.voice)
@@ -672,9 +679,9 @@ test('All nine skippers, the challengers and the twenty-one regulars have their 
    voices.add(cast[who][0]+(cast[who][3]||''))
    assert.equal(Object.keys(lines).length,count)
    for(const [key,{text,how}] of Object.entries(lines)){
-    const row=sheet.get(group+'.'+id+'.'+key)
+    const row=sheet.get(seaLineId(group,id,key))
     assert.equal(row.key,lineKey(text,who))
-    assert.equal(row.clips[0].who,who)
+    assert.equal(row.clips[0].speaker||row.clips[0].who,who)
     assert.equal(row.clips[0].direct,how)
     assert.match(how,/^\[.+\] $/)
     if(who.startsWith('qc-')||who==='Télesphore Cobb')assert.match(how,/Québécois/)
@@ -719,14 +726,14 @@ test('A cutter that has taken a purse calls back as she gets away',()=>{
 })
 
 test('A failing hull gets one Assize warning and still learns the chart mark',()=>{
- const {g,s,p,run}=meet('assize','frigate',false,12)
+ const {g,s,p,run}=meet('assize','frigate',false,12,6)
  s.hp=24
  delete p.hunts.assize
  const heard=[]
- g.msg=line=>{if(line.includes('The Last Assize'))heard.push(line)}
+ g.msg=line=>{if(line.includes('The Sovereign’s Debt'))heard.push(line)}
  g.companyStanding=()=>({grudge:0})
  run(20)
- assert.deepEqual(heard,['The Last Assize will only fight if you fire.'])
+ assert.deepEqual(heard,['The Sovereign’s Debt will only fight if you fire.'])
  assert.ok(p.hunts.assize)
 })
 

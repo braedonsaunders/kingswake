@@ -135,6 +135,15 @@ export function sitesNear(x,z){
  for(const s of list)if(s.seat)s.seat()
  return list
 }
+// Protect the surveyed narrows and their rock faces as well as Dorn's
+// camp. This line only bounds work. It never changes the survey heights.
+export function bigCutBank(x,z,pad=0){
+ const u=x+35503,v=z-4879
+ if(u< -26-pad||u>99+pad||v< -26-pad||v>59+pad)return false
+ const along=Math.max(0,Math.min(1,(73*u+33*v)/(73*73+33*33)))
+ return Math.hypot(u-73*along,v-33*along)<26+pad
+}
+export const cutWarning='The Big Cut is protected. Dig on the slope east of camp.'
 export function siteAt(x,z,pad=0,big){
  let best
  for(const s of sitesNear(x,z)){if(s.drift||s.crawler||s.echo||s.dug||big&&s.way)continue;const d=hypot(s.x-x,s.z-z);if(d<s.r+pad&&(!best||s.r<best.r))best=s}

@@ -1,3 +1,4 @@
+import {legendary} from '../shared/legendParts.js'
 import {loseHands,strikingPower,shareLoot,mess,handCall} from './shipHands.js'
 import {shores} from '../shared/harbors.js'
 import {customs} from './customs.js'
@@ -1110,7 +1111,7 @@ function fire(world,s,bank,target,gunner,lower=false,challenge){
   const d=range(from,to),v=aim.weapon.v,travel=Math.max(.15,d/v)
   f.shots.push({id:s.id,gunner,...s.escort&&{escort:s.escort},...s.raidFit&&{raid:s.hunt},n:++f.seq,bank,i:port,kind,...!deck&&h.shot.bow&&{bow:true},...!deck&&h.plant==='tug'&&{lob:true},...from,v,age:-delay*.075-(lower===2?1.4:0),life:travel+.06,
    ...delay?{end:to,spread}:null,
-   ...bird?{rise}:null,arc:loft(!deck&&h.plant==='tug'?'pot':kind,d),dmg:lower?s.raidFit?7:34:aim.weapon.dmg*(deck||kind==='bolt'||kind==='pot'?1:ammo[kind].dmg)*force*(1+.018*skill)})
+   ...bird?{rise}:null,...aim.weapon.piercing&&kind==='round'?{piercing:true}:null,arc:loft(!deck&&h.plant==='tug'?'pot':kind,d),dmg:lower?s.raidFit?7:34:aim.weapon.dmg*(deck||kind==='bolt'||kind==='pot'?1:ammo[kind].dmg)*force*(1+.018*skill)})
  }
  const side=Math.sin(aim.yaw-s.yaw)
  s.sway-=side*(deck?.16:.92);s.heel+=side*(deck?.025:.085)
@@ -1329,9 +1330,10 @@ function hit(w,v,attacker,damage,kind,x=v.x,z=v.z,ball){
  // charge for a clear flank. On the flagship the weak spot is aft.
  const facing=attacker&&v.raidFit?Math.cos(bearing(v,attacker)-v.yaw):0
  const plated=v.raidFit==='ram'&&facing>.76||v.raidFit==='dread'&&facing>=-.9
- if(plated&&kind!=='chain'&&kind!=='grape'&&kind!=='ram')damage*=v.raidFit==='ram'?.16:v.rig>55?.4:.68
+ if(plated&&!ball?.piercing&&kind!=='chain'&&kind!=='grape'&&kind!=='ram')damage*=v.raidFit==='ram'?.16:v.rig>55?.4:.68
  if(v.raidFit==='dread'&&facing<-.9&&kind!=='chain')damage*=2.2
  if(line)damage=lineHit(v,kind,x,z,damage)
+ if(v.id>0&&legendary(v,'hull')&&kind!=='grape'&&kind!=='chain')damage*=.8
  const n=Math.max(1,Math.round(damage*brace)),hands=v.crew
  if(v.haven||v.hunt){
   if(!closed&&!covered&&!plated&&n>=12&&v.crew>1){

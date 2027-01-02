@@ -35,6 +35,47 @@ export const settlements=entries.sort((a,b)=>b.rank-a.rank||b.buildings-a.buildi
 export const bySettlement=new Map(settlements.map(o=>[o.key,o]))
 export const towns=settlements.filter(o=>o.rank>1)
 
+// At lake scale a town and its lettering need one berth. Search outwards
+// in paper coordinates so a stick pan never moves a badge under the cross.
+// Preferred x, y and caption side (above, below, right, left).
+const westBerths={
+ west:[-6,24,1],veil:[0,-18,0],bell:[-9,-12,3],
+ cairn:[-8,48,1],oak:[26,-9,2],thorn:[28,27,2]
+}
+export function spaceTowns(tags,frame,measure,used=[]){
+ const {left,right,top,bottom}=frame
+ const clear=(x,y,w,h)=>x-w>=left&&x+w<=right&&y-h>=top&&y+h<=bottom&&
+  !used.some(o=>Math.abs(x-o.x)<w+o.w+3&&Math.abs(y-o.y)<h+o.h+3)
+ // Leave the landings visible even when their badges have to move.
+ const shores=tags.map(t=>({x:t.x,y:t.y,t}))
+ for(const tag of [...tags].sort((a,b)=>a.x+a.y-b.x-b.y)){
+  const {x,y,rank,q}=tag,city=rank===5
+  const size=city?21:16,font=(city?'700 ':'600 ')+size+'px "Barlow Condensed"'
+  const w=Math.ceil(measure(q.name,font)/2)+4,h=Math.ceil(size*.57)
+  const r=city?17:11,pad=r+5
+  const sides=[[0,-pad-h],[0,pad+h],[pad+w,0],[-pad-w,0]]
+  const [ox,oy,preferred]=westBerths[q.id]||[0,0]
+  if(preferred)sides.unshift(...sides.splice(preferred,1))
+  let placed=false
+  for(let d=0;!placed&&d<=168;d+=6){
+   const n=d?16:1
+   for(let i=0;i<n&&!placed;i++){
+    const a=i*2*Math.PI/n,u=x+ox+d*Math.sin(a),v=y+oy-d*Math.cos(a)
+    if(!clear(u,v,pad,pad)||shores.some(o=>o.t!==tag&&Math.hypot(u-o.x,v-o.y)<pad+3))continue
+    for(const [dx,dy] of sides){
+     const tx=u+dx,ty=v+dy
+     if(!clear(tx,ty,w,h)||shores.some(o=>Math.abs(tx-o.x)<w+13&&Math.abs(ty-o.y)<h+13))continue
+     const label={x:tx,y:ty,w,h}
+     used.push({x:u,y:v,w:pad,h:pad},label)
+     Object.assign(tag,{x:u,y:v,r,landing:{x,y},label:{...label,y:ty+6,font}})
+     placed=true
+     break
+    }
+   }
+  }
+ }
+}
+
 const symbols=[
  '',
  'M0 -6A6 6 0 1 1 -.01 -6Z',

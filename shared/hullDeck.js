@@ -233,23 +233,25 @@ export const quarterStores={
 // The first hold of a named prize is lashed on deck. Width and depth
 // are half-extents, in the same ship frame as the gun trucks and stairs.
 const cargo={
+ gold:['barge',['treasury',0,.84,1.85,3.6,1.26],['bars',1.48,-6.83,.57,1.28]],
+ toll:['schooner',['chest',-1.12,-2.52,.42,.78],['chain',1.04,-5.61,.41,.57]],
  warden:['twodeck',['ribs',-2.48,6.2,.62,1.68],['winch',2.65,9.85,.66,.87],['chain',-1.87,-7,.6,1.25],['ribs',2.4,-14,.62,1.68]],
  night:['heron',['oil',0,3.46,.42,.77],['net',0,-3.08,.39,.58]],
  queen:['frigate',['hooks',1.56,2.16,.48,1.08],['powder',-1.78,-4.8,.46,.95],['chain',1.69,-11,.47,.96]],
- tongs:['gunscow',['rush',-1.24,-3.34,.43,.93],['net',1.18,4.16,.4,.7]],
- match:['scow',['pitch',1.12,-4.16,.46,.86],['powder',-1.06,3.78,.44,.72]],
- needle:['heron',['silk',0,3.54,.45,.8],['thread',0,-3.07,.4,.62]],
- raid:['brig',['blades',1.26,-3.2,.37,.81],['chest',1.15,-6.8,.43,.69]],
- ox:['liner',['slag',-1.67,-9.4,.57,1.01],['pitch',1.42,2.54,.48,1.09]],
- bellows:['barge',['quiver',1.55,-6.5,.53,1.04],['net',-1.51,-8.23,.55,.73]],
- assize:['dreadnought',['chest',-2.75,6.7,.59,1.13],['shot',2.71,10.4,.58,1.1],['bars',-2.7,-6.8,.58,1.32],['chest',2.55,-13.2,.6,.94]]
+ tongs:['gunscow',['rush',-1.24,-3.34,.43,.93,2.08],['net',1.18,4.16,.4,.7]],
+ match:['scow',['pitch',1.12,-4.16,.46,.86,1.96],['powder',-1.06,3.78,.44,.72]],
+ needle:['heron',['silk',0,3.54,.45,.8,1.96],['thread',0,-3.07,.4,.62]],
+ raid:['brig',['blades',1.26,-3.2,.37,.81,1.96],['chest',1.15,-6.8,.43,.69]],
+ ox:['liner',['slag',-1.67,-9.4,.57,1.01],['pitch',1.42,2.54,.48,1.09,1.96]],
+ bellows:['barge',['quiver',1.55,-6.5,.53,1.04,1.96],['net',-1.51,-8.23,.55,.73]],
+ assize:['dreadnought',['seizure',.04,2.35,.67,.81,2.05],['chest',-2.75,6.7,.59,1.13],['shot',2.71,10.4,.58,1.1],['bars',-2.7,-6.8,.58,1.32],['chest',2.55,-13.2,.6,.94]]
 }
 const loads=new Map()
 export function deckLoads(s){
  if(!s?.hunt||!s.hull||s.post||s.warrant||cargo[s.hunt]?.[0]!==s.hull)return
  if(!loads.has(s.hunt)){
   const f=form(s.hull)
-  loads.set(s.hunt,cargo[s.hunt].slice(1).map(([kind,x,z,w,d])=>({kind,x,z,w,d,y:f.sheer(z/f.half),h:1.41})))
+  loads.set(s.hunt,cargo[s.hunt].slice(1).map(([kind,x,z,w,d,h=1.41])=>({kind,x,z,w,d,y:f.sheer(z/f.half),h})))
  }
  return loads.get(s.hunt)
 }

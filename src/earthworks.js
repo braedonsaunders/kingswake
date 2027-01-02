@@ -15,11 +15,16 @@ import {eyes} from '../shared/posture.js'
 // From the lip a digger can still be standing in daylight and looking
 // straight into darkness. The bottom may be beyond the reach of a spade.
 export function overCut(chart,q){
- if(!q||q.pitch>-.15||q.deck||q.row||q.cave||!chart.map?.size)return false
+ if(!q||q.pitch>.5||q.deck||q.row||q.cave||!chart.map?.size)return false
  const dx=Math.sin(q.yaw),dz=-Math.cos(q.yaw)
  for(let i=0;i<=6;i++){
   const x=q.x+i*.65*dx,z=q.z+i*.65*dz
-  if(chart.map.has(square(x,z))&&chart.height(x,z)<chart.source.height(x,z)-.42)return true
+  if(!chart.map.has(square(x,z)))continue
+  const ground=chart.source.height(x,z)
+  if(q.pitch<=-.15&&chart.height(x,z)<ground-.42)return true
+  // A tunnel leaves the summit where it was. Look for the opening at
+  // chest height so a belt lantern catches the face from outside.
+  if(ground>q.y+1.5&&chart.density(x,q.y+1.3,z)>.05)return true
  }
  return false
 }

@@ -17,7 +17,7 @@ export function encounter(id,{distance=185,side=0,time,winter,hull='skiff'}={}){
  const start=r.stops?r:patrolAt(r,w.w.time),point={...start,yaw:start.yaw??0}
  Object.assign(p,{shipless:false,atYard:false,travel:null})
  Object.assign(s,vessel(p.id,{id:'west',...point},hull),offset(point,0,1900),{active:true,anchor:false,sail:3,canvas:1,grace:1e9,ambush:1e9,crew:1})
- if(id==='assize')s.victories=8
+ if(id==='assize')p.justice={level:6}
  tickPatrols(w,[s])
  Object.assign(s,offset(point,side,distance))
  const e=f.enemies.find(a=>a.hunt===id&&!a.post)

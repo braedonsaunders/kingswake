@@ -12,7 +12,7 @@ const black=0x24211f
 // --- The hold ------------------------------------------------------------------
 // A coaming high enough to stop a cow, and whatever she has aboard stacked in it
 // for everybody to see.
-export function openHold(root,b,k,{w,d,z,y}){
+export function openHold(root,b,k,{w,d,z,y},paid=false){
  const floor=y-.55,tall=.62
  for(const e of sides){
   b.box('hull',0x7f5b3d,e*w,floor,z,.12,tall+.55,d*2+.12);b.box('hull',0x7f5b3d,0,floor,z+e*d,w*2,tall+.55,.12)
@@ -23,6 +23,8 @@ export function openHold(root,b,k,{w,d,z,y}){
  b.face('deck',0x8a6c4b,[-w,floor+.02,z+d],[w,floor+.02,z+d],[w,floor+.02,z-d],[-w,floor+.02,z-d],.7)
  // Two beams across keep her sides apart.
  for(const f of [-.34,.34])b.box('oak',oiled,0,y+.1,z+d*f*1.0,w*2,.16,.2)
+ // The paymaster's locked chests fill this well for the entire voyage.
+ if(paid)return
  // Five loads. The first is on the floor and the last stands over the coaming.
  const step=.94,nx=max(2,Math.floor((w*2-.1)/step)),nz=max(2,Math.floor((d*2-.1)/step)),cells=[]
  for(let l=0;l<3;l++)for(let i=0;i<nx;i++)for(let j=0;j<nz;j++)cells.push([l,i,j,l*10+hash(i*3+l,j)*6+abs(j-nz/2)*.12])

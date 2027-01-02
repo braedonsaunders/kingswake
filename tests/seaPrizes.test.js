@@ -71,7 +71,7 @@ for(const id of ['night','tongs']){
   const foes=g.w.province.enemies.filter(o=>o.deck?.id===p.travel.deck.id)
   const captain=foes.find(o=>o.kind==='captain')
   assert.equal(captain.name,seaPrizes[id].captain)
-  assert.equal(captain.people,'human')
+  assert.equal(captain.people,id==='tongs'?'vesk':'human')
   assert.equal(captain.as,id==='night'?'captain':'lord')
   assert.equal(captain.danger,'blade')
   assert.ok(!p.seaPrizes)

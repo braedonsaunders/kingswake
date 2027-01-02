@@ -3,7 +3,6 @@ import assert from 'node:assert/strict'
 import {encounter} from './prizeFixture.mjs'
 import {defeat} from '../server/navy.js'
 import {shipParts,rigged,ownsPart} from '../shared/seaPrizes.js'
-import {huntById} from '../shared/patrols.js'
 for(const id of ['toll','gold','gate','press','snip']){
  test(shipParts[id].name+' · earn aboard, fit and help the neighbouring ship',()=>{
   const {w,p,s,e,act}=encounter(id,{time:680,hull:'brig'})
@@ -19,12 +18,8 @@ for(const id of ['toll','gold','gate','press','snip']){
   assert.ok(rigged(s,id))
   assert.ok(rigged(guest.own,id))
   assert.ok(!ownsPart(other,id))
-  if(huntById.get(id).stops){
-   delete p.seaPrizes;delete s.relics
-   assert.ok(ownsPart(p,id))
-   act('fitting',{key:id})
-   assert.ok(rigged(s,id))
-  }
+  assert.ok(ownsPart(p,id))
+  assert.equal(ownsPart({seaFlags:{[id]:1}},id),false)
   act('fitting',{key:id})
   assert.ok(p.nextRelic[id]>w.w.time)
   if(id==='gold'){

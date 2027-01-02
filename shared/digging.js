@@ -1,7 +1,7 @@
 import {trackDistance} from './mineWorks.js'
-import {brushAt,digTarget,fillTarget,levelTarget,distance,inside,laneTargets} from './rules.js'
+import {brushAt,digTarget,fillTarget,levelTarget,distance,inside,laneTargets,heading} from './rules.js'
 import {hung} from './torches.js'
-import {siteAt} from './sites.js'
+import {siteAt,bigCutBank,cutWarning} from './sites.js'
 import {caves} from './caves/index.js'
 import {rockName} from './resources.js'
 import {reserveAt} from './reserves.js'
@@ -11,11 +11,32 @@ export const BEDROCK=-300
 export const PATCH_LIMIT=470
 export const ARCHIVE_LIMIT=32768
 
+// Count blows at a rising bank, including a pick chipping into it. Use
+// the original hillside so the first two cuts cannot erase the lesson.
+export function slopeLesson(atlas,p,hit){
+ const q=p?.travel
+ if(!q||q.deck||q.row||q.swim||p.bankBlows>=3)return
+ const at=hit||atlas.ray({x:q.x,y:q.y+1.4,z:q.z},heading(q.yaw,q.pitch),5.7)
+ if(!at)return
+ const ground=atlas.source||atlas
+ if(ground.height(at.x+Math.sin(q.yaw),at.z-Math.cos(q.yaw))<q.y+.55)return
+ p.bankBlows=(p.bankBlows||0)+1
+ if(p.bankBlows===3)return 'Take the spade. Press R for Tunnel. Face the slope and hold to dig.'
+}
+
 // Check whether a spade or crank borer stroke can cut or fill here.
 // Gives a pre-stroke depth forecast with its reason, or what to do instead when blocked.
 export function digCheck({atlas,v,q,tool,stroke=2,width,level,skill,fill=false,earthCount=0,people=[],me}){
  // Levelling is one stroke whichever hand gives it: what is missing goes in, what stands proud comes off.
  const flat=tool==='shovel'&&brushAt(stroke,width)
+ if(flat?.tunnel){
+  const hit=digTarget(atlas,q,tool,stroke,width)
+  if(!hit){
+   const prompt='Step closer and face a slope or wall'
+   return {ok:false,reason:'aim',hit:null,depth:0,prompt,notice:prompt}
+  }
+  return checkStroke({atlas,v,q,tool,hit,earthCount,people,me})
+ }
  if(flat?.level){
   const to=level??q.y,all=[true,false].map(f=>levelTarget(atlas,q,f?flat.fill:flat.r,to,f)).filter(h=>h.hi!==undefined)
   if(!all.length)return checkStroke({atlas,v,q,tool,hit:levelTarget(atlas,q,flat.r,to,fill),level,fill,earthCount,people,me})
@@ -61,7 +82,9 @@ export function checkStroke({atlas,v,q,tool,hit,level,fill,earthCount=0,people=[
   const [a,,b,d,,e]=c.bounds,x=hit.x-c.x,z=hit.z-c.z
   if(x>=a-hit.r&&x<=d+hit.r&&z>=b-hit.r&&z<=e+hit.r)return stop('cave','Protected cave · Dig farther away')
  }
- if(siteAt(hit.x,hit.z,hit.r))return stop('site','Protected ground · Dig clear of this site')
+ const site=siteAt(hit.x,hit.z,hit.r)
+ if(site?.id==='big-cut'||bigCutBank(hit.x,hit.z,hit.r))return stop('cut',cutWarning)
+ if(site)return stop('site','Protected ground · Dig clear of this site')
  const own=reserveAt(hit.x,hit.z)
  if(own)return {ok:false,reason:'reserve',hit,depth:0,
   prompt:'Cannot dig here · '+own+' is reserve land · Dig outside the reserve',

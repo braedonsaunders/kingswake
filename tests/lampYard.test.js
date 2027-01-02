@@ -35,3 +35,32 @@ test('the salvage hulk lets go of one load with each tow',()=>{
  s.ruse.stage=1;assert.equal(count(),1)
  s.ruse.stage=2;assert.equal(count(),0)
 })
+
+test('the Sedge-Barge drops the key on its spare fall and loses the net',()=>{
+ const s={hunt:'tongs',hull:'gunscow',fit:{},ruse:{}},root=new Group()
+ const palette={oak:new MeshStandardMaterial(),brass:new MeshStandardMaterial()}
+ const move=prizeRig(new Mason(),lines(s),s,[],root,palette,new Mason(),[])
+ const [net,key,rope]=root.children
+ move(s,1,20)
+ assert.ok(net.visible&&!key.visible&&!rope.visible)
+ s.ruse={spare:true,openUntil:8}
+ move(s,4,20)
+ assert.ok(key.visible&&rope.visible&&key.position.y<net.position.y)
+ s.ruse.stage=2
+ move(s,5,20)
+ assert.ok(!net.visible&&!key.visible&&!rope.visible)
+})
+
+test('the Debt heels under the remaining pan after the witnesses fall',()=>{
+ const s={hunt:'assize',hull:'dreadnought',fit:{},ruse:{}},root=new Group()
+ const palette={oak:new MeshStandardMaterial(),brass:new MeshStandardMaterial()}
+ const move=prizeRig(new Mason(),lines(s),s,[],root,palette,new Mason(),[])
+ const beam=root.children[0],pans=beam.children.filter(p=>p.isGroup)
+ move(s,1,20)
+ assert.equal(pans.filter(p=>p.visible).length,2)
+ assert.ok(beam.rotation.z>0)
+ s.ruse.stage=2;s.ruse.signal=1
+ move(s,2,20)
+ assert.ok(beam.rotation.z<0)
+ assert.equal(pans.filter(p=>p.visible).length,1)
+})
