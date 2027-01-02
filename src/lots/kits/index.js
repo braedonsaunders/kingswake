@@ -5,6 +5,7 @@ import {sides,soot,honey} from '../../portsMason.js'
 import {leaves,stud} from '../../portsIronwork.js'
 import {profile} from './profile.js'
 import {projections} from './fronts.js'
+import {yard} from './yards.js'
 
 export {profile}
 export {light} from './light.js'
@@ -92,6 +93,7 @@ export function shell(m,lot,opts={}){
   inside:{door:plan.door,ceiling:plan.h},shop:p.trade?{kind:p.trade}:null}
  for(const stage of [0,1,2])own.house(b,house,p.l,stage)
  projections(frame,lot,p)
+ yard(frame,lot,p,opts.height||(()=>-.12))
 }
 
 // Draw only until the furnishings arrive. A little warm light in a
