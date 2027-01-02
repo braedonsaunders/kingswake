@@ -27,6 +27,9 @@
 .pl-answers h3{margin:0 0 7px;font:600 21px var(--title);color:var(--lit)}
 .pl-answers p{margin:2px 0;font-size:16px;line-height:1.5}
 #dialog.parley .pl-answers button{position:relative;width:100%;margin:0;padding:11px 16px 11px 46px;text-align:left;justify-content:flex-start;border:0;border-left:2px solid transparent;background:linear-gradient(90deg,#0c1b1fb8,#0c1b1f3d);font:400 clamp(17px,1.2vw,20px)/1.35 var(--body,Lora,serif);letter-spacing:0;text-transform:none;color:#ece6d3;display:flex;align-items:center;gap:10px;transition:background .16s,border-color .16s,padding .16s;box-shadow:none;clip-path:none}
+#dialog:not(.parley) .talk-panel .replies{counter-reset:n}
+body:not(.pad) #dialog:not(.parley) .replies button[data-say]{position:relative;padding-left:46px}
+body:not(.pad) #dialog:not(.parley) .replies button[data-say]:before,
 #dialog.parley .pl-answers button:before{counter-increment:n;content:counter(n);position:absolute;left:14px;top:12px;width:20px;height:20px;font:500 13px/19px var(--small);text-align:center;color:#d8b06a;border:1px solid #d8b06a66;border-radius:3px;inset-block-end:auto;transform:none;background:none}
 #dialog.parley .pl-answers button:after{display:none}
 /* What goes on with the quest, set apart from passing the time. */

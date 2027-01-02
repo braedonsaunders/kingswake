@@ -1043,12 +1043,12 @@ export function script(){
  const readings={
   'wasi-shingle-mill.one-wing':{0:n,1:n},
   'shanty.morning':{offer:'Annis Holt',0:n,1:'Pip Marlow',2:'Annis Holt',after:'Annis Holt'},
-  'shanty.cut':{1:n,2:'Dorn Flint',3:n,after:'Dorn Flint'},
+  'shanty.cut':{offer:'Annis Holt',1:n,2:'Dorn Flint',3:n,after:'Dorn Flint'},
   'corkwater.line':{offer:'Sella Firth',0:'Sella Firth',1:'Nev Firth',2:'Nev Firth',3:'Ida Bell',4:'Jory Bell',5:'Sella Firth',after:[n,'Nev Firth',n,'Sella Firth']},
   'haddo.light':{offer:'Bee Bell',0:'Bee Bell',1:n,after:n},
   'still.colours':{offer:'Nell Hake',0:'Nell Hake',1:n,2:'Nell Hake',after:n},
-  'still.witness':{0:'Kit Gannet',1:'Nell Hake',2:n,after:n,link:'Kit Gannet'},
-  'still.boat':{offer:'Osric Grey',0:'Osric Grey'},
+  'still.witness':{offer:'Kit Gannet',0:'Kit Gannet',1:'Nell Hake',2:n,after:n,link:'Kit Gannet'},
+  'still.boat':{offer:'Osric Grey',0:'Osric Grey',after:'Osric Grey'},
   'oak.stone':{0:'Moss Pellar',after:'Moss Pellar',beforeRescue:'Moss Pellar'},
   'drift.things':{0:'Lew Hart',3:'Tam Orchard',after:'Tam Orchard',afterSail:'Tam Orchard',afterGrove:'Tam Orchard'},
   'bell.blood':{offer:'Fara Nine',after:'Fara Nine'},'cairn.brothers':{1:'Jan Sedge',after:'Jan Sedge'},
@@ -1063,6 +1063,11 @@ export function script(){
  for(const j of chapters)for(const [k,speaker] of Object.entries(readings[j.id]||{})){
   const text=k==='link'?markedLink+j.steps[0].text:j[k]||j.steps[k].text
   if(!seen.has(lineKey(text)))add('passage.'+j.id+'.'+k,text,speaker===n||Array.isArray(speaker)?speaker:{quote:speaker})
+ }
+
+ const auction=chapters.find(j=>j.id==='still.boat')
+ for(const opt of auction.steps[0].options)for(const reply of opt.then||[]){
+  if(reply.text&&!seen.has(lineKey(reply.text)))add('passage.still.boat.bid',reply.text,{quote:'Osric Grey'})
  }
 
  // At the pier a saved reply belongs to the person who gave it.

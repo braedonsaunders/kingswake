@@ -6,7 +6,7 @@ import {melee,isThrown,trap} from '../shared/weapons.js'
 const clocks=new WeakMap()
 export function hints(g,id,list){
  const mode=g.options?.controlHints||'brief'
- if(mode==='off')return []
+ if(mode==='off'||g.waking||g.opening?.active||g.wounds?.busy?.())return []
  if(!list.length)return []
  if(mode!=='always'){
   let seen=clocks.get(g)

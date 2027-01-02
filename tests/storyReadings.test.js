@@ -63,3 +63,16 @@ test('Kitto can use a shared take but never a passing greeting for his bet',asyn
  await read(true)
  assert.equal(played[0].clips[0].file,'kitto')
 })
+
+test('Annis and Kit introduce the next leg and Osric answers the extra question before the sale',()=>{
+ const lines=new Map(script().map(l=>[l.key,l.clips]))
+ const job=id=>allJobs.find(j=>j.id===id)
+ function says(text,by){
+  assert.ok(lines.get(lineKey(text))?.some(c=>c.who===(partOf(by)||by)),by+' · '+text)
+ }
+ says(job('shanty.cut').offer,'Annis Holt')
+ says(job('still.witness').offer,'Kit Gannet')
+ const auction=job('still.boat')
+ for(const opt of auction.steps[0].options)for(const reply of opt.then||[])says(reply.text,'Osric Grey')
+ says(auction.after,'Osric Grey')
+})
