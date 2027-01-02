@@ -1,3 +1,4 @@
+import {quarters,sternRise} from './shipStern.js'
 import {prizeRig} from './prizeRig.js'
 import {markedSide,carriesBoat,jollyId,loweringSeconds} from '../shared/shipTrades.js'
 import {lines} from './shipLines.js'
@@ -290,15 +291,15 @@ function* planking(b,s,k){
   const q=[[e*.084,-H*.95,half+.03],[e*.084,-H*.95,half*.9],[e*.084,counter,half-.03],[e*.084,counter,half+.05]]
   b.face('oak',dark,...(e>0?q:q.reverse()),.8)
  }
- const crown=x=>floorY+.98+(tall?.42:.3)*cos(pi*x/(W*2))**2,edge=y=>W-.03*(y-sheer(1))
- const base=floorY-.13
- const full=ceil((crown(0)-base)/.19)
- for(let j=0;j<full;j++)band(b,'hull',12,(i,e)=>{
-  const y=base+(j+e)*.19,x=(i/6-1)*edge(y),Y=min(y,crown(x))
+ const crown=x=>floorY+sternRise(k.people,x/W),edge=y=>W-.03*(y-sheer(1))
+ const base=floorY-.13,spans=W<1.2?8:12
+ const full=ceil((max(crown(0),crown(W*.5),crown(W))-base)/.19)
+ for(let j=0;j<full;j++)band(b,'hull',spans,(i,e)=>{
+  const y=base+(j+e)*.19,x=(2*i/spans-1)*edge(y),Y=min(y,crown(x))
   return [[x,Y,back(Y)],norm([0,-.2,1]),x/1.8+hash(j,5),(j*7%13+.05+.9*(Y-sheer(1)-j*.19)/.19)/13,Y>floorY-.05||j<1?paint:0x9c6a44,.85+.2*hash(j,2)]
  })
- for(let j=0;j<full;j++)band(b,'hull',12,(i,e)=>{
-  const y=max(floorY,base+(j+e)*.19),x=(i/6-1)*edge(y),Y=max(floorY-.02,min(y,crown(x)))
+ for(let j=0;j<full;j++)band(b,'hull',spans,(i,e)=>{
+  const y=max(floorY,base+(j+e)*.19),x=(2*i/spans-1)*edge(y),Y=max(floorY-.02,min(y,crown(x)))
   return [[x,Y,back(Y)-.09],[0,.2,-1],x/1.8,(j*7%13+.1+.8*e)/13,0xb5835a,.8]
  })
  const across=(y,n=13,z=0)=>Array.from({length:n},(_,i)=>{const x=(i*2/(n-1)-1)*(W+.03),Y=typeof y==='function'?y(x):y;return [x,Y,back(Y)+z]})
@@ -307,7 +308,7 @@ function* planking(b,s,k){
  moulding(b,gilt,trim,across(floorY+.02,3,.01),[0,0,1],scale(bead,1.2),{ends:false})
  moulding(b,'oak',dark,across(counter-.02,3,.02),[0,0,1],scale(wale,1.5))
  moulding(b,gilt,trim,across(counter+.13,3,.02),[0,0,1],scale(bead,.9),{ends:false})
- if(glass?.table){
+ if(glass?.table&&k.people==='human'){
   for(const e of sides){
    for(const h of [floorY+.18,counter-.12]){
     const wave=Array.from({length:41},(_,i)=>{
@@ -325,7 +326,7 @@ function* planking(b,s,k){
  if(plain)return {ports,back,crown,W}
  yield
  // The crest carved in the middle of the taffrail, between scrolls.
- const top=crown(0),cy=floorY+.55+(tall?.12:0),R=tall?.34:.26,z=back(cy)+.05
+ const cy=floorY+(k.people==='orc'?.1:tall?.67:.55),R=k.people==='orc'?.11:tall?.34:.26,z=back(cy)+.05
  const disc=b.at(0,cy,z)
  moulding(disc,gilt,trim,Array.from({length:25},(_,i)=>{const a=i*tau/24;return [R*cos(a),R*sin(a),0]}),[0,0,1],scale(bead,.9),{up:X,ends:false})
  if(s.fit.crest!=='plain')for(let i=0;i<16;i++){
@@ -335,7 +336,7 @@ function* planking(b,s,k){
   for(const e of sides)disc.face(gilt,trim,...(e>0?[[p[0]*r+q[0]*w*R,p[1]*r+q[1]*w*R,0],[p[0]*r,p[1]*r,.05],[p[0]*R*l,p[1]*R*l,.01]]:[[p[0]*r,p[1]*r,.05],[p[0]*r-q[0]*w*R,p[1]*r-q[1]*w*R,0],[p[0]*R*l,p[1]*R*l,.01]]),undefined,e>0?1:.72)
  }
  for(const [r,h] of [[.3,.03],[.2,.06]])disc.face(gilt,trim,...[0,1,2,3].map(i=>[cos(i*pi/2+pi/4)*R*r,sin(i*pi/2+pi/4)*R*r,h]))
- for(const e of sides){
+ if(k.people==='human')for(const e of sides){
   const curl=Array.from({length:22},(_,i)=>{const f=i/21,a=pi*.1+f*tau*1.25,r=R*(.62-.46*f);return [e*(R*1.75+r*cos(a)),cy-.03+r*sin(a),z-.01]})
   const tail=[[e*W*.86,cy-.2,z],[e*W*.68,cy-.13,z],[e*(R*1.75+R*.9),cy-.05,z]]
   b.tube(gilt,trim,[...tail,...curl],f=>.035*(1-.45*f)*(.5+f*2>1?1:.5+f*2),7)
@@ -1687,7 +1688,11 @@ function* fitout(root,b,fine,s,k,deck,lights,tie){
  // Great lanterns over the stern.
  const spots=k.lower?[-1,-.52,0,.52,1]:tall?[-1,0,1]:[-1,1],glow=[]
  for(const e of spots){
-  const W=width(1),x=e*W*.93,z=half+.32,base=e?floorY+1.12:floorY+1.72,q=(e?1:1.25)*(.86+.12*f)
+  const W=width(1),x=e*W*.93,z=half+.32,base=e?floorY+(k.people==='elf'?1.71:1.12):floorY+1.72,q=(e?1:1.25)*(.86+.12*f)
+  if(e&&k.people==='elf'){
+   b.tube('oak',cream,[[x,floorY+.52,half-.055],[x,base-.34,half-.08],[x,base,z]],.05,7)
+   b.tube('oak',honey,[[x,base+.41,z],[x,base+1.02,z+.07],[x*.84,base+1.44,z+.19]],t=>.088-.079*t,8)
+  }
   b.tube('plain',iron,[[x,base-.42,half-.074],[x,base-.36,half+.26],[x,base-.18,z],[x,base+.02,z]],.026,8)
   b.tube('plain',iron,[[x,base-.1,half-.041],[x,base-.24,half+.24],[x,base-.18,z]],.012,6)
   b.put('sternlamp',x,base,z,pi/6,q)
@@ -1981,9 +1986,9 @@ function shotMatrix(k,side,y,z,size){
  const n=surface(y+.02,z).sub(at).cross(u).normalize(),v=u.clone().cross(n)
  return new T.Matrix4().makeBasis(n,v,u).scale(new T.Vector3(size,size*(.68+.39*hash(z)),size*(.86+.32*hash(y)))).setPosition(at)
 }
-function battleDamage(root,k,fore,{z,height,r},cuts,groups,hits){
+function battleDamage(root,k,fore,{z,height,r},cuts,groups,hits,joinery){
  const cut=k.H+(k.masts.length===1?2.68:1.27)
- let stump,shaft,holes,count=0
+ let stump,shaft,holes,count=0,close=true
  function breakSpar(){
   const foot=new Mason(),top=new Mason()
   foot.tube('oak',oiled,[[0,k.H-.12,z],[0,cut,z]],r*1.35,12)
@@ -1996,7 +2001,7 @@ function battleDamage(root,k,fore,{z,height,r},cuts,groups,hits){
   root.add(stump=freezeLocal(foot.finish(yard())))
   fore.add(shaft=freezeLocal(top.finish(yard())))
  }
- return (s,now)=>{
+ return (s,now,near)=>{
   const marks=s.hp<k.hp?s.breaches:null,n=marks?.length||0
   if(n&&!holes){
    holes=new T.InstancedMesh(shotHole(),yard().plain,10)
@@ -2018,10 +2023,16 @@ function battleDamage(root,k,fore,{z,height,r},cuts,groups,hits){
   }
   const side=Math.sign(balance)||(s.id%2?1:-1)
   const age=s.mastAt==null?-1:now-s.mastAt,broken=age>=0
+  if(broken!==!!fore.broken||near!==close){
+   close=near
+   groups.forEach((group,i)=>cuts[i].forEach((end,j)=>{
+    const start=i||near?0:joinery[j]||0
+    group.children[j].geometry.setDrawRange(start,broken?end-start:Infinity)
+   }))
+  }
   if(broken!==!!fore.broken){
    if(!stump)breakSpar()
    fore.broken=stump.visible=shaft.visible=broken
-   groups.forEach((group,i)=>cuts[i].forEach((end,j)=>group.children[j].geometry.setDrawRange(0,broken?end:Infinity)))
    if(!broken){fore.rotation.z=0;fore.position.set(0,0,0);fore.visible=fore.matrixWorldAutoUpdate=true}
   }
   if(broken){
@@ -2416,6 +2427,10 @@ function* construction(root,own,sheets,s,detail,lamps){
  }
  own.push(cabin,panes)
  const b=new Mason(),fine=new Mason(),lights=[]
+ // Build the close joinery first in the same batches. At a distance
+ // skip that prefix. A broken mast still cuts the other end of each.
+ const joinery=k.oared?[]:quarters(b,k,s)
+ yield
  if(s.id>0||s.yard){
   deckStores(b,k,s.fit.hold)
   if(s.yard){
@@ -2539,7 +2554,7 @@ function* construction(root,own,sheets,s,detail,lamps){
  // A heavy ship takes longer to answer, especially across the beam.
  const weight=clamp(Math.cbrt(k.mass/180),.18,1.25),trim=7.7-3.9*weight
  yield
- const damage=battleDamage(root,k,sail.fore,made[0],cuts,[hull,small],shots.value)
+ const damage=battleDamage(root,k,sail.fore,made[0],cuts,[hull,small],shots.value,joinery)
  let pitch=0,roll=0,heave=0,tears=0,pyre,wash,blow=0,since=9,cast=true,smallCast=true
  return {root,
   kick:guns.kick,
@@ -2620,7 +2635,7 @@ function* construction(root,own,sheets,s,detail,lamps){
    }
    pitch=damp(pitch,motion.pitch+abs(s.speed)*.0012,trim,dt)
    const calm=s.mascot==='wilson'?.58:1
-   const side=damage(s,worldTime),water=clamp((s.flood||0)*3/k.hp,0,hurt.value)
+   const side=damage(s,worldTime,far<110),water=clamp((s.flood||0)*3/k.hp,0,hurt.value)
    const low=clamp((hurt.value-.36)*1.45+water,0,1)
    roll=damp(roll,s.heel*(.4+.6*calm)+calm*motion.roll*(.87-.38*weight),trim*.92,dt)
    heave=damp(heave,motion.y,trim+1.4,dt)
