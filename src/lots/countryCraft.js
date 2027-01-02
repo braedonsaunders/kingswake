@@ -1,3 +1,4 @@
+import {pump,belfry,settle,posies,hearth} from './countryGreen.js'
 // The clay plain's split rails and sheaves, the dairy's apple standard,
 // a carter's mile stone and two sorts of waterside machinery.
 import {fruitTree} from './countryTrees.js'
@@ -130,6 +131,11 @@ export function* model(name,models){
   case 'oats':case 'oatsFar':oats(m,name==='oatsFar');break
   case 'gate':gate(m);break
   case 'keeper':keeper(m);break
+  case 'pump':pump(m);break
+  case 'belfry':belfry(m);break
+  case 'settle':settle(m);break
+  case 'posies':posies(m);break
+  case 'hearth':hearth(m);break
   case 'stage':ferryStage(m);bell(m.at(.43,2.4,1.45));break
   case 'shelter':ferryRoof(m);break
   case 'landing':landing(m);ferryMark(m);break
