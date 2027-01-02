@@ -35,6 +35,10 @@ test('a surveyed croft fits three different crops and the road stays clear',()=>
  const plan=excluded=>[...fields(chart,farm,excluded)].filter(Boolean)
  const plots=plan(lotExcluded)
  assert.deepEqual(plots.map(q=>q.crop).sort(),['oats','orchard','pasture'])
+ // The long open strips behind and alongside the yard can take several
+ // times the area of a kitchen croft, without encroaching on the road.
+ const area=Object.fromEntries(plots.map(q=>[q.crop,q.w*q.d]))
+ assert.ok(area.oats>=270&&area.orchard>=189)
  for(const {w,d,at} of plots)for(let i=0;i<w;i++)for(let j=0;j<d;j++){
   const p=at(i+.5,j+.5)
   assert.ok(openGround(chart.country,p.x,p.z))

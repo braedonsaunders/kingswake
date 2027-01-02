@@ -11,6 +11,9 @@ import {square} from '../shared/lakeside.js'
 import {plate,leafy,grassDye} from './foliage.js'
 import {weathered} from './wildRocks.js'
 import {paint,stroke,tau,stalks} from './wildPlants.js'
+import {track} from '../shared/roads.js'
+import {inCroft} from '../shared/countryFields.js'
+import {lotCleared} from '../shared/lots.js'
 import {grassByPath} from './trodden.js'
 import {lowGrowth,litter,mapleLitter} from './woodlandLitter.js'
 import {swell,windWaves} from './webgpu/lakeWaves.js'
@@ -760,6 +763,9 @@ export function chips(stage,chart,quality,stone,clock,water){
    if(flags&&t.flags?.length&&abs(t.x-x)<flagReach+t.span*.5&&abs(t.z-z)<flagReach+t.span*.5)for(let i=0;i<t.flags.length;i+=7){
     const X=t.flags[i],Y=t.flags[i+1],Z=t.flags[i+2],a=t.flags[i+3],s=t.flags[i+4],d=(X-x)**2+(Z-z)**2
     if(d>flagReach**2||excluded({x:X,z:Z})||chart.map?.has(square(X,Z))&&abs(chart.height(X,Z)-Y)>.045)continue
+    // Frost flags stay on bare ledges, away from the cart verge and
+    // fields which the household has cleared by hand.
+    if(track(X,Z,2+s)||lotCleared(X,Z,s)||inCroft(chart,X,Z,s,true))continue
     const k=1-smoothstep(d,(flagReach*.7)**2,flagReach**2),h=min(.2,.05+.085*s)*(.6+.6*abs(sin(a*5)))
     temp.position.set(X,Y+h*.3-s*(1-k)*.4,Z)
     temp.up.set(-t.flags[i+5],1,-t.flags[i+6]).normalize()
