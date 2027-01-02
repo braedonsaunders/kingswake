@@ -1,10 +1,11 @@
 // Fit to the outside of the rail. The hinges are clear of cargo, gun
 // crews and the swept path of the oars even on the smallest craft.
-import {fightingRail,galleryRise} from './shipCarving.js'
+import {fightingRail,galleryRise} from '../shared/hullDeck.js'
 import {burning} from './flames.js'
 import {Mason} from './portsMason.js'
 import {lathe,slab} from './timbers.js'
 import {liveries} from '../shared/navy.js'
+import {legendary} from '../shared/legendParts.js'
 import {rigged,shipParts} from '../shared/seaPrizes.js'
 const tar=0x251d23,brass=0xe3ab4f,red=0x943629,bone=0xffde8a,iron=0x49464f
 const {PI,sin,cos}=Math
@@ -199,13 +200,16 @@ function shuttle(m){
 }
 export function prizeRig(b,k,s,lights,root,palette){
  const {half,width,sheer}=k
- for(const sign of [-1,1]){
-  const bow=sign<0
-  const key=s.relics?.[bow?'bow':'stern']
-  if(!shipParts[key]||!rigged(s,key))continue
-  const {x,y,z,q}=mount(s,k,sign)
+ // The crew still tend Wick's cage when another bow trophy is
+ // selected. Hang it on the opposite cheek, clear of the working part.
+ const spare=legendary(s,'lantern')&&!rigged(s,'night')
+ for(const sign of spare?[-1,1,0]:[-1,1]){
+  const bow=sign<=0
+  const key=sign?s.relics?.[bow?'bow':'stern']:'night'
+  if(!shipParts[key]||sign&&!rigged(s,key))continue
+  const p=mount(s,k,sign||-1),{y,z,q}=p,x=sign?p.x:-p.x
   const m=new Mason()
-  for(const h of [-.49,-.32])m.beam('brass',brass,[0,h,0],[-sign*.48,h,0],.096)
+  for(const h of [-.49,-.32])m.beam('brass',brass,[0,h,0],[-(sign||1)*.48,h,0],.096)
   // Seat each trophy on the two clamps. The yoke and drum need a
   // transverse bed so both uprights bear on the same timber.
   if(key!=='night'&&key!=='tongs'){
@@ -237,7 +241,8 @@ export function prizeRig(b,k,s,lights,root,palette){
    m.beam('brass',brass,[0,1.85,.19],[0,1.85,-.94],.093)
    m.beam('brass',brass,[0,1.42,0],[0,1.84,-.42],.073)
    cage(m,0,.52,-.72)
-   lights.push(['halo',x,y+q,z-.72*q,2.8])
+   root.userData.wick=[x,y+q,z-.72*q]
+   lights.push(['halo',x,y+q,z-.72*q,2.8],['wick',x,y+.86*q,z-.72*q,.13*q,.29*q])
   }else shears(m)
   const piece=m.finish(palette)
   piece.name=shipParts[key].name

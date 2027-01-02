@@ -51,14 +51,19 @@ const gauge=(n,d)=>'<span class="nv-track"><i style="width:'+pct(n,d)+'%"></i></
 // A hull or fitting changes the yard model. It is still a draft until the
 // player signs the one bill for the whole ship, including any changes of rig.
 const byTab={hull:['hull'],rig:['rig','cloth'],gun:['battery','deck','stern'],deck:['frame','hold']}
+// Fixed engines still have a pin and a description, but never take
+// a second payment for a carriage which cannot go aboard.
+const builtIn=(h,slot)=>slot==='deck'&&(h.twins||h.plant==='tug'&&h.deck==='falcon')||slot==='battery'&&h.plant==='tug'
 export function yardStock(s,d,tab,slot,purse,ws,book,choose){
- const sections=[]
+ const sections=[],ship=specs(d)
  for(const place of byTab[tab]){
+  if(builtIn(ship,place))continue
   const hull=place==='hull',table=hull?hulls:fittings[place],before=hull?ratedHull(s):table[s.fit[place]]
   const groups=hull?Array.from(new Set(Object.values(table).map(h=>h.tier)),tier=>[tier,'Tier '+tier]):[[place,labels[place]]]
   for(const [group,name] of groups){
    const items=[]
    for(const id of Object.keys(table)){
+    if(place==='deck'&&id==='falcon'&&(ship.tier<5||!d.powder))continue
     const v=hull?ratedHull(s,id):table[id]
     if(hull&&v.tier!==group||spoils(id)&&!s.owned.includes(id))continue
     const lock=hull&&buildLock(ws,s,{hull:id},book)
@@ -94,7 +99,7 @@ function yardNote(id,v){
 function shelves(tab,d,h){
  return byTab[tab].map(slot=>{
   const v=slot==='hull'?h:slot==='battery'?h.shot:slot==='deck'?h.gun:fittings[slot][d.fit[slot]]
-  if(slot==='deck'&&(h.twins||h.plant==='tug'&&d.powder)||slot==='battery'&&h.plant==='tug')return '<h4>'+labels[slot]+'</h4><p>'+(h.twins?'Twin catapults':v.name)+'</p>'
+  if(builtIn(h,slot))return '<h4 id="nv-part-'+slot+'">'+labels[slot]+'</h4><p>'+(h.twins?'Twin catapults':v.name)+'</p>'
   return '<h4 id="nv-part-'+slot+'">'+(labels[slot]||'Hull')+'</h4>'+button('shelf/'+slot,'<span class="nv-row"><b>'+v.name+'</b> Browse ›</span><span class="nv-summary">'+(v.desc||v.type)+'</span>','nv-part')
  }).join('')
 }

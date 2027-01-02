@@ -1,4 +1,4 @@
-import {hulls,muzzle,gunAt} from './navy.js'
+import {hulls,muzzle,gunAt,offset,bearing} from './navy.js'
 // The deck of a sailing ship, in her own frame: bow towards -z, starboard
 // towards +x. The shipwright planks it from these lines, the server walks
 // people about on it, and both of them know where the masts are.
@@ -90,7 +90,53 @@ export function gunMount(hull,side,i,battery){
  const inner=side*(min(abs(base)-.721*sz*scale,rim-1.181*length)-.025)
  const x=inner+side*(.721*length+.025)
  const rope=[[-.51,wall,-.12],[-.35,x,-.22],[-.2,inner+side*.12,-.1],[0,inner,-.02],[.2,inner+side*.12,-.1],[.35,x,-.22],[.51,wall,-.12]].map(([v,a,b])=>[a,y+b,z+v*(truck?.75:1)])
- return {x,y,z,sx:w,sz:length,rope,wall}
+ const deck=f.sheer(z/f.half)+.03
+ return {x,y,z,sx:w,sz:length,sy:(y-deck)/.66,deck,rope,wall}
+}
+export function galleryRise(hull,t){
+ if(hull!=='longbarge'&&hull!=='crown')return 0
+ return (t<0?1.95:3.55)*(.61+.39*(abs(t)-.68)/.318)
+}
+// The brig carries her aft shield boards outboard of the planks,
+// leaving the crenels just above the rail and below the helmsman's eye.
+export const apron=(s,end)=>s.hull==='brig'&&end>0?1.08:0
+export function fightingRail(s,k,end){
+ if(k.kind!=='war'||['scow','frigate','barge','gunscow'].includes(s.hull))return 0
+ return (s.hull==='crown'?1.57:1.12)*(end<0?.87:1)-apron(s,end)
+}
+// The rotating stock must clear both the raised bow and the highest
+// plank of the fighting castle. Twin towers have their own platforms.
+export function foreRail(s,h){
+ const f=form(s.hull),castle=fightingRail(s,h,-1)
+ const rim=max(castle?castle+.39:0,galleryRise(s.hull,-1)-.2)
+ return f.sheer(-1)+f.wall(-1)+rim
+}
+// The port is fixed. The end of the weapon travels with the carriage
+// and turns about its pivot. Heights are measured from the waterline.
+export function gunSeat(s,h,bank,i){
+ const [x,y,z]=muzzle(h,bank,i)
+ if(bank==='deck'){
+  // The first two positions belong to the bow gun or twin towers.
+  // The next pair are Crow’s light swivels on the forward rails.
+  if(i>=2){
+   const f=form(s.hull),t=-.54
+   return {x:(i===2?-1:1)*f.width(t),y:f.sheer(t)+f.wall(t)+.64,z:t*f.half,rise:.1,reach:.72}
+  }
+  const scale=h.twins?2.34:1
+  return {x,y:h.twins?y-.68*scale:max(y,foreRail(s,h)+.39),z:h.twins?z:z+.85,scale,
+   rise:h.deck==='pot'?.68*scale:h.deck==='bolt'?.105:0,
+   reach:h.deck==='pot'?-.37*scale:h.deck==='bolt'?1.2:1.226}
+ }
+ const side=bank==='left'?-1:1
+ if(i>=h.guns)return {x:x+side*.37,y,z,rise:0,reach:0}
+ const m=gunMount(s.hull,side,i,s.fit.battery)
+ const pot=h.plant==='tug'
+ return {x:m.x,y,z,rise:(pot?.68:h.shot.bow?.04:0)*m.sy,reach:(pot?-.37:h.shot.bow?1.31:1.226)*m.sz}
+}
+export function trainedGun(s,h,bank,i,to,spread=0){
+ const {x,y,z,rise,reach}=gunSeat(s,h,bank,i),at=offset(s,x,z)
+ const yaw=to?bearing(at,to)+spread:spread
+ return {x:at.x+Math.sin(yaw)*reach,y:y+rise+(s.lift||0),z:at.z-Math.cos(yaw)*reach,yaw}
 }
 // Heights above the water and widths across the yard. A short post in
 // the spare partners carries a cargo tackle instead of another course.

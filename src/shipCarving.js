@@ -1,3 +1,4 @@
+import {apron,galleryRise,fightingRail} from '../shared/hullDeck.js'
 import {liveries,gunAt,tower} from '../shared/navy.js'
 import {sides,iron,tau} from './portsMason.js'
 
@@ -70,17 +71,6 @@ function shield(m,id,r,body,edge){
 
 // Hang shields on the outside, leaving the plank, guns and paddle boxes
 // free. The fighting castles are built out on knees above the existing decks.
-export function galleryRise(hull,t){
- if(hull!=='longbarge'&&hull!=='crown')return 0
- return (t<0?1.95:3.55)*(.61+.39*(abs(t)-.68)/.318)
-}
-// The brig carries her aft shield boards outboard of the planks,
-// leaving the crenels just above the rail and below the helmsman's eye.
-const apron=(s,end)=>s.hull==='brig'&&end>0?1.08:0
-export function fightingRail(s,k,end){
- if(k.kind!=='war'||['scow','frigate','barge','gunscow'].includes(s.hull))return 0
- return (s.hull==='crown'?1.57:1.12)*(end<0?.87:1)-apron(s,end)
-}
 export function rails(b,s,k){
  const {half,width,sheer,wall,gang}=k,id=s.fit.paint,[,paint,trim]=liveries[id]
  const war=k.kind==='war',long=s.hull==='schooner'||s.hull==='heron'||s.hull==='frigate'

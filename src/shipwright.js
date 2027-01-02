@@ -16,7 +16,7 @@ import {carry} from './optics.js'
 import {Mason,pigments,sides,tau,iron,brass} from './portsMason.js'
 import {skin} from './surfaces.js'
 import {glazing} from './glazing.js'
-import {armament,train} from './shipArms.js'
+import {armament,train,deckStores,readyShot,railShelf} from './shipArms.js'
 import {single,has} from './props.js'
 import {hang,turns,lay} from './cordage.js'
 import {burning,blaze} from './flames.js'
@@ -158,15 +158,24 @@ function* planking(b,s,k){
    moulding(b,'plain',glass.cloth,boot,out,[[-.02,-.063],[.01,-.062],[.01,.06],[-.02,.06]],{ends:false})
    moulding(b,'oak',paint,sweep(battery?.946:.82,.035),out,scale(wale,1.32),{ends:false})
   }
+  const skin=k.breaker||k.airship||k.twins?.134:0
+  if(s.fit.frame==='reedbark'){
+   // Overlapping bundles wired through the soft outside strake.
+   for(let i=0;i<5;i++){
+    const u=(battery?.82:.74)+i*.033
+    moulding(b,'oak',i%2?0xada251:0x817d36,sweep(u,skin+.053),out,scale(wale,.72),{ends:false})
+   }
+   for(const t of frames)if(abs(t)<.98)b.tube('hemp',cream,[0,1,2,3].map(i=>skinAt(side,t,(battery?.78:.7)+i*.069,skin+.103)),.026,6)
+  }
   if(s.fit.frame==='iron'||k.step>=4){
    const straps=frames.filter((t,i)=>i>0&&i%2===0&&i<frames.length-1&&(!battery||abs(t)>ports.at(-1)+1/half))
    if(battery)for(let i=1;i<guns;i++)straps.push((ports[i-1]+ports[i])*.5)
    for(const t of straps){
-    const c=[.5,.6,.7,.8,.9,1].map(u=>skinAt(side,t,u,.05))
+    const c=[.5,.6,.7,.8,.9,1].map(u=>skinAt(side,t,u,skin+.05))
     moulding(b,'plain',iron,c,[side,0,0],[[-.02,-.07],[.014,-.07],[.014,.07],[-.02,.07]],{up:[0,0,1]})
-    for(const u of [.68,.95])b.box('plain',0x55504c,...skinAt(side,t,u,.066),.03,.035,.035)
+    for(const u of [.68,.95])b.box('plain',0x55504c,...skinAt(side,t,u,skin+.066),.03,.035,.035)
    }
-   for(const u of [.6,battery?.922:.86])moulding(b,'plain',iron,sweep(u,.04),out,[[-.02,-.08],[.014,-.08],[.014,.08],[-.02,.08]],{ends:false})
+   for(const u of [.6,battery?.922:.86])moulding(b,'plain',iron,sweep(u,skin+.04),out,[[-.02,-.08],[.014,-.08],[.014,.08],[-.02,.08]],{ends:false})
   }
  }
  // The bulwarks: courses of planks, broken by the gun ports.
@@ -402,9 +411,18 @@ export function castRam(b,from,to,radius){
  // A cast ram: three blades on a ribbed snout, bolted over the stem.
  const metal=0x8a6038,snout=t=>radius*(1-.62*t),line=t=>mix(from,to,t)
  b.tube('brass',metal,[0,.2,.4,.6,.8,1].map(line),snout,14)
- for(const t of [.05,.3,.56,.8])b.tube('brass',metal,[line(t),line(t+.035)],snout(t)+.035,14)
+ for(const t of [.05,.3,.56,.8]){
+  b.tube('brass',metal,[line(t),line(t+.035)],snout(t)+.035,16)
+  const [x,y,z]=line(t+.017),r=snout(t)+.034
+  for(let i=0;i<8;i++){
+   const a=(i+.5)*pi/4,p=u=>[x+cos(a)*u,y+sin(a)*u,z]
+   b.tube('plain',iron,[p(r-.03),p(r+.023)],.03,6)
+  }
+ }
  for(const [dx,dy] of [[1,0],[-1,0],[0,1],[0,-1]]){
-  const q=(t,r)=>add(line(t),[dx*r,dy*r,0]);slab(b,'brass',metal,[q(.12,.12),q(.5,.54),q(1.06,.3),q(1.1,.04)],.07)
+  const q=(t,r)=>add(line(t),[dx*r,dy*r,0]),lip=radius<.27?.32:.54
+  slab(b,'brass',metal,[q(.12,.12),q(.5,lip),q(1.06,lip*.56),q(1.1,.04)],.07)
+  b.tube('brass',brass,[q(.5,lip),q(1.06,lip*.56),q(1.1,.04)],.038,8)
  }
 }
 export function chainClaw(b){
@@ -430,6 +448,15 @@ function bow(b,s,k){
  }else carving(b,s,k,rise)
  rails(b,s,k)
  profile(b,s,k)
+ if(k.ram||s.fit.frame==='beak'&&s.raidFit!=='ram'||s.hull==='frigate'){
+  const long=s.hull==='frigate',fitted=s.fit.frame==='beak'
+  const reach=(long?2.8:1.5)+(fitted?k.breaker?1.63:.67:0)
+  castRam(b,[0,.24,-half*.9],ahead(.48,reach),long?.58:fitted?.41:.3)
+  if(fitted)for(const e of sides){
+   const p=ahead(.48,reach)
+   b.beam('brass',brass,[e*.46,.34,-half],[e*.12,p[1],p[2]],.083,.13)
+  }
+ }
  if(k.h.steam){
   for(const e of sides){
    const at=k.skinAt(e,-.84,.88,.045)
@@ -465,10 +492,6 @@ function bow(b,s,k){
   b.tube('oak',oiled,[heel,mix(heel,tip,.5),tip],t=>r*(1-.52*t),12)
   b.cord([nose(.4),mix(heel,tip,.93)],.026,tarred,6)
   for(const e of sides)b.cord([[e*width(-.84),sheer(-.84)+.35,-half*.84],mix(heel,tip,.9)],.02,tarred,5)
- }
- if(k.ram||s.fit.frame==='beak'||s.hull==='frigate'){
-  const long=s.hull==='frigate'
-  castRam(b,[0,.24,-half*.9],ahead(.48,long?2.8:1.5),long?.58:.3)
  }
 }
 function* standing(b,fine,s,k,made){
@@ -713,6 +736,22 @@ function* sew(s,badge,size){
  let seed=547;const r=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296)
  g.fillStyle=canvas;g.fillRect(0,0,n,n);g.fillStyle='rgba(250,246,236,.34)';g.fillRect(0,0,n,n)
  stitch(g,s,paint,trim,canvas,badge)
+ // The builder's device still shows through the tar. Cambric has
+ // a pale selvedge and a finer lap than the eight broad flax panels.
+ if(s.fit.cloth==='hemp'&&!s.hunt){
+  g.fillStyle='rgba(62,32,14,.44)';g.fillRect(0,0,n,n)
+  g.fillStyle='#583722'
+  for(const x of [7,n-21])g.fillRect(x,0,14,n)
+ }else if(s.fit.cloth==='silk'&&!s.hunt){
+  g.fillStyle='rgba(255,252,230,.29)';g.fillRect(0,0,n,n)
+  g.fillStyle='#fff9dc'
+  for(const x of [9,25,n-30,n-14])g.fillRect(x,0,5,n)
+  for(let x=32;x<n;x+=64)g.fillRect(x,0,1,n)
+ }
+ if(s.fit.rig==='lateen'&&!s.hunt){
+  g.fillStyle=trim
+  for(let i=0;i<3;i++)g.fillRect(0,12+i*11,n,6)
+ }
  // No two cloths of a sail were ever quite the same bolt.
  for(let i=0;i<8;i++){g.fillStyle=i%2?`rgba(120,84,44,${.03+r()*.07})`:`rgba(255,250,232,${.03+r()*.09})`;g.fillRect(i*64,0,64,n)}
  // Theirs are sewn from two people's sheets, turn about.
@@ -1993,6 +2032,21 @@ function pullingBoat(root,b,s,k,palette){
    b.beam('oak',honey,[-w,H+.21,t*half],[w,H+.21,t*half],.1,.21)
   }
  }
+ // Even the raft can take a shoe. Strap the head to two logs or
+ // carry it under the stem of the canoe.
+ if(s.fit.frame==='beak'){
+  const y=raft?H-.16:H+.09
+  castRam(b,[0,y,-half+.6],[0,y+.045,-half-.9],.24)
+  for(const e of sides)b.beam('brass',brass,[e*.36,H,-half+.52],[e*.14,y,-half-.29],.059,.08)
+ }
+ if(s.fit.frame==='iron'||s.fit.frame==='reedbark'){
+  const metal=s.fit.frame==='iron',material=metal?'plain':'oak'
+  for(const e of sides){
+   const at=(t,j)=>raft?[e*1.687,H-.24+j*.077,t*half]:edge(e,t,.54+j*.121).map((v,i)=>i?v:v+e*.04)
+   for(let j=0;j<3;j++)b.tube(material,metal?iron:j%2?0x908638:0xc6af60,sample(t=>at(t,j)),metal?.061:.046,8)
+   for(let i=-6;i<=6;i++)b.tube(metal?'brass':'hemp',metal?brass:cream,[0,1,2].map(j=>add(at(i*.15,j),[e*.056,0,0])),.021,6)
+  }
+ }
  let ship,watch
  const wheel=[0,H+.12,half*.53,true],oars=[]
  const handle=new Mason()
@@ -2227,12 +2281,35 @@ function* construction(root,own,sheets,s,detail,lamps){
  panes.emissive.setHex(0xffa04e)
  own.push(cabin,panes)
  const b=new Mason(),fine=new Mason(),lights=[]
+ if(s.id>0||s.yard){
+  deckStores(b,k,s.fit.hold)
+  if(s.yard){
+   const {x,y,z}=railShelf(k,-1)
+   root.userData.holdPin=[x,y+.21,z]
+  }
+ }
  const turnkey=(s.relics||s.hunt)?prizeRig(b,k,s,lights,root,palette):null
+ const wick=root.userData.wick&&new T.Vector3()
+ const lightCage=(ship,day)=>{
+  if(!wick||ship.unlit||day>=.86||!lamps)return
+  root.localToWorld(wick.set(...root.userData.wick))
+  lamps.move(wick.x,wick.y,wick.z,2.65*(1-day),.8)
+ }
  yield
  if(k.oared){
   const boat=pullingBoat(root,b,s,k,palette)
   const fit=deckFittings(root,s.hull,palette),move=boat.update
-  boat.update=(q,...args)=>{fit(q,away(q.x,0,q.z),args[0],args[1]);move(q,...args)}
+  const flame=wick&&burning(lights)
+  if(flame)root.add(flame)
+  boat.update=(q,...args)=>{
+   fit(q,away(q.x,0,q.z),args[0],args[1]);move(q,...args)
+   if(flame){
+    const day=args[5]??1
+    flame.visible=!q.unlit&&day<.75
+    panes.emissiveIntensity=q.unlit?0:max(0,.64-day)*2.2
+    lightCage(q,day)
+   }
+  }
   if(s.id>0){
    const update=boat.update
    let tent
@@ -2271,7 +2348,8 @@ function* construction(root,own,sheets,s,detail,lamps){
  yield
  if(s.raidFit)raider(b,s,k,deck,lights)
  yield
- const guns=armament(root,b,s,k,palette.gilt)
+ const guns=armament(root,b,s,k,palette.gilt,palette)
+ const trays=(s.id>0||s.yard)&&readyShot(root,b,k,palette)
  yield
  const gear=yield* fitout(root,b,fine,s,k,deck,lights,linesPool.add)
  let cut
@@ -2431,6 +2509,7 @@ function* construction(root,own,sheets,s,detail,lamps){
     root.position.set(x,-(s.winterCamp.sink||0),z)
     root.rotation.set(0,-yaw,0,'YXZ')
    }
+   if(wick&&far<k.half+12)lightCage(s,day)
    if(lamp)lamp.intensity=s.unlit?0:(.94+.035*sin(t*12)+.027*cos(t*7))*(1-day*.96)*(glow?4.2:22+k.L*1.5)
    if(glow&&(lamp||s.lock&&s.cabinOpen)){
     if(lamp){lamp.getWorldPosition(glow);lamps.move(glow.x,glow.y,glow.z,lamp.intensity,1)}
@@ -2451,6 +2530,7 @@ function* construction(root,own,sheets,s,detail,lamps){
     }
    }
    sail(t,s,s.yard,helm,dt,worldTime);gear.update(s,t,dt,far,day,list,worldTime);works?.update(s,t,dt,far,wave,helm);linesPool.commit();stow?.(s)
+   if(trays)trays(s,far)
    train(guns,s,aim,dt)
    crew.update(s,worldTime,dt,root.rotation.z,helm,far,list,cast,day,guns,lower?.visible||false)
    gloves?.(s,s.wheel!==-1&&helm&&(!list||list.steer?.id===list.me))

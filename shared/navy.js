@@ -177,7 +177,7 @@ export const orders={sheet:'Sailors',gun:'Gunners',pump:'Carpenters',steel:'Mari
 export const orderInfo={sheet:'+10% speed and stronger oars',gun:'25% faster reload',pump:'Fight fire and mend the hull',steel:'Twice as strong on boarding'}
 export const defaults={rig:'lug',cloth:'linen',frame:'cedar',battery:'saker',deck:'bolt',hold:'shop',stern:'fog',paint:'human',prow:'yard',sail:'yard',crest:'yard'}
 export const knownKey=(t,k)=>typeof k==='string'&&Object.hasOwn(t,k)
-export const fitKey=(s,includeBinding=true)=>[s.hull,s.oldDraft,!!s.powder,!!s.western,...Object.keys(defaults).map(k=>s.fit[k]),...s.raidFit?[s.raidFit,s.colour,s.raidTrim]:[],...includeBinding&&s.tideKnot?['silver-tears']:[],...s.figurehead?[s.figurehead]:[],...s.relics?[s.relics.bow,s.relics.stern]:[],...s.hunt?[s.hunt,s.post,s.ruse?.paint]:[]].join('/')
+export const fitKey=(s,includeBinding=true)=>[s.hull,s.oldDraft,!!s.powder,!!s.western,...Object.keys(defaults).map(k=>s.fit[k]),...s.raidFit?[s.raidFit,s.colour,s.raidTrim]:[],...includeBinding&&s.tideKnot?['silver-tears']:[],...s.figurehead?[s.figurehead]:[],...s.relics?[s.relics.bow,s.relics.stern,s.relics.lantern,s.relics.swivel]:[],...s.hunt?[s.hunt,s.post,s.ruse?.paint]:[]].join('/')
 export const design=s=>({hull:s.hull,hullVersion:s.hullVersion,powder:s.powder,fit:{...s.fit},name:s.name})
 
 // One atomic bill for the entire design. Paid parts can be swapped freely.
@@ -399,10 +399,10 @@ export const loft=(kind,d)=>kind==='pot'?Math.max(9,d*.26):Math.max(.6,d*.052)
 // Where every gun of a bank stands and where each of its shots will come down.
 // The guide on the water and the guns themselves both ask here.
 export function volley(s,bank,point,h=specs(s)){
- const aim=solution(s,bank,point),mid=offset({...s,yaw:aim.yaw},0,-aim.distance),n=answering(s,h,h.oared?0:bank==='deck'?h.twins?2:1:h.broadside)
+ const aim=solution(s,bank,point),mid=offset({...s,yaw:aim.yaw},0,-aim.distance),n=answering(s,h,h.oared?0:bank==='deck'?h.twins&&!h.swivel?2:1:h.broadside)
  const guns=Array.from({length:n},(_,i)=>{
-  const [x,y,z]=muzzle(h,bank,i),k=bank==='deck'?0:z*.8
-  return {i,y,from:offset(s,x,z),to:{x:mid.x-Math.sin(s.yaw)*k,z:mid.z+Math.cos(s.yaw)*k}}
+  const k=bank==='deck'?0:gunAt(h,i)*.8
+  return {i:bank==='deck'&&h.swivel?aim.angle<0?2:3:i,to:{x:mid.x-Math.sin(s.yaw)*k,z:mid.z+Math.cos(s.yaw)*k}}
  })
  return {...aim,guns,mid}
 }

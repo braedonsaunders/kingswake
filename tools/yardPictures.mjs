@@ -6,7 +6,7 @@ import {mkdirSync,writeFileSync} from 'node:fs'
 import {hulls,fittings,special} from '../shared/navy.js'
 
 const parts=[...Object.values(fittings).flatMap(t=>Object.keys(t)),...special,'all']
-const dir=process.env.OUT||'public/art/gear'
+const dir=process.env.OUT||(process.argv[2]==='--check'?'output/yard':'public/art/gear')
 mkdirSync(dir,{recursive:true})
 const server=await createServer({server:{host:'127.0.0.1',port:0,hmr:false}})
 let browser
@@ -28,6 +28,10 @@ try{
   const {easel}=await import('/src/easel.js'),{canvas,scene,paint}=easel({exposure:1})
   const {model,yard,castRam,chainClaw}=await import('/src/shipwright.js'),{vessel,hulls,fittings}=await import('/shared/navy.js')
   const T=await import('/node_modules/three/build/three.module.js')
+  if(keys[0]==='--check'){
+   const {inspectFittings}=await import('/tools/yardCheck.js')
+   return inspectFittings({canvas,scene,paint,model,T})
+  }
   const c=document.createElement('canvas'),g=c.getContext('2d')
   async function picture(key,o,yaw,pitch){
    const stand=new T.Group()
