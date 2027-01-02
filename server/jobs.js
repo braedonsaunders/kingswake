@@ -458,7 +458,7 @@ function completeJob(world,p,id,book,rec,flat,job,companions){
  book.rev++
  const after=readJob(id,book).after
  const text=bundleText(bundle)
- world.msg(job.title+(text?' · Received '+text:''),'success',p.id)
+ if(id!=='night.watch')world.msg(job.title+(text?' · Received '+text:''),'success',p.id)
  world.emit({type:'job',op:'done',only:p.id,id,title:job.title,reward:bundle,after,end:flat.end||'',changes:changes||null})
  shareResult(world,p,id,bundle,flat,job,companions)
  followOn(world,p,job,tracked)

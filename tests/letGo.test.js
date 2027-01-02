@@ -2,11 +2,11 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import {Group,MeshBasicMaterial} from 'three'
 import {buildStart,starts} from '../server/starts.js'
-import {brokenDrum} from '../shared/tow.js'
+import {brokenDrum,crossing} from '../shared/tow.js'
 import {World} from '../server/world.js'
 import {attend} from '../shared/attend.js'
 import {district} from '../shared/streets.js'
-import {readJob,stepTarget,stepTask} from '../shared/jobs.js'
+import {readJob,stepTarget,stepTask,placeById,placeWorld} from '../shared/jobs.js'
 import {reserveAt} from '../shared/reserves.js'
 import {yearStartFor} from '../shared/season.js'
 import {checkIce} from '../server/ice.js'
@@ -325,7 +325,7 @@ for(const month of [1,7])test('A slipped stitch to the window, month '+month,()=
 })
 
 import {bearingIce,iceHeight} from '../shared/ice.js'
-import {narrows} from '../shared/watchPlaces.js'
+import {narrows,watchPlace} from '../shared/watchPlaces.js'
 for(const month of [1,7])test('Six come home, with Rook present or by letter, month '+month,()=>{
  const {world,w,a,b}=start(month,'chapter6'),answer=+(month===7)
  for(const id of ['mill.file','reed.post','pine.lock','gale.quiet','crown.keys','vane.chart','rook.pay','spire.glass']){
@@ -563,6 +563,9 @@ test('Both approaches to the iron are clear of the sawyers on every shift',()=>{
  const id='mill.file'
  a.jobs.open[id].s=2
  const e=stand(world,a,id),at=workPose(e,w),q=a.travel
+ const mill=placeById('kestrel-mill'),stone=mill.props.find(o=>o.type==='grindstone')
+ const wheel=placeWorld(mill,stone.x,stone.z)
+ assert.ok(Math.hypot(at.x-wheel.x,at.z-wheel.z)<.75)
  for(let time=0;time<2400;time+=5){
   for(const person of ['wallace','alistair','roy','nora']){
    const npc=stepTarget({...e,step:{do:'ask',who:'kestrel-mill.'+person}},time,w,a.id)
@@ -570,4 +573,47 @@ test('Both approaches to the iron are clear of the sawyers on every shift',()=>{
    for(const spot of [q,at])assert.ok(Math.hypot(spot.x-npc.x,spot.z-npc.z)>.75,person+' at '+time)
   }
  }
+})
+
+test('Sal calls to both sailors at cast-off, before the kettle goes on',()=>{
+ const {world,w,a,b}=start(7,'chapter6')
+ for(const p of [a,b]){
+  const lines=[],spoken=[]
+  const ui=createJobs({w,p,mode:'play',places:{say:(title,text,o)=>lines.push([text,o])},
+   sound:{say:(text,o)=>spoken.push([text,o])}},{chart:()=>world.atlas})
+  ui.event({op:'done',id:crossing.id,after:crossing.after,title:crossing.title,sharedWith:p===b?a.name:''})
+  assert.deepEqual(lines.map(([text])=>text),[crossing.steps.at(-1).text,crossing.after])
+  assert.ok(lines[0][1].now)
+  assert.match(lines[1][1].note,/Nora Kestrel/)
+  assert.equal(spoken[0][0],lines[0][0])
+  assert.ok(spoken[0][1].exact)
+ }
+})
+
+test('The last page leaves Sal the last word and both players get breakfast',async()=>{
+ const {world,w,a,b}=start(7,'chapter6'),id='night.watch',notes=[]
+ world.msg=text=>notes.push(text)
+ for(const [i,p] of [a,b].entries()){
+  p.jobs.open={[id]:{s:2,n:0,b:[]}}
+  p.jobs.track=id
+  const e=stand(world,p,id)
+  assert.equal(watchPlace(p.travel.x,p.travel.z),'Callander Bay')
+  const before=p.goods.food||0
+  let mark
+  const closed=Promise.withResolvers()
+  const jobs=createJobs({w,p,walker:p.travel},{chart:()=>world.atlas,
+   send:(type,m)=>world.action(p,{type,...m}),converse:(site,m)=>{
+    if(mark)closed.resolve(m.talk.nodes.first)
+    mark=m
+   }})
+  await jobs.offer().go()
+  mark.pick(mark.talk.nodes.first.choices[i])
+  const last=await closed.promise
+  assert.equal(last.text,e.step.options[i].after)
+  assert.equal(last.tail,'')
+  assert.equal(p.goods.food,before+7)
+ }
+ assert.ok(!notes.some(t=>t.includes('Received')))
+ assert.equal(watchPlace(narrows.x,narrows.z),'Callander Narrows')
+ assert.equal(watchPlace(0,0),'')
 })
