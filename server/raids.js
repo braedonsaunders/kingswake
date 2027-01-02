@@ -314,7 +314,7 @@ function lower(c,q){
  if(q.fighting!==undefined){delete q.fighting;c.dirty.add(q)}
 }
 function* brawl(world,c,q,call){
- const ally={id:0,ally:true,skills:{fighting:0}}
+ const ally={id:0,ally:true}
  while(!over(c,call)){
   const now=world.w.time,g=defenders(world,c).get(q)||whereIs(q,now),kit=fighterKit(q,c.d.stock)
   const range=kit.range||1.9,ranged=isShot(kit),watch=call.watch.get(q)
@@ -675,7 +675,7 @@ function muster(world,c,now){
   if(area.combat&&near.length)for(const {q,t,hit} of visitingWatch(world,c,now)){
    const m=targets(call).find(o=>distance(t,o.e)<=hit.range&&visible(area,t,o.e))
    if(!m||!useRound(world,c,q,hit))continue
-   const e=m.e,from={x:t.x,y:t.y+1.45,z:t.z},ally={id:0,ally:true,skills:{fighting:0}}
+   const e=m.e,from={x:t.x,y:t.y+1.45,z:t.z},ally={id:0,ally:true}
    q.ready=now+hit.reload+(hit.kind==='melee'?.55:.72)
    if(hit.kind==='melee')area.strike(e,ally,hit.damage)
    else{

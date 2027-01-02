@@ -42,7 +42,7 @@ test('short and long strokes never expose a shoulder or stretch the sleeve',()=>
 test('first-person tools and firearms keep both sleeves in reach through the swing',()=>{
  const hands=makeHands()
  for(const kind of ['hands','axe','pick','sword','bow','musket','pistol','drill','hammer','shovel','lantern','spear','maul','boardingaxe']){
-  const p={gear:{[kind]:true},skills:{fighting:1}}
+  const p={gear:{[kind]:true}}
   for(const aspect of [16/9,21/9])for(let i=0;i<=60;i++){
    p.pitch=1.45*Math.sin(i/6)
    hands.update(1/60,i/60,kind,i/61,1,aspect,{p,clock:i/60,w:{time:i/60},aim:i>30})
