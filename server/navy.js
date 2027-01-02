@@ -1323,10 +1323,11 @@ function hit(w,v,attacker,damage,kind,x=v.x,z=v.z,ball){
  if(v.id<0&&attacker?.id>0&&kind!=='ram'&&!ball?.battery)provoke(w,v,attacker)
  const brace=v.brace>7||v.drumUntil>w.w.time?.38:1
  const line=flagship(v),closed=line&&v.hp>v.rating*.5
- const shelteredCrew=v.raidFit||v.hunt==='toll'||v.contract?.convoy
- // The toll crew duck the first deck bolts. Grape still sweeps
- // their stations and they come up to the rail below half hull.
- const covered=v.hunt==='toll'?kind!=='grape'&&v.hp>v.rating*.5:shelteredCrew&&v.hp>v.rating*.24
+ // The smuggler ducks the opening bolts and braces like the toll crew.
+ // Once the hull is cracked the hands have to come out to work the pumps.
+ const duck=v.hunt==='toll'||v.smuggler
+ const shelteredCrew=v.raidFit||duck||v.contract?.convoy
+ const covered=duck?kind!=='grape'&&v.hp>v.rating*.5:shelteredCrew&&v.hp>v.rating*.24
  // The ram's iron nose turns aside a head-on shot. Sail past her
  // charge for a clear flank. On the flagship the weak spot is aft.
  const facing=attacker&&v.raidFit?Math.cos(bearing(v,attacker)-v.yaw):0
@@ -1537,7 +1538,7 @@ export function spawn(w,s,force=false,who,testHull,contract,watch){
   else if(smallFry(s)){
    e.quiet=true
    if(smuggler){
-    e.name='The Tea Thief';e.smuggler=true
+    e.name='The Tea Thief';e.smuggler=true;e.ready.deck=w.w.time
     msg(w,s,'The Tea Thief · Smuggler ahead. Fire to fight or sail past.','bell')
    }
    return true
@@ -1791,7 +1792,10 @@ function engage(w,e,s,pie,ships){
   const gun=side==='deck'?h.gun:h.shot
   let kind=e.warrant&&e.stars===6&&e.wing!==2?'round':captain.shot
   if(!e.mag[kind]||kind==='chain'&&s.rig<55||kind==='hot'&&s.fire||gun.reach*ammo[kind].reach<d)kind='round'
-  if(e.ready[side]>now||d>Math.min(gun.reach,e.raidFit==='pack'&&side==='deck'?252:captain.distance+58)||side==='deck'&&e.ready[bank]-now>loadTime(e,bank)*1.5-2)continue
+  // At anchor a sloop can keep firing the bow mount from 190 m.
+  // Answer at the same range once the helm has chosen to fight.
+  const reach=side==='deck'&&e.smuggler?gun.reach:Math.min(gun.reach,e.raidFit==='pack'&&side==='deck'?252:captain.distance+58)
+  if(e.ready[side]>now||d>reach||side==='deck'&&e.ready[bank]-now>loadTime(e,bank)*1.5-2)continue
   if(side!=='deck'&&Math.abs(wrap(a-direction(e,side)))>.48)continue
   if(!e.aimAt){
    // They take it in turns, so that there is always a moment to brace and a moment to answer.

@@ -999,3 +999,27 @@ test('the pilot stops short of the floating market on the run in to Hammer Point
  assert.equal(s.hp,hp)
  assert.equal(s.speed,0)
 })
+
+test('the Tea Thief answers a stationary bow mount before striking her colours',()=>{
+ const t=fixture(),{w,s,f,act}=t
+ launch(t)
+ Object.assign(s,{x:1700,z:0,anchor:true,ambush:-1,grace:-1})
+ w.helms.get(s.id).calm=0
+ advance(w,1)
+ const [e]=f.enemies
+ assert.ok(e.smuggler)
+ Object.assign(e,offset(s,0,-159),{yaw:Math.PI-.14})
+ const before=s.hp
+ let tell,hit,shots=0
+ for(let i=0;i<320&&!boardable(e)&&e.hp>0;i++){
+  if(s.ready.deck<=w.w.time&&range(e,s)<180){
+   act('fire',{bank:'deck',target:offset(e,0,-range(s,e)*e.speed/specs(s).gun.v)})
+   shots++
+  }
+  advance(w,1)
+  if(e.aimAt>w.w.time)tell??=w.w.time
+  if(s.hp<before)hit??=w.w.time
+ }
+ assert.ok(hit>tell+1,'the smuggler must give warning and get a shot home')
+ assert.ok(shots>5&&boardable(e),'the bow alone must still be able to win')
+})
