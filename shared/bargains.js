@@ -3,10 +3,10 @@ import {attr,rank,perk} from './growth.js'
 import {lifeRate} from './life.js'
 
 export const questions={
- askRoad:'Where could I go from here?',askVillage:'Where do the families live?',
+ askRoad:'What lies ahead?',askVillage:'Any villages nearby?',
  askRuin:'What fell into ruin here?',askCamp:'Where are the outlaws?',
- askFire:'Where can I cook?',askRemedy:'Where do you gather herbs?',
- oldRoutes:'Where might I find a treasure map?'
+ askFire:'Where can I cook?',askRemedy:'Any herbs nearby?',
+ oldRoutes:'Any lost maps?'
 }
 export function dealPrice(p,s,o){
  const full=cost(s,o)

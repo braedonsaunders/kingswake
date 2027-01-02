@@ -1,5 +1,6 @@
 import {detect,observed} from './concealment.js'
-import {posture} from '../shared/posture.js'
+import {onFoot} from '../shared/life.js'
+import {posture,footPace} from '../shared/posture.js'
 import {allowance,correct,jumpHeight} from './footsteps.js'
 import {duel} from './combat.js'
 import {deckhand} from './stations.js'
@@ -21,7 +22,7 @@ export function deckTick(world,e,s,nav){
   const q=p.travel
   if(!posture(q))return true
   if(e.target===p.id&&e.wind){observed(e,q,1,'seen',hypot(e.x-q.x,e.z-q.z),now);return true}
-  return detect(e,q,now,()=>abs(q.deck.y-e.deck.y)<2&&unwalled(e.deck,q.deck),{type:'deck',range:24,actor:p})
+  return detect(e,q,now,()=>abs(q.deck.y-e.deck.y)<2&&unwalled(e.deck,q.deck),{type:'deck',range:24,actor:p,pace:q.deck.moved>now-.4?1:0})
  })
  e.walk=0;e.guard=false;if(!foes.length){e.target=e.wind=0;return}
  const far=q=>hypot(q.travel.deck.x-e.deck.x,q.travel.deck.z-e.deck.z)+abs(q.travel.deck.y-e.deck.y)*3,p=foes.reduce((a,b)=>far(a)<=far(b)?a:b),d=p.travel.deck
@@ -54,12 +55,16 @@ export function deckTick(world,e,s,nav){
 export function deckStep(world,p,a,s,pacing,leave){
  const q=p.travel,d=q.deck,k=a.deck;if(!k||k.id!==d.id)return true
  if(![k.x,k.z,k.yaw,a.pitch].every(Number.isFinite))return true
- const now=world.w.time,dx=k.x-d.x,dz=k.z-d.z,D=hypot(dx,dz),credit=allowance(world,p,p.dodgeAt>now-.4?13:10)
+ const now=world.w.time,dx=k.x-d.x,dz=k.z-d.z,D=hypot(dx,dz)
+ const low=posture(a),rate=low?footPace({posture:low})*1.2:10
+ const credit=allowance(world,p,p.dodgeAt>now-.4?13:rate*onFoot(p,q))
  if(D>credit.limit+.12){correct(world,p,'deck speed');return true}
  const n={x:d.x,z:d.z,y:d.y};if(D>.001)pacing(n,dx,dz)
  // Their own feet know the planks. Where ours could not follow, they stand all the same.
  if(hypot(n.x-k.x,n.z-k.z)>.05)Object.assign(n,{x:k.x,z:k.z,y:Number.isFinite(k.y)?k.y:n.y})
  credit.spend(D)
+ q.posture=low
+ if(D>.05)d.moved=now
  Object.assign(d,{x:n.x,z:n.z,y:n.y,yaw:k.yaw});Object.assign(q,{pitch:max(-1.45,min(1.45,a.pitch)),steps:q.steps+D});standOn(p,s)
  const flight=crossing(d,a)
  if(flight){

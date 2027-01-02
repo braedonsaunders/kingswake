@@ -58,6 +58,7 @@ function stats(p,k,tier){
  const power=v=>v.damage*(v.pellets||1)
  return [row('Damage',Math.round(power(a)*powerAt(tier||1)),b.damage&&Math.round(power(b)*powerAt(tierOf(p,other)))),row('Range',a.range||a.reach,b.range||b.reach,' m'),a.reload?row(a.each?'Reload per round':'Reload',a.reload,b.reload,' s',true):row('Recovery',a.delay,b.delay,' s',true)]
 }
+const questionArt={askRoad:'lantern',askVillage:'trailbread',askRuin:'pick',askCamp:'pistol',askFire:'peasoup',askRemedy:'yarrow',oldRoutes:'coinPouch'}
 function stock(g,s,o){
  if(o.chart||o.goods||o.horse||o.heal)return {id:o.k,name:o.name,art:o.heal?'tonic':o.chart?'compass':o.horse?'horse':'food',price:dealPrice(g.p,s,o),limit:1,
   stock:remaining(g.w,s,o),disabled:o.heal?(!g.w.province.jobs?.changes?.['deux-boot']?'Leaking':g.p.hp>=maxHealth(g.p)?'Healthy':''):o.chart&&g.w.salvage?.[o.chart.id]?'Recovered':'',
@@ -184,7 +185,7 @@ export function makeShops(g,{send,note}){
     groups.get(key).push(item)
     if(item.repair&&perk(g.p,'fairMending'))groups.get(key).push({
      id:'mend.'+o.k,key:o.k,role:o.role,art:item.art,name:'Mend '+item.name,operation:'repairCloth',
-     price:0,badge:'1 cloth',limit:1,actions:{buy:'Mend'},disabled:g.p.goods.cloth?'':'Need cloth'
+     badge:'1 cloth',limit:1,actions:{buy:'Mend'},disabled:g.p.goods.cloth?'':'Need cloth'
     })
    }
    if(takesOrders(s))groups.set('Dwarven forge',[{
@@ -203,7 +204,7 @@ export function makeShops(g,{send,note}){
    }
    if(!s.bank&&perk(g.p,'askRoad')){
     const items=Object.entries(questions).filter(([id])=>perk(g.p,id)).map(([id,name])=>({
-     id,name,operation:'ask',art:'compass',limit:1,price:0,badge:'Ask',actions:{buy:'Ask'}
+     id,name,operation:'ask',art:questionArt[id],limit:1,badge:'Ask',actions:{buy:'Ask'}
     }))
     groups.set('Ask the keeper',items)
    }
