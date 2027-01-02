@@ -155,6 +155,11 @@ export class World{
   shopClock(this.w)
   this.w.province.vehicles??={}
   if(saved)restoreVehicles(this,chart)
+  if(saved&&!saved.splitWind)for(const p of Object.values(this.people))if(p.gifts?.windcall){
+   if(!p.gifts.hatchwing)p.keptWind=true
+   if(p.ship?.fairWind>this.w.time)p.ship.turnWind=p.ship.fairWind
+   p.windNotice=true
+  }
   if(saved&&!saved.separateLegs)splitBoots(this.people,this.w.province)
   if(saved&&!saved.materialTiers)restoreTiers(this)
   if(saved){restoreAmmo(this);fillBalances(this.people,this.w.province)}
@@ -187,7 +192,7 @@ export class World{
    stampGround(this.atlas,p.travel)
    for(const s of [p.own||p.ship,...p.ships||[]])stampGround(this.atlas,s)
   }
-  return coinSave({ground:groundVersion,...this.kept(),version:goodsVersion,separateLegs:true,materialTiers:true,towns:this.towns,deliveries:this.deliveries,galleyTracks:this.galleyTracks,w:this.w,people:this.people,earth:this.earth,ghosts:this.ghosts,said:this.said})
+  return coinSave({ground:groundVersion,...this.kept(),version:goodsVersion,separateLegs:true,materialTiers:true,splitWind:true,towns:this.towns,deliveries:this.deliveries,galleyTracks:this.galleyTracks,w:this.w,people:this.people,earth:this.earth,ghosts:this.ghosts,said:this.said})
  }
  // The rectangles where an older ground is still in force.
  kept(){return {...this.retained.length?{oldGround:this.retained}:{},...this.laser.length?{laserGround:this.laser}:{},...this.crags.length?{cragGround:this.crags}:{}}}

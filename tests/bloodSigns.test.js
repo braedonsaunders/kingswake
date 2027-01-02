@@ -62,3 +62,21 @@ test('the Y wheel sends one tap or sustains a gift until RB comes up',t=>{
  held=false;tick();tick()
  assert.deepEqual(sends,[{tap:true},{hold:true},{hold:false}])
 })
+
+test('another helm sees the three threads, the quills or both, even after a gift switch',()=>{
+ const show=bloodSigns(),ship={x:1,z:0,yaw:1},p={id:1,ship},g={players:[p],w:{province:{}}}
+ let n
+ function line(a,b){
+  assert.ok(Number.isFinite(a.x+b.y+a.z))
+  n++
+ }
+ const draw=()=>{n=0;show({line,add(){}},g,null,ship,10);return n}
+ ship.turnWind=21
+ assert.ok(showingBlood(p,10))
+ const threads=draw()
+ assert.ok(threads>0)
+ ship.fairWind=18
+ assert.ok(draw()>threads)
+ ship.racing=true
+ assert.equal(draw(),0)
+})

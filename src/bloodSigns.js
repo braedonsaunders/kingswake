@@ -1,11 +1,12 @@
 // Woven into the spell pass. Use the server clock and the same pose as
 // the other player's body. No particles or timers have to cross the wire.
+import {windAt,wrap,sailWind} from '../shared/navy.js'
 import {GLOW,SMOKE,WATER,FLASH} from './vapour.js'
 const {sin,cos,hypot,PI}=Math
 const ice=[1.25,3.3,4.7],sun=[4,1.98,.53],rust=[4.6,.58,.16],leaf=[1.25,3.7,.58],foam=[2.3,3,3.3],silt=[.62,.49,.33]
 const sides=[-1,1]
 export function showingBlood(p,t){
- return p.untilBlood>t||p.bloodCall?.until>t||p.ship?.fairWind>t||p.travel?.sideWind>t||p.travel?.fall?.wings>t
+ return p.untilBlood>t||p.bloodCall?.until>t||p.ship?.fairWind>t||p.ship?.turnWind>t||p.travel?.sideWind>t||p.travel?.fall?.wings>t
 }
 
 export function bloodSigns(){
@@ -33,6 +34,31 @@ export function bloodSigns(){
     const w=j/16,u=angle+w*.91,v=u+.057,h=.37+i*.22+.18*sin(u*3+t)
     line(sin(u)*r,h,cos(u)*r,sin(v)*r,.37+i*.22+.18*sin(v*3+t),cos(v)*r,.047*scale/4,foam,.41*w*w)
     if(j===15)dot(sin(v)*r,h,cos(v)*r,.078,ice,1)
+   }
+  }
+ }
+ // Long quills stream downwind on both sides of the mast.
+ function gust(t,scale){
+  for(let i=0;i<9;i++){
+   const f=(t*.64+i*.381)%1,k=sin(f*PI),u=((i%2?1:-1)*(.35+.13*i)+.1*sin(t*3+i))*scale
+   const h=(.32+(i%3)*.24+f*.25)*scale,z=(f*3-1.5)*scale
+   for(let j=0;j<8;j++){
+    const d=j*.067,v=z-d*scale,H=h+d*d*scale
+    line(u,H,v,u,h+(d+.067)**2*scale,v-.067*scale,scale*.012,foam,k*(1-d)*.93)
+    if(j<5)line(u,H,v,u+(i%2?1:-1)*scale*.06,H+.1,v-scale*.16,scale*.009,sun,k*.5)
+   }
+  }
+ }
+ // Three tail threads stream out of the old wind, then run up the hull.
+ function streaming(t,scale,yaw){
+  const turn=wrap(windAt(t).yaw-yaw)
+  for(const side of [-1,0,1]){
+   let x,h,z
+   for(let i=0;i<=32;i++){
+    const f=i/32,a=turn*(1-f)**3,r=scale*(f*2-1),wave=sin(12*f-5*t+side)
+    const X=r*sin(a)+scale*(.65*side+.04*wave),Z=r*cos(a),H=scale*(.44+.08*wave+.24*(1-f))
+    if(i)line(x,h,z,X,H,Z,.016*scale,ice,sin(PI*f)*(.95+.56*sin(f*14-t*7)))
+    x=X;h=H;z=Z
    }
   }
  }
@@ -140,13 +166,19 @@ export function bloodSigns(){
  return (sheet,g,crew,eye,t)=>{
   mist=sheet
   for(const p of g.players){
-   if(!showingBlood(p,t)&&!g.w.province.skiffs?.[p.travel?.row]?.portage)continue
+   const rig=g.w.province.vehicles?.[p.travel?.ride]
+   if(!showingBlood(p,t)&&!g.w.province.skiffs?.[p.travel?.row]?.portage&&!(rig?.fairWind>t||rig?.turnWind>t))continue
    const q=p.travel,boat=q?.row&&g.w.province.skiffs?.[q.row],ship=!q||q.aboard?p.ship:null
    const at=ship||boat||(p.id===g.p.id?g.walker:crew.get(p.id)?.group.position)||q
-   if(!at||hypot(at.x-eye.x,at.z-eye.z)>68)continue
+   if(!at||hypot(at.x-eye.x,at.z-eye.z)>(ship?120:68))continue
    if(p.bloodCall?.until>t)voice(p.bloodCall,t)
    from(at,(ship||boat||q).yaw||0)
-   if(ship?.fairWind>t){y+=3;plume(t,8)}
+   const sail=ship||rig
+   if(sail&&!(ship?p.mate:q?.passenger)&&!sail.racing&&(sail.fairWind>t||sail.turnWind>t)){
+    from(sail,sail.yaw)
+    if(sail.turnWind>t)streaming(t,rig?3:12,sail.yaw)
+    if(sail.fairWind>t){from(sail,sailWind(sail,t).yaw);gust(t,rig?3:9)}
+   }
    if(q?.sideWind>t)plume(t,6)
    if(boat?.portage?.until>t)aura('drykeel',t)
    if(q?.fall?.wings>t)silk(t,hypot(x-eye.x,z-eye.z))

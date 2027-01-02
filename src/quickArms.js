@@ -1,7 +1,7 @@
 import {spellBook as spells,spellPages,purpose,casting,practised,castBlock} from '../shared/spells.js'
 import {stitches} from '../shared/stitches.js'
 import {will} from '../shared/will.js'
-import {gifts} from '../shared/greatBeasts.js'
+import {gifts,giftHint,knowsGift} from '../shared/greatBeasts.js'
 import {earthArt} from './earthArt.js'
 import {pad,cap,buttonNames} from './pad.js'
 import {owns,title} from '../shared/kit.js'
@@ -41,7 +41,7 @@ export function makeQuickArms(g,{send,select,pose,note}){
    ...group('Weapons',gear.filter(k=>arms[k]||isGun(k)||k==='sword'||k==='bow')),
    ...group('Throws and traps',shots),...group('Arrows',owns(p,'bow')||owns(p,'crossbow')?available():[]),
    ...group('Tools',[...gear.filter(k=>['axe','pick','shovel','hammer','drill','lantern'].includes(k)),...kit])]
-  const known=Object.keys(gifts).filter(k=>p.gifts?.[k])
+  const known=Object.keys(gifts).filter(k=>knowsGift(p,k))
   for(let i=0;i<known.length;i+=8)pages.push(['Old blood',known.slice(i,i+8)])
   if(p.awakened){
    if(g.walker.ride||g.skiffs?.mine())pages=[]
@@ -118,7 +118,7 @@ export function makeQuickArms(g,{send,select,pose,note}){
   }else if(item.focus){
    send('magic',{choose:item.k,focus:item.focus})
    note(item.name+'  ·  '+(pad.on?'Hold RB':'Press /')+(item.k==='light'?'  ·  Look down to keep it near':''))
-  }else if(item.gift){send('blood',{choose:item.k});note(gifts[item.k].line)}
+  }else if(item.gift){send('blood',{choose:item.k});note(giftHint(g.p,item.k))}
   else if(item.a)arrow(item.k)
   else{select(item.k);pose()}
  }
