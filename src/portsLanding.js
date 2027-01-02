@@ -1,3 +1,4 @@
+import {vessel} from './portsCraft.js'
 import {washing} from './portsYards.js'
 // Quay work in the existing timber, stone and metal batches. The marks
 // grow out of the inner pair of mooring posts above the coils of line.
@@ -177,10 +178,31 @@ function sunFish(b,d,[x,z]){
  m.put('netheap',-.43,0,0,-.2,.78)
 }
 
+function glaze(m,f){
+ cap(m,1.68,iron)
+ m.round('plain',iron,0,1.83,0,.24,.23,.66,9)
+ vessel(m,0,2.06,0,f>0?0x16827e:0xd15924,1.93,false)
+ for(const s of sides){
+  const x=s*.69
+  m.beam('brass',brass,[x*.83,3.78,0],[x*1.63,3.32,0],.13)
+  m.beam('brass',brass,[x*1.63,3.32,0],[x*.99,2.63,0],.13)
+ }
+}
+function drying(b,d,[x,z]){
+ const m=b.at(x,d.height(x,z)+.42,z,.19)
+ for(const f of sides)for(const g of sides)m.box('oak',soot,f*.96,-.95,g*.55,.13,2.84,.13)
+ for(let j=0;j<3;j++){
+  m.box('oak',oak,0,j*.85,0,2.4,.118,1.26)
+  for(let k=0;k<4;k++)vessel(m,(k-1.5)*.51,j*.85+.118,.17,[0x227f80,0xe49d41,0xbb5124][(k+j)%3],.54+.14*((k+j)%2),true)
+ }
+ path(b,d,[[-22.74,-23],[-22.84,-27],[-23.44,-31],[-25.36,-33.77]],[0xad6b48,0xb28769,0x6c543e],.45)
+}
+
 const yards={
  ash:{colour:0x64402d,mark:smith,work:grind},
  west:{colour:0x6b7b72,mark:loft,work:washDay},
  tarn:{colour:0x975433,mark:racePaddles,work:sunFish},
+ kiln:{colour:0x16847a,mark:glaze,work:drying},
 }
 
 export function quayside(b,p,d){

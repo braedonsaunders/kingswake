@@ -53,3 +53,15 @@ for(const [id,{yard,loads}] of Object.entries(quayLanes)){
   assert.ok(visible>=80,'mean of '+visible/40+' people in the approach')
  })
 }
+
+test('Ash Isle · walk or run past the cooling shelves to the turn for the shop',()=>{
+ const d=district(atlas,atlas.ports.find(q=>q.id==='kiln'))
+ const line=[[-22.74,-23],[-22.84,-27],[-23.44,-31],[-25.36,-33.77]]
+ for(let i=1;i<line.length;i++){
+  const [a,b]=line[i-1],[u,v]=line[i]
+  for(let j=0;j<=40;j++){
+   const p=d.world(a+(u-a)*j/40,b+(v-b)*j/40)
+   assert.ok(!d.runner(p.x,p.z))
+  }
+ }
+})

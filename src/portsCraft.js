@@ -198,7 +198,7 @@ function boatshop(b,p,f){
 
 // Finished pots cooling on the racks. The red unglazed foot appears
 // beneath all three glazes, and the pots are open down to the shoulder.
-function vessel(m,x,y,z,c,h,n){
+export function vessel(m,x,y,z,c,h,n){
  const r=h*(n?.32:.45),neck=r*(n?.48:.73)
  const b=m.at(x,y,z)
  b.facets('stone',0xa3502f,0,0,0,r*.58,h*.12,r*.73,9)

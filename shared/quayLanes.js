@@ -8,4 +8,5 @@ export const quayLanes={
  ash:{yard:[28.4,-28.8,3.2,2.4],loads:[['sack',18,0]]},
  west:{yard:[-22.7,-28.4,2.4,1.5],loads:[['timber',18,0]]},
  tarn:{yard:[25.39,-28.43,1.26,2.79],loads:[['fish',18,0],['basket',38,0],['rushes',21,0],['pail',53,0]]},
+ kiln:{yard:[-25.25,-27.4,2.64,1.74],loads:[]},
 }
