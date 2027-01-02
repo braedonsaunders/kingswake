@@ -234,7 +234,7 @@ export class Director{
   if(submerged){for(const k in plan)plan[k]*=.12;put('deep',.5)}
   if(frost>.5&&storm>.1)put('gale',(.12+.43*storm)*open)
   else if(rain>.02||storm>.1){
-   if(ship){put('rain-canvas',rain*.3);put('rain-water',rain*.26)}
+   if(ship){put(hulls[own.ship?.hull]?.oared?'rain':'rain-canvas',rain*.3);put('rain-water',rain*.26)}
    else if(roofed)put('rain-roof',rain*.42)
    else{put('rain',rain*.34*open);put('rain-water',rain*.24*wet*open)}
    put('squall',storm*.26*open)

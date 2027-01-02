@@ -335,6 +335,9 @@ test('setting the stroke in a row-skiff calls for oars, even when the pilot goes
  const sound=ear(),d=new Director(sound),g=voyage()
  sound.game=g
  Object.assign(g.p.ship,{hull:'skiff',anchor:false})
+ g.weather.rain=.5
+ const {plan}=d.look(g)
+ assert.ok(plan.rain&&plan['rain-water']&&!plan['rain-canvas'])
  for(const sail of [0,3,2,1,0]){
   Object.assign(g.p.ship,{sail,burst:sail===3})
   d.look(g)
