@@ -32,9 +32,24 @@ function gate(m,high,far){
  m.box('oak',beam,0,top-.48,0,4.6,.33,.38)
  m.box('brass',gold,0,top+2.22,0,.16,.19,3.75)
  if(high){
+  // A life ring hangs on each seaward jamb. The two turns of white
+  // binding can still be seen below a cap of snow.
+  for(const side of sides){
+   m.box('oak',red,2.23*side,-1,-1.1,.89,2.08,.078)
+   if(far)continue
+   const ring=m.at(2.25*side,2.49,-1.26)
+   for(let i=0;i<8;i++){
+    const a=i*PI/4
+    ring.tube('canvas',i%2?0xb42f1a:0xffe5ac,Array.from({length:5},(_,j)=>[.49*cos(a+j*PI/16),.49*sin(a+j*PI/16),0]),.108,8)
+   }
+   for(const f of sides)ring.beam('hemp',ash,[0,.88,0],[.42*f,.25,0],.036)
+  }
   // Rolled lip, waist, shoulder and a separate striker below the mouth.
   m.facets('plain',tar,0,5.14,0,.074,2.55,.074,8)
   m.facets('brass',gold,0,5.05,0,.16,.3,.10,8)
+  m.facets('plain',0x38271c,0,5.45,0,.91,.04,.91,22)
+  m.round('brass',0xb0692f,0,5.12,0,.24,.25,.21,12)
+  for(const h of [5.65,5.79,6.84])m.round('brass',0xf5c66f,0,h,0,h>6.8?.61:1.01,.058,h>6.8?.6:1,24)
   m.facets('brass',gold,0,5.48,0,1.02,.17,.96,18)
   m.facets('brass',0x9e6331,0,5.65,0,.97,.41,.66,18)
   m.facets('brass',gold,0,6.06,0,.66,.92,.54,18)
@@ -213,6 +228,24 @@ export function secondBell(b,site,far=false,ground){
 export function watchKit(kit){
  const {site,ground,moving}=kit
  if(!moving)return
+ sign(kit,'SECOND BELL',{x:0,y:4.62,z:-25.27,a:PI,w:3.86,h:.56,px:384,lit:true,border:true,wood:['#18374c','#12354b']})
+ // Mark the sides of the landing without narrowing the run for a litter.
+ const foot=kit.b.at(0,-site.y,-79)
+ for(const side of sides){
+  const m=foot.at(side*1.92,0,0)
+  m.round('oak',tar,0,-5,0,.17,10.4,.136,9)
+  for(let i=0;i<5;i++)m.round('oak',i%2?0xffdfaa:red,0,1.06+i*.59,0,.174,.57,.167,9)
+  m.box('oak',beam,0,4.05,0,.73,.18,.73)
+  m.lamp(0,5.24,0,2)
+  m.round('brass',gold,0,5.4,0,.14,.3,.02)
+  kit.lights.push({x:side*1.92,y:4.57-site.y,z:-79,power:12,colour:0xffb359})
+  for(const z of [-66,-54]){
+   const a=kit.b.at(side*1.82,-site.y,z)
+   a.round('oak',beam,0,-4.5,0,.16,7,.13)
+   a.lamp(0,3.16,0,1.31)
+   a.round('oak',red,0,1.77,0,.17,.56)
+  }
+ }
  const hull=moving(m=>birch(m),-5,-site.y+.23,-74,.35)
  hull.rotation.z=PI
  const rack=moving(m=>{
