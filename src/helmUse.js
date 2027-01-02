@@ -3,7 +3,8 @@ import {dockTarget} from '../shared/harbours.js'
 import {iceLanding} from '../shared/navy.js'
 import {alongside} from '../shared/galleyDeck.js'
 import {Vector3} from 'three'
-import {range,grapple,beach,boardCheck,specs,flagship} from '../shared/navy.js'
+import {spars} from '../shared/hullDeck.js'
+import {range,grapple,beach,boardCheck,specs,flagship,clamp,hulls} from '../shared/navy.js'
 import {district} from '../shared/streets.js'
 import {walled} from '../shared/sightline.js'
 import {placeAt} from '../shared/places.js'
@@ -165,4 +166,31 @@ export function combatWatch(){
   const h=specs(target),guns=h.guns+(h.lower||0)
   return {brief,alert:(flagship(target)?'Dangerous · ':'')+h.name+' · '+guns+(guns===1?' gun':' guns')+' a side · '+(pad?'Press RS':'T')+(locked?' to release':' to track')}
  }
+}
+
+// A cutter coming up astern can put her entire sail between the
+// follow camera and the helm. Measure across the actual yards, with
+// room at either edge to ease the camera up before the cloth arrives.
+export function clearRigging(marks,id,focus,yaw,r,height){
+ const sn=Math.sin(yaw),cs=Math.cos(yaw)
+ let pitch=0
+ for(const [key,m] of marks){
+  if(key===id||!m.q||m.q.lost||!m.model.root.visible)continue
+  const dx=m.x-focus.x,dz=m.z-focus.z
+  if(Math.abs(dx)>r+38||Math.abs(dz)>r+38)continue
+  const h=hulls[m.q.hull]
+  if(!h)continue
+  const along=dz*cs-dx*sn,across=dx*cs+dz*sn
+  if(along<0||along>r+h.L*.5+12||Math.abs(across)>h.L*.5+12)continue
+  const a=m.yaw-yaw
+  for(const mast of spars(m.q.hull)){
+   const back=along+mast.z*Math.cos(a),side=Math.abs(across-mast.z*Math.sin(a))
+   const edge=(mast.width??h.B*2)*.5+1.5
+   if(back<=1||back>r+9||side>edge+6)continue
+   const cover=Math.min(1,(back-1)/5,(r+9-back)/9,(edge+6-side)/6)
+   const rise=clamp(Math.atan2(mast.height+1.5-height,back),0,.98)
+   pitch=Math.max(pitch,rise*cover*cover*(3-2*cover))
+  }
+ }
+ return pitch
 }

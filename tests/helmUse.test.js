@@ -131,3 +131,21 @@ test('a change of target moves the warning, and both helms can see a committed c
  assert.match(watch(b,[e],null,null,21,2,false).alert,/marines/)
  assert.match(watch(a,[e],null,null,21,2,false).alert,/Brace/)
 })
+
+test('a passing cutter lifts the chase view only when her sails cross the stern',async()=>{
+ const {clearRigging}=await import('../src/helmUse.js')
+ const cutter={x:0,z:23,yaw:0,q:{hull:'heron'},model:{root:{visible:true}}}
+ const ships=new Map([[2,cutter]])
+ const view=(yaw=0,id=1)=>clearRigging(ships,id,s,yaw,29,5)
+ assert.ok(5+Math.tan(view())*24.33>20.8)
+ assert.equal(view(Math.PI),0)
+ assert.equal(view(0,2),0)
+ cutter.x=10
+ assert.ok(view()>0&&view()<.6)
+ cutter.x=19
+ assert.equal(view(),0)
+ cutter.x=23;cutter.z=0;cutter.yaw=-Math.PI/2
+ assert.ok(view(-Math.PI/2)>.5)
+ cutter.model.root.visible=false
+ assert.equal(view(-Math.PI/2),0)
+})
