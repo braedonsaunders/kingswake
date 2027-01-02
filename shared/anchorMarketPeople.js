@@ -3,15 +3,18 @@
 import {anchorCivic,marketOrigin} from './anchorWards.js'
 import {lotExcluded} from './lots.js'
 import {lotLocal,lotWorld} from './lotPlan.js'
-import {lotKin,stallKeeper} from './lotKeeper.js'
+import {lotKin} from './lotKeeper.js'
+import {lotShop} from './lotShops.js'
+import {otherMarkets} from './otherWards.js'
 import {openShop,shopHours} from './shops.js'
 import {route} from './populationMoves.js'
 
 const {sin,cos,PI,hypot,atan2,imul}=Math
 const stalls=anchorCivic.filter(o=>o.kind==='stall')
 const customers=['human','orc','human','elf','human','krell','dwarf','human','vesk','human','gral']
-function shopper(i,role,kid=false){
- const seed=imul(i+15,0x85ebca6b)>>>0,people=customers[i%customers.length]
+function shopper(i,role,kid=false,booth){
+ const seed=imul(i+15+(booth?Math.round(booth.x*23+booth.z):0),0x85ebca6b)>>>0
+ const people=booth?.people||customers[i%customers.length]
  const sex=seed&64?'f':'m'
  const as=kid?sex==='f'?'lass':'lad':sex==='f'?i%3?'goodwife':'maid':['sailor','clerk','docker','rover'][i%4]
  const age=kid?11:20+seed%37
@@ -36,17 +39,22 @@ function errand(p,a,b,stay,gait,goods,task){
  }
  return p
 }
-function atStall(stall,x,z){
+function atStall(stall,x,z,origin){
  const p=lotWorld(stall,x,z)
- return {...lotLocal(marketOrigin,p.x,p.z),a:stall.yaw-marketOrigin.yaw+PI}
+ return {...lotLocal(origin,p.x,p.z),a:stall.yaw-origin.yaw+PI}
 }
 
 export function anchorMarket(cast){
- const people=[]
+ market(cast,'anchor-market',marketOrigin,stalls,true)
+ for(const s of otherMarkets)market(cast,s.id,s,s.stalls,false)
+}
+
+function market(cast,id,origin,stalls,large){
+ const {x,z,yaw}=origin,people=[]
  for(const booth of stalls){
-  const i=booth.trader,keeper=stallKeeper(booth)
-  const mark=atStall(booth,0,-.45)
-  people.push({...keeper,id:'booth'+i,role:'vendor',walk:false,booth,shop:{id:'crown.'+keeper.key},
+  const i=booth.trader,shop=lotShop(booth),keeper=shop.counters[0].keeper
+  const mark=atStall(booth,0,-.45,origin)
+  people.push({...keeper,id:'booth'+i,role:'vendor',walk:false,booth,shop:{id:shop.id},
    pose(t,o,chart){
     o.x=mark.x;o.z=mark.z;o.a=mark.a-PI
     if(chart)o.y=(chart.source||chart).height(booth.x,booth.z)
@@ -56,13 +64,36 @@ export function anchorMarket(cast){
    }})
   // Across the row for bread, back with a basket. The corners of the
   // square and the gap through each row stay open for passing carts.
-  if(i%2===0){
+  if(large&&i%2===0){
    const next=stalls.find(s=>s.trader===i+1)
    const p=shopper(i,'shopper')
    p.booth=booth
-   people.push(errand(p,atStall(booth,.78,2.14),atStall(next,-.72,2.11),6+i%9,'pail','handbasket','browse'))
+   people.push(errand(p,atStall(booth,.78,2.14,origin),atStall(next,-.72,2.11,origin),6+i%9,'pail','handbasket','browse'))
   }
  }
+ if(large)procession(people)
+ else{
+  // Move along one side of the spring, never through the well. Keep
+  // the middle of the counter free for a traveller arriving to trade.
+  for(let i=0;i+1<stalls.length;i++){
+   const a=stalls[i],b=stalls[i+1]
+   if(b.trader!==a.trader+1)continue
+   const p=shopper(i,'shopper',false,a)
+   p.booth=a;p.next=b
+   people.push(errand(p,atStall(a,-.9,2.18,origin),atStall(b,.9,2.18,origin),8+i,'pail','handbasket','browse'))
+   i++
+  }
+ }
+ cast({id,x,z,yaw,r:large?24:11,people,pose(p,t,o,w,chart){
+  if(p.shop?!openShop(w||{time:t},p.shop):!shopHours(t))return false
+  if(p.booth&&lotExcluded(p.booth.x,p.booth.z,p.booth.w/2))return false
+  if(p.next&&lotExcluded(p.next.x,p.next.z,p.next.w/2))return false
+  p.pose(t,o,chart)
+  return true
+ }})
+}
+
+function procession(people){
  // Two circuits inside the awnings. The long side passes outside both
  // carts. The children race each other to the well.
  const ring=route([[-10,-10],[-10,10],[10,10],[10,-10]],1.23)
@@ -85,10 +116,4 @@ export function anchorMarket(cast){
   const kid=shopper(57+f,'child',true)
   people.push(errand(kid,at(2.2,1,-PI/2),at(7,1.4,PI/2),3,'run',null,'wave'))
  }
- cast({id:'anchor-market',...marketOrigin,r:24,people,pose(p,t,o,w,chart){
-  if(p.shop?!openShop(w||{time:t},p.shop):!shopHours(t))return false
-  if(p.booth&&lotExcluded(p.booth.x,p.booth.z,p.booth.w/2))return false
-  p.pose(t,o,chart)
-  return true
- }})
 }
