@@ -1,4 +1,4 @@
-import {crowns,copper,pileOf} from '../shared/purse.js'
+import {crowns,copper,pileOf,coinRate} from '../shared/purse.js'
 import {forceLine} from '../shared/spells.js'
 import {bowRange} from '../shared/combat.js'
 import {powerAt,focusPower} from '../shared/ladder.js'
@@ -548,7 +548,7 @@ ${c.at==='loot'?'<button class="iv-act loot-all" data-iv="all/side">Take all</bu
   const exactSel=from&&`[data-${from}="${CSS.escape(on.dataset[from])}"]`
   const right=root.querySelector('.iv-right'),down=right?.querySelector('.iv-you')&&!c?right.scrollTop:0
   const typing=document.activeElement?.matches?.('.iv-find input')
-  root.innerHTML=`<section class="iv-side">${rack?wardrobe(g.p,tier):`<header><h3>Inventory</h3>${g.p.god?'<div class="iv-tabs"><button class="on" data-iv="wardrobe">Wardrobe</button></div>':''}<span class="iv-gold">${icon('gold')}<b>${crowns(g.p.gold,true)}</b></span></header>
+  root.innerHTML=`<section class="iv-side">${rack?wardrobe(g.p,tier):`<header><h3>Inventory</h3>${g.p.god?'<div class="iv-tabs"><button class="on" data-iv="wardrobe">Wardrobe</button></div>':''}<span class="iv-gold"><small>${coinRate}</small> ${icon(pileOf(copper(g.p.gold)))}<b>${crowns(g.p.gold,true)}</b></span></header>
 <div class="iv-bar">${load()}<label class="iv-find">${sign('find')}<input type="text" value="${esc(find)}" placeholder="Search" aria-label="Search" maxlength="20"></label>${tool('sort/pack','sort','Sort')}${c||pad.on?'':tool('drop','drop','Drop the chosen stack',!(sel?.at==='pack'&&side('pack').lay[sel.i]))}${tool('all/pack','give',c?'Put everything in':'Open a chest or a store first',!c||c.at==='loot')}</div>
 ${grid('pack',5)}`}</section><section class="iv-side iv-right">${c?storage(c):you()}</section>
 <footer><div class="iv-detail">${detail()}</div><div class="iv-belt" id="edit-belt">${beltSlots(g.p,true)}</div></footer>${popover()}`

@@ -19,6 +19,10 @@ test('one rate for the counter, change, pocket and journal',()=>{
  assert.equal(crowns(.101,true),'1s 1c')
  assert.equal(bundleText({marks:2,gold:.1}),'21 silver')
  const p=newPockets()
+ assert.match(pocketLine({},p),/0 silver/)
+ assert.match(pocketLine({},p),/1 silver = 100 copper/)
+ p.gold=.004
+ assert.match(pocketLine({},p),/4 copper/)
  p.gold=1.999
  assert.equal(missingText(p,{gold:2}),'Need 1 copper')
  assert.match(pocketLine({},p),/19s 99c/)

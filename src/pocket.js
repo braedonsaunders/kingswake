@@ -1,4 +1,4 @@
-import {crowns} from '../shared/purse.js'
+import {crowns,coinRate,copper,pileOf} from '../shared/purse.js'
 import {bowLike} from '../shared/weapons.js'
 import {icon} from './icons.js'
 import {burden,suppliesAt} from '../shared/goods.js'
@@ -23,8 +23,9 @@ export function inUse(p){
 export function pocketLine(w,p){
  // With the mallet out, what lies in the town store can be built with too.
  const have=p.tool==='hammer'?suppliesAt(w,p):p.goods||{},meals=eatable.reduce((n,k)=>n+(p.goods?.[k]||0),0),{weight,free}=burden(p)
+ const money=p.gold||0,pile=pileOf(copper(money))
  const count=(title,sign,n,cls='')=>`<span title="${title}"${cls?` class="${cls}"`:''}>${sign}${n}</span>`
  return `<div class="stock">${inUse(p).map(k=>count(words[k]||ammo[k]?.brief||'Left',picture(k),have[k]||0,have[k]>0?'':'short')).join('')}${
   weight>free*.85?count(weight>free?'Overloaded':'Pack',icon('furs'),'<b>'+round(weight)+'<small> / '+free+' lb</small></b>',weight>free?'short':''):''}${
-  count(meals===1?'Meal':'Meals',icon('food'),meals,meals||(p.food??100)>45?'':'short')}${count('Coin',icon('gold'),crowns(p.gold||0,true))}</div>`
+  count(meals===1?'Meal':'Meals',icon('food'),meals,meals||(p.food??100)>45?'':'short')}${count(coinRate,icon(pile),crowns(money,pile==='mixedCoin'))}</div>`
 }
