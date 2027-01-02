@@ -77,6 +77,7 @@ export function createJobs(g,api){
   const e=trackedEntry()
   if(!e||fighting&&e.step?.do!=='clear')return null
   const line=guideLine(e,player(),g.w,g.population?.live,town,talkKey)
+  if(e.step?.afloat)line.afloat=e.step.label
   if(e.id==='haddo.light'&&evening.ready())line.text='Light the ridge lamp now'
   // The chart keeps Kit. From the ridge at night, point down to the
   // boat the sailor actually left, not across the bay to the far shore.
@@ -129,6 +130,10 @@ export function createJobs(g,api){
  function pin(){
   const info=guide(),target=info?.spot.target
   if(!target||target.anywhere)return null
+  if(info.afloat&&g.p.ship?.active&&!g.walker){
+   const tip=info.spot.here?'':'Slow down · Come within '+target.r+' m'
+   return {x:target.x,z:target.z,name:info.afloat,job:true,tip}
+  }
   return {x:target.x,z:target.z,name:info.title,job:true}
  }
 

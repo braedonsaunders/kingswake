@@ -97,3 +97,20 @@ test('on Haddo the compass leads back to the anchored skiff while the chart keep
  g.walker=p.travel={x:p.ship.x,z:p.ship.z,row:'own.1'}
  assert.match(jobs.guide().text,/Kit Gannet/)
 })
+
+test('both Still Water finds keep the task and reach on the helm until the rail prompt takes over',()=>{
+ const world=new World(),p=world.add('one','Marin'),{w}=world
+ p.travel=null;p.ship.active=true
+ const jobs=createJobs({p,w},{chart:()=>world.atlas})
+ for(const [id,s,label] of [['still.witness',2,/cut net/],['still.colours',1,/pot/]]){
+  p.jobs.open={[id]:{s,b:[],n:0}};p.jobs.track=id
+  const {x,z}=jobs.pin()
+  Object.assign(p.ship,{x,z:z+12})
+  assert.match(jobs.pin().name,label)
+  assert.match(jobs.pin().tip,/6 m/)
+  assert.ok(!jobs.rail())
+  p.ship.z=z+5
+  assert.match(jobs.rail().text,label)
+  assert.equal(jobs.pin().tip,'')
+ }
+})
