@@ -1,28 +1,19 @@
-// The same cut at both distances. Seen from above, the ridge runs east
-// to west in the building frame. Points run anticlockwise from outside.
-const {min}=Math
-export function cutRoof(m,lot,p,near){
- const {roof,eave:y,ridge:t,roofColor:c}=p
- const X=lot.w/2+.29,Z=lot.d/2+.36
- const hip=roof==='hip'?min(X*.86,Z*.67):0
- const skin=near?'slate':'plain',wall=near?p.mat:'plain'
- const plane=(...q)=>{
-  m.face(skin,c,...q)
-  if(near)m.face('oak',0x49392a,...q.reverse())
- }
- if(roof==='flat'||roof==='shed'){
-  const a=roof==='shed'?y:t
-  plane([-X,a,Z],[X,a,Z],[X,t,-Z],[-X,t,-Z])
+// Six triangles for a distant gable. A paired roof keeps the valley,
+// and a leaning ridge keeps the same hand as the one at street level.
+export function cutRoof(m,lot,p){
+ const {eave:y,roofColor:c,front,pair,jet}=p
+ const width=(front?lot.w:lot.d)+2*jet,run=(front?lot.d:lot.w)+2*jet
+ const X=width/(pair?4:2),Z=run/2+.45
+ const hip=p.roof==='hip'?Z*(p.race==='dwarf'?.48:.88):0
+ for(const k of pair?[-1,1]:[0]){
+  const a=m.at(front?k*X:0,0,front?0:k*X,front?0:-Math.PI/2)
+  const t=y+(p.ridge-y)*(pair&&p.race==='elf'?k>0?.84:.69:k>0?.82:1)
   for(const f of [-1,1]){
-   const g=m.at(0,0,0,f<0?Math.PI:0)
-   g.panel(wall,p.wallColor,0,y,Z-.36,lot.w,(f<0?t:a)-y+.02)
-   const x=lot.w/2
-   g.face(wall,p.wallColor,[x,y,Z],[x,y,-Z],[x,f>0?t:a,-Z],[x,f>0?a:t,Z])
+   const x=f*(X+(k&&f!==k?0:.37)),u=f*(Z-hip)
+   const from=[x,y,f*Z],to=[x,y,-f*Z],peak=[p.peak,t,u]
+   a.face('slate',c,from,to,[p.peak,t,-u],peak)
+   if(hip)a.face('slate',c,[-x,y,f*Z],from,peak)
+   else a.face('plain',p.wallColor,[-f*X,y,f*(Z-.45)],[f*X,y,f*(Z-.45)],[p.peak,t,f*(Z-.45)])
   }
- }else for(const f of [-1,1]){
-  const a=[-f*X,y,f*Z],b=[f*X,y,f*Z],r=[f*(X-hip),t,0],l=[-f*(X-hip),t,0]
-  plane(a,b,r,l)
-  if(hip)plane(b,[f*X,y,-f*Z],r)
-  else m.face(wall,p.wallColor,[f*(X-.29),y,f*Z],[f*(X-.29),y,-f*Z],[f*(X-.29),t,0])
  }
 }
