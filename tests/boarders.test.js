@@ -13,7 +13,7 @@ const {hypot,abs}=Math
 const step=(w,n)=>{for(let i=0;i<n;i++)w.tick()}
 const alive=(w,e)=>w.w.province.enemies.filter(o=>o.group==='ship:'+e.id&&o.hp>0)
 // A struck ship of one hull alongside, with the lines made fast, in deep water.
-function hooked(hull='brig',mate=false){
+function hooked(hull='brig',mate=false,prize){
  const heard=[],w=new World(undefined,m=>heard.push(m)),p=w.add('a','Ann'),q=mate&&w.add('b','Bob')
  w.w.time=600;const s=p.ship;p.travel=null;p.atYard=false;p.shipless=false
  Object.assign(s,{active:true,anchor:true,x:-17000,z:1500,yaw:.7,speed:0,sail:0,grace:1e9,ambush:1e9})
@@ -21,7 +21,7 @@ function hooked(hull='brig',mate=false){
  w.helms.set(p.id,{helm:0,until:0,calm:0});if(q)w.helms.set(q.id,{helm:0,until:0,calm:0})
  const f=w.w.fleet,e=vessel(-++f.seq,{x:s.x+40,z:s.z+8,yaw:2},hull);Object.assign(e,{name:'The Test',rig:0,x:s.x+40,z:s.z+8,company:1});f.enemies.push(e)
  const act=(o,op,m={})=>w.action(o,{type:'boarders',op,...m})
- w.action(p,{type:'navy',op:'board'});assert.equal(s.board?.enemy,e.id)
+ w.action(p,{type:'navy',op:'board',prize});assert.equal(s.board?.enemy,e.id)
  return {w,p,q,s,e,heard,act,land:w.w.province}
 }
 const ready=t=>{for(let i=0;i<200&&!alongside(t.s,t.e);i++)t.w.tick();assert.ok(alongside(t.s,t.e))}
@@ -282,4 +282,71 @@ test('A saved boarder rides a moving prize below the waterline and gets home whe
  defeat(saved,foe,null)
  step(saved,2)
  assert.equal(r.travel,null);assert.ok(r.ship.active);assert.equal(r.ship.board,null)
+})
+
+function captured(skipper='Nettle',hull='brig'){
+ const t=hooked(hull,true,'ask'),{w,s,e,p,q,act}=t
+ e.skipper=skipper;p.god=q.god=true
+ ready(t);act(q,'storm');step(w,2);kill(t)
+ go(t,q,hullPlan(hull).colours);act(q,'colours')
+ assert.ok(!p.travel&&!q.travel&&!s.board)
+ const offer=s.prizeChoice
+ assert.equal(offer.captain,skipper)
+ const choose=(choice,who=p,serial=offer.serial)=>w.action(who,{type:'navy',op:'prize',choice,serial})
+ return {...t,offer,choose}
+}
+test('a shipmate wins the deck, the owner invites the captain and both cross to the new flagship',()=>{
+ const {w,p,q,s,offer,choose}=captured()
+ const old=s.uid,original=q.own
+ s.goods.wood=3
+ choose('flag',q);choose('cargo',p,offer.serial-1)
+ assert.equal(s.prizeChoice,offer)
+ choose('ask');assert.ok(offer.post);choose('ask')
+ choose('flag');assert.equal(s.hull,'brig');assert.equal(s.prizeChoice,undefined)
+ assert.equal(q.ship,p.ship);assert.equal(q.own,original)
+ assert.equal(s.officers[offer.post].name,'Nettle')
+ const back=p.ships.find(o=>o.uid===old)
+ assert.equal(back.goods.wood,3);assert.ok(back.waiting&&!back.active)
+ step(w,3);assert.equal(q.ship,p.ship);assert.ok(s.active)
+ assert.equal(w.helms.get(q.id).deck.hull,'brig')
+})
+test('a proud captain can refuse and the fleet gets a different captain',()=>{
+ const {p,s,offer,choose}=captured('Half Hitch')
+ choose('ask');assert.equal(offer.answer,'pride');choose('ask')
+ assert.equal(offer.answer,'pride');assert.ok(!offer.post)
+ choose('fleet');choose('fleet')
+ assert.equal(s.hull,'swift');assert.equal(p.ships.length,1);assert.equal(p.ships[0].hull,'brig')
+ assert.notEqual(p.ships[0].officers.captain.name,'Half Hitch')
+})
+test('cargo is paid once, even for a hull already in the book',()=>{
+ for(const hull of ['swift','brig']){
+  const {p,s,choose,offer}=captured('Flax',hull)
+  const food=()=>p.goods.food+s.goods.food+(p.held.food||0),before=food()
+  assert.equal(offer.canKeep,hull==='brig')
+  choose('cargo');choose('cargo');choose('fleet')
+  assert.equal(food()-before,4);assert.equal(p.ships.length,0);assert.ok(!s.prizeChoice)
+ }
+})
+test('marines bring back the same decision and an unanswered prize sails for the fleet',()=>{
+ const t=hooked('brig',false,'ask'),{w,p,s,e}=t
+ e.crew=1;p.god=true
+ ready(t);w.action(p,{type:'navy',op:'marines'})
+ for(let i=0;i<120&&s.board;i++){
+  w.action(p,{type:'navy',op:'fight',choice:s.board.stance});step(w,1)
+ }
+ assert.equal(s.prizeChoice?.hull,'brig')
+ s.anchor=false;step(w,2)
+ assert.equal(p.ships.length,1);assert.equal(s.prizeChoice,undefined)
+})
+test('saved articles remember the answer, with no second chest or officer on reconnect',()=>{
+ const {w,p,choose,offer}=captured()
+ choose('ask')
+ const lake=new World(JSON.parse(JSON.stringify(w.save()))),owner=lake.add('a',p.name),s=owner.ship
+ assert.equal(s.prizeChoice.answer,offer.answer)
+ const claim=choice=>lake.action(owner,{type:'navy',op:'prize',serial:offer.serial,choice})
+ const gold=owner.gold
+ claim('ask');claim('fleet');claim('fleet')
+ assert.equal(owner.gold,gold)
+ assert.equal(owner.ships.length,1)
+ assert.equal(Object.values(s.officers).filter(o=>o?.name==='Nettle').length,1)
 })

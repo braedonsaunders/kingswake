@@ -71,3 +71,20 @@ export function answerFlag(mark,s,g){
  const text=pair[mark.take],at={x:s.x,y:4,z:s.z}
  g.sound?.say?.(text,{voice:officerVoice(hand),by:hand.name,at,r:480,rank:2,wait:4,group:'flag-'+s.uid})
 }
+
+// The answer belongs to the sailor. Cutting the lines and asking again
+// tomorrow will not talk somebody out of a promise.
+export const parole={
+ share:'One share, same as the rest. Let me call the first watch.',
+ spared:'You could have sunk us. Give me a dry shirt and show me my post.',
+ pride:'Serve under the one who took my ship? I’d hear the laughter in every port.',
+ loyal:'I gave my word to the hands on that deck. I’m taking them home.',
+ kin:'They keep a light for me on our shore. I’ve left them waiting long enough.',
+ taken:'You’ve got my mark in your book already.',
+ full:'Not one empty berth. Shall I sit on your knee?'
+}
+export function answerParole(name){
+ let n=0
+ for(const c of name)n=(n*31+c.codePointAt(0))>>>0
+ return ['share','spared','share','pride','loyal','kin'][n%6]
+}

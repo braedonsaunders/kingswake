@@ -220,13 +220,13 @@ export function boardersAction(world,p,a){
  if(a.op==='colours'){
   if(!s.board.clear)return tell(world,p,'Not while they are still at it')
   if(!near(plan.colours,2.4))return
-  const crew=across(world,s)
+  const crew=across(world,s),ask=s.board.ask
   // Nobody forgets a chest. If you did, the hands did not.
   if(!e.chest)open(world,s,e,p,true)
   dismiss(world,e);s.board=null
   // Somebody has a look at the worst of it.
   for(const q of crew){q.hp=max(q.hp,min(100,q.hp+35));home(world,q,'prize',{name:e.name})}
-  return defeat(world,e,s,true)
+  return defeat(world,e,s,true,false,0,ask)
  }
 }
 const visitorShip=(world,d)=>world.active.get(d.visitor)?.ship||world.w.fleet?.enemies?.find(e=>e.id===d.visitor||deckId(e)===d.id)

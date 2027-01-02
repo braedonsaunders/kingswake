@@ -46,7 +46,7 @@ import {makeMarines} from './marines.js'
 import {shipWorkshop} from './cabinUse.js'
 import {shipRoom} from '../shared/shipRooms.js'
 import {helmOf,shipmates,canTakeHelm,whereabouts,apart} from '../shared/crewmates.js'
-import {boarding,chartInfo,chartUI,guestUI,guide,helmLine,helmUI,hudUI,wheelUI,stationUI,yardUI,yardStock,changed,pinTabs,invoice,launch} from './navyUI.js'
+import {prizeUI,boarding,chartInfo,chartUI,guestUI,guide,helmLine,helmUI,hudUI,wheelUI,stationUI,yardUI,yardStock,changed,pinTabs,invoice,launch} from './navyUI.js'
 import {lead,sight,targetAt,showPins} from './navySight.js'
 import {bankFor,gunsight} from './navyGuns.js'
 
@@ -96,7 +96,7 @@ export function makeNavy(scene,g,chart,{send,note,ashore,wave,pause}){
  let rigPitch=0
  let enabled=false,page='',events,draft,tab,departure,angle,tilt,zoom,wantedAngle,wantedTilt,wantedZoom,inspect,travel,drag
  let camera,mouse,focus,manual=0,clock=0,opened=0,locked=0,selected=null,nextHud=0,lastFrame,confirm=false
- let version,active,owner,boardKey,interact,slipway,local,viewYaw=0,snap=true,staged,stagedUntil=0,throttle=0,lastHelm='',holdFire=false
+ let version,active,owner,boardKey,prizeSeen,prizeAnswer,interact,slipway,local,viewYaw=0,snap=true,staged,stagedUntil=0,throttle=0,lastHelm='',holdFire=false
  let aim=null,queued=false,suspended=false,nextReef=0,nextTrim=0,routePreview=[],hover,planOrigin
  const reduce=matchMedia('(prefers-reduced-motion: reduce)')
  const steady=()=>reduce.matches||g.options?.steadyDeck
@@ -120,6 +120,7 @@ export function makeNavy(scene,g,chart,{send,note,ashore,wave,pause}){
    html=g.p.mate?guestUI(s,g.players.find(p=>p.id===g.p.mate),port(s.port)):yardUI({p:g.p,friends:friends(),s,d:draft,tab,port:departure,ports:havens(),chart,stock:yardStockFor(g.p),pins,lock,ws:g.w.workshop,autoRefill:g.p.autoRefill!==false,refillBuy:!!(g.p.refillBuy??s.refill)})
   }else if(page==='map')html=chartUI(s,aimed(),goal(),sites().length,g.book.tally)
   else if(page==='guide')html=guide(s,confirm)
+  else if(page==='prize')html=prizeUI(s.prizeChoice)
   else if(page==='orders')html=wheelUI(s,!mine(),g.p,g.w)
   else if(page==='jobs')html=stationUI(s,g.p.id)
   else if(page==='board')html=boarding(s,g.w.fleet.enemies.find(e=>e.id===s.board.enemy),g.w.time,tight(),overThere())
@@ -234,6 +235,10 @@ export function makeNavy(scene,g,chart,{send,note,ashore,wave,pause}){
     if(k==='land')putIn()
     else send('winter',{op:k})
     return
+   case 'decide':if(s.prizeChoice)show('prize');return
+   case 'prize':
+    if(s.prizeChoice)act('prize',{serial:s.prizeChoice.serial,choice:k})
+    return
    case 'back':show('helm');return
    case 'rescue':confirm=true;paint();return
    case 'tow':act('tow');return
@@ -293,7 +298,8 @@ export function makeNavy(scene,g,chart,{send,note,ashore,wave,pause}){
     else if(now.op==='chased')note('They would follow you up the beach. Outrun them, sink them, or make for a harbour: its guns will see them off')
     else if(now.op==='piloted')act('canvas',{sail:2})
     else if(now.op==='near')note('A little closer  ·  Within '+grapple+' m the hooks will reach')
-    else if(now.op==='board'||now.op==='loot')act(now.op,{id:now.id})
+    else if(now.op==='board')act('board',{id:now.id,prize:'ask'})
+    else if(now.op==='loot')act('loot',{id:now.id})
     else if(now.op)act(now.op)
     return
    }
@@ -519,7 +525,7 @@ export function makeNavy(scene,g,chart,{send,note,ashore,wave,pause}){
    return
   }
   if(page==='jobs'&&/^Digit[1-7]$/.test(code))return handle('station/'+Object.keys(duties)[Number(code.at(-1))-1])
-  if(page==='orders'&&(code==='ArrowUp'||code==='ArrowDown')){
+  if((page==='orders'||page==='prize')&&(code==='ArrowUp'||code==='ArrowDown')){
    const list=[...ui.querySelectorAll('button[data-nav]:enabled')]
    if(!list.length)return
    const i=list.indexOf(document.activeElement)
@@ -1412,7 +1418,13 @@ export function makeNavy(scene,g,chart,{send,note,ashore,wave,pause}){
     if(counter?.key===key&&ready){
      act('fight',{choice:counter.choice});counter=null
     }
-   }else if(page==='board'){wantedTilt=.24;show('helm')}
+   }else if(s.prizeChoice&&s.id===g.p.id&&!losing){
+    if(prizeSeen!==s.prizeChoice.serial){
+     prizeSeen=s.prizeChoice.serial;prizeAnswer=s.prizeChoice.answer;wantedTilt=.24;show('prize')
+    }else if(page==='prize'&&prizeAnswer!==s.prizeChoice.answer){
+     prizeAnswer=s.prizeChoice.answer;paint()
+    }
+   }else if(page==='board'||page==='prize'){wantedTilt=.24;show('helm')}
   }
   // A boarding or sinking can still close the chart. While it covers
   // the glass there is no call to pose the crew, guns, sails or camera.

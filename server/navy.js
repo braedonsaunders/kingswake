@@ -60,7 +60,7 @@ import {shoalShot} from './deep.js'
 import {awake as bloodAwake} from '../shared/greatBeasts.js'
 import {guardBoom,ramBoom,fortHit,batteries} from './islandFort.js'
 import {tickCoves,watchOrders,ring,taken} from './anchorages.js'
-import {cutRune,sailPrize,register,commissionError,commission,prizeHull,vacant,westSlip,slipFor,untangle,moored,shipsOf,outside} from './flotilla.js'
+import {offerPrize,paroleOfficer,keepable,cutRune,sailPrize,register,commissionError,commission,prizeHull,vacant,westSlip,slipFor,untangle,moored,shipsOf,outside} from './flotilla.js'
 import {steerTraffic,pilotCourse} from './rightOfWay.js'
 import {swept} from '../shared/ram.js'
 import {abandon,seaShot,tickWrecks,trafficNear,damageBoat} from './marine.js'
@@ -629,7 +629,7 @@ function seize(world,p,s,id){
  reportCrime(world,p,e,'piracy',9,2)
  board(world,s,e)
 }
-function board(world,s,chosen){
+function board(world,s,chosen,ask=false){
  const e=chosen||nearest(s,world.w.fleet.enemies.filter(e=>e.hp>0&&boardable(e)))
  const check=boardCheck(s,e,world.w.time)
  if(!check.ok)return msg(world,s,check.text)
@@ -646,7 +646,7 @@ function board(world,s,chosen){
  if(e.haven)ring(world,e.haven)
  hold(s);hold(e)
  e.lock=s.id
- s.board={enemy:e.id,stage:0,side:Math.sin(bearing(s,e)-s.yaw)<0?-1:1,until:world.w.time+4,stance:Math.abs(e.id)%3,how:''}
+ s.board={enemy:e.id,ask,stage:0,side:Math.sin(bearing(s,e)-s.yaw)<0?-1:1,until:world.w.time+4,stance:Math.abs(e.id)%3,how:''}
  fx(world,s,'grapple',{ex:e.x,ez:e.z})
 }
 // God mode covers whatever is under your feet as well.
@@ -702,7 +702,7 @@ function clash(world,s,choice){
   if(!e.chest)openChest(world,s.escort?world.active.get(s.escort).ship:s,e,null,true)
   const lost=Math.max(0,b.sent-b.men)
   s.board=null
-  defeat(world,e,s,true,false,lost)
+  defeat(world,e,s,true,false,lost,b.ask)
  }else if(b.men<=Math.floor(b.sent*.25)){
   // Enough. Whoever is left comes home over the lines, and the lines go.
   const lost=Math.max(0,b.sent-b.men)
@@ -855,6 +855,10 @@ export function navyAction(world,p,a){
  if(a.op==='under'&&s.lost&&now-s.lost>1.8&&helmsman(world,s)===p.id&&hands(world,s).length===1)return void(s.lost=now-goingDown-.1)
  if(s.hp<=0)return
  if(a.op==='wheel')return wheel(world,p)
+ if(a.op==='prize'){
+  if(p.id===s.id&&!p.mate&&!s.board&&p.hp>0&&!p.down&&s.prizeChoice?.serial===a.serial)settlePrize(world,p,a.choice)
+  return
+ }
  if(s.board){
   // While somebody is over there with a sword, nothing else happens.
   if(s.board.foot)return
@@ -986,7 +990,7 @@ export function navyAction(world,p,a){
    s.tollUntil=now+300
    return msg(world,s,'Toll paid. Five minutes to get through.','toll')
   }
-  case 'board':return board(world,s,a.id!=null&&world.w.fleet.enemies.find(e=>e.id===a.id&&e.hp>0&&boardable(e)))
+  case 'board':return board(world,s,a.id!=null&&world.w.fleet.enemies.find(e=>e.id===a.id&&e.hp>0&&boardable(e)),a.prize==='ask')
   case 'loot':return loot(world,s,a.id)
   case 'challenge':
    if(now<(s.challenge||0)||danger(world,s,550))return msg(world,s,'Finish the current hunt first')
@@ -1127,7 +1131,35 @@ function claimants(w,e,killer){
  }
  return list.sort((a,b)=>Number(b.id===killer.id)-Number(a.id===killer.id)||a.id-b.id)
 }
-export function defeat(w,e,killer,prize=false,sailed=false,lost=0){
+// An unanswered offer goes to the fleet when the captain weighs anchor.
+// Older helms and independent escorts already use this standing order.
+function settlePrize(world,p,choice){
+ const s=p.ship,e=s.prizeChoice
+ if(!e)return
+ if(choice==='ask'){
+  const word=paroleOfficer(p,e)
+  if(word)for(const q of hands(world,s))if(q!==p)world.msg(word,'canvas',q.id)
+  return
+ }
+ if(choice==='flag'){
+  if(!e.canKeep||!keepable(p,e)||!s.anchor||s.tow||s.hawser||s.pilotage||s.winterCamp||s.bill||p.bale||
+   range(s,e)>75||!floatable(world.atlas,e,specs(e))||hands(world,s).some(q=>q.travel||q.down||q.bale||q.hp<=0))
+   return msg(world,s,'Keep her for the fleet. We cannot move everyone safely across here.')
+  delete s.prizeChoice
+  if(!sailPrize(world,p,e)){s.prizeChoice=e;return}
+  for(const q of hands(world,s))deckhand(world,q)
+  return msg(world,s,'All aboard '+s.name+'. Your old ship lies at anchor.','success')
+ }
+ if(choice!=='fleet'&&choice!=='cargo')return
+ delete s.prizeChoice
+ if(choice==='fleet'&&prizeHull(world,p,e)){
+  const tow=e.raid&&takeInTow(world,s,e)
+  return msg(world,s,e.name+(tow?' in tow. Anchor to release.':' added to your ships.'),'success')
+ }
+ award(world,p,{wood:6,ore:2,food:4})
+ msg(world,s,'Cargo taken · 6 timber, 2 iron and 4 rations. The survivors keep '+e.name+'.','haul')
+}
+export function defeat(w,e,killer,prize=false,sailed=false,lost=0,ask=false){
  if(killer?.escort)killer=w.active.get(killer.escort)?.ship
  if(e.dead)return
  e.dead=true;e.hp=0
@@ -1205,8 +1237,14 @@ export function defeat(w,e,killer,prize=false,sailed=false,lost=0){
     break
    }
    const handsNote=(lost?lost+(lost===1?' hand lost':' hands lost'):'no hands lost')+(joined?', +'+joined+' joined ('+killer.crew+' aboard)':'')
-   const kept=!sailed&&prizeHull(w,w.active.get(killer.id),e.raidFit?{...e,raidFit:null}:e)
-   let fate=sailed?'  ·  sailed off as your ship':kept||'  ·  '+e.name+' stripped and scuttled'
+   const owner=w.active.get(killer.id)
+   const choose=ask&&!sailed&&owner?.ship===killer&&!owner.mate
+   if(choose){
+    if(killer.prizeChoice)settlePrize(w,owner,'fleet')
+    offerPrize(w,owner,e)
+   }
+   const kept=!choose&&!sailed&&prizeHull(w,owner,e.raidFit?{...e,raidFit:null}:e)
+   let fate=choose?'  ·  Decide her fate in Orders':sailed?'  ·  sailed off as your ship':kept||'  ·  '+e.name+' stripped and scuttled'
    if(kept&&e.raidFit&&takeInTow(w,killer,e))fate='  ·  '+e.name+' in tow. Anchor to release.'
    trophy+='  ·  '+handsNote+fate
   }
@@ -2374,6 +2412,7 @@ export function tickNavy(world){
   if(s.board&&!f.enemies.some(e=>e.id===s.board.enemy&&e.hp>0))s.board=null
   if(s.board?.how==='marines'&&!s.board.foot&&!s.board.clear&&s.board.until<now)clash(world,s,-1)
   if(!s.active)continue
+  if(s.prizeChoice&&p?.ship===s&&(!s.anchor||s.board||range(s,s.prizeChoice)>75))settlePrize(world,p,'fleet')
   mess(world,p,s,dt)
   // The hands haul for as long as the key is down and their wind lasts.
   const able=c.burst&&s.sail>0&&!s.anchor&&!s.board&&!s.passage&&!(s.fouled>0)

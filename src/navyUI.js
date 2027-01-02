@@ -1,4 +1,6 @@
 import {legendUse} from '../shared/legendParts.js'
+import {berths as officerPosts} from '../shared/officers.js'
+import {parole} from '../shared/officerTalk.js'
 import {powderLesson} from '../shared/arms.js'
 import {shipParts,ownsPart,rigged} from '../shared/seaPrizes.js'
 import {banned,fences,gigNear,illicit,forbidden,parcelSize} from '../shared/tradeGoods.js'
@@ -250,6 +252,17 @@ function pocketUI(s,p,w){
   act('dark',lot.dark?'Show light':'Douse light')+(lot.hail?act('coin','Bribe · '+crowns(9))+act('lie','Claim embassy freight · Needs convincing colours'):
   (d<=74?act('sell','Pass to the buyer'):'')+act('open','Break seal'))+'</div>'
 }
+export function prizeUI(e){
+ if(!e)return helmUI()
+ const ask=button('prize/ask','<b>Ask '+esc(e.captain)+' to join</b>For a share of the prize')
+ const word='<b>'+esc(e.captain)+(e.post?' · Joined as '+officerPosts[e.post].toLowerCase():'')+'</b><p>“'+esc(parole[e.answer]||'')+'”</p>'
+ return '<div class="nv-overlay"><div class="nv-wheel"><small>Colours struck · '+esc(hulls[e.hull].name)+'</small><h2>'+esc(e.name)+'</h2>'+
+  (e.answer?word:ask)+'<h4>The chest is aboard</h4><div class="nv-orders">'+
+  button('prize/cargo','<b>Take the cargo</b>6 timber, 2 iron and 4 rations. Let her go.')+
+  (e.canKeep?button('prize/fleet','<b>Keep for the fleet</b>Send a prize crew aboard.')+
+   button('prize/flag','<b>Make her flagship</b>Cross together. Leave your ship at anchor.'):'<p>'+(hulls[e.hull].enemy?'She cannot be refitted.':'You already own this hull.')+'</p>')+
+  button('back','<b>Return to helm</b>Decide in Orders before sailing.')+'</div><p>Weigh anchor to '+(e.canKeep?'keep her for the fleet.':'take the cargo.')+'</p></div></div>'
+}
 export function wheelUI(s,mate,p,w){
  const keeps=mate||s.id!==p?.id?'':Object.keys(shipParts).filter(k=>ownsPart(p,k)).map(k=>{
   const part=shipParts[k]
@@ -257,7 +270,7 @@ export function wheelUI(s,mate,p,w){
  }).join('')
  const c=s.winterCamp,f=s.freezeWatch
  const watch=c?(c.visitor?button('winter/tea','Share tea','nv-gold'):'')+button('winter/sleep','Sleep in the tent')+button('winter/land','Step onto the ice')+(c.tow?'':button('winter/cut',c.cutting?'Stop sawing':'Saw and burn · 4 min')+'<small>Fleet at any harbour · '+crowns(breakerFare(s))+' for a breaker</small>'):f&&!p?.mate?button('winter/stay',f.stay?'Bring us home':'Stay out all winter','nv-gold'):''
- return '<div class="nv-overlay"><div class="nv-wheel">'+(watch?'<h4>'+esc(winterLine(s,w.time))+'</h4>'+watch:'')+(mate?button('jobs','Choose a job','nv-gold'):'')+'<small>Battery &nbsp; / &nbsp; '+specs(s).shot.name+'</small><h2>Ordnance</h2><div class="nv-rounds">'+Object.entries(ammo).map(([a,v],i)=>button('ammo/'+a,icon(a)+'<b>'+(pad.on?'':key(i+1)+' ')+v.name+'</b>'+v.desc+'<small>'+(s.mag[a]??'∞')+' volleys</small>',s.ammo===a?'on':'',s.mag[a]===0)).join('')+
+ return '<div class="nv-overlay"><div class="nv-wheel">'+(s.prizeChoice&&s.id===p?.id?button('decide','<b>Decide the fate of '+esc(s.prizeChoice.name)+'</b>','nv-gold'):'')+(watch?'<h4>'+esc(winterLine(s,w.time))+'</h4>'+watch:'')+(mate?button('jobs','Choose a job','nv-gold'):'')+'<small>Battery &nbsp; / &nbsp; '+specs(s).shot.name+'</small><h2>Ordnance</h2><div class="nv-rounds">'+Object.entries(ammo).map(([a,v],i)=>button('ammo/'+a,icon(a)+'<b>'+(pad.on?'':key(i+1)+' ')+v.name+'</b>'+v.desc+'<small>'+(s.mag[a]??'∞')+' volleys</small>',s.ammo===a?'on':'',s.mag[a]===0)).join('')+
  '</div><h4>Crew stations</h4><p>'+watchLine(s)+(s.crew<specs(s).hands?' · Sign hands at an inn or your campfire.':'')+'</p><div class="nv-orders">'+Object.entries(orders).map(([a,name])=>button('order/'+a,'<b>'+name+'</b>'+orderInfo[a],s.order===a?'on':'')).join('')+'</div>'+(keeps?'<h4>Prize fittings'+(pad.on?'':' · ↑ ↓ choose · Enter')+'</h4><div class="nv-orders">'+keeps+'</div>':'')+(mate?'':flagUI(s,p)+pocketUI(s,p,w)+yellowPurse(s,w))+button('back',(pad.on?'':key('Tab')+' ')+'Return to helm','nv-link')+'</div></div>'
 }
 export function guide(s,confirm){
