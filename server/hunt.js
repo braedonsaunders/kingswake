@@ -2,6 +2,7 @@ function denParts(e){
  const t=({vesksnapper:6,marshdrake:6,rushes:7,galebreaker:7,sedgemaw:12,hollowking:15,underice:9,ironjaw:9,quarrywarden:13,icewight:14,drowned:14,frostking:15})[e.den]
  return t?bundle(t):{}
 }
+import {forage,pursuer} from './forage.js'
 import {listen,standStill} from './animalSenses.js'
 import {seasonAt} from '../shared/season.js'
 import {huntParts} from '../shared/materials.js'
@@ -274,6 +275,7 @@ function respondPlace(game,e,players){
  const {site,spec,traits}=meta
  if(e.hp<=0)return
  const ran=e.speed>1
+ if(e.stalk)delete e.stalk
  e.speed=e.rest=e.beat=0
  if(e.stun>now)return
  let foe=null,nearest=Infinity
@@ -305,7 +307,7 @@ function respondPlace(game,e,players){
 }
 function trail(game,e,h){
  const at=roam(game.t,h,e.index,game.w.time),d=distance(e,at)
- if(h.trunk||h.log?.kind==='moss'){
+ if(h.trunk||h.log?.kind==='moss'&&d<.4){
   Object.assign(e,at,{y:at.y??game.t.height(at.x,at.z)})
   if(e.hp===animalSpec(e.kind).hp)delete game.w.tracks[e.id]
   return
@@ -411,7 +413,7 @@ function startled(game,e,h,players,refs){
  if(e.passage){delete e.passage;e.phase='rest';e.beat=0}
  const focus=!e.flush&&listen(game,e,players,refs,waterside(e.kind)&&hunt.boats)
  if(!e.flush&&!(e.settle>now)&&(focus?.score>=1||e.flee>now)){
-  const foe=focus?.foe||{x:e.awayX,z:e.awayZ}
+  const foe=pursuer(e,now)||focus?.foe||{x:e.awayX,z:e.awayZ}
   const f=e.flush=flush(t,e,foe,now,(h.seed*11+e.index*.23+now*.017)%1)
   // While a drake draws attention away, the hen stays on the water
   // with the brood. Both follow the same safe escape line.
@@ -481,6 +483,7 @@ function respond(game,e,players,refs,pack,leaders){
  if(!h||e.hp<=0)return
  const ran=e.speed>1
  e.speed=e.rest=0;e.climb=0;e.forage=0
+ if(h.sky&&forage(game,e,h,pack,players,refs,stride,bolt))return
  if(h.sky||h.fishing||h.kind==='eagle'){Object.assign(e,roam(game.t,h,e.index,now));return}
  if(floats(e.kind)||flies(e.kind))return startled(game,e,h,players,refs)
  if(!clear(game,h,e.x,e.z,e.jobSpawn||e.testing)){delete hunt.animals[e.id];delete w.tracks[e.id];hunt.herds.delete(e.id);return}
@@ -535,8 +538,10 @@ function respond(game,e,players,refs,pack,leaders){
   }
  }
  if(e.flee>now){
+  const hunter=pursuer(e,now)
+  if(hunter){foe=hunter;nearest=distance(e,hunter)}
   if(h.trunk)return fleeTrunk(e,h,foe,now)
-  if(h.log?.kind==='moss'&&foe)return fleeLog(e,h,foe)
+  if(h.log?.kind==='moss'&&foe&&distance(e,h)<1.55)return fleeLog(e,h,foe)
   // Snowshoe hare breaks across the clearing toward cover, then stops at the edge.
   if(h.kind==='hare'&&h.cover&&foe&&nearest>6.5){
    const dc=distance(e,h.cover)
@@ -544,8 +549,9 @@ function respond(game,e,players,refs,pack,leaders){
    const toCover=heading(e,h.cover),toFoe=heading(e,foe)
    if(cos(toCover-toFoe)<.35)return stride(game,e,toCover,s.run*.1)
   }
-  return stride(game,e,escape(e,players,ran),s.run*.1)
+  return stride(game,e,escape(e,hunter?[hunter,...players]:players,ran),s.run*.1)
  }
+ if(forage(game,e,h,pack,players,refs,stride,bolt))return
  // A wounded animal stands and listens where it got to. It does not walk home.
  if(!s.warn&&e.hurt>now&&!h.trunk&&!h.log){e.listen=now+.85;return}
  if(e.coverStop>now&&foe&&nearest<18){e.listen=now+.8;e.yaw=heading(e,foe);return}
@@ -588,6 +594,6 @@ export function tickHunt(game,players,refs){
    home?.gift||home?.mark||e.placeAnimal?walkers:waterside(e.kind)?unwatched:unwarded
   respond(game,e,eyes,refs,pack,leaders)
   const full=e.maxHp||animalSpec(e.kind)?.hp||1
-  if(hunt.animals[e.id]&&(e.jobSpawn||e.testing||e.target||e.flush||e.placeAway||e.listen>w.time||e.flee>w.time||e.hp<full))w.tracks[e.id]=e
+  if(hunt.animals[e.id]&&(e.stalk||e.feeding>w.time||e.jobSpawn||e.testing||e.target||e.flush||e.placeAway||e.listen>w.time||e.flee>w.time||e.hp<full))w.tracks[e.id]=e
  }
 }

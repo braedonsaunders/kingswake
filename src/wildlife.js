@@ -300,12 +300,13 @@ export function makeWildlife(scene,chart,g,quality,palette){
    a.cooled=!fall&&e.cooled>clock
   }
   const bear=e.kind==='bear'||e.kind==='warbear'||e.kind==='cinderback',rear=e.kind==='pineweaver'&&e.wind?sin(Math.PI*wind*.85):bear?(warning?1:e.move==='maul'||e.move==='coalroar'?wind:0):0
+  const pounce=e.pounce&&e.stalk?sin(Math.PI*fraction((clock-e.pounce)/.48)):0
   body.update(clock+k*3,dt,at.speed??e.speed,{
    stage:e.stage,angry:!!e.target,shed:e.shed?fraction((clock-e.shed)/4.6):0,
    dusk:e.den==='lasthatch'?fraction((250-abs(hatchTime(g.w)))/132):0,
    loose:e.loose&&clock-e.loose,secondBow:e.secondBow&&clock-e.secondBow,lineSide:e.crossing===7?-1:1,
-   ground,floor:(h.kind==='borrower'||h.kind==='longcarry'||wingHunt(h.kind))&&!aloft&&level<ground(x,z)+.6?ground:null,watch:e.kind==='pineweaver'?sin(atan2(q.x-x,z-q.z)-a.yaw):0,sit:e.sit,cooled:a.cooled,heat:a.heat,dry:e.dry>clock,plates:e.plates,caught:e.caught>clock,call:e.call?fraction(1-(clock-e.call)/1.9):0,rear,tuck:e.tuck,beat:h.sky||e.flush||e.passage||h.perch?e.beat:0,air:aloft,spread:e.move==='castbranch'&&e.wind?.57*sin(wind*Math.PI):0,dive:h.kind==='galebreaker'?aloft&&e.move==='stoop'&&e.launch-clock<1.48:e.phase==='dive'?fraction(-level*2):0,rise:e.phase==='rise'?fraction(-level*2):0,swim:wet?1:0,graze:e.bow&&clock-e.bow<3?sin(Math.PI*(clock-e.bow)/3):aim?0:e.rest,up:aim&&!warning?.72:0,wind,swing,move:move?.pose||e.move,side:e.beat%2?1:-1,
-   run:e.running?fraction((clock-e.running+.1)/.28):0,flinch,fall,part:hit?.part,
+   ground,floor:(h.kind==='borrower'||h.kind==='longcarry'||wingHunt(h.kind))&&!aloft&&level<ground(x,z)+.6?ground:null,watch:e.kind==='pineweaver'?sin(atan2(q.x-x,z-q.z)-a.yaw):0,sit:e.sit,cooled:a.cooled,heat:a.heat,dry:e.dry>clock,plates:e.plates,caught:e.caught>clock,call:e.call?fraction(1-(clock-e.call)/1.9):0,rear,tuck:e.tuck,beat:h.sky||e.flush||e.passage||h.perch?e.beat:0,air:aloft,spread:e.move==='castbranch'&&e.wind?.57*sin(wind*Math.PI):0,dive:h.kind==='galebreaker'?aloft&&e.move==='stoop'&&e.launch-clock<1.48:e.phase==='dive'?fraction(-level*2):0,rise:e.phase==='rise'?fraction(-level*2):0,swim:wet?1:0,graze:e.feeding>clock?.97:e.stalk?.38:e.bow&&clock-e.bow<3?sin(Math.PI*(clock-e.bow)/3):aim?0:e.rest,up:aim&&!warning?.72:0,wind,swing:pounce||swing,move:pounce?'leap':move?.pose||e.move,side:e.beat%2?1:-1,
+   run:e.running?fraction((clock-e.running+.1)/.28):pounce,flinch,fall,part:hit?.part,
    tired:deep&&fall?fall:e.open>clock?fraction((e.open-clock)*2):0,alert:warning||alert?1:0,forage:aim?0:e.forage||0
   },d,e)
   if(e.den)callWood(g,a,e,q)
@@ -366,7 +367,7 @@ export function makeWildlife(scene,chart,g,quality,palette){
   fierce(x,z,r){for(const a of live.values())if(quarry[a.h?.kind]?.warn&&a.at&&!a.scare&&hypot(a.at.x-x,a.at.z-z)<r)return true;return false},
   offer(q,add){
    marsh.offer(q,add)
-   fieldSigns.offer(q,add,live,prints.near(),clock??g.w.time)
+   fieldSigns.offer(q,add,live,prints.near())
    for(const [id,h] of Object.entries(groves)){
     const v=g.w.province,e=v.tracks?.['den:'+id+'/0']
     if(!e||e.hp<=0||e.target||e.angry>g.w.time)continue
