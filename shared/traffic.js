@@ -12,6 +12,9 @@ import {closed,laidUp,bySleigh,plan,lying} from './layUp.js'
 // towns; the rest potter about near where they live.
 const {sin,cos,hypot,floor,ceil,round,min,max,PI,atan2,abs}=Math,tau=2*PI
 export const day=2400
+// Hands warp a boat into and out of her winter berth. Once she is still,
+// only the marked winter camps have anyone left to meet.
+export const frozen=s=>s.laid&&!s.speed
 // v: metres a second. deep: what she wants under her. crew counts whoever is aboard.
 export const craft={
  yawl:{name:'fishing yawl',L:7.7,B:2.2,v:3.5,deep:1.7,R:[150,380],stops:[2,4],stay:[70,150],night:.35,crew:3},
