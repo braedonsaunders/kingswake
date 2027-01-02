@@ -4,14 +4,14 @@ import {readFileSync} from 'node:fs'
 import {gunzipSync} from 'node:zlib'
 import {gameScope} from '../server/gameScope.js'
 import {sheetKey,sheetSide} from '../shared/lidar.js'
-import {lotSheets,loadedLots,addLotSheet,dropLotSheet,lotAt,lotById,lotsNear,lotCleared,lotExcluded,setLotExclusions,wardAt,lotRevision} from '../shared/lots.js'
+import {lotSheetSteps,lotSheets,loadedLots,addLotSheet,dropLotSheet,lotAt,lotById,lotsNear,lotCleared,lotExcluded,setLotExclusions,wardAt,lotRevision} from '../shared/lots.js'
 import {harbourCourts} from '../shared/harbourCourts.js'
 import {isPeople} from '../shared/peoples.js'
 import {reserveAt} from '../shared/reserves.js'
 import {track,spans} from '../shared/roads.js'
 import {siteAt} from '../shared/sites.js'
 import {district} from '../shared/streets.js'
-import {groveCell} from '../shared/grove.js'
+import {groveCell,nearbyGrove} from '../shared/grove.js'
 import {loadAtlas} from '../server/atlas.js'
 
 const key=sheetKey(-10,7),x=-10*sheetSide+.2,z=7*sheetSide+10
@@ -112,4 +112,34 @@ test('the original cottage gardens stay open and the two boulders beside doors l
   assert.equal(groveCell(a,k%32768-16384,Math.floor(k/32768)-16384),null)
  }
  assert.equal(wardAt(33167,-8730).city,'crown')
+})
+
+test('late plans remove cached trunks atomically, and a cut restores them only in that lake',t=>{
+ const chart=loadAtlas()
+ const tree=nearbyGrove(chart,33500,-10000,120).find(o=>o.type==='tree')
+ const {x,z}=tree,id=sheetKey(Math.floor(x/sheetSide),Math.floor(z/sheetSide))
+ const trunk=()=>nearbyGrove(chart,x,z,1).some(o=>o.id===tree.id)
+ const row=n=>JSON.stringify([n,x+n*50,z,0,8,9,2,'house','human',1,2,x+n*50,z+10,3])
+ const steps=lotSheetSteps(id,new TextEncoder().encode('['+row(0)+',\n'+row(1)+']'))
+ t.after(()=>dropLotSheet(id))
+ assert.ok(trunk())
+ assert.equal(steps.next().done,false)
+ assert.ok(trunk())
+ assert.equal(steps.next().done,true)
+ assert.ok(lotAt(x,z))
+ assert.ok(!trunk())
+ const a=gameScope(),b=gameScope()
+ a(()=>{
+  setLotExclusions([{x,z:z+9,r:.2}])
+  assert.ok(!lotAt(x,z))
+  assert.ok(trunk())
+ })
+ b(()=>assert.ok(!trunk()))
+ a(()=>{
+  assert.ok(trunk())
+  setLotExclusions([])
+  assert.ok(!trunk())
+ })
+ dropLotSheet(id)
+ assert.ok(trunk())
 })
