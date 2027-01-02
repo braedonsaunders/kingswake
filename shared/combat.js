@@ -122,3 +122,27 @@ export function windUp(e,move,now){
  e.duration=blows[move][0]+(e.kind==='captain'&&move!=='crush'?.1:0)
  e.wind=now+e.duration
 }
+
+// A projectile and the sight use the same swept volume.
+export function cylinder(a,b,target,width,length,low,high,yaw){
+  const {sin,cos,abs,hypot,min,max}=Math
+  const c0=cos(yaw),s0=sin(yaw),x=b.x-a.x,z=b.z-a.z,dy=b.y-a.y
+  const dx=(x*c0+z*s0)/width,dz=(z*c0-x*s0)/length
+  const u=target.x-a.x,v=target.z-a.z
+  const rx=(u*c0+v*s0)/width,rz=(v*c0-u*s0)/length,rr=1
+  const c=dx*dx+dz*dz,projection=rx*dx+rz*dz
+  const h=projection*projection-c*(rx*rx+rz*rz-rr*rr)
+  if(h<0)return null
+  let lo=0,hi=1
+  if(c>.00001){
+    lo=max(lo,(projection-Math.sqrt(h))/c)
+    hi=min(hi,(projection+Math.sqrt(h))/c)
+  }else if(hypot(rx,rz)>rr)return null
+  const bottom=target.y+low-a.y,top=target.y+high-a.y
+  if(abs(dy)>.00001){
+    lo=max(lo,(dy>0?bottom:top)/dy)
+    hi=min(hi,(dy>0?top:bottom)/dy)
+  }else if(bottom>0||top<0)return null
+  if(hi<lo)return null
+  return {u:lo,x:a.x+x*lo,y:a.y+dy*lo,z:a.z+z*lo}
+}

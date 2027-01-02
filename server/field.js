@@ -1,3 +1,4 @@
+import {spellBystander} from './magic.js'
 import {retrace} from './borrowedStep.js'
 import {powerAt} from '../shared/ladder.js'
 import {lineHit} from './deep.js'
@@ -188,7 +189,7 @@ export function tickField(game){
    if(hit)damageBoat(game.world,p,{...hit,accident:true},blast?54:12,!blast)
   }
   for(const e of targets){
-   if(e.hp<=0||e.contact)continue
+   if(e.hp<=0||e.contact||f.conjured&&spellBystander(game,game.active.get(f.by),e))continue
    const d=distance(e,f)
    if(d>(blast?4.8:e.beast?8:2.55)||abs(e.y-f.y)>2.8||!game.clearTo(f,e))continue
    if(!blast&&e.beast){game.frighten(e,f);continue}
