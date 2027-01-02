@@ -23,6 +23,7 @@ export function padStart(line){
   .replace('Backslash calls the dog','Hold Y and choose Call dog')
   .replace('Minus calls it back','Hold Y and choose Call horse')
   .replace('E at the plank','X at the plank')
+  .replace('press E at the wheel','tap X at the wheel')
   .replace('Raise sail with W','Push LS forward to raise sail')
   .replace('Press W to','Push LS forward to')
   .replace('Hold Backslash, point the mouse','Hold the right stick down, point the left stick')
