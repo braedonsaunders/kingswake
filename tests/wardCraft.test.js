@@ -50,3 +50,45 @@ test('Ward fittings and silhouettes use the port materials at both distances',()
   }
  }
 })
+
+test('The long crossings at Ragged Hem carry lights on land clear of the carriageway',async()=>{
+ const {standards}=await import('../src/lots/streetWorks.js')
+ const {bridges,roadAt}=await import('../shared/roads.js')
+ const {loadAtlas}=await import('../server/atlas.js')
+ const atlas=loadAtlas(),lights=[]
+ for(let i=418;i<=421;i++)for(let j=-100;j<=-98;j++)lights.push(...standards(i,j))
+ const spans=bridges.filter(b=>b.road===2162||b.road===2174).filter(b=>b.long>12&&Math.hypot(b.x-33600,b.z+7900)<200)
+ assert.equal(spans.length,3)
+ for(const b of spans)for(const [x,,z] of [b.p[0],b.p.at(-1)]){
+  const pair=lights.filter(o=>o.flag&&Math.hypot(o.x-x,o.z-z)<4)
+  assert.equal(pair.length,2,b.id)
+  for(const o of pair){
+   assert.ok(roadAt(o.x,o.z).edge>.85)
+   assert.ok(atlas.height(o.x,o.z)>.25)
+  }
+ }
+})
+
+test('Stalls lace down at night, reopen and leave no fittings behind on departure',async()=>{
+ const {Scene}=await import('three')
+ const {streetWorks}=await import('../src/lots/streetWorks.js')
+ const scene=new Scene(),city=streetWorks({scene,chart:{height:()=>10}})
+ const camera={position:{x:33174.62,z:-8697.65}}
+ function show(time){city.update(camera,{w:{time},clock:time})}
+ try{
+  for(let i=0;i<180;i++)show(550)
+  const stalls=anchorCivic.filter(o=>o.kind==='stall').map(o=>scene.children.find(g=>g.position.x===o.x&&g.position.z===o.z))
+  for(const [time,day] of [[550,true],[1740,false],[680,true]]){
+   show(time)
+   for(const group of stalls){
+    assert.ok(group)
+    assert.equal(group.children.at(-2).visible,day)
+    assert.equal(group.children.at(-1).visible,!day)
+   }
+  }
+  camera.position={x:0,z:0}
+  show(680)
+  assert.ok(stalls.every(g=>!g.parent))
+ }finally{city.dispose()}
+ assert.equal(scene.children.length,0)
+})
