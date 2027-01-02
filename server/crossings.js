@@ -1,5 +1,6 @@
 import {crowns} from '../shared/purse.js'
 import {meetingAt} from '../shared/waterMeetings.js'
+import {offset} from '../shared/navy.js'
 import {distance} from '../shared/rules.js'
 import {earn} from '../shared/regard.js'
 import {refuge} from '../shared/encounters.js'
@@ -60,9 +61,7 @@ export function stepCrossing(world,st,m){
  let e=game.hunt.animals[m.id+'/0']
  if(!e){
   if(crew.some(p=>p.standing?.vesk>=20))return leave(world,st,m,'“We know that wake. Go on.”')
-  const at=puntAt(m,t,0)
   e=wake(game,m.seed%4===3?'marshdrake':'vesksnapper',0,m)
-  Object.assign(e,{x:at.x,z:at.z,yaw:at.yaw})
   for(const p of crew)world.msg(demands[m.seed%3][0]+' Stop to answer. Deep water is clear.','',p.id)
  }
  e.crew=crew.map(p=>p.id)
@@ -89,6 +88,12 @@ export function stepCrossing(world,st,m){
   }
   s.speed*=.18
   return leave(world,st,m,'A blow under the stern takes the way off her.')
+ }
+ // The keeper brings the animal up on the inshore side of the bow.
+ if(e.calm){
+  const punt=puntAt(m,t,0),side=offset(punt,-2.57,-1.38)
+  if(!wet(world,side))return leave(world,st,m)
+  Object.assign(e,side,{yaw:punt.yaw})
  }
  if(e.calm&&(age>=21||e.hp<e.maxHp)){
   if(crew.every(p=>!p.travel)){
