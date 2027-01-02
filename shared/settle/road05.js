@@ -1,3 +1,4 @@
+import {vane,wages} from '../watch.js'
 // The original survey of the lake, in local metres. +Z faces the approach.
 export default [
 {
@@ -693,6 +694,7 @@ export default [
 },
 {
  id:"escaped-drummer-camp",
+ jobs:[vane,wages],
  household:{"size":"post","why":"he is stranded by himself"},
  size:"camp",
  kind:"Stranded drummer’s island",

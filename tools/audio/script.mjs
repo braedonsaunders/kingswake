@@ -1065,7 +1065,11 @@ export function script(){
  // The oarsman in the litter has no part elsewhere.
  cast['Injured oarsman']??=[null,null,'orc, tired, relieved to be listened to']
  cast['Rag Fair sailmaker']??=[null,'f','human sailmaker, economical, busy with needle and palm']
+ cast.Wren??=[null,'f','young girl from Shanty Bay, tired, particular, very matter of fact']
  const voices={
+  'spire.glass':'Keeya Longglide','night.door':'Wren','night.watch':'Wren',
+  'rook.pay':wizard,'vane.chart':'Phineas Vane',
+  'pine.lock':'Hart Oxley','gale.quiet':'Whirra Slipwind','crown.keys':'Clemency Vale',
   'mill.file':'Nora Kestrel','reed.post':'Lissk',
   'tarn.duck':'Lissk','box.lead':'Maren Lindqvist','white.stair':'Moruk','stair.roll':'Sal Hake','stair.tow':'Sal Hake',
   'ash.nail':'Old Kitto','rook.flight':'Hollis Row','kiln.tally':'Ulgan Nineteeth','fair.sail':'Ulgan Nineteeth',
@@ -1081,7 +1085,7 @@ export function script(){
    if(!text||seen.has(lineKey(text,voice)))return
    add('passage.'+job.id+'.'+key,text,part===n?n:{quote:part},voice)
   }
-  const pageStory=job.personal||job.id.startsWith('stair.')
+  const pageStory=['rook.pay','vane.chart','spire.glass','night.door','night.watch'].includes(job.id)||job.personal||job.id.startsWith('stair.')
   if(pageStory){
    if(job.id.startsWith('stair.')||job.id==='box.lead')line('after',job.after,n)
    line('offer',job.offer,who,['carry.cradle','boompoint.pin'].includes(job.id)?who:'')
@@ -1090,8 +1094,15 @@ export function script(){
   for(const [i,page] of job.steps.entries()){
    const step=page.or||page
    if(page.peace)line(i+'-peace',page.peace.text,page.peace.work==='supper'?who:n)
-   if(!pageStory&&!page.or&&step.do!=='choose')continue
+   if(!pageStory&&!page.or&&!step.work&&step.do!=='choose')continue
    const speaker=job.id==='fair.sail'?'Rag Fair sailmaker':job.id==='elm.lift'?'Injured oarsman':who
+   if(job.id==='night.watch'&&i===2){
+    add('passage.night.watch.come-read',step.memory.come+'\n\n'+step.text,[n,wizard,n,'Wren',n,'Wren'])
+    add('passage.night.watch.chair-read',step.memory.chair+'\n\n'+step.text,{quote:'Wren'})
+    line('last-question',step.text,'Wren')
+    for(const opt of step.options)line(opt.end,opt.after,'Sal Hake')
+    continue
+   }
    if(step.won)line(i+'-won',step.won.text,speaker)
    line(i+'-work',step.before,job.id==='salt.casks'?'Adel March':speaker)
    line(i+'-read',step.text,job.id==='carry.cradle'&&i===2||job.id==='boompoint.pin'?n:speaker)
