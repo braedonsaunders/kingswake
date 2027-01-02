@@ -1,3 +1,4 @@
+import {barOf} from './keepers.js'
 import {giveTrophies} from './workshop.js'
 import {pullUp,portOf,layBy,haven} from './navy.js'
 import {gang} from '../shared/icebound.js'
@@ -1053,6 +1054,14 @@ card('Treasure maps','halves','The two wings','Each of you has half a gull. Both
  {time:710,place:treasure,leaf:'gullWing',course:30,distance:26})
 card('Treasure maps','rivals','The last spike','Race the red boat down the slope on Iron Island. Beat them to the lock or split the take.',5,
  {time:425,place:treasure,leaf:'nail',course:0,distance:57})
+function signOn(world,p,i){
+ const port=portOf(world,'west'),d=district(world.atlas,port),bar=barOf(d),l=bar.lot,host=l.room.host
+ const at=d.world(l.x+host.x+(i%2?1:-1)*(.57+Math.floor(i%4/2)*1.04),l.z+host.z+2.15+Math.floor(i/4)*.86)
+ stand(world,p,at.x,at.z,l.y,bearing(at,bar))
+ p.tool='hands';p.district=port.id
+ p.ship.crew=specs(p.ship).hands-4;p.ship.morale=38
+}
+card('Fleet','sign-on','Four empty hammocks','Talk to Harl Tully at the Still Water bar. Sign four hands for a share, then open Crew in the pause menu.',5,{time:660,place:signOn,chapter:'oak.stone'})
 function atCounter(world,p,i,port,kind){
  const d=district(world.atlas,world.atlas.ports.find(o=>o.id===port))
  const l=d.shops.find(l=>l.shop.kind===kind),c=l.shop.counters[0]
@@ -1136,7 +1145,7 @@ export function placePlayer(world,p,i,point){
  // Standalone outings keep a real story to return to. Until then the
  // first page explains the activity the crew actually chose.
  const outing=point.group==='Animals'||['blockade','quays','plank','brig','irontusk','redthroat','frostking'].includes(point.id)||
-  [shallows,duel,wanted,petition,lanterns,pier,camp,iceYard,duty,treasure,bank,investments,metals,further,master,quarrel,company,town].includes(point.place)
+  [shallows,duel,wanted,petition,lanterns,pier,camp,iceYard,duty,treasure,signOn,bank,investments,metals,further,master,quarrel,company,town].includes(point.place)
  if(outing){
   const {id,title,line}=point
   let text=typeof direction==='string'?direction:line

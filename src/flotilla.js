@@ -1,8 +1,9 @@
+import {seasonAt} from '../shared/season.js'
 import {crowns} from '../shared/purse.js'
 import {breakerFare} from '../shared/iceLock.js'
 import {ours,berthSize,controlsPier,recallBlock} from '../shared/flotilla.js'
 import {boatless,noShip} from '../shared/start.js'
-import {specs,range,watchLine} from '../shared/navy.js'
+import {specs,range,watchLine,watchRate,answering} from '../shared/navy.js'
 import {gangway,canBoard} from '../shared/gangway.js'
 import {harbour,harbours} from '../shared/harbours.js'
 import {roles,berths,skills,story,nextRank,wage,recruit,signals} from '../shared/officers.js'
@@ -32,6 +33,26 @@ export function fleetMenu(g,{modal,resume,note,send,escaped,btn,embark}){
   return q&&!q.swim&&!q.row&&!q.deck&&!s.active&&!s.eta&&!s.waiting&&range(q,s)<280
  }
  const face=o=>'<i class="fleet-face" style="'+portrait(visage(o.name,officerKind(o),o.people).face)+'"></i>'
+ function crew(){
+  const {p,w}=g,s=p.ship
+  if(!s||boatless(p))return note(noShip)
+  const h=specs(s),free=h.hands-s.crew
+  const enough=k=>s.goods?.[k]>0||!p.mate&&p.goods?.[k]>0
+  const fed=enough('food')||!p.mate&&p.fed>w.time,cold=seasonAt(w).cold>=.5
+  const line=(name,value,why)=>'<div><small>'+name+'</small><strong>'+value+'</strong><span>'+why+'</span></div>'
+  const guns=h.broadside?answering(s,h)+' of '+h.broadside:'None'
+  const signed=s.signed?.length?'<p>Signed at the fire · '+escaped(s.signed.join(', '))+'</p>':''
+  const ashore=s.ashore?.length?'<p>Waiting ashore · '+escaped(s.ashore.join(', '))+'</p>':''
+  const short=free>0?'Sign up to four hands at any inn. At your own fire open Town book, choose People and give a settler a berth.':'Every hammock is taken. Speak to a hand on deck to hear how the watch feels.'
+  modal('Crew','<div class="crew-book"><div class="crew-figures">'+
+   line('Hands',s.crew+' of '+h.hands,free?free+' empty':'Full watch')+
+   line('Morale',Math.round(s.morale)+'/100',s.morale<40?'Low':s.morale>=85?'High':'Content')+
+   line('Work',Math.round(watchRate(s,h)*100)+'%','Sails and repairs')+
+   line('Guns',guns,'On each side')+'</div>'+
+   '<p>'+short+'</p><p>Hands split a tenth of every prize. Wins and shares lift morale. Losing a hand brings it down.</p>'+
+   '<p><b>'+(fed?'Fed':'Bring rations')+' · '+(!cold?'Warm':enough('wood')?'Timber aboard':'Bring timber')+'</b><br>Keep rations in the hold or the skipper’s pack. In winter keep timber there too.</p>'+signed+ashore+
+   '</div>'+(p.mate?'':btn('Officers and fleet','fleet-open','secondary'))+btn('Close','resume','action'),escaped(s.name)+' · '+h.name,true)
+ }
  function open(uid,role='captain',i=0){
   if(boatless(g.p))return note(noShip)
   if(g.p.mate)return note('Return to your own ship first.')
@@ -50,7 +71,7 @@ export function fleetMenu(g,{modal,resume,note,send,escaped,btn,embark}){
   const change=s.winterCamp?(s.winterCamp.tow?'Breaker on the way':act('Hire ice-breaker · '+crowns(breakerFare(s)),'breaker')):s.limp&&s.eta?'':s.limp?act('Mend · '+crowns(5),'mend'):sunk?(s.hp<=0?'Raise at the yard':'Salvage in two minutes'):s.eta?'':g.walker&&accessible(s)?act('Take out','take'):g.walker?act('Send for','send'):''
   const join=s!==ships[0]&&!s.limp&&!sunk&&s.officers?.captain?(s.escort?act('Leave fleet','leave'):act('Join fleet','join','',true)):''
   const supply=g.p.fleetFund&&s.officers?.captain&&!s.active&&!s.waiting&&!s.limp&&!s.winterCamp&&!sunk&&!s.eta&&(s.kits<h.kits||s.crew<h.hands||s.rig<100||s.hp<h.hp)
-  const actions=change+join+(supply?act('Send captain for repairs and hands · '+crowns(5),'provision'):'')+act('Mark on map','mark')
+  const actions=(s===ships[0]?btn('Crew','fleet-crew','secondary small'):'')+change+join+(supply?act('Send captain for repairs and hands · '+crowns(5),'provision'):'')+act('Mark on map','mark')
   const posts=roles.map(k=>{
    const o=s.officers?.[k]
    return act(berths[k]+'<small>'+(o?escaped(o.name)+' · '+o.level:'Open')+'</small>','post','-'+k,k===role)
@@ -73,6 +94,7 @@ export function fleetMenu(g,{modal,resume,note,send,escaped,btn,embark}){
  }
  function choose(k){
   if(k==='fleet-yard')return embark()
+  if(k==='fleet-crew')return crew()
   if(k==='fleet-open')return open()
   const [,op,id,role,i,level]=k.split('-'),s=all().find(o=>o.uid===+id)
   if(op==='log'||op==='post')return open(+id,role,+i||0)
@@ -84,5 +106,5 @@ export function fleetMenu(g,{modal,resume,note,send,escaped,btn,embark}){
   if(op==='hire'||op==='skill')return send('fleet',{op,uid:s.uid,role,i:+i,level:+level})
   request(op,s)
  }
- return {open,choose,offer,yard}
+ return {open,crew,choose,offer,yard}
 }

@@ -3,7 +3,7 @@ import {armour} from './armour.js'
 import {greet,called,voiceOf,readings,ownLine,warmSpeech} from './strangers.js'
 import {officerVoice} from './officerTalk.js'
 import {story} from './officers.js'
-import {crewCast,muster} from './crewCalls.js'
+import {crewCast,muster,watchWords} from './crewCalls.js'
 import {ambientVoice,QC_CAST,isFrenchPerson,isFemale} from './voiceBase.js'
 
 // The number in each section is the recording number. Append new takes.
@@ -129,6 +129,14 @@ export function reply(p,c,heard){
   const i=c.times%3,text=story(p.officer)[i]
   const line=p.officer.from&&story({...p.officer,from:null})[i]
   return {heap:'crew',text,line:line!==text?line:undefined}
+ }
+ // Leave officers their story, and let warnings cut across ordinary talk.
+ const ship=c.ship
+ if(p.deck!=null&&ship?.morale!=null&&!ship.escort&&!c.news&&!c.french&&!ship.board&&!ship.fire&&!ship.flood&&
+  !(ship.hitAt>c.time-15||ship.hp<ship.rating*.85||ship.rig<75)&&!(c.times%3)){
+  const mood=ship.morale<40?['low','weary']:ship.morale>=85?['high','eager']:['fair','steady']
+  if(p.index%2)mood.reverse()
+  for(const key of mood)if(!heard.has(watchWords[key]))return {heap:'crew',text:watchWords[key]}
  }
  if(p.population?.at?.answer)return {text:p.population.at.answer}
  if(c.french)return frenchReply(p,c,heard)
