@@ -26,6 +26,7 @@ import {makeCamp} from './camps.js'
 import {arc as trajectory,looseArrow,arrowSpeed,bowVelocity,chainWindow,costs,fighters,focusTime,gravity,replyWindow} from '../shared/combat.js'
 import {distance} from '../shared/rules.js'
 import {FLASH,GLOW,SMOKE,vapour} from './vapour.js'
+import {smear} from './smear.js'
 
 const {sin,cos,PI,max,min,atan2}=Math
 const {smoothstep,damp,clamp}=T.MathUtils
@@ -152,40 +153,25 @@ function fallen(game){
  },slow:()=>game.clock-slow}
 }
 
-// A streak of light behind an edge that is not ours to swing.
+// The smear behind an edge that is not ours to swing.
 function wakes(scene){
-  const pool=[],N=11,index=[]
-  for(let i=1;i<N;i++){const k=i*2;index.push(k-2,k-1,k,k,k-1,k+1)}
+  const pool=[]
   const a=V(),b=V()
-  function make(){
-    const g=new T.BufferGeometry(),position=new T.BufferAttribute(new Float32Array(N*6),3).setUsage(T.DynamicDrawUsage),shade=new Float32Array(N*6)
-    for(let i=0;i<N;i++){const k=(1-i/(N-1))**1.7;for(let c=0;c<3;c++){shade[i*6+c]=.1*k;shade[i*6+3+c]=k}}
-    g.setAttribute('position',position);g.setAttribute('color',new T.BufferAttribute(shade,3));g.setIndex(index)
-    const mesh=new T.Mesh(g,new T.MeshBasicMaterial({vertexColors:true,transparent:true,depthWrite:false,side:T.DoubleSide,blending:T.AdditiveBlending}))
-    mesh.name='Blade wake';mesh.frustumCulled=false;mesh.visible=false;scene.add(mesh)
-    const w={mesh,position,id:null,n:0,fade:0};pool.push(w);return w
-  }
-  return (dt,list,now)=>{
+  return (dt,list,now,day=1)=>{
     for(const w of pool)w.seen=false
     for(const [e,who] of list){
-      const cutting=e.move!=='arrow'&&(now-(e.swung??-9)<.2||e.wind&&e.wind-now<.14)
+      const cutting=e.move!=='arrow'&&(now-(e.swung??-9)<.12||e.wind&&e.wind-now<.14&&now-e.wind<.12)
       if(!cutting||!who.edge?.(a,b))continue
       let w=pool.find(o=>o.id===e.id)||pool.find(o=>o.id===null)
-      if(!w){if(pool.length>5)continue;w=make()}
-      if(w.id!==e.id){w.id=e.id;w.n=0}
-      w.seen=true;w.fade=1
-      const p=w.position.array;p.copyWithin(6,0,(N-1)*6);p.set([a.x,a.y,a.z,b.x,b.y,b.z],0)
-      w.n=min(N,w.n+1);w.position.needsUpdate=true
-      w.mesh.material.color.setHex(e.move==='crush'?0xff7a30:0xbfd2e6)
+      if(!w){if(pool.length>5)continue;pool.push(w={trace:smear(scene),id:null})}
+      if(w.id!==e.id){w.id=e.id;w.trace.clear()}
+      w.seen=true
+      w.trace.step(dt,a,b,1,day,e.move==='crush'?0xb86a30:0x808a99)
     }
     for(const w of pool){
-      if(w.id===null)continue
-      if(!w.seen){
-        w.fade-=dt*7
-        if(w.fade<=0){w.id=null;w.n=0;w.mesh.visible=false;continue}
-      }
-      w.mesh.visible=w.n>2;w.mesh.geometry.setDrawRange(0,(w.n-1)*6)
-      w.mesh.material.opacity=.5*w.fade
+      if(w.id===null||w.seen)continue
+      w.trace.step(dt,null,null,0,day)
+      if(!w.trace.mesh.visible)w.id=null
     }
   }
 }
@@ -231,11 +217,12 @@ function effects(scene,game) {
     for(let i=0;i<3;i++)puff(SMOKE,x+rnd(),y+.34,z+rnd(),[k*(1.4+2*rnd()),k*(.6+Math.random()),2*k*rnd()],
      [.79,.62,.54],k*(.68+.56*Math.random()),1.02+.51*Math.random(),{alpha:.47,grow:1.94,drag:1.45})
   }
-  function shower(o,way,n,speed){
+  function shower(o,way,n,speed,life=.62){
+    const lift=speed<4?.7:1.5
     for(let i=0;i<n;i++){
       const v=V().randomDirection().multiplyScalar(speed*(.25+Math.random()*.75))
-      v.x+=way.x*speed*.45;v.z+=way.z*speed*.45;v.y+=1.5
-      bits.push({v,p:o.clone(),life:.16+Math.random()**2*.62,paint:i%4===0?0xfff3d0:i%2?0xffb84c:0xff8a2a})
+      v.x+=way.x*speed*.45;v.z+=way.z*speed*.45;v.y+=lift
+      bits.push({v,p:o.clone(),life:Math.min(.16,life*.5)+Math.random()**2*life,paint:i%4===0?0xfff3d0:i%2?0xffb84c:0xff8a2a})
     }
     if(bits.length>170)bits.splice(0,bits.length-170)
   }
@@ -251,6 +238,11 @@ function effects(scene,game) {
   const flash=(o,k,warm=true)=>{
     puff(FLASH,o.x,o.y,o.z,[0,0,0],[1,1,1],.28*k,.09,{alpha:.55,grow:.8})
     puff(GLOW,o.x,o.y,o.z,[0,0,0],warm?[1.5,.7,.2]:[.7,.8,1],1.1*k,.13,{alpha:.5,grow:.4})
+  }
+  // Where two edges bite: a few centimetres for a couple of frames.
+  const nick=(o,k)=>{
+    puff(FLASH,o.x,o.y,o.z,[0,0,0],[1,1,1],.07*k,.06,{alpha:.34,grow:.5})
+    puff(GLOW,o.x,o.y,o.z,[0,0,0],[1,.62,.26],.11*k,.07,{alpha:.4,grow:.3})
   }
   function event(m){
     if(m.kind==='burst'){
@@ -289,7 +281,7 @@ function effects(scene,game) {
       if(m.wood){
         puff(SMOKE,origin.x,origin.y,origin.z,[way.x,.4,way.z],[.67,.42,.2],.2,.28,{alpha:.45,grow:1.6})
       }else if(blow?.clash){
-        shower(origin,way,heavy?38:24,heavy?7:5.4);flash(origin,heavy?1.25:.8)
+        shower(origin,way,heavy?16:10,heavy?3.1:2.4,.2);nick(origin,heavy?1:.75)
       }else if(m.wound?.ball){
         // Fibres kick out towards the eye. A few darker flecks carry
         // through the coat in the direction the ball was travelling.
@@ -307,9 +299,9 @@ function effects(scene,game) {
         if(m.wound.hard)bleed(at,way,Math.round(2+3*k),speed*.68)
       }else{
         if(!blow?.blunt)bleed(origin,way,m.fatal?20:heavy?15:9,heavy?3.4:2.6)
-        if(foe&&mailed.test(foe.kind||''))shower(origin,way,heavy?16:9,4.6)
+        if(foe&&mailed.test(foe.kind||''))shower(origin,way,heavy?9:5,2.6,.2)
         puff(SMOKE,origin.x,origin.y,origin.z,[way.x*.9,.2,way.z*.9],[.62,.55,.45],heavy?.15:.1,.4,{alpha:.13,grow:2})
-        if(heavy)flash(origin,.7)
+        if(heavy)nick(origin,.6)
       }
     }
   }
@@ -371,7 +363,7 @@ function effects(scene,game) {
       scene.remove(a.object);arrows.delete(id)
     }
     const now=game.w.time,list=game.fighters?.()||[]
-    if(!game.reduceCombat)wake(dt,list,now)
+    if(!game.reduceCombat)wake(dt,list,now,(game.day??1)*(1-.62*(game.weather?.rain||0)))
     for(const [e,who] of list){
       if((e.danger||e.kind==='mauler')&&distance(e,game.p)<24){
         const slam=e.move==='crush'&&e.kind==='mauler'&&now-e.swung<.26&&who.slam!==e.swung
@@ -399,10 +391,10 @@ function effects(scene,game) {
     if(warned.size>40)warned.clear()
     for(let i=glints.length-1;i>=0;i--){
       const q=glints[i];q.age+=dt
-      const u=q.age/.26
+      const u=q.age/.18
       if(u>=1){scene.remove(q.m);q.m.material.dispose();glints.splice(i,1);continue}
       if(q.who.edge?.(hilt,tip))q.m.position.copy(tip)
-      const k=sin(PI*min(1,u*1.05))**.6*(q.harsh?1.15:.9);q.m.scale.setScalar(max(.01,k));q.m.material.rotation=.5*u;q.m.material.opacity=min(1,k*1.2)
+      const k=sin(PI*min(1,u*1.05))**.6;q.m.scale.setScalar(max(.01,k*(q.harsh?.44:.3)));q.m.material.rotation=.5*u;q.m.material.opacity=k*.8
     }
     let n=0
     for(const b of bits){

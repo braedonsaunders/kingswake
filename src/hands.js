@@ -10,6 +10,7 @@ import {edgeContact,heldStroke} from './edgeFeel.js'
 import {impactTime,swingTime} from '../shared/reach.js'
 import {tuckSleeve,sleeveDrop} from './ownSleeves.js';
 import {followThrough,tip as workingEnd} from './followThrough.js'
+import {smear} from './smear.js'
 import {twoHands,arms,melee,trap,isThrown,isAmmo} from '../shared/weapons.js'
 import {shieldOut,wornOf} from '../shared/armour.js'
 import {weaponHand,poseWeapon} from './armsHands.js'
@@ -293,6 +294,11 @@ function grain() {
 
 const tools = { hands(){}, axe, hammer, shovel, pick, sword, drill, lantern, grain, bow };
 const heavy = new Set(['axe','hammer','shovel','pick','drill']);
+// A drawn arm waits low and to the right, point up and away, so the man in
+// front is never behind it: [right, down, pitch, yaw] from its carried pose.
+const aside = {shortsword:[.35,-.3,0,-.16], longsword:[.55,-.45,-.06,-.42], greatsword:[.7,-.6,-.04,-.62],
+  waraxe:[.75,-1.25,-.46,-.34], boardingaxe:[.5,-.6,-.22,-.28], maul:[.75,-.7,-.34,-.4],
+  spear:[.5,-.45,.05,-.34], staff:[.5,-.45,.08,-.28], knife:[.25,-.25,0,-.1]};
 const facing = { hands:0, axe:-.81, hammer:-.86, shovel:-.69, pick:-.723, sword:-.67,
   drill:-.76, lantern:-.55, grain:-.28, bow:-1.321 };
 // Wrist travel to put each tool's working edge near the sight at 45%.
@@ -324,33 +330,15 @@ function armor(mats) {
   return p.build();
 }
 
+// Our own edge, from two thirds out to the point. See smear.js.
 function bladeWake(scene) {
-  const g=new THREE.BufferGeometry(),a=new THREE.BufferAttribute(new Float32Array(36),3);
-  const index=[],colors=[];
-  for(let i=0;i<6;i++){
-    const t=(1-i/5)**2;
-    colors.push(.06*t,.06*t,.062*t,.95*t,.77*t,.45*t);
-    const k=i*2;
-    if(i)index.push(k-2,k-1,k,k,k-1,k+1);
-  }
-  g.setAttribute('position',a);g.setAttribute('color',new THREE.Float32BufferAttribute(colors,3));g.setIndex(index);
-  const mat=new THREE.MeshBasicMaterial({vertexColors:true,depthWrite:false,transparent:true,
-    side:THREE.DoubleSide,blending:THREE.AdditiveBlending});
-  const mesh=new THREE.Mesh(g,mat),tip=V();
-  mesh.frustumCulled=false;scene.add(mesh);
-  let length=0;
-  return (grip,alpha,model,key)=>{
-    mesh.visible=alpha>.001;
-    if(!mesh.visible){length=0;return}
-    a.array.copyWithin(6,0,30);
-    for(let i=0;i<2;i++){
-      tip.copy(workingEnd(model,model.inlay?.visible?'steel':key)).multiplyScalar(i?1:.2)
-        .applyQuaternion(model.group.quaternion).applyQuaternion(grip.quaternion).add(grip.position);
-      a.setXYZ(i,tip.x,tip.y,tip.z);
-    }
-    length=min(6,length+1);
-    g.setDrawRange(0,(length-1)*6);
-    a.needsUpdate=true;mat.opacity=alpha;
+  const trace=smear(scene),a=V(),b=V();
+  return (dt,grip,strength,model,key,light)=>{
+    if(strength<=.001){trace.step(dt,null,null,0,light);return}
+    const end=workingEnd(model,model.inlay?.visible?'steel':key);
+    a.copy(end).multiplyScalar(.67).applyQuaternion(model.group.quaternion).applyQuaternion(grip.quaternion).add(grip.position);
+    b.copy(end).applyQuaternion(model.group.quaternion).applyQuaternion(grip.quaternion).add(grip.position);
+    trace.step(dt,a,b,strength,light);
   };
 }
 
@@ -732,6 +720,11 @@ export function makeHands() {
       const dy=.068*step+.039*breath-pitchLag*1.15-fall-.38*moving-6.1*lower+.18*impact;
       grip.position.set(...h.right.at);grip.position.x+=dx;grip.position.y+=dy;
       grip.rotation.set(...h.right.turn,'XYZ');
+      const clear=melee(equipped)&&!throwing&&aside[equipped]
+      if(clear){
+        grip.position.x+=clear[0];grip.position.y+=clear[1]
+        grip.rotation.x+=clear[2];grip.rotation.y+=clear[3]
+      }
       if(melee(equipped)&&!throwing&&(cutting||block>.02)){
         blade()
         if(!cutting&&twoHands(equipped))grip.position.z-=2.65*sin(PI*bash)
@@ -740,6 +733,8 @@ export function makeHands() {
         left.visible=support.visible=true;
         left.position.set(...h.left.at);left.position.x+=dx;left.position.y+=dy;
         left.rotation.set(...h.left.turn,'XYZ');
+        // The second hand stays on the haft wherever the first has taken it.
+        if(clear)left.position.set(0,0,equipped==='spear'?-3.95:equipped==='greatsword'?1.92:-2.72).applyQuaternion(grip.quaternion).add(grip.position)
         if(melee(equipped)&&(cutting||block>.02)){
           const along=equipped==='spear'?-3.95:equipped==='greatsword'?1.92:-2.72
           left.position.set(0,0,along).applyQuaternion(grip.quaternion).add(grip.position)
@@ -855,10 +850,10 @@ export function makeHands() {
       if(c?.blood)stainedAt=c.hit
       stain.value=game.options?.blood===false?0:.88*(1-smooth(time-stainedAt,4,11))
       reading=swing||p.guard?0:damp(reading,game.holds?.reading?.()?1:0,12,dt)
-      grip.position.set(x*.93+.09*sway+.043*breath-yawLag*1.4-.56*moving,
-        -1.52+.063*step-4.5*reading-6.2*lower+.036*breath-pitchLag*1.6-fall-.5*moving,-5.87+impact*.36)
-      grip.rotation.set(-.52-.26*moving-.75*reading-.72*lower+pitchLag*.42+.11*impact,
-        .068-.076*impact,-.056+.038*sway+.45*moving+.035*breath+.11*impact+yawLag*.44,'YXZ')
+      grip.position.set(x*1.12+.09*sway+.043*breath-yawLag*1.4-.56*moving,
+        -2.04+.063*step-4.5*reading-6.2*lower+.036*breath-pitchLag*1.6-fall-.5*moving,-5.87+impact*.36)
+      grip.rotation.set(-.6-.26*moving-.75*reading-.72*lower+pitchLag*.42+.11*impact,
+        .068-.076*impact,-.4+.038*sway+.45*moving+.035*breath+.11*impact+yawLag*.44,'YXZ')
       const brace=blade()
       const bash=sin(PI*smooth(time-(game.bash??-10),0,.45))
       if(!shieldOut(p)&&bash>0){
@@ -999,7 +994,7 @@ export function makeHands() {
       for(const item of offhand.values())item.visible=false
       glow=0
     }
-    trace(grip,glow,model,equipped);
+    trace(dt,grip,glow/.14,model,equipped,(game.day??1)*(1-.62*(game.weather?.rain||0)));
     shadflies(game.shadflies,time,camera)
     support.scale.x=support.scale.z=arm.scale.x=arm.scale.z=isGun(equipped)?.8:1
     if(!isBow&&!isGun(equipped)){
