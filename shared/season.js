@@ -40,13 +40,24 @@ export function seasonAt(w){
  return {leaves,bare,snow,ice,cold}
 }
 
+const freeze=129,thaw=44
 export const frozenFields=w=>{
  if(w?.yearStart==null)return false
  const d=dayOfYear(w)
- return d>=129||d<44
+ return d>=freeze||d<thaw
 }
 export const southForWinter=w=>{
  if(w?.yearStart==null)return false
  const d=dayOfYear(w)
  return d>=120||d<46
+}
+
+// Milking and laying happen every half day. Count frozen harvests even
+// across New Year or a very long absence, without stepping through days.
+export function frozenPeriods(w,at,n){
+ if(!n||w.yearStart==null)return 0
+ const span=yearDays*2,length=(yearDays-freeze+thaw)*2
+ const count=i=>{const year=Math.floor(i/span);return year*length+Math.min(length,i-year*span+1)}
+ const first=Math.floor((at-w.yearStart)/(lakeDay/2))-freeze*2
+ return count(first+n)-count(first)
 }

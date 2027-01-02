@@ -152,6 +152,25 @@ function carpentry(m,g,rnd,b){
 
 // ---- The yards -------------------------------------------------------------
 const flags=[0x9e2b25,0x24527a,0x2f6b4f,0xc07a22,0x5c3568,0x1f6f78,0x7c3a22,0x3f4a5e]
+// Fit inside the existing back rail, from the shed's last post to
+// the corner. Weatherboards follow the ground, even on sloping farms.
+export function leeWall(g){
+ const m=new Mason(),top=x=>g(x,-4.62)+1.94
+ for(let i=0;i<24;i++){
+  const x=-.2+(i+.5)*.25,y=top(x)
+  m.box('oak',shake[(i*7+i%3)%shake.length],x,y-2.08,-4.62,.247,2.08,.088)
+ }
+ for(let j=0;j<3;j++){
+  const x=-.2+j*2,u=x+2
+  m.box('oak',dark,x,top(x)-2.08,-4.5,.15,2.15,.15)
+  for(const d of [0,.45,1.65])m.beam('oak',d<.1?raw:old,[x,top(x)-d,-4.52],[u,top(u)-d,-4.52],.14)
+  m.beam('oak',ash,[x,top(x)-.47,-4.5],[u,top(u)-1.62,-4.5],.108)
+  for(const a of [x+.1,u-.1])m.box('plain',iron,a,top(a)-.45,-4.43,.045,.045,.035)
+ }
+ const wall=m.finish(palette())
+ wall.name='Lee wall'
+ return wall
+}
 // An open-fronted shed, rack, trough and hinged five-bar gate. Build all
 // the rails and shingle courses into the same batches as the rest of the yard.
 function rails(m,g,rnd,b){
@@ -187,7 +206,7 @@ function rails(m,g,rnd,b){
  for(const f of sides)for(const s of sides)post(m,g,x+s*w/2,z+f*1.12,eave,.107,{square:true})
  for(let i=0;i<13;i++){
   const u=x-w/2+w*(i+.5)/13,h=g(u,z-1.14)-.1
-  m.box('oak',pick(shake,rnd),u,(eave+h)/2,z-1.14,w/13-.01,eave-h,.108)
+  m.box('oak',pick(shake,rnd),u,h,z-1.14,w/13-.01,eave-h,.108)
  }
  gable(m,x,z,w+.65,2.92,eave,.66,rnd,{course:.36})
  if(hen){
@@ -209,7 +228,7 @@ function rails(m,g,rnd,b){
   if(side>0){
    for(let i=0;i<9;i++)brace(m,[x-1.07+.264*i,y,z+.21],[x-1.07+.264*i,y+.67,z+.43],.048)
    m.box('oak',old,x,y+.69,z+.43,2.41,.07,.09)
-   for(const u of [-.64,.03,.69])m.put('hay',x+u,y,z,.1+rnd()*.21,.72)
+   if(!b.owner)for(const u of [-.64,.03,.69])m.put('hay',x+u,y,z,.1+rnd()*.21,.72)
   }
  }
  // Irregular trampled ground follows the terrain. A shallow stone-lined

@@ -1,3 +1,5 @@
+import {canCut,cutting,rackSize,ration,penMood} from '../shared/winterStock.js'
+import {frozenFields} from '../shared/season.js'
 import {crowns} from '../shared/purse.js'
 import {nestAt,nearNest,basket,roostPrice} from '../shared/campHens.js'
 import {stockShip} from '../shared/stalls.js'
@@ -22,28 +24,40 @@ export function makePenBook(g,{send,modal,resume,began}){
   const until=Math.ceil((at+DAY/2-t)*24/DAY)
   modal('Camp hens','<p>'+eggs+' of 6 eggs. Each egg gives one food. '+(eggs===6?'The nest is full.':'They’ll lay again within '+until+(until===1?' hour.':' hours.'))+'</p>'+
    '<button class="action" id="eggs" '+(!eggs?'disabled':'')+'>Gather eggs</button>'+
-   '<p>Grain doubles the next two clutches. The hens can always forage.</p><button class="secondary" id="scatter" '+(s.fed>t?'disabled>Grain scattered':'>Scatter one grain · '+g.p.goods.grain+' held')+'</button>','Camp')
+   '<p>Grain doubles the next two clutches. The fire and lean-to keep them laying through the frost.</p><button class="secondary" id="scatter" '+(s.fed>t?'disabled>Grain scattered':'>Scatter one grain · '+g.p.goods.grain+' held')+'</button>','Camp')
   document.getElementById('eggs').onclick=()=>act('eggs',b)
   document.getElementById('scatter').onclick=()=>act('scatter',b)
  }
  function open(b){
   const v=g.w.province,options=[],c=breeds[b.kind],s=b.herd,n=s?.n||0,h=landOf(v,b)
   const title=c.name+' · '+n+' of '+c.max
+  const diet=ration[b.kind],cold=frozenFields(g.w),stock=b.rack||0
   let text=c.produce+'. '
+  if(n&&cold)text+=penMood(g.w,b)+'. '
   if(!n)text+='Buy a pair at a farm or harbour with '+c.many+'. The seller delivers them here.'
   else{
    const fed=s.fed>g.w.time
-   text+=(fed?'Fed. ':'Feed them to increase production. ')+(n===1?'Buy a mate to breed again. ':n<c.max?'Next birth in '+Math.max(1,Math.ceil((s.birth-g.w.time)/DAY*10)/10)+' days. ':'The pen is full. ')
+   text+=(cold?'':fed?'Fed. ':'Feed them to increase production. ')+(n===1?'Buy a mate to breed again. ':n<c.max?'Next birth in '+Math.max(1,Math.ceil((s.birth-g.w.time)/DAY*10)/10)+' days. ':'The pen is full. ')
    if(c.yield)text+='Produce goes to the town store twice a day. '
-   text+='Assign an animal keeper in the town book for regular feeding.'
+   if(!cold)text+='An animal keeper can feed them on pasture.'
    if(managed(v,g.p,b)){
-    options.push(['Add feed for one day',()=>act('feed',b),s.fed>g.w.time+DAY/2])
+    if(!cold)options.push(['Add feed for one day',()=>act('feed',b),s.fed>g.w.time+DAY/2])
     options.push(['Take meat…',()=>{
      modal('Take meat?', '<p>This removes one '+c.one+' and adds '+c.meat+' food to the store in '+escape(h.name)+'.</p><button class="secondary" id="keepHerd">Cancel</button> <button class="action" id="takeMeat">Take meat</button>','Livestock')
      document.getElementById('keepHerd').onclick=()=>open(b)
      document.getElementById('takeMeat').onclick=()=>act('meat',b,{count:n})
     }])
    }
+  }
+  text+='</p><p><b>Winter rack · '+stock/2+' days</b><br>'+diet.need+'. '
+  if(diet.lee&&b.lee)text+='Wall in place. '
+  if(diet.hay)text+='Cut hay once a day in summer or use grain. '
+  text+=c.yield?'Empty racks cost produce, never lives.':'Hungry pigs slow down but stay safe.'
+  if(managed(v,g.p,b)){
+   const top=stock>=rackSize
+   if(diet.hay&&cutting(g.w))options.push([top?'Rack full':canCut(g.w,b)?'Cut and stack hay · up to 20 days':'Hay cut today',()=>act('cut',b),!canCut(g.w,b)])
+   if(diet.lee&&!b.lee)options.push(['Build lee wall · 3 wood',()=>act('lee',b)])
+   if(!top)options.push([(diet.key==='food'?'Make mash · 1 food':'Store 1 grain')+' for '+Math.min(4,(rackSize-stock)/2)+' days',()=>act('rack',b,{stock})])
   }
   if(b.kind==='sheepfold'&&managed(v,g.p,b)){
    const f=g.p.flock
@@ -136,7 +150,8 @@ export function makePenBook(g,{send,modal,resume,began}){
    }
    if(!b.done||!isPen(b)||!nearGate(q,b))continue
    const c=breeds[b.kind]
-   add(3,gate(b),{ahead:true,text:c.name+' · '+(b.herd?.n||0)+' of '+c.max,go:()=>open(b)})
+   const mood=b.herd&&penMood(g.w,b)
+   add(3,gate(b),{ahead:true,text:c.name+' · '+(b.herd?.n||0)+' of '+c.max+(mood?' · '+mood:''),go:()=>open(b)})
   }
  }}
 }
