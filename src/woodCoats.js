@@ -149,4 +149,5 @@ export function addTrim(kind,bones){
  const part=ornaments.get(kind).clone()
  part.castShadow=part.receiveShadow=true
  ;(kind==='wolverine'?bones.tail0:bones.head).add(part)
+ return part
 }

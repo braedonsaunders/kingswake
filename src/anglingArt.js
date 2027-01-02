@@ -344,6 +344,11 @@ function marking(c,{id,b,SL,up,dn,X,Y}){
    dot(x,-.007,.011,'#f3422c')
    dot(x-.003,-.011,.004,'#ff9866')
   }
+ }else if(id==='smelt'){
+  const y=dn(.027)*.68
+  dot(.027,y,.012,'#771924')
+  dot(.026,y,.009,'#d52831')
+  dot(.023,y-.003,.0035,'#ffa984')
  }else if(id==='laker'){
   for(let i=1;i<50;i++){
    const f=i/50,t=.34+.19*f

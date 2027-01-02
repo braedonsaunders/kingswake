@@ -30,7 +30,7 @@ import {isNight} from '../shared/talk.js'
 const {abs,min,max,cos,sin,atan2,hypot,PI}=Math
 const heading=(e,p)=>atan2(p.x-e.x,e.z-p.z)
 const calm=e=>{e.wind=e.launch=e.running=e.target=e.warn=e.alert=0}
-const waterside=k=>floats(k)||k==='heron'
+const waterside=k=>floats(k)||k==='heron'||k==='canadaGoose'||k==='peregrine'
 const living=p=>p.hp>0&&!p.down&&!p.swim&&!p.row&&!p.deck&&!p.aboard
 const duskOrDark=now=>{const t=(now%2400+2400)%2400;return isNight(now)||t<180||t>1150}
 const siteBookOf=game=>game.w.sites||game.world?.w?.province?.sites
@@ -211,7 +211,7 @@ export function survey(game,players){
  for(const id in w.taken)if(w.taken[id]+46<=now)delete w.taken[id]
  const nearby=new Map(),crossing=passing(game.world.w,w.taken)
  for(const p of watching)for(const h of herds(t,p.x,p.z,reach(p)+(crossing?930:380))){
-  if(h.kind!=='eagle'&&!(crossing&&flies(h.kind)&&floats(h.kind))&&distance(h,p)>reach(p)+79)continue
+  if(!h.sky&&h.kind!=='eagle'&&!(crossing&&flies(h.kind)&&floats(h.kind))&&distance(h,p)>reach(p)+79)continue
   if(quarry[h.kind]&&(waterside(h.kind)||walking.includes(p))&&activeHerd(h,game.world.w))nearby.set(h.id,h)
  }
  surveyDens(game,players)
@@ -491,7 +491,7 @@ function respond(game,e,players,refs,pack,leaders){
  if(!h||e.hp<=0)return
  const ran=e.speed>1
  e.speed=e.rest=0;e.climb=0;e.forage=0
- if(h.fishing||h.kind==='eagle'){Object.assign(e,roam(game.t,h,0,now));return}
+ if(h.sky||h.fishing||h.kind==='eagle'){Object.assign(e,roam(game.t,h,e.index,now));return}
  if(floats(e.kind)||flies(e.kind))return startled(game,e,h,players)
  if(!clear(game,h,e.x,e.z,e.jobSpawn||e.testing)){delete hunt.animals[e.id];delete w.tracks[e.id];hunt.herds.delete(e.id);return}
  if(e.stun>now)return

@@ -63,7 +63,7 @@ function buildCell(chart,i,j,defer){
    if(dy!==null)out.push({id:idBase+'.drop',type:'droppings',kind:h.kind,herdId:h.id,x:p.x,y:dy,z:p.z,yaw:p.yaw,scale:h.kind==='moose'||h.kind==='bear'?1.35:h.kind==='hare'?.62:1})
   }
   // 4. Plucked or shed feathers near grouse and fox sites.
-  if((h.kind==='grouse'||h.kind==='fox')&&(h.open||h.woods)){
+  if(h.sky||(h.kind==='grouse'||h.kind==='fox')&&(h.open||h.woods)){
    const a=seed*13,d=2.8+2.4*(seed%1)
    const fx=h.x+sin(a)*d,fz=h.z-cos(a)*d,fy=okGround(chart,fx,fz)
    if(fy!==null)out.push({id:idBase+'.fth',type:'feathers',kind:h.kind==='fox'?'grouse':h.kind,herdId:h.id,x:fx,y:fy,z:fz,yaw:a})
@@ -143,7 +143,7 @@ export function describeSign(sign,liveAt,snow=0){
   const what=sign.kind==='bear'?'Bear scat full of berry seeds':sign.kind==='fox'?'Fox scat with fur in it':sign.kind==='wolf'?'Wolf scat along the run':'Fresh '+name+' droppings'
   return what+trail
  }
- if(sign.type==='feathers')return 'Barred grouse feathers scattered on the moss'+(trail||' · flushed from cover')
+ if(sign.type==='feathers')return ({owl:'Soft bars on a downy fringe',raven:'Blue sheen on a black quill',peregrine:'A narrow slate pinion',canadaGoose:'A long, brown flight feather'}[sign.kind]||'Barred grouse feathers scattered on the moss')+(trail||(sign.kind==='grouse'?' · flushed from cover':' · '+name+' passed overhead'))
  if(sign.type==='beaver_stump')return 'Hourglass-chewed stump and fresh pale chips · beaver works this bank'+(trail||'')
  return 'Animal sign · '+name+trail
 }
