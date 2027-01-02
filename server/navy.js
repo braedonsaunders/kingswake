@@ -92,7 +92,7 @@ import {crewDeck} from '../shared/crewDeck.js'
 import {tickMagpies,minded,keepStation,run,spill,wing} from './magpies.js'
 import {shotAt,struckGalley} from './galleys.js'
 import {struckRaid} from './raids.js'
-import {open as openChest} from './boarders.js'
+import {open as openChest,waitingAtRail} from './boarders.js'
 import {hands,aboard,canTakeHelm,helmsman,give,wheel,signOff,leaveDeck,allAboard,mayTake,takeOut} from './mates.js'
 
 const dt=.1
@@ -2397,7 +2397,7 @@ export function tickNavy(world){
   if(world.w.province?.yielding||world.active.size)steerTraffic(world,[],dt)
   if(going)return
   if(f.enemies.length||f.events.length||f.shots.length){
-   f.enemies=f.enemies.filter(e=>(e.haven||e.hunt)&&e.hp>0);f.shots=f.shots.filter(b=>b.iceRig||b.battery&&b.id>0||b.battle&&f.battle?.visible)
+   f.enemies=f.enemies.filter(e=>(e.haven||e.hunt||waitingAtRail(world,e))&&e.hp>0);f.shots=f.shots.filter(b=>b.iceRig||b.battery&&b.id>0||b.battle&&f.battle?.visible)
    f.events=f.events.filter(q=>q.t>now-.85&&(q.id>1e9||q.proof||f.battle?.visible||q.kind==='gun'&&q.bank==='deck'))
    if(f.shots.length)ballistics(world,f.shots.some(b=>b.iceRig)?f.enemies:f.enemies.filter(e=>e.battle))
   }
@@ -2448,7 +2448,7 @@ export function tickNavy(world){
   if(far)for(const q of hands(world,s))if(q.skills&&aboard(q))q.skills.sailing+=far
   if(!s.lift&&!s.ballast&&!f.enemies.some(e=>e.ruse?.hands?.includes(s.id)))piratePass(world,p,s,()=>!danger(world,s,550)&&range(s,closePort(world,s))>1100&&spawn(world,s))
  }
- f.enemies=f.enemies.filter(e=>e.hp>0&&(e.haven||e.hunt||players.some(p=>range(p,e)<(e.struck||e.pie!==undefined?1800:720))))
+ f.enemies=f.enemies.filter(e=>e.hp>0&&(e.haven||e.hunt||waitingAtRail(world,e)||players.some(p=>range(p,e)<(e.struck||e.pie!==undefined?1800:720))))
  const afloat=players.filter(s=>!s.lift)
  for(const s of players)if(s.active&&s.lift)upkeep(world,s,players)
  harbourGuns(world,afloat)
@@ -2458,6 +2458,7 @@ export function tickNavy(world){
  const line=escorts.length?[...afloat,...escorts]:afloat
  const fight=escorts.length?[...exposed,...escorts.filter(s=>!refuge(world,s,true)&&!s.limp)]:exposed
  for(const e of f.enemies){
+  if(waitingAtRail(world,e))continue
   if(waitingForCrew(f,e)){
    e.speed=e.turn=e.sway=0
    // A guest can hail before the host. Pause the bell and the volley together.
