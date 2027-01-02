@@ -1,4 +1,4 @@
-import {maxHealth} from '../shared/growth.js'
+import {perk,maxHealth} from '../shared/growth.js'
 import {lotShopAt} from '../shared/lotShops.js'
 import {lotScreened} from '../shared/lotRules.js'
 import {reportCrime} from './reputation.js'
@@ -242,7 +242,7 @@ export function shopAction(world,p,a){
  const total=price*lots,amount=qty*lots
  if(p.gold<total)return reply(9)
  if(o.tackle){
-  if(!p.angling||p.angling[k]||k==='spoon'&&p.angling.xp>=12)return
+  if(!p.angling||p.angling[k]||k==='spoon'&&perk(p,'ashRod'))return
   if(!move(p,till,{gold:price}))return
   p.angling[k]=true
   book.sold[k]=(book.sold[k]||0)+1

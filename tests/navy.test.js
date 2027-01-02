@@ -1,3 +1,4 @@
+import {newGrowth,setRank,choose,rank} from '../shared/growth.js'
 import {foreRail,gunSeat,gunMount,trainedGun} from '../shared/hullDeck.js'
 import {district} from '../shared/streets.js'
 import {helm} from './helm.js'
@@ -11,7 +12,7 @@ import {canLand,chase,defeat,initNavy,joinNavy,leaveNavy,navyAction,settle,tickN
 import {maxWaypoints,supply,pursuer,brakeCue,design,estimate,range,draught,channel,plot,offset,vessel,specs,sailing,windAt,maxDock,refillCost,boardable,hulls,liveries,volley,travelCredit} from '../shared/navy.js'
 // A long empty shore across the bay from Still Water.
 const shore={x:-19704,z:-751}
-import {approach,pinCourse,depthAt} from '../src/navyChart.js'
+import {approach,pinCourse,depthAt,chartInfo} from '../src/navyChart.js'
 import {Director} from '../src/audioDirector.js'
 import {crewKey} from '../shared/crewCalls.js'
 
@@ -25,7 +26,7 @@ function fixture(chart=blue){
  return {w,p,s:p.ship,f:w.w.fleet,act:(op,a)=>act(w,p,op,a)}
 }
 function join(w,id){
- const p={...newPockets(),id,tales:[],gold:28,goods:{wood:12,ore:3},skills:{sailing:0},x:48,z:-3}
+ const p={...newPockets(),id,tales:[],gold:28,goods:{wood:12,ore:3},growth:newGrowth(),hp:100,x:48,z:-3}
  w.active.set(id,p);joinNavy(w,p,true);return p
 }
 // Off the pier, or on to it, with nobody watching the whole of it.
@@ -1043,4 +1044,92 @@ test('the Tea Thief answers a stationary bow mount before striking her colours',
  }
  assert.ok(hit>tell+1,'the smuggler must give warning and get a shot home')
  assert.ok(shots>5&&boardable(e),'the bow alone must still be able to win')
+})
+
+test('sail handling belongs to the hand on the wheel, with two independent choices',()=>{
+ const t=fixture(),{act,p,s}=t
+ launch(t)
+ setRank(p,'sailing',100)
+ choose(p,'holdHeading');choose(p,'reefFast')
+ Object.assign(s,{sway:2,speed:1.2,rudder:.6,turn:.2,trim:30})
+ act('anchor')
+ assert.deepEqual([s.sway,s.speed,s.rudder,s.turn],[0,0,0,0])
+ act('anchor');assert.equal(s.trim,null)
+ act('anchor');s.canvas=0;act('canvas',{sail:3});assert.equal(s.canvas,.5)
+ act('canvas',{sail:1});assert.equal(s.canvas,1/3)
+ act('canvas',{sail:0});assert.equal(s.canvas,0)
+ choose(p,'backWater',true);choose(p,'oarStart',true)
+ s.canvas=.7;act('helm',{helm:0,oars:-1});assert.equal(s.canvas,0)
+ s.turn=.6;act('anchor');assert.equal(s.turn,.6)
+ act('helm',{helm:0,oars:1});assert.equal(s.sail,1)
+})
+test('only travel toward a mark teaches navigation, and idle time teaches neither skill',()=>{
+ const t=fixture(),{act,w,p,s}=t
+ launch(t)
+ Object.assign(s,{speed:0,canvas:0,sail:0,anchor:true})
+ advance(w,60)
+ assert.deepEqual(p.growth.xp,{})
+ act('canvas',{sail:3})
+ s.route=[offset(s,0,-8000)]
+ advance(w,100)
+ assert.ok(p.growth.xp.navigation>0)
+ assert.equal(p.growth.xp.navigation,p.growth.xp.sailing)
+ s.route=[offset(s,0,8000)]
+ const before=p.growth.xp.navigation
+ advance(w,200)
+ assert.ok(p.growth.xp.sailing>before)
+ assert.ok((p.growth.xp.navigation-before)<5)
+ assert.equal(rank(p,'sailing'),2)
+})
+test('a wreck needs a long hook at 55 m and pays out just once, with the chosen supplies',()=>{
+ for(const chain of [true,false]){
+  const t=fixture(),{p,s,act,f}=t
+  launch(t)
+  Object.assign(s,{kits:0,flood:4,rig:70,mag:{chain:0,grape:0,hot:0}})
+  f.wrecks.push({id:33,x:s.x+55,z:s.z,pay:3})
+  act('loot');assert.equal(f.wrecks.length,1)
+  setRank(p,'salvaging',100);choose(p,chain?'wreckChain':'wreckGrape');choose(p,chain?'wreckDress':'wreckBar')
+  act('loot');act('loot')
+  assert.equal(f.wrecks.length,0)
+  assert.deepEqual([s.kits,s.rig,s.flood],[1,82,0])
+  assert.deepEqual([s.mag.chain,s.mag.grape],chain?[2,0]:[0,2])
+  assert.deepEqual([p.goods.cloth,p.goods.ribs,p.goods[chain?'dressing':'bar']],[1,1,chain?2:1])
+ }
+})
+test('a trained carpenter uses the right stock once and never spends on a sound hull',()=>{
+ const t=fixture(),{p,s,act}=t
+ launch(t);t.w.w.province={builds:[]}
+ setRank(p,'shipwright',100);choose(p,'hullPlug');choose(p,'ironPatch')
+ Object.assign(s,{kits:0,anchor:true,speed:0,hp:specs(s).hp,rig:100})
+ Object.assign(p.goods,{cloth:2,wood:6,bar:1})
+ act('repair');assert.equal(p.goods.wood,6)
+ s.rig=60;s.flood=8;act('repair');assert.equal(p.goods.cloth,0);assert.equal(s.flood,0)
+ s.repair=0;s.hp=10;act('repair');act('repair')
+ assert.equal(p.goods.wood,0);assert.equal(s.hp,20);assert.equal(p.goods.bar,1)
+ choose(p,'rigSplice',true);s.repair=0;act('repair')
+ assert.equal(p.goods.bar,0);assert.equal(s.rig,80)
+ choose(p,'seaWood',true);s.anchor=false;s.speed=5;p.goods.wood=6;s.repair=0
+ act('repair');assert.equal(p.goods.wood,0)
+ s.repair=0;s.goods.ribs=1;s.hp=1;act('repair')
+ assert.equal(s.hp,specs(s).hp/2)
+})
+test('a paid fitting packs a spare kit, changing back to an owned one does not',()=>{
+ const {p,s,act}=fixture(),d=design(s)
+ setRank(p,'shipwright',100)
+ d.fit.rig='lateen';act('refit',{design:d})
+ const kits=s.kits
+ act('refit',{design:d})
+ assert.equal(kits,s.kits+1)
+})
+test('the pilot reads a selected course with alternative sounding and landmark notes',()=>{
+ const {p,s}=fixture(),chart={...blue,lonlat:()=>({lat:1,lon:1}),nearest:()=>pier}
+ Object.assign(s,{x:0,z:0,speed:5,yaw:0})
+ const q={x:300,z:-200},a={x:300,z:0},read=()=>chartInfo(s,q,chart,[a,q],p)
+ assert.doesNotMatch(read(),/Out /)
+ setRank(p,'navigation',100);choose(p,'pinKeel');choose(p,'pinShoal')
+ const card=read()
+ for(const label of ['Out 056°','2 min','m clear','Back 236°','Right 90°','Least sampled 15.0 m','Approach 000°','Turn 90° at mark 1'])assert.ok(card.includes(label),label+card)
+ choose(p,'pinPort',true);choose(p,'pinLeg',true)
+ assert.match(read(),/to West.*Longest/)
+ assert.doesNotMatch(read(),/m clear|sampled/)
 })

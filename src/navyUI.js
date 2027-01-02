@@ -8,7 +8,6 @@ import {rankOf} from '../shared/orders.js'
 import {runs,runFor,offerFor} from '../shared/running.js'
 import {colours,flagFinds,flying,hasFlag} from '../shared/colours.js'
 import {winterLine,breakerFare} from '../shared/iceLock.js'
-import {bySettlement} from './chartSettlements.js'
 import {patterns,measured} from '../shared/longSlip.js'
 import {balance} from '../shared/slipPatterns.js'
 import {hullRunes,reading,visitingBenches,yardCity,buildLock,rebuild,timbers,alloyNote,liftAlloy} from '../shared/shipTrades.js'
@@ -19,7 +18,7 @@ import {crowns,copper,pileOf} from '../shared/purse.js'
 import {distanceKm} from '../shared/harbors.js'
 import {pad,cap,words} from './pad.js'
 import {spoils,hulls,fitKey,liveries,prows,sails,emblems,ammo,special,lockerRoom,missing,priceOf,refillCost,orders,orderInfo,clashTime,commands,tells,fittings,estimate,specs,range,travelCredit,gearNames,steamNames,loadTime,clamp,watchRate,watchLine} from '../shared/navy.js'
-import {degrees,depthAt,distanceLabel,heading} from './navyChart.js'
+import {degrees,distanceLabel,heading} from './navyChart.js'
 import {end as pilotEnd} from '../shared/pilotage.js'
 const icons={
  hp:'M16 27L5 16C-3 6 10 0 16 10 22 0 35 6 27 16Z',
@@ -189,15 +188,6 @@ export function chartUI(s,point,goal,sites,tally){
  '<div class="lb-card away" id="nv-card"><div id="nv-selection"></div><div class="row">'+button('follow','Engage pilot','nv-gold',(!point||point.dry)&&!s.route.length)+button('plot','Plot course','nv-out',!point||point.dry)+button('fly','Fly there','nv-out',!point)+button('clear','Clear course','nv-out')+'</div></div>'+
  '<div class="lb-tools">'+(goal?tool('objective',icon('contract'),goal.name):'')+(sites?tool('outpost',sign('build'),'Outposts · '+sites):'')+tool('zoomin','+','Zoom in')+tool('zoomout','−','Zoom out')+tool('focus',sign('locate'),'My ship')+tool('resetmap',sign('whole'),'Full chart')+'</div>'+
  button('back','×','close')+'<div class="chart-keys" id="nv-keys"></div></div></div>'
-}
-export function chartInfo(s,q,chart,route){
- if(!q)return ''
- const pos=chart.lonlat(q.site?.x??q.x,q.site?.z??q.z),town=chart.nearest(q.x,q.z)
- const path=route?.length?route:s.route.length&&range(s.route.at(-1),q)<1?s.route:[]
- const length=path.reduce((sum,p,i)=>sum+range(p,i?path[i-1]:s),0)
- const kind=q.kindName||(q.id&&bySettlement.get('h.'+q.id)?.kind)
- return '<b>'+(q.name||(range(q,town)<12?town.name:'Chart pin'))+'</b><small>'+(kind?kind+' · ':'')+(length?distanceLabel(length)+' by water':distanceLabel(range(q,s))+' direct')+
- (q.site?' &nbsp; · &nbsp; '+distanceLabel(range(q.site,q))+' from anchorage':'')+'</small><small>'+pos.lat.toFixed(4)+'° N &nbsp; '+Math.abs(pos.lon).toFixed(4)+'° W &nbsp; / &nbsp; '+(q.dry?Math.round(chart.height(q.x,q.z))+' m above the lake':'Depth '+depthAt(chart,q).toFixed(1)+' m')+'</small>'
 }
 export function stationUI(s,id){
  const k=dutyOf(s,id),steam=specs(s).steam

@@ -10,7 +10,7 @@ import {yearStartFor} from '../shared/season.js'
 import {iceHeight} from '../shared/ice.js'
 import {seeded} from '../shared/rules.js'
 import {fishPeg,placementError} from '../shared/workshop.js'
-import {species,feeding,seasons,shoal,castLane,seam,spot,haunt,gramsAt,rank} from '../shared/angling.js'
+import {species,feeding,seasons,shoal,castLane,seam,spot,haunt,gramsAt,rod} from '../shared/angling.js'
 import {greatFish,mountKey} from '../shared/greatFish.js'
 
 const crew=['Rowan','Iris'].map(name=>({key:name.toLowerCase(),name}))
@@ -55,7 +55,7 @@ function hooked(ice=false){
   w.time=1760;w.yearStart=yearStartFor(w.time,1,9);checkIce(game)
   Object.assign(a.travel,{x:tale.x,z:tale.z+1.45,y:iceHeight,yaw:0})
  }
- const q=a.travel,lane=castLane(atlas,q,rank(a.angling.xp))
+ const q=a.travel,lane=castLane(atlas,q,rod(a))
  const aim=seam(q,lane,w.time),held=Math.acos(1-2*aim)*1.32/Math.PI
  const act=(op,params={})=>game.action(a,{type:'angling',op,...params})
  assert.equal(haunt(spot(atlas,q,lane,aim,w.time,w),tale.lure),ice?'burbot':'perch')
@@ -115,12 +115,12 @@ test('a friend nets Brass Button once, the angler releases, hangs, moves and pac
  const trip=hooked(),{game,a,b,f,act}=trip
  tire(trip)
  const help=at=>game.action(b,{type:'angling',op:'assist',who:a.id,at})
- const before=b.angling.xp
+ const before=b.growth.xp.fishing
  b.travel.x+=9;help(f.at);b.travel.x-=9
  help(f.at-1)
- assert.equal(b.angling.xp,before);assert.equal(a.angling.catch,null)
+ assert.equal(b.growth.xp.fishing,before);assert.equal(a.angling.catch,null)
  help(f.at);help(f.at)
- assert.equal(b.angling.xp,before+3)
+ assert.equal(b.growth.xp.fishing,(before||0)+3)
  assert.equal(b.angling.landed,0)
  assert.equal(a.angling.catch.netter,b.name)
  assert.equal(a.angling.catch.g,Math.round(gramsAt(species.perch,36)))
