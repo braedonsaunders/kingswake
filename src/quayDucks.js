@@ -191,7 +191,7 @@ function plumage(kind,hen){
 }
 // Follow the neck's centreline from the shoulder up to the skull.
 // The bill and eye travel rigidly, while the throat turns through the bend.
-export function stretchNeck(geo,swan){
+function stretchNeck(geo,swan){
  if(geo.morphAttributes.position)return
  const pos=geo.attributes.position,normal=geo.attributes.normal
  const air=pos.clone(),tilt=normal.clone(),height=swan?.446:.377
