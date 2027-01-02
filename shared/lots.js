@@ -93,8 +93,8 @@ export function* lotSheetSteps(id,bytes,lazy=false){
   let stop=text.indexOf(',\n',start)
   if(stop<0)stop=text.length-1
   const rows=JSON.parse('['+text.slice(start,stop)+']')
-  for(const [n,x,z,yaw,w,d,floors,kind,people,seed,tier,u,v,set,court] of rows){
-   const q={id:'L'+id+'.'+n,x,z,yaw,w,d,floors,kind,people,seed,tier,road:{x:u,z:v},set}
+  for(const [n,x,z,yaw,w,d,floors,kind,people,seed,tier,u,v,set,court,sill] of rows){
+   const q={id:'L'+id+'.'+n,x,z,yaw,w,d,floors,kind,people,seed,tier,road:{x:u,z:v},set,sill}
    if(court)q.court=court
    dressLot(q)
    byId.set(q.id,q)
