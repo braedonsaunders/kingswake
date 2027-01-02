@@ -97,4 +97,94 @@ function lockCloth(g,badge){
  g.restore()
 }
 
-export const patrols={gate:{yard:lockGate,cloth:lockCloth}}
+// Rissek's boarding call. The big drums are double headed with
+// tensioning diamonds all round and a second striker for the roll.
+const red=0x972626,bone=0xf2d189
+function warDrum(b,d){
+ const ring=(x,r,t)=>[x,r*cos(t*tau),r*sin(t*tau)]
+ b.tube('oak',red,[[-.57,0,0],[.57,0,0]],1.41,28)
+ for(const e of sides){
+  const x=e*.59
+  for(const [r,w,c] of [[1.43,.087,tar],[1.33,.043,brass],[.97,.052,red],[.46,.064,red]])
+   b.tube('brass',c,arc(30,t=>ring(x,r,t)),w,6)
+  for(let i=0;i<28;i++){
+   const t=i/28
+   const a=ring(x,1.42,t),p=ring(x,1.42,t+1/28),o=[x,0,0]
+   b.face('oak',bone,...(e>0?[o,a,p]:[o,p,a]))
+   d.round('brass',brass,...ring(e*.682,1.433,t),.05,.052,.052,7)
+   if(i%2===0){
+    const center=ring(x,1.46,t)
+    b.tube('oak',rope,[ring(-x,1.46,t-1/28),center,ring(-x,1.46,t+1/28)],.031,5)
+    d.tube('brass',iron,[ring(x*.67,1.48,t-.006),ring(x*.67,1.48,t+.006)],.065,6)
+   }
+  }
+ }
+}
+function pressGang(b,fine,k,s,root,palette){
+ const d=fine||b,beaters=[],z=k.half*.729,y=k.floorY+2.68
+ for(const e of sides){
+  const x=e*(k.width(.729)+.622),m=b.at(x,y,z),a=d.at(x,y,z)
+  warDrum(m,a)
+  const pair=new Mason()
+  for(const u of sides){
+   const t=.729+u*1.78/k.half
+   const step=k.outer(e,t,k.wall(t)-.58,.1)
+   const top=[x,y+2.12,z+u*1.85]
+   strut(b,d,tar,step,top,.249)
+   strut(b,d,oak,step,[x,y-.86,z-u*1.03],.159)
+   m.tube('oak',rope,[[0,2.02,u*1.845],[0,.91,u*1.08]],.073,7)
+   const head=[0,3.87,u*2.4]
+   m.tube('brass',brass,[[0,1.93,u*1.83],[0,2.74,u*1.97],[0,3.44,u*2.12],head],t=>.279*(1-t*t)+.018,9)
+   for(let j=0;j<5;j++)a.tube('oak',rope,[[0,1.73+j*.057,u*1.84],[0,1.78+j*.057,u*1.84]],.19,9)
+   const arm=pair.at(0,0,u*1.638)
+   m.beam('brass',iron,[-e*.24,-1.13,u*1.638],[e*.83,-1.13,u*1.638],.155)
+   arm.tube('oak',oak,[[0,0,0],[0,1.13,-u*1.08]],.077,8)
+   arm.round('oak',tar,0,1.13,-u*1.08,.185,.171,.171,10)
+  }
+  strut(m,a,tar,[0,1.95,-1.94],[0,1.95,1.94],.268)
+  strut(m,a,oak,[0,-1.47,-1.94],[0,-1.47,1.94],.275)
+  // Knotted diamond net between the lower stretcher and the wale.
+  const knot=(i,j)=>[-e*.73*j,-1.47-2.03*j,1.77*i]
+  for(let i=-6;i<6;i++){
+   const path=arc(8,t=>knot((i+(Math.round(t*8)%2?.5:0))/6,t))
+   a.tube('oak',rope,path,.021,5)
+   a.tube('oak',rope,arc(8,t=>knot((i+1-(Math.round(t*8)%2?.5:0))/6,t)),.021,5)
+  }
+  const arms=pair.finish(palette)
+  arms.position.set(x+e*.79,y-1.13,z)
+  root.add(arms);beaters.push(arms)
+ }
+ return (ship,t,far)=>{
+  for(const arms of beaters){
+   arms.visible=far<110
+   if(arms.visible)arms.rotation.z=-Math.sign(arms.position.x)*(ship.lost?.22:.16+.16*sin(t*(ship.aimAt>t?18:7)))
+  }
+ }
+}
+
+function pressCloth(g,badge){
+ g.save()
+ g.fillStyle='#73151c';g.fillRect(0,0,512,512)
+ g.fillStyle='#301922'
+ for(const y of [0,423])g.fillRect(0,y,512,89)
+ g.fillStyle='#dea655'
+ for(const y of [12,75,431,492])g.fillRect(0,y,512,6)
+ for(let x=0;x<512;x+=64){
+  g.fill(new Path2D('M'+x+' 26l26 20-26 20-26-20ZM'+x+' 442l26 20-26 20-26-20Z'))
+ }
+ if(badge){
+  g.translate(256,256)
+  g.fillStyle='#ffdf99'
+  for(const side of sides){
+   g.save();g.scale(side,1);g.rotate(.67)
+   g.fillRect(-11,-153,22,321)
+   g.fill(new Path2D('M-62 -135L32 -152Q69 -179 76 -206Q105 -146 90 -69Q33 -120 -62 -108Z'))
+   g.restore()
+  }
+  g.beginPath();g.arc(0,0,66,0,tau);g.fill()
+  g.fillStyle='#471321';g.fill(new Path2D('M-46 -27L-17 -6 0 -37 17 -6 46 -27 33 23H-33ZM-31 29H31V37H-31Z'))
+ }
+ g.restore()
+}
+
+export const patrols={gate:{yard:lockGate,cloth:lockCloth},press:{yard:pressGang,cloth:pressCloth}}

@@ -152,3 +152,16 @@ test('The Lock carries both fire baskets, Latch and Bar a single one each',()=>{
   assert.ok(root.children.every(o=>!o.visible))
  }
 })
+
+test('The Press Gang beats both drums outboard and stows the beaters at distance',()=>{
+ const {ship,root,update}=build('crown','press',patrols.press.yard)
+ const [a,b]=root.children
+ update(ship,1,20)
+ assert.ok(a.position.x<-5&&b.position.x>5)
+ assert.equal(a.rotation.z,-b.rotation.z)
+ const angle=a.rotation.z
+ update(ship,2,20)
+ assert.notEqual(a.rotation.z,angle)
+ update(ship,3,400)
+ assert.ok(root.children.every(o=>!o.visible))
+})
