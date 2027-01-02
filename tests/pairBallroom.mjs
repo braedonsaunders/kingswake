@@ -71,7 +71,7 @@ async function joinWsOnly(url,name){
  const cookie=(res.headers.getSetCookie?.()||[res.headers.get('set-cookie')]).filter(Boolean).map(s=>s.split(';')[0]).join('; ')
  const wsUrl=new URL('/lake',url);wsUrl.protocol=wsUrl.protocol==='https:'?'wss:':'ws:'
  const sock=new WebSocket(wsUrl,{headers:{cookie}})
- await new Promise((ok,bad)=>{sock.once('open',()=>{sock.send(JSON.stringify({type:'join',v:5}));ok()});sock.once('error',bad)})
+ await new Promise((ok,bad)=>{sock.once('open',()=>{sock.send(JSON.stringify({type:'join'}));ok()});sock.once('error',bad)})
  return sock
 }
 

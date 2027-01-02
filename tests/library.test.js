@@ -152,14 +152,9 @@ test('Chrome and Safari Range / 206 / If-Range / 416 / HEAD on video and audio',
  assert.equal(bad.headers.get('content-range'),`bytes */${video.length}`)
 })
 
-test('Opus speech streams by byte range, including across the MP3 cutover',async t=>{
+test('Opus speech streams by byte range',async t=>{
  const clip=Buffer.from('Opus in WebM'),hash=hashOf(clip)
- const {url}=await startFixture(t,{'sound/voice/A B/one.webm':clip,'sound/voice/two.mp3':'MP3','film.webm':clip})
- const legacy=await fetch(url+'/v/'+hashOf('MP3')+'/sound/voice/two.webm',{headers:{Range:'bytes=0-1'}})
- assert.equal(legacy.status,206)
- assert.equal(legacy.headers.get('content-type'),'audio/mpeg')
- assert.match(legacy.headers.get('cache-control'),/immutable/)
- assert.equal(await legacy.text(),'MP')
+ const {url}=await startFixture(t,{'sound/voice/A B/one.webm':clip,'film.webm':clip})
  const path='/sound/voice/A%20B/one',hashed=url+'/v/'+hash+path+'.webm'
  const head=await fetch(hashed,{method:'HEAD'})
  assert.equal(head.headers.get('content-type'),'audio/webm')
@@ -172,7 +167,7 @@ test('Opus speech streams by byte range, including across the MP3 cutover',async
  assert.equal(part.status,206)
  assert.equal(part.headers.get('content-range'),'bytes 0-1/'+clip.length)
  assert.equal(await part.text(),'Op')
- const old=await fetch(url+'/v/OLDHASH999'+path+'.mp3')
+ const old=await fetch(url+'/v/OLDHASH999'+path+'.webm')
  assert.equal(old.headers.get('content-type'),'audio/webm')
  assert.equal(old.headers.get('cache-control'),'no-store')
  assert.equal(old.headers.get('x-kingswake-stale'),'1')

@@ -20,8 +20,6 @@ const fastest=(9+3601.6*.62)*12*4.5*Math.SQRT2
 function view(p,{x,y,z,yaw,pitch,speed}){
  const s=p.soar
  if(!s||![x,z].every(Number.isFinite)||x< -48000||x>easternLimit(z,48000)||Math.abs(z)>21000)return
- // Older pages send only the two coordinates used for streaming.
- if(!s.air&&y===undefined&&yaw===undefined&&pitch===undefined&&speed===undefined){s.eye={x,z};return}
  if(![y,yaw,pitch,speed].every(Number.isFinite)||y<0||y>3600||speed<0||speed>fastest||Math.abs(pitch)>Math.PI/2)return
  const now=performance.now(),q=s.air||p.travel||p.ship
  // Bank a little time for packets arriving together, never once per packet.

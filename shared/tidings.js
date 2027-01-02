@@ -57,12 +57,11 @@ const many=['felled','picked','logs','damage','tracks','taken','vehicles','trunk
 // A revision belongs to the lake. Membership belongs to the connection and
 // only advances when its socket can take the message. Never diff a second
 // lake for somebody on the far shore.
-function audience(id,threat,camera){
+function audience(id,threat){
  let nearby=new Set(),ships=new Set(),previous={},maps={},next=0,contacts=new Map()
  return (now,rev,rows,delta)=>{
-  const me=now.players.find(p=>p.id===id),eye=me.soar?me.air||camera?.():me.travel||me.ship
+  const me=now.players.find(p=>p.id===id),eye=me.air||me.travel||me.ship
   // Include the 1650 m naval view, a spyglass and time to coast on old news.
-  // Older clients in free flight do not report where they are looking.
   const near=q=>!!q&&(!eye||!Number.isFinite(q.x+q.z)||(q.x-eye.x)**2+(q.z-eye.z)**2<=1850**2)
   const full=!delta,second=full||rev>=next
   if(second)next=rev+10
@@ -183,7 +182,7 @@ export function tidings(threat){
  let rev=0,from=0,order=[],turned=0,now=null,said=new Map(),berths
  return {
   get rev(){return rev},
-  view:(id,camera)=>audience(id,threat,camera),
+  view:id=>audience(id,threat),
   welcome:view=>view(now,rev,rows),
   // Look round. What is given is what somebody new would be told.
   look(snap){
@@ -218,7 +217,7 @@ export function tidings(threat){
    if(rev%long===0){from=rev-long;for(const s of [w,v,builds,...Object.values(heaps),...people.values()])s.forget(from)}
   },
   // All that is newer than the last they heard, as it goes over the line.
-  since(n,view,shipChanges=false){
+  since(n,view){
    if(n<from)return JSON.stringify({type:'state',rev,...(view?view(now,rev,rows):now)})
    let shared=said.get(n)
    if(!shared){
@@ -226,13 +225,12 @@ export function tidings(threat){
     add('w',w.since(n));add('v',v.since(n));add('b',builds.since(n,true));if(turned>n)m.order=order
     for(const k of many)add(k,heaps[k].since(n))
     m.p=now.players.map(p=>{const s=people.get(p.id),x=s.since(n);return s.born>n?[p.id,x?.[0]||{},0]:x?[p.id,...x]:[p.id]})
-    said.set(n,shared={m})
+    // The previous snapshot is the base for ship changes. After a
+    // skipped tick the same message carries complete changed ships.
+    said.set(n,shared={m:n===rev-1?sailing(m,ships,berths):m})
    }
    if(!view)return shared.text??=JSON.stringify(shared.m)
-   // Only a listener who has the immediate predecessor can use these.
-   // The audience still sends whole ships when crossing the horizon.
-   const m=shipChanges&&n===rev-1?(shared.sailing??=sailing(shared.m,ships,berths)):shared.m
-   return JSON.stringify(view(now,rev,rows,m))
+   return JSON.stringify(view(now,rev,rows,shared.m))
   }
  }
 }

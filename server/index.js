@@ -107,7 +107,7 @@ function send(c,m,state=false){
  if(state&&c.bufferedAmount>131072){c.skipped=(c.skipped||0)+1;return false}
  // A missed cut or position correction would desynchronize the client.
  if(c.bufferedAmount>=8388608){cut(c,'too far behind');return false}
- if(state)m=c.room.tale.since(c.rev,c.view,c.shipChanges)
+ if(state)m=c.room.tale.since(c.rev,c.view)
  c.send(typeof m==='string'?m:JSON.stringify(m));return true
 }
 function groundAhead(c){
@@ -196,8 +196,6 @@ ws.on('connection',c=>{
   try{
    if(!c.room){
     if(a.type!=='join')return c.close(1008)
-    // A page that has been open since before the last release cannot read this lake.
-    if(release!=='local'&&!(a.v>=5))throw Error('There is a new version of Kingswake. Reload the page to get it.')
     c.joining=true
     const {key}=c.who,room=load(games.resolve(a.game,key))
     return await room.run(async()=>{
@@ -236,8 +234,7 @@ ws.on('connection',c=>{
      c.key=key;c.room=room;c.p=player
      games.visited(room,c)
      if(open)console.log(`${new Date().toISOString()} game ${room.game.id} came person ${player.id}, ${room.clients.size+1} aboard, ${c.agent||'unknown'}`)
-     c.shipChanges=a.shipChanges===true
-     room.tale.look(world.snap());c.rev=room.tale.rev;c.view=room.tale.view(player.id,()=>player.soar.eye)
+     room.tale.look(world.snap());c.rev=room.tale.rev;c.view=room.tale.view(player.id)
      const all=room.tale.welcome(c.view)
      c.ground=room.watch()
      room.clients.add(c)
