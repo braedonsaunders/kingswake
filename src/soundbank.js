@@ -133,6 +133,7 @@ splutter:b('splutter',.5,24,{late:1}),
 }
 // What should be ready before it is needed.
 export const sets={
+ angling:['swing','plop','strike','reel','lock','fish','slap','bubbles','splash','catch','landed','snap'],
  proof:['cannon-near','cannon-far','ball-splash','bell-town','knock'],
  spells:['match','hiss','metal','bone-chimes','lantern','cloth','rope'],
  foot:[...cries,'flesh','thump','step-grass','step-forest','step-wood','step-stone','step-gravel','page','swing'],
