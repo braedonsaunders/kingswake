@@ -173,13 +173,13 @@ test('The bow, both catapults and the powder lock use the same mounts',()=>{
  navyAction(g,p,{op:'fire',bank:'deck',target:offset(s,0,-150)})
  assert.equal(g.w.fleet.shots[0]?.kind,'falcon')
  assert.equal(specs(vessel(-2,{x:-29000,z:200},'brig')).shot.bow,true)
- s.hull='gunscow'
+ s.hull='gunscow';s.crew=specs(s).hands
  const target=offset(s,0,-120)
  assert.equal(volley(s,'deck',target).guns.length,2)
  tickNavy(g);s.ready.deck=0
  navyAction(g,p,{op:'fire',bank:'deck',target})
  assert.equal(g.w.fleet.shots.filter(q=>q.kind==='pot').length,2)
- s.hull='crown'
+ s.hull='crown';s.crew=specs(s).hands
  navyAction(g,p,{op:'fire',bank:'right',target:offset(s,120,0)})
  const bank=g.w.fleet.shots.filter(q=>q.bank==='right')
  assert.equal(bank.length,22)

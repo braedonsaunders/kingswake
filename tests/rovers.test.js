@@ -261,6 +261,7 @@ test('Allied ships pass safely. A beaten captain remembers who took the flag',()
  let news
  g.factionEvent=(o,id,op)=>news=[o.id,id,op]
  defeat(g,e,s,true)
+ g.action(p,{type:'navy',op:'prize',choice:'fleet',serial:s.prizeChoice.serial})
  assert.deepEqual(news,[p.id,'gull','win'])
  assert.equal(f.hunts.needle.grudge,p.id)
  assert.ok(p.ships.some(o=>o.hull==='heron'))
@@ -271,6 +272,7 @@ test('A captured cutter follows the tow, then stays at anchor when released',()=
  s.yaw=0
  Object.assign(e,offset(s,0,30),{yaw:s.yaw})
  defeat(g,e,s,true)
+ g.action(p,{type:'navy',op:'prize',choice:'fleet',serial:s.prizeChoice.serial})
  const o=p.ships.find(q=>q.hull==='heron')
  assert.equal(s.hawser,o.uid)
  assert.ok(o.waiting&&!o.active)
