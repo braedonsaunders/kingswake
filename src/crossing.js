@@ -280,7 +280,11 @@ export async function crossing(g,view,api){
   if(g.footsteps?.correct(m))return
   // Up a ladder or over a rail there is a way between the two places.
   const gone=boarding>g.clock&&!m.haul&&g.walker&&m.travel?Math.hypot(m.travel.x-g.walker.x,m.travel.z-g.walker.z):0
-  if(gone)g.climb={at:g.clock,secs:Math.min(2.3,.75+gone*.05),from:env.camera.position.clone(),turn:env.camera.quaternion.clone()}
+  // A rented launch crosses open water. Keep the ordinary climb for a
+  // swimmer at the ladder, even when the same ship has a launch.
+  const pier=gone&&g.p.ship?.rented&&!g.walker.swim&&!g.walker.row&&!m.travel.swim&&
+   !!g.walker.aboard!==!!m.travel.aboard&&g.dock()?.distant
+  if(gone&&!pier)g.climb={at:g.clock,secs:Math.min(2.3,.75+gone*.05),from:env.camera.position.clone(),turn:env.camera.quaternion.clone()}
   boarding=0
   if(m.travel?.rung?.e==='track'&&g.walker&&!g.walker.rung)cartBack=m.travel.rung.at>0
   if(m.travel?.rung&&g.walker&&!g.walker.rung){g.grip={from:env.camera.position.clone(),at:g.clock,secs:.5,held:true};g.sound.play('wood',.6)}
@@ -312,6 +316,7 @@ export async function crossing(g,view,api){
    }
    g.walker={...next,lift:0}
    vx=vz=jump=0
+   if(pier)g.tender.start(pier,null,!!next.aboard)
    if(entering){
     if(m.rowing)g.tender.start(g.walker)
     if(m.receipt){

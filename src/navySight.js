@@ -301,8 +301,10 @@ export function sight(canvas,camera,s,game,mouse,focus,view,labels){
    if(b.white>game.w.time&&l.d<250)focus.surrender=true
   })
  }
+ // Crew tags already follow a player at the helm. Only draw a separate
+ // bearing for a ship the player has left behind.
  if(!privateIce(game))for(const p of game.players){
-  if(p.ship?.active&&p.ship.id===p.id&&p.id!==s.id&&range(s,p.ship)<1500)marker(p.ship,(p.ship.lift||0)+(specs(p.ship).masts[0]?.[1]??2)+1,cyan,p.name+'  ·  '+distanceLabel(range(s,p.ship)))
+  if((p.travel||p.air)&&p.ship?.active&&p.ship.id===p.id&&p.id!==s.id&&range(s,p.ship)<1500)marker(p.ship,(p.ship.lift||0)+(specs(p.ship).masts[0]?.[1]??2)+1,cyan,p.ship.name+'  ·  '+distanceLabel(range(s,p.ship)))
  }
  for(const q of f.mines||[])if(range(s,q)<70)marker(q,1.8,gold,'Powder  ·  '+distanceLabel(range(s,q)))
  for(const q of f.wrecks)if(range(s,q)<440)marker(q,2.8,gold,'Salvage  ·  '+distanceLabel(range(s,q)))
