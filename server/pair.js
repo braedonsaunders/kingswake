@@ -8,7 +8,7 @@ import {veuveChurnOutcome} from '../shared/settle/veuveGanderCreamery.js'
 import {markAt,toLocal} from '../shared/sites.js'
 import {available} from '../shared/wonders.js'
 import {roadThreat} from '../shared/marches.js'
-import {pairConfig,pairTarget,pairBarOpen,MAX_PAIR_WAIT,TRESTLE_LEN,HANDCAR_GRADE,SAW_STROKE,DIVE_MAX_DEPTH,DIVE_SECS} from '../shared/pair.js'
+import {pairConfig,pairTarget,pairBarOpen,MAX_PAIR_WAIT,TRESTLE_LEN,TREAD_CART_GRADE,SAW_STROKE,DIVE_MAX_DEPTH,DIVE_SECS} from '../shared/pair.js'
 
 const {hypot,min,max,floor,round}=Math
 
@@ -206,14 +206,14 @@ function startSignal(world,host,guest,site,mark,cfg,tell){
   const hb=grantOnce(world,host,'inland-signal-won','oil',tell)
   const gb=grantOnce(world,guest,'inland-signal-won','oil',tell)
   world.emit({type:'site',id:guest.id,site:site.id,mark:mark.id,sound:'bell-ship',paired:true,partner:host.id})
-  world.msg('You flash the brass shutter while '+guest.name+' sights the pines and strikes the fog bell. Two answers blink back over the ridge and a steamer horn carries from the river'+(hb?'; Martin hands you a pot of beacon oil.':'.'),'',host.id)
-  world.msg('You sight the pines and strike the fog bell on '+host.name+'’s third flash. Two lights answer back above the trees and a distant steamer blows her horn'+(gb?'; Martin hands you a pot of beacon oil.':'.'),'',guest.id)
+  world.msg('You flash the brass shutter while '+guest.name+' sights the pines and strikes the fog bell. Two answers blink back over the ridge and a galley horn carries from the river'+(hb?'; Martin hands you a pot of beacon oil.':'.'),'',host.id)
+  world.msg('You sight the pines and strike the fog bell on '+host.name+'’s third flash. Two lights answer back above the trees and a distant galley sounds her horn'+(gb?'; Martin hands you a pot of beacon oil.':'.'),'',guest.id)
   return true
  }
  host.doing={k:'signal',x:hq.x,y:hq.y+.45,z:hq.z,yaw:hq.yaw,track:{site:site.id,mark:mark.id,start:now,until,solo:cfg.resident,role:0}}
  recordVisit(world,host,site,mark,tell)
  world.emit({type:'site',only:host.id,id:host.id,site:site.id,mark:mark.id,sound:'bell-ship',paired:false})
- world.msg(cfg.residentName+' takes the brass spyglass while you work the shutter. One faint glint answers through the pines, though he says a second hand on the fog bell brings the river steamers back on the horn.','',host.id)
+ world.msg(cfg.residentName+' takes the brass spyglass while you work the shutter. One faint glint answers through the pines, though he says a second hand on the fog bell brings the river galleys back on the horn.','',host.id)
  return true
 }
 
@@ -348,22 +348,22 @@ function startWork(world,host,guest,site,mark,cfg,tell){
  return true
 }
 
-const handcarMeta=new WeakMap()
+const treadCartMeta=new WeakMap()
 const roundN=(v,n)=>Math.round(v*n)/n
 
-function handcarRiders(world,siteId){
+function treadCartRiders(world,siteId){
  const out=[]
  for(const o of world.active.values()){
-  if(o.doing?.k==='handcar'&&o.doing.track?.site===siteId)out.push(o)
+  if(o.doing?.k==='treadCart'&&o.doing.track?.site===siteId)out.push(o)
  }
  return out
 }
 
-function startHandcar(world,host,guest,site,mark,cfg,tell){
- if(handcarRiders(world,site.id).length){
+function startTreadCart(world,host,guest,site,mark,cfg,tell){
+ if(treadCartRiders(world,site.id).length){
   clearOffer(host);clearOffer(guest)
-  world.msg('The handcar is out on the trestle just now.','',host.id)
-  if(guest)world.msg('The handcar is out on the trestle just now.','',guest.id)
+  world.msg('The tread cart is out on the trestle just now.','',host.id)
+  if(guest)world.msg('The tread cart is out on the trestle just now.','',guest.id)
   return false
  }
  const w=world.w,now=w.time,until=now+cfg.secs,state=w.province.sites.state
@@ -371,7 +371,7 @@ function startHandcar(world,host,guest,site,mark,cfg,tell){
  host._pairHp=host.hp
  const hq=host.travel
  state[site.id+'.trolley']={u:0,v:0,p:0,b:0,at:roundN(now,100),solo:guest?'':cfg.resident,pair:guest?1:0,sync:0,peak:0}
- handcarMeta.set(world,{
+ treadCartMeta.set(world,{
   site:site.id,mark:mark.id,lastRole:-1,lastAt:-99,roleAt:[-99,-99],
   brakes:[false,false],gordAt:-1,targetP:0,returned:false,lastTick:now
  })
@@ -379,27 +379,27 @@ function startHandcar(world,host,guest,site,mark,cfg,tell){
   delete guest.pair;delete guest.sign
   guest._pairHp=guest.hp
   const gq=guest.travel
-  host.doing={k:'handcar',x:hq.x,y:hq.y+.45,z:hq.z,yaw:hq.yaw,track:{site:site.id,mark:mark.id,start:now,until,pair:guest.id,role:0}}
-  guest.doing={k:'handcar',x:gq.x,y:gq.y+.45,z:gq.z,yaw:gq.yaw,track:{site:site.id,mark:mark.id,start:now,until,pair:host.id,role:1}}
+  host.doing={k:'treadCart',x:hq.x,y:hq.y+.45,z:hq.z,yaw:hq.yaw,track:{site:site.id,mark:mark.id,start:now,until,pair:guest.id,role:0}}
+  guest.doing={k:'treadCart',x:gq.x,y:gq.y+.45,z:gq.z,yaw:gq.yaw,track:{site:site.id,mark:mark.id,start:now,until,pair:host.id,role:1}}
   recordVisit(world,host,site,mark,tell)
   recordVisit(world,guest,site,mark,tell)
   world.emit({type:'site',id:guest.id,site:site.id,mark:mark.id,sound:'metal',partner:host.id})
-  world.msg('You and '+guest.name+' take opposite handles on the handcar. Alternate strokes in time with W or Space; hold S for the iron brake.','metal',host.id)
+  world.msg('You and '+guest.name+' take opposite handles on the tread cart. Alternate strokes in time with W or Space; hold S for the iron brake.','metal',host.id)
   world.msg('You take the bow handle opposite '+host.name+'. Alternate strokes in time with W or Space; hold S for the iron brake.','metal',guest.id)
   return true
  }
- host.doing={k:'handcar',x:hq.x,y:hq.y+.45,z:hq.z,yaw:hq.yaw,track:{site:site.id,mark:mark.id,start:now,until,solo:cfg.resident,role:0}}
+ host.doing={k:'treadCart',x:hq.x,y:hq.y+.45,z:hq.z,yaw:hq.yaw,track:{site:site.id,mark:mark.id,start:now,until,solo:cfg.resident,role:0}}
  recordVisit(world,host,site,mark,tell)
  world.emit({type:'site',only:host.id,id:host.id,site:site.id,mark:mark.id,sound:'metal'})
  world.msg(cfg.residentName+' steps onto the opposite handle. Pump with W or Space and he will answer your stroke; hold S to brake.','metal',host.id)
  return true
 }
 
-export function handcarInput(world,p,op,on){
+export function treadCartInput(world,p,op,on){
  const d=p?.doing,tr=d?.track
- if(d?.k!=='handcar'||!tr)return false
+ if(d?.k!=='treadCart'||!tr)return false
  const state=world.w?.province?.sites?.state,car=state?.[tr.site+'.trolley']
- const meta=handcarMeta.get(world)
+ const meta=treadCartMeta.get(world)
  if(!car||!meta||meta.site!==tr.site)return false
  const now=world.w.time,role=tr.role?1:0
  if(op==='brake'){
@@ -453,19 +453,19 @@ export function handcarInput(world,p,op,on){
  return false
 }
 
-function tickHandcar(world,tell){
- const meta=handcarMeta.get(world)
+function tickTreadCart(world,tell){
+ const meta=treadCartMeta.get(world)
  if(!meta)return
  const state=world.w?.province?.sites?.state,car=state?.[meta.site+'.trolley']
  if(!car)return
  const now=world.w.time,dt=min(.25,max(0,now-meta.lastTick))
  meta.lastTick=now
  if(dt<=0)return
- const riders=handcarRiders(world,meta.site)
+ const riders=treadCartRiders(world,meta.site)
  if(!riders.length){
   car.pair=0;car.solo='';car.b=0;car.sync=0
   if(car.u<=0&&Math.abs(car.v)<.05){car.u=0;car.v=0;return}
-  let v=max(-4.5,car.v+HANDCAR_GRADE*dt-car.v*.25*dt)
+  let v=max(-4.5,car.v+TREAD_CART_GRADE*dt-car.v*.25*dt)
   let u=max(0,car.u+v*dt/TRESTLE_LEN)
   if(u<=0){u=0;v=0}
   car.u=roundN(u,10000);car.v=roundN(v,100);car.p=roundN((car.p||0)+v*dt*.35,100);car.at=roundN(now,100)
@@ -483,7 +483,7 @@ function tickHandcar(world,tell){
   }
  }
  let v=car.v||0
- let a=HANDCAR_GRADE-v*.16
+ let a=TREAD_CART_GRADE-v*.16
  if(car.b){
   const dec=8.5*dt
   if(Math.abs(v)<=dec){v=0;a=0}
@@ -983,7 +983,7 @@ function startPaired(world,host,guest,site,mark,cfg,tell){
  if(cfg.kind==='press')return startPress(world,host,guest,site,mark,cfg,tell)
  if(cfg.kind==='work')return startWork(world,host,guest,site,mark,cfg,tell)
  if(cfg.kind==='dive')return startDive(world,host,guest,site,mark,cfg,tell)
- if(cfg.kind==='handcar')return startHandcar(world,host,guest,site,mark,cfg,tell)
+ if(cfg.kind==='treadCart')return startTreadCart(world,host,guest,site,mark,cfg,tell)
  if(cfg.kind==='saw')return startSaw(world,host,guest,site,mark,cfg,tell)
  if(cfg.kind==='churn')return startChurn(world,host,guest,site,mark,cfg,tell)
  return startDance(world,host,guest,site,mark,cfg,tell)
@@ -1046,7 +1046,7 @@ export function pairAction(world,p,site,mark,{fail,tell}){
   :cfg.kind==='heliotrope'?'Hand on the brass heliotrope mirror. Waiting up to '+wait+' s for a sight-vane partner, or press again to '+soloText+'.'
    :cfg.kind==='capstan'?'Shoulder against the ash capstan bar. Waiting up to '+wait+' s for a second hand, or press again to '+soloText+'.'
    :cfg.kind==='press'?'Hand on the oak screw-bar. Waiting up to '+wait+' s for a second turner, or press again to '+soloText+'.'
-  :cfg.kind==='handcar'?'Hand on the pump crossbar. Waiting up to '+wait+' s for a second hand, or press again to '+soloText+'.'
+  :cfg.kind==='treadCart'?'Hand on the pump crossbar. Waiting up to '+wait+' s for a second hand, or press again to '+soloText+'.'
   :cfg.kind==='saw'?'Hand on the crosscut saw. Waiting up to '+wait+' s for a second sawyer, or press again to '+soloText+'.'
   :cfg.kind==='churn'?'Feet on the butter-churn pedals. Waiting up to '+wait+' s for a second pedaller, or press again to '+soloText+'.'
   :cfg.waitMsg?cfg.waitMsg.replaceAll('{wait}',String(wait)).replaceAll('{solo}',soloText)
@@ -1091,10 +1091,10 @@ export function leavePair(world,p,reason=''){
     if(reason==='disconnect')world.msg(p.name+' let go of the rig.','',other.id)
     else if(reason==='attack')world.msg('The heave breaks off.','',other.id)
     else if(reason==='walk'||reason==='step')world.msg(p.name+' stepped back from the rig.','',other.id)
-   }else if(k==='handcar'){
-    if(reason==='disconnect')world.msg(p.name+' left the handcar.','',other.id)
+   }else if(k==='treadCart'){
+    if(reason==='disconnect')world.msg(p.name+' left the tread cart.','',other.id)
     else if(reason==='attack')world.msg('The trestle run breaks off.','',other.id)
-    else if(reason==='walk'||reason==='step')world.msg(p.name+' stepped off the handcar.','',other.id)
+    else if(reason==='walk'||reason==='step')world.msg(p.name+' stepped off the tread cart.','',other.id)
    }else if(k==='churn'){
     if(reason==='disconnect')world.msg(p.name+' hopped off the butter-churn.','',other.id)
     else if(reason==='attack')world.msg('The churning breaks off.','',other.id)
@@ -1180,7 +1180,7 @@ export function tickPair(world,tell,onCourse){
    else if(onCourse)onCourse(world,p,tell)
   }
  }
- tickHandcar(world,tell)
+ tickTreadCart(world,tell)
  tickSaw(world,tell)
  tickChurn(world,tell)
  tickDive(world,tell)

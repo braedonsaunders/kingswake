@@ -74,10 +74,10 @@ export const MIST_BOATS=[
   crew:[{as:'rover',z:-.8,clip:'lean'},{as:'maid',z:.85,clip:'chat'}]
  },
  {
-  id:'coal-tender',name:'The Coal-Scow Tender',kind:'tender',
+  id:'coal-tender',name:'The Ironmonger’s Tender',kind:'tender',
   len:4.9,beam:1.66,hullCol:0x2e2b29,trimCol:0x6e4f36,lantern:0xff9830,
   berthAng:5.46,berthR:8.5,approachAng:5.42,arriveAt:106,arriveDur:32,leaveAt:20,leaveDur:32,
-  reason:'Stubby tarred steamer tender unloading unmanifested iron tools and beacon oil.',
+  reason:'Stubby tarred sailing tender unloading unmanifested iron tools and beacon oil.',
   crew:[{as:'docker',z:-1.0,clip:'lean'},{as:'smith',z:.95,clip:'sup',prop:'mug'}]
  },
  {

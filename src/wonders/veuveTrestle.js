@@ -1,21 +1,5 @@
-// Veuve Flagman's Trestle (Landmark #2, the king’s road at the Veuve River crossing, -16555, -17665):
-// Pure WebGPU-safe PBR + high-res CanvasTexture (anisotropy=8) + shared pale Shield granite (rockMaterial), zero GLSL.
-// 1. veuveTrestleAbutment (custom building, w:5.2, d:5.8, h:10.5):
-//    - Dressed Shield granite abutment on the flat terrace lip launching a 48 m single-track timber trestle
-//      viaduct straight out over the real 5.5 m Veuve River valley drop (5 colossal X-braced timber bents
-//      grounded individually to kit.ground), ending abruptly in thin air at an iron-bound timber bumper block
-//      with red danger lantern and sign: "ROAD ENDS (EST. LAST SPRING) / FAR ABUTMENT PENDING OTTAWA".
-//    - Animated chained pump-handcar ("THE WAGONER’S FLYER") on the rails with rocking walking-beam handle.
-//    - Towering 10.5 m twin-arm Semaphore Signal Mast with pivoting blades & glowing red/green Fresnel lamps.
-// 2. veuveFlagmanBox (custom walkable building, open:true, w:4.4, d:4.0, h:2.55):
-//    - Bespoke 1890s CPR railway crossing watchbox in mustard-ochre clapboard & maroon trim (zero generic bed/rug):
-//      5-lever interlocking switch-frame, live ticking brass Regulator Wall Clock, framed FLAGMAN'S RULE BOOK,
-//      12 rolled red/green/white signal flags + 6 glowing brass Adlake lanterns, telegraph desk with brass Morse key
-//      & whistle copper, roaring cast-iron caboose stove with steaming teapot.
-// 3. veuveTrestleYard (custom prop):
-//    - Animated twin red-and-white striped wooden crossing gates with clanging brass bell & St. Andrew's Crossbuck,
-//      large-letter OFFICIAL COACH TIMETABLE chalkboard (38 years delayed!), snapped telegraph pole stub,
-//      the king’s road roadside signboard, creosote tie stacks, spare rails & pale Shield granite boulders.
+// Wagoner’s Trestle. The watch keeps the milk cart’s crossing open even
+// though the guild has yet to pay for the far half of the bridge.
 import * as T from 'three'
 import {addPart,beamGeo,onKitClose,sharedTimberMaterial,sharedPaintedWoodMaterial,sharedMetalMaterial} from './stopArt.js'
 import {hash2,addBatch,chainTurn,sharpSignTex,sharedWildRock,rockGeo,sharedBrassMaterial,sharedTinRoofMaterial} from './northKit.js'
@@ -26,7 +10,7 @@ const {PI,sin,cos,abs,max,min}=Math
 
 let _boxWallMat=null,_boxFloorMat=null
 let _endSignTex=null,_timetableTex=null,_roadSignTex=null,_fasciaTex=null
-let _ruleBookTex=null,_clockFaceTex=null,_handcarSignTex=null,_crossbuckTex=null,_waitPlaqueTex=null,_whistleTex=null
+let _ruleBookTex=null,_clockFaceTex=null,_cartSignTex=null,_guildBoardTex=null,_waitPlaqueTex=null,_whistleTex=null
 
 function getWatchboxInteriorMats(){
  if(_boxWallMat&&_boxFloorMat)return {wall:_boxWallMat,floor:_boxFloorMat}
@@ -112,7 +96,7 @@ function getTimetableTex(){
  return _timetableTex
 }
 
-// Classic cream-and-maroon CPR hanging station board (replaces the dark-charcoal 2-post sign!)
+// Classic cream-and-maroon hanging guild board (replaces the dark-charcoal 2-post sign!)
 function getRoadSignTex(){
  if(_roadSignTex)return _roadSignTex
  const W=1024,H=512
@@ -124,7 +108,7 @@ function getRoadSignTex(){
  g.textAlign='center'
  g.fillStyle='#faf2dc';g.font='bold 34px Georgia, serif'
  g.fillText('NORTH SHORE CARRIERS',W/2,40,W-80)
- g.fillText('TEST GATES · LIFT FLAG · PUMP TREAD CART',W/2,H-18,W-80)
+ g.fillText('TEST GATES · LIFT FLAG · TURN WINDLASS',W/2,H-18,W-80)
  g.fillStyle='#5c1814';g.font='bold 86px Georgia, serif'
  g.fillText('WAGONER’S POST',W/2,196,W-110)
  g.fillStyle='#1f252b';g.font='bold 56px Georgia, serif'
@@ -135,7 +119,7 @@ function getRoadSignTex(){
  return _roadSignTex
 }
 
-// White-and-black railway Whistling Post ("W") standing beside the station bracket!
+// White-and-black road Whistling Post ("W") standing beside the guild bracket!
 function getWhistleTex(){
  if(_whistleTex)return _whistleTex
  const W=256,H=512
@@ -168,7 +152,7 @@ function getWaitPlaqueTex(){
  g.fillText('LUGGAGE LEFT WAITING FOR THE',W/2,202,W-80)
  g.fillText('DUSK MAIL (MAY LAST SPRING)',W/2,278,W-80)
  g.fillStyle='#4a3d2e';g.font='italic 38px Georgia, serif'
- g.fillText('PLEASE DO NOT FEED THE STATION HOUND',W/2,344,W-80)
+ g.fillText('PLEASE DO NOT FEED THE GUILD HOUND',W/2,344,W-80)
  _waitPlaqueTex=sharpSignTex(c)
  return _waitPlaqueTex
 }
@@ -190,7 +174,7 @@ function getFasciaTex(){
  return _fasciaTex
 }
 
-// Framed interior FLAGMAN'S RULE BOOK poster inside Watchbox
+// Framed interior OATH OF THE ROAD poster inside Watchbox
 function getRuleBookTex(){
  if(_ruleBookTex)return _ruleBookTex
  const W=1024,H=680
@@ -201,19 +185,19 @@ function getRuleBookTex(){
  g.strokeStyle='#a82a1e';g.lineWidth=6;g.strokeRect(36,36,W-72,H-72)
  g.textAlign='center'
  g.fillStyle='#6e1c14';g.font='bold 64px Georgia, serif'
- g.fillText("FLAGMAN'S RULE BOOK",W/2,122,W-108)
+ g.fillText("OATH OF THE ROAD",W/2,122,W-108)
  g.fillStyle='#24282e';g.font='bold 48px Georgia, serif'
- g.fillText('1. NEVER LEAVE YOUR POST',W/2,232,W-110)
- g.fillText('2. DROP GATES AT 4:15 SHARP',W/2,324,W-110)
- g.fillText('3. IGNORE THE MISSING BRIDGE',W/2,416,W-110)
- g.fillText('4. CHAIN THE TREAD CART AT DUSK',W/2,508,W-110)
+ g.fillText('I KEEP THE ROAD',W/2,232,W-110)
+ g.fillText('I LOWER THE BARS FOR MILK',W/2,324,W-110)
+ g.fillText('I SWEAR THE FAR END IS COMING',W/2,416,W-110)
+ g.fillText('I CHAIN THE CART AT DUSK',W/2,508,W-110)
  g.fillStyle='#1f5a2f';g.font='bold 44px Georgia, serif'
- g.fillText('38 YEARS · ZERO COLLISIONS!',W/2,606,W-110)
+ g.fillText('BY TUSK AND IRON · 38 YEARS',W/2,606,W-110)
  _ruleBookTex=sharpSignTex(c)
  return _ruleBookTex
 }
 
-// Brass-rimmed CPR Regulator Wall Clock face (live animated hands overlaid in 3D!)
+// Brass-rimmed guild Regulator Wall Clock face (live animated hands overlaid in 3D!)
 function getClockFaceTex(){
  if(_clockFaceTex)return _clockFaceTex
  const S=512,cx=S/2,cy=S/2
@@ -231,16 +215,16 @@ function getClockFaceTex(){
   g.fillText(nums[i],cx+cos(a)*S*.32,cy+sin(a)*S*.32)
  }
  g.fillStyle='#782018';g.font='bold 22px Georgia, serif'
- g.fillText('WAGONER’S REGULATOR',cx,cy-60)
+ g.fillText('GUILD WATCH',cx,cy-60)
  g.fillStyle='#3c3228';g.font='bold 20px Georgia, serif'
- g.fillText('4:15 DUE',cx,cy+72)
+ g.fillText('MILK CART',cx,cy+72)
  _clockFaceTex=sharpSignTex(c)
  return _clockFaceTex
 }
 
-// Side plate for the chained pump-handcar "THE WAGONER’S FLYER"
-function getHandcarSignTex(){
- if(_handcarSignTex)return _handcarSignTex
+// Side plate for the chained tread cart "THE WAGONER’S FLYER"
+function getCartSignTex(){
+ if(_cartSignTex)return _cartSignTex
  const W=1024,H=320
  const c=document.createElement('canvas');c.width=W;c.height=H
  const g=c.getContext('2d')
@@ -251,15 +235,15 @@ function getHandcarSignTex(){
  g.fillText('THE WAGONER’S FLYER',W/2,140,W-90)
  g.fillStyle='#8c1e16';g.font='bold 52px Georgia, serif'
  g.fillText('CHAINED SHORT OF BENT 5!',W/2,244,W-90)
- _handcarSignTex=sharpSignTex(c)
- return _handcarSignTex
+ _cartSignTex=sharpSignTex(c)
+ return _cartSignTex
 }
 
-// Bold white-and-black St. Andrew's CARRIERS CROSSING crossbuck blade
-function getCrossbuckTex(word){
+// Painted guild board under the bell
+function getGuildBoardTex(word){
  const key=word
- if(_crossbuckTex&&_crossbuckTex[key])return _crossbuckTex[key]
- if(!_crossbuckTex)_crossbuckTex={}
+ if(_guildBoardTex&&_guildBoardTex[key])return _guildBoardTex[key]
+ if(!_guildBoardTex)_guildBoardTex={}
  const W=1024,H=224
  const c=document.createElement('canvas');c.width=W;c.height=H
  const g=c.getContext('2d')
@@ -268,14 +252,14 @@ function getCrossbuckTex(word){
  g.textAlign='center';g.textBaseline='middle'
  g.fillStyle='#1a1e24';g.font='bold 126px Georgia, serif'
  g.fillText(word,W/2,H/2+6,W-80)
- _crossbuckTex[key]=sharpSignTex(c)
- return _crossbuckTex[key]
+ _guildBoardTex[key]=sharpSignTex(c)
+ return _guildBoardTex[key]
 }
 
-// 1. Custom Trestle Viaduct + Abutment + Chained Pump-Handcar + 10.5 m Animated Semaphore Mast
+// 1. Custom Trestle Viaduct + Abutment + Chained Tread Cart + 10.5 m Animated Banner Mast
 export function veuveTrestleAbutment(kit,bldg,y){
  const host=new T.Group()
- host.name="Veuve Flagman's Timber Trestle & Semaphore"
+ host.name="Wagoner’s Timber Trestle & Banner"
  host.position.set(bldg.x,y,bldg.z)
  host.rotation.y=bldg.a||0
  kit.root.add(host)
@@ -291,10 +275,10 @@ export function veuveTrestleAbutment(kit,bldg,y){
  const stoneMat=graniteMasonry({vertexColors:true})
 
  const endSignMat=new T.MeshStandardMaterial({map:getEndSignTex(),roughness:.72,metalness:.02,name:'trestle-end-sign'})
- const handcarSignMat=new T.MeshStandardMaterial({map:getHandcarSignTex(),roughness:.58,metalness:.14,name:'trestle-handcar-sign'})
+ const cartSignMat=new T.MeshStandardMaterial({map:getCartSignTex(),roughness:.58,metalness:.14,name:'wagoner-sign'})
  const redLampMat=new T.MeshStandardMaterial({color:0xff4432,emissive:0xff2818,emissiveIntensity:.85,roughness:.18,metalness:.1,name:'trestle-red-lamp'})
  const grnLampMat=new T.MeshStandardMaterial({color:0x44ee72,emissive:0x22cc52,emissiveIntensity:.85,roughness:.18,metalness:.1,name:'trestle-grn-lamp'})
- disposables.push(endSignMat,handcarSignMat,redLampMat,grnLampMat)
+ disposables.push(endSignMat,cartSignMat,redLampMat,grnLampMat)
 
  const wood=[],paint=[],metal=[],brass=[],stone=[]
  const addBox=(arr,w,h,d,x,yy,z,col,ry=0,rx=0,rz=0)=>{
@@ -315,7 +299,7 @@ export function veuveTrestleAbutment(kit,bldg,y){
  }
 
  // --- A. Dressed Pale Shield Granite Abutment & South Ballast Grade (localZ = +20 down to 0) ---
- const deckY=.32 // rail ties sit at y = 0.32..0.48 above terrace; rail top = 0.62 m
+ const deckY=.32 // deck planks sit at y = 0.32..0.48 above terrace; road surface = 0.62 m
  // South gravel/stone approach ballast bed running from yard crossing (+20) into the abutment (0)
  addBox(stone,3.5,.38,20.5,0,-.12,10.2,0xb9aca1)
  // Massive battered granite bridge abutment wall anchoring Bent 0 at the gorge lip (z = -1.5)
@@ -326,7 +310,7 @@ export function veuveTrestleAbutment(kit,bldg,y){
  addBox(stone,1.1,1.8,3.6, 2.8,-1.55,.4,0xb7aaa0, .32)
 
  // --- B. THE 46-METRE TIMBER TRESTLE VIADUCT STEPPING DOWN INTO THE REAL WAGONER’S RIVER GORGE! ---
- // Runs straight NORTH from z = -2 out to z = -48 where ground drops 5.5 m below the rails!
+ // Runs straight NORTH from z = -2 out to z = -48 where ground drops 5.5 m below the roadway!
  const bentZs=[-6,-14,-22,-30,-38,-46]
  for(let bi=0;bi<bentZs.length;bi++){
   const bz=bentZs[bi]
@@ -401,7 +385,7 @@ export function veuveTrestleAbutment(kit,bldg,y){
  addBox(wood,.07,.07,45.5,-2.42,deckY+.74,-24.1,0x624932) // mid rail
 
  // --- C. THE CLIFFHANGER AT BENT 5 (z = -46.8, suspended 5.5 m above the Veuve River valley!) ---
- // Massive iron-bound railway bumping post + red warning lantern + huge "ROAD ENDS" billboard!
+ // Massive iron-bound road bumping post + red warning lantern + huge "ROAD ENDS" billboard!
  addBox(wood,2.3,.92,.44,0,deckY+.16,-46.9,0x5a432d)
  addBox(paint,2.1,.52,.10,0,deckY+.38,-46.66,0xb62c20) // bright red bumper strike-plate
  addBeam(wood,[-.75,deckY+.18,-44.6],[-.75,deckY+1.02,-46.8],.12,0x4c3724)
@@ -411,7 +395,7 @@ export function veuveTrestleAbutment(kit,bldg,y){
  endLamp.position.set(0,deckY+1.36,-46.9)
  host.add(endLamp);disposables.push(endLamp.geometry)
 
- // Giant crisp double-sided "ROAD ENDS / FAR ABUTMENT PENDING OTTAWA" billboard right at Bent 5!
+ // Giant crisp double-sided "ROAD ENDS / FAR ABUTMENT PENDING PAYMENT" billboard right at Bent 5!
  for(const sx of [-1.2,1.2])addBox(wood,.16,1.72,.16,sx,deckY+.16,-47.1,0x4a3624)
  addBox(wood,3.5,1.76,.12,0,deckY+1.82,-47.1,0x5a432d)
  const esGeo=new T.PlaneGeometry(3.32,1.60)
@@ -419,29 +403,39 @@ export function veuveTrestleAbutment(kit,bldg,y){
  const esBack=new T.Mesh(esGeo,endSignMat);esBack.position.set(0,deckY+2.70,-47.18);esBack.rotation.y=PI
  host.add(esFront,esBack);disposables.push(esGeo)
 
- // --- D. ANIMATED CHAINED PUMP-TREAD CART ("THE WAGONER’S FLYER") ON THE RAILS (localZ = +1.4) ---
+ // --- D. ANIMATED CHAINED TREAD CART ("THE WAGONER’S FLYER") ON OAK PLANKS (localZ = +1.4) ---
  const carGrp=new T.Group()
  carGrp.position.set(0,deckY+.32,1.4)
  host.add(carGrp)
  const cw=[],cp=[],cm=[],cb=[]
- // Oak frame & railway-red side boards
+ // Oak frame & oxblood-red side boards
  addBox(cw,1.72,.14,2.15,0,.22,0,0x6e5338)
  addBox(cp,1.76,.22,.10,0,.34, 1.04,0xb42c20)
  addBox(cp,1.76,.22,.10,0,.34,-1.04,0xb42c20)
  addBox(cp,.10,.22,2.15,-0.84,.34,0,0xb42c20)
  addBox(cp,.10,.22,2.15, 0.84,.34,0,0xb42c20)
- // Central cast-iron A-frame gallop tower & geared brass flywheel
- addBeam(cm,[-.42,.34,-.48],[-.16,1.32,0],.05,0x2a313a)
- addBeam(cm,[ .42,.34,-.48],[ .16,1.32,0],.05,0x2a313a)
- addBeam(cm,[-.42,.34, .48],[-.16,1.32,0],.05,0x2a313a)
- addBeam(cm,[ .42,.34, .48],[ .16,1.32,0],.05,0x2a313a)
- addCyl(cb,.26,.26,.08,.24,.66,0,0xc69e40,16,0,PI/2) // brass gear wheel
+ // Tusk finials and lashings on the crossbar trestle
+ for(const s of [-1,1]){
+  const x=s*.77
+  addBeam(cw,[x,.34,-.91],[x,.85,-1.16],.072,0xe1cba7)
+  addBeam(cw,[x,.85,-1.16],[x,1.06,-1.08],.042,0xf3e8c3)
+  for(let i=0;i<3;i++)addBox(cb,.14,.035,.17,x,.6+i*.055,-1.06-i*.025,0x906329)
+ }
+ // Oak cheeks carry the windlass clear of the deck.
+ for(const x of [-.48,.48]){
+  addBox(cw,.14,.91,.16,x,.36,0,0x64402a)
+  for(const end of [-1,1])addBeam(cw,[x,.36,end*.56],[x,1.07,0],.063,0x865032)
+  addBox(cm,.17,.19,.19,x,1.09,0,0x392f28)
+ }
  // Four oak wheels with iron hubs
  for(const wz of [-.72,.72]){
-  addCyl(cm,.04,.04,1.62,0,.24,wz,0x262c34,10,0,PI/2)
+  addCyl(cm,.04,.04,1.62,0,.24-.81,wz,0x262c34,10,0,PI/2)
   for(const wx of [-.72,.72]){
-   addCyl(cw,.24,.24,.09,wx,.24,wz,0x89623c,16,0,PI/2)
-   addCyl(cm,.07,.07,.16,wx,.24,wz,0x4c5662,12,0,PI/2)
+   const rim=new T.TorusGeometry(.217,.033,6,16)
+   rim.rotateY(PI/2);rim.translate(wx,.24,wz)
+   addPart(cw,rim,0x87512c)
+   for(let j=0;j<8;j++)addBeam(cw,[wx,.24,wz],[wx,.24+.22*cos(j*PI/4),wz+.22*sin(j*PI/4)],.018,0xb18854)
+   addCyl(cm,.07,.07,.16,wx,.16,wz,0x4c5662,12,0,PI/2)
   }
  }
  addBatch(carGrp,cw,timberMat,disposables,true,true)
@@ -450,35 +444,50 @@ export function veuveTrestleAbutment(kit,bldg,y){
  addBatch(carGrp,cb,brassMat,disposables,true,false)
  // Crisp yellow side stencil plates ("THE WAGONER’S FLYER · CHAINED SHORT OF BENT 5!")
  const hcGeo=new T.PlaneGeometry(1.56,.46)
- const hcL=new T.Mesh(hcGeo,handcarSignMat);hcL.position.set(-.90,.46,0);hcL.rotation.y=-PI/2
- const hcR=new T.Mesh(hcGeo,handcarSignMat);hcR.position.set( .90,.46,0);hcR.rotation.y= PI/2
+ const hcL=new T.Mesh(hcGeo,cartSignMat);hcL.position.set(-.90,.46,0);hcL.rotation.y=-PI/2
+ const hcR=new T.Mesh(hcGeo,cartSignMat);hcR.position.set( .90,.46,0);hcR.rotation.y= PI/2
  carGrp.add(hcL,hcR);disposables.push(hcGeo)
 
- // Animated rocking walking-beam pump lever mounted atop the A-frame
- const beamGrp=new T.Group()
- beamGrp.position.set(0,1.34,0)
- carGrp.add(beamGrp)
- const bw=[],bm=[]
- addBox(bm,.16,.14,1.56,0,-.07,0,0x2c333c)
- for(const hz of [-.78,.78]){const hg=new T.CylinderGeometry(.036,.036,1.18,10);hg.rotateZ(PI/2);hg.translate(0,0,hz);addPart(bw,hg,0x8a6842)}
- addBatch(beamGrp,bw,timberMat,disposables,true,true)
- addBatch(beamGrp,bm,metalMat,disposables,true,true)
+ // A handspike wheel to either side of a rope drum. Turn both with the
+ // spindle so the spokes pay out line as the cart tugs at its tether.
+ const winch=new T.Group()
+ winch.position.y=1.18
+ carGrp.add(winch)
+ const drum=[],rims=[],pins=[]
+ addCyl(drum,.19,.19,.85,0,-.425,0,0x724429,14,0,PI/2)
+ for(let i=-4;i<=4;i++){
+  const rope=new T.TorusGeometry(.19,.039,5,14).rotateY(PI/2)
+  addPart(drum,rope.translate(i*.08,0,0),i%2?0xbf9358:0xe1b573)
+ }
+ for(const side of [-1,1]){
+  const x=side*.63
+  addCyl(pins,.11,.11,.29,x,-.145,0,0x352d24,12,0,PI/2)
+  addPart(rims,new T.TorusGeometry(.43,.046,6,20).rotateY(PI/2).translate(x,0,0),0xbd873b)
+  for(let i=0;i<6;i++){
+   const a=i*PI/3,c=cos(a),s=sin(a)
+   addBeam(drum,[x,0,0],[x,.57*c,.57*s],.038,0x874a23)
+   addBeam(rims,[x,.48*c,.48*s],[x,.52*c,.52*s],.046,0xe7b758)
+  }
+ }
+ addBatch(winch,drum,timberMat,disposables,true,true)
+ addBatch(winch,rims,brassMat,disposables,true,true)
+ addBatch(winch,pins,metalMat,disposables,true,true)
 
- // Heavy padlocked iron safety chain bolting the handcar's south axle firmly to a stout tie-post!
+ // Heavy padlocked iron safety chain bolting the cart's south axle firmly to a stout tie-post!
  addBox(wood,.22,1.05,.22,0,deckY+.12,3.45,0x4a3624)
  addBox(brass,.14,.18,.08,0,deckY+.78,3.32,0xd2a842) // oversized brass padlock!
  addBeam(metal,[0,deckY+.72,3.34],[0,deckY+.56,2.35],.038,0x242a32)
 
- // --- E. TOWERING 10.5 m TWIN-ARM SEMAPHORE SIGNAL MAST (west side of abutment at x=-3.4, z=-3.6) ---
+ // --- E. TOWERING 10.5 m BANNER MAST (west side of abutment at x=-3.4, z=-3.6) ---
  const smX=-3.4,smZ=-3.6
  addBox(stone,1.35,.55,1.35,smX,-.12,smZ,0xe2dbd1)
- addBox(wood,.28,10.2,.28,smX,.35,smZ,0xf2ede0) // white-painted tall railway signal mast
+ addBox(wood,.28,10.2,.28,smX,.35,smZ,0x634932) // tall road signal mast
  addBox(metal,.32,.65,.32,smX,.35,smZ,0x282e36) // iron base boot
  addCyl(brass,.16,.16,.24,smX,10.55,smZ,0xcfa442,12) // brass finial pinnacle
  // Iron climbing ladder up the west face of the mast
  for(const dz of [-.16,.16])addBox(metal,.035,9.6,.035,smX-.26,.55,smZ+dz,0x282e36)
  for(let ly=.9;ly<9.9;ly+=.46)addBox(metal,.03,.03,.34,smX-.26,ly,smZ,0x363e48)
- // Signal lamp bracket & glowing Fresnel lenses (red top danger lamp + green lower clear lamp)
+ // Signal lamp bracket & glowing coloured lenses (red top danger lamp + green lower clear lamp)
  addBox(metal,.45,.42,.42,smX+.28,9.25,smZ,0x242a30)
  const semRed=new T.Mesh(new T.SphereGeometry(.14,12,10),redLampMat)
  semRed.position.set(smX+.48,9.46,smZ)
@@ -487,33 +496,37 @@ export function veuveTrestleAbutment(kit,bldg,y){
  semGrn.position.set(smX+.48,8.06,smZ)
  host.add(semRed,semGrn);disposables.push(semRed.geometry,semGrn.geometry)
 
- // Two animated semaphore blades (upper red-and-white home blade + lower yellow-and-black distant blade)
- const makeBlade=(py,colMain,colStripe)=>{
-  const grp=new T.Group()
-  grp.position.set(smX+.18,py,smZ+.16)
+ // The watch raises one standard while lowering the other. Split tails
+ // and folds distinguish them even if neither lantern can be seen.
+ addBox(wood,3.86,.14,.16,smX,10.21,smZ,0x553925)
+ const standard=(side,colour,trim)=>{
+  const grp=new T.Group(),cloth=[]
   host.add(grp)
-  const bp=[],bm2=[]
-  addBox(bm2,.28,.34,.08,0,-.17,0,0x262c34) // counterweight spectacle casting
-  addBox(bp,1.72,.30,.06,.96,-.15,0,colMain)
-  addBox(bp,.22,.32,.07,1.42,-.16,0,colStripe)
-  addBatch(grp,bp,paintMat,disposables,true,true)
-  addBatch(grp,bm2,metalMat,disposables,true,true)
+  grp.position.set(smX+side*1.13,0,smZ+.14)
+  for(const dx of [-.57,.57])addBeam(wood,[grp.position.x+dx,1,grp.position.z],[grp.position.x+dx,10.28,grp.position.z],.019,0xab8355)
+  addBox(cloth,1.25,.074,.076,0,0,0,0x634428)
+  for(let i=0;i<11;i++){
+   const x=(i-5)*.096,z=.062*sin(i*1.26),tip=1.65+Math.abs(i-5)*.098
+   addBox(cloth,.103,tip,.064,x,-tip,z,colour)
+   addBox(cloth,.108,.18,.074,x,-.82+Math.abs(i-5)*.08,z,trim)
+  }
+  addBatch(grp,cloth,paintMat,disposables,true,true)
   return grp
  }
- const bladeTop=makeBlade(9.46,0xc42e20,0xf5f0e2)
- const bladeBot=makeBlade(8.06,0xdca424,0x22262c)
+ const stop=standard(-1,0xa4231b,0xf7deaa),go=standard(1,0x366042,0xf0b33f)
+ stop.position.y=10;go.position.y=5.75
 
  // Ground-level iron signal throw lever beside the mast (at local x=-3.1, z=-4.2)
  addBox(metal,.52,.42,.24,smX+.35,.04,smZ-.65,0x2c333c)
- const semLever=new T.Group()
- semLever.position.set(smX+.35,.42,smZ-.65)
- host.add(semLever)
+ const hoistLever=new T.Group()
+ hoistLever.position.set(smX+.35,.42,smZ-.65)
+ host.add(hoistLever)
  {
   const lm=[],lp=[]
   addCyl(lm,.026,.032,1.18,0,.58,0,0x343c46,8)
   addCyl(lp,.045,.040,.28,0,1.14,0,0xc42e20,10)
-  addBatch(semLever,lm,metalMat,disposables,true,true)
-  addBatch(semLever,lp,paintMat,disposables,true,true)
+  addBatch(hoistLever,lm,metalMat,disposables,true,true)
+  addBatch(hoistLever,lp,paintMat,disposables,true,true)
  }
 
  // Merge static batches
@@ -523,33 +536,32 @@ export function veuveTrestleAbutment(kit,bldg,y){
  addBatch(host,brass,brassMat,disposables,true,false)
  addBatch(host,stone,stoneMat,disposables,true,true)
 
- // --- F. Live Animation: Semaphore Blades + Pump-Handcar Walking Beam ---
- let lastPump=-1,pumpStart=-99,semBlend=0
+ // --- F. Live Animation: Road standards + Tread Cart Walking Beam ---
+ let lastTurn=-1,winchStart=-99,hoistBlend=0
  chainTurn(kit,({g,state})=>{
   const t=g?.w?.time||0
   const sState=state?.state||{}
-  const semClear=(Number(sState['veuve-flagmans-trestle.semaphore']||0)%2===1)||!!sState['veuve-flagmans-trestle.demo-active']
-  const target=semClear?1:0
-  semBlend+=(target-semBlend)*.09
-  // Horizontal (0 rad = DANGER/STOP) vs dipped 45 deg (-0.78 rad = CLEAR)
-  bladeTop.rotation.z=-semBlend*.78
-  bladeBot.rotation.z=-semBlend*.68
-  semLever.rotation.x=(semBlend-.5)*.72
-  redLampMat.emissiveIntensity=semClear?.18:.95
-  grnLampMat.emissiveIntensity=semClear?.95:.18
+  const roadClear=(Number(sState['veuve-flagmans-trestle.semaphore']||0)%2===1)||!!sState['veuve-flagmans-trestle.demo-active']
+  const target=roadClear?1:0
+  hoistBlend+=(target-hoistBlend)*.09
+  stop.position.y=10-hoistBlend*4.25
+  go.position.y=5.75+hoistBlend*4.25
+  hoistLever.rotation.x=(hoistBlend-.5)*.72
+  redLampMat.emissiveIntensity=roadClear?.18:.95
+  grnLampMat.emissiveIntensity=roadClear?.95:.18
 
-  const pumpVal=Number(sState['veuve-flagmans-trestle.pump']||0)
-  if(pumpVal!==lastPump){if(lastPump>=0)pumpStart=t;lastPump=pumpVal}
+  const turn=Number(sState['veuve-flagmans-trestle.pump']||0)
+  if(turn!==lastTurn){if(lastTurn>=0)winchStart=t;lastTurn=turn}
   const forceDemo=!!sState['veuve-flagmans-trestle.demo-active']
-  const age=forceDemo?1.6:(t-pumpStart)
-  const pumping=forceDemo||(age>=0&&age<5.5)
-  if(pumping){
+  const age=forceDemo?1.6:(t-winchStart)
+  const winding=forceDemo||(age>=0&&age<5.5)
+  if(winding){
    const env=forceDemo?1:sin(min(1,age/5.5)*PI)
-   beamGrp.rotation.x=sin(t*7.2)*.42*env
+   winch.rotation.x=-abs(sin(t*3.6))*.74*env
    // Tiny tug against the iron safety chain!
    carGrp.position.z=1.4-abs(sin(t*3.6))*.14*env
   }else{
-   beamGrp.rotation.x=sin(t*.7)*.04
+   winch.rotation.x=sin(t*.7)*.04
    carGrp.position.z=1.4
   }
  })
@@ -560,13 +572,13 @@ export function veuveTrestleAbutment(kit,bldg,y){
  })
 }
 
-// 2. Bespoke Walkable Flagman's Watchbox (CPR 1890s Crossing Shanty, open:true, zero generic bed/rug!)
-export function veuveFlagmanBox(kit,bldg,y){
+// 2. Bespoke Walkable Keeper’s Watchbox (Road Guild Crossing Shanty, open:true, zero generic bed/rug!)
+export function wagonerWatchBox(kit,bldg,y){
  const spec=buildingSpec(bldg)
  const W=spec.w,D=spec.d,H=spec.h,hw=W*.5,hd=D*.5
  const dw=1.12,dh=2.08
  const host=new T.Group()
- host.name="Zotique's Veuve Flagman Watchbox"
+ host.name="Zotique’s Watch House"
  host.position.set(bldg.x,y,bldg.z)
  host.rotation.y=bldg.a||0
  kit.root.add(host)
@@ -611,7 +623,7 @@ export function veuveFlagmanBox(kit,bldg,y){
  addBox(inFloor,W-.22,.08,D-.22,0,.02,0,0xffffff)
  const flY=.10
 
- // --- B. Exterior Mustard-Ochre Clapboard Shell with Railway-Maroon Trim & Interior Pine Lining ---
+ // --- B. Exterior Mustard-Ochre Clapboard Shell with Oxblood-Maroon Trim & Interior Pine Lining ---
  const extCol=0xc8983e,trimCol=0x5c1f1a
  const wt=.14
  // Back wall (-z)
@@ -641,7 +653,7 @@ export function veuveFlagmanBox(kit,bldg,y){
   addBox(inWall,.06,1.12,D*.5-.62,ix,flY+.92, (hd-.14-(D*.5-.62)*.5),0xffffff)
   winFrame(wx,0,PI/2)
  }
- // Front wall (+z, facing EAST toward tracks & crossing gates!) with wide doorway + front lookout panes
+ // Front wall (+z, facing EAST toward the road & crossing gates!) with wide doorway + front lookout panes
  const sideW=(W-dw)*.5
  for(const sx of [-1,1]){
   const cx=sx*(dw*.5+sideW*.5)
@@ -675,7 +687,7 @@ export function veuveFlagmanBox(kit,bldg,y){
  const fcM=new T.Mesh(fcGeo,fasciaMat);fcM.position.set(0,flY+H,hd+.12)
  host.add(fcM);disposables.push(fcGeo)
 
- // Swinging railway-maroon front door wired to kit.doors
+ // Swinging oxblood-maroon front door wired to kit.doors
  const pivot=new T.Group()
  pivot.position.set(-dw*.5,flY,hd-.06)
  host.add(pivot)
@@ -710,7 +722,7 @@ export function veuveFlagmanBox(kit,bldg,y){
   addPart(paint,gg,trimCol)
  }
  for(const tz of [-1.25,0,1.25])addBox(wood,W-.26,.13,.14,0,flY+H-.08,tz,0x4c3622)
- // Smoking stovepipe rising out of the back-left (southwest) corner above the caboose stove!
+ // Smoking stovepipe rising out of the back-left (southwest) corner above the stove!
  const stX=-hw+.72,stZ=-hd+.72
  addCyl(metal,.09,.10,2.86,stX,flY+1.04,stZ,0x252b32,12)
  addCyl(metal,.19,.11,.16,stX,flY+3.88,stZ,0x343c46,12)
@@ -720,19 +732,25 @@ export function veuveFlagmanBox(kit,bldg,y){
  }
 
  // --- C. BESPOKE CARRIERS WATCHBOX INTERIOR (ZERO GENERIC BED OR RUG!) ---
- // 1) 5-Lever Cast-Iron Interlocking Switch Frame along the front-right (east) window wall!
+ // The gate tolls are weighed here. The two pans hang clear of the counter.
  const lvX=1.35,lvZ=hd-.52
- addBox(metal,1.34,.52,.36,lvX,flY,lvZ,0x282e36) // cast-iron quadrant base
- addBox(brass,1.26,.08,.10,lvX,flY+.50,lvZ,0xc99f42) // notched brass latch bar
- const lvCols=[0xc42c20,0x2a7a3e,0xdca624,0x2d5e8c,0x24282e]
- const lvAngs=[-.24,.26,-.20,.22,-.18]
- for(let i=0;i<5;i++){
-  const lx=lvX-.50+i*.25,la=lvAngs[i]
-  const rod=new T.BoxGeometry(.045,1.04,.045);rod.translate(0,.52,0);rod.rotateX(la);rod.translate(lx,flY+.36,lvZ);addPart(metal,rod,0x363e48)
-  const grip=new T.BoxGeometry(.068,.34,.068);grip.translate(0,1.04,0);grip.rotateX(la);grip.translate(lx,flY+.36,lvZ);addPart(paint,grip,lvCols[i])
+ addBox(wood,1.34,.52,.39,lvX,flY,lvZ,0x633821)
+ addBox(wood,1.42,.08,.46,lvX,flY+.52,lvZ,0x422619)
+ addCyl(brass,.027,.06,.82,lvX,flY+.6,lvZ,0xc99f42)
+ addBox(brass,.97,.05,.05,lvX,flY+1.32,lvZ,0xd9a540)
+ const addBeam=(parts,a,b,r,c)=>addPart(parts,beamGeo(a,b,r),c)
+ for(const s of [-1,1]){
+  const x=lvX+s*.43
+  addCyl(brass,.172,.104,.063,x,flY+.79,lvZ,0xc58f37)
+  for(let i=0;i<3;i++){
+   const a=i*2*PI/3
+   addBeam(metal,[x,flY+1.32,lvZ],[x+.16*cos(a),flY+.85,lvZ+.16*sin(a)],.008,0x483322)
+  }
+  addBox(metal,.078,.52,.41,x,flY,lvZ,0x372c28)
  }
+ for(let i=0;i<4;i++)addCyl(metal,.04,.055,.068+.022*i,lvX-.21+.14*i,flY+.6,lvZ+.12,0x503627,8)
 
- // 2) Framed FLAGMAN'S RULE BOOK & Live Ticking Brass CPR Regulator Wall Clock on Back Wall (-z)!
+ // 2) Framed OATH OF THE ROAD & Live Ticking Brass guild Regulator Wall Clock on Back Wall (-z)!
  const bkZ=-hd+.22
  addBox(wood,1.62,1.10,.06,-.28,flY+1.10,bkZ,0x4a3422)
  const rbGeo=new T.PlaneGeometry(1.48,.98)
@@ -775,25 +793,27 @@ export function veuveFlagmanBox(kit,bldg,y){
   host.add(gl);disposables.push(gl.geometry)
  }
 
- // 4) Telegraph Key & Pocket-Watch Desk along Right (+x / north) wall (find 'flagman-whistle' sits right here!)
+ // 4) Ledger Desk along Right (+x / north) wall (find 'flagman-whistle' sits right here!)
  const dkX=hw-.78,dkZ=-.35
  addBox(wood,1.08,.07,1.95,dkX,flY+.72,dkZ,0x6e5034)
  for(const dx of [-.44,.44])for(const dz of [-.86,.86])addBox(wood,.08,.72,.08,dkX+dx,flY,dkZ+dz,0x543c26)
- // Brass Morse telegraph key & sounder coil
- addBox(wood,.24,.04,.16,dkX-.12,flY+.79,dkZ-.38,0x422d1c)
- addCyl(brass,.04,.04,.09,dkX-.12,flY+.83,dkZ-.40,0xd2a842,10)
- addBox(brass,.18,.025,.04,dkX-.12,flY+.86,dkZ-.34,0xd2a842)
+ // A goose quill beside the watch ledger and its brass inkpot.
+ addBox(wood,.31,.043,.41,dkX,flY+.79,dkZ-.38,0x422d1c)
+ addBox(wood,.29,.03,.38,dkX,flY+.833,dkZ-.38,0xe1c697)
+ addCyl(brass,.05,.07,.11,dkX-.21,flY+.79,dkZ-.4,0xd2a842,10)
+ addBeam(wood,[dkX-.21,flY+.87,dkZ-.4],[dkX-.09,flY+1.21,dkZ-.42],.008,0x634934)
+ for(let i=0;i<8;i++)addBeam(wood,[dkX-.16+i*.009,flY+1+i*.026,dkZ-.41],[dkX-.09+i*.003,flY+1.05+i*.025,dkZ-.41],.014,0xede1bc)
  // Brass signal whistle copper (for the 'flagman-whistle' find!) + copper lunch pail
  addBox(brass,.22,.11,.15,dkX-.05,flY+.79,dkZ+.05,0xcfa442)
  addBox(metal,.24,.18,.16,dkX+.12,flY+.79,dkZ+.52,0x485460)
- // Timber stool pulled up to the telegraph desk
+ // Timber stool pulled up to the ledger desk
  addCyl(wood,.20,.20,.05,dkX-.78,flY+.48,dkZ-.10,0x6e5034,12)
  for(let li=0;li<3;li++){
   const a=li*PI*2/3
   addCyl(wood,.024,.020,.50,dkX-.78+cos(a)*.12,flY,dkZ-.10+sin(a)*.12,0x523b26,6)
  }
 
- // 5) Roaring Cast-Iron Caboose Stove in back-left (-x,-z) corner with steaming copper teapot!
+ // 5) Roaring Cast-Iron Stove in back-left (-x,-z) corner with steaming copper teapot!
  addBox(stone,1.08,.08,1.08,stX,flY,stZ,0xcac4bc) // stone hearth pad
  addCyl(metal,.28,.32,.96,stX,flY+.08,stZ,0x22272e,14)
  addCyl(metal,.34,.34,.08,stX,flY+1.04,stZ,0x2c333c,14)
@@ -803,7 +823,7 @@ export function veuveFlagmanBox(kit,bldg,y){
  addCyl(metal,.09,.11,.14,stX+.18,flY+1.12,stZ+.14,0x86909a,10) // copper teapot beside stovepipe!
  addBox(metal,.34,.32,.28,stX+.64,flY+.04,stZ+.16,0x2a3038) // coal scuttle
 
- // Hanging brass station lamp lifted cleanly high under rafters
+ // Hanging brass lamp lifted cleanly high under rafters
  addCyl(metal,.014,.014,.32,0,flY+H-.16,.18,0x242a30,6)
  addCyl(brass,.22,.08,.12,0,flY+H-.34,.18,0xcfa442,12)
  const globe=new T.Mesh(new T.SphereGeometry(.095,12,10),ceilingLampMat)
@@ -832,12 +852,12 @@ export function veuveFlagmanBox(kit,bldg,y){
  })
 }
 
-// 3. Custom Yard Prop: Animated Twin Crossing Gates + St. Andrew's Crossbuck + Bell + Timetable +
-//    Snapped Telegraph Stub + the king’s road Signboard + Tie Stacks & Shield Granite Boulders!
+// 3. Custom Yard Prop: Animated Twin Crossing Gates + Guild Board + Bell + Timetable +
+//    Team Bells + the king’s road Signboard + Plank Stacks & Shield Granite Boulders!
 export function veuveTrestleYard(kit,pr){
  const gnd=(x,z)=>kit.ground?kit.ground(x,z):0
  const host=new T.Group()
- host.name="Veuve Flagman's Trestle Crossing & Yard"
+ host.name="Wagoner’s Trestle Crossing & Yard"
  host.position.set(0,0,0)
  kit.root.add(host)
 
@@ -850,9 +870,9 @@ export function veuveTrestleYard(kit,pr){
 
  const ttMat=new T.MeshStandardMaterial({map:getTimetableTex(),roughness:.74,metalness:.02,name:'trestle-timetable'})
  const roadSignMat=new T.MeshStandardMaterial({map:getRoadSignTex(),roughness:.72,metalness:.04,name:'trestle-road-sign'})
- const cbRailMat=new T.MeshStandardMaterial({map:getCrossbuckTex('CARRIERS'),roughness:.68,metalness:.02,name:'trestle-cb-rail'})
- const cbCrossMat=new T.MeshStandardMaterial({map:getCrossbuckTex('CROSSING'),roughness:.68,metalness:.02,name:'trestle-cb-cross'})
- disposables.push(ttMat,roadSignMat,cbRailMat,cbCrossMat)
+ const cbGuildMat=new T.MeshStandardMaterial({map:getGuildBoardTex('CARRIERS'),roughness:.68,metalness:.02,name:'trestle-guild'})
+ const cbCrossMat=new T.MeshStandardMaterial({map:getGuildBoardTex('CROSSING'),roughness:.68,metalness:.02,name:'trestle-cb-cross'})
+ disposables.push(ttMat,roadSignMat,cbGuildMat,cbCrossMat)
 
  const wood=[],paint=[],metal=[],brass=[],stone=[]
  const addBox=(arr,w,h,d,x,yy,z,col,ry=0,rx=0,rz=0)=>{
@@ -872,7 +892,7 @@ export function veuveTrestleYard(kit,pr){
   addPart(arr,g,col)
  }
 
- // --- A. Twin Animated Red-and-White Striped Crossing Gates straddling the rails at z = +11.5! ---
+ // --- A. Twin Animated Oak Toll Bars straddling the roadway at z = +11.5! ---
  const gateZ=11.5
  const makeGate=(gx,dir)=>{
   const gy=gnd(gx,gateZ)
@@ -883,34 +903,41 @@ export function veuveTrestleYard(kit,pr){
   armGrp.position.set(gx,gy+1.14,gateZ)
   host.add(armGrp)
   const ap=[],am=[]
-  // Cast-iron counterweight ball opposite the striped timber arm
+  // Iron counterweight and a red-bound oak bar with the keeper’s tusk marks.
   addCyl(am,.18,.18,.16,-dir*.55,0,0,0x242a32,12,0,PI/2)
   addBox(am,.68,.12,.10,-dir*.28,-.06,0,0x343c46)
-  // 4.2 m striped red-and-white crossing gate arm!
-  for(let s=0;s<7;s++){
-   addBox(ap,.58,.12,.06,dir*(.34+s*.58),-.06,0,s%2?0xf6f0e0:0xc42c20)
+  addBox(ap,4.1,.18,.14,dir*2.05,-.09,0,0x774021)
+  for(const step of [.18,1.45,2.77,3.95]){
+   addBox(ap,.28,.205,.154,dir*step,-.1025,0,0x992923)
+   for(const f of [-1,1])addBox(ap,.034,.18,.164,dir*step+f*.048,-.09,0,0xf2cd89,0,0,-f*.44)
   }
   addBatch(armGrp,ap,paintMat,disposables,true,true)
   addBatch(armGrp,am,metalMat,disposables,true,true)
   return armGrp
  }
- const gateW=makeGate(0.6, 1) // west pedestal swings EAST across track
- const gateE=makeGate(6.4,-1) // east pedestal swings WEST across track
+ const gateW=makeGate(0.6, 1) // west pedestal swings EAST across road
+ const gateE=makeGate(6.4,-1) // east pedestal swings WEST across road
 
- // Tall St. Andrew's CARRIERS CROSSING Crossbuck & Clanging Brass Warning Bell beside west gate!
+ // Two painted guild boards on oak, with curved tusks bracketing the bell.
  const cbX=-.55,cbZ=12.6,cbY=gnd(cbX,cbZ)
- addBox(wood,.18,4.1,.18,cbX,cbY-.10,cbZ,0xf2ede0)
+ addBox(wood,.18,4.1,.18,cbX,cbY-.10,cbZ,0x523420)
  const cbGeo=new T.PlaneGeometry(1.88,.36)
- const makeBladeMesh=(mat,rz,dz)=>{
-  addBox(paint,1.92,.38,.03,cbX,cbY+2.99,cbZ+dz,0xf2ede0,0,0,rz)
-  const mF=new T.Mesh(cbGeo,mat);mF.position.set(cbX,cbY+3.18,cbZ+dz+.022);mF.rotation.z=rz
-  const mB=new T.Mesh(cbGeo,mat);mB.position.set(cbX,cbY+3.18,cbZ+dz-.022);mB.rotation.set(0,PI,-rz)
-  host.add(mF,mB)
+ for(const [mat,h] of [[cbGuildMat,3.38],[cbCrossMat,2.95]]){
+  addBox(wood,1.96,.41,.23,cbX,cbY+h-.205,cbZ,0x663615)
+  for(const f of [-1,1]){
+   const face=new T.Mesh(cbGeo,mat)
+   face.position.set(cbX,cbY+h,cbZ+f*.119)
+   face.rotation.y=f<0?PI:0
+   host.add(face)
+  }
  }
- makeBladeMesh(cbCrossMat,-.56,.115)
- makeBladeMesh(cbRailMat,.56,.155)
+ for(const f of [-1,1]){
+  const foot=cbX+f*.74,tip=cbX+f*.93
+  addBeam(paint,[foot,cbY+3.55,cbZ],[tip,cbY+3.86,cbZ],.086,0xe6c896)
+  addBeam(paint,[tip,cbY+3.86,cbZ],[tip-f*.08,cbY+4.12,cbZ],.05,0xffedc4)
+ }
  disposables.push(cbGeo)
- // Animated clanging brass crossing bell atop the crossbuck post!
+ // Animated clanging brass crossing bell atop the guild post!
  const bellGrp=new T.Group()
  bellGrp.position.set(cbX,cbY+4.05,cbZ)
  host.add(bellGrp)
@@ -930,28 +957,31 @@ export function veuveTrestleYard(kit,pr){
  const ttB=new T.Mesh(ttGeo,ttMat);ttB.position.set(ttX-tnX,ttY+1.77,ttZ-tnZ);ttB.rotation.y=PI+.24
  host.add(ttF,ttB);disposables.push(ttGeo)
 
- // --- C. Snapped Telegraph Pole Stub 4.5 m north of Watchbox (at x=-9.0, z=2.8) with dangling wire! ---
- const tpX=-9.0,tpZ=2.8,tpY=gnd(tpX,tpZ)
- addCyl(wood,.12,.16,3.4,tpX,tpY-.15,tpZ,0x5e4730,10,0,.18) // leaning snapped pole!
- addBox(wood,1.25,.12,.12,tpX-.48,tpY+2.75,tpZ,0x523d28,0,0,.18) // crossarm
- for(const ix of [-.42,.42])addCyl(metal,.04,.05,.10,tpX-.48+ix,tpY+2.86,tpZ,0x4c8ca0,8) // turquoise glass insulators
- // Wire running from Watchbox north gable (-8.5, 6.8) to snapped pole (-9.0, 2.8), then dangling to the grass!
- addBeam(metal,[-8.5,gnd(-8.5,6.8)+2.45,6.8],[tpX-.42,tpY+2.88,tpZ],.014,0x2a3038)
- addBeam(metal,[tpX-.42,tpY+2.88,tpZ],[tpX-.75,tpY+.28,tpZ-1.4],.014,0x2a3038)
+ // A rack of small team bells. Each team wears a different pitch.
+ const tpX=-9,tpZ=2.8,tpY=gnd(tpX,tpZ)
+ for(const s of [-1,1])addCyl(wood,.086,.105,2.56,tpX+s*.78,tpY-.14,tpZ,0x5e4730,9)
+ addBox(wood,2.02,.17,.19,tpX,tpY+2.28,tpZ,0x523d28)
+ for(let i=-2;i<=2;i++){
+  const x=tpX+i*.286,y=tpY+1.53+i*.074
+  addBeam(wood,[x,tpY+2.34,tpZ],[x,y,tpZ],.02,0x956232)
+  addCyl(metal,.065,.13,.2,x,y,tpZ,0xc68948,10)
+  addCyl(metal,.14,.14,.041,x,y,tpZ,0xe1b465,10)
+  addCyl(metal,.032,.042,.092,x,y-.081,tpZ,0x493932,7)
+ }
 
- // --- D. Tall Whitewashed Railway Whistling-Post & Scrolled-Iron Hanging Station Sign (x=-17.5, z=9.0) ---
+ // --- D. Tall Whitewashed Road Whistling-Post & Scrolled-Iron Hanging Guild Sign (x=-17.5, z=9.0) ---
  {
   const whMat=new T.MeshStandardMaterial({map:getWhistleTex(),roughness:.72,name:'trestle-whistle-post'})
   const wpMat=new T.MeshStandardMaterial({map:getWaitPlaqueTex(),roughness:.76,name:'trestle-wait-plaque'})
   disposables.push(whMat,wpMat)
 
   const rsX=-17.5,rsZ=9.0,rsY=gnd(rsX,rsZ)
-  // Tall whitewashed railway post with maroon pinnacle + scrolled wrought-iron gallows arm!
+  // Tall whitewashed road post with maroon pinnacle + scrolled wrought-iron gallows arm!
   addBox(stone,.76,.48,.76,rsX,rsY-.16,rsZ-1.45,0xb9aca1)
   addBox(paint,.24,4.25,.24,rsX,rsY+.18,rsZ-1.45,0xf4efe0)
   addBox(paint,.32,.18,.32,rsX,rsY+4.42,rsZ-1.45,0x6e1e18)
   addCyl(brass,.07,.10,.34,rsX,rsY+4.60,rsZ-1.45,0xcfa442,10)
-  // Wrought-iron horizontal gallows arm + diagonal scroll brace suspending the station board!
+  // Wrought-iron horizontal gallows arm + diagonal scroll brace suspending the guild board!
   addBox(metal,.09,.10,3.35,rsX,rsY+3.46,rsZ+.20,0x242a32)
   addBeam(metal,[rsX,rsY+2.42,rsZ-1.35],[rsX,rsY+3.48,rsZ-.35],.045,0x242a32)
   for(const hz of [-.95,.95])addBox(metal,.05,.38,.05,rsX,rsY+3.12,rsZ+.35+hz,0x2c333c)
@@ -961,7 +991,7 @@ export function veuveTrestleYard(kit,pr){
   const rsE=new T.Mesh(rsGeo,roadSignMat);rsE.position.set(rsX+.07,rsY+2.46,rsZ+.35);rsE.rotation.y= PI/2
   host.add(rsW,rsE);disposables.push(rsGeo)
 
-  // White-and-black railway Whistling Post ("W · BLOW ANYWAY") standing beside the drive at (-17.5, 11.8)!
+  // White-and-black road Whistling Post ("W · BLOW ANYWAY") standing beside the drive at (-17.5, 11.8)!
   const wx=-17.5,wz=11.8,wy=gnd(wx,wz)
   addBox(paint,.22,1.72,.38,wx,wy-.10,wz,0xf4f0e2)
   const whGeo=new T.PlaneGeometry(.34,.72)
@@ -977,14 +1007,14 @@ export function veuveTrestleYard(kit,pr){
    addBox(wood,.14,2.55,.14,px+ox,py+.18,pz+.94,0x543d29)
    addBox(wood,.14,2.25,.14,px+ox,py+.18,pz-.86,0x543d29)
   }
-  // Sloped station canopy roof over the waiting bench (faces north -Z toward crossing gates!)
+  // Sloped coach canopy roof over the waiting bench (faces north -Z toward crossing gates!)
   addBox(paint,4.9,.12,2.55,px,py+2.48,pz+.04,0x6e1e18,0,-.15,0)
   // Slatted waiting bench along back of platform
   addBox(wood,3.6,.08,.54,px,py+.66,pz+.58,0x785a3d)
   addBox(wood,3.6,.46,.07,px,py+.82,pz+.84,0x725438)
   for(const lx of [-1.5,0,1.5])addBox(wood,.09,.48,.48,px+lx,py+.20,pz+.58,0x523b26)
-  // Forgotten LAST SPRING passenger luggage: strapped steamer trunk, leather valise, brass birdcage & black umbrella!
-  addBox(paint,.94,.52,.56,px-1.18,py+.20,pz-.18,0x583c28,.16) // steamer trunk
+  // Forgotten LAST SPRING passenger luggage: strapped coach trunk, leather valise, brass birdcage & black umbrella!
+  addBox(paint,.94,.52,.56,px-1.18,py+.20,pz-.18,0x583c28,.16) // coach trunk
   addBox(brass,.98,.05,.60,px-1.18,py+.48,pz-.18,0xc69d40,.16) // brass trunk clasp band
   addBox(paint,.56,.40,.24,px-.38,py+.20,pz-.22,0x7a482b,-.24) // strapped leather suitcase
   addBox(paint,.42,.28,.22,px-1.14,py+.72,pz-.18,0x3c5238,.42) // mossy hatbox on trunk!
@@ -995,7 +1025,7 @@ export function veuveTrestleYard(kit,pr){
   addCyl(brass,.05,.18,.14,bcX,py+1.14,bcZ,0xcfa442,12)
   // Forgotten black umbrella leaning against the bench end
   addBeam(metal,[px+1.52,py+.22,pz+.24],[px+1.66,py+1.04,pz+.64],.022,0x22262c)
-  // Crisp station waiting-platform fascia board mounted cleanly along the canopy roof eave (unobstructed luggage below!)
+  // Crisp coach stand fascia board mounted cleanly along the canopy roof eave (unobstructed luggage below!)
   addBox(paint,2.68,.76,.08,px,py+2.24,pz-.94,0x5c1e18)
   const wpGeo=new T.PlaneGeometry(2.56,.66)
   const wpN=new T.Mesh(wpGeo,wpMat);wpN.position.set(px,py+2.62,pz-.99);wpN.rotation.y=PI
@@ -1003,19 +1033,19 @@ export function veuveTrestleYard(kit,pr){
   host.add(wpN,wpS);disposables.push(wpGeo)
  }
 
- // --- E. Railway Yard Clutter: Creosote Tie Stack, Spare Iron Rails, Spike Kegs & Shield Granite Boulders ---
- // Stacked creosote ties on east side of crossing (x=8.2, z=5.5)
+ // --- E. Road Yard Clutter: Oak Planks, Spare Stringers, Spike Kegs & Shield Granite Boulders ---
+ // Stacked oak planks on east side of crossing (x=8.2, z=5.5)
  const stY=gnd(8.2,5.5)
  for(let row=0;row<3;row++){
   for(let k=0;k<4;k++){
    addBox(wood,2.35,.18,.24,8.2,stY+row*.19,4.7+k*.30,row%2?0x4c3825:0x5a432d)
   }
  }
- // Pair of spare rusted iron rails resting on timber skids (x=8.4, z=1.2)
+ // Pair of spare stringers resting on timber skids (x=8.4, z=1.2)
  const srY=gnd(8.4,1.2)
  for(const sz of [-1.8,1.8])addBox(wood,1.2,.16,.20,8.4,srY,1.2+sz,0x5a432d)
  for(const sx of [-.24,.24])addBox(wood,.21,.14,5.4,8.4+sx,srY+.16,1.2,0x5c4434)
- // Wooden coal bunker & iron rail-spike kegs behind the watchbox
+ // Wooden coal bunker & iron bridge-spike kegs behind the watchbox
  const cbkY=gnd(-12.2,6.5)
  addBox(wood,1.65,.92,1.35,-12.2,cbkY-.06,6.5,0x56402b)
  addBox(metal,1.45,.34,1.15,-12.2,cbkY+.68,6.5,0x1f2328) // black coal heap
@@ -1057,7 +1087,7 @@ export function veuveTrestleYard(kit,pr){
   const gatesDown=(Number(sState['veuve-flagmans-trestle.gates']||0)%2===1)||!!sState['veuve-flagmans-trestle.demo-active']
   const target=gatesDown?1:0
   gateBlend+=(target-gateBlend)*.07
-  // Up = 72 deg (1.25 rad) raised; Down = 0 rad horizontal across the tracks!
+  // Up = 72 deg (1.25 rad) raised; Down = 0 rad horizontal across the road!
   const ang=(1-gateBlend)*1.25
   gateW.rotation.z= ang
   gateE.rotation.z=-ang
@@ -1072,19 +1102,19 @@ export function veuveTrestleYard(kit,pr){
  })
 }
 
-// 4. 400 m Distant Skyline Stand-In: Timber Trestle Viaduct + 10.5 m Semaphore Mast + Ochre Watchbox
+// 4. 400 m Distant Skyline Stand-In: Timber Trestle Viaduct + 10.5 m Banner Mast + Ochre Watchbox
 export function distantVeuveTrestle(b,s){
  if(s?.id!=='veuve-flagmans-trestle')return
  const y0=-s.y
- // Single-track timber trestle viaduct deck & 4 tall timber bents stepping north into the Veuve gorge
+ // Single-lane timber trestle viaduct deck & 4 tall timber bents stepping north into the Veuve gorge
  b.box('oak',0x5a432d,3.5,y0+.5,-25,3.2,.8,46)
  for(const [bz,bh] of [[-12,3.4],[-22,5.0],[-34,6.8],[-46,8.2]]){
   b.box('oak',0x4a3523,3.5,y0+.5-bh*.5,bz,4.2,bh,.55)
  }
- // Towering 10.5 m white semaphore mast & red signal blade
- b.box('plain',0xf0ebe0,.1,y0+5.3,-5.6,.38,10.5,.38)
- b.box('plain',0xc42e20,1.1,y0+9.5,-5.6,1.9,.38,.16)
- // Mustard-ochre Flagman's Watchbox silhouette
+ b.box('plain',0x624630,.1,y0,-5.6,.38,10.5,.38)
+ b.box('plain',0x624630,.1,y0+10.2,-5.6,3.86,.18,.18)
+ for(const s of [-1,1])b.box('plain',s<0?0xa4231b:0x366042,.1+s*1.13,y0+(s<0?8:3.75),-5.6,1.12,2,.16)
+ // Mustard-ochre Keeper’s Watchbox silhouette
  b.box('plain',0xc8983e,-8.5,y0+1.5,9.0,4.4,2.8,4.0)
  b.box('plain',0x5c1f1a,-8.5,y0+3.4,9.0,4.8,1.1,4.4)
 }

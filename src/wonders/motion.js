@@ -1,6 +1,6 @@
 import {siteById,markAt,toWorld,floatHeightAt} from '../../shared/sites.js'
 import {spin,wonderHeight} from '../../shared/wonders.js'
-import {handcarRiderLocal,sawRiderLocal,diveRiderLocal,churnRiderLocal} from '../../shared/pair.js'
+import {treadCartRiderLocal,sawRiderLocal,diveRiderLocal,churnRiderLocal} from '../../shared/pair.js'
 
 const {sin,cos,PI,min,max}=Math
 const ease=u=>u<=0?0:u>=1?1:u*u*(3-2*u)
@@ -69,16 +69,16 @@ export function moving(p,time,w){
   const yaw=role?-PI/2-(s.yaw||0):PI/2-(s.yaw||0)
   return {x:mix(q.x,wp.x),z:mix(q.z,wp.z),y:mix(q.y,baseY+loc.y),yaw,k,saw:true,sawX:loc.sawX,cut:loc.cut,handleY:loc.handleY,role}
  }
-  if(d.do==='handcar'){
+ if(d.do==='treadCart'){
   const car=w?.province?.sites?.state?.[site+'.trolley']
   const role=track.role?1:0
-  const loc=handcarRiderLocal(car,time,role)
+  const loc=treadCartRiderLocal(car,time,role)
   const wp=toWorld(s,loc.x,loc.z)
   const baseY=s.y+(wonderHeight(s,{x:0,z:0})||0)
   const k=ease(t/.65)*ease((until-time)/.65)
   const mix=(a,b)=>a+(b-a)*k
   const yaw=role?-(s.yaw||0):-(s.yaw||0)-PI
-  return {x:mix(q.x,wp.x),z:mix(q.z,wp.z),y:mix(q.y,baseY+loc.y),yaw,k,handcar:true,beam:loc.beam,brake:loc.brake,role}
+  return {x:mix(q.x,wp.x),z:mix(q.z,wp.z),y:mix(q.y,baseY+loc.y),yaw,k,treadCart:true,beam:loc.beam,brake:loc.brake,role}
  }
  if(d.do==='dance'&&(track.pair!=null||track.solo)){
   const wPos=waltzPose(s,d,track,time,track.role||0)
@@ -129,7 +129,7 @@ export function movingEye(g,camera,q){
   camera.rotation.set(q.pitch,-q.yaw,0,'YXZ')
   return
  }
- if(at.handcar){
+ if(at.treadCart){
   // Subtle crouch bob with our own end of the walking beam, plus full free head look
   // so riders can watch their partner pumping opposite them OR gaze out over Lake Nipissing.
   const myDip=at.role?-at.beam:at.beam

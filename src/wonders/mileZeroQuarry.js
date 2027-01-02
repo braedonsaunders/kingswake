@@ -5,7 +5,7 @@
 //      stiff-legs anchored to granite-filled timber counterweight cribs, steel cables & iron sheaves
 //    - Animated 12 m swinging boom hoisting a 4-ton dressed granite obelisk carved "MARK ZREO"
 //      (with a crooked wooden "0" correction patch and "DAYS SINCE LAST SPELLING MISTAKE: 0" sign!)
-//    - Narrow-gauge stone-hauler flatcar on iron rails + geared brass/iron windlass crank
+//    - Stone sledge on oak rollers + geared brass/iron windlass crank
 //    - Stepped pale Shield granite quarry bench behind the crane with plug-and-feather drill rows,
 //      bright orange splitting wedges, blasting flag pole & interactive upper-seam stone-dust blast!
 // 2. mileZeroQuarryShed (custom walkable building, open:true, w:5.0, d:4.2, h:2.5):
@@ -296,7 +296,7 @@ export function distantMileZeroQuarry(b,s){
  b.box('rock',0xd0c4b8,-1.2,y0+4.8,-13.0,11.0,3.2,3.4)
 }
 
-// 1. Custom 14 m Stiff-Leg Pink-Granite Derrick Crane, "MARK ZREO" Obelisk, Flatcar & Quarry Bench!
+// 1. Custom 14 m Stiff-Leg Pink-Granite Derrick Crane, "MARK ZREO" Obelisk, Sledge & Quarry Bench!
 export function mileZeroQuarryDerrick(kit,bldg,y){
  const host=new T.Group()
  host.name='Firstmark Quarry Derrick & Granite Bench'
@@ -367,7 +367,7 @@ export function mileZeroQuarryDerrick(kit,bldg,y){
  boomPivot.position.set(0,1.25,0)
  host.add(boomPivot)
  const bWood=[],bMetal=[],bBrass=[]
- // 12 m diagonal timber boom jutting upward and forward (+Z toward the narrow-gauge flatcar!)
+ // 12 m diagonal timber boom jutting upward and forward (+Z toward the stone sledge!)
  const tipY=10.6,tipZ=7.8
  const boomBeam=beamGeo([0,.15,.22],[0,tipY,tipZ],.30,.30,4,{square:true})
  if(boomBeam)addPart(bWood,boomBeam,0x8b6742)
@@ -403,7 +403,7 @@ export function mileZeroQuarryDerrick(kit,bldg,y){
  // Iron cinch bands hugging the obelisk waist
  addBox(obMetal,.82,.10,.82,0,-5.32,0,0x282e36)
  addBox(obMetal,.92,.10,.92,0,-6.72,0,0x282e36)
- // Monumental 4-ton Tapered Pink-Granite Obelisk (y = -7.35..-3.95, hovering right above the flatcar!)
+ // Monumental 4-ton Tapered Pink-Granite Obelisk (y = -7.35..-3.95, hovering right above the sledge!)
  const obBody=new T.CylinderGeometry(.42,.56,3.05,4)
  obBody.rotateY(PI/4);obBody.translate(0,-5.82,0)
  addPart(obStone,obBody,0xf0e7de)

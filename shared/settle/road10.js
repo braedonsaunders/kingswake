@@ -620,7 +620,7 @@ export default [
  z:-13790.97,
  yaw:-1.51912,
  r:15,
- text:"A weathered copper post-box bolted five feet up a towering roadside red pine where north-shore trappers drop stamped letters for the passing rail courier.",
+ text:"A weathered copper post-box bolted five feet up a towering roadside red pine where north-shore trappers drop stamped letters for the passing post rider.",
  props:[
   {"type":"sign","x":0,"z":0,"a":0.1},
   {"type":"stump","x":2,"z":2,"a":0},

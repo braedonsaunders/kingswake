@@ -78,7 +78,7 @@ const catalog=[
  ['horn','Brass horn','Living','join',.82,.55,1.16,1,6,{bar:1,wood:1},'Sound a call across the water.'],
  ['wheel','Sloop’s Brass Wheel','Decor','roots',.8,.5,1.35,4,0,{},'Taken from Red Sluice. A polished brass and oak helm wheel mounted on a stand.',true],
  ['foundry','Depot Brass Bell','Decor','roots',.7,.7,1.45,4,0,{},'Taken from High Skidway. A cast-bronze lumber yard bell hung in an oak yoke.',true],
- ['telegraph','Bronze Signal Horn','Decor','roots',.6,.6,1.32,4,0,{},'Taken from The Iron Grounding. A bronze signal horn salvaged from the wreck.',true]
+ ['signalHorn','Bronze Signal Horn','Decor','roots',.6,.6,1.32,4,0,{},'Taken from The Iron Grounding. A bronze signal horn salvaged from the wreck.',true]
 ]
 // An oak back against a wall or on its own feet in a cabin. A replica
 // is earned at the net and moves through stores like any other trophy.

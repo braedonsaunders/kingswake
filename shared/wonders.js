@@ -661,7 +661,7 @@ hwy17-moose-mirror|wind|A moose checked his antlers by the king’s road.
 hwy17-pothole-monument|drip|The puddle has velvet ropes and a miniature rowboat.
 hwy17-honesty-pie-box|copper|A bear paid for a blueberry pie with a pinecone.
 hwy17-wrong-way-signpost|wood|Every arrow pointed somewhere worse.
-hwy17-tall-mailbox|wood|Rural Route 3, mounted four metres above bear reach.
+hwy17-tall-mailbox|wood|The Crown Post, four metres above bear reach.
 hwy534-shortcut-gate|gate|Two granite pillars, one white gate, and zero fence.
 hwy654-upside-down-canoe|wood|A red canoe turned upside down makes a dry coach shelter.
 hwy654-boot-tree|wind|Fourteen mismatched boots and one red slipper swayed in the pine.
@@ -681,7 +681,7 @@ decoy-committee|wood|All in favour nodded.
 net-float-chime|wind|Eleven floats, one slow chord.
 up-ended-skiff|water|It was exactly skiff o’clock.
 weather-stone|gate|Still there. No tornado.
-trestle-handcar|wheels|We pedalled out over the lake.
+trestle-handcar|wheels|We rode the tread cart out over the lake.
 fallen-pine-saw|wood|It takes two to open that road.
 nightglass|wind|The tower keeps its light out.
 ferrymen|water|Two men taller than the trees.

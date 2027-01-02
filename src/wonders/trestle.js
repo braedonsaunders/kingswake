@@ -1,7 +1,7 @@
-// High Timber Trestle & Live Two-Player Pump Handcar (The High Trestle).
-// Static timber trestle bents, stringers, ties, twin iron rails, lookout bumper,
-// and a single shared sculpted pump handcar driven from server state so both
-// riders, Gord (solo), and any spectator see and ride the exact same car.
+// High Timber Trestle & Live Two-Player Tread Cart (The High Trestle).
+// Static timber trestle bents, stringers, paving, lookout bumper,
+// and a single shared sculpted tread cart driven from server state so both
+// riders, Gord (solo), and any spectator see and ride the same cart.
 import * as T from 'three'
 import {
  addPart,mergeParts,beamGeo,onKitClose,
@@ -9,20 +9,17 @@ import {
 } from './stopArt.js'
 import {
  TRESTLE_Z0,TRESTLE_LEN,TRESTLE_RISE,TRESTLE_RAIL_Y,TRESTLE_DECK_H,
- HANDCAR_PITCH,handcarPos
+ TREAD_CART_PITCH,treadCartPos
 } from '../../shared/pair.js'
 
 const {PI,sin,cos,abs,min,max,floor}=Math
 
 function buildSpokedWheel(metalParts,x,z,side){
- const r=.33,rimR=.345,flangeR=.385,seg=18
- // Wheel rim + inner flange + hub + 6 spokes.
- const rim=new T.CylinderGeometry(rimR,rimR,.078,seg)
- rim.rotateZ(PI/2);rim.translate(x,0,z)
- addPart(metalParts,rim,0x34383d)
- const fl=new T.CylinderGeometry(flangeR,flangeR,.022,seg)
- fl.rotateZ(PI/2);fl.translate(x-side*.045,0,z)
- addPart(metalParts,fl,0x25282c)
+ const r=.31
+ // Open wheels let the spokes read in motion, even in silhouette.
+ const rim=new T.TorusGeometry(r,.038,7,18)
+ rim.rotateY(PI/2);rim.translate(x,0,z)
+ addPart(metalParts,rim,0x824c26)
  const hub=new T.CylinderGeometry(.095,.095,.12,10)
  hub.rotateZ(PI/2);hub.translate(x,0,z)
  addPart(metalParts,hub,0x525860)
@@ -32,7 +29,7 @@ function buildSpokedWheel(metalParts,x,z,side){
  for(let i=0;i<6;i++){
   const a=i*PI/3
   const sp=beamGeo([x,0,z],[x,r*cos(a),z+r*sin(a)],.024,.024,6)
-  if(sp)addPart(metalParts,sp,0x2b2e33)
+  if(sp)addPart(metalParts,sp,0x8c6037)
  }
 }
 
@@ -142,7 +139,7 @@ export function highTrestle(m,far,kit){
   }
  }
 
- // 3. Heavy longitudinal stringers, 84 cedar cross-ties, wooden guard rails, and twin iron rails.
+ // 3. Heavy longitudinal stringers, pegged cedar planks and guard timbers.
  const zStart=-.5,zEnd=64.6
  const yStart=railYAt(zStart),yEnd=railYAt(zEnd)
  for(const sx of [-.84,-.60,.60,.84]){
@@ -153,21 +150,16 @@ export function highTrestle(m,far,kit){
   const guard=beamGeo([gx,yStart+.02,zStart],[gx,yEnd+.02,zEnd],.085,.085,5)
   if(guard)addPart(woodParts,guard,0x7b583a)
  }
- for(let z=zStart;z<=zEnd;z+=.76){
+ for(let z=zStart;z<=zEnd;z+=.38){
   const ty=railYAt(z)-.09
-  const tie=new T.BoxGeometry(2.68,.15,.22)
-  tie.rotateX(-HANDCAR_PITCH)
+  const tie=new T.BoxGeometry(2.68,.17,.37)
+  tie.rotateX(-TREAD_CART_PITCH)
   tie.translate(0,ty,z)
   addPart(woodParts,tie,(floor(z*2)%2)?0x6f4e34:0x63452d)
  }
- // Twin iron rails (1.44 m gauge) with bright steel running head.
- for(const rx of [-.72,.72]){
-  const web=beamGeo([rx,yStart+.01,zStart],[rx,yEnd+.01,zEnd],.042,.042,6)
-  if(web)addPart(metalParts,web,0x3d4248)
-  const head=beamGeo([rx,yStart+.048,zStart],[rx,yEnd+.048,zEnd],.034,.034,6)
-  if(head)addPart(metalParts,head,0x929aa2)
- }
-
+ // Square pegs and edge blocks hold down the roadway.
+ for(let z=0;z<zEnd;z+=1.52)for(const x of [-1.15,1.15])
+  addPart(woodParts,new T.BoxGeometry(.095,.045,.095).translate(x,railYAt(z),z),0x432d22)
  // 4. Far Lookout Platform & Wheel-Stop Bumper at Bent 12 (z = 62.6..65.8).
  const lookY=railYAt(63.4)-.04
  for(let i=0;i<10;i++){
@@ -193,7 +185,7 @@ export function highTrestle(m,far,kit){
   if(rTop)addPart(woodParts,rTop,0x8b6747)
   if(rMid)addPart(woodParts,rMid,0x735237)
  }
- // Stout red-and-iron railway wheel-stop bumper at z = 64.2.
+ // Stout red-and-iron wheel-stop bumper at z = 64.2.
  for(const bx of [-.72,.72]){
   const b1=beamGeo([bx,lookY+.04,63.5],[bx,lookY+.88,64.45],.095,.095,6)
   const b2=beamGeo([bx,lookY+.04,65.05],[bx,lookY+.88,64.45],.095,.095,6)
@@ -215,26 +207,26 @@ export function highTrestle(m,far,kit){
  woodMesh.receiveShadow=paintMesh.receiveShadow=metalMesh.receiveShadow=true
  host.add(woodMesh,paintMesh,metalMesh)
 
- // 5. The Live Moving Pump Handcar (shared by both riders, Gord, and spectators!).
+ // 5. The Live Moving Tread Cart (shared by both riders, Gord, and spectators!).
  const car=new T.Group()
- car.name='Pump Handcar'
+ car.name='Tread Cart'
  car.position.set(0,railYAt(TRESTLE_Z0),TRESTLE_Z0)
- car.rotation.x=-HANDCAR_PITCH
+ car.rotation.x=-TREAD_CART_PITCH
  host.add(car)
 
- // 5a. Static car body (deck planks, red side sills, iron straps, A-frame gallows, headlamp).
+ // 5a. Static cart body (deck planks, teal side sills, iron straps, A-frame gallows, headlamp).
  const cWood=[],cPaint=[],cMetal=[]
  const deckY=TRESTLE_DECK_H
  // Red longitudinal & end sills.
  for(const fx of [-.78,.78]){
   const sill=new T.BoxGeometry(.13,.16,2.52)
   sill.translate(fx,deckY-.1,0)
-  addPart(cPaint,sill,0x983123)
+  addPart(cPaint,sill,0x20534d)
  }
  for(const fz of [-1.22,1.22]){
   const endSill=new T.BoxGeometry(1.74,.16,.13)
   endSill.translate(0,deckY-.1,fz)
-  addPart(cPaint,endSill,0x8c2b1e)
+  addPart(cPaint,endSill,0x20534d)
   // Corner iron bumper plates & bolts.
   const plate=new T.BoxGeometry(1.78,.09,.04)
   plate.translate(0,deckY-.1,fz+(fz>0?.07:-.07))
@@ -247,7 +239,13 @@ export function highTrestle(m,far,kit){
   plank.translate(px,deckY-.01,0)
   addPart(cWood,plank,i%2?0xb88044:0xa77138)
  }
- // Under-deck axles journal housings & gear box.
+ // Plaited leather lashings and brass bosses along the cart sills.
+ for(const side of [-1,1])for(let j=-3;j<=3;j++){
+  const z=j*.24,x=side*.89
+  for(const d of [-1,1])addPart(cWood,beamGeo([x,deckY-.18,z],[x,deckY-.045,z+.11*d],.021),0xb79356)
+  addPart(cMetal,new T.BoxGeometry(.054,.048,.048).translate(x,deckY-.18,z),0xe1ae53)
+ }
+ // Under-deck axle journals and crank case.
  for(const az of [-.74,.74]){
   for(const ax of [-.78,.78]){
    const jbox=new T.BoxGeometry(.16,.18,.22)
@@ -258,12 +256,27 @@ export function highTrestle(m,far,kit){
  const gearBox=new T.BoxGeometry(.36,.34,.42)
  gearBox.translate(0,deckY-.16,.12)
  addPart(cMetal,gearBox,0x25282c)
+ // Krell knotwork across the driving axle. The crossbars swing clear
+ // above the drum, with room at both ends for the riders.
+ addPart(cWood,new T.CylinderGeometry(.228,.228,.83,12).rotateZ(PI/2).translate(0,deckY+.21,0),0x64442b)
+ for(let j=-3;j<=3;j++){
+  const turn=new T.TorusGeometry(.228,.037,6,15).rotateY(PI/2)
+  addPart(cWood,turn.translate(j*.084,deckY+.21,0),j%2?0xcea060:0x9b7339)
+ }
+ for(const s of [-1,1]){
+  const x=s*.46
+  addPart(cPaint,new T.CylinderGeometry(.267,.267,.085,12).rotateZ(PI/2).translate(x,deckY+.21,0),0x1e4946)
+  for(let i=0;i<8;i++){
+   const a=i*PI/4
+   addPart(cMetal,beamGeo([x*1.1,deckY+.21,0],[x*1.1,deckY+.21+.22*cos(a),.22*sin(a)],.019),0xc69e56)
+  }
+ }
  // Central A-frame gallows supporting the walking-beam pivot at y = deckY + 1.12.
  const pivotY=deckY+1.12
  for(const fx of [-.42,.42]){
   for(const fz of [-.34,.34]){
    const leg=beamGeo([fx,deckY+.02,fz],[fx*.22,pivotY,0],.052,.052,6)
-   if(leg)addPart(cPaint,leg,0x942f22)
+   if(leg)addPart(cPaint,leg,0x603e22)
   }
  }
  const crown=new T.BoxGeometry(.32,.18,.24)
@@ -296,7 +309,7 @@ export function highTrestle(m,far,kit){
  car.add(lampGlass)
  disposables.push(glassGeo,glassMat)
 
- // 5b. Two rotating wheelsets (front & rear flanged spoked iron wheels on solid axles).
+ // 5b. Two rotating wheelsets (front & rear spoked wheels on solid axles).
  const wheelSets=[]
  for(const az of [-.74,.74]){
   const wsParts=[]
@@ -314,13 +327,21 @@ export function highTrestle(m,far,kit){
   wheelSets.push(ws)
  }
 
- // 5c. Rocking Walking-Beam Pump Handle (pivoted at y = pivotY, crossbars at z = +-0.86).
+ // 5c. Carved oak rocker with two ash grips, centred on the riders’ hands.
  const rocker=new T.Group()
  rocker.position.set(0,pivotY,0)
  car.add(rocker)
  const rMetal=[],rPaint=[],rWood=[]
- const beamBar=new T.BoxGeometry(.11,.10,1.46)
- addPart(rMetal,beamBar,0x2c3035)
+ for(const end of [-1,1]){
+  addPart(rWood,beamGeo([0,0,0],[0,0,end*.66],.065,.065,8),0x864825)
+  for(const side of [-1,1]){
+   const tip=[side*.47,0,end*.66],knee=[side*.2,.11,end*.43]
+   addPart(rPaint,beamGeo([0,0,0],knee,.045,.045,6),0x245852)
+   addPart(rWood,beamGeo(knee,tip,.043,.043,6),0xbf8b48)
+   const ferrule=new T.CylinderGeometry(.046,.046,.054,8).rotateZ(PI/2)
+   addPart(rMetal,ferrule.translate(side*.47,0,end*.66),0xd6ae63)
+  }
+ }
  const pivotBoss=new T.CylinderGeometry(.085,.085,.22,12)
  pivotBoss.rotateZ(PI/2)
  addPart(rMetal,pivotBoss,0xc7983e)
@@ -373,7 +394,7 @@ export function highTrestle(m,far,kit){
  let lastJoint=-1,lastBrakeSnd=-9
  kit.turn=({g,state,night})=>{
   const t=g.w.time,st=state?.state?.[s.id+'.trolley']
-  const pos=handcarPos(st,t)
+  const pos=treadCartPos(st,t)
   car.position.set(0,baseY+pos.railY,pos.z)
   rocker.rotation.x=pos.beam
   for(const ws of wheelSets)ws.rotation.x=pos.wheelAngle
@@ -386,7 +407,7 @@ export function highTrestle(m,far,kit){
   // Brake lever pulls back crisply when braking.
   brakeGroup.rotation.x=pos.brake?-.52:.08
   glassMat.opacity=night>.08?.92:.18
-  // Subtle rail-joint clickety-clack & brake-shoe squeal heard by riders and nearby spectators.
+  // Subtle plank rattle & brake-shoe squeal heard by riders and nearby spectators.
   const joint=floor(pos.z/5.5)
   if(pos.active&&abs(pos.v)>1.4&&joint!==lastJoint){
    lastJoint=joint

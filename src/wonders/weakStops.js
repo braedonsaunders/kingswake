@@ -996,12 +996,17 @@ export function shoalBeaconLens(m,far,kit){
  }
 }
 
-// 7. Rail-Iron Anvil: 3.2 m bush-forge tripod, gleaming 4-ft steel rail, suspended striker hammer & forge sparks.
+// 7. Wagon Iron Anvil: 3.2 m bush-forge tripod, gleaming forged axle, suspended striker hammer & forge sparks.
 export function railAnvilForge(m,far,kit){
- // Broad tamarack anvil block + 4-ft steel railway rail spiked atop
+ // An axle forged flat for the face, with one round journal left for a horn.
  m.round('plain',bark,0,-.22,0,.64,1.02,.58,12)
- m.box('plain',steel,0,.84,0,1.42,.18,.18)
- m.box('plain',iron,0,.78,0,1.46,.07,.28)
+ m.box('plain',steel,-.11,.86,0,.88,.16,.33)
+ m.box('plain',iron,-.11,.78,0,.86,.09,.41)
+ m.tube('plain',steel,[[.28,.934,0],[.49,.94,0],[.81,.98,0]],t=>.134-.103*t,10)
+ for(const x of [-.42,.19]){
+  m.box('plain',iron,x,.71,0,.093,.19,.48)
+  for(const s of sides)m.round('plain',brass,x,.89,s*.207,.034,.047,.032,6)
+ }
  // Tall bush-forge tripod gantry rising 3.2 m above the fireweed
  for(let i=0;i<3;i++){
   const a=i*tau/3+.52

@@ -29,7 +29,7 @@ export function wolseleyLookoutState(time=0,flashBoost=0){
 }
 
 // Hilarious two-way cross-forest heliograph conversation from the 10 m catwalk
-// with Octave on Daoust Ridge (7.1 km east) and a Lake Nipissing steamer captain!
+// with Octave on Daoust Ridge (7.1 km east) and a Lake Nipissing galley captain!
 export function wolseleyHeliographReply(count=1,ctx={}){
  const n=max(1,Math.floor(count||1))
  if(ctx.isRain){

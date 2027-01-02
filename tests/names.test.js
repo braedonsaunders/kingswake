@@ -13,18 +13,21 @@ function veilSight(f,ast){
  if(f==='shared/echoes.js')return ast.body.find(n=>n.declaration?.declarations?.[0].id.name==='echoes').end
  return ['src/echoTown.js','src/echoScenes.js','shared/echoSpots.js'].includes(f)?Infinity:0
 }
-const gone=/\b(?:keith[’']s bay|lavigne|sturgeon falls|warren(?! bay)|la vase(?! river)|no[eë]lville|deux[- ]rives|bellows fork|highways?|railways?|railroads?|locomotives?|boxcars?|trains?|airports?|platform tickets?|motor\w*|roadsters?|automobiles?|cars?|tractors?|trucks?|planes?|float[ -]?planes?|aeroplanes?|airplanes?|seaplanes?|aircraft|airfields?|hangars?|aerodromes?|fly over the lake|telegraph\w*|telephon\w*|electric\w*|photos?|photograph\w*|postcards?|tins?|rubber|concrete|galvanized|gasoline|diesel|asphalt|boaters?|bowlers?|flat caps?|top hats?|circus|19\d\ds?)\b/i
+const gone=/\b(?:keith[’']s bay|lavigne|sturgeon falls|warren(?! bay)|la vase(?! river)|no[eë]lville|deux[- ]rives|bellows fork|highways?|railways?|railroads?|locomotives?|boxcars?|cabooses?|handcars?|brakem[ae]n|steamers?|steamboats?|steamships?|side[- ]wheelers?|paddle[- ]?wheelers?|rail[- ](?:shed|spur|grease|courier|contract|letters)|gandy[- ]dancers?|flatcars?|track spikes?|railm[ae]n|stationmasters?|bicycles?|semaphores?|flagm[ae]n|diners?|s\.s\. monarch|trains?|airports?|platform tickets?|motor\w*|roadsters?|automobiles?|cars?|tractors?|trucks?|planes?|float[ -]?planes?|aeroplanes?|airplanes?|seaplanes?|aircraft|airfields?|hangars?|aerodromes?|fly over the lake|telegraph\w*|telephon\w*|electric\w*|photos?|photograph\w*|postcards?|tins?|rubber|concrete|galvanized|gasoline|diesel|asphalt|boaters?|bowlers?|flat caps?|top hats?|circus|19\d\ds?)\b/i
 // Only literal internal identifiers. Continue checking titles, labels and dialogue.
 const roadKeys=new Set(['tin-grind','ballot-tin','noelville-fair-ground'])
 for(const [place,people,jobs,actions,finds,flags] of roadsideKeys){
- for(const id of [place,...people.map(id=>place+'.'+id),...jobs,...finds,...flags])roadKeys.add(id)
+ for(const id of [place,...people.map(id=>place+'.'+id),...jobs,...actions,...finds,...flags])roadKeys.add(id)
 }
 function checkWords(f,n){
  const s=n.type==='Literal'?n.value:n.type==='TemplateElement'?n.value.cooked:null
  if(typeof s!=='string'||s.includes('struct Camera {')||!gone.test(s))return
  // Keep real bays and falls, family names, roadside keys and the joiner’s plane.
  if(roadKeys.has(s)&&/^(shared\/(settle\/|keeps\.)|src\/(settle\/|wonders\/))/.test(f))return
- if(f==='shared/wonders.js'&&!gone.test(s.replace(/^(tin-dipper|highway-69-toll-arch)\|/gm,'|')))return
+ if(f==='shared/wonders.js'&&!gone.test(s.replace(/^(tin-dipper|highway-69-toll-arch|trestle-handcar)\|/gm,'|')))return
+ // Asset keys shared with the history visions and dwarven forge boats.
+ if(s==='steamer'&&(f==='src/echoes.js'||f==='src/audioDirector.js'))return
+ if(f==='server/pair.js'&&s==='trestle-handcar-won')return
  if(f==='src/woodlandFloor.js'&&s==='train coast detailWindow calm')return
  if(f==='shared/ladder.js'&&s==='Krell tin')return // a metal, not a can
  if(f==='shared/quayRooms.js'&&!gone.test(s.replace('banks of the La Vase','')))return
@@ -34,7 +37,7 @@ function checkWords(f,n){
  if(!gone.test(s.replace(/baggage train|space for the train|fish to train|Train with the spade/g,'')))return
  if((f==='shared/gazetteer.js'&&s==='Keith’s Bay')||(f==='shared/rapids.js'&&s==='Sturgeon Falls')||(f==='shared/quebec.js'&&s==='Lavigne'))return
  if((f==='shared/quayRooms.js'||f==='src/quayTrades.js')&&!gone.test(s.replaceAll('plane','')))return
- if(s==='telegraph'&&['shared/workshop.js','shared/outlaws.js'].includes(f)||s==='tin'&&f==='shared/caves/tally.js')return
+ if(s==='tin'&&f==='shared/caves/tally.js')return
  if(s==='plane'||!gone.test(s.replaceAll('Vanna Tin','')))return
  return f+' '+s.slice(Math.max(0,s.search(gone)-28),s.search(gone)+42)
 }
