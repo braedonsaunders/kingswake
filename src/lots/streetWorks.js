@@ -7,7 +7,8 @@ import {lotById,lotsNear,lotDistance2,lotExcluded,lotRevision,lotCuts} from '../
 import {districtAt} from '../../shared/lotDistricts.js'
 import {lotBase} from '../../shared/lotPlan.js'
 import {bridges,roadAt,spans} from '../../shared/roads.js'
-import {stallsOpen} from '../../shared/attend.js'
+import {lotShop} from '../../shared/lotShops.js'
+import {openShop} from '../../shared/shops.js'
 import {Mason,pigments} from '../portsMason.js'
 import {millSails} from '../portsCivic.js'
 import {atmosphere} from '../portsAir.js'
@@ -182,7 +183,6 @@ export function streetWorks({scene,chart,renderer,quality}){
    const b=queue.pop()
    b.next=build(b);b.dirty=false
   }
-  const day=stallsOpen(g.w?.time??550)
   for(const b of live.values()){
    if(b.next&&b.next.sets.every(set=>set.ready)){
     remove(b.current)
@@ -191,8 +191,11 @@ export function streetWorks({scene,chart,renderer,quality}){
    }
    const a=b.current
    if(a?.mill)a.mill.rotation.z=-.29*g.clock+.15*Math.cos(g.clock*.51)
-   if(a?.open){a.open.visible=day;a.stock?.show(day)}
-   if(a?.shut){a.shut.visible=!day;a.coversSet?.show(!day)}
+   if(a?.open){
+    const day=!g.w||openShop(g.w,lotShop(b.works[0]))
+    a.open.visible=day;a.stock?.show(day)
+    a.shut.visible=!day;a.coversSet?.show(!day)
+   }
   }
  }
  function dispose(){

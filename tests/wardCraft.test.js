@@ -71,14 +71,15 @@ test('The long crossings at Ragged Hem carry lights on land clear of the carriag
 
 test('Stalls lace down at night, reopen and leave no fittings behind on departure',async()=>{
  const {Scene}=await import('three')
+ const {lotShop}=await import('../shared/lotShops.js')
  const {streetWorks}=await import('../src/lots/streetWorks.js')
  const scene=new Scene(),city=streetWorks({scene,chart:{height:()=>10}})
  const camera={position:{x:33174.62,z:-8697.65}}
- function show(time){city.update(camera,{w:{time},clock:time})}
+ function show(time,shops){city.update(camera,{w:{time,shops},clock:time})}
  try{
   for(let i=0;i<180;i++)show(550)
   const stalls=anchorCivic.filter(o=>o.kind==='stall').map(o=>scene.children.find(g=>g.position.x===o.x&&g.position.z===o.z))
-  for(const [time,day] of [[550,true],[1740,false],[680,true]]){
+  for(const [time,day] of [[79,false],[80,true],[1479,true],[1480,false],[1740,false],[680,true]]){
    show(time)
    for(const group of stalls){
     assert.ok(group)
@@ -86,6 +87,10 @@ test('Stalls lace down at night, reopen and leave no fittings behind on departur
     assert.equal(group.children.at(-1).visible,!day)
    }
   }
+  const {id}=lotShop(anchorCivic.find(o=>o.kind==='stall'))
+  show(680,{[id]:{until:735}})
+  assert.equal(stalls[0].children.at(-1).visible,true)
+  assert.ok(stalls.slice(1).every(group=>group.children.at(-2).visible))
   camera.position={x:0,z:0}
   show(680)
   assert.ok(stalls.every(g=>!g.parent))
