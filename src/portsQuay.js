@@ -280,7 +280,7 @@ export function deck(b,p,stage,town){
     b.box('stone',granite,0,(f>0?0:h)-.43,f*z,w,.43+lip-.006,.32)
    }
   }
-  if(type==='quay'||timber&&p.front===8){
+  if(type==='quay'&&!p.innerQuay||timber&&p.front===8){
    // The wet line follows the masonry itself between the broken stones.
    // Keep the actual gangway clear on every pier, including side berths.
    const wet=.42-y

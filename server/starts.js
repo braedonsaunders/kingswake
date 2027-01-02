@@ -24,7 +24,7 @@ import {join,credit} from './orders.js'
 import {subscribe} from './ventures.js'
 import {tendHouse} from './redwake.js'
 import {begin,recordChange} from './jobs.js'
-import {keelJob} from '../shared/powderWork.js'
+import {keelJob,proofJob} from '../shared/powderWork.js'
 import {powderName} from '../shared/settle/powder.js'
 import {freeSkiff,buySloop,outside,fleetLog,build,layEscort} from './flotilla.js'
 import {giveFlag} from './colours.js'
@@ -648,16 +648,26 @@ card('Great beasts','lasthaul',dens.lasthaul.name,'Ask Sivven how many hands she
   stand(world,p,q.x,q.z,iceHeight,bearing(q,h))
  }
 })
-card('Story','powder',powderName,'Turn left at the end of the pier. Ask Rusk at the shipyard to teach you to lay a Lake Brig.',10,{
+function yardLesson(world,p,i,id,job){
+ equip(p,8)
+ p.jobs.track=job
+ const port=world.atlas.ports.find(o=>o.id===id)
+ pullUp(world,p.ship,port)
+ if(i)outside(world,p.ship,port)
+ p.travel=null
+ world.action(p,{type:'expedition',op:'land',port:port.id})
+}
+card('Story','powder',powderName,'Turn left off the pier for Rusk. Choose a tier four hull and take home the plans for a Wind-Cutter Outrigger.',10,{
+ time:720,chapter:'elm.chain',gold:500,
+ place(world,p,i){yardLesson(world,p,i,'powder',keelJob)}
+})
+card('Story','proof','The first cannon','At Narrow Port turn left past the inn. Help Tern Brasscap prove a gun and learn black powder for your Lake Brig.',10,{
  time:720,chapter:'elm.chain',gold:500,
  place(world,p,i){
-  equip(p,8)
-  p.jobs.track=keelJob
-  const port=world.atlas.ports.find(o=>o.id==='powder')
-  pullUp(world,p.ship,port)
-  if(i)outside(world,p.ship,port)
-  p.travel=null
-  world.action(p,{type:'expedition',op:'land',port:port.id})
+  p.jobs.done[keelJob]={b:[0,0],e:'First Shilling'}
+  delete world.w.workshop.needsKeel
+  helm(world,p,'trader')
+  yardLesson(world,p,i,'elm',proofJob)
  }
 })
 
@@ -1120,7 +1130,7 @@ export function placePlayer(world,p,i,point){
   const {id,x,z}=p.ship
   world.w.fleet.holdFire={host:id,x,z,until:world.w.time+180}
  }
- if(i&&['powder','millwright','further','brig','stalls'].includes(point.id)&&!p.mate)walkUp(world,p)
+ if(i&&['powder','proof','millwright','further','brig','stalls'].includes(point.id)&&!p.mate)walkUp(world,p)
  giveTrophies(p)
  // Standalone outings keep a real story to return to. Until then the
  // first page explains the activity the crew actually chose.

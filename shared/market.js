@@ -42,7 +42,7 @@ export const trades={
  veil:[['food','furs'],['wood','cloth','tools','gunparts']],
  thorn:[['ore','tools','ammo'],['food','cloth','sugar']],
  cairn:[['stone','grain'],['furs','fish','sugar']],
- elm:[['food','cloth','gunparts'],['ore','furs','tools','ammo']],
+ elm:[['food','gunparts','ammo'],['ore','furs','tools']],
  lamp:[['stone','tools'],['wood','food','grain']],
  saint:[['food','sugar'],['cloth','ore','stone']],
  salt:[['food','fish'],['wood','furs','grain','gunparts']],
@@ -55,7 +55,7 @@ export const trades={
  tarn:[['food','fish','grain'],['wood','tools','furs','ammo']],
  drift:[['wood','fish'],['stone','food','sugar']],
  ash:[['ore','tools','ammo'],['wood','fish','food']],
- powder:[['ammo','tools','gunparts'],['wood','ore','grain']]
+ powder:[['cloth','tools','wood'],['furs','ore','grain']]
 }
 export const day=2400
 const settle=day*.45,cheap=.65,dear=1.5,plain=.8,cut=.12

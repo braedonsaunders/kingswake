@@ -50,7 +50,7 @@ export function powderWharves({deck,house,lot,level,path,court,quay}){
  for(const [x,z] of [[-38,2.8],[-55,4.9],[-71,12.9],[-91,12.9],[-61,-25]])lamp(x,z)
  path('smith',[-38,7.9],[-57,7.9],[-65,7.9])
  // The red walk goes over the little ledge and on to two separated
- // powder houses. Both open towards land across a single wet apron.
+ // runner mills. Both open towards land across a single wet apron.
  deck('boards',40,8,6,2,quay)
  deck('boards',42,4,52,6,1.75,quay)
  deck('boards',50,28,72,52,1.75)

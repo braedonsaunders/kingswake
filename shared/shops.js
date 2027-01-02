@@ -210,6 +210,9 @@ export function shopPlan(port,l,row,address){
  const solid=[],counters=[],width=min(grocery?7.8:5.6,l.w-1.25)
  for(const role of grocery?[1,2]:[i?i+1:0]){
   const keeper=clerk(port.id,role,n),w=grocery?width/2-.09:width,x=grocery?(role===1?f:-f)*width/4:f*min(.82,(l.w-1.25-width)*.46)
+  // Keep the original Narrow Port voices and faces as the two new
+  // mill hands change the order in which the town dresses for work.
+  if(port.id==='elm')keeper.people??=['gral','dwarf','orc','krell',null,'dwarf','human','elf','vesk'][role]
   counters.push({x,z,w,d:.86,reach:.79,armed:(n+role*2)%5===0,keeper,role})
  }
  const name=trade?counters[0].keeper.name.split(' ')[1]+' '+sign[kind]:counters[0].keeper.name.split(' ')[1]+[' Arms',' & Co.',' Clothiers',' Hardware'][i]

@@ -485,7 +485,7 @@ export const cast={
    winter:['Walk out on the ice. You can look her in the eye for once.'],
    known:['Back for another look at her, eh?'],
    trouble:['Easy. Mind the men on the slip.'],
-   about:['We build across the wind. Hot work on the east rock, powder over the water to the west. That’s why we have the bell.','Up the slope and right at the tower. Go straight and you’ll leave an impression in the stone.']}},
+   about:['We build across the wind. Hot work on the east rock, dry shavings over the water to the west. That’s why we have the bell.','Up the slope and right at the tower. Go straight and you’ll leave an impression in the stone.']}},
   local:{name:'Kett Redwing',title:'Wind reader',look:'veil copper 0 scarf',lines:{
    hello:['Watch my left hand. That’s the one with the red flag.'],
    again:['The bell has a crack. You can hear it best from above.','First week I went up there I tied myself on. My brother still laughs. He ties himself on too.','I get paid a penny for every change of wind. Some days I have to borrow lunch.'],
@@ -556,8 +556,7 @@ export const cast={
  }
 }
 export function castMember(id,role){
- if(id==='powder'&&hand(role))return hand(role)
- return Object.hasOwn(cast,id)&&['market','court','local'].includes(role)?cast[id][role]:null
+ return hand(id,role)||(Object.hasOwn(cast,id)&&['market','court','local'].includes(role)?cast[id][role]:null)
 }
 
 // Use the same named likeness for a watch, a conversation and the fleet book.

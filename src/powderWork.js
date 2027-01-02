@@ -1,5 +1,11 @@
 import {Mason,oak,iron,soot,honey,brass,lime,sides} from './portsMason.js'
-import {gun,shed,slip,slipHeight,keelJob} from '../shared/powderWork.js'
+import {roof} from './portsStreet.js'
+import {waterGlass} from './powderStreet.js'
+import {powderMill} from './portsPowder.js'
+import {shop} from './carriages.js'
+import {skiff} from './runnerSkiff.js'
+import {rigs} from '../shared/iceFleet.js'
+import {gun,outrigger,shed,slip,slipHeight,keelJob} from '../shared/powderWork.js'
 
 const red=0x92342a,whiteOak=0xc99860,bronze=0x967047
 const {PI,abs,min,max}=Math
@@ -77,18 +83,83 @@ function benchShelter(b,k){
   for(let i=-3;i<=3;i++)b.beam('oak',honey,[i,3.65,back],[i,2.78,front],.13,.22)
  }
 }
+// Open to the landing, louvred on the lake side. The last small pair
+// stays on the cord where both the miller and her father can see it.
+function millRoom(b,p,k){
+ powderMill(b,p,k)
+ if(k===2)return
+ if(!k){
+  roof(b,4.35,14,10,2.1,0x39494d)
+  for(const f of sides){
+   for(const z of [-4.85,0,4.85])b.box('oak',soot,6.85*f,0,z,.32,4.38,.32)
+   for(let i=0;i<13;i++){
+    const y=i*.32,c=i%4===0?0x845f41:0x986e4c
+    // Daylight on the two benches, with a solid sill behind each.
+    if(i<4||i>8)b.box('oak',c,f*6.85,y,0,.22,.318,9.8)
+    else for(const z of [-3.8,3.8])b.box('oak',c,f*6.85,y,z,.22,.318,2.27)
+    b.box('oak',c,4.5*f,y,4.85,5,.318,.24)
+   }
+   b.box('oak',soot,2*f,0,4.85,.32,4.34,.34)
+   b.beam('oak',honey,[f*2,2.74,4.85],[f*3.33,4.1,4.85],.23)
+   b.box('oak',red,4.42*f,.78,4.85,5.1,.23,.28)
+  }
+  for(const z of [-4.85,0,4.85]){
+   b.box('oak',soot,0,4.08,z,14,.3,.35)
+   for(const f of sides)b.beam('oak',oak,[0,6.25,z],[7*f,4.27,z],.23)
+  }
+  for(let j=0;j<13;j++)b.box('oak',oak,0,j*.32,-4.85,14,.25,.26)
+  for(const f of sides)waterGlass(b,f*2.54,3.58,5.24)
+ }else for(const f of sides){
+  for(let i=-2;i<3;i++)b.box('oak',honey,6.85*f,1.26,i*1.18,.18,1.63,.1)
+  for(const z of [-4.85,0,4.85])b.beam('oak',oak,[f*6.85,2.98,z],[f*5.45,4.22,z],.16)
+  b.box('oak',oak,f*4.4,2.28,5.15,4.2,.14,.49)
+  waterGlass(b,f*4,4.07,0)
+ }
+ if(k)return
+ // The last pair hangs over the door, visible from the mill walk.
+ b.cord([[-2,3.41,5.04],[0,3.13,5.04],[2,3.41,5.04]],.026)
+ for(let i=0;i<8;i++)b.round('oak',honey,2.77+i*.47,2.4,5.19,.04,.14)
+ for(const f of sides){
+  const m=b.at(f*.145,2.7,5.04,f*.13)
+  m.round('oak',0xc36c3e,0,.031,0,.11,.34,.12,10)
+  m.round('plain',red,0,.29,0,.119,.06,.122,10)
+  for(const z of [0,.07,.14]){
+   m.round('plain',soot,0,0,z,.12,.039,.117,12)
+   m.round('oak',0xc36c3e,0,.039,z,.113,.103,.1,12)
+  }
+  m.cord([[0,.34,0],[.03, .45,.09],[0,.34,.106]],.014)
+ }
+}
+function bentOak(b,x,y,z,size=1){
+ let last=[x-size*.48,y,z]
+ for(let i=1;i<=9;i++){
+  const t=i/9,u=Math.max(0,t-.53)/.47
+  const next=[x+size*(t-.48-.085*u*u),y+size*.26*u*u,z]
+  b.beam('oak',whiteOak,last,next,.058*size,.086*size)
+  last=next
+ }
+}
 export function workshopLot(b,p,k){
+ if(p.work==='mill')return millRoom(b,p,k)
+ if(p.work==='cradle'){
+  if(!k)for(const x of [-2,1.8]){
+   b.box('oak',oak,x,.28,0,.28,.15,5.14)
+   for(const f of sides)b.box('oak',red,x,0,f*2.12,.28,.3,.36)
+  }
+  return
+ }
  if(p.work==='bench')benchShelter(b,k)
  if(p.work==='stocks')return stocks(b,k)
  if(p.work==='gun')return carriage(b,k)
  if(k>1)return
- if(p.work==='vat'){
+ if(p.work==='vat'||p.work==='steam'){
   if(!k){
    b.round('brass',0xb36335,0,0,0,.58,.93,.66,22)
    b.round('plain',0x42878b,0,.93,0,.6,.012,.6,22)
   }else{
    for(const y of [.07,.79])b.round('plain',iron,0,y,0,.599+y*.09,.065,.607+y*.09,22)
-   b.beam('oak',honey,[-.5,1.13,.43],[.49,.946,-.17],.056)
+   if(p.work==='steam')bentOak(b,0,1,.12,1.4)
+   else b.beam('oak',honey,[-.5,1.13,.43],[.49,.946,-.17],.056)
   }
  }else{
   if(!k){
@@ -101,6 +172,9 @@ export function workshopLot(b,p,k){
     b.box('oak',whiteOak,0,1.37,0,1.2,.19,.86)
     b.beam('oak',honey,[-1,2.65,0],[1,2.65,0],.09)
    }
+  }else if(p.work==='bend'){
+   for(const f of sides)bentOak(b,0,1.15,f*.27,1.8)
+   for(const x of [-.62,-.27,.07,.4])b.round('oak',soot,x,1.05,.13,.06,.31)
   }else if(p.work==='press'){
    b.round('plain',soot,0,1.05,0,.35,.12)
    for(let y=1.6;y<2.6;y+=.084)b.round('plain',iron,0,y,0,.14,.035)
@@ -122,7 +196,7 @@ function barrel(b){
  tube(-1.5,-1.77,.17,bronze,.1)
  b.tube('brass',bronze,[[-.72,0,0],[.72,0,0]],.15,14)
 }
-// A rib cage built on the actual 25 m brig footprint. Each new length of
+// A rib cage on the long ways shared by the three yards. Each new length of
 // deadwood, rib and plank takes its height from the walking surface.
 function buildUp(b,k){
  const h=z=>slipHeight(slip.z+z)+.62
@@ -169,24 +243,80 @@ export function slipWork(site,palette){
   site.root.add(o)
   return o
  }
- const tube=part('Proof gun',gun.x,gun.y+1.16,gun.z,barrel)
+ if(site.d.port.id==='elm'){
+  const tube=part('Proof gun',gun.x,gun.y+1.16,gun.z,barrel)
+  return g=>{
+   const shot=g.w.fleet.events.findLast(e=>e.proof&&e.kind==='gun')
+   const t=shot?g.w.time-shot.t:1
+   tube.position.z=gun.z-(t>=0&&t<.8?.59*(1-t/.8)**2:0)
+  }
+ }
+ const boat=skiff(shop,rigs.cutter.first)
+ boat.root.position.set(outrigger.x,outrigger.y+.43,outrigger.z)
+ boat.root.rotation.y=PI/2
+ boat.trim({yaw:PI/2},0,{yaw:0},0,1)
+ site.root.add(boat.root)
  const frames=[]
  return g=>{
   const {jobs}=g.p||{},rec=jobs?.open?.[keelJob]
   const n=rec?max(0,min(3,rec.s-4-(rec.b[0]||0))):jobs?.done?.[keelJob]?0:2
   for(let i=1;i<=3;i++){
-   if(i<=n&&!frames[i])frames[i]=part('Brig '+i,slip.x,0,slip.z,b=>buildUp(b,i))
+   if(i<=n&&!frames[i])frames[i]=part('Keel '+i,slip.x,0,slip.z,b=>buildUp(b,i))
    if(frames[i])frames[i].visible=i<=n
   }
-  const shot=g.w.fleet.events.findLast(e=>e.proof&&e.kind==='gun')
-  const t=shot?g.w.time-shot.t:1
-  tube.position.z=gun.z-(t>=0&&t<.8?.59*(1-t/.8)**2:0)
  }
 }
 
 // Small work goes through the game's existing sight, grip and release controls.
-export const yardVerbs={wetCake:'Take the dipper.',pressCake:'Turn the screw.',keelPins:'Drive the pins.'}
+export const yardVerbs={soakOak:'Soak the runner.',curveOak:'Bend the oak.',lashWing:'Bind the wing.',wetCake:'Take the dipper.',pressCake:'Turn the screw.',keelPins:'Drive the pins.'}
 export const yardPatterns={
+ soakOak({part,spot}){
+  part(b=>{
+   b.round('brass',bronze,.12,0,0,.226,.164,.26,24)
+   b.round('plain',0x548395,.12,.165,0,.248,.01,.248,24)
+  })
+  const runner=part(b=>{
+   b.box('oak',whiteOak,0,0,0,.76,.046,.092)
+   b.box('plain',red,-.28,0,0,.08,.05,.1)
+  },-.1,.32)
+  spot(-.38,.35,0,'Take the red end');spot(.2,.18,.1,'Sink the tip in the tub')
+  return {hint:['Lift the red end of the runner.','Push the other end under the water.'],result:'The grain softens.',move(n,k){
+   runner.rotation.z=-.22*k(0)-.33*k(1)
+   runner.position.y=1.05-.045*k(1)
+  }}
+ },
+ curveOak({part,spot}){
+  part(b=>{
+   b.box('oak',oak,0,0,0,.89,.093,.37)
+   for(const x of [-.31,-.08,.14])b.round('oak',soot,x,.093,-.084,.04,.14)
+   b.round('brass',bronze,.18,.18,0,.039,.08)
+  })
+  const bar=part(b=>{
+   b.box('oak',red,0,0,0,.115,.051,.38)
+   b.round('brass',brass,0,.05,.13,.032,.07)
+  },-.28,.17)
+  const tip=part(b=>b.box('oak',whiteOak,.14,0,0,.31,.053,.087),.082,.1)
+  part(b=>b.box('oak',whiteOak,-.15,.1,0,.48,.052,.087))
+  spot(-.28,.26,.13,'Clamp the heel');spot(.33,.14,0,'Turn up the toe')
+  return {hint:['Pull the red clamp down.','Bend the toe against the pin.'],result:'The curve holds.',move(n,k){
+   bar.position.y=.9-.02*k(0)
+   tip.rotation.z=.72*k(1)
+  }}
+ },
+ lashWing({part,spot}){
+  part(b=>{
+   b.box('oak',oak,0,.03,0,.15,.13,.6)
+   b.box('oak',whiteOak,0,.16,0,.86,.08,.09)
+   for(const x of [-.33,.33])b.round('brass',brass,x,.24,0,.031,.028)
+  })
+  const ties=sides.map(f=>part(b=>{
+   for(const x of [-.025,0,.025])b.cord([[x,.1,-.1],[x+f*.043,.255,-.052],[x+f*.043,.255,.052],[x,.1,.1]],.012,honey)
+  },f*.33,.055))
+  spot(-.33,.27,0,'Draw the left lashing tight');spot(.33,.27,0,'Tie off at the brass pin')
+  return {hint:['Find the left brass pin.','Take up the slack on the right.'],result:'Both sides draw even.',sound:'rope',move(n,k){
+   ties.forEach((o,i)=>o.position.x=sides[i]*(.33-.24*k(i)))
+  }}
+ },
  wetCake({part,spot}){
   part(b=>{
    b.round('brass',bronze,-.24,0,0,.16,.16)

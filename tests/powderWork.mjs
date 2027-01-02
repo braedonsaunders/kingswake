@@ -3,18 +3,19 @@
 import assert from 'node:assert/strict'
 import {district} from '../shared/streets.js'
 import {shores} from '../shared/harbors.js'
-import {keelJob as id} from '../shared/powderWork.js'
+import {keelJob,proofJob} from '../shared/powderWork.js'
 import {yearStartFor} from '../shared/season.js'
 process.env.VITE_DIAG='1'
 const {voyage,known,pulse,wait}=await import('./harness.mjs')
-let d
+let d,elm,id=keelJob
 const v=await voyage('powder-work',({world,p,w})=>{
  d=district(world.atlas,shores.powder)
+ elm=district(world.atlas,shores.elm)
  const friend=world.add('iris','Iris')
  w.time=720;w.yearStart=yearStartFor(w.time,7,9)
  w.clans=[{id:++w.serial,name:'Two',lead:p.id,with:[p.id,friend.id],asked:[]}]
- for(const [who,x,z] of [[p,-86.7,12],[friend,-87.5,10.8]]){
-  who.travel={...d.world(x,z),y:2.8,yaw:d.yaw+1.99,pitch:.06,steps:0}
+ for(const [who,x,z] of [[p,-81.9,11],[friend,-83,9.7]]){
+  who.travel={...d.world(x,z),y:2.8,yaw:d.yaw-1.48,pitch:.06,steps:0}
   who.atYard=false;who.district='powder';who.tool='hands'
   who.jobs.open={[id]:{s:8,b:[0],n:0}}
   who.jobs.track=id;who.jobs.rev++
@@ -37,36 +38,71 @@ try{
  await b.addInitScript(()=>{localStorage.kwOptions=JSON.stringify({quality:'low',chosenFor:'benchmark',mute:true})})
  await known(b,a.url(),'Iris');await b.goto(a.url());await b.click('[data-do="continue"]')
  await b.waitForFunction(()=>window.kw&&document.getElementById('loading').hidden&&kw.mode==='play',null,{timeout:80000})
- await Promise.all([at(a,8),at(b,8)])
- console.log('Both at the proving ground',await a.evaluate(()=>[kw.townAt()?.port.id,kw.jobs.offer()?.text,kw.walker.y]))
+ async function face(x,z,pitch=0){
+  await a.evaluate(([t,pitch])=>{
+   const q=kw.walker
+   q.yaw=Math.atan2(t.x-q.x,q.z-t.z);q.pitch=pitch
+  },[d.world(x,z),pitch])
+  await wait(580)
+ }
+ async function move(x,z,u,w,stage){
+  const place=(x,z)=>({...d.world(x,z),y:d.level(x,z),yaw:d.yaw,pitch:0,steps:0})
+  await v.ask(`({world,arg})=>{
+   for(const p of world.active.values()){
+    p.travel=arg[p.name];p.district=arg.town
+    if(arg.stage!=null){
+     p.jobs.open[arg.id]={s:arg.stage,b:[0],n:0}
+     p.jobs.track=arg.id;p.jobs.rev++
+    }
+    world.emit({type:'expedition',only:p.id,travel:p.travel,district:p.district,atYard:false})
+   }
+  }`,{Rowan:place(x,z),Iris:place(u,w),town:d.port.id,id,stage})
+  await Promise.all([[a,x,z],[b,u,w]].map(([p,x,z])=>p.waitForFunction(q=>Math.hypot(kw.walker.x-q.x,kw.walker.z-q.z)<1.5,d.world(x,z))))
+  await wait(780)
+ }
+ async function pair(s){
+  await Promise.all([at(a,s),at(b,s)])
+  await step(a);await at(a,s+1);await at(b,s)
+  await step(b);await at(b,s+1)
+ }
+ async function end(s){
+  await step(a,0);await at(a,-1);await at(b,s)
+  await step(b,1);await at(b,-1)
+ }
  await a.bringToFront()
- await a.evaluate(y=>{kw.walker.yaw=y+2.09;kw.walker.pitch=.11},d.yaw)
- await wait(1500)
- await snap('brig')
- await a.evaluate(y=>{kw.walker.yaw=y-2.23;kw.walker.pitch=-.18},d.yaw)
- await wait(680)
- await snap('gun')
- await step(a)
- await at(a,9);await at(b,8)
+ await face(-87.5,10.6,.14)
+ await snap('outrigger')
+ await pair(8)
+ await move(-73,11,-49,8.7)
+ await face(-62,20,.16);await snap('stocks')
+ await move(-49,8.7,-47,8.7)
+ await face(-48,7);await snap('rusk')
+ await end(9)
+ const fleet=()=>v.ask("({world,w})=>[!!w.workshop.needsKeel,!!w.workshop.blackPowder,...[...world.active.values()].map(p=>p.ships.filter(s=>['trader','mackinaw','brig'].includes(s.hull)).map(s=>s.name))]")
+ assert.deepEqual(await fleet(),[false,false,['First Shilling'],['Bubbles']])
+ console.log('Both pupils launched without powder')
+ d=elm;id=proofJob
+ await move(-42,4,-71,11,6)
+ await wait(2200)
+ await face(-64,12,.08);await snap('quay')
+ await move(-58,14,-71,11)
+ await face(-58,23,.11);await snap('mill')
+ await move(-59,20,-71,11)
+ await face(-56.5,23,.02);await snap('press')
+ await move(-70,6,-74,11)
+ await face(-76,11,-.08);await snap('gun')
+ await move(-74.4,9.2,-74,10.7)
+ await face(-76,11,-.04)
+ await step(a);await at(a,7);await at(b,6)
  await snap('proof')
- await step(b)
- await at(b,9)
- console.log('Two separate shots')
- await v.ask(`({world,arg})=>{
-  for(const p of world.active.values()){
-   p.travel={...arg[p.name],y:2.8,steps:0,yaw:arg.yaw,pitch:-.06}
-   world.emit({type:'expedition',only:p.id,travel:p.travel,district:'powder',atYard:false})
-  }
- }`,{Rowan:d.world(-49,8.7),Iris:d.world(-47,8.7),yaw:d.yaw})
- await Promise.all([a,b].map(p=>p.waitForFunction(q=>Math.hypot(kw.walker.x-q.x,kw.walker.z-q.z)<3,d.world(-48,7))))
- await wait(850)
- await v.snap('rusk')
- await step(a,0);await at(a,-1);await at(b,9)
- await step(b,1);await at(b,-1)
- const result=await v.ask("({world,w})=>[w.workshop.needsKeel||false,w.workshop.blackPowder,...[...world.active.values()].map(p=>p.ships.filter(s=>s.hull==='brig').map(s=>s.name))]")
- assert.deepEqual(result,[false,true,['First Shilling'],['Bubbles']])
+ await step(b);await at(b,7)
+ await move(-73.5,10,-71.3,11.4)
+ await face(-72,10,-.12);await snap('tern')
+ await end(7)
+ const result=await fleet()
+ assert.deepEqual(result,[false,true,['First Shilling','Little Boots'],['Bubbles','Good Ear']])
  assert.deepEqual(v.errors,[])
- console.log('Both brigs afloat',result)
+ console.log('Two independent proofs and armed brigs',result)
 }catch(e){
  console.error(v.errors,await a.evaluate(()=>[kw.mode,kw.walker?.x,kw.walker?.z,kw.p.jobs.open,document.body.innerText.slice(-300)]).catch(()=>{}))
  await v.snap('failure').catch(()=>{})
