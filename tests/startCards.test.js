@@ -1,11 +1,13 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
+import {floatable} from '../shared/flotilla.js'
+import {nearestLadder} from '../shared/ladders.js'
 import {floats} from '../shared/skiffs.js'
 import {dens,timber} from '../shared/greatBeasts.js'
 import {district} from '../shared/streets.js'
 import {starts,buildStart} from '../server/starts.js'
 import {createJobs} from '../src/jobs.js'
-import {bearing,range} from '../shared/navy.js'
+import {bearing,range,specs} from '../shared/navy.js'
 import {witness} from '../shared/millwright.js'
 import {haul} from '../shared/lastHaul.js'
 import {watchFire} from '../server/firstFire.js'
@@ -166,5 +168,66 @@ test('a fast crew beating the Needle gets the same opening as a late watch',()=>
    assert.equal(s.grace-world.w.time,180)
    assert.equal(s.ambush-(s.total||0),180)
   }
+ }
+})
+
+test('the signals reach four captains in sight of each brig',()=>{
+ const {world,p,guest,jobs,point}=open('fleet')
+ assert.equal(jobs.guide().text,point.line)
+ const ships=[]
+ for(const player of [p,guest]){
+  const s=player.ship,escorts=player.ships.filter(o=>o.escort===player.id)
+  assert.equal(escorts.length,4)
+  for(const o of escorts){
+   assert.ok(Math.cos(s.yaw-bearing(s,o))>.9)
+   assert.ok(floatable(world.atlas,o,specs(o)))
+  }
+  world.action(player,{type:'fleet',op:'signal',signal:'Hold'})
+  assert.ok(escorts.every(o=>o.signal==='Hold'))
+  ships.push(s,...escorts)
+ }
+ for(const s of ships)assert.ok(ships.every(o=>o===s||range(s,o)>=45))
+})
+
+for(const id of ['apart','together']){
+ test(id+' leaves both crews clear of passing ships as they join the fight',()=>{
+  const {world,p,guest}=open(id)
+  const f=world.w.fleet
+  for(const player of [p,guest]){
+   const side=f.battle.hands[player.id].side
+   const lead=f.enemies.find(e=>e.battle?.side===side&&!e.post)
+   assert.ok(player.jobs.outing.text.includes(lead.name))
+   assert.equal(player.ship.yaw,bearing(player.ship,lead))
+  }
+  for(let n=0;n<100;n++){
+   for(const {ship} of [p,guest])assert.ok(f.enemies.every(e=>!e.battle||range(ship,e)>45))
+   world.tick()
+  }
+ })
+}
+
+test('either builder can ride the lift without stepping into the shaft',()=>{
+ const {world,p,guest,jobs,point}=open('builder')
+ assert.equal(jobs.guide().text,point.line)
+ for(const player of [p,guest]){
+  const l=nearestLadder(world.w.province,world.atlas,player.travel)
+  assert.ok(l?.down&&l.hoist)
+  assert.equal(player.tool,'hands')
+ }
+})
+
+test('the town receives the promised warning in the first ten seconds',()=>{
+ const {world,jobs,point}=open('raid')
+ assert.equal(jobs.guide().text,point.line)
+ for(let n=0;n<100;n++)world.tick()
+ assert.equal(world.w.province.holds[0].warning?.id,'grubb')
+})
+
+test('both airships can lift at once',()=>{
+ const {world,p,guest,jobs,point}=open('airship')
+ assert.equal(jobs.guide().text,point.line)
+ for(const player of [p,guest]){
+  world.action(player,{type:'navy',op:'ballast'})
+  assert.ok(player.ship.ballast)
  }
 })
