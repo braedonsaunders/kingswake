@@ -143,6 +143,15 @@ function rescue(kit){
   for(let i=0;i<9;i++){
    const m=b.at(x,y-i*.144,z,i*PI/2)
    m.tube('plain',iron,Array.from({length:13},(_,k)=>[.066*cos(PI*k/6),.115*sin(PI*k/6),0]),.022,6)
+   if(i)continue
+   // Flattened weld on the first link. The same stamp comes ashore
+   // with the net if the player keeps the iron.
+   m.tube('brass',0x78543a,[[-.053,.09,0],[-.033,.11,0],[.033,.11,0],[.053,.09,0]],.035,12)
+   for(const side of [-1,1]){
+    const z=side*.034
+    m.tube('plain',0xffe1a0,Array.from({length:17},(_,k)=>[.02*cos(PI*k/8),.11+.02*sin(PI*k/8),z]),.0028,5)
+    m.tube('plain',0xffe1a0,[[0,.107,z],[0,.114,z]],.004,6)
+   }
   }
  }
  function lay(m){
@@ -167,6 +176,7 @@ function rescue(kit){
    net=kit.part(lay,float.x,y,float.z)
    boat=rowboat(kit,snag.x-2.38,snag.z,0,{...hulls.skiff,y:y+.09,load(m){
     links(m,1.53,.55,0)
+    for(const z of [-.044,0,.044])m.cord([[1.38,.32,z],[1.51,.45,z],[1.61,.5,z],[1.57,.56,z],[1.43,.46,z],[1.38,.32,z]],.013,twine)
     m.put('netheap',-.95,.12,1.46,.2,.9)
     m.put('coil',.8,.12,-1.44)
    }})

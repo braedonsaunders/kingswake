@@ -69,3 +69,26 @@ test('casting off and docking on a live lake: out under her own hands, back onto
  nav('depart',{port:'elm'});assert.ok(s.pilotage);const save=JSON.parse(JSON.stringify(w.save()));w.remove(p);assert.ok(!s.pilotage&&s.active&&range(s,lay)>18)
  const again=new World(save),q=again.add('a'.repeat(64),'Rowan');for(let i=0;i<220;i++)again.tick();assert.ok(!q.ship.pilotage)
 })
+
+test('the chart can hand a course to the pilot while the harbour crew is casting off',()=>{
+ const w=new World(),p=w.add('rowan','Rowan'),s=p.ship,port=chart.ports.find(q=>q.id==='thorn')
+ Object.assign(s,mooring(port,s,w.atlas),{port:port.id})
+ p.shipless=false;p.district=port.id;s.known.push(port.id);helm(p)
+ const nav=(op,o={})=>w.action(p,{type:'navy',op,rev:s.rev,...o})
+ nav('depart',{port:port.id})
+ const plan=s.pilotage
+ assert.equal(plan.kind,'off')
+ const to={x:-25798,z:2256}
+ nav('route',{route:[to]})
+ nav('pilot')
+ assert.ok(s.pilot)
+ assert.equal(s.pilotage,plan)
+ nav('pilot')
+ assert.equal(s.pilot,false)
+ nav('pilot')
+ for(let i=0;s.pilotage&&i<600;i++)w.tick()
+ assert.ok(!s.pilotage&&s.pilot)
+ assert.ok(range(s.leg,end(plan))<.1)
+ assert.equal(s.sail,3)
+ assert.deepEqual(s.route,[to])
+})

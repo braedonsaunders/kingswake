@@ -211,6 +211,13 @@ function foot(a,i,j,x,z,d){
 export const thrown=q=>q.k==='blowdown'&&q.r2<.68*q.s&&q.slope<.55
 export const lies=q=>.72+(q.r3-.5)*1.25
 const known=new WeakMap(),none=[]
+// The rendered features and the walker's obstacles use the same cells.
+export function forgetFeatures(source,cache,under){
+ for(const map of [cache,known.get(source)])if(map)for(const key of map.keys()){
+  const j=Math.round(key/65536),i=key-j*65536
+  if(under(i*SPAN,j*SPAN,SPAN))map.delete(key)
+ }
+}
 function solids(chart,ci,cj){
  const source=chart.source||chart;let map=known.get(source);if(!map)known.set(source,map=new Map())
  const key=ci+65536*cj;let l=map.get(key);if(l)return l

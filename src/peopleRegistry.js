@@ -102,7 +102,7 @@ export function makePeople(g,{send,note}={}){
   if(p.contact){
    const role=p.contact,who={...p.at,...castMember(p.place,role),role,speaker:p.who}
    const text=who.name+'  ·  '+who.title
-   return {who,text,priority:1.05,open:()=>{
+   return {who,text,talkKey:p.id,priority:1.05,open:()=>{
     const c=g.w.province.casualties?.[p.id]
     if(c?.returned&&c.by===g.p.id)note('“I remember that blow. Keep your hands to yourself this time.”')
     return api.contact(p.place,role)

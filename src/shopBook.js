@@ -124,7 +124,7 @@ export function makeShops(g,{send,note}){
    title:h.name,keeper:mine?'Your room':'Lodging deed',purse:g.p.gold,
    sections:[{name:mine?'Rest':'Terms',items:mine?beds():[{
     id:'deed',name:'A permanent room',price:h.price,art:'ink',limit:1,actions:{buy:'Sign and pay'},
-    text:'Pay once to sleep here for free with the family. Your door appears under Places on the map.'
+    text:'One payment secures a bed here for good. The family stays and the door goes on your map.'
    }]}],on:{buy:i=>lodging(h.id,i)}
   })}
  }

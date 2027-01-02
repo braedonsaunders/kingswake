@@ -1,6 +1,6 @@
 import * as T from 'three'
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js'
-import {signsAround,signLabel,describeSign} from '../shared/wildSigns.js'
+import {forgetSigns,signsAround,signLabel,describeSign} from '../shared/wildSigns.js'
 import {herdById,herdSize,roam,activeHerd} from '../shared/wildlife.js'
 import {seasonAt} from '../shared/season.js'
 import {inside} from '../shared/rules.js'
@@ -118,6 +118,10 @@ export function makeWildSigns(root,chart,g){
  }
  let list=[],lastX=1e9,lastZ=1e9,nextAt=-1
  return {
+  renew(under){
+   forgetSigns(chart,under)
+   if(under(lastX-160,lastZ-160,320))nextAt=-1
+  },
   update(q,clock,defer){
    if(hypot(q.x-lastX,q.z-lastZ)<18&&clock<nextAt)return
    lastX=q.x;lastZ=q.z;nextAt=clock+2.4

@@ -1,3 +1,4 @@
+import {newGround} from '../newGround.js'
 import {makeBeast} from '../beasts.js'
 import * as T from 'three/webgpu'
 import {caves} from '../../shared/caves/index.js'
@@ -657,11 +658,20 @@ function gneiss(c,lamps,lampCols,exterior=false){
 }
 
 export function underground(scene,chart,g){
+ const came=newGround((chart.source||chart).country,200,900)
  let current,worker,root,mats=[],poolMats=[],poolsObj=null,mist=null,skylights=null,falls=null,bats=null,lanterns=null,lampRig=null,railsObj=null,liftsObj=null,pumpsObj=null,doorsObj=null,mineGlow=null,prevTime=0
  // A timbered decline turns under the brow almost immediately. Keep
  // its portal on the surface and bring up the workings on the approach.
  // A natural cavern may be visible through an open shaft from far above.
- let portal
+ let portal,arch,stones,signs
+ function mouth(c,lit){
+  const geo=buildMouthArches(c,chart)
+  if(!lit)return geo
+  const n=geo.attributes.normal,light=new Float32Array(n.count*3)
+  for(let i=0;i<n.count;i++)light.fill(.73+.27*n.getY(i),i*3,i*3+3)
+  geo.setAttribute('color',new T.BufferAttribute(light,3))
+  return geo
+ }
  function change(c){
   bats?.dispose()
   worker?.terminate();worker=null
@@ -673,16 +683,14 @@ export function underground(scene,chart,g){
     else if(o.material){o.material.map?.dispose();o.material.bumpMap?.dispose();o.material.dispose()}
    })
   }
-  portal=root=null;mats=[];poolMats=[];poolsObj=null;mist=null;skylights=null;falls=null;bats=null;lanterns=null;lampRig=null;railsObj=null;liftsObj=null;pumpsObj=null;doorsObj=null;mineGlow=null
+  arch=stones=signs=portal=root=null;mats=[];poolMats=[];poolsObj=null;mist=null;skylights=null;falls=null;bats=null;lanterns=null;lampRig=null;railsObj=null;liftsObj=null;pumpsObj=null;doorsObj=null;mineGlow=null
   current=c;reveal(null)
   if(!c?.mouths?.length||!c.mouths.every(m=>m.timber)||c.shafts?.some(s=>s.sky))return
   portal=new T.Group()
   portal.userData.caveKeep=true
   portal.position.set(c.x,c.y,c.z)
-  const geo=buildMouthArches(c,chart),n=geo.attributes.normal,light=new Float32Array(n.count*3)
-  for(let i=0;i<n.count;i++)light.fill(.73+.27*n.getY(i),i*3,i*3+3)
-  geo.setAttribute('color',new T.BufferAttribute(light,3))
-  portal.add(new T.Mesh(geo,rockMaterial()),buildMineTimbers({mouths:c.mouths}))
+  arch=new T.Mesh(mouth(c,true),rockMaterial())
+  portal.add(arch,buildMineTimbers({mouths:c.mouths}))
   scene.add(portal)
  }
  function excavate(c){
@@ -704,7 +712,7 @@ export function underground(scene,chart,g){
     const archGeo=buildMouthArches(c,chart)
     if(archGeo){
      const archMat=gneiss(c,lampRig.lamps,lampRig.lampCols,true)
-     mats.push(archMat);root.add(new T.Mesh(archGeo,archMat))
+     arch=new T.Mesh(archGeo,archMat);mats.push(archMat);root.add(arch)
     }
    }
    import('../../shared/caves/stone.js').then(({survey})=>{
@@ -714,8 +722,8 @@ export function underground(scene,chart,g){
    })
    const crystals=buildCrystals(c);if(crystals)root.add(crystals)
    lanterns=buildLanterns(c);if(lanterns)root.add(lanterns.group)
-   const stones=buildTrailStones(c,chart);if(stones)root.add(stones)
-   const signs=buildSigns(c,chart);if(signs)root.add(signs)
+   stones=buildTrailStones(c,chart);if(stones)root.add(stones)
+   signs=buildSigns(c,chart);if(signs)root.add(signs)
    const things=buildThings(c);if(things)root.add(things)
    const ladders=buildLadders(c);if(ladders)root.add(ladders)
    const timbers=buildMineTimbers(portal?{...c,mouths:[]}:c);if(timbers)root.add(timbers)
@@ -738,7 +746,15 @@ export function underground(scene,chart,g){
  return (camera,sky)=>{
   const p=camera.position
   const c=caves.find(o=>abs(o.x-p.x)<260&&abs(o.z-p.z)<320)
+  const under=came()
   if(current!==c)change(c)
+  else if(c&&under?.(c.x-320,c.z-320,640)){
+   // Only the mouth and its approach touch the survey. The workings
+   // and their worker stay in place, even with someone underground.
+   if(arch){arch.geometry.dispose();arch.geometry=mouth(c,!!portal)}
+   for(const group of [stones,signs])if(group)for(const {position:p} of group.children)
+    p.y=chart.height(c.x+p.x,c.z+p.z)-c.y+(group===stones ? .04 : 0)
+  }
   if(!c)return
   const near=!portal||g.walker?.cave===c.id||c.mouths.some(m=>hypot(p.x-c.x-m.x,p.z-c.z-m.z)<32)
   if(near&&!worker)excavate(c)

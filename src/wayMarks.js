@@ -1,3 +1,4 @@
+import {newGround} from './newGround.js'
 import {opening,bridgeClock} from '../shared/bridgePlan.js'
 import {stageSet} from './webgpu/stageGoods.js'
 import {warmBridges,crossing,roadside} from './webgpu/roadBridges.js'
@@ -87,7 +88,18 @@ function stopFrames(scene,chart,palette){
   group.add(inst)
  }
  scene.add(group)
- return group
+ return under=>{
+  let changed=false
+  for(const [i,rs] of roadStops.entries()){
+   if(!under(rs.x,rs.z,0))continue
+   const y=chart.height(rs.x,rs.z)
+   if(y===mats[i].elements[13])continue
+   mats[i].elements[13]=y
+   for(const mesh of group.children)mesh.setMatrixAt(i,mats[i])
+   changed=true
+  }
+  if(changed)for(const mesh of group.children)mesh.instanceMatrix.needsUpdate=true
+ }
 }
 export function makeWayMarks(scene,chart,palette,stage){
  const boardwood=palette.oak.clone();boardwood.kw=palette.oak.kw
@@ -96,7 +108,7 @@ export function makeWayMarks(scene,chart,palette,stage){
  snowOn(boardwood,false,'bridge');palette={...palette,boardwood}
  warmBridges(stage,palette)
  const verges=roadside(stage,chart,palette)
- stopFrames(scene,chart,palette)
+ const frames=stopFrames(scene,chart,palette),came=newGround((chart.source||chart).country,100,500)
  const all=[
   ...bridges.map(o=>({x:o.x,y:0,z:o.z,a:0,far:900+o.long/2,span:o,build:k=>o.kind==='timber'?bridge(k,o):crossing(k,o)})),
   ...posts.map(p=>({x:p[0],z:p[1],y:null,a:0,far:260,build:k=>finger(k,p)})),
@@ -107,6 +119,17 @@ export function makeWayMarks(scene,chart,palette,stage){
  let lastX=Infinity,lastZ=Infinity,near=[]
  function drop(o,e){for(const h of e.moves)h.remove();e.batch?.remove();e.root.traverse(m=>{if(m.isGoods)return;if(m.release)return void m.release();if(m.isInstancedMesh)m.dispose();if(m.geometry&&!m.geometry.userData.shared)m.geometry.dispose()});e.root.removeFromParent();live.delete(o)}
  return {live,update({x,z},w,population){
+  const under=came()
+  if(under){
+   frames?.(under)
+   for(const [o,e] of live){
+    const r=o.span?o.span.long/2+20:4
+    if(!under(o.x-r,o.z-r,2*r))continue
+    // Bridge abutments and piers are baked into the stage geometry.
+    if(o.span)drop(o,e)
+    else e.root.position.y=chart.height(o.x,o.z)
+   }
+  }
   bridgeClock(w)
   verges({x,z})
   if(hypot(x-lastX,z-lastZ)>64){
@@ -118,7 +141,7 @@ export function makeWayMarks(scene,chart,palette,stage){
   for(const o of near){
    const d=hypot(o.x-x,o.z-z);let e=live.get(o)
    if(d>o.far){if(e&&d>o.far*1.2)drop(o,e);continue}
-   if(!e){const root=new T.Group(),b=new Mason({},{});o.y??=chart.height(o.x,o.z);root.name='Way mark';root.position.set(o.x,o.y,o.z);if(o.a)root.rotation.y=o.a;scene.add(root);const moves=[];live.set(o,e={root,b,moves,job:o.build({b,root,palette,moves,stage,ground:(u,v)=>chart.height(u,v)})})}
+   if(!e){const root=new T.Group(),b=new Mason({},{});root.name='Way mark';root.position.set(o.x,o.y??chart.height(o.x,o.z),o.z);if(o.a)root.rotation.y=o.a;scene.add(root);const moves=[];live.set(o,e={root,b,moves,job:o.build({b,root,palette,moves,stage,ground:(u,v)=>chart.height(u,v)})})}
    while(e.job&&performance.now()-start<1.2)if(e.job.next().done){
     const walls=e.b.finish(palette)
     e.root.add(walls)
