@@ -213,3 +213,15 @@ test('all three moods and personal requests open with each hand’s own recorded
   }
  }
 })
+
+test('the first stroke in an open boat never calls for a hoist',()=>{
+ const {ship,v,g}=aboard(),calls=[]
+ v.play=k=>calls.push(k)
+ for(const hull of ['skiff','swift']){
+  Object.assign(ship,{anchor:false,hull,sail:0})
+  v.watch(g)
+  ship.sail=1
+  v.watch(g)
+  assert.equal(calls.includes('make'),hull==='swift')
+ }
+})

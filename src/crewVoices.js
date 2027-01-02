@@ -87,7 +87,7 @@ export class CrewVoices{
    if(hulls[q.hull]?.steam){
     if(!n.sail||!was.sail)this.play(n.sail?'steam':'stop')
    }
-   else if(n.sail===1&&!was.sail)this.play('make')
+   else if(!hulls[q.hull]?.oared&&n.sail===1&&!was.sail)this.play('make')
   }
   if(!q.winterCamp&&n.turn!==was.turn&&!this.busy)this.play(night?'murmur':'chat',{turn})
  }
