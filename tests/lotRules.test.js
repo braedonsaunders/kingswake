@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import {gameScope} from '../server/gameScope.js'
 import {sheetKey,sheetSide} from '../shared/lidar.js'
 import {addLotSheet,dropLotSheet,lotAt,lotById} from '../shared/lots.js'
-import {lotBase,lotLocal,lotPlan,lotWorld,lotCounter} from '../shared/lotPlan.js'
+import {lotBase,lotLocal,lotPlan,lotWorld,lotCounter,stairGap,surveySill} from '../shared/lotPlan.js'
 import {lotFloor,lotBlocked,lotScreened,lotRooms} from '../shared/lotRules.js'
 import {lotClaims,lotReserved} from '../shared/lotClaims.js'
 import {walkable,airRoom} from '../shared/lakeside.js'
@@ -19,11 +19,15 @@ function sheet(t,kind,seed){
  t.after(()=>dropLotSheet(key))
  return lotAt(x,z)
 }
-test('a rotated doorway, three storeys and a clear return to the road',t=>{
- const l=sheet(t,'house'),{stairs,h}=lotPlan(l),y=lotBase(chart,l)
+for(const depth of [7,9,16])test(depth+' m deep, a rotated doorway, three storeys and a clear return to the road',t=>{
+ const spec=door('house')
+ spec[5]=depth
+ addLotSheet(key,new TextEncoder().encode(JSON.stringify([spec])))
+ t.after(()=>dropLotSheet(key))
+ const l=lotAt(x,z),{stairs,h}=lotPlan(l),y=lotBase(chart,l),{z:gap}=stairGap(l)
  const at=(x,z)=>lotWorld(l,x,z)
- const q={...at(0,6),y:14}
- let u=0,v=6
+ const q={...at(0,depth/2+1.5),y:14}
+ let u=0,v=depth/2+1.5
  function walk(i,j){
   const n=Math.ceil(Math.hypot(i-u,j-v)/.18)
   for(let k=1;k<=n;k++){
@@ -32,24 +36,24 @@ test('a rotated doorway, three storeys and a clear return to the road',t=>{
   }
   u=i;v=j
  }
- walk(0,3)
+ walk(0,gap)
  const partition=at(l.w/2-1.5,0)
  assert.ok(lotBlocked(chart,partition.x,y,partition.z))
  assert.equal(q.y,y)
  assert.ok(lotRooms(chart,q).length)
  for(let floor=1;floor<=2;floor++){
-  walk(stairs.x,3);walk(stairs.x,-3);walk(0,-3)
+  walk(stairs.x,gap);walk(stairs.x,-gap);walk(0,-gap)
   assert.equal(q.y,y+floor*h)
-  walk(0,3)
-  const p=at(0,4.35)
+  walk(0,gap)
+  const p=at(0,depth/2-.15)
   assert.ok(!walkable(chart,q,p.x,p.z,null,false))
   assert.ok(airRoom(chart,q,null,3)<2)
  }
  for(let i=1;i>=0;i--){
-  walk(0,-3);walk(stairs.x,-3);walk(stairs.x,3);walk(0,3)
+  walk(0,-gap);walk(stairs.x,-gap);walk(stairs.x,gap);walk(0,gap)
   assert.equal(q.y,y+i*h)
  }
- walk(0,6)
+ walk(0,depth/2+1.5)
  assert.equal(q.y,14)
 })
 test('closed fronts block feet and sight, an open door passes a shot below its lintel',t=>{
@@ -96,4 +100,14 @@ test('construction and earth edits exclude homes in their own lake alone',t=>{
   lotClaims(empty,[])
   assert.equal(lotAt(x,z),l)
  })
+})
+
+test('a buried ridge on either survey grid sets the floor once, with no change to terrain',()=>{
+ for(const shift of [0,.5]){
+  const t={height:(x,z)=>10+Math.max(0,1-Math.hypot(x-1-shift,z+2-shift))}
+  const lot={x:0,z:0,w:8,d:10,yaw:.21}
+  const sill=surveySill(t,lot)
+  assert.ok(sill>=11.15&&sill<11.2)
+  assert.equal(lotBase({height:()=>assert.fail('read the ground again')},{...lot,sill}),sill)
+ }
 })

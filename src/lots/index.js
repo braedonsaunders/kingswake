@@ -4,6 +4,7 @@ import * as T from 'three'
 import * as survey from '../../shared/lots.js'
 import {lotPlan,lotWorld,lotBase} from '../../shared/lotPlan.js'
 import * as kits from './kits/index.js'
+import {woodsmoke} from './smoke.js'
 import {skyline} from './horizon.js'
 import {newGround} from '../newGround.js'
 import {Mason,pigments} from '../portsMason.js'
@@ -48,22 +49,27 @@ function finish(m,block,stage,quality,palette){
 export function makeLots({scene,chart,renderer,quality,g,source=survey,kit=kits,
  stage=renderer?.gpu?sceneStage(scene,renderer):null,palette=pigments().palette}){
  const root=new T.Group(),lamp=new T.PointLight(0xffb562,0,10)
- root.name='Wards';root.add(lamp);scene.add(root)
+ root.name='Wards';scene.add(root,lamp)
  const streets=extras['./streetWorks.js']?.streetWorks({scene,chart,renderer,quality,g})
  const country=extras['./country.js']?.country({scene,chart,renderer,quality,g})
  const land=chart.source||chart,came=newGround(land.country,200,1200)
- const far=skyline(stage,palette,kit.profile)
+ // The distant plaster sees the sky from all sides. As dusk falls,
+ // return the shade under the missing jetties. Only the glass glows.
+ const plaster=palette.plain.clone(),distancePalette=Object.create(palette)
+ distancePalette.plain=plaster
+ const far=skyline(stage,distancePalette,kit.profile),smoke=woodsmoke(root,kit.profile)
  const blocks=new Map(),changes=[],close=new Set(),uploading=new Set(),queues=Array.from({length:24},()=>[])
  let revision=-1,scan,work,eye,lastX=Infinity,lastZ=Infinity,lastY=Infinity
  let ms=0,peak=0,built=0,peakPart
  const counts={far:0,light:0,shell:0,triangles:0}
  function count(v,sign){
+  smoke.change(v,sign)
   counts[v.level]+=sign*v.rows.length
   counts.triangles+=sign*v.body.triangles
  }
  function attach(piece){
   if(piece.group)root.add(piece.group)
-  piece.show(true)
+  piece.show(root.visible)
  }
  function release(view){
   if(!view)return
@@ -146,16 +152,22 @@ export function makeLots({scene,chart,renderer,quality,g,source=survey,kit=kits,
      }
     }else if(level==='light'){
      draw(m,b,row,kit.light,lights)
-     if(lot.seed%11===0){
-      const c=kit.profile(lot).chimney
-      if(c)m.at(lot.x-b.x,y,lot.z-b.z,lot.yaw).effect('smoke',c.x,c.y,c.z,.42,0)
-     }
     }
     yield
    }
-   body=m?finish(m,b,stage,quality,palette):far.build(rows)
-   body.show(false)
-   b.next={body,level,rows,doors,lights};uploading.add(b);complete=true
+   body=m?finish(m,b,stage,quality,level==='light'?distancePalette:palette):far.build(rows)
+   const next={body,level,rows,doors,lights}
+   if(!b.view&&level==='far'){
+    // No hand-off to wait for. The stage shows these instances as
+    // soon as their shared model becomes resident.
+    if(body.group)root.add(body.group)
+    if(!root.visible)body.show(false)
+    b.view=next;b.dirty=false;next.live=true;count(next,1);built++
+   }else{
+    body.show(false)
+    b.next=next;uploading.add(b)
+   }
+   complete=true
   }finally{
    if(!complete){
     body?.remove()
@@ -194,13 +206,13 @@ export function makeLots({scene,chart,renderer,quality,g,source=survey,kit=kits,
     if(d.pending?.ready){d.room=d.pending;d.pending=null;d.cap.show(false);attach(d.room)}
     if(!near&&r>19){
      if(d.room||d.pending){
-      d.room?.remove();d.pending?.remove();d.room=d.pending=null;d.cap.show(true)
+      d.room?.remove();d.pending?.remove();d.room=d.pending=null;d.cap.show(root.visible)
      }
     }else if(d.room)lit(d.lights)
     else if(near&&!d.pending&&(!open||open.r>r))open={b,d,r}
    }
   }
-  if(target){
+  if(target&&root.visible){
    lamp.position.set(target.x,target.l.y,target.z);lamp.color.set(target.l.colour)
    lamp.intensity=target.power*(1-T.MathUtils.smoothstep(best,6,11))
   }else lamp.intensity=0
@@ -245,7 +257,7 @@ export function makeLots({scene,chart,renderer,quality,g,source=survey,kit=kits,
   if(work.steps.next().done)work=null
   return true
  }
- function update(camera,g,dt){
+ function stream(camera,g,preparing=false){
   const start=now(),end=start+(g.shadowDue?1.1:2.2)
   eye=camera.position
   const {x,y,z}=eye
@@ -260,7 +272,10 @@ export function makeLots({scene,chart,renderer,quality,g,source=survey,kit=kits,
    lastX=x;lastY=y;lastZ=z
   }
   const moved=now()
-  install();visit(g)
+  if(!preparing){
+   plaster.color.setScalar(.32+.68*T.MathUtils.smoothstep(g.day??1,.08,.64))
+   install();visit(g);smoke.update(eye)
+  }
   const installed=now()
   while(scan&&now()<end)if(scan.next().done)scan=null
   while(changes.length&&now()<(start+end)/2)if(changes[0].next().done)changes.shift()
@@ -271,6 +286,17 @@ export function makeLots({scene,chart,renderer,quality,g,source=survey,kit=kits,
   if(ms>peak){
    peak=ms;peakPart={move:moved-start,install:installed-moved,survey:surveyed-installed,build:done-surveyed}
   }
+ }
+ // Work alongside the existing loading picture while there is no
+ // frame to hold up. Never wait for a GPU fence in a loading task.
+ function* prepare(camera,g){
+  do{
+   stream(camera,g,true)
+   yield
+  }while(scan||work||queues.some(q=>q.length)||revision!==source.lotRevision)
+ }
+ function update(camera,g,dt){
+  stream(camera,g)
   streets?.update(camera,g,dt)
   country?.update(camera,g,dt)
  }
@@ -286,7 +312,18 @@ export function makeLots({scene,chart,renderer,quality,g,source=survey,kit=kits,
  function dispose(){
   for(const b of blocks.values()){cancel(b);release(b.view)}
   blocks.clear();close.clear();root.removeFromParent();far.dispose()
+  smoke.dispose();plaster.dispose();lamp.removeFromParent()
   streets?.dispose();country?.dispose()
  }
- return {update,dispose,stats}
+ const api={update,prepare,dispose,stats}
+ // The frame harness alternates the same camera path with the lots
+ // hidden. Keep all stock, survey, street and weather state resident.
+ if(import.meta.env?.VITE_DIAG)api.drawing=on=>{
+  root.visible=on
+  for(const {view:v} of blocks.values())if(v){
+   v.body.show(on)
+   for(const d of v.doors)(d.room||d.cap).show(on)
+  }
+ }
+ return api
 }

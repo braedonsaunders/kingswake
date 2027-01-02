@@ -1,5 +1,6 @@
 import {leaveOpen,districtAt} from './lotDistricts.js'
 import {lotCleared,lotAt,groveRevision,lotCuts} from './lots.js'
+import {inCroft} from './countryFields.js'
 import {archway,lowHouse} from './watchPlaces.js'
 import {mill} from './millwright.js'
 import {dens as greatDens,galeTrack} from './greatBeasts.js'
@@ -40,8 +41,8 @@ const bole=[.14,.192,.336,.25,.18,.192,.336,.25,.26,.2,.36,.27,.15,.24,.4,.22]
 export const skirts={3:[2.5,2.3,.5],7:[1.6,3.1,.5],8:[4,2.2,.4],11:[.7,2,.55],15:[1.8,2,.4]}
 // How near to the middle of it anybody gets. A trunk stops you at the bark, with
 // room for a face. Young fir and cedar stop you half way in, where the boughs are.
-function clearRock(n){
- return lotCleared(n.x,n.z,bulk(n))?null:n
+function clearRock(chart,n){
+ return lotCleared(n.x,n.z,bulk(n))||inCroft(chart,n.x,n.z,bulk(n)+2.2,true)?null:n
 }
 export function bulk(n){
  if(n.type==='rock')return n.radius+.11
@@ -71,7 +72,7 @@ const reservations=new WeakMap()
 const [sx,sz,yaw]=dens.mouth,ac=Math.cos(yaw),as=Math.sin(yaw)
 const [gx,gz,heading]=dens.depot,gc=Math.cos(heading),gs=Math.sin(heading)
 export function reserved(chart,x,z,pad=0,low=false){
- return (pad>=5&&inBlock(x,z))||lotCleared(x,z,pad)||leaveOpen(x,z,pad)||reservedGround(chart,x,z,pad,low)
+ return lotCleared(x,z,pad)||leaveOpen(x,z,pad)||reservedGround(chart,x,z,pad,low)
 }
 export function reservedGround(chart,x,z,pad=0,low=false,walk=false){
  // Keep the walk between the two jambs clear down to the landing.
@@ -310,15 +311,18 @@ function standing(chart,i,j,tile,within){
   // A vein was worth staking because it lies in blocks one can swing at.
   const s=max(ore&&v>.2?.72:0,(.3+1.1*v*v)*(.6+.8*shelf))
   if(track(x,z,s*.78+.15))return null
-  return clearRock({id,type:'rock',name:'Shield granite',x,y,z,s,angle,height:s*(.42+.5*at(j,i+5)),radius:s*.78,form:seed%3,stand:''})
+  return clearRock(chart,{id,type:'rock',name:'Shield granite',x,y,z,s,angle,height:s*(.42+.5*at(j,i+5)),radius:s*.78,form:seed%3,stand:''})
  }
  return null
 }
 // A ward may extend into wild country. Thin only occupied blocks, so the
 // forest returns between settlements and when a street is excluded.
-function inBlock(x,z){
+export function inBlock(x,z){
  const ward=districtAt(x,z)
- return ward&&lotAt(x,z,64)?ward.tier:0
+ if(!ward)return 0
+ // On the roadless heads the courts are separate clearings among trees.
+ const head=ward.city==='white'||ward.city==='ash'||ward.city==='rook'||ward.city==='tarn'
+ return lotAt(x,z,head?9:64)?ward.tier:0
 }
 function keepTree(n){
  const tier=inBlock(n.x,n.z)
@@ -535,7 +539,7 @@ function uncutCell(chart,i,j,within){
    const s=bare?1.06+.48*v*v+.08*shelf:(.37+1.76*v*v)*(.6+.93*shelf)*(stand==='boulder_field'?1+.36*str:1)
    // A boulder's centre can be in the ditch while its face blocks the lane.
    if(track(x,z,s*.78+.15))return null
-   return clearRock({id,type:'rock',name:'Shield granite',x,y,z,s,angle,height:s*(.42+.5*at(j,i+5)),radius:s*.78,form:seed%3,stand:str>.35?stand:''})
+   return clearRock(chart,{id,type:'rock',name:'Shield granite',x,y,z,s,angle,height:s*(.42+.5*at(j,i+5)),radius:s*.78,form:seed%3,stand:str>.35?stand:''})
   }
   // Restore the wood below the Escarpment signal tower in patches
   // across today's clearings. Keep surveyed stems and loose stone first.
@@ -571,7 +575,7 @@ function uncutCell(chart,i,j,within){
  if(at(i-19,j)<.18+shelf*.44+(1-bank)*.32){
   const s=(.37+1.76*v*v)*(.6+.93*shelf)
   const height=s*(.42+.5*at(j,i+5))
-  return clearRock({id,type:'rock',name:'Shield granite',x,y,z,s,angle,height,radius:s*.78,form:seed%3})
+  return clearRock(chart,{id,type:'rock',name:'Shield granite',x,y,z,s,angle,height,radius:s*.78,form:seed%3})
  }
  return null
 }

@@ -30,6 +30,7 @@ export function lotInside(lot,x,z){
 // A missing laser sheet may be replaced underneath a standing house.
 // Re-evaluate against the source heights on each rebuild.
 export function lotBase(chart,lot){
+ if(Number.isFinite(lot.sill))return lot.sill
  const t=chart.source||chart,X=lot.w/2-.2,Z=lot.d/2-.2
  let y=t.height(lot.x,lot.z)
  for(const i of [-X,X])for(const j of [-Z,Z]){
@@ -49,4 +50,25 @@ export function lotCounter(lot){
  return null
 }
 
-export const stairGap=plan=>({z:min(plan.d/2-.81,2.87),w:1.3})
+export const stairGap=plan=>({z:min(plan.d/2-.81,max(2.87,plan.d*.4)),w:1.3})
+
+// Measure once at bake time. The metre survey peaks at cell corners.
+// Sample those in world space and the cut edges of the rotated room too.
+export function surveySill(chart,lot){
+ const t=chart.source||chart,X=lot.w/2-.18,Z=lot.d/2-.18
+ const c=cos(lot.yaw),s=sin(lot.yaw),r=Math.hypot(X,Z)
+ let high=t.height(lot.x,lot.z)
+ // Survey heights are centred on half metres, relief on whole metres.
+ for(const shift of [0,.5])for(let x=Math.floor(lot.x-r)+shift;x<=lot.x+r;x++)
+ for(let z=Math.floor(lot.z-r)+shift;z<=lot.z+r;z++){
+  const u=x-lot.x,v=z-lot.z
+  if(abs(c*u-s*v)<=X&&abs(s*u+c*v)<=Z)high=max(high,t.height(x,z))
+ }
+ const n=Math.ceil(max(X,Z)*4)
+ for(let i=-n;i<=n;i++)for(const d of [-1,1]){
+  const u=X*i/n,v=Z*i/n
+  high=max(high,t.height(lot.x+c*u+s*Z*d,lot.z-s*u+c*Z*d),
+   t.height(lot.x+c*X*d+s*v,lot.z-s*X*d+c*v))
+ }
+ return Math.ceil((high+.16)*100)/100
+}

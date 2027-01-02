@@ -1,3 +1,5 @@
+import {anchorMarket} from './anchorMarketPeople.js'
+import {wardCast} from './lotPeople.js'
 import {traveller} from './rook.js'
 import {boatAt} from './getaway.js'
 import {seeded} from './rules.js'
@@ -112,7 +114,7 @@ export function castsNear(atlas,{x,z},reach=150,w){
   }
  }
  if(w){
-  out.push(air,deckCast,road,journal)
+  out.push(air,deckCast,road,journal,wardCast)
   if(w.quarrel?.verge)out.push(verge)
   if(w.province?.holds?.length)out.push(yawls)
   if(w.province?.damageAtSea)out.push(rescue)
@@ -121,7 +123,7 @@ export function castsNear(atlas,{x,z},reach=150,w){
  return out
 }
 // The same final placement on either side of the wire. Never modify a plan.
-export function worldPose(c,p,w,atlas,o={},players,plan){
+export function worldPose(c,p,w,atlas,o={},players,plan,eye){
  if(c.prepare){
   plan??=c.prepare(w,atlas,players||[])
   p={...p,at:plan.get(p.id)}
@@ -130,7 +132,7 @@ export function worldPose(c,p,w,atlas,o={},players,plan){
  if(absent(w,p.key))return false
  o.y=undefined;o.rise=0;o.prop=null;o.clip='idle';o.run=w.time;o.key=p.key
  const law=w.province?.justice,hold=stopped(law,p.key,w.time)
- if(c.pose(p,streetTime(law,p.key,w.time),o)===false)return false
+ if(c.pose(p,streetTime(law,p.key,w.time),o,w,atlas)===false)return false
  const {x,z}=o
  if(p.deckPose||c.deck||c.site?.settle?.floating){
   // Match the deck's YXZ rotation, including the heave at the outer rail.
@@ -161,6 +163,7 @@ export function worldPose(c,p,w,atlas,o={},players,plan){
    if(Math.abs(y-foot.y)<1.4)stepAside(o,foot,p.seed,.86)
   }
  }
+ if(c.range&&eye&&(o.x-eye.x)**2+(o.z-eye.z)**2>c.range*c.range)return false
  if(o.y==null){
   if(o.x!==o.gx||o.z!==o.gz||o.chart!==atlas){
    o.gx=o.x;o.gz=o.z;o.chart=atlas;o.ground=atlas.height(o.x,o.z)
@@ -170,6 +173,7 @@ export function worldPose(c,p,w,atlas,o={},players,plan){
  return o
 }
 
+anchorMarket(cast)
 iceFair(cast)
 postCasts(cast)
 campCasts(cast)
@@ -186,7 +190,7 @@ export function castPeople(world,q,reach=210,villagesOnly=false){
   if(villagesOnly&&!c.village)continue
   const plan=c.prepare?.(w,atlas,players)
   for(const p of c.roster?.(w,atlas,q,reach,players)??c.people){
-   const o=worldPose(c,p,w,atlas,{},players,plan)
+   const o=worldPose(c,p,w,atlas,{},players,plan,q)
    if(!o||hypot(o.x-q.x,o.z-q.z)>reach)continue
    out.push({x:o.x,y:o.y,z:o.z,angle:o.a,key:p.key,name:p.name,seed:p.seed,as:p.as,
     size:p.size,role:p.role,kid:child(p),saved:p.saved,friend:p.friend,armed:!child(p)&&(p.armed??p.seed%4===0),walk:p.walk!==false,cast:true,mobile:p.mobile||!!c.site?.settle?.floating||p.id==='ferryman',

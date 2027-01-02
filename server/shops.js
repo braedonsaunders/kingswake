@@ -13,7 +13,8 @@ import {wagonSite} from './dealers.js'
 import {shopPoint,upgrade,forgePrice,greatCaptain,takesOrders} from '../shared/shops.js'
 import {rounds as loaded,isGun,powderLesson} from '../shared/arms.js'
 import {DAY} from '../shared/holds.js'
-import {raiseAlarm,fireBack} from './justice.js'
+import {peopleNear,witnesses} from './citizens.js'
+import {jurisdiction,clear,raiseAlarm,fireBack} from './justice.js'
 import {rounds,streetTime} from '../shared/rounds.js'
 import {exchange,pay,barter,pack,good,move} from './goods.js'
 import {townAt} from '../shared/lakeside.js'
@@ -64,6 +65,19 @@ export function shopAction(world,p,a){
  const town=townAt(world.atlas,q.x,q.z),here=shopAt(town,q)||lotShopAt(world.atlas,q)
  if(!here||here.s.id!==a.id||Math.abs(q.y-here.l.y)>.8)return
  const {s,x,z}=here
+ if(a.op==='pilfer'){
+  if(!s.lot||s.stall||shopHours(w.time)||!counterAt(s,x,z)||w.shops?.[s.id]?.until>w.time)return
+  const book=books(w,s)
+  if(book.raided===book.day||!book.gold)return world.msg('The change drawer is empty.','',p.id)
+  const gold=Math.min(book.gold,2)
+  if(!move({coins:book,goods:{},limit:0},p,{gold}))return
+  book.raided=book.day
+  const d=jurisdiction(world,q),near=peopleNear(world,q,26)
+  const seen=witnesses(world,p,q,d,[...near,...w.province.justice.guards],clear)
+  if(seen)reportCrime(world,p,{...q,people:s.people},'burglary',5,1)
+  world.msg('Stolen change  ·  '+crowns(gold)+(seen?'  ·  Spotted':''),'coin',p.id)
+  return
+ }
  if(!openShop(w,s))return world.msg('The shop is closed.','',p.id)
  const o=s.list.find(o=>o.k===a.k),c=counterAt(s,x,z)
  const shelf=a.op==='buy'&&s.displays.find(d=>d.k===a.k&&Math.hypot(x-d.x,z-d.z)<6.5)

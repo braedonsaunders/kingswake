@@ -3,7 +3,7 @@ import {Fn,float,cameraPosition,vec4,attribute,uniform,uniformArray,uv,varyingPr
 import {frames,gust,moving,parted,stipple,whim,gone,live} from './webgpu/land.js'
 import {exposure,snowOn,meadow,weathering,standingGrain} from './seasonView.js'
 import * as T from 'three'
-import {field,reserved,seedAt} from '../shared/grove.js'
+import {field,inBlock,reserved,seedAt} from '../shared/grove.js'
 import {iceRigs} from '../shared/longSlip.js'
 import {nearCarry,wornBank} from '../shared/longCarry.js'
 import {streetRandom,district} from '../shared/streets.js'
@@ -11,6 +11,9 @@ import {square} from '../shared/lakeside.js'
 import {plate,leafy,grassDye} from './foliage.js'
 import {weathered} from './wildRocks.js'
 import {paint,stroke,tau,stalks} from './wildPlants.js'
+import {track} from '../shared/roads.js'
+import {inCroft} from '../shared/countryFields.js'
+import {lotCleared} from '../shared/lots.js'
 import {grassByPath} from './trodden.js'
 import {lowGrowth,litter,mapleLitter} from './woodlandLitter.js'
 import {swell,windWaves} from './webgpu/lakeWaves.js'
@@ -375,7 +378,7 @@ export function understory(chart,quality,clock,copse,patches){
    if(o%32===0)yield
    const i=o*STRIDE%(rare*rare)
    const x=tile.i*wide+(i%rare+rnd())*step,z=tile.j*wide+(floor(i/rare)+rnd())*step,a=rnd()*6.28318,pick=rnd(),size=rnd(),roll=rnd()
-   if(native.fast(x,z)<-2||reserved(native,x,z,0,true))continue
+   if(native.fast(x,z)<-2||inBlock(x,z)||reserved(native,x,z,0,true))continue
    const y=native.height(x,z);if(y<-1.2||!undergrowth(country,x,z,y,false,pick,size,roll)||wall(x,z,y))continue
    // The broad meadow is seeded independently. Leave flowers to
    // the permanent thickets and the denser belt inside them.
@@ -418,7 +421,7 @@ export function understory(chart,quality,clock,copse,patches){
    const i=o*STRIDE%(n*n)
    const x=tile.i*tile.span+(i%n+rnd())*step
    const z=tile.j*tile.span+(floor(i/n)+rnd())*step
-   if(native.fast(x,z)<-3.4)continue
+   if(native.fast(x,z)<-3.4||inBlock(x,z))continue
    if(country){
     const y=native.height(x,z),a=rnd()*6.28318,pick=rnd(),size=rnd(),roll=rnd()
     if(y<-1.4||!undergrowth(country,x,z,y,true,pick,size,roll)||reserved(native,x,z,0,true)||wall(x,z,y))continue
@@ -541,6 +544,18 @@ export function understory(chart,quality,clock,copse,patches){
    if(country){
     if(y<-1.4)continue
     const a=rnd()*6.28318,pick=rnd(),scale=rnd(),roll=rnd(),m=country.mix(x,z),pool=country.still(x,z),dry=y-(pool??0)
+    // Trodden ground and short grass in town. Keep the beds and fruit
+    // trees laid out by each household, with no wild scrub over them.
+    const tier=dry>.2&&inBlock(x,z)
+    if(tier){
+     if(pick<(tier===3?.14:.37)){
+      const h=.09+.14*scale
+      stems.push(x,y,z,h)
+      sprays.push(.35*cos(a),.35*sin(a),0,.65+.2*roll)
+      lo=min(lo,y);hi=max(hi,y+h)
+     }
+     continue
+    }
     const grown=undergrowth(country,x,z,y,false,pick,rnd(),roll),shield=plant.shield
     const strand=!shield&&pool===null&&dry<.62&&dry>-.38
     const ridge=strand?field(x*.22,z*.22):0
@@ -760,6 +775,9 @@ export function chips(stage,chart,quality,stone,clock,water){
    if(flags&&t.flags?.length&&abs(t.x-x)<flagReach+t.span*.5&&abs(t.z-z)<flagReach+t.span*.5)for(let i=0;i<t.flags.length;i+=7){
     const X=t.flags[i],Y=t.flags[i+1],Z=t.flags[i+2],a=t.flags[i+3],s=t.flags[i+4],d=(X-x)**2+(Z-z)**2
     if(d>flagReach**2||excluded({x:X,z:Z})||chart.map?.has(square(X,Z))&&abs(chart.height(X,Z)-Y)>.045)continue
+    // Frost flags stay on bare ledges, away from the cart verge and
+    // fields which the household has cleared by hand.
+    if(track(X,Z,2+s)||lotCleared(X,Z,s)||inCroft(chart,X,Z,s,true))continue
     const k=1-smoothstep(d,(flagReach*.7)**2,flagReach**2),h=min(.2,.05+.085*s)*(.6+.6*abs(sin(a*5)))
     temp.position.set(X,Y+h*.3-s*(1-k)*.4,Z)
     temp.up.set(-t.flags[i+5],1,-t.flags[i+6]).normalize()
