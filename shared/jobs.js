@@ -723,7 +723,7 @@ export function guideLine(entry,p,w,live,town,talkKey){
   const left=Math.max(0,Math.ceil(50-spot.range/.9144))
   return {title:entry.job.title,text:'Walk away from the pipes · '+left+' yards left',target:null,person:false,spot}
  }
- if(entry.id==='shanty.morning'&&entry.step?.do==='mend'&&!hasCost(p,stepCost(entry.step))){
+ if(entry.id==='shanty.morning'&&entry.index===2&&!hasCost(p,stepCost(entry.step))){
   return {title:entry.job.title,text:'Firewood · Fell a tree with the axe, split the trunk and take 4 timber',target:null,person:false,spot}
  }
  const task=spot.target?.dive?spot.name:spot.target?.hidden&&entry.step?.do==='ask'?'Knock for '+spot.name:stepTask(entry,p,w)

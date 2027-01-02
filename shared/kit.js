@@ -28,7 +28,7 @@ export const toolUse={
  grain:['Livestock','Hold grain near a pen to call the animals over to the fence.']
 }
 // A few tools everybody has. The rest are made or bought, and some are used up.
-export const owns=(p,k)=>!!(tools.includes(k)&&(Object.hasOwn(thrown,k)||k==='grain'?p.goods?.[k]>0:Object.hasOwn(starter,k)&&(!p.issued||p.issued[k]||k==='sword'&&p.gear.steel)||p.gear[k])||Object.hasOwn(supplies,k)&&p.goods?.[k]>0)
+export const owns=(p,k)=>!!(tools.includes(k)&&(Object.hasOwn(thrown,k)||k==='grain'?p.goods?.[k]>0:Object.hasOwn(starter,k)&&(!p.issued||p.issued[k])||k==='sword'&&p.gear.steel||p.gear[k])||Object.hasOwn(supplies,k)&&p.goods?.[k]>0)
 export const title=(p,k)=>k==='hands'?'Empty hands':k==='spear'&&p.kingSpear?'The King’s old spear':k==='bow'&&p.elfbow?'Elven bow':k==='sword'&&p.gear.steel?'Refitted cutlass':k==='axe'&&p.gear.axe?'Hardwood axe':names[k]||supplies[k]?.name
 // Empty hands are a stance. They never consume a slot or count as equipment.
 export function holdTool(p,k){
@@ -45,7 +45,7 @@ export function cargo(p){
 export function initKit(p){
  p.issued=Object.fromEntries(Object.keys(starter).map(k=>[k,1]))
  p.worn={}
- p.belt=['axe','pick','shovel','sword','hammer',null,null,'lantern']
+ p.belt=['axe','pick','shovel',null,'hammer',null,null,'lantern']
 }
 export function newItem(p,k){
  if(!owns(p,k)||p.belt.includes(k))return

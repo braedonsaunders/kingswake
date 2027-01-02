@@ -163,6 +163,13 @@ export function createJobs(g,api){
   const e=trackedEntry()
   if(!e||fighting&&e.step?.do!=='clear')return null
   const line=guideLine(e,player(),g.w,g.population?.live,town,talkKey)
+  if(e.id==='shanty.watch'){
+   const boat=g.w.province.skiffs?.[ownId(g.p)],s=g.w.shanty
+   if(s.phase==='raid')return {...line,target:null,text:'Look back at Shanty Bay'}
+   if(!g.walker?.row&&boat)return {...line,target:boat,text:'Your canoe · '+(pad.on?buttonNames[pad.map.interact]:'E')+' to board at the landing'}
+   if(s.wait!=null)return {...line,text:'Watch the village · Waiting for the others · '+Math.ceil(Math.max(0,60+s.wait-g.w.time))+' s'}
+   if(line.spot.here)return {...line,text:'Stop rowing · '+(pad.on?'Fish on the wheel · Hold RT and release':'K to fish · Hold left mouse and release')}
+  }
   if(e.step?.afloat)line.afloat=e.step.label
   if(e.id==='haddo.light'&&evening.ready())line.text='Light the ridge lamp now'
   // Both boats are called Thumb Knot. Point at this sailor's ladder
@@ -623,7 +630,7 @@ export function createJobs(g,api){
    if(e.step.wet&&!t.ice&&!(q.swim&&q.depth>=1.05))
     return {at:t,text:'Dive down to the mark',go:()=>{}}
    if(e.step.trick==='duel'&&d<=t.r)return {at:t,urgent:true,focus:true,text:'Surrender to Patch',go:()=>sendOp(id,'surrender')}
-   if(e.step.rite)continue
+   if(e.step.rite||id==='shanty.watch')continue
    if(e.step.site||t.kind==='choose'&&!t.who||t.kind==='find'||t.kind==='mend'){
     // Either seat can reach down, even when the float slips astern.
     if(q.row&&id==='corkwater.line'&&e.step.afloat&&d<=t.r)

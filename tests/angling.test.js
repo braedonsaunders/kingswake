@@ -16,11 +16,11 @@ const atlas=realmLand(loadAtlas()),west=district(atlas,atlas.ports.find(p=>p.id=
 // The end of the pier, looking out.
 const pier=()=>({...west.spawn,yaw:west.yaw+Math.PI})
 function lake(){
- const world={atlas,w:{time:0},people:{},active:new Map(),messages:[],msg(...args){this.messages.push(args)},anglerRandom:seeded(791)}
+ const world={atlas,w:{time:0,shanty:{phase:'after'}},people:{},active:new Map(),messages:[],msg(...args){this.messages.push(args)},anglerRandom:seeded(791)}
  initAngling(world,true)
  function join(id){
   const fresh=!world.people[id]
-  const p=world.people[id]??={...newPockets(),goods:{food:2},id,name:'Fisher '+id,travel:pier(),food:44,hp:100}
+  const p=world.people[id]??={...newPockets(),gear:{rod:true},goods:{food:2},id,name:'Fisher '+id,travel:pier(),food:44,hp:100}
   world.active.set(id,p)
   joinAngling(world,p,fresh)
   return p

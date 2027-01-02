@@ -1,3 +1,4 @@
+import {giveCanoe} from '../server/shanty.js'
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import {starts,buildStart,placePlayer} from '../server/starts.js'
@@ -152,6 +153,8 @@ test('the fire already lit by a friend still has a visitor for the newcomer',()=
 
 test('a guest at Shanty Bay can join the canoe without taking the oars',()=>{
  const {world,p,join}=start('july'),id=ownId(p)
+ giveCanoe(world,p)
+ world.w.shanty.phase='after'
  world.action(p,{type:'skiff',op:'take',id})
  const guest=join()
  assert.equal(p.travel.row,id)

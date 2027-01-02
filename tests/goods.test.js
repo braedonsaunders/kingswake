@@ -22,7 +22,7 @@ function lake(){
 test('walking, gathering, exchanging and moving mixed cargo use one weight budget',()=>{
  const {a,world,heard}=lake()
  assert.equal(fits(a,'food'),776)
- a.issued={} // Check the raw carrying limits without the 10 units of starter tools.
+ a.issued={};delete a.gear.sword // Check the raw carrying limits with no equipment.
  assert.equal(fits(a,'food'),796)
  assert.ok(pay(a,{food:4}))
  assert.deepEqual(burden(a),{weight:0,free:200,most:400,slow:0})
@@ -50,7 +50,7 @@ test('rewards fit the pack, then the ship at this pier, then wait at any market'
  assert.equal(holdLimit({...a.ship,hull:'trader'}),800)
  a.ship.bill={cargo:1}
  assert.equal(holdLimit(a.ship),100)
- a.issued={}
+ a.issued={};delete a.gear.sword
  give(a,{wood:198});reward(world,a,{gold:6,wood:107})
  assert.deepEqual([a.gold,a.goods.wood,a.ship.goods.wood,a.held.wood],[6,199,100,6])
  assert.ok(heard.some(m=>m.text==='Your pack is full. 6 timber are waiting for you at any harbour market.'))
@@ -332,7 +332,7 @@ test('every tool, weapon, armour piece and stack uses one move, one slot and one
  const {armourKeys,armour}=await import('../shared/armour.js')
  const {arms}=await import('../shared/weapons.js'),{guns}=await import('../shared/arms.js')
  const {world,w,a,left,stand,act}=lake(),box=chest(w,a,left,'largeChest')
- const kit=[...Object.keys(starter),'drill','steel','bayonet','glass','bow',...Object.keys(arms),...Object.keys(guns),...armourKeys.filter(k=>!armour[k].free).filter((k,i)=>i%3===0)]
+ const kit=[...Object.keys(starter),'sword','drill','steel','bayonet','glass','bow',...Object.keys(arms),...Object.keys(guns),...armourKeys.filter(k=>!armour[k].free).filter((k,i)=>i%3===0)]
  // One piece in three: all twelve suits together are more than any hull carries.
  for(const k of kit)if(!starter[k])a.gear[k]=2
  assert.deepEqual(gearOf(a).sort(),kit.sort())

@@ -97,7 +97,7 @@ import {armour,isArmour} from '../shared/armour.js'
 import {distance,plans,crafts,talents} from '../shared/rules.js'
 
 const fresh=()=>({
- w:{time:0,serial:0,yearStart:yearStartFor(0),clans:[],workshop:{known:{},made:{}},
+ w:{time:0,shanty:{phase:'before',at:0},serial:0,yearStart:yearStartFor(0),clans:[],workshop:{known:{},made:{}},
   province:{builds:[],logs:{},felled:{},damage:{},piles:[],vehicles:{}}},
  people:{},said:[],earth:[],deliveries:{},galleyTracks:{}
 })

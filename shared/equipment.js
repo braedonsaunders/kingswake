@@ -4,8 +4,8 @@ import {guns} from './arms.js'
 
 // Stack positions are shared with other goods. Keep the condition and tier
 // of individual pieces beside the counts, including on existing lake saves.
-export const starter={axe:'Axe',pick:'Pick',shovel:'Shovel',sword:'Cutlass',hammer:'Hammer',lantern:'Lantern'}
-const others={...starter,bow:'Bow',steel:'Refitted cutlass',drill:'Crank borer',bayonet:'Socket bayonet',glass:'Beacon lens'}
+export const starter={axe:'Axe',pick:'Pick',shovel:'Shovel',hammer:'Hammer',lantern:'Lantern'}
+const others={...starter,sword:'Cutlass',bow:'Bow',steel:'Refitted cutlass',drill:'Crank borer',bayonet:'Socket bayonet',glass:'Beacon lens'}
 const mass={shortsword:1,longsword:2,greatsword:3.5,waraxe:3,wand:.5,staff:1.5,crossbow:3,axe:2,pick:2.5,shovel:2,sword:1.5,hammer:1.5,lantern:.5,steel:1.5,bow:1,drill:3,bayonet:.5,glass:.5,boardingaxe:2.5,spear:2,maul:4,knife:.5,musket:4,pistol:1.5,scatter:3.5}
 export const equipmentKeys=[...Object.keys(others),...Object.keys(arms),...Object.keys(guns),...Object.keys(armour).filter(k=>!armour[k].free)]
 export const stowable=k=>typeof k==='string'&&equipmentKeys.includes(k)

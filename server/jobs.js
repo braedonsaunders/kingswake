@@ -1,3 +1,5 @@
+import {giveCanoe,morning,tickShanty} from './shanty.js'
+import {atShanty,mornings} from '../shared/shanty.js'
 import {shipless} from '../shared/start.js'
 import {waitAtDusk,tickEvening,ridgeDusk} from './duskWatch.js'
 import {markedLink,firstWitness} from '../shared/corkLine.js'
@@ -104,9 +106,14 @@ export function initJobs(world,fresh){
 export function joinJobs(world,p,fresh){
  if(fresh){
   p.jobs=emptyJobs()
-  const story=storyStart()
-  if(story)begin(world,p,story.id)
- }
+  if(world.w.shanty.phase==='before')begin(world,p,storyStart().id)
+  else if(world.w.shanty.phase==='raid'){
+   for(const id of mornings.slice(0,-1))p.jobs.done[id]=1
+   p.gear.rod=true
+   giveCanoe(world,p)
+   begin(world,p,'shanty.watch')
+  }else morning(world,p,begin)
+ }else if(world.w.shanty.phase==='after'&&atShanty(p))morning(world,p,begin)
  for(const [id,rec] of Object.entries(p.jobs.open)){
   const e=readJob(id,p.jobs)
   if(!e?.step)continue
@@ -446,6 +453,12 @@ function completeJob(world,p,id,book,rec,flat,job,companions){
  followOn(world,p,job,tracked)
 }
 function followOn(world,p,job,tracked){
+ if(job.id==='shanty.line')p.gear.rod=true
+ if(job.id==='shanty.canoe')giveCanoe(world,p)
+ if(job.id==='shanty.morning'){
+  p.gear.sword=Math.max(1,p.gear.sword||0)
+  newItem(p,'sword')
+ }
  if(job.id==='oak.stone')world.msg('Moss gives you Timber Ice-Yacht plans. Open Workshop to see what you need.','page',p.id)
  if(job.id==='still.boat')world.msg('Daybreak is yours at Still Water · Runner Skiff plans are in Workshop.','page',p.id)
  if(job.id===keelJob||job.id===proofJob)launch(world,p,job.id)
@@ -913,7 +926,7 @@ export function jobAction(world,p,a){
   return
  }
 
- if(op!=='step')return
+ if(op!=='step'||id==='shanty.watch'||w.shanty.phase==='raid'&&mornings.includes(id))return
  const lamp=id==='haddo.light'&&step.do==='find'
  if(p.travel&&roadThreat(w,p.travel)&&step.do!=='choose'&&!lamp)return fail('Get clear of the fighting.')
 
@@ -1149,6 +1162,7 @@ function tickEscorts(world,store){
 }
 
 export function tickJobs(world){
+ tickShanty(world,begin)
  tickEvening(world)
  proofClock(world)
  const store=world.w.province?.jobs

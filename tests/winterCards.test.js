@@ -1,3 +1,4 @@
+import {giveCanoe} from '../server/shanty.js'
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {starts,buildStart} from '../server/starts.js'
@@ -40,6 +41,7 @@ for(const id of ['freeze','thaw'])test(id+' puts both friends on the pier facing
 test('ten minutes in January starting clothes, one on the pier and one in a canoe',()=>{
  const game=buildStart(starts.get('january'),crew),{atlas,w,people}=game
  for(const p of Object.values(people)){
+  giveCanoe(game,p)
   const boat=w.province.skiffs[ownId(p)]
   assert.ok(floats(atlas,w.province,boat)&&!bearingIce(atlas,boat.x,boat.z))
  }

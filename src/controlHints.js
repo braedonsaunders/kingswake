@@ -29,7 +29,7 @@ export function footHints(g,button){
  if(t==='shovel'&&g.earthTools)return []
  // Let the water introduce fishing. Use the same brief controls and
  // mapped wheel button as the rest of the walk, away from the opening.
- if(t==='hands'&&p.angling&&p.waking==null&&!g.opening?.active&&!g.angling?.active&&!g.fight&&!p.justice?.pursuit&&
+ if(t==='hands'&&p.gear?.rod&&p.angling&&p.waking==null&&!g.opening?.active&&!g.angling?.active&&!g.fight&&!p.justice?.pursuit&&
     !q.rung&&!q.deck&&!q.gang&&!q.aboard&&q.y<2.6&&g.shore?.height?.(q.x+8*Math.sin(q.yaw),q.z-8*Math.cos(q.yaw))<-.45){
   const fish=hints(g,(controller?'pad/':'keys/')+'bank',[[key('wheel','K'),controller?'Hold for Fish':'Fish from here']])
   if(fish.length)return fish
