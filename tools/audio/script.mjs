@@ -948,6 +948,7 @@ const elders=new Set(villages.flatMap(v=>(v.people||[]).filter(p=>p.age>=58).map
 // These takes stay in the catalogue for old versions. Only the new text
 // is offered to players. Keep the old file names out of the recording queue.
 const firstWind=new Map([
+ ['passage.shanty.morning.offer','“You picked a good night to go fishing.” Annis does not get up. “The light came through first. Black as the inside of the stove. Then the lake broke its back. Where the wall had been since my grandmother’s day there was water. Their boats were in the bay before the dust was down. They took twenty-three of us. Me they left. Not worth the rope, I heard one say.”'],
  ['hunt.gale.page','Six yards of sail. Wire. Three fingers. On the high rock of the Gull Islands I sewed his wing shut against the wind. He took my boat for his trouble.\n\nWatch the needles. Get behind rock when they stir. Loose downwind at my stitches. That will keep him on foot.'],
  ['passage.wasi-shingle-mill.one-wing.0','First evening. A hand’s depth of flies at every lamp.\n\nSecond evening. The great one climbed the ash north of here at sundown. Three lines of light ran with the wind. I stood between two. My coat hangs there yet.'],
  ['hello.orc-m2.windcall-1','I’ve a brother rows for his living. I told him about your fair wind. He went quiet for once.'],

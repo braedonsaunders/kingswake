@@ -79,9 +79,9 @@ function card(group,id,title,line,minutes,options={}){
  starts.set(id,{id,group,title,line,minutes,picture:id,gold:options.opening?0:80,...options})
 }
 const beginning='The beginning',winter='Winter on the lake'
-card(beginning,'spring','Shanty Bay in spring','Chapter one. The ice is out. Find Wren by the fish rack and make a rod.',15,{opening:true,month:5,day:5})
-card(beginning,'july','Shanty Bay in July','Chapter one. Help Wren and Marrow put a canoe on the water.',15,{opening:true})
-card(beginning,'january','Shanty Bay in January','Chapter one. Find Wren and fish the open lead by canoe.',15,{opening:true,month:1})
+card(beginning,'spring','Shanty Bay in spring','Chapter one. The ice is out. Find Wren by the fish rack and make a rod.',15,{opening:true,time:680,month:5,day:5})
+card(beginning,'july','Shanty Bay in July','Chapter one. Help Wren and Marrow put a canoe on the water.',15,{opening:true,time:680})
+card(beginning,'january','Shanty Bay in January','Chapter one. Find Wren and fish the open lead by canoe.',15,{opening:true,time:680,month:1})
 card(beginning,'bonfire',firstTitle,'Chapter two. Press B, then click to place a bonfire. Wait by the fire for a visitor.',5,{month:1,time:1180,chapter:grove,place:bonfire})
 card(winter,'ice','Deep winter','Press K to fish here. Your Runner Skiff is outside.',10,{month:1,time:680,chapter:'thorn.oars',place:camp})
 card(winter,'iron-yard','Over the rail','Press O on the Ironclad. Hoist the Dwarven Steam-Sledge, then lower it onto the ice.',10,{month:1,day:7,time:680,chapter:'thorn.oars',place:iceYard})
