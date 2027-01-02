@@ -80,7 +80,7 @@ export const echoes=[
   more:"The house stood on the far shore long after the work at the falls was done.",
   from:["pastforward.ca"]},
  {id:"drowned-shore",name:"The Shore That Moved",era:"stone",when:"High water",at:[37389,-1030],stand:"dock",off:24,half:24,within:500,
-  text:"That island used to be the end of a point. The summer water stands a good five feet higher now. The old beach lies under the shallows, on the side facing land.",
+  text:"Once the point ran far out past here. The summer water stands a good five feet higher now. The old beach lies under the shallows, on the side facing land.",
   more:"Follow the sand with your eyes and you can still make out the way across.",
   from:["ontarioarchaeology.org","canada.ca"]},
  {id:"west-bay-camps",name:"The Wall of Fish",era:"fishing",when:"On the west bay",at:[-24600,3000],stand:"beach",off:18,half:14,within:2300,

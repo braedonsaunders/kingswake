@@ -86,7 +86,8 @@ export const town={
   const low=cols.map(col=>kit.fire(of(col).flatMap(q=>blaze(q,false))))
   const high=houses.map(q=>kit.fire(blaze(q,true)))
   // The smoke all leans the one way.
-  const reek=cols.map(col=>kit.fire(of(col).filter(q=>q.i<10).flatMap(({x,z,h,g})=>[0,1,2,3,4,5,6,7,8].map(k=>['smoke',x+.4+k*1.05,g+h+1+k*1.45,z-.6,.95,max(0,1-.2*k)]))))
+  const reek=cols.map(col=>kit.fire(of(col).filter(q=>q.i<10).flatMap(({i,x,z,h,g})=>[[.4,.9,1.3,1],[1.5,2.6,1.7,.8],[2.9,4.6,2.3,.65],[4.6,6.4,2.9,.5],[6.6,8.6,3.5,.35]].map(([dx,up,w,heat],k)=>
+   ['smoke',x+dx+2.4*(H(i,k+30)-.5),g+h+up+1.8*(H(i,k+33)-.5),z-.6+2.2*(H(i,k+36)-.5),w*(.8+.4*H(i,k+39)),heat]))))
   // Buckets, hand to hand from the water side, and others running with them.
   const at=u=>[-13+11*u,11-7*u]
   kit.part(b=>{for(let i=0;i<7;i++){const [x,z]=at(i/6);soul(b,x,y(x,z),z,2.14+(i%2?.5:-.4),{pose:i===6?'cheer':'push',hat:i%3,tone:[0xb8573d,0x6b7f94,0x58734f,0xbba070][i%4],skirt:i%3===1})}},{motes:.3})

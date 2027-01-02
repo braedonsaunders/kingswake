@@ -1,6 +1,6 @@
 import {lathe,tau,soul,canoe,paddlers,tree,house,stack,barrel,crate,horse,WOOD,DARK,PALE,SOOT,STEEL,RED,GLASS,SNOW,CLOTH} from './echoKit.js'
 import {placeById} from '../shared/gazetteer.js'
-const {sin,cos,PI,abs,min,max,hypot,pow,floor,round,atan2}=Math
+const {sin,cos,PI,abs,min,max,hypot,pow,floor,round,atan,atan2}=Math
 const soft=t=>t<=0?0:t>=1?1:t*t*(3-2*t),turn=(s,T)=>s%T/T
 const H=(i,j=0)=>{const v=sin(i*127.1+j*311.7+4.2)*43758.5;return v-floor(v)}
 const where=id=>placeById.get(id)
@@ -231,9 +231,16 @@ export const scenes={
   kit.people([{as:'docker',x:1.2,z:.7,y,a:-.5,pose:'tend'},{as:'goodwife',x:-1,z:-2,y:y-.05,a:0,pose:'sit'}]);return {sound:'echo-flies'}
  },
  'cache-bay-marsh'(kit){
-  const birds=[...Array(8)].map((_,i)=>{const o=kit.empty();kit.part(b=>{b.tube('g',0xf2f0e6,[[0,0,.62],[0,.02,.1],[0,.04,-.42],[0,.2,-.66],[0,.12,-.86]],t=>[.05,.2,.19,.08,.09][round(t*4)],8);b.tube('g',0xe8a23c,[[0,.12,-.92],[0,.03,-1.42]],t=>.05*(1-.6*t),5)},{to:o,motes:.8});const w=[-1,1].map(f=>kit.part(b=>{const q=(x,z)=>[f*x,.02,z];b.face('g',0xf2f0e6,q(0,-.3),q(.9,-.36),q(.95,.12),q(0,.26));b.face('g',0x2c2b2a,q(.9,-.36),q(1.45,-.12),q(1.35,.16),q(.95,.12))},{to:o,x:f*.12,y:.08,motes:.6}));o.w=w;return o})
+  const birds=[...Array(5)].map((_,i)=>{const o=kit.empty();kit.part(b=>{b.tube('g',0xf2f0e6,[[0,0,.62],[0,.02,.1],[0,.04,-.42],[0,.2,-.66],[0,.12,-.86]],t=>[.05,.2,.19,.08,.09][round(t*4)],8);b.tube('g',0xe8a23c,[[0,.12,-.92],[0,.03,-1.42]],t=>.05*(1-.6*t),5)},{to:o,motes:.8});const w=[-1,1].map(f=>kit.part(b=>{const q=(x,z)=>[f*x,.02,z];b.face('g',0xf2f0e6,q(0,-.3),q(.9,-.36),q(.95,.12),q(0,.26));b.face('g',0x2c2b2a,q(.9,-.36),q(1.45,-.12),q(1.35,.16),q(.95,.12))},{to:o,x:f*.12,y:.08,motes:.6}));o.w=w;return o})
   birds.forEach((o,i)=>kit.every(({t})=>{const a=t*.16+i*.21,r=13-i*.4,x=r*sin(a),z=2+r*.6*cos(a);o.scale.setScalar(1.7);o.position.set(x,4.4+1.5*sin(a*2)+.6*(i%3),z);o.rotation.y=-a-PI/2;const f=.55*sin(t*4.4+i*.7)*(sin(t*.5+i*.4)>-.3?1:.2);o.w[0].rotation.z=-f-.08;o.w[1].rotation.z=f+.08}))
-  const pike=[0,1].map(i=>fish(kit,2.6+.6*i,{kind:'muskie'}));pike.forEach((o,i)=>route(kit,o,(s,t)=>{const a=-t*.2+i*3;return [8*sin(a),.55+.2*sin(t+i),2+5*cos(a),-a-PI/2+PI]}))
+  // Pike leaping clear of the water, each from its own hole in the reeds.
+  const pools=[[-7,2],[5,4],[10,9],[1,-2]]
+  pools.forEach(([px,pz],i)=>{const o=fish(kit,1.9+.4*(i%2),{kind:'muskie'}),dx=i%2?1:-1,dz=.35;o.rotation.order='YXZ';kit.swarm(70,1.3,.9,1.3,{fall:.9,size:.8,wild:.4,x:px-dx*1.7,y:0,z:pz-dz*1.7});kit.every(({t,rest})=>{const u=rest?.3+.15*i:((t+i*.9)%3.6)/1.7,up=u<1?4*u*(1-u):0,k=min(1,u);o.position.set(px+dx*3.4*(k-.5),-.9+(u<1?.6+2*up:0),pz+dz*3.4*(k-.5));o.rotation.y=atan2(-dx,-dz);o.rotation.x=u<1?atan(2.4*(1-2*u)):0})})
+  // Pelicans riding low, bitterns standing stiff in the reeds, an eagle over all of it.
+  ;[[8,13],[9.8,11],[7,2.5],[-3.5,3]].forEach(([x,z],i)=>{const o=kit.part(b=>{b.tube('g',0xf2f0e6,[[0,.16,.75],[0,.24,.35],[0,.22,-.15],[0,.2,-.45]],t=>[.08,.34,.32,.16][round(t*3)],9);b.tube('g',0xf2f0e6,[[0,.3,-.4],[0,.68,-.28],[0,.9,-.48]],t=>.09-.02*t,7);b.tube('g',0xe8a23c,[[0,.9,-.55],[0,.62,-1.12]],t=>.085*(1-.7*t),6);for(const f of [-1,1])b.box('g',0x2c2b2a,f*.22,.4,.5,.08,.12,.55)},{motes:.4});kit.every(({t})=>{o.position.set(x+.9*sin(t*.14+i*2),.04*sin(t*1.7+i),z+.7*cos(t*.11+i));o.rotation.y=i*1.9+.4*sin(t*.2+i)})})
+  for(const [x,z,turned] of [[4.6,13,-.7],[3.2,8.5,.9]])kit.part(b=>{for(const f of [-.12,.12])b.tube('g',0x9a8a4a,[[f,-.4,0],[f,.75,.08]],.028,4);b.tube('g',0xa88a5a,[[0,.7,.35],[0,.92,.05],[0,1.15,-.12]],t=>[.06,.22,.12][round(t*2)],8);b.tube('g',0xc2a66e,[[0,1.12,-.1],[0,1.5,-.16],[0,1.72,-.2]],.065,6);b.tube('g',0xe0b040,[[0,1.72,-.2],[0,2.12,-.36]],t=>.04*(1-.8*t),5)},{x,z,y:max(-.2,kit.ground(x,z)),a:turned,motes:.3})
+  const eagle=kit.part(b=>{b.tube('g',0x4a3728,[[0,0,.7],[0,0,0],[0,.04,-.4]],t=>[.06,.2,.12][round(t*2)],8);b.tube('g',0xf6f4ec,[[0,.05,-.38],[0,.08,-.68]],.11,7);b.tube('g',0xf6f4ec,[[0,.02,.62],[0,0,1.05]],t=>.08+.14*t,6);b.tube('g',0xe8b23c,[[0,.07,-.68],[0,0,-.86]],t=>.05*(1-.7*t),5);for(const f of [-1,1]){b.face('g',0x4a3728,[0,.02,-.3],[f*1.9,.24,-.2],[f*1.8,.22,.22]);b.face('g',0x4a3728,[0,.02,-.3],[f*1.8,.22,.22],[0,.02,.3]);b.face('g',0x4a3728,[0,.02,.3],[f*1.8,.22,.22],[f*1.9,.24,-.2])}},{motes:.4})
+  kit.every(({t})=>{const a=t*.12+1;eagle.position.set(9*sin(a),8.2+.4*sin(t*.4),-2+6*cos(a));eagle.rotation.y=a-PI/2;eagle.rotation.z=.2});
   kit.part(b=>{for(let i=0;i<90;i++){const x=-20+40*H(i),z=-14+26*H(i,2),h=1.5+1.1*H(i,3);if(hypot(x,z-10)<5)continue;b.tube('g',0x7c9a58,[[x,-.4,z],[x+.1,h*.6,z],[x+.25,h,z]],.02,4);if(i%2)b.tube('g',0x7a4f30,[[x+.2,h*.82,z],[x+.25,h,z]],.055,6)}},{motes:.5});return {sound:'echo-wings'}
  }
 }
