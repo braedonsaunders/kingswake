@@ -41,7 +41,8 @@ function departures(world,s){
    for(const boat of boats){
     let e=boat.track.get(k)
     if(!e){e=boat.at(w.time+k/2);boat.track.set(k,e)}
-    if(e.x==null||e.gone||abs(q.x-e.x)+abs(q.z-e.z)>h.L+boat.L+12)continue
+    // On a galley gone is distance under way. Only lane traffic sets a boolean.
+    if(e.x==null||e.gone===true||abs(q.x-e.x)+abs(q.z-e.z)>h.L+boat.L+12)continue
     // Use the same tapered bows and paddle boxes as the fenders.
     if(touching([{...e,keel:boat.keel,r:boat.L/2+1}],q,h,q.yaw,.8))return boat
    }
