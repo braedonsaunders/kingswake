@@ -16,7 +16,7 @@ import {barriers,fend} from '../shared/fending.js'
 import {hints} from './controlHints.js'
 import {ownsRail,railReady} from '../shared/railFishing.js'
 import {throughIce,slowed} from '../shared/iceHull.js'
-import {helmPrompt,looking,combatWatch,rowCloser,bendHint} from './helmUse.js'
+import {helmPrompt,looking,combatWatch,rowCloser,bendHint,clearRigging} from './helmUse.js'
 import {chartControls,mark,sameMark} from './waypoint.js'
 import {besideMark,chartKeys} from './chartCard.js'
 import {walkingDeck} from './crewDeck.js'
@@ -93,6 +93,7 @@ export function makeNavy(scene,g,chart,{send,note,ashore,wave,pause}){
   const key=g.jobs?.guide()?.spot.personKey
   if(key?.startsWith('town.'))return port(key.split('.')[1])
  }
+ let rigPitch=0
  let enabled=false,page='',events,draft,tab,departure,angle,tilt,zoom,wantedAngle,wantedTilt,wantedZoom,inspect,travel,drag
  let camera,mouse,focus,manual=0,clock=0,opened=0,locked=0,selected=null,nextHud=0,lastFrame,confirm=false
  let version,active,owner,boardKey,interact,slipway,local,viewYaw=0,snap=true,staged,stagedUntil=0,throttle=0,lastHelm='',holdFire=false
@@ -1170,6 +1171,11 @@ export function makeNavy(scene,g,chart,{send,note,ashore,wave,pause}){
    }
    pitch=tilt
   }
+  if(!yard&&travel===0&&!drag&&clock>manual&&!s.pilotage&&!boardingTarget&&!g.gaze){
+   const clear=clearRigging(marks,s.id,focus,y,r,height)
+   rigPitch=snap?clear:damp(rigPitch,clear,clear>rigPitch?11:3,dt)
+   pitch=Math.max(pitch,rigPitch)
+  }else rigPitch=0
   // The ship stands to one side of whatever is being looked at.
   aside=snap?0:damp(aside,g.gaze&&travel!==1&&!yard?1:0,1.6,dt)
   const step=aside*r*.5*Math.min(1,innerWidth/innerHeight/1.6),turn=step&&g.gaze?Math.atan2(step,range(s,g.gaze)+r):lastTurn*aside

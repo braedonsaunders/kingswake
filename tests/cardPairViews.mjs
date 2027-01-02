@@ -99,6 +99,10 @@ if(process.argv[3]==='lake'){
   const first=await check()
   console.log('start',point,first)
   if(first.some(row=>row[2]!=='high'||row[3]))throw Error('A client is not on High or has god mode on')
+  // Join order can differ from page order under load. Always observe
+  // the same side of a crossing when checking the helm camera.
+  const seats=await Promise.all(pages.map(p=>p.evaluate(()=>kw.p.id)))
+  const firstSeat=pages[seats.indexOf(Math.min(...seats))]
   server.send('play')
   let snapped=false
   while(!result){
@@ -107,11 +111,11 @@ if(process.argv[3]==='lake'){
    log.push(state)
    if(!snapped&&elapsed>(point==='millwright'?4.2:point.startsWith('ship-')?11:2)){
     snapped=true
-    await a.screenshot({path:out+'/'+point+'.jpg',quality:88})
+    await firstSeat.screenshot({path:out+'/'+point+'.jpg',quality:88})
    }
   }
   console.log('finish',point,JSON.stringify({...result,trace:undefined}),log.at(-1),errors.slice(0,4))
-  writeFileSync(out+'/'+point+'.json',JSON.stringify({result,errors,log,rate}))
+  writeFileSync(out+'/'+point+'.json',JSON.stringify({result,errors,log,rate,seats}))
   if(errors.length||result.seconds!==180||log.some(row=>row.some(c=>c[2]!=='high'||c[3])))throw Error('Check the client log for '+point)
  }catch(err){
   console.error(point,err.message,errors.slice(0,5))
