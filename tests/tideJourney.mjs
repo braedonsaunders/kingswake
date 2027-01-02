@@ -1,3 +1,4 @@
+import {setRank} from '../shared/growth.js'
 // node tests/tideJourney.mjs. One veteran, one lake, no cut between acts.
 // FROM=stair TO=mould, for example, isolates a stretch during development.
 // Only the starting inventory, clock and completed chapters are fixtures.
@@ -36,7 +37,7 @@ const start=from?at(pool,0,-4):at(reef,3,4)
 w.time=1505
 p.travel={...start,y:from?siteById.get(pool).y:atlas.height(start.x,start.z),steps:0,yaw:0,pitch:0}
 p.district=''
-p.skills.fighting=4
+setRank(p,'oneHanded',30)
 Object.assign(p.gear,{skiff:1,bow:BEST,maul:BEST,steel:BEST,spear:BEST})
 for(const [k,a] of Object.entries(armour))if(a.make==='parade'){p.gear[k]=BEST;p.worn[a.at]=k}
 Object.assign(p.goods,{trailbread:65,dressing:24})

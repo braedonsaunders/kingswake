@@ -1,3 +1,4 @@
+import {setRank} from '../shared/growth.js'
 // Equip through both wheels, shoot, set a trap, recover it and throw smoke.
 import assert from 'node:assert/strict'
 import {voyage,wait} from './harness.mjs'
@@ -7,7 +8,7 @@ import {arms,expendables} from '../shared/weapons.js'
 process.env.VITE_DIAG='1'
 const v=await voyage('arms',({world,p})=>{
  clearing(world,p,'deer',19)
- p.skills.fighting=3;p.gear.bow=2
+ setRank(p,'marksman',20);p.gear.bow=2
  p.worn={body:'coat',hands:'hideGloves',shield:'targe'}
  for(const k of Object.values(p.worn))p.gear[k]=1
  for(const k in arms)p.gear[k]=2

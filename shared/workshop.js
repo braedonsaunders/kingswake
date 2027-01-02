@@ -1,3 +1,4 @@
+import {maxHealth} from './growth.js'
 import {keepsakes,trophyKey} from './huntTrophies.js'
 import {patterns,planLock} from './iceFleet.js'
 import {greatFish,mountKey} from './greatFish.js'
@@ -189,7 +190,7 @@ export function useError(w,p,b,id,t=nextTier(p,id),binding=t,splints=false){
  if(!learned(w.workshop,need))return 'Study '+tech[need].name
  if(['axe','drill','bayonet'].includes(key)&&p.gear[key])return 'Already equipped'
  if(key==='rest'&&p.workshop?.rest>w.time)return 'Rest again in '+Math.ceil(p.workshop.rest-w.time)+'s'
- if(key==='meal'&&p.hp>=100&&p.food>=100)return 'Already full'
+ if(key==='meal'&&p.hp>=maxHealth(p)&&p.food>=100)return 'Already full'
  const until=w.time+duration(b,n)-5
  const buffs=key==='both'?['tools','edge']:[key]
  if(timed(key)&&key!=='rest'&&buffs.every(k=>(k==='fed'?p.fed:p.workshop?.[k])>until))return 'Already active'

@@ -1,3 +1,4 @@
+import {rank,perk} from '../shared/growth.js'
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {World} from './sailors.js'
@@ -33,7 +34,7 @@ test('only god mode can use Testing, with known ids and bounded choices',()=>{
 })
 test('the whole pack, armoury and wardrobe use normal inventory slots and tierLabels',()=>{
  const {p,run,world}=setup()
- const before=structuredClone(p.skills)
+ const before=structuredClone(p.growth)
  for(const k of [...cargoKeys,'gold']){
   const account=k==='gold'?p:p.goods,was=account[k]
   run('goods.'+k)
@@ -69,7 +70,7 @@ test('the whole pack, armoury and wardrobe use normal inventory slots and tierLa
   for(const a of Object.values(p.worn))delete p.gear[a]
   for(const at in p.worn)p.worn[at]=null
  }
- assert.deepEqual(p.skills,before)
+ assert.deepEqual(p.growth,before)
  assert.deepEqual(world.w.workshop.made,{})
 })
 test('every machine fits in front, and undo leaves riders, stores and other owners alone',()=>{
@@ -115,8 +116,8 @@ test('a full pack refuses the whole gun and ammunition together',()=>{
 test('Testing uses the chart landing, personal sky and season without changing the date for others',()=>{
  const {p,world,run}=setup(),other=world.add('two','Visitor'),time=world.w.time
  for(const o of testingItems.values()){
-  if(o.op==='points'){run(o.id,{n:10});assert.equal(p.skills[o.key],10)}
-  if(o.op==='talent'){run(o.id);assert.equal(p.perks[o.key],true)}
+  if(o.op==='practice'){run(o.id,{n:10});assert.equal(rank(p,o.key),11)}
+  if(o.op==='fork'){run(o.id);assert.ok(perk(p,o.key),o.id)}
   if(o.op==='time'){run(o.id);assert.equal(p.testSky.time,o.key)}
   if(o.op==='weather'){run(o.id);assert.equal(p.testSky.front,o.front)}
   if(o.op==='month'){run(o.id);assert.equal(p.preview||0,+o.key)}
@@ -166,14 +167,14 @@ test('Testing uses live enemies, leaves no loot and removes a whole pack togethe
  const {hitAnimal}=await import('../server/hunt.js')
  const {p,run,world,land}=setup(),area=world.marches
  Object.assign(p.travel,{x:-18350,z:2210,y:world.atlas.height(-18350,2210)})
- const before=p.skills.fighting,bodies=land.bodies?.length||0
+ const before=structuredClone(p.growth.xp),bodies=land.bodies?.length||0
  for(const o of testingItems.values()){
   if(o.op==='fighter'){
    run(o.id)
    const e=land.enemies.at(-1)
    assert.equal(e?.kind,o.key)
    area.strike(e,p,400)
-   assert.equal(p.skills.fighting,before)
+   assert.deepEqual(p.growth.xp,before)
    run('undo');assert.ok(!land.enemies.includes(e))
   }
   if(o.op==='animal'){

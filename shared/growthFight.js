@@ -1,40 +1,42 @@
 // Ranks run down each column. Bracketed pairs are alternative lessons.
+const finish=(id,name,sequence,effect)=>({id,name,zones:sequence.split(' '),effect,
+ text:sequence.split(' ').map(k=>k[0].toUpperCase()+k.slice(1)).join(' → ')+' · '+({knockback:'Drive them back',disarm:'Disarm',gap:'Find an armour gap',down:'Knock down'})[effect]+'.'})
 const gift=(id,name,text)=>({id,name,text})
 export const perks={
  oneHanded:[
   gift('shortRest','Short rest','Catch your breath on the second light cut.'),
   gift('looseWrist','Loose wrist','A dodge keeps your place in a string of cuts.'),
-  [gift('stopCut','Stop cut','Catch an attacking foe with your first light cut to slow them.'),
+  [finish('stopCut','Stop cut','right low top','knockback'),
    gift('drawBreath','Draw breath','A counter fills enough breath for a dodge.')],
-  gift('recoverPoint','Point up','Guard as soon as a light cut lands.'),
+  gift('recoverPoint','Point up','Change the direction of a one-handed feint later.'),
   gift('backBeat','Back beat','A third cut readies a quick dodge.'),
   [gift('steadyWrist','Steady wrist','A counter steadies your hand against the next stagger.'),
    gift('narrowMiss','Narrow miss','Keep your place in the chain after a missed sword cut.')],
   gift('freeReply','Free reply','A sword riposte costs no stamina.'),
-  gift('firstBlood','First blood','A killing cut lets you strike again at once.')
+  finish('firstBlood','First blood','left low right','disarm')
  ],
  twoHanded:[
   gift('longBreath','Long breath','Rest your arms between blows after a heavy hit.'),
   gift('highGuard','High guard','Parry a thrust to ready a free heavy swing.'),
   [gift('wideArc','Wide arc','A heavy swing can catch a second foe. Spears thrust straight.'),
-   gift('setPoint','Set point','A heavy hit stops an ordinary foe winding up to strike.')],
+   finish('setPoint','Set point','low top','knockback')],
   gift('plantFeet','Plant feet','A heavy blow landed mid-swing steadies you against stagger.'),
   gift('fullTurn','Full turn','Catch two foes to recover the cost of a dodge.'),
   [gift('haulBack','Haul back','A kill resets your dodge.'),
    gift('lowGuard','Low guard','A block lets you strike at once.')],
-  gift('deepArc','Deep arc','A counter leaves an opening for a friend.'),
+  finish('deepArc','Deep arc','top left low','down'),
   gift('secondWindCut','Second wind','A killing blow fills your stamina.')
  ],
  dualWield:[
-  gift('crossEdge','Crossed edges','Guard and strike with a sword and a spare dagger. The dagger draws blood.'),
+  gift('crossEdge','Crossed edges','A cut from your second blade draws blood.'),
   gift('twinTurn','Twin turn','The short blade catches a foe in mid-swing and spoils their aim.'),
-  [gift('twinSnag','Snag','The dagger pulls a raised guard open.'),
+  [finish('twinSnag','Snag','right left','disarm'),
    gift('twinSlip','Slip','Landing the dagger resets your dodge.')],
   gift('twinBreath','Between blades','The dagger restores a light cut’s worth of breath.'),
   gift('twinHeel','Heel cut','The dagger slows a bleeding foe.'),
   [gift('twinAnswer','Second answer','The dagger readies a sword riposte.'),
-   gift('twinWatch','Close watch','Guard again as soon as the dagger lands.')],
-  gift('twinKnot','Tied steel','A dagger counter interrupts an ordinary foe.'),
+   gift('twinWatch','Close watch','Feint with two weapons until release.')],
+  finish('twinKnot','Tied steel','left right low','gap'),
   gift('twinDance','Dance','Land the dagger to ready a free sword stroke.')
  ],
  blade:[
@@ -42,12 +44,12 @@ export const perks={
   gift('bladeBlood','Red edge','A counter opens a bleeding wound.'),
   [gift('bladeLeg','Hamstring','Cut low with a blade to slow a foe.'),
    gift('bladeHand','Sword hand','Cut high to spoil a foe’s aim.')],
-  gift('bladeBack','Along the seam','A cut from behind opens the guard.'),
+  finish('bladeBack','Along the seam','right top low','gap'),
   gift('bladeBind','Bind','The second cut breaks a bleeding foe’s guard.'),
   [gift('bladeTurn','Turn the edge','A heavy cut spoils an archer’s aim.'),
    gift('bladeSalt','Salt the wound','A heavy cut renews bleeding.')],
-  gift('bladePoint','Find the gap','An opening lets you strike for twice the blade’s force.'),
-  gift('bladeEnd','Last word','A heavy counter silences an ordinary foe’s next swing.')
+  gift('bladePoint','Find the gap','A wider master strike window and double force on a blade counter.'),
+  finish('bladeEnd','Last word','left top right','disarm')
  ],
  axe:[
   gift('axeSplinter','Splinter','Breaking a guard with an axe draws blood.'),
@@ -55,23 +57,23 @@ export const perks={
   [gift('axeBow','Bowstring','The first chop spoils an archer’s aim.'),
    gift('axeToe','Toe cut','Chop low to open a foe’s guard.')],
   gift('axeSplit','Split lip','A chop to the head leaves a bleeding wound.'),
-  gift('axePress','Press on','A counter holds a foe in place for a moment.'),
+  finish('axePress','Crooked haft','left low','disarm'),
   [gift('axeBite','Deep bite','Heavy chops leave a slow bleed.'),
    gift('axeHalt','Catch the haft','A light chop interrupts an ordinary foe winding up.')],
   gift('axeWake','Wake','Heavy chops sweep two foes.'),
-  gift('axeTimber','Timber','A heavy chop drops a bleeding foe to one knee.')
+  finish('axeTimber','Timber','right left top','down')
  ],
  hammer:[
   gift('maulDent','Dent','A heavy blow leaves a gap in armour.'),
   gift('maulShock','Numb hands','A light blow jars a shooter’s arm.'),
   [gift('maulAnkle','Ankle blow','Low blows slow a runner.'),
-   gift('maulBell','Bell stroke','High blows interrupt ordinary foes.')],
+   finish('maulBell','Bell stroke','top right','knockback')],
   gift('maulSweep','Swing round','A heavy hammer swing catches a second foe.'),
   gift('maulSet','Set the rivet','Breaking a guard spoils the next shot.'),
   [gift('maulRattle','Rattle','A counter rattles a foe into dropping guard again.'),
    gift('maulPin','Pin down','A counter slows a foe to a crawl.')],
   gift('maulPower','Power blow','A heavy counter strikes with a second hammer’s weight.'),
-  gift('maulRing','Ring of iron','A heavy sweep can catch a third foe.')
+  finish('maulRing','Ring of iron','left top top','down')
  ],
  marksman:[
   gift('eyeSlot','Eye slit','Aimed shots can find the gap in a helmet.'),
@@ -94,20 +96,20 @@ export const perks={
   gift('shieldSlip','Roll away','A broken guard readies a dodge.'),
   [gift('shieldEdge','Iron rim','A bash draws blood.'),
    gift('shieldKnee','Low bash','A bash slows the foe.')],
-  gift('shieldQuiet','Still arm','Parry a blow to ready another parry at once.'),
+  gift('shieldQuiet','Still arm','A wider window for a master strike.'),
   gift('shieldStone','Keystone','Block a crushing blow at full stamina.')
  ],
  unarmed:[
   gift('fistWind','Body blow','A second punch winds the foe and slows them.'),
   gift('fistJaw','Jaw','High punches spoil a shooter’s aim.'),
-  [gift('fistLow','Short jab','Punch low to open the guard.'),
+  [finish('fistLow','Short jab','low left','knockback'),
    gift('fistWeave','Bob and weave','A punch against an incoming swing readies a dodge.')],
-  gift('fistHook','Left hook','The third punch interrupts an ordinary foe.'),
+  finish('fistHook','Left hook','left right top','down'),
   gift('fistRest','Shake it out','A counter restores your stamina.'),
   [gift('fistPalm','Palm strike','A heavy punch forces a guard open.'),
    gift('fistKnuckle','Split lip','Heavy punches draw blood.')],
   gift('fistElbow','Elbow','The third punch can catch two foes.'),
-  gift('fistFinish','Uppercut','An uppercut against an open guard strikes twice as hard.')
+  finish('fistFinish','Uppercut','right low left','disarm')
  ],
  lightArmor:[
   gift('lightFall','Roll clear','A hit while running readies your dodge.'),

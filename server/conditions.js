@@ -1,3 +1,4 @@
+import {maxHealth} from '../shared/growth.js'
 import {hutAt} from '../shared/iceRig.js'
 import {carry} from './marches.js'
 import {awake} from '../shared/greatBeasts.js'
@@ -43,7 +44,7 @@ export function tickConditions(game,p,sec,clock){
   if(p.hp<hp)game.emit?.({type:'exchange',only:p.id,kind:k,n:two(hp-p.hp),fatal:p.hp<=0})
   const left=two(n-ill.fades*sec);if(left>0)p.ills[k]=left;else{delete p.ills[k];game.msg(ill.over,'page',p.id)}
  }
- if(p.heal){const n=min(p.heal.left,p.heal.rate*sec);p.hp=two(min(100,p.hp+n));p.heal.left=two(p.heal.left-n);if(!(p.heal.left>0)||p.hp>=100)delete p.heal}
+ if(p.heal){const n=min(p.heal.left,p.heal.rate*sec);p.hp=two(min(maxHealth(p),p.hp+n));p.heal.left=two(p.heal.left-n);if(!(p.heal.left>0)||p.hp>=maxHealth(p))delete p.heal}
  // Cold comes on over a minute or two and goes in a quarter of that.
  if(game.still?.has(p.id)||p.preview||game.helms?.get(p.id)?.paused)return
  const at=q||p.ship,now=p.chill||0,was=chilled(p)

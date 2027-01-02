@@ -1,3 +1,4 @@
+import {setRank} from '../shared/growth.js'
 // Best armour, a steel sword and a loaded pistol. The player advances
 // along the deck and counters, saving headshots for the captain.
 import {World} from './sailors.js'
@@ -20,7 +21,7 @@ function fight(i){
  Object.assign(s,offset(e,-side*((beamOf(specs(s))+beamOf(specs(e)))*.5+1.6),0),{yaw:e.yaw,active:true,anchor:true,board:{enemy:e.id,side,how:''}})
  p.worn={head:'helm',body:'coat',hands:'plates',feet:'greaves'}
  for(const k of Object.values(p.worn))p.gear[k]=1
- p.gear.pistol=p.gear.steel=1;p.loaded={pistol:6};p.skills.fighting=7;p.stamina=100;p.tool='sword'
+ p.gear.pistol=p.gear.steel=1;p.loaded={pistol:6};setRank(p,'marksman',75);p.stamina=100;p.tool='sword'
  storm(world,p)
  tickMarches(world)
  const q=p.travel,a=world.marches
