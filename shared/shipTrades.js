@@ -27,7 +27,7 @@ export function buildLock(ws,s,d,book){
 // from the sailor even when the yard supplies the rest of the plating.
 export function liftAlloy(s,d){
  const h=hulls[d.hull]
- if(h?.airship&&s.hull!==d.hull&&!s.owned.includes(d.hull)&&!s.plans?.[d.hull])return tiers[h.metal].metal
+ if(h?.airship&&s.hull!==d.hull&&!s.owned.includes(d.hull))return tiers[h.metal].metal
 }
 export function alloyNote(s,d,stock){
  const alloy=liftAlloy(s,d)

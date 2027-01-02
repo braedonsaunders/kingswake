@@ -102,7 +102,7 @@ test('remaining six forged sets have distinct shop homes and working full-set bo
 
 import {workshopAction} from '../server/workshop.js'
 import {loadPenalty,heavyPiece} from '../shared/armour.js'
-test('Metal splints and the old wood bindings improve the same light pieces',()=>{
+test('Metal splints and wood bindings improve the same light pieces',()=>{
  for(const k of armourKeys){
   if(!armour[k].make||heavyPiece(k))continue
   const n=armour[k].at==='body'?2:1

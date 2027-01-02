@@ -325,6 +325,7 @@ for(const replacing of [false,true])test('The first lift rune takes Relic alloy 
  s.port='crown';g.w.workshop.known.master=true;p.jobs.done['stair.tow']=1
  const design={hull:'packet',fit:s.fit,name:'Heron'}
  const order=()=>navyAction(g,p,{op:'refit',design,rev:s.rev,rebuild:replacing})
+ ;(s.plans??={}).packet=design // A drawing supplies no metal.
  p.goods.metal14=30
  order()
  assert.notEqual(s.hull,'packet')

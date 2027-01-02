@@ -202,8 +202,7 @@ export const dens={
 export const knowsGift=(p,k)=>p.gifts?.[k]||k==='hatchwing'&&p.keptWind
 export const windSeconds=p=>gifts.windcall.burst+grades.reduce((n,at)=>n+(p.skills?.magic>=at?3:0),0)
 export function giftHint(p,k){
- const line=k==='hatchwing'&&!p.gifts?.hatchwing?
-  'Tap comma to turn the wind behind your sail. Hunt the Last Hatch to glide.':gifts[k].line
+ const line=gifts[k].line
  return k==='windcall'||k==='hatchwing'?line+' Wind lasts '+windSeconds(p)+' seconds and grows with magic.':line
 }
 export const remembered=(p,kind)=>p?.gifts?.[dens[kind]?.gift]

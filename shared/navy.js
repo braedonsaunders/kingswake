@@ -113,7 +113,7 @@ Object.defineProperty(hulls,'dreadnought',{value:{
  name:'Dreadnought',tier:7,people:'human',role:'war',type:'Three-decker',enemy:true,L:60,B:14.4,H:6.2,turn:13,mass:361,hp:1200,speed:12,guns:12,lower:24,hands:80,cargo:12,tall:true,
  masts:[[-.279,38],[0,46],[.261,35]],cut:{castle:2.65,bow:2.48,bluff:.55,tail:.216,sheer:.31,flat:.42,waist:1.37}
 }})
-// Old cuts remain available with their original prices and tradeoffs.
+// Reinforced hemp resists shot. Cambric favours speed over strength.
 const sailBolts=tiers.slice(1).map(({cloth},i)=>{
  const tier=i+1,speed=Math.ceil(tier*.8),guard=tier*3
  return [cloth.key,{...cloth,tier,name:'T'+tier+' · '+cloth.name,cost:2+tier*(tier+3),
