@@ -1,3 +1,5 @@
+import {cutAt,cutBed} from './cuts.js'
+import {readCrags} from './crags.js'
 import {drained} from './longSlip.js'
 import {valley} from './mattawa.js'
 import {ports as towns} from './harbors.js'
@@ -416,12 +418,16 @@ function* readAtlas(buffer,country,tiled,ports=towns){
  yield* seatSteps(baseGround)
  // The lie of the land before anybody cut a road through it. Towns and farms
  // are laid out on this, so that a new road never moves a house.
- const raw=(x,z)=>mould(x,z,ground(x,z))
+ const raw=(x,z)=>{
+  const h=mould(x,z,ground(x,z)),run=cutAt(x,z)
+  return run?cutBed(run,x,z,h):h
+ }
  const shaped=(x,z)=>grade(x,z,raw(x,z))
  // The water of ponds, rivers above the lake and brooks. Null on dry land.
  const still=(x,z)=>country?country.still(x,z):null
  function depth(x,z){
   if(drained(x,z))return 0
+  if(cutAt(x,z))return Math.max(0,-shaped(x,z))
   if(country&&country.rimAt(x,z)!==null&&free(x,z))return Math.max(0,-shaped(x,z))
   const old=sitesNear(x,z).length?Math.max(0,-mould(x,z,-sounding(x,z)||fast(x,z))):sounding(x,z)
   if(!narrows(x,z))return old
@@ -434,7 +440,7 @@ function* readAtlas(buffer,country,tiled,ports=towns){
   if(narrows(x,z)&&lakeEdge(x,z)<6)return shaped(x,z)<0
   return sitesNear(x,z).some(s=>s.shape.length)?(shaped(x,z)||(water(x,z)?-1:1))<0:water(x,z)
  }
- return {ports,coast,country,still,height:shaped,raw,surveyAt,heightBeforeSurvey,heightBeforeCrags,rawBeforeLaser,smooth,outline:(x,z)=>water(x,z)?-lakeEdge(x,z):lakeEdge(x,z),fast:(x,z)=>surveyAt(x,z)||x>49960&&z>-10700&&z<-4400?shaped(x,z):mould(x,z,fast(x,z)),
+ return {ports,coast,country,still,height:shaped,raw,surveyAt,heightBeforeSurvey,heightBeforeCrags,rawBeforeLaser,smooth,outline:(x,z)=>water(x,z)?-lakeEdge(x,z):lakeEdge(x,z),fast:(x,z)=>cutAt(x,z)||surveyAt(x,z)||x>49960&&z>-10700&&z<-4400?shaped(x,z):mould(x,z,fast(x,z)),
   sounding:depth,water:afloat,nearest,lonlat,bounds:{minX:-44000,maxX:44000,minZ:-16000,maxZ:16000},
   *_seatSteps(changed){yield* seatSteps(baseGround,changed)},_reseat:changed=>{seatSettle(baseGround,changed)}}
 }
@@ -507,6 +513,7 @@ export function* tiledSurvey(baseBuf,initial=[]){
 
  yield
  const country=decodeCountry(baseBuf,{head:landHead,block,cover,canopy})
+ country.addCrags(readCrags(new Uint8Array(baseBuf,at)),true)
  yield
  const tw=nx/TX,th=nz/TZ,hx=nx*step/2,hz=nz*step/2
  const loaded=new Uint8Array(TX*TZ)

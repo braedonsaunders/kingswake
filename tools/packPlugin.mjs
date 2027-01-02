@@ -11,6 +11,8 @@ import {join,relative,sep} from 'node:path'
 import {gunzipSync} from 'node:zlib'
 import {beaches} from '../shared/atlas.js'
 import {decodeCountry} from '../shared/country.js'
+import {cuts as channels,cutAt} from '../shared/cuts.js'
+import {readCrags} from '../shared/crags.js'
 import {ports} from '../shared/harbors.js'
 
 const hashOf=buf=>createHash('sha256').update(buf).digest('base64url').slice(0,10)
@@ -67,14 +69,40 @@ function rowDeltaEncode(src,w,h){
  return out
 }
 
+// Keep the original rock coefficients and waterline blocks in the cuts,
+// with a neighbour for interpolation. The rest of the sheet streams as usual.
+function cutSheet(data){
+ const buf=gunzipSync(data)
+ const {many,from,x,z,rimIndex,rim}=readCrags(buf)
+ const near=(i,width,step)=>{
+  const u=x+i%width*step,v=z+Math.floor(i/width)*step
+  return cutAt(u,v)||cutAt(u-step,v)||cutAt(u,v-step)||cutAt(u-step,v-step)
+ }
+ const blocks=[buf.subarray(0,from[0])],side=Math.sqrt(many.length)
+ for(let i=0;i<many.length;i++)if(many[i]){
+  if(near(i,side,8))blocks.push(buf.subarray(from[i],from[i]+many[i]))
+  else many[i]=0
+ }
+ const keep=[],width=Math.sqrt(rimIndex.length),marks=buf.subarray(16+many.length,from[0])
+ for(let i=0;i<rimIndex.length;i++)if(rimIndex[i]){
+  if(near(i,width,16))keep.push(rimIndex[i]-1)
+  else marks[i>>3]&=~(1<<(i&7))
+ }
+ const deltas=buf.subarray(buf.length-rim.length)
+ for(let i=0;i<16;i++)blocks.push(Buffer.from(keep.map(k=>deltas[i*rim.length/16+k])))
+ buf.writeUInt32LE(keep.length,12)
+ return Buffer.concat(blocks)
+}
+
 export function buildLakeSplit(publicDir,cacheDir){
  const shorePath=join(publicDir,'lake','shore.bin')
  const landPath=join(publicDir,'lake','land.bin')
  if(!existsSync(shorePath)||!existsSync(landPath))return {}
  const narrows=readFileSync(join(publicDir,'lake','narrows.bin'))
+ const rocks=readFileSync(join(publicDir,'lake','crags','-16_2.bin'))
  const sStat=statSync(shorePath),lStat=statSync(landPath)
  // The packed cover includes strand(), even when neither survey changed.
- const sig=`v6:${hashOf(JSON.stringify(ports))}:${hashOf(narrows)}:${hashOf(JSON.stringify(beaches))}:${sStat.size}:${sStat.mtimeMs}:${lStat.size}:${lStat.mtimeMs}`
+ const sig=`v7:${hashOf(rocks)}:${hashOf(JSON.stringify([ports,channels]))}:${hashOf(narrows)}:${hashOf(JSON.stringify(beaches))}:${sStat.size}:${sStat.mtimeMs}:${lStat.size}:${lStat.mtimeMs}`
  const dir=join(cacheDir,'lake')
  const sigFile=join(dir,'sig.txt')
  const files={}
@@ -151,7 +179,9 @@ export function buildLakeSplit(publicDir,cacheDir){
  // server atlas bit-for-bit across the entire lake before distant tiles arrive.
  const hx=nx*step/2,hz=nz*step/2
  const portPatches=[],portPatchChunks=[]
- for(const p of ports){
+ // Keep the two passages and their shallow lead on the first chart too.
+ const leads=channels.map(run=>({...run[0],landX:run.at(-1).x,landZ:run.at(-1).z}))
+ for(const p of [...ports,...leads]){
   const minX=Math.min(p.x,p.landX)-200,maxX=Math.max(p.x,p.landX)+200
   const minZ=Math.min(p.z,p.landZ)-200,maxZ=Math.max(p.z,p.landZ)+200
   const x0=Math.max(0,Math.floor((minX+hx)/step)-1)
@@ -203,7 +233,7 @@ export function buildLakeSplit(publicDir,cacheDir){
   Buffer.from(ocov.buffer),
   Buffer.from(ocan.buffer),
   Buffer.alloc(ocanPad),
-  ...portPatchChunks
+  ...portPatchChunks,cutSheet(rocks)
  ])
  files['/lake/base.bin']=baseBuf
  writeFileSync(join(dir,'base.bin'),baseBuf)

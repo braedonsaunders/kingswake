@@ -1,3 +1,4 @@
+import {cutAt} from '../shared/cuts.js'
 import {legendary} from '../shared/legendParts.js'
 import {loseHands,strikingPower,shareLoot,mess,handCall} from './shipHands.js'
 import {shores} from '../shared/harbors.js'
@@ -1859,6 +1860,9 @@ function step(w,s,h,helm,pilot){
   }
   s.aground=false
  }
+ // Round the marks closely in the cuts. The offshore look-ahead
+ // otherwise takes a shortcut across the rock at the next turn.
+ const confined=s.pilot&&cutAt(s.x,s.z)
  const flow=sailing(s,now,h)
  let error=0,yieldTo
  if(s.pilot&&s.route.length){
@@ -1869,7 +1873,7 @@ function step(w,s,h,helm,pilot){
    // the chosen anchorage so the landing party can reach dry ground.
    const nearPier=last&&range(next,closePort(w,next))<2
    // Stay on this leg until the shortcut into the next is clear.
-   if(d>=(last?(nearPier?36:16):clamp(s.speed*2,7,36)))break
+   if(d>=(last?(nearPier?36:16):confined?2.5:clamp(s.speed*2,7,36)))break
    if(!last&&d>3){
     const to=s.route[1],k=Math.min(1,80/Math.max(1,range(next,to)))
     if(!channel(chart,s,{x:next.x+(to.x-next.x)*k,z:next.z+(to.z-next.z)*k},draught(h)))break
@@ -1880,11 +1884,11 @@ function step(w,s,h,helm,pilot){
    const dock=dockTarget(chart,s,havens(w))
    hold(s);msg(w,s,dock?.near?dock.port.name+' pier · '+Math.round(dock.distance)+' m · Anchor down':'On station  ·  Anchor down','anchor')
   }else{
-   const drift=flow.steam?0:Math.atan2(.5*Math.sin(flow.rel)*s.canvas,Math.max(s.speed,2))
+   const drift=flow.steam||confined&&h.oared?0:Math.atan2(.5*Math.sin(flow.rel)*s.canvas,Math.max(s.speed,2))
    // Correct cross-track drift long before the end of an open-water
    // leg. A degree of error over 15 km can put a hull on the next island.
    const dest=s.route[0],leg=s.leg||s,d=Math.max(1,range(leg,dest))
-   const ahead=clamp(25+Math.abs(s.speed)*6,25,155)
+   const ahead=confined?10:clamp(25+Math.abs(s.speed)*6,25,155)
    const k=clamp(((s.x-leg.x)*(dest.x-leg.x)+(s.z-leg.z)*(dest.z-leg.z))/(d*d)+ahead/d,0,1)
    const look={x:leg.x+(dest.x-leg.x)*k,z:leg.z+(dest.z-leg.z)*k}
    const course=bearing(s,look)
@@ -1946,7 +1950,7 @@ function step(w,s,h,helm,pilot){
   const pace=Math.min(1,Math.max(0,1.15-angle*(tight?7:1.5)),d/55+.16)
   // Handing over at speed cannot erase the ship's momentum. Brake into
   // a turn, using the previous tick so full sail cannot fight the brake.
-  const limit=Math.min(flow.top*pace,yieldTo?.limit??Infinity,s.route.length===1?2+.16*Math.max(0,d-32):Infinity)
+  const limit=Math.min(confined?3.6:Infinity,flow.top*pace,yieldTo?.limit??Infinity,s.route.length===1?2+.16*Math.max(0,d-32):Infinity)
   s.speed=Math.min(s.speed,Math.max(limit,priorSpeed-dt*(3+.6*Math.max(0,priorSpeed-limit))))
   Object.assign(next,offset(s,s.sway*dt*pace,-s.speed*dt))
  }

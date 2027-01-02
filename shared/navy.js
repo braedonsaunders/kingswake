@@ -1,3 +1,4 @@
+import {cutAt,cutCourse} from './cuts.js'
 import {trained} from './handStories.js'
 import {tiers} from './ladder.js'
 import {legendary} from './legendParts.js'
@@ -358,7 +359,10 @@ export function drive(s,h,flow,helm,dt){
  const gain=wheel&&!s.pilot?1.2:1
  const response=clamp(3.65*Math.sqrt(k),2.9,4.45)*gain
  s.rudder=damp(s.rudder,rudder,s.pilot?6.4*k+2:response*1.23,dt)
- s.canvas=damp(s.canvas,anchor||row<0?0:s.sail/3,(2.2*k+.9)*sheetRate(s,h),dt)
+ // Shorten sail between the walls. Crosswind on full canvas can swing
+ // the stern onto the bank even when the pilot holds the centre line.
+ const reef=s.pilot&&!h.oared&&!h.steam&&cutAt(s.x,s.z)
+ s.canvas=damp(s.canvas,anchor||row<0?0:reef?Math.min(s.sail,1)/3:s.sail/3,(2.2*k+.9)*sheetRate(s,h),dt)
  const side=flow.steam||h.oared||flow.wind?.speed===0?0:Math.sin(flow.rel)*s.canvas,v=s.speed
  // She turns tightest at a jog, and widest with everything set.
  const rate=gain*h.turn*pi/180*s.rudder*(.5+.5*clamp(Math.abs(v)/4.5,0,1))*(1-.3*clamp((v/h.speed-.55)/.95,0,1))*(v<-.45?-1:1)
@@ -453,6 +457,8 @@ export const maxWaypoints=160
 export function plot(chart,start,end,h=hulls[start.hull]||hulls.swift){
  const need=draught(h)
  if(!chart.water(end.x,end.z)||!channel(chart,start,start,need)||!channel(chart,end,end,need))return []
+ const through=h.tier<=4&&cutCourse(start,end,(a,b)=>channel(chart,a,b,need,.5))
+ if(through)return through
  // A maintained channel can carry a keel under the leaves but fail
  // the extra offshore depth margin of the open-lake search. Sound the
  // actual beam on a short approach through an opening.

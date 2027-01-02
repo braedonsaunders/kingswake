@@ -109,13 +109,17 @@ export function surveyCountry({waters,streams,cover,canopy,quiet,relief=null,she
   if(key!==cragKey){cragKey=key;crag=crags.get(key)}
   return crag?rimEdge(crag,x,z):null
  }
- function addCrags(tile){
-  crags.set(sheetKey(tile.x/inlandSide,tile.z/inlandSide),tile)
+ let chartRock
+ function addCrags(tile,permanent=false){
+  const key=sheetKey(tile.x/inlandSide,tile.z/inlandSide)
+  if(permanent)chartRock={key,tile}
+  crags.set(key,tile)
   cragKey=null
   land.stamp++
  }
  function dropCrags(key){
-  crags.delete(key)
+  if(key===chartRock?.key)crags.set(key,chartRock.tile)
+  else crags.delete(key)
   cragKey=null
  }
  // The trees that stand there and what covers the ground, where flown over.
