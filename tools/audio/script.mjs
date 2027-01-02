@@ -1054,7 +1054,9 @@ export function script(){
   'lamp.glass':{1:'Sola Vir',2:n,3:'Tom Little'},'saint.graves':{2:'Sister Berta'},'salt.casks':{0:'Sim Senn',1:'Adel March',3:n},
   'kiln.bricks':{1:residents.kiln.court.name,2:residents.kiln.court.name},
   'white.stair':{0:residents.white.court.name,1:n,3:residents.white.local.name,after:residents.white.court.name},
-  'crown.keys':{1:'Iris Quill'}
+  'pine.lock':{0:residents.pine.court.name,2:residents.pine.local.name,3:residents.pine.court.name},
+  'crown.keys':{0:residents.crown.court.name,1:'Iris Quill',after:n},
+  'spire.glass':{after:n}
  }
  for(const j of chapters)for(const [k,speaker] of Object.entries(readings[j.id]||{})){
   const text=k==='link'?markedLink+j.steps[0].text:j[k]||j.steps[k].text
@@ -1085,6 +1087,10 @@ export function script(){
    if(!text||seen.has(lineKey(text,voice)))return
    add('passage.'+job.id+'.'+key,text,part===n?n:{quote:part},voice)
   }
+  // Odo only comes on after the player has answered Clemency.
+  if(job.id==='crown.keys')for(const option of job.steps.find(s=>s.do==='choose').options){
+   for(const reply of option.then)line(option.end+'-reply',reply.text,residents.crown.market.name)
+  }
   const pageStory=['rook.pay','vane.chart','spire.glass','night.door','night.watch'].includes(job.id)||job.personal||job.id.startsWith('stair.')
   if(pageStory){
    if(job.id.startsWith('stair.')||job.id==='box.lead')line('after',job.after,n)
@@ -1095,7 +1101,8 @@ export function script(){
    const step=page.or||page
    if(page.peace)line(i+'-peace',page.peace.text,page.peace.work==='supper'?who:n)
    if(!pageStory&&!page.or&&!step.work&&step.do!=='choose')continue
-   const speaker=job.id==='fair.sail'?'Rag Fair sailmaker':job.id==='elm.lift'?'Injured oarsman':who
+   // The patient in the mist is the one asking after his doctor.
+   const speaker=job.id==='vane.chart'&&step.do==='choose'?'Old teller':job.id==='fair.sail'?'Rag Fair sailmaker':job.id==='elm.lift'?'Injured oarsman':who
    if(job.id==='night.watch'&&i===2){
     add('passage.night.watch.come-read',step.memory.come+'\n\n'+step.text,[n,wizard,n,'Wren',n,'Wren'])
     add('passage.night.watch.chair-read',step.memory.chair+'\n\n'+step.text,{quote:'Wren'})
@@ -1105,10 +1112,12 @@ export function script(){
    }
    if(step.won)line(i+'-won',step.won.text,speaker)
    line(i+'-work',step.before,job.id==='salt.casks'?'Adel March':speaker)
-   line(i+'-read',step.text,job.id==='carry.cradle'&&i===2||job.id==='boompoint.pin'?n:speaker)
+   const named=step.who==='kestrel-mill.nora'||step.who==='escaped-drummer-camp.phineas'
+   line(i+'-read',step.text,job.id==='carry.cradle'&&i===2||job.id==='boompoint.pin'?n:speaker,named?who:'')
    for(const [end,t] of Object.entries(step.memory||{}))if(end!=='id')line(i+'-'+end,t+'\n\n'+step.text,speaker)
    for(const opt of step.options||[]){
-    if(opt.end==='whole'&&job.id==='salt.casks')add('passage.salt.casks.whole',opt.after,[n,'Adel March',n,who])
+    if(job.id==='reed.post'&&opt.end==='tell')line(opt.end,opt.after,'Annis Holt')
+    else if(opt.end==='whole'&&job.id==='salt.casks')add('passage.salt.casks.whole',opt.after,[n,'Adel March',n,who])
     else line(opt.end,opt.after,['pip','stay','clear','share'].includes(opt.end)?n:opt.end==='drawn'?'Tom Little':speaker)
    }
   }
