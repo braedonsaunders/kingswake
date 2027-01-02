@@ -34,11 +34,7 @@ function sail(f,r,i,q,memory,returning){
  const guard=r.id==='warden',e=vessel(-++f.seq,q,i?guard?'brig':i===1?'swift':'gunscow':r.hull)
  Object.assign(e.fit,{paint:r.id==='gold'?'human':'dwarf',crest:'star',deck:'falcon',battery:r.id==='queen'?'basilisk':'saker',
   frame:r.id==='queen'?'beak':'cedar',rig:i?'lateen':'square'})
- if(r.id==='queen')Object.assign(e.fit,{paint:'pie',crest:'star'})
- if(r.pale){
-  e.pale=true
-  Object.assign(e.fit,{paint:'elf',crest:'fir'})
- }
+ if(r.pale)e.pale=true
  if(guard){
   Object.assign(e.fit,{paint:i?'orc':'warden',crest:'fir',...!i&&{frame:'iron',battery:'basilisk',hold:'hammocks'}})
   supply(e)

@@ -1,4 +1,3 @@
-import {legendary} from '../shared/legendParts.js'
 // Fit to the outside of the rail. The hinges are clear of cargo, gun
 // crews and the swept path of the oars even on the smallest craft.
 import {fightingRail,galleryRise} from './shipCarving.js'
@@ -198,44 +197,8 @@ function shuttle(m){
  for(let i=0;i<8;i++)lathe(m,'oak',i<3?red:bone,0,.65+.112*i,0,[[.14,0],[.24,.04],[.23,.09],[.14,.116]],11)
  loop(m,0,1.88,0,.105,.036)
 }
-// Split pennants, stitched along the luff and cut back at the fly.
-function swallow(b,start,length,height,cloth,hem){
- const [x,y,z]=start
- const point=(u,v)=>[x+sin(u*9)*length*.046,y+height*(.19*sin(4*u)-v),z+length*(u-.68*Math.min(v,1-v)*Math.max(0,2*u-1))]
- for(let i=0;i<16;i++)for(let j=0;j<8;j++){
-  const face=[point(i/16,j/8),point(i/16,(j+1)/8),point((i+1)/16,(j+1)/8),point((i+1)/16,j/8)]
-  const colour=i===1||j===7||!j?hem:cloth
-  b.face('plain',colour,...face);b.face('plain',colour,...face.reverse())
- }
-}
-function beacon(b,x,y,z,r){
- const m=b.at(x,y,z),c=0x6e958b
- lathe(m,'brass',c,0,0,0,[[.03,-1.42],[1,-.84],[.86,-.64],[.86,.64],[1,.84],[.27,1.44],[0,1.73]].map(([a,h])=>[a*r,h*r]),10)
- lathe(m,'frost',0xd8ffff,0,0,0,[[.88,-.64],[.94,0],[.88,.64]].map(([a,h])=>[a*r,h*r]),10)
- for(let i=0;i<10;i++){
-  const a=i*PI/5,u=r*.95*sin(a),v=r*.95*cos(a)
-  m.beam('brass',tar,[u,-r*.84,v],[u,r*.84,v],.094*r)
-  m.tube('plain',0xb3d6d6,[[u,-.77*r,v],[u,-r*(1.31+.45*sin(i*3)),v]],t=>r*.11*(1-.98*t),6)
- }
-}
 export function prizeRig(b,k,s,lights,root,palette){
  const {half,width,sheer}=k
- if(s.pale||legendary(s,'lantern')){
-  const frost=palette.frost=palette.glass.clone()
-  frost.emissive.setHex(0x67f7ff);frost.emissiveIntensity=2
-  if(!s.pale){
-   const h=sheer(.84)
-   b.beam('oak',tar,[0,h,.84*half],[0,h+2,.84*half],.09)
-   beacon(b,0,h+2,.84*half,.31)
-  }
- }
- if(legendary(s,'swivel')&&half>4)for(const side of [-1,1]){
-  const m=b.at(side*width(-.54),sheer(-.54),-.54*half,-side*.32)
-  lathe(m,'brass',iron,0,0,0,[[.13,0],[.11,.14],[.07,.64],[.12,.69]],8)
-  m.tube('brass',brass,[[0,.67,.32],[0,.71,.11],[0,.76,-.63],[0,.77,-.71]],t=>.14-.05*t+.026*cos(6*PI*t),12)
-  m.tube('plain',tar,[[0,.77,-.708],[0,.77,-.72]],.072,10)
-  m.beam('oak',tar,[0,.67,.2],[0,.45,.93],.065)
- }
  for(const sign of [-1,1]){
   const bow=sign<0
   const key=s.relics?.[bow?'bow':'stern']
@@ -332,20 +295,11 @@ export function prizeRig(b,k,s,lights,root,palette){
  }
  if(s.hunt==='queen'){
   const z=half*.72,y=sheer(.72)
-  b.beam('oak',tar,[0,y,z],[0,29,z+4],.32)
-  swallow(b,[0,29,z+4],19,6,0x101321,0x973027)
-  for(const side of [-1,1])b.beam('plain',tar,[side*width(.45),y,half*.45],[0,27,z+3.7],.08)
   for(const e of [-1,1]){
    const p=b.at(e*(width(.72)+.32),y,0)
    p.tube('oak',tar,Array.from({length:19},(_,i)=>[0,20*sin(i*PI/18),z*cos(i*PI/18)]),.53,12)
    for(let i=2;i<=16;i++)loop(p,0,18.8*sin(i*PI/18),.92*z*cos(i*PI/18),.92,.16,i%3?iron:brass,12)
    windlass(p.at(e*.63,2,z),2.56)
-   for(let i=0;i<10;i++){
-    const a=i*PI/5
-    p.beam('brass',iron,[e*.65,3.664,z],[e*.65,3.664+2.46*cos(a),z+2.46*sin(a)],.16)
-   }
-   for(const r of [2,2.46])loop(p,e*.65,3.664,z,r,.2,red)
-   lights.push(['halo',e*(width(.72)+1),y+2,z,5],['flame',e*(width(.72)+1),y+2,z,.76,1.26])
   }
  }
  if(s.hunt==='raid'){
@@ -371,19 +325,6 @@ export function prizeRig(b,k,s,lights,root,palette){
   // The sweep of the stolen lamplighter's yard runs fore and aft.
   // Three copper cages at different heights hang beyond the stern.
   const z=half*.78,shutters=[]
-  if(s.pale){
-   b.beam('oak',tar,[0,9,z+1],[0,19,z+13],.25)
-   b.beam('plain',iron,[0,19,z+13],[0,16,z+13],.1)
-   beacon(b,0,14.1,z+13,1.27)
-   for(let i=0;i<9;i++){
-    const u=i/9
-    const p=(v,t)=>[.72*sin(t*5+u),9+10*v-t*(2.9+1.6*cos(i*5))*(1-.73*(v-u)*9),z+1+12*v+t*t*1.8]
-    for(let j=0;j<6;j++){
-     const a=[p(u,j/6),p(u+.101,j/6),p(u+.101,(j+1)/6),p(u,(j+1)/6)]
-     b.face('plain',0xb0d6cf,...a);b.face('plain',0xb0d6cf,...a.reverse())
-    }
-   }
-  }
   for(const e of [-1,1]){
    const x=e*width(.78)
    b.beam('oak',tar,[x,sheer(.78),z],[e*.32,10,z+2.4],.26)

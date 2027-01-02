@@ -177,7 +177,7 @@ export const orders={sheet:'Sailors',gun:'Gunners',pump:'Carpenters',steel:'Mari
 export const orderInfo={sheet:'+10% speed and stronger oars',gun:'25% faster reload',pump:'Fight fire and mend the hull',steel:'Twice as strong on boarding'}
 export const defaults={rig:'lug',cloth:'linen',frame:'cedar',battery:'saker',deck:'bolt',hold:'shop',stern:'fog',paint:'human',prow:'yard',sail:'yard',crest:'yard'}
 export const knownKey=(t,k)=>typeof k==='string'&&Object.hasOwn(t,k)
-export const fitKey=(s,includeBinding=true)=>[s.hull,s.oldDraft,!!s.powder,!!s.western,...Object.keys(defaults).map(k=>s.fit[k]),...s.raidFit?[s.raidFit,s.colour,s.raidTrim]:[],...includeBinding&&s.tideKnot?['silver-tears']:[],...s.figurehead?[s.figurehead]:[],...s.relics?[s.relics.bow,s.relics.stern,s.relics.swivel,s.relics.lantern]:[],...s.hunt?[s.hunt,s.post,s.ruse?.paint,s.pale]:[]].join('/')
+export const fitKey=(s,includeBinding=true)=>[s.hull,s.oldDraft,!!s.powder,!!s.western,...Object.keys(defaults).map(k=>s.fit[k]),...s.raidFit?[s.raidFit,s.colour,s.raidTrim]:[],...includeBinding&&s.tideKnot?['silver-tears']:[],...s.figurehead?[s.figurehead]:[],...s.relics?[s.relics.bow,s.relics.stern]:[],...s.hunt?[s.hunt,s.post,s.ruse?.paint]:[]].join('/')
 export const design=s=>({hull:s.hull,hullVersion:s.hullVersion,powder:s.powder,fit:{...s.fit},name:s.name})
 
 // One atomic bill for the entire design. Paid parts can be swapped freely.
