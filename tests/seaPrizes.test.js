@@ -169,6 +169,9 @@ test('The key opens the second phase and a friend can open the prison. Neither d
  e.ruse.broken=true
  defeat(w,e,s)
  assert.ok(!f.enemies.some(o=>o.ruse))
+ const wings=f.enemies.filter(o=>o.post&&o.hunt==='tongs')
+ assert.equal(wings.length,2)
+ assert.ok(wings.every(o=>o.run&&o.retreat>w.w.time&&!o.hookAt&&!o.aimAt))
  for(const ship of [s,q.ship])assert.ok(rigged(ship,'tongs'))
  q.ship.snaredUntil=w.w.time+3
  Object.assign(q.ship,offset(s,125,0));act('fitting',{key:'tongs'})
@@ -227,5 +230,29 @@ test('Wick gives one bell and no bearing for the whole warning, then shows her r
   while(e.aimAt){assert.ok(warningArc(e,w.w.time)<-.05);run(1)}
   assert.equal(warningArc(e,w.w.time),0)
   run(10);assert.ok(warningArc(e,w.w.time)<-.05)
+ }
+})
+
+test('an escort takes ordinary damage during a challenge and the lead takes over a lost station',()=>{
+ for(const id of ['warden','assize','tongs']){
+  const {w,s,f,e,act,run}=encounter(id,{hull:'frigate',time:id==='warden'?720:id==='assize'?1790:86})
+  act('pursue')
+  const guard=f.enemies.find(o=>o.hunt===id&&o.post===1)
+  const shot=(o,dmg)=>{
+   f.shots.push({id:s.id,n:++f.seq,bank:'deck',kind:'round',i:0,x:o.x,z:o.z,y:1,yaw:o.yaw,age:0,v:60,life:.3,arc:0,dmg})
+   run(1)
+  }
+  const hp=guard.hp
+  shot(guard,18)
+  assert.ok(guard.hp<hp,id)
+  assert.equal(e.ruse.left,8)
+  run(52)
+  const {at,open}=targetOf(f,e,w.w.time)
+  assert.ok(open&&at.post,id)
+  shot(at,5000)
+  assert.ok(at.dead,id)
+  assert.equal(e.ruse.left,6)
+  assert.equal(targetOf(f,e,w.w.time).at,e)
+  assert.ok(!e.dead&&!e.ruse.broken)
  }
 })

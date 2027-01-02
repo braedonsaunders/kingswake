@@ -308,7 +308,7 @@ export function survey(chart,port,bare=false){
  cargo(2.86,tip-13,pierY,PI/2)
  lot('nets',-2.56,tip-15.4,pierY,3.84,1.55,PI/2)
  lot('rack',side*(q-4.33),5.93,quay,5.3,2,0,{goods:kind})
- lot('charter',fishMarket?-17.6:-side*10.45,6.16,quay,4.48,1.66,0,{id})
+ lot('charter',fishMarket?-17.6:id==='powder'?-7.65:-side*10.45,6.16,quay,4.48,1.66,0,{id})
  if(!['salt','elm','crown','ash','drift','powder'].includes(id))random()
  else lot('crane',-side*(q-3.8),4,quay,3.5,3.6,0,{side:-side})
  lot('lamp',3.27,tip-5.6,pierY,.21,.21)

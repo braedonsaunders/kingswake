@@ -28,7 +28,6 @@ function start(month=7,card='chapter5'){
  checkIce(world)
  for(const port of world.atlas.ports)if(['ash','rook','kiln','tarn','white','pine','crown'].includes(port.id))attend(district(world.atlas,port),w.time,'',w.province.justice)
  const [a,b]=world.active.values()
- if(card==='chapter5'){a.kin=[b.id];b.kin=[a.id]}
  return {world,w,a,b}
 }
 function stand(world,p,id){
@@ -90,6 +89,7 @@ for(const [id,first,port] of [['chapter3','thorn.oars','thorn'],['glass','lamp.g
    assert.equal(p.jobs.open[first].s,0)
    assert.ok(!p.shipless&&p.awakened)
   }
+  assert.ok(a.kin.includes(b.id)&&b.kin.includes(a.id))
   assert.ok(Math.hypot(a.travel.x-b.travel.x,a.travel.z-b.travel.z)>.5)
  })
 for(const month of [1,7])for(const answer of [0,1])test('Kitto through the Strongbox, month '+month+', answer '+answer,()=>{
@@ -410,4 +410,21 @@ test('Rook rises in the boat. At breakfast Sal can take over for either sailor.'
  delete a.jobs.open['night.door']
  a.jobs.done['night.watch']={e:'home'}
  assert.deepEqual(story({x:40073,z:4941}).map(p=>p.name),[wizard,'Sal Hake'])
+})
+
+for(const card of ['chapter5','chapter6'])test(card+' gives both players time to meet the speaker after joining',()=>{
+ const {world}=start(7,card)
+ const game=new World(JSON.parse(JSON.stringify(world.save())))
+ const [a,b]=crew.map(p=>game.add(p.key,p.name)),id=a.jobs.track
+ assert.ok(Math.hypot(a.travel.x-b.travel.x,a.travel.z-b.travel.z)>.5)
+ assert.ok(a.kin.includes(b.id)&&b.kin.includes(a.id))
+ for(let i=0;i<240;i++)game.tick()
+ for(const p of [a,b]){
+  const at=stepTarget(readJob(id,p.jobs),game.w.time,game.w,p.id),q=p.travel
+  const angle=Math.atan2(at.x-q.x,q.z-at.z)-q.yaw
+  assert.ok(!at.hidden&&Math.hypot(q.x-at.x,q.z-at.z)<2&&Math.cos(angle)>.84,at.name)
+ }
+ send(game,a,id)
+ assert.equal(a.jobs.open[id].s,1)
+ assert.equal(b.jobs.open[id].s,1)
 })

@@ -37,7 +37,7 @@ export function peopleSources(g,register,registry){
    p.sex=w.profile?.sex;p.age=w.profile?.age
    p.at=g.population?.live.get(w.key)||b;p.place=t?.port?.id;p.kind=a?.as||w.as;p.seed=w.voice??p.seed
    p.doing=a?.clip||w.act;p.scene=a?.scene
-   p.role=a?.kind==='walk'?a.job:a?.kind==='angler'?'angler':w.kind==='guard'?'guard':''
+   p.role=a?.kind==='walk'?a.job:a?.kind==='angler'?'angler':w.kind==='guard'||p.kind==='guard'?'guard':''
    p.busy=p.role==='porter'&&/crate|shoulder|barrow|pail/.test(w.who?.clip)
    const n=t?.npc?.[w.index]
    if(n){

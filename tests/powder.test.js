@@ -1,3 +1,6 @@
+import {makeKeeper} from '../src/keeper.js'
+import {makePeople} from '../src/peopleRegistry.js'
+import {barOf} from '../server/keepers.js'
 import {gangway,canBoard} from '../shared/gangway.js'
 import {helm} from './helm.js'
 import {shopPoint,remaining,cost,buyingPrice} from '../shared/shops.js'
@@ -65,6 +68,25 @@ test('the oak market, homes and mills have clear paths from the pier',()=>{
  const goods=d.shops.find(l=>l.shop.kind==='general').shop.list
  for(const k of ['wood9','wood10'])assert.ok(goods.some(o=>o.k===k))
  for(const [x,z] of [[5,-25],[-57,8],[-84,8],[42,32],[42,58],[57,58]])reach(x,z)
+})
+
+test('a barrow can get from the yard to the mills and through the gate to the oak seller',()=>{
+ const {list,bodies}=survey(d,true).plan
+ const fixed=list.filter(q=>q.kind==='scene'||q.kind==='rest')
+ const direct=way(rounds(d).map,{x:0,z:4},{x:-46,z:7})
+ assert.ok(direct&&direct.length<50,'dockers should reach the yard without going up to the market')
+ const clear=(x,z)=>{
+  const p=d.world(x,z),where=x.toFixed(2)+', '+z.toFixed(2)
+  assert.ok(d.paved(x,z)&&!d.blocked(p.x,p.z),where)
+  for(const q of d.npc)if(Math.hypot(q.x-p.x,q.z-p.z)<.85)assert.fail(q.role+' at '+where)
+  for(const q of fixed)if(Math.hypot(q.x-x,q.z-z)<.65)assert.fail(q.scene+' at '+where)
+  for(const q of bodies)if(Math.hypot(q.x-x,q.z-z)<q.r+.4)assert.fail('Goods at '+where)
+ }
+ assert.equal(d.square.aisles.length,2)
+ for(const points of d.square.aisles)for(let i=1;i<points.length;i++){
+  const [x,z]=points[i-1],dx=points[i][0]-x,dz=points[i][1]-z,n=Math.ceil(Math.hypot(dx,dz)/.2)
+  for(let k=0;k<=n;k++)clear(x+dx*k/n,z+dz*k/n)
+ }
 })
 
 test('the yard has a winter shift, the boats freeze in and the slip leads to Pickerel Shoal',()=>{
@@ -208,4 +230,24 @@ test('both captains can board from the pier and sail, even with one lying outsid
   go('cast')
   assert.ok(ship.active&&!p.travel&&!ship.waiting&&!ship.rented)
  }
+})
+
+test('two guests can ask Ivy for a bed side by side across the Soft Shoe bar',()=>{
+ const lake=buildStart(starts.get('powder'),people)
+ const l=d.lots.find(l=>l.room),at=barOf(d)
+ for(const [i,{key}] of people.entries()){
+  const p=lake.people[key],q=p.travel
+  Object.assign(q,d.world(l.x+l.room.host.x+(i-.5)*1.2,l.z+l.room.host.z+2.8),{y:l.y})
+  q.yaw=Math.atan2(at.x-q.x,q.z-at.z)
+  assert.ok(!d.blocked(q.x,q.z))
+  const g={p,w:lake.w,walker:q,townAt:()=>d}
+  g.keeper=makeKeeper(g,{names:{powder:'The Soft Shoe'}})
+  const api=makePeople(g)
+  assert.equal(api.offer(q)?.person.role,'innkeeper')
+  assert.equal(api.offer({...q,yaw:q.yaw+Math.PI}),undefined)
+  lake.action(p,{type:'inn',op:'bed',till:'dusk'})
+  assert.equal(p.resting,'inn:powder')
+  if(!i)assert.ok(!lake.rest)
+ }
+ assert.equal(lake.rest.till,1300)
 })

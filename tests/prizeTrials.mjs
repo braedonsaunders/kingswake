@@ -8,7 +8,7 @@ const {LIVE,TRACE,TRIALS,MODE,BOAT,PERFECT}=process.env
 const delay=250+Number(process.env.LAG||0),ticks=Math.floor(delay/100)
 export const boats={ox:['liner',1080],warden:['frigate',720],match:['scow',900],bellows:['frigate',740],needle:['scow',330],queen:['brig',1140],raid:['swift',122],assize:['crown',1790]}
 const round=Math.round
-function decide(c,e,f,t){
+export function decide(c,e,f,t){
  const s=c.p.ship,q=e.ruse,orders=[]
  if(!q)return orders
  const {at,open}=targetOf(f,e,t)

@@ -7,7 +7,7 @@ import {clamp,feeding,kg,lures,ranks,species,yieldFor,kept,cupLength,sunlight} f
 import {plate} from './anglingArt.js'
 import {fishingView} from './anglingView.js'
 
-const key=(k,label)=>'<span class="fish-input"><kbd>'+k+'</kbd> '+label+'</span>'
+const key=(k,label)=>'<span class="fish-input">'+[k].flat().map(c=>'<kbd>'+c+'</kbd>').join('')+' '+label+'</span>'
 const pretty=txt=>String(txt).replace(/[<>&]/g,'')
 const timer=s=>Math.floor(s/60)+'∶'+String(Math.floor(s%60)).padStart(2,'0')
 const rule='<div class="fish-rule"><i></i></div>'
@@ -30,12 +30,12 @@ function meter(m){
   return [ready?lures[m.lure].action:f.trail?greatFish[f.trail].name:'Let it sink',key(m.pad?'A':'E',ready?'now · tempt a trophy':'in gold · optional')+'<span>Wait to strike</span>','<div class="fish-meter sink"><i></i><b></b></div>']
  }
  if(phase==='nibble')return ['A nibble','Wait for the float to sink…','']
- if(phase==='bite')return ['Set the hook!',key(press,'strike now')+(m.pad?'':key(action,'strike')),'<div class="fish-count"></div>']
+ if(phase==='bite')return ['Set the hook!',key(press,'tap now')+(m.pad?'':key(action,'tap now')),'<div class="fish-count"></div>']
  if(phase==='fight'){
-  const text=f.tension>.78?'Ease off!':f.tension<.24?'Reel in!':f.ice&&f.run?'Diving!':f.run?'Running '+(f.side>0?'right':'left'):f.great?greatFish[f.id].name:species[f.id].name
+  const text=f.tension>.78?'Release to save the line!':f.tension<.24?'Reel in the slack!':f.ice&&f.run?'Diving!':f.run?'Running '+(f.side>0?'right':'left'):f.great?greatFish[f.id].name:species[f.id].name
   const dir=m.pad?'LS':f.side>0?'A':'D'
   const drag=['Light','Medium','Tight'][m.drag+1]
-  return [text,key(press,'reel')+key(dir,'lean '+(f.side>0?'left':'right'))+key('↑ ↓','drag · '+drag),
+  return [text,key(press,'reel')+key(dir,'lean '+(f.side>0?'left':'right'))+key(m.pad?['Up','Down']:'↑ ↓','drag · '+drag),
    '<div class="fish-meter tension"><i></i><b></b></div><div class="fish-scale"><span>Slack</span><strong>'+(f.payout?'Giving line':'Release to ease')+'</strong><span>Snap</span></div><div class="fish-vigor"><i></i></div>']
  }
  if(phase==='net')return ['Lift the net!',key(m.pad?'A':'E','land your catch'),'<div class="fish-count"></div>']
@@ -79,7 +79,7 @@ function journal(m,w){
  if(page===2)body='<section><div class="fish-label">Personal craft · '+b.xp+' skill</div><ol>'+ranks.map((r,i)=>'<li><div>'+r.name+'<small>'+r.benefit+'</small></div><strong>'+(i===m.level?'Rigged':i<m.level?'Learned':r.xp+' skill')+'</strong></li>').join('')+'</ol><p>Land fish to train. A clean strike, a personal best, or releasing a fish earns extra skill.</p></section>'+
   '<section><div class="fish-label">Your tackle box</div><ol>'+lures.map((l,i)=>'<li>'+tackle[i]+'<div>'+l.name+'<small>'+l.hint+'</small></div><strong>'+(l.xp<=lureSkill(b)?'Ready':l.xp+' skill')+'</strong></li>').join('')+'</ol></section>'
  return '<div class="fish-label">Lake Nipissing · '+b.landed+' landed · '+b.released+' released · '+(b.wins||0)+' cups</div><h2>'+tabs[page]+'</h2>'+rule+
- '<div class="fish-columns">'+body+'</div>'+rule+'<footer>'+key(pad?'D-pad':'← →','turn page')+(page===1||page===3?key('↑ ↓','fish'):'')+key(pad?'B':'Tab','close')+'</footer>'
+ '<div class="fish-columns">'+body+'</div>'+rule+'<footer>'+key(pad?['Left','Right']:'← →','turn page')+(page===1||page===3?key(pad?['Up','Down']:'↑ ↓','fish'):'')+key(pad?'B':'Tab','close')+'</footer>'
 }
 function caught(m){
  const f=m.bookData.catch,v=yieldFor(f),great=f.great&&greatFish[f.id]
@@ -122,7 +122,7 @@ export function makeFisheryUI(){
   set(header,'<div class="fish-label">'+(point?.season||calendar(g.w).season)+' · '+sunlight(now)+' · '+(zone||'Shore')+'</div><h3>'+name+'</h3><span>'+(point?point.depth.toFixed(1)+' m deep':'Face open water')+(hint?' · '+hint:'')+'</span>')
   const leader=g.w.fishery?.cup.board[0]
   set(top,'<div class="fish-label">Silver Creel · '+timer(cupLength-now%cupLength)+'</div><span>'+(leader?pretty(leader.name)+' · '+leader.points+' pts':'First catch takes the lead')+'</span>')
-  set(lower,tackle[m.lure]+'<div><div class="fish-label">'+ranks[level].name+' · '+b.xp+' skill</div><h3>'+lures[m.lure].name+'</h3><span>'+(ready?key(pad?'D-pad':'1–'+lures.filter(a=>a.xp<=lureSkill(b)).length,'lures'):phase==='fight'?species[f.id].name+' · '+Math.ceil(100*f.energy)+'% vigor':lures[m.lure].hint)+'</span></div>')
+  set(lower,tackle[m.lure]+'<div><div class="fish-label">'+ranks[level].name+' · '+b.xp+' skill</div><h3>'+lures[m.lure].name+'</h3><span>'+(ready?key(pad?['Left','Right']:'1–'+lures.filter(a=>a.xp<=lureSkill(b)).length,'lures'):phase==='fight'?species[f.id].name+' · '+Math.ceil(100*f.energy)+'% vigor':lures[m.lure].hint)+'</span></div>')
   set(exit,(ready?key(pad?'Y':'Tab','Angler’s book')+key(pad?'RS':'A D','aim'):phase==='lift'?'':key(pad?'B':'R','retrieve'))+key(pad?'Menu':'K','leave'))
   const [label,desc,bar]=meter(m)
   set(dial,'<h3 role="status">'+label+'</h3>'+bar+'<div class="fish-keys">'+desc+'</div>'+(f?.helper?'<small>Long net · '+pretty(f.helper)+' nearby</small>':''))

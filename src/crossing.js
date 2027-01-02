@@ -49,7 +49,7 @@ import {burden,pileDistance,chestSize,nearby,suppliesAt} from '../shared/goods.j
 import {buildingNeeds} from '../shared/checklists.js'
 import {owns} from '../shared/kit.js'
 import {pocketLine} from './pocket.js'
-import {boatless,shipless,noShip,startSpot} from '../shared/start.js'
+import {boatless,shipless,noShip,startSpot,needsCanoe} from '../shared/start.js'
 import {behind as hidden,walled,screened} from '../shared/sightline.js'
 import {pad,cap,buttonNames,stickName} from './pad.js'
 import {quickFood} from '../shared/consume.js'
@@ -242,7 +242,7 @@ export async function crossing(g,view,api){
   }
   return null
  }
- const boardingOffer=text=>boatless(g.p)?{still:true,text:noShip,go:()=>{}}:{text,go:board}
+ const boardingOffer=text=>boatless(g.p)?{still:true,text:needsCanoe(g.p)?'Use your canoe · Launch from shallow water':noShip,go:()=>{}}:{text,go:board}
  async function open(yard=true,row=true){
   if(navPending||g.tender.active)return
   if(row&&yard&&g.walker&&g.tender.start(g.walker,()=>open(true,false)))return
@@ -416,7 +416,7 @@ export async function crossing(g,view,api){
   syncCart(q)
   const siteLabel=o=>(typeof o.mark.label==='function'?o.mark.label(g):o.mark.label)+(o.mark.steps&&o.site.winds?` <span class="hint">facing ${o.site.winds[g.w.province.sites?.state[o.site.id+'.'+o.mark.id]||0]}</span>`:'')
   const ride=g.transport.offer(q)
-  if(ride){
+  if(ride&&!ride.atHorse){
    if(q.ride&&!danger&&g.transport.canReach?.(q)){
     const spot=g.sites.at()
     if(spot)return {saddle:true,focus:true,text:siteLabel(spot),go:()=>handle(spot)}
@@ -521,6 +521,9 @@ export async function crossing(g,view,api){
   const dry=!q.swim,town=townAt(chart,q.x,q.z)
   const fixture=g.door()||g.workshop.interact()
   if(dry&&!q.deck){
+   // A parked horse used to claim E even when looking past its flank
+   // at the dog or the nest. Score all three against the same sightline.
+   if(ride?.atHorse)add(ride.still?.4:2.8,ride.atHorse,{focus:true,...ride})
    g.pens?.near(q,add)
    if(!danger)g.cook.offer(chart,q,add)
    if(!danger)g.herbs?.offer(q,add,send)
@@ -591,7 +594,9 @@ export async function crossing(g,view,api){
   // The way out stays open whatever is coming down the street.
   // Only for somebody who has walked out to her, and never over the person
   // they are looking at.
-  if(dry&&g.moored()&&!(person?.aim>.95)){
+  // Before Osric's chapter a shipless skipper can launch the canoe
+  // again here. The inactive ship must not take the prompt at the pier.
+  if(dry&&g.moored()&&!needsCanoe(g.p)&&!(person?.aim>.95)){
    const dock=g.dock()
    add(!g.p.ship.total&&!best?.who?1.9:1.2,dock.foot||dock.distant,{ahead:true,...boardingOffer((dock.foot?'Go aboard ':'Row out to ')+g.p.ship.name)})
   }
@@ -1044,7 +1049,7 @@ export async function crossing(g,view,api){
   g.speaker=now?.who?.speaker
   // At a friend's ladder, stop pointing the swimmer back at the pier.
   const climbing=q.swim&&now?.climb&&!grip
-  document.getElementById('quest').hidden=!!(climbing&&story?.swim)||!grip&&now?.text===noShip
+  document.getElementById('quest').hidden=!!(climbing&&story?.swim)
   if(now?.errand)prompt=node?'<kbd>E</kbd> '+(node.type==='tree'?'Have '+now.errand.name+' take this one down':'Have '+now.errand.name+' break this up'):'Look at a tree or a rock for '+now.errand.name
   else if(now&&!(now.soft&&prompt))prompt=(now.still?'':g.touch&&!pad.on?'<kbd>Tap</kbd> ':'<kbd>E</kbd> ')+now.text
 

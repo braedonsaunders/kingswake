@@ -26,8 +26,15 @@ export function lostChase(w,s){
   }
  }
 }
-function finish(w,e){
+function finish(w,e,won=false){
  for(const o of w.w.fleet.enemies)if(o.hunt===e.hunt&&o.ruse){
+  // The surviving wings used to open fire on the victors while the
+  // prize message was still up. Send them home on the ordinary retreat.
+  if(won&&o.post&&o.ruse.lead===e.id&&o.hp>0){
+   o.run=o.free=true
+   o.retreat=w.w.time+120
+   o.lowerAt=0
+  }
   if(o.ruse.name)o.name=o.ruse.name
   delete o.ruse
   delete o.aimAt
@@ -41,7 +48,7 @@ export function earnFitting(w,e,crew){
  if(seaPrizes[e.hunt]){
   if(!e.ruse?.broken)return
   for(const ship of new Set(crew.map(p=>p.ship)))say(w,e,ship.id,'beaten')
-  finish(w,e)
+  finish(w,e,true)
  }
  if(e.hunt==='ox')for(const s of new Set(crew.map(p=>p.ship))){
   if(!s.winterCamp&&!(s.boundUntil>w.w.time))s.cutUntil=Math.max(s.cutUntil||0,w.w.time+100)
@@ -250,7 +257,18 @@ function score(w,e,s,n){
 export function chaseHit(w,v,s,kind,credit){
  const f=w.w.fleet,e=v.post?f.enemies.find(o=>o.id===v.ruse.lead):v
  const q=e?.ruse
- if(!q||q.broken)return !!v.post||q?.lowered>w.w.time||!!q&&!q.hands.includes(s?.id)
+ // The key, net or signal can be hit on a guard's deck. The planks
+ // underneath still take the shot. If she sinks, netEnds transfers
+ // her station to the lead ship so the remaining passes stay possible.
+ if(v.post){
+  if(!q)return false
+  if(!q.hands.includes(s?.id))return true
+  if(!q.broken&&kind!=='ram'&&q.openUntil>w.w.time&&targetOf(f,e,w.w.time).at===v){
+   credit(w,e,s);score(w,e,s,2)
+  }
+  return false
+ }
+ if(!q||q.broken)return q?.lowered>w.w.time||!!q&&!q.hands.includes(s?.id)
  if(!s||!q.hands.includes(s.id)||kind==='ram'||q.openUntil<=w.w.time)return true
  if(e.hunt==='raid'&&!q.stage&&q.answer!==q.pass)return true
  if(e.hunt==='assize'&&q.stage===2&&Math.cos(bearing(e,s)-e.yaw)>-.2)return true

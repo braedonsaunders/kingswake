@@ -86,8 +86,9 @@ function scout(c,plan){
  choices.push('line','flank')
  const tactic=choices.find(k=>k!==repeat)
  const target=tactic==='gate'?gate:wall
- const [x,z]=way.p.slice(-2)
- Object.assign(plan,{side,tactic,landing:{x,z},target:target?.id})
+ // Keep the original sounding. Rounding the boat path for display can
+ // put its endpoint on the shallow side of the departure check.
+ Object.assign(plan,{side,tactic,landing:way.landing,target:target?.id})
 }
 function warn(world,c,plan){
  const {h,d}=c,now=world.w.time
@@ -201,8 +202,10 @@ export function cardLeft(world,c){
 }
 export function raid(world,c,far=0){
  const {w}=world,{h,d}=c,now=w.time;c.now=()=>w.time
- const way=c.row(true,h.warning?.landing),L=way&&lengthOf(way.p);if(!way||L<40){d.raidAt=now+DAY;clearSign(h);delete d.soon;return false}
- const plan=h.warning||choose(world,c);if(!plan)return false
+ const landing=h.warning?.landing
+ const way=c.row(true,landing)||(landing&&c.row(true,null,h.warning.side))
+ if(!way||lengthOf(way.p)<40){d.raidAt=now+DAY;clearSign(h);delete d.soon;return false}
+ const L=lengthOf(way.p),plan=h.warning||choose(world,c);if(!plan)return false
  const {id:faction,stage}=plan,s=w.factions[faction],key=allegiance(w,owner(h))
  const ties=s.ties[key]??={mood:0,step:0}
  delete d.card;delete d.soon;clearSign(h)
@@ -306,7 +309,7 @@ const targets=call=>call.men.filter(m=>ashore(m)&&!m.e.yield&&!m.off)
 function defenders(world,c){
  const {call}=c,now=world.w.time
  if(call.placed!==now){
-  call.placed=now;call.places=townPlaces(c.h,c.d,world.w,world.atlas)
+  call.placed=now;call.places=townPlaces(c.h,c.d,world.w,world.atlas,world.active.values())
   call.people=[]
   for(const [q,at] of call.places)if(!q.dazed){at.hp=1;call.people.push(at)}
  }
