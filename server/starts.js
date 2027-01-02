@@ -117,6 +117,13 @@ card('Animals','litter','One bell short','Choose a pup by the sheepfold at Lotha
  p.travel.pitch=-.52
 }})
 
+function joinCrew(world,p){
+ const lead=Object.values(world.people).find(o=>o!==p)
+ if(lead){
+  world.action(lead,{type:'clan',op:'invite',id:p.id})
+  world.action(p,{type:'clan',op:'join',clan:clanOf(world.w,lead)?.id})
+ }
+}
 function bonfire(world,p,i){
  p.tool='hands'
  equip(p,3,'fur')
@@ -124,11 +131,7 @@ function bonfire(world,p,i){
  const {x,z}=fireSite
  stand(world,p,x+(i%3)*1.7,z+5+Math.floor(i/3)*1.5)
  p.travel.pitch=-.31
- const lead=Object.values(world.people).find(o=>o!==p)
- if(lead){
-  world.action(lead,{type:'clan',op:'invite',id:p.id})
-  world.action(p,{type:'clan',op:'join',clan:clanOf(world.w,lead)?.id})
- }
+ joinCrew(world,p)
  watchFire(world,p)
 }
 card('Animals','flock','Six bells home','Walk behind six sheep to the gate. Backslash calls the dog. Lead with grain if they scatter.',5,{month:1,time:680,chapter:'thorn.oars',place(world,p,i){
@@ -318,12 +321,10 @@ function nearby(world,p,i,at=target(world,p),yaw=0){
 function chapter(world,p,i,point){
  equip(p,point.tier)
  p.tool='hands'
+ // The story cards start a shared reading. Personal answers still belong
+ // to each reader, just as when joining a clan out on the lake.
+ if(point.port||point.id==='chapter6'||point.id==='stair')joinCrew(world,p)
  if(point.id==='chapter6'){
-  const lead=Object.values(world.people).find(o=>o!==p)
-  if(lead){
-   world.action(lead,{type:'clan',op:'invite',id:p.id})
-   world.action(p,{type:'clan',op:'join',clan:clanOf(world.w,lead)?.id})
-  }
   pullUp(world,p.ship,portOf(world,'pine'))
   nearby(world,p,i)
  }else if(point.port){
@@ -437,8 +438,8 @@ for(const [id,title,line,job,tier,time,port] of [
  ['blockade','The elven blockade','Raise sail with W. Head east under the elven flag.','oak.stone',2,680],
  ['chapter3','III · What the drum left out','Meet Lord Thorn at Tusk Water. Count the hired oars.','thorn.oars',4,680,'thorn'],
  ['glass','IV · A good lie','Ask Els Catlow about the glass at Stone Keel.','lamp.glass',6,680,'lamp'],
- ['chapter5','V · Who let go first','Take Old Kitto’s bet at Ashen Spit.','ash.nail',8,680,'ash'],
- ['chapter6','VI · The wrong end of the rope','Meet Nora at Kestrel Mill. She has a pin for you.','mill.file',11,690],
+ ['chapter5','V · Who let go first','Take Old Kitto’s bet at Ashen Spit.','ash.nail',8,830,'ash'],
+ ['chapter6','VI · The wrong end of the rope','Meet Nora at Kestrel Mill. She has a pin for you.','mill.file',11,924],
  ['stair','The Twelfth Step','Speak to Uruul at the White Stair.','white.stair',11,680]
 ])card('Story',id,title,line,15,{time,chapter:job,tier,port,place:chapter})
 function hunt(world,p,i,{id}){

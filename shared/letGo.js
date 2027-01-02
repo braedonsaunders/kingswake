@@ -18,7 +18,7 @@ export const nail=lead('ash.nail','ash.market','A Penny Each Way',
  '“Penny you can’t straighten that nail. I’ll give you the hammer. I’ll even hold it for you.” Old Kitto has a thumb the colour of a plum.',
  'Which end will you hold?',[
  ask('ash.market','“Bet you a penny you can’t get that nail straight. Fished up the whole gun port. Still a bit of deck on it. Down by the quay. Look which side the head’s on before you hit it.” Kitto puts a penny on your palm. “Save us coming back up.”','Old Kitto has a piece of the gun deck on the south quay.'),
- choose(port,'Feel the nail inside the port','The head is on the outside. You can see the lake through the hole it tore on the way in.',
+ choose(port,'Find the gun nail on the south quay','The head is on the outside. You can see the lake through the hole it tore on the way in.',
   reply('Heat the bend in Kitto’s brazier.','hot','“Well, I saw it straight.” Kitto lets you keep the penny. “Hollis at Pine-Reach has the man who fished it up. If the shot went out over the water, what came back through the gun?”'),
   reply('Beat it cold. Watch the point.','cold','“Well, I saw it straight.” He slips you another penny. “For the other way. Ask Hollis at Pine-Reach about the man who fished it up. Poor devil was standing behind the gun.”')),
  {...port,memory:{id:'lamp.wick',tom:'You remember the cold wick in Tom’s hand.',below:'It looks like the wick you left below.'}}
