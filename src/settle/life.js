@@ -115,7 +115,7 @@ export function* makeSettleLife(kit,boats=[]){
        const wp=kit.toWorld(q.o.x,q.o.z)
        const from={x:wp.x,y:s.y+q.o.y+1.5,z:wp.z},bid=()=>g.sound?.bark('folk','greet',{id:q.voice,at:from,rank:1,chance:.65,rest:18})
        // What this one calls out to whoever walks by, in their own voice. Once a day is enough.
-       const own=passingLine(q.o.person),day=Math.floor(time/2400),who=s.id+'.'+q.o.id
+       const own=s.id==='shanty-bay'&&!s.settle.ruin?null:passingLine(q.o.person),day=Math.floor(time/2400),who=s.id+'.'+q.o.id
        if(own&&hailed.get(who)!==day&&g.sound?.say){
         hailed.set(who,day);nextGreetSound=t+24
         g.sound.say(own,{exact:!!place.roadside,voice:q.o.person.name,at:from,rank:1,wait:0,by:q.o.person.name}).then(ok=>{if(!ok&&!place.roadside){hailed.delete(who);bid()}})

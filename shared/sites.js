@@ -1,3 +1,6 @@
+import {atHome} from './shanty.js'
+import {beforeFire} from './settle/kit.js'
+import {bridgeTime} from './bridgePlan.js'
 import {nightglass} from './siteNightglass.js'
 import {mine,brigade} from './sitesDeep.js'
 import {gullrock,duchesnay,wasi,sisters} from './sitesEast.js'
@@ -300,7 +303,8 @@ export function siteBlocked(x,y,z,state,sight=false){
   if(s.crawler)continue
   if(hypot(s.x-x,s.z-z)>s.r)continue
   const p=toLocal(s,x,z),h=y-s.y
-  for(const o of s.solids){
+  const plan=s.id==='shanty-bay'&&atHome(bridgeTime(state))?beforeFire(s):s
+  for(const o of plan.solids){
    if(sight===true&&o.talkOver||h+(shot?0:1.7)<(o.y||0)||h+(shot?0:.62)>(o.top??3))continue
    if(o.lock&&!lockedDoor(state,s.id,o.lock))continue
    if(o.gate&&state?.open?.[s.id+'.'+o.gate]){
@@ -323,6 +327,8 @@ export function siteDrawn(x,y,z,fromX,fromZ,state,time){
   // The cleft and the far slipway run beyond the occupied part of a hamlet.
   if(s.crawler||fogAbsent(s,time,state)||hypot(s.x-x,s.z-z)>max(s.r+30,s.settle?s.reach:0))continue
   const p=toLocal(s,x,z),h=y-s.y-(s.settle?.floating?floatHeightAt(s,p.x,p.z,time):0)
+  // The baked debris only belongs to the burned village.
+  if(s.id==='shanty-bay'&&atHome(bridgeTime(state)))continue
   // A gate is drawn shut. Whether it is, only the lake knows, and siteBlocked asks it.
   if(!s.settle&&(s.gates??=s.solids.filter(o=>o.gate||o.lock)).some(o=>abs(p.x-o.x)<(o.w||2*o.r)/2+.8&&abs(p.z-o.z)<(o.d||2*o.r)/2+.8))continue
   const from=fromX===undefined?undefined:toLocal(s,fromX,fromZ)

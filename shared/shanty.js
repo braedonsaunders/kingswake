@@ -18,3 +18,5 @@ export const cutWay=[
  [-35475,4896],[-35454,4908],
  [-35406,4918]
 ]
+
+export const atHome=w=>w?.shanty?.phase==='before'||w?.shanty?.phase==='raid'&&w.time-w.shanty.at<28

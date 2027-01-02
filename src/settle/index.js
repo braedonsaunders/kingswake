@@ -62,7 +62,7 @@ export function* stillThings(kit,boats=[],art){
  if(place.id==='second-bell'||place.id==='watch-store'){secondBell(kit.b,s,false,kit.ground);yield 'stockade'}
  if(place.id==='long-slip'){longSlip(kit.b);yield 'dry dock'}
  if(place.id==='drifting-house'){kit.turn=funeralDeck(kit);yield 'funeral canopy'}
- if(place.id==='shanty-bay')kit.turn=dragMarks(kit)
+ if(place.id==='shanty-bay'&&place.ruin)kit.turn=dragMarks(kit)
  if(place.id==='corkwater'){landings(kit);yield 'cork line'}
  if(place.id===FERRY_ID){slipways(kit);yield 'slipways'}
  startYardFoliage(kit)

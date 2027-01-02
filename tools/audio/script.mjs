@@ -853,6 +853,7 @@ const pending={
  'place.brigade.guide':'sung route bag',
  'place.lavase.captain':'read',
 }
+for(const p of villages.find(v=>v.id==='shanty-bay').people)if(p.taken)pending['near.settle.shanty-bay.'+p.id]='hello again about0'
 const battleLines=[]
 for(const [i,q] of quarrels.entries())for(const [key,calls] of [[i,q.calls],['ice'+i,iceCalls[i]]]){
  for(const [j,[,side,text]] of calls.entries())battleLines.push([key,j+1,q.columns[side][0],text])

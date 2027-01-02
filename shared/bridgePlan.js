@@ -33,6 +33,7 @@ const clocks=new WeakMap(),motors=new WeakMap()
 export function bridgeClock(w,land=w?.province){
  if(!w||!land)return
  clocks.set(land,w)
+ if(land.sites)clocks.set(land.sites,w)
  if(land.builds)clocks.set(land.builds,w)
 }
 export const bridgeTime=land=>clocks.get(land)||clocks.get(land?.builds)
