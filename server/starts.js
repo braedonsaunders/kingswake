@@ -611,7 +611,7 @@ function hunt(world,p,i,{id}){
 for(const [id,time,line,chapter] of [
  ['borrower',1440,'Step aside and press / to cast Light on the long shadow at Haddo.','haddo.light'],
  ['reddrummer',1060,'Jump the wave of leaves. Strike when the drumming stops.','oak.stone'],
- ['lasthatch',1432,'Dodge the rush from the shallows. Watch for wings above the mill.','oak.stone'],
+ ['lasthatch',1432,'Dodge the rush. She turns the wind where you look. Step between the threads.','oak.stone'],
  ['longcarry',27,'Follow the trail at first light.','bell.blood'],
  ['galebreaker',660,'Duck behind rock when the wings rise. Shoot the sailcloth.','elm.chain'],
  ['cinderback',1220,'Plant a spear in his path. Hit the plates when they steam.','salt.casks'],

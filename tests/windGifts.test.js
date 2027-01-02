@@ -65,6 +65,7 @@ for(const wing of [false,true])test('an old Wind-Call save keeps both winds and 
  p.blood='windcall';s.fairWind=t+6
  const save=JSON.parse(JSON.stringify(lake.save()))
  delete save.splitWind
+ delete save.shipyards
  const w=new World(save),q=w.add('one','Rowan')
  assert.deepEqual(sailWind(q.ship,t),{yaw:q.ship.yaw,speed:17})
  assert.ok(knowsGift(q,'hatchwing'))
@@ -76,7 +77,9 @@ for(const wing of [false,true])test('an old Wind-Call save keeps both winds and 
  assert.ok(q.windNotice)
  for(let i=0;i<1200;i++)w.tick()
  assert.ok(!q.windNotice)
- const again=new World(JSON.parse(JSON.stringify(w.save()))).people.one
+ const current=JSON.parse(JSON.stringify(w.save()))
+ assert.ok(current.shipyards&&current.splitWind)
+ const again=new World(current).people.one
  assert.ok(knowsGift(again,'hatchwing')&&!again.windNotice)
  assert.equal(!!remembered(again,'lasthatch'),wing)
 })

@@ -1,3 +1,4 @@
+import {threadYaw} from '../shared/wingHunts.js'
 import {summitWind} from '../shared/grove.js'
 import {windAt} from '../shared/navy.js'
 import {plumes} from './woodlandPorts.js'
@@ -388,7 +389,9 @@ export function* woodland(scene,chart,quality='balanced',renderer,water){
   }
   while(count<4)clock.paws.value[count++].z=0
   const gust=summitWind(province,chart,camera.position,g.w.time,true)
-  const direction=gust?Math.atan2(gust.x,-gust.z):helm?.wind??1.87
+  const hatch=province?.tracks?.['den:lasthatch/0'],a=hatch?.aim
+  const silk=hatch?.stage&&a&&Math.hypot(a.x-camera.position.x,a.z-camera.position.z)<45
+  const direction=gust?Math.atan2(gust.x,-gust.z):silk?threadYaw(a,g.w.time):helm?.wind??1.87
   clock.heading.value.set(Math.sin(direction),-Math.cos(direction))
   // The sail wind stays fairly steady as a front passes. On shore
   // the squall puts a sustained load on the crowns between gusts.

@@ -151,7 +151,7 @@ song Slip through the sedge, silver side, leave me the rings where the small fry
 mourning We untie the strings of iss for the dead. Some hands take a long time to open.|I still lay a dry mat for her when the rain begins.
 feast At the feast of loose ends we say sava over the small debts and eat together.|The first fish goes to the one who keeps the fire through the rain.
 market Offer me a reason to ask less. I listen well.|A rare thing. I can wait for a price as rare.|I refuse with respect. Please leave the offer where it lies.|A lovely piece. I almost tell you what it is worth.
-windcall You hold a fair wind in your throat. I know pilots who would pay dearly for it.
+windcall You hold a gale in your throat. I know pilots who would pay dearly for it.
 emberroar Your roar sets wood alight. I trust you to spare the dry reeds.
 rootsnare Your roots hold feet fast. We have softer ways to do that in the marsh.
 veilsight You can see a hidden person. I hope we have no secrets between us.

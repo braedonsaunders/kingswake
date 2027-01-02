@@ -288,7 +288,7 @@ export const townJobs=[
   offer:'My mother left one debt in her book. Read it at the inn.',
   ask:'Take the book.',
   steps:[{do:'find',site:'lamp.inn',label:'Open the sailmaker’s book at the inn',
-   text:'Six yards of sail. Wire. Three fingers. On the high rock of the Gull Islands I sewed his wing shut against the wind. He took my boat for his trouble.\n\nWatch the needles. Get behind rock when they stir. Loose downwind at my stitches. That will keep him on foot.',
+   text:'Six yards of sail. Wire. Three fingers. On the high rock of the Gull Islands I sewed his wing shut against the wind. He took my boat for his trouble.\n\nWatch the needles. Get behind rock when they stir. Loose downwind at my stitches. That will keep him on foot.\n\nHis whistle makes the wind blow harder. To turn it, ask at the shingle mill on the Wasi.',
    log:'Look for the patched wing over the Gull Islands.'},
    {do:'slay',beast:'galebreaker',x:-16242,z:-4405,r:48,label:'Climb to the Gale-Breaker',
     text:'In the hem of the sail is a silver needle.',log:'The wind has dropped on the Gull Islands.'}],

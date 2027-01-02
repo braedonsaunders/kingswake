@@ -1,3 +1,4 @@
+import {inThread} from '../shared/wingHunts.js'
 import {onShell} from '../shared/longCarry.js'
 import {pad} from './pad.js'
 import {summitWind} from '../shared/grove.js'
@@ -153,7 +154,9 @@ export function oldBlood(g,send,chart){
    if(a.den==='reddrummer'||a.den==='lasthatch'){
     if(open)line=a.den==='reddrummer'?'Strike the red breast':'Strike under the wing'
     else if(a.shed)line='Watch the ash'
-    else if(a.wind)line=greatBlows[a.move].label
+    else if(a.wind&&a.aim&&a.stage&&a.den==='lasthatch'&&(g.walker||p.travel)){
+     line=a.aim.still>t?'Wind turning':inThread(a.aim,g.walker||p.travel)?'Step between the threads':'Clear of the threads'
+    }else if(a.wind)line=greatBlows[a.move].label
    }
    else if(a.den==='longcarry'){
     if(a.wind)line=({bill:'Beak · Step sideways',gunwale:'Broadside · Back away or climb',painter:'Cut the rope or step clear'})[a.move]

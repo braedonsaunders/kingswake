@@ -152,7 +152,7 @@ song Kir to the kite, tek to the crow, give me the wind when the two let go!|Up 
 mourning We stand at the edge in the order they taught us to fly. Nobody calls first.|I still turn to tell him when I see something from up there. He loved the view.
 feast At the high feast the youngest calls tek and every dish changes hands at once.|We set the feast on three ledges. You have to visit all three to get to the sweet bit.
 market I can beat that price. Wait, which of us is buying?|Rare as a double shadow at noon. Where did you get hold of it?|No sale. I like it too much. Ask again when I'm hungry.|That is beautiful work. Can I see the other side of it?
-windcall You can call a fair wind! How high does it reach? I want to try something.
+windcall You can raise a gale! How high does it reach? I want to try something.
 emberroar I hear your roar can split ice. Have you ever tried it where the echo comes back?
 rootsnare Those roots of yours go fast. I'd like to see how high I have to jump to clear them.
 veilsight You can find a hidden person right through the trees? There goes my best hiding place.
