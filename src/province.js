@@ -1,4 +1,3 @@
-import {lotRooms} from '../shared/lotRules.js'
 import {lanternLit} from '../shared/legendParts.js'
 import {reek} from './reek.js'
 import {seasonAt} from '../shared/season.js'
@@ -99,6 +98,7 @@ import {fitKey,windAt,specs} from '../shared/navy.js'
 import {woodland} from './woodland.js'
 import {stillWater} from './stillwater.js'
 import {whitewater} from './whitewater.js'
+import {makeLots} from './lots/index.js'
 import {makePorts} from './ports.js'
 import {makeHolds} from './holdFolk.js'
 import {dimPlans} from './foundation.js'
@@ -136,6 +136,7 @@ export async function prepareScenery(renderer,chart,g,quality,{x,y,z,yaw}){
  const scene=new T.Scene(),camera=landingCamera()
  const ready={scene,camera,quality,chart,dispose(){
   ready.coast?.dispose?.()
+  ready.lots?.dispose()
   ready.towns?.throng.dispose()
   ready.forests?.dispose()
   ready.stage?.dispose()
@@ -338,6 +339,8 @@ export async function province(renderer,chart,g,api,ready){
  await nextTask()
  const forests=ready?.forests||await assemble(woodland(scene,chart,quality,renderer,sea.uniforms))
  const towns=ready?.towns||makePorts(scene,chart,quality,renderer);g.towns=towns
+ const lots=g.lots=makeLots({scene,chart,renderer,quality,g,palette:towns.palette})
+ if(ready)ready.lots=lots
  // Doors and inn windows arrive together on the last stretch into
  // town, even from inland. Keep their layouts between towns. Moored
  // hulls and flags need the moving instance layout only at sea.
@@ -369,7 +372,7 @@ export async function province(renderer,chart,g,api,ready){
  const beacons=ready?.beacons||signals(scene,chart,g),batteries=harbourWatch(scene,chart,g,towns.throng)
  await nextTask()
  const line=g.galleys=ready?.line||makeGalleys(scene,chart,g,towns.throng,quality,renderer)
- const indoors=eye=>[...(towns.rooms?.(eye)||[]),...sites.rooms(eye),...farms.rooms(eye),...lotRooms(chart,eye),...line.rooms(eye),...shelters(g,eye)]
+ const indoors=eye=>[...(towns.rooms?.(eye)||[]),...lots.rooms(eye),...sites.rooms(eye),...farms.rooms(eye),...line.rooms(eye),...shelters(g,eye)]
  const dusk=sea.uniforms.dusk={value:0},echoes=g.echoes=makeEchoes(scene,chart,g,sites.palette,quality,{...api,wave:sea.wave,dusk,hush:forests.hush})
  await nextTask()
  const adapt=frameScale(quality,g.view)
@@ -803,6 +806,7 @@ export async function province(renderer,chart,g,api,ready){
    g.safe('galleys',()=>line.update(dt,camera,helm))
    g.safe('boarders',()=>g.boarders?.update(dt,camera))
    g.safe('moorings',()=>moorings(dt,helm,mine))
+   g.safe('lots',()=>lots.update(camera,g,dt))
    towns.defer=shadowDue
    if(landing){
     yield* steps('towns',towns.landing(dt,camera,g,helm))
