@@ -10,6 +10,8 @@ import {cutPoint} from '../shared/spells.js'
 import {opening,choices} from '../shared/talk.js'
 import {giveWay} from '../src/settle/corkwater.js'
 import {float,snag} from '../shared/corkLine.js'
+import {yearStartFor} from '../shared/season.js'
+import {createJobs} from '../src/jobs.js'
 
 const world=new World(),{atlas,w}=world,site=siteById.get('corkwater')
 const deck=id=>site.floors.find(f=>f._prop?.id===id)
@@ -90,6 +92,23 @@ import {floatable} from '../shared/flotilla.js'
 import {specs} from '../shared/navy.js'
 
 const line='corkwater.line'
+test('Sella warns about winter under the recorded handover while the lake is open',async()=>{
+ const lake=new World(),p=lake.add('row','Rowan'),w=lake.w
+ w.time=720
+ p.jobs.open={[line]:{s:5,b:[0],supper:3}}
+ p.jobs.track=line
+ const e=readJob(line,p.jobs),q=stepTarget(e,w.time,w,p.id)
+ p.travel={x:q.x,z:q.z,y:q.y,yaw:0,pitch:0}
+ for(const month of [5,1]){
+  w.yearStart=yearStartFor(w.time,month,5)
+  let page
+  const jobs=createJobs({p,w,walker:p.travel},{chart:()=>lake.atlas,converse:(_,mark)=>{page=mark.talk.nodes.first}})
+  await jobs.conversations('corkwater','sella').find(o=>o.current).run()
+  assert.equal(page.text,e.step.text)
+  if(month===5)assert.match(page.tail,/east.*winter/)
+  else assert.ok(!page.tail)
+ }
+})
 function step(lake,p,id,choice){
  const e=readJob(id,p.jobs),q=stepTarget(e,lake.w.time,lake.w,p.id)
  p.travel={x:q.x,z:q.z,y:Math.max(0,lake.atlas.height(q.x,q.z)),yaw:0,pitch:0}

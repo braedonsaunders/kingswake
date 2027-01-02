@@ -8,7 +8,7 @@ test('the picker keeps each starting point once and the opening chapters first',
  assert.deepEqual(groups.map(([name])=>name),['The beginning','Story','Orders','Spells','Beasts','Boss ships','Winter','Towns and trade','Animals','The watch'])
  assert.deepEqual(new Map(groups).get('Spells').map(c=>c.title),['Two spells further','Tier 15'])
  const all=groups.flatMap(([,list])=>list.map(c=>c.id))
- assert.deepEqual(all.slice(0,3),['july','january','bonfire'])
+ assert.deepEqual(all.slice(0,4),['spring','july','january','bonfire'])
  assert.deepEqual(all.sort(),cards.map(c=>c.id).sort())
  assert.ok(startGroups([{group:'New harbour'}])[0][1].length===1)
 })
@@ -27,9 +27,9 @@ test('card and outing directions use the controls at the destination',()=>{
  assert.equal(padStart('Sail alongside your wanted friend.'),'Sail alongside your wanted friend.')
 })
 
-test('the first page shows the two beginnings and ten tastes, and counts the rest',()=>{
+test('the first page shows the three beginnings and ten tastes, and counts the rest',()=>{
  const cards=[...starts.values()],{first,picks,rest}=frontPage(cards)
- assert.deepEqual(first.map(c=>c.id),['july','january'])
+ assert.deepEqual(first.map(c=>c.id),['spring','july','january'])
  assert.equal(picks.length,10)
- assert.equal(rest,cards.length-12)
+ assert.equal(rest,cards.length-13)
 })
