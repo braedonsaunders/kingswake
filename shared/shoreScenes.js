@@ -13,7 +13,54 @@ const bare=(line,r)=>strip(line,r).map(([x0,z0,x1,z1])=>({x0,z0,x1,z1,r,path:tru
 export const carry=[[5,-19],[3,-10],[0,-2.6],[-9,2.5],[-22,3],[-33,-4],[-40,-12],[-45,-19]]
 export const carryRests=[[-22,3],[-38,-9.5]]
 
+// The old outlet's bed, and the line of the lamps along the strand.
+export const river=[[-40,2],[-28,-5],[-16,-9],[-3,-10.5],[10,-13],[22,-19],[36,-28]]
+export const berth=[[9.6,-.9],[13.6,0],[17.6,.9],[21.6,1.9],[25.6,2.9],[29.6,4.1],[33.6,5.5]]
+
 export const shoreScenes=[
+ {
+  // Where the upper lakes ran east until the land rose: a river of dry
+  // stones, the worn lip they fell over and a cairn with a cup on it.
+  id:'shore-scene.rise',scene:'rise',name:'The Dry Outlet',x:36494.13,z:-8234.51,y:0,yaw:0,r:42,
+  floors:[],
+  solids:[post(-9,1.5,.95,40),post(-18.6,-8.4,1.6,40),post(-19.4,-10.6,1.4,40),post(-17.8,-6.4,1.4,40),post(-20,-12.6,1.2,40)],
+  clear:[...bare(river,5.6),{x:-9,z:1.5,r:4,lawn:true},{x:0,z:0,r:4,lawn:true},{x:-10,z:-4,r:12},{x0:-6,z0:-8,x1:38,z1:20,r:12,sight:true},{x0:-16,z0:-8,x1:38,z1:-28,r:12,sight:true}],
+  // The old bed still shows bare and pale the whole way down.
+  dirt:[[0,1.4,-7,2,.8],[-7,2,-14,8,.7],...strip(river,3.6)],
+ },
+ {
+  // The carters' road and its stakes, walking down under the lake.
+  id:'shore-scene.ford',scene:'ford',name:'The Drowned Road',x:37414.29,z:-977.57,y:0,yaw:-4.32,r:38,
+  floors:[],
+  solids:[...[7,4.4,1.8,-.8,-3.4].flatMap(z=>[post(-2.35,z,.2,6),post(2.35,z,.2,6)]),box(.6,-6.4,2.8,2.6,2,.42),post(3.4,4.6,.35,5),post(-3.5,3.2,.18,6)],
+  clear:[{x:0,z:1,w:8,d:28,lawn:true},{x:0,z:-1.2,r:2.6},{x:-6,z:10,r:3,lawn:true},{x:6,z:12,r:3,lawn:true},{x:0,z:-6,r:14,sight:true},{x0:6,z0:2,x1:38,z1:4,r:7,sight:true},{x0:-6,z0:2,x1:-30,z1:4,r:6,sight:true}],
+  dirt:[[0,1,.2,14,1.5],[.2,14,2,24,1.2]],
+ },
+ {
+  // The fishing camp's long shed of catch boards, its nets and landing.
+  id:'shore-scene.wall',scene:'wall',name:'The Catch Boards',x:-24496,z:3100,y:0,yaw:0,r:32,
+  floors:[{x:3.2,z:-23.5,w:2,d:13,y:.55}],
+  solids:[box(0,-1.8,14.4,.3,9),...[0,1,2,3,4,5].map(i=>post(-7+i*2.8,-.35,.16,7)),...[[-12.5,-2.5],[-9,-9],[9,-9],[12.5,-2.5],[-2,-10]].map(([x,z])=>post(x,z,.18,12)),box(9.8,1.4,2,3.6,6),box(-10.4,2.2,4.8,1.2,6)],
+  clear:[{x:0,z:-2,w:18,d:9},{x:0,z:-4,w:28,d:14,lawn:true},{x:0,z:2,r:6,lawn:true},{x0:0,z0:-8,x1:3,z1:-44,r:13,sight:true}],
+  dirt:[[-6,1.2,6,1.2,1.3],[3.2,0,3.2,-15,1],[0,1.5,-2,14,.9]],
+ },
+ {
+  // A nurse's winter relay: the shelter, the kennels, the hut and the belled
+  // poles going away over the hill.
+  id:'shore-scene.dogs',scene:'dogs',name:'The Dog Relay',x:43365.26,z:1818.6,y:0,yaw:-1.178,r:44,
+  floors:[],
+  solids:[...[-3.7,3.7].flatMap(x=>[post(x,-2.8,.18,60),post(x,.35,.18,60)]),box(0,-2.82,7.5,.35,60),...[0,1,2,3,4,5].map(i=>box(6.2+i*1.95,-4.4-.35*i,1.25,1.45,60,-.16)),box(-11,-4.6,5.6,4.6,60,.5),post(5.4,2,.35,60)],
+  clear:[{x:0,z:-1,r:6,lawn:true},{x:11,z:-4,w:15,d:8},{x:-11,z:-4.6,r:6},{x:0,z:3,r:9,lawn:true},...open([[4.8,3.5],[10,6],[17,8],[25,10.5],[33,12],[41,15]],2.5),{x0:0,z0:2,x1:-16,z1:32,r:11,sight:true}],
+  dirt:[[0,1.4,5,3.6,1.1],...strip([[5,3.6],[10,6],[17,8],[25,10.5],[33,12],[41,15]],.9),[0,1.4,-9,-1,.9],[5,3,11,-2,.8]],
+ },
+ {
+  // A boat's length of lamp posts on the strand.
+  id:'shore-scene.hatch',scene:'hatch',name:'Her Length in Lamps',x:33856.44,z:-7552.54,y:0,yaw:-3.534,r:42,
+  floors:[{x:17,z:-4.6,w:1.7,d:6.8,y:.5}],
+  solids:[...berth.map(([x,z])=>post(x,z,.22,10)),box(6.8,2.4,1.9,.5,3,.18)],
+  clear:[...open(berth,3),{x:4,z:1,r:5,lawn:true},{x:18,z:-6,r:12,sight:true},{x0:8,z0:2,x1:30,z1:24,r:7,sight:true},{x0:4,z0:0,x1:-22,z1:8,r:6,sight:true}],
+  dirt:[[0,1.2,9,1,.9],...strip(berth.map(([x,z])=>[x,z+1.6]),.8)],
+ },
  {
   // A flour loft built on the back of a shop, stocked for a burnt-out town.
   id:'shore-scene.cache',scene:'cache',name:'The Flour Loft',x:-6263.61,z:-14020.13,y:0,yaw:-.363,r:9,

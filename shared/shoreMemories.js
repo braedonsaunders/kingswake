@@ -2,21 +2,21 @@
 // heading from the player to the work, and the height of the ground under it.
 // Keep the stone and the physical remains clear of one another.
 const places={
- rise:['great-lakes-outlet',36494.13,-8234.51,0,16.34],
- sluice:['beaver-dam-1761',40344,-7018,5.105,8.18],
+ rise:['great-lakes-outlet',36494.13,-8233.53,0,16.34],
+ sluice:['beaver-dam-1761',40344.91,-7017.63,5.105,8.18],
  thorn:['voyageur-hawthorns',38514.26,-1339.71,5.498,1.56],
- bale:['hbc-sturgeon-river',-1282.26,-10052.4,3.142,1.63],
+ bale:['hbc-sturgeon-river',-1282.26,-10053.38,3.142,1.63],
  raft:['callander-raft',42133.11,2284.79,4.32,0.45],
- keg:['ferguson-nails',34291.67,-7817.71,4.119,11.54],
- cache:['cache-bay-name',-6263.61,-14020.13,.363,9.92],
- lift:['jackladder',41465.98,4540.51,0.393,6],
- sill:['cache-bay-fire',-6323.6,-13689.05,.99,2.75],
- ford:['drowned-shore',37414.29,-977.57,4.32,0.29],
- wall:['west-bay-camps',-24496,3100,0,2.56],
+ keg:['ferguson-nails',34292.48,-7818.26,4.119,11.54],
+ cache:['cache-bay-name',-6263.96,-14019.21,.363,9.92],
+ lift:['jackladder',41465.60,4541.42,0.393,6],
+ sill:['cache-bay-fire',-6324.42,-13688.51,.99,2.75],
+ ford:['drowned-shore',37415.20,-977.94,4.32,0.45],
+ wall:['west-bay-camps',-24496.00,3100.98,0,2.56],
  belle:['northern-belle',33708.67,-7680.44,2.749,0.62],
- dogs:['nurse-dogteam',43365.26,1818.6,1.178,36.41],
- plate:['fallen-chimneys',34444.64,-7642.38,4.159,8.37],
- hatch:['shadflies',33856.44,-7552.54,3.534,0.4],
+ dogs:['nurse-dogteam',43364.35,1818.98,1.178,36.41],
+ plate:['fallen-chimneys',34445.47,-7642.90,4.159,8.37],
+ hatch:['shadflies',33856.81,-7553.45,3.534,0.4],
 }
 function work(k,label,text){
  const [stone,x,z,yaw,floor]=places[k]
@@ -88,12 +88,12 @@ export const shoreStories=[
   answer('Lead the brake rope down to him.','His own two hands','He stops the whole hill with one pull. Then he takes his time doing up a boot.',{tools:3}),
   answer('Set the bell to ring for each log.','A tune for two','One ring at the crest. Two knocks from below. Four seasons they worked this hill, and there was time for music.',{bar:4})),
  story('wall','pikes-narrows.nora','Hold It Further Out','fishing',
-  'At the old fishing camp they painted every guest with a fish. My mother’s there twice. Once when she was a girl and once when she was old. Same fish. Will you take a measure?',
+  'At the old fishing camp they carved every guest’s best fish, life size. My mother’s there twice. Once when she was a girl and once when she was old. Same fish. Will you take a measure?',
   'I’ll put the two boards together.',[
-   work('wall','Compare the two painted fish','The notches match. So does a slip of the brush at the tail. All along the wall the fish are painted on separate boards.')
-  ],'One portrait has two empty hands. On the back, in a child’s careful letters, it says MOTHER ON THE DAY WE CAUGHT NOTHING.',
-  answer('Leave her hands empty.','A whole day','No fish hides the hem of her dress. She has stood up to her knees in the water all day with that child.',{spitfish:4}),
-  answer('Fit the little fish between them.','The one she told me about','The tail runs off the edge of the board. Tomorrow somebody will swear it was bigger.',{oil:3})),
+   work('wall','Compare the two carved fish','The notches match. So does a slip of the knife at the tail. All along the shed the fish are cut from separate boards.')
+  ],'One board has no fish at all, only two small hands. Under them, in a child’s careful letters, it says MOTHER ON THE DAY WE CAUGHT NOTHING.',
+  answer('Leave the board bare.','A whole day','Nothing is cut over those hands. She stood up to her knees in the water all day with that child.',{spitfish:4}),
+  answer('Carve a very little fish there.','The one she told me about','The tail runs off the edge of the board. Tomorrow somebody will swear it was bigger.',{oil:3})),
  story('belle','italian-navvy-camp.dante','A Boat’s Length of Light','salvaging',
   'The Belle burnt tied up. You could see the fire in the windows across the bay. My father went down to the empty berth every summer after that with a brush and a pan. What was he sweeping up?',
   'I’ll look along the old mooring.',[

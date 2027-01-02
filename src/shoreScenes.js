@@ -10,6 +10,7 @@ import {stool,sack} from './shoreWork.js'
 import {carry,carryRests} from '../shared/shoreScenes.js'
 import {lift,sluice,bale} from './shoreRiver.js'
 import {cache,sill,keg,plate} from './shoreYards.js'
+import {rise,ford,wall,dogs,hatch} from './shorePlaces.js'
 
 const {sin,cos,PI,min,max,hypot,floor}=Math
 export const bark=[0x9a7d62,0xab8a6b,0x87705c,0xb0956f],char=[0x2e2825,0x3a322c,0x25211f,0x453a32]
@@ -64,7 +65,7 @@ export function leaves(b,from,to,wide,centre,shade,form=10,tint=0xdcf2c8){
 // A hawthorn grown to a small tree: crooked stems, each carrying its own
 // heap of leaves down nearly to the ground on the light side, with white
 // blossom in flat heads and last autumn's haws.
-function hawthorn(b,x,y,z,size,seed){
+export function hawthorn(b,x,y,z,size,seed){
  const clumps=[[0,2.75,0,1.15]]
  for(let i=0;i<6;i++){const a=tau*(i+.6*hash(seed,i))/6,r=(.75+.75*hash(i,seed+1))*size;clumps.push([r*sin(a)/size,1.35+1.15*hash(seed+2,i),r*cos(a)/size,.62+.36*hash(i,seed+3)])}
  for(const [k,[cx,cy,cz,cr]] of clumps.entries()){
@@ -526,7 +527,7 @@ function turnedLean(b,x,y,z,a,lean){
  }
 }
 
-const drawings={raft,belle,thorn,lift,sluice,bale,cache,sill,keg,plate}
+const drawings={raft,belle,thorn,lift,sluice,bale,cache,sill,keg,plate,rise,ford,wall,dogs,hatch}
 export function* shorescene(kit){
  const {b,site,palette}=kit
  palette.tuft??=new T.MeshLambertMaterial({name:'Shore · grass',vertexColors:true,side:T.DoubleSide})

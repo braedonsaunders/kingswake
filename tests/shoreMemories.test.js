@@ -132,7 +132,7 @@ test('each working place is on open ground and will point a passer-by to its hum
    if(!stone)continue
    assert.ok(!reserveAt(x,z)&&!world.atlas.water(x,z),stone)
    // In a town the work stands against a house; whoever handles it does not.
-   if(inTown.includes(work))assert.ok(lotAt(x,z,2.5)&&!lotAt(x-Math.sin(yaw)*.98,z+Math.cos(yaw)*.98,.3),stone)
+   if(inTown.includes(work))assert.ok(lotAt(x+Math.sin(yaw)*.98,z-Math.cos(yaw)*.98,2.5)&&!lotAt(x,z,.3),stone)
    else assert.ok(!lotAt(x,z,4),stone)
    p.jobs=emptyJobs()
    p.travel={x,z,y:world.atlas.height(x,z),yaw,pitch:0}
