@@ -6,6 +6,7 @@ import {trackDistance} from './mineWorks.js'
 import {poolAt} from './mineWater.js'
 import {reserveAt} from './reserves.js'
 import {hulls} from './navy.js'
+import {swimsIntoSkiff} from './skiffHull.js'
 import {vergeBlocked} from './roadVerge.js'
 import {bridgeTime,bridgeClock} from './bridgePlan.js'
 import {air,hollow,caveStep,caveLiftAt} from './caves/ground.js'
@@ -652,6 +653,7 @@ function tread(chart,p,x,z,w,checkGrove){
  const gap=cliffGap(chart.source,x,feet,z,head)
  if(gap<.19&&gap<cliffGap(chart.source,p.x,feet,p.z,head))return false
  if(w){
+  if(swims&&w.skiffs&&swimsIntoSkiff(w,p,x,z,feet+.95))return false
   const q={x,y:lift?Math.max(y,p.y+over):y,z,posture:posture(p)}
   if(lift&&chart.solid(x,Math.max(y,p.y+lift)+head-.08,z))return false
   if(w.mineProps?.some(t=>Math.abs(y-t.y)<1.7&&distance(q,t)<.37&&distance(p,t)>distance(q,t)))return false

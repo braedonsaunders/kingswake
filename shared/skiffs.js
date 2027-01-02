@@ -1,3 +1,5 @@
+import {hull,reachable} from './skiffHull.js'
+export {hull,reachable}
 import {loanBoats,berth} from './longSlip.js'
 import {nearbyGrove,bulk} from './grove.js'
 import {reserveAt} from './reserves.js'
@@ -25,8 +27,6 @@ export function snapper(land,b){
   if(e.kind==='vesksnapper'&&e.hp>0&&(e.tow===b.id&&b.id||distance(e,b)<5))return e
  }
 }
-// draft: how deep her bark is drawn. needs: the least water she slides over, sitting light.
-export const hull={L:4.5,B:1.72,draft:.3,needs:.16}
 // Forward of amidships and off to starboard, for the oarsman and a guest.
 export const seats=[{u:-.55,v:0},{u:-1.46,v:0}]
 export const top=11,fetch=600,drag=.9,scoop=32
@@ -304,11 +304,6 @@ export function near(chart,land,q,range){
  const cc=caveNear(q.x,q.z);if(cc)for(const b of cc.boats||[]){const id='cave:'+cc.id+':'+b.id;if(!seen.has(id))add(id,caveBoatSlip(id))}
  const reg=siteById.get('bathtub-regatta');if(reg&&distance(reg,q)<range+40)for(const [id] of REGATTA_SLIPS)if(!seen.has(id))add(id,regattaSlip(id))
  return out.sort((a,b)=>a.d-b.d)
-}
-// Within a step of her side, from a pier, a beach or the water.
-export function reachable(s,q){
- const dx=q.x-s.x,dz=q.z-s.z,a=sin(s.yaw),b=-cos(s.yaw),u=dx*a+dz*b,v=dz*a-dx*b,y=q.y-(s.y||0)
- return max(0,abs(u)-hull.L/2)+max(0,abs(v)-hull.B/2)<1.9&&y<2.6&&y>-1.4
 }
 // Somewhere to put a foot: the way they are looking first, planks before mud.
 export function landing(chart,land,b,yaw){

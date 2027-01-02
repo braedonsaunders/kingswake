@@ -6,7 +6,7 @@ import {dens} from '../shared/greatBeasts.js'
 import {World} from '../server/world.js'
 import {walkable} from '../shared/lakeside.js'
 import {distance} from '../shared/rules.js'
-import {near,ownId,reachable,floats} from '../shared/skiffs.js'
+import {near,ownId,reachable,floats,spotOn} from '../shared/skiffs.js'
 import {allJobs,readJob,stepTarget,storyStart,flattenSteps,guideLine} from '../shared/jobs.js'
 import {noShip,startPlace} from '../shared/start.js'
 import {placeById} from '../shared/jobs.js'
@@ -291,4 +291,16 @@ test('the first camp keeps its bearing inside the fight radius but the fight sti
  assert.match(from(0,23).text,/Camp 23 m north/)
  assert.match(from(0,1).text,/Here/)
  assert.match(from(0,400).text,/Big Cut.*400 m/)
+})
+
+test('stepping off the Shanty Bay landing stops at the canoe and E still boards it',()=>{
+ const {world,w}=fresh(),p=world.add('a','Rowan'),q=p.travel,v=w.province,id=ownId(p),b=v.skiffs[id]
+ for(let i=0;i<28;i++){
+  const {x,z}=spotOn(b,0,-2.1+i*.1)
+  if(!walkable(world.atlas,q,x,z,v))break
+ }
+ assert.ok(q.swim&&distance(q,b)>.9&&distance(q,b)<1.2)
+ assert.ok(reachable(b,q))
+ world.action(p,{type:'skiff',op:'take',id})
+ assert.equal(p.travel.row,id)
 })
