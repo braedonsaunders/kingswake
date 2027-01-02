@@ -8,7 +8,7 @@ export const ventures={
  mill:{name:'Wasi Shingle Mill',risk:'Low',days:21,weekly:3,chance:90,full:100,short:80,
   offer:'Buy a working share of the saw and take a cut of the shingles every week.',
   rich:'Three weeks and not a tooth off the saw.',wet:'A log took the saw off its bed. The crew bought the share back at a discount.'},
- yard:{name:(shores.powder?.name||'Powder Quay')+' shipyard',risk:'Medium',days:2,chance:75,full:130,short:60,
+ yard:{name:(shores.powder?.name||'Cross Wake')+' shipyard',risk:'Medium',days:2,chance:75,full:130,short:60,
   offer:'Buy the oak for a customs cutter and take your share when she slides off the ways.',
   rich:'She went down the ways so sweetly the inspector kept his tea.',wet:'The inspector found rot under the paint. The yard sold the iron.'},
  voyage:{name:'The Dry Stocking',risk:'High',days:1,chance:55,full:210,short:0,
