@@ -355,27 +355,36 @@ export function createJobs(g,api){
     lines.forEach((text,i)=>nodes[key+i]={text,choices:i+1<lines.length?[{say:'Go on.',to:key+(i+1)}]:choices})
    }
   }
+  function onward(b){
+   const next=readJob(id,b,true)
+   if(next?.done&&next.after===step.text){
+    api.resume()
+    g.places?.say?.(job.title,next.end,{kind:'Completed',time:7,note:bundleText(next.reward)})
+    return
+   }
+   if(!next||next.done)return talkDone(site,mark,next||entry)
+   const ns=locateJob(next,player(),g.w?.time,g.w)
+   if(ns.here&&(next.step?.do==='choose'||ns.personKey&&ns.personKey===spot.personKey))return showStep(next,face,more)
+   api.resume()
+   update(job,next,'Updated',job.order==='tidecallers'&&step.log===text?'':step.log)
+  }
   mark.pick=c=>{
    if(c.more){more();return true}
    if(c.to==='answer')asked.add(id)
    if(!c.doStep)return false
+   // The other reader can turn this page while it is still on screen.
+   // Show the shared result without sending a second step for the new page.
+   const book=state(),open=book.open[id]
+   if((job.main||job.personal)&&(!open||(open.s||0)!==entry.index)){
+    if(open||book.done[id])onward(book)
+    else api.resume()
+    return true
+   }
    const rev=sendOp(id,'step',step.work==='supper'?{cook:true}:{})
    // Another hand can have moved this same control with the prompt
    // still open. Don't wait for a second journal change to show the deck.
    if(step.launchControl){api.resume();return true}
-   waitChange(rev,b=>{
-    const next=readJob(id,b,true)
-    if(next?.done&&next.after===step.text){
-     api.resume()
-     g.places?.say?.(job.title,next.end,{kind:'Completed',time:7,note:bundleText(next.reward)})
-     return
-    }
-    if(!next||next.done)return talkDone(site,mark,next||entry)
-    const ns=locateJob(next,player(),g.w?.time,g.w)
-    if(ns.here&&(next.step?.do==='choose'||ns.personKey&&ns.personKey===spot.personKey))return showStep(next,face,more)
-    api.resume()
-    update(job,next,'Updated',job.order==='tidecallers'&&step.log===text?'':step.log)
-   })
+   waitChange(rev,onward)
    return true
   }
   api.converse(site,mark)

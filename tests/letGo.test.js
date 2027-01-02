@@ -527,3 +527,24 @@ test('Last pages name the next speaker on the pinned road, even during cast-off'
  b.track=''
  assert.equal(finish('night.watch'),'')
 })
+
+test('Two readers at Sal’s first page cannot skip her second page by both pressing Go on',async()=>{
+ const {world,w,a,b}=start(7,'stair'),id='stair.tow'
+ for(const p of [a,b]){
+  p.jobs.open={[id]:{s:0,b:[],n:0}}
+  p.jobs.track=id
+  stand(world,p,id)
+ }
+ let mark
+ const jobs=createJobs({w,p:b,walker:b.travel},{chart:()=>world.atlas,
+  converse:(site,m)=>{mark=m},send:(type,m)=>world.action(b,{type,...m}),resume(){}})
+ await jobs.conversations('salt-stair','sal').find(t=>t.current).run()
+ const {first,answer}=mark.talk.nodes
+ mark.pick(first.choices[0])
+ send(world,a,id)
+ assert.equal(b.jobs.open[id].s,1)
+ mark.pick(answer.choices[0])
+ assert.equal(b.jobs.open[id].s,1)
+ assert.equal(a.jobs.open[id].s,1)
+ assert.equal(mark.talk.nodes.first.text,readJob(id,b.jobs).step.text)
+})
