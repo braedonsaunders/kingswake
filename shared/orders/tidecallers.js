@@ -2,6 +2,7 @@ import {pool,northLip,southLip,gap} from "../stillPool.js"
 export const order={
  id:'tidecallers',name:'Tidecallers',colour:'#a4c9fe',mark:'wonders',house:'The Still Pool',
  line:'Read the marks below the waterline. Learn which spells held the lake shut.',
+ directions:'Ask Benji at the Reef Salvagers for an invitation. Anchor west of Iron Island. Row into the north inlet below the brass rings on the tower.',
  greetings:{
   'reef-salvagers.benji':[
    'I have been keeping this hand in my pocket. It is warm in there.',
@@ -59,13 +60,13 @@ export const quests=[
   'Hold my hand a little. It has been going into the fire while I sleep.\n\nLast night I kept awake to see what it wanted. It took the kettle off. It put it down very carefully, where a small person could get at it.',[
    lesson('reef-salvagers',[3,2],5,'Cast Weak Light under the kettle','light',[3,1,2.3],'The kettle casts a shadow on the lean-to.'),
    find('reef-salvagers',[6,0],3,'Trace the fingers on the canvas','Five little fingers take three strands of hair, pass one over the other, miss, start again. The little finger bends the wrong way.','A child is trying to plait her hair.'),
-   ask(benji,'I have no hair.\n\nHe waits, with his hand open, until you give him yours. He folds it round a rubbing of two palms.\n\nThere. That is how we ask to come in. Take her down to the north lip of the island. Put a light on the water. Then put one on yourself.','Benji folded my hand round an invitation.')
+   ask(benji,'I have no hair.\n\nHe waits, with his hand open, until you give him yours. He folds it round a rubbing of two palms.\n\nThere. That is how we ask to come in. Take her down to the north lip of the island. Put a light on the water. Then put one on yourself.','Benji folded my hand round an invitation. Iron Island, the north inlet on the west side, below the tower.')
   ],'From the north. Look for the hand with the crooked finger.',{next:'tide.crossing',ask:'I’ll hold it.'}),
  job('crossing',benji,'The island in the other hand',
   'The north inlet. Light on the water first, then a light of your own. I will keep the kettle off until you get back.',[
-   lesson(pool,northLip,5,'Weak Light on the palm in the water','light',[-63,-40,4],'The windows stay when the light moves.'),
+   lesson(pool,northLip,5,'Iron Island · At the north inlet below the tower, cast Weak Light on the palm in the water','light',[-63,-40,4],'The windows stay when the light moves.'),
    lesson(pool,southLip,4,'At the second palm, look down and cast Weak Light','carry',null,'A window is missing. I can stand in it.'),
-   lesson(pool,gap,1.6,'Walk through the empty window','window',null,'The roof in the water came up dripping.')
+   lesson(pool,gap,1.6,'Walk through the empty window','window',null,'The roof in the water came up dripping. Follow the lamps uphill to the washhouse.')
   ],'Follow the lamps to Nim Rill. She has a net needle in her teeth.'),
  job('thumb',nim,'A dry place for a thumb',
   'Just a moment. I’ve swallowed the thread.\n\nThere. Nim Rill. I do the washing. You’ve brought me most of a hand, I see. There was a little lead thumb on a glove of mine. Still under a rib of the old scow. Light the end up and you can freeze yourself a place to stand.',[
