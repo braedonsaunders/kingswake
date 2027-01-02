@@ -91,3 +91,33 @@ test('only trained and aimed arrows pierce a helmet, and the long shot adds its 
  assert.equal(shoot(59,true,true),0)
  assert.equal(shoot(60,true,true),30)
 })
+test('Point up permits an earlier switch, Close watch permits one at the last instant',()=>{
+ for(const [tree,n,lead] of [['oneHanded',45,.19],['dualWield',75,.025]]){
+  for(const learned of [false,true]){
+   const {world,p,game,action}=field()
+   setRank(p,tree,learned?n:n-1)
+   if(tree==='dualWield'){
+    p.gear.knife=1;p.belt=['sword','knife']
+    assert.equal(choose(p,'twinWatch'),learned)
+   }
+   action('heavy')
+   const [cut]=game.combat.cuts
+   world.w.time=cut.at-lead
+   world.action(p,{type:'combat',move:'feint',zone:'left'})
+   assert.equal(cut.zone,learned?'left':'right',tree)
+   assert.equal(!!cut.changed,learned)
+  }
+ }
+})
+test('the heavy palm opens a matched guard, while the knuckle draws blood',()=>{
+ for(const palm of [false,true]){
+  const {p,e,w,action,advance}=field()
+  setRank(p,'unarmed',75)
+  assert.ok(choose(p,palm?'fistPalm':'fistKnuckle'))
+  p.tool='hands';e.z=p.travel.z-.95;e.guard=true;e.zone='right'
+  action('heavy');advance(4)
+  assert.ok(e.hp<300)
+  assert.equal(e.open>w.time,palm)
+  assert.equal(!!e.bleed,!palm)
+ }
+})
