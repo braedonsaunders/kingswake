@@ -1,3 +1,4 @@
+import {pad} from './pad.js'
 import {gigNear} from '../shared/tradeGoods.js'
 import {makeFolk} from './folk.js'
 import {slipScene} from './slipScenes.js'
@@ -290,7 +291,9 @@ export function shoalMarks(scene,chart,g,palette){
    else frame=sceneFor({root,g,e,target,chart,draw:fn=>build(root,palette,fn),pin,buoy})
   }
   frame?.(t,r,target)
-  const text=r.held>t?'Search · Stay down for '+Math.ceil(r.held-t)+' s':instruction(k,q,w,r,target,e.step,g.p.tool)||target.name
+  let text=r.held>t?'Search · Stay down for '+Math.ceil(r.held-t)+' s':instruction(k,q,w,r,target,e.step,g.p.tool)||target.name
+  if(k==='wet'&&!(r.held>t))text=(pad.on?'Hold B':'Hold X')+' to dive below the yellow boards'
+  if(text?.startsWith('Crouch '))text=(pad.on?'Hold B':'Hold V')+' to crouch '+text.slice(7)
   hint.hidden=!k||g.mode!=='play'&&g.mode!=='nav'
   if(hint.textContent!==text)hint.textContent=text
   hint.classList.toggle('spotted',!!r.warn)
