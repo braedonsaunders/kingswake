@@ -174,12 +174,16 @@ export function makeDog(c){
     B.neck.rotation.x-=.36*down;B.head.rotation.x-=.24*down
    }
    if(flat>.01){
-    B.hips.position.y-=.405*flat
+    // Fold the hocks, set the wrists down in front of the muzzle
+    // and curl the brush sideways so the tip clears the ground.
+    B.hips.position.y-=.342*flat
+    B.tail0.rotation.x-=.51*flat;B.tail0.rotation.y+=.5*flat;B.tail0.rotation.z+=.14*flat
+    B.tail1.rotation.x-=.44*flat;B.tail1.rotation.y+=.94*flat
     for(const s of [1,-1]){
-     B['bu'+s].rotation.x+=1.15*flat;B['bu'+s].rotation.z+=s*.34*flat;B['bl'+s].rotation.x-=1.75*flat;B['bf'+s].rotation.x+=1.9*flat
-     B['fu'+s].rotation.x+=1.5*flat;B['fl'+s].rotation.x+=.13*flat;B['ff'+s].rotation.x-=.02*flat
+     B['bu'+s].rotation.x+=1.2*flat;B['bu'+s].rotation.z+=s*.34*flat;B['bl'+s].rotation.x-=1.8*flat;B['bf'+s].rotation.x+=1.04*flat
+     B['fu'+s].rotation.x+=1.57*flat;B['fl'+s].rotation.x-=.38*flat;B['ff'+s].rotation.x-=.32*flat
     }
-    B.neck.rotation.x-=.6*flat;B.head.rotation.x+=.5*flat
+    B.neck.rotation.x-=.87*flat;B.head.rotation.x+=.38*flat
    }
    if(mood.bow>.01){const k=mood.bow;B.hips.rotation.x-=.42*k;B.hips.position.y-=.02*k;for(const s of [1,-1]){B['fu'+s].rotation.x+=.95*k;B['fl'+s].rotation.x-=.35*k;B['bu'+s].rotation.x+=.42*k}B.neck.rotation.x+=.5*k}
    if(lean>.01){B.head.rotation.z+=(.24+.05*sin(t*3.1))*lean;B.head.rotation.x+=.12*lean;B.neck.rotation.z+=.1*lean}

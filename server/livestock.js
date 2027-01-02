@@ -1,3 +1,5 @@
+import {penYield,ration,canCut,hayDay,rackSize} from '../shared/winterStock.js'
+import {frozenFields} from '../shared/season.js'
 import {crowns} from '../shared/purse.js'
 import {nearNest,nestAt,basket,roostPrice} from '../shared/campHens.js'
 import {stockAction} from './stockShips.js'
@@ -22,10 +24,9 @@ export function collect(w,h,b){
  while(w.time>=s.at+interval){
   const end=s.n>=2&&s.n<breed.max?Math.min(w.time,s.birth):w.time
   const periods=Math.floor((end-s.at)/interval)
-  const fed=Math.max(0,Math.min(periods,Math.floor((s.fed-s.at)/interval)))
-  const half=Math.ceil(s.n*breed.yield/4)
-  food+=half*periods+(Math.ceil(s.n*breed.yield/2)-half)*fed
-  if(b.kind==='sheepfold')cloth+=Math.ceil(s.n/2)*periods+Math.floor(s.n/2)*fed
+  const yieldAtGate=penYield(w,b,periods)
+  if(yieldAtGate.used)b.rack-=yieldAtGate.used
+  food+=yieldAtGate.food;cloth+=yieldAtGate.cloth
   s.at+=interval*periods
   if(end===s.birth&&s.n>=2&&s.n<breed.max){
    s.n++;s.young=s.birth;s.birth+=season(b.kind)
@@ -40,7 +41,7 @@ export function feed(w,h,b){
  if(!b.herd)return
  collect(w,h,b)
  // A visit leaves a day's feed. A keeper need only visit twice a day.
- if(b.herd.fed<=w.time+interval)b.herd.fed=w.time+DAY
+ if(!frozenFields(w)&&b.herd.fed<=w.time+interval)b.herd.fed=w.time+DAY
 }
 function tendNest(world,p,b,op,say){
  const {w}=world
@@ -146,6 +147,29 @@ export function livestockAction(world,p,a){
   return reply('buy','Delivered '+n+' '+(n===1?breed.one:breed.many)+' to '+h.name+' for '+crowns(price)+'.')
  }
  if(!nearGate(p.travel,b))return say('Stand at the pen gate.')
+ const diet=ration[kind]
+ if(['cut','lee','rack'].includes(a.op)){
+  if(p.travel.row||p.travel.swim||p.travel.ride||p.travel.deck||p.down||p.flight||p.soar)return
+  if(a.op==='lee'){
+   if(!diet.lee||b.lee)return
+   if(!pay(p,{wood:3}))return say('Bring three wood for the lee wall.')
+   b.lee=true
+   stockCall(world,gate(b,-4),'knock')
+   return say('The lee wall is up. They can get out of the wind now.')
+  }
+  if((b.rack||0)>=rackSize)return say('The rack is full.')
+  if(a.op==='cut'){
+   if(!canCut(w,b))return say('Cut once a day from June through August.')
+   b.cut=hayDay(w)
+   b.rack=Math.min(rackSize,(b.rack||0)+40)
+  }else{
+   if((b.rack||0)!==a.stock)return
+   if(!pay(p,{[diet.key]:1}))return say('Bring one '+diet.key+'.')
+   b.rack=Math.min(rackSize,(b.rack||0)+8)
+  }
+  stockCall(world,gate(b,4),a.op==='cut'?'hay':'feed')
+  return say('Put by for '+b.rack/2+' days of frozen ground.')
+ }
  if(kind==='sheepfold'&&(a.op==='drive'||a.op==='fold')){
   if(p.travel.row||p.travel.swim||p.flight||p.down||p.soar||p.travel.ride)return
   if(a.count!==(s?.n||0))return say('The number of animals changed. Check the pen again.')
@@ -173,6 +197,7 @@ export function livestockAction(world,p,a){
  }
  if(!s)return say('Buy a pair at a farm or harbour first.')
  if(a.op==='feed'){
+  if(frozenFields(w))return say('The pasture is frozen. Fill the rack at the gate.')
   if(s.fed>w.time+interval)return say('There is still plenty of feed.')
   feed(w,h,b);stockCall(world,gate(b,0),'feed');return say('Feed added for one day.')
  }

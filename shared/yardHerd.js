@@ -358,7 +358,9 @@ export function stepYardHerd(herd,dt,t,opts={}){
   const a=animals[i],r=a.r
   let wantSpeed=0,gx=a.x,gz=a.z,wantSit=0,wantSleep=0,wantGraze=0,wantLook=0,wantUp=0
 
-  if(isNight){
+  if(isNight||opts.shelter){
+   // On a frozen day they stand in the lee. A keeper or a handful
+   // of grain still draws them forward, and at night they sleep.
    a.mode='sleep'
    gx=a.bedX;gz=a.bedZ
    const db=hypot(gx-a.x,gz-a.z)
@@ -367,7 +369,8 @@ export function stepYardHerd(herd,dt,t,opts={}){
     wantSpeed=a.walk*.92
     a.nightWait+=a.speed<a.walk*.45?step:step*.45
    }else{
-    wantSit=1;wantSleep=1
+    wantSit=isNight||opts.chilly?1:0;wantSleep=isNight?1:0
+    if(!isNight&&!opts.chilly)wantGraze=.45+.3*sin(t+a.seed*5)
     a.yaw=turn(a.yaw+turn(a.bedYaw-a.yaw)*easeSit)
    }
   }else if(feeder){
@@ -415,6 +418,7 @@ export function stepYardHerd(herd,dt,t,opts={}){
    }
   }
 
+  if(opts.chilly)wantSpeed*=.72
   let desVx=0,desVz=0
   if(wantSpeed>0){
    routeAround(layout,a,gx,gz,_wp)
