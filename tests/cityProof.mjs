@@ -54,6 +54,18 @@ export function streets(id){
  take(density)
  const spread=p=>min(...pick.map(q=>distance(p,q)))*Math.sqrt(density(p))
  while(pick.length<10&&(take(spread)||take(spread,45,true))){}
+ // Keep the local walks. In small catchments also try the nearest
+ // distinct lines of the approach roads, including shared roads.
+ const lines=new Set(pick.map(q=>q.road))
+ if(lines.size<10){
+  const nearest=new Map()
+  for(const q of points){
+   if(lines.has(q.road)||q.s<21||q.s+21>roadLines[q.road].length_)continue
+   const d=distance(home,q)
+   if(d<(nearest.get(q.road)?.d??4000))nearest.set(q.road,{...q,d})
+  }
+  pick.push(...Array.from(nearest.values()).sort((a,b)=>a.d-b.d).slice(0,10-lines.size))
+ }
  return {id,metres:round(samples.reduce((n,q)=>n+q.ds,0)),pick}
 }
 export function walk(world,points){
@@ -101,7 +113,9 @@ if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href){
  for(const id of ids.length?ids:cities){
   const data=streets(id),runs=data.pick.map(q=>({...q,...walk(world,route(q))}))
   const pass=runs.filter(r=>!r.blocked).length
-  console.log(id,data.metres+' m',pass+'/'+runs.length,'clear',new Set(runs.map(r=>r.road)).size,'road lines')
+  const lines=new Set(runs.map(r=>r.road)).size
+  console.log(id,data.metres+' m',pass+'/'+runs.length,'clear',lines,'road lines')
+  if(pass!==runs.length||lines<10)process.exitCode=1
   const blocks=crossings(world.atlas,id)
   if(blocks.length)console.log('  Check centreline at',blocks.map(p=>p.road+'@'+p.begin).join(', '))
   out.push({...data,runs,blocks})
