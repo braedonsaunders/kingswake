@@ -1,3 +1,4 @@
+import {patrols} from './prizeWorks.js'
 import {galeCloth,runnerSpar,grownMast} from './galeSpire.js'
 import {roostCloth,prepareRoost} from './pinionRoost.js'
 import {bankCloth,bankCourse} from './ironLedger.js'
@@ -20,7 +21,7 @@ import {carry} from './optics.js'
 import {Mason,pigments,sides,tau,iron,brass} from './portsMason.js'
 import {skin} from './surfaces.js'
 import {glazing} from './glazing.js'
-import {armament,train,deckStores,readyShot,railShelf} from './shipArms.js'
+import {armament,train,deckStores,watchStores,readyShot,railShelf} from './shipArms.js'
 import {single,has} from './props.js'
 import {hang,turns,lay} from './cordage.js'
 import {burning,blaze} from './flames.js'
@@ -31,7 +32,7 @@ import {peoples} from '../shared/peoples.js'
 import {colours as flagsOfLake,flying} from '../shared/colours.js'
 import {prizeCargo} from './prizeCargo.js'
 import {customsCloth} from './customsGear.js'
-import {courtCloth} from './courtYard.js'
+import {courtCloth,courtPennant,witnessDrop,witnessFly} from './courtYard.js'
 import {sedgeCloth} from './sedgeYard.js'
 import {salvageCloth,boardLights} from './salvageYard.js'
 import {rime,winterCloth,splitHem} from './lampYard.js'
@@ -43,7 +44,7 @@ import {mix,add,cross,norm,hash,band,moulding,lathe,slab,ringed,rail,wale,bead,s
 export * from './timbers.js'
 import {deckLoads,sweepSeats,sweepBay,machinery,quarterStores,form,stowage,lowerDeck,bowsprit,spars,shrouds,windlass,partners} from '../shared/hullDeck.js'
 import {fittings,sinkingTime,pi,clamp,damp,liveries,gunAt,sailing,apparentWind,windAt,wrap} from '../shared/navy.js'
-import {profile,carving,silverTears,rails,lanternCap,stitch} from './shipCarving.js'
+import {profile,carving,silverTears,rails,lanternCap,stitch,watchColours} from './shipCarving.js'
 import {steamworks,openHold} from './workboats.js'
 
 // The ships of the lake. Everything is measured from one set of lines: strakes
@@ -758,7 +759,17 @@ export function paintFlag(m,id){
  m.map.needsUpdate=true
 }
 function ensign(s){
- if(s.hunt==='assize'||s.hunt==='raid'||s.hunt==='bellows'||s.hunt==='needle')return canvasFor(s,true,256)
+ if(patrols[s.hunt]||s.hunt==='raid'||s.hunt==='bellows'||s.hunt==='needle')return canvasFor(s,true,256)
+ if(s.hunt==='assize'){
+  const m=canvasFor(s,true,256)
+  if(witnessFly(s)){
+   const g=m.map.image.getContext('2d')
+   g.setTransform(.5,0,0,.5,0,0)
+   courtPennant(g,s.post)
+   m.map.needsUpdate=true
+  }
+  return m
+ }
  const m=canvasFor(s,false,256),c=m.map.image,g=c.getContext('2d')
  const paint=dye(s.colour,'#631821'),trim=dye(s.raidTrim,'#ecb54a')
  g.setTransform(.5,0,0,.5,0,0)
@@ -788,7 +799,7 @@ function* sew(s,badge,size){
  const [,paint,trim,base]=liveries[s.fit.paint],c=document.createElement('canvas'),n=512
  const bolt=fittings.cloth[s.fit.cloth]
  const court=s.hunt==='assize',customs=s.hunt==='gold'||s.hunt==='toll'
- const signature=s.hunt==='needle'&&galeCloth||s.hunt==='bellows'&&roostCloth||s.hunt==='raid'&&bankCloth
+ const signature=patrols[s.hunt]?.cloth||s.hunt==='needle'&&galeCloth||s.hunt==='bellows'&&roostCloth||s.hunt==='raid'&&bankCloth||watchColours(s)
  const marked=signature||court||customs||s.hunt==='warden'||s.hunt==='tongs'
  const canvas=court?'#421420':bolt?.tier?'#'+bolt.colour.toString(16).padStart(6,'0'):base
  c.width=c.height=size
@@ -797,7 +808,7 @@ function* sew(s,badge,size){
  g.fillStyle=canvas;g.fillRect(0,0,n,n);g.fillStyle='rgba(250,246,236,.34)';g.fillRect(0,0,n,n)
  const crow=s.hunt==='queen'
  if(crow){g.fillStyle='#191b22';g.fillRect(0,0,n,n);g.fillStyle='#7e2923';g.fillRect(0,0,21,n)}
- else if(signature)signature(g,badge)
+ else if(signature)signature(g,badge,s)
  else if(customs)customsCloth(g,s.hunt,badge)
  else if(court)courtCloth(g,badge)
  else if(s.pale)winterCloth(g,badge,r)
@@ -818,17 +829,17 @@ function* sew(s,badge,size){
  }
  // The builder's device still shows through the tar. Cambric has
  // a pale selvedge and a finer lap than the eight broad flax panels.
- if(s.fit.cloth==='hemp'&&!s.hunt){
+ if(!signature&&s.fit.cloth==='hemp'&&!s.hunt){
   g.fillStyle='rgba(62,32,14,.44)';g.fillRect(0,0,n,n)
   g.fillStyle='#583722'
   for(const x of [7,n-21])g.fillRect(x,0,14,n)
- }else if(s.fit.cloth==='silk'&&!s.hunt){
+ }else if(!signature&&s.fit.cloth==='silk'&&!s.hunt){
   g.fillStyle='rgba(255,252,230,.29)';g.fillRect(0,0,n,n)
   g.fillStyle='#fff9dc'
   for(const x of [9,25,n-30,n-14])g.fillRect(x,0,5,n)
   for(let x=32;x<n;x+=64)g.fillRect(x,0,1,n)
  }
- if(s.fit.rig==='lateen'&&!s.hunt){
+ if(!signature&&s.fit.rig==='lateen'&&!s.hunt){
   g.fillStyle=trim
   for(let i=0;i<3;i++)g.fillRect(0,12+i*11,n,6)
  }
@@ -1068,9 +1079,10 @@ function* rigging(root,b,s,k,made,badge,plain,detail,tie,own){
  if(coloursOfWar)own.push(coloursOfWar.map,coloursOfWar)
  const fore=new T.Group()
  root.add(fore)
+ const answer=witnessFly(s)
  const flag=(at,material,w,h,parent=root)=>{
   const g=new T.Group();g.position.set(...at);parent.add(g)
-  flags.push({flag:g,cloth:sailcloth(g,coloursOfWar||material,'flag',w,h,detail,s.hunt==='queen'&&material===plain?flags.length:-1)})
+  flags.push({flag:g,cloth:sailcloth(g,answer&&parent===fore?badge:coloursOfWar||material,'flag',w,h,detail,s.hunt==='queen'&&material===plain?flags.length:-1)})
  }
  const v=new T.Vector3(),q=new T.Vector3(),corner=new T.Vector3()
  for(const [index,{z,height,r,width:wide,cut:rig,head,fall,offset=0}] of made.entries()){
@@ -1178,15 +1190,25 @@ function* rigging(root,b,s,k,made,badge,plain,detail,tie,own){
  // The ensign on its staff over the stern, batched with the hull.
  // In a lull the fly drops farther than the hoist. Keep it above
  // the heads of the signal party even with the wind over the stern.
- const hoist=min(k.lower?2.77:2.11,B*(coloursOfWar?.47:.31)),staff=max(4.2,2.08+hoist*1.71)
- const y=k.floorY+.2,z0=half+.12,tip=[0,y+staff,half+1.15]
- b.tube('oak',paint,[[0,y,z0],mix([0,y,z0],tip,.5),tip],t=>staff*.012*(1-.45*t),10)
- lathe(b,'gilt',trim,tip[0],tip[1]-.02,tip[2],[[.02,0],[.055,.03],[.055,.07],[.02,.1],[.0,.16]],10)
- flag([0,tip[1]-.08,tip[2]],badge,hoist*1.76,hoist)
+ const hoist=answer?.hoist??min(k.lower?2.77:2.11,B*(coloursOfWar?.47:.31))
+ const staff=answer?.height??max(4.2,2.08+hoist*1.71)
+ const y=k.floorY+(answer?0:.2),z0=half+.12,tip=[0,y+staff,half+(answer?1.24:1.15)]
+ if(!answer){
+  b.tube('oak',paint,[[0,y,z0],mix([0,y,z0],tip,.5),tip],t=>staff*.012*(1-.45*t),10)
+  lathe(b,'gilt',trim,tip[0],tip[1]-.02,tip[2],[[.02,0],[.055,.03],[.055,.07],[.02,.1],[.0,.16]],10)
+ }
+ flag([0,tip[1]-.08,tip[2]],badge,answer?.fly??hoist*1.76,hoist)
  const colours=flags.at(-1).flag,stern=flags.at(-1).cloth.mesh,home=stern.material
- let borrowed,aloft=''
+ let borrowed,aloft='',hand=0,drop=0
  let open=1,heading
  return Object.assign((t,s,docked,helm,dt,worldTime)=>{
+  if(answer){
+   const lit=root.userData.signalling&&!s.struck&&!s.lost&&!s.ruse?.stage
+   drop=damp(drop,witnessDrop(s,lit),5,dt)
+   const down=max(drop,hand*(staff-1.45))
+   colours.position.set(0,tip[1]-.08-down,tip[2]-down*1.03/staff)
+   home.emissiveIntensity=lit?.61+.16*sin(worldTime*6):.075
+  }
   const up=flying(s)
   if(up!==aloft){
    if(up){
@@ -1212,7 +1234,7 @@ function* rigging(root,b,s,k,made,badge,plain,detail,tie,own){
   }
   const trimmed=docked?-.92:visualTrim(s,f)
   for(const run of parts)run(t,s.winterCamp?0:open,clamp(f.top/12,0,1),trimmed,side,dt,!s.active&&s.port||s.winterCamp,s.winterCamp)
- },{fore,lower:k=>{colours.position.y=tip[1]-.08-k*(staff-1.45);colours.position.z=tip[2]-k*(staff-1.45)*1.03/staff;colours.visible=colours.matrixWorldAutoUpdate=k<.985}})
+ },{fore,lower:k=>{hand=k;colours.position.y=tip[1]-.08-k*(staff-1.45);colours.position.z=tip[2]-k*(staff-1.45)*1.03/staff;colours.visible=colours.matrixWorldAutoUpdate=k<.985}})
 }
 
 // --- Fighting and working gear --------------------------------------------------
@@ -2456,7 +2478,7 @@ function* construction(root,own,sheets,s,detail,lamps){
    const {x,y,z}=railShelf(k,-1)
    root.userData.holdPin=[x,y+.21,z]
   }
- }
+ }else watchStores(fine,k,s)
  const turnkey=(s.relics||s.hunt)?prizeRig(b,k,s,lights,root,palette,fine,own):null
  const wick=root.userData.wick&&new T.Vector3()
  const lightCage=(ship,day)=>{
