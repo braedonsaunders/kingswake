@@ -804,7 +804,7 @@ test('All region jobs in shared/settle/index.js validate, level pay monotonicall
     game.action(mate,pkt(mate,job.id,'join'))
     assert.ok(mate.jobs.open[job.id],job.id)
    }
-   let bi=0,guard=0
+   let bi=0,guard=0,netGold=0
    const totalDebited={}
    while(p.jobs.open[job.id]&&guard++<30){
     const entry=readJob(job.id,p.jobs)
@@ -819,6 +819,7 @@ test('All region jobs in shared/settle/index.js validate, level pay monotonicall
     if(st.wet&&!tgt.ice)Object.assign(p.travel,{swim:true,depth:1.6,y:-2.19})
     if(pair)standAt(mate,p.travel)
 
+    netGold+=st.give?.gold||0
     if(st.do==='find'||st.do==='ask'){
      game.action(p,pkt(p,job.id,'step'))
     }else if(st.do==='bring'||st.do==='mend'){
@@ -844,6 +845,7 @@ test('All region jobs in shared/settle/index.js validate, level pay monotonicall
      assert.equal(parcelOf(game.w,p.id,job.id),null,'parcel not cleared on '+job.id)
     }else if(st.do==='choose'){
      const choice=branch[bi++]
+     netGold-=st.options[choice].cost?.gold||0
      game.action(p,pkt(p,job.id,'step',{choice}))
     }else if(st.do==='hunt'){
      tickJobs(game)
@@ -877,7 +879,7 @@ test('All region jobs in shared/settle/index.js validate, level pay monotonicall
    assert(!p.jobs.open[job.id],'job did not finish: '+job.id)
    assert(p.jobs.done[job.id],'job not recorded done: '+job.id)
    if(pair)assert.deepEqual(mate.jobs.done[job.id],p.jobs.done[job.id],job.id)
-   assert.equal(p.gold,500+(expectedReward.gold||0),'gold reward mismatch on '+job.id+' branch '+JSON.stringify(branch))
+   assert.equal(p.gold,500+netGold+(expectedReward.gold||0),'gold reward mismatch on '+job.id+' branch '+JSON.stringify(branch))
    for(const [k,v] of Object.entries(expectedReward)){
     if(k==='gold')continue
     assert.equal(totalGood(p,k),v,'good reward mismatch '+k+' on '+job.id)
