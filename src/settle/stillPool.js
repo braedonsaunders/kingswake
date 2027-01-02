@@ -70,7 +70,17 @@ function walls(m){
    const q=end.at(i*2.56,0,0),door=side<0&&i===2
    const y=door?3.4:1.04
    q.box('lime',0xcfbc98,0,y,-.18,2.57,6.28-y,.36)
-   if(door)q.arch(0,2.48,0,1.09,.23,.52,ash)
+   if(door){
+    q.arch(0,2.48,0,1.09,.23,.52,ash)
+    // The door repeats the rings in the lake. Face the carved edge out.
+    for(const f of [-1,1]){
+     const a=q.at(f*1.19,0,-.37)
+     lathe(a,'marble',patina,0,0,0,[[.21,0],[.21,.31],[.133,.46],[.115,2.22],[.184,2.35],[.19,2.49]],10)
+     for(const h of [.32,.49,1.85,2.22])a.round('brass',brass,0,h,0,h===.32?.226:.156,.067)
+     a.tube('brass',0xf5bd63,Array.from({length:25},(_,j)=>[.12*cos(j*tau/24),1.39+.126*sin(j*tau/24),-.19]),.026,6)
+    }
+    for(const r of [1.04,1.22])q.tube('brass',brass,Array.from({length:25},(_,j)=>[r*cos(j*PI/24),2.48+r*sin(j*PI/24),-.39]),.052,7)
+   }
    else{
     if(side<0||i%2===0){
      const w={cols:glass,edge:0x84563b,field:0xe3b46d,heart:0xf6db97,frame:'oak',tone:peat,seed:i+3,cell:.43,heads:1}
@@ -160,6 +170,9 @@ export function* washhouse(kit){
  ironTower(b)
  yield
  bankSteps(b)
+ for(const f of [-1,1])for(const [x,y] of [[-13.23,1.16],[-18.73,-.93]]){
+  kit.lights.push({x,y,z:-5.13+f*1.27,power:4.8,colour:0xffb564})
+ }
  paving(b)
  verge(b,ground)
  footings(b)

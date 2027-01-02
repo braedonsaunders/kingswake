@@ -1,6 +1,6 @@
 // Lash the loads into the same timber and iron batches as the gun deck.
 // Keep the shape the boarders have to walk round when the detail falls away.
-import {deckLoads} from '../shared/hullDeck.js'
+import {deckLoads,form} from '../shared/hullDeck.js'
 import {hash,lathe} from './timbers.js'
 const {PI,sin,cos}=Math
 const tar=0x372d27,oak=0x714b32,end=0x9a7147,iron=0x45403c,brass=0xab7646,rope=0x947753
@@ -164,22 +164,60 @@ function freight(m,kind,w,d){
   for(let i=0;i<4;i++)m.tube('oak',rope,ring(-.11,1.04+.088*i,0,.29),.048,8)
   chain(m,d,w)
  }else{
-  const reeds=kind==='rush',n=reeds?25:6
-  for(let i=0;i<n;i++){
-   const x=(i%5-2)*w*.35,y=1.08+.072*Math.floor(i/5),r=reeds?.047:.105
-   const c=reeds?(i%2?0xb89551:0x787334):kind==='thread'?0x996345:kind==='silk'?(i%2?0x516955:0xe0c78d):0x473b35
+  for(let i=0;i<6;i++){
+   const x=(i%5-2)*w*.35,y=1.08+.072*Math.floor(i/5),r=.105
+   const c=kind==='thread'?0x996345:kind==='silk'?(i%2?0x516955:0xe0c78d):0x473b35
    m.tube('oak',c,[[x,y,-d*.94],[x,y,d*.94]],r,8)
   }
   for(const s of [-1,1])m.tube('oak',rope,[[-w,.9,d*s*.59],[-w*.81,1.43,d*s*.59],[w*.81,1.43,d*s*.59],[w,.9,d*s*.59]],.029,7)
  }
 }
 
+// A flush grate over the hold, with the spare fall coiled on a corner.
+// It sits below the sole of a boot, so it leaves the lane usable.
+function grate(m,w,d){
+ m.beam('oak',0x1b1919,[0,.036,-d],[0,.036,d],w*2,.044)
+ for(const e of [-1,1]){
+  m.beam('oak',oak,[e*w,.076,-d],[e*w,.076,d],.095,.074)
+  m.beam('oak',end,[-w,.076,e*d],[w,.076,e*d],.074,.095)
+  for(const j of [-1,1])m.tube('brass',iron,[[e*w,.112,j*d],[e*w,.123,j*d]],.033,8)
+ }
+ for(let i=-4;i<=4;i++)m.beam('oak',oak,[i*w/5,.079,-d],[i*w/5,.079,d],.047,.045)
+ for(let i=-6;i<=6;i++)m.beam('oak',end,[-w,.078,i*d/7],[w,.078,i*d/7],.04,.042)
+ for(let i=0;i<6;i++)m.tube('oak',i%2?rope:0x826649,ring(-.33*w,.126+i*.003,.53*d,.079+i*.038),.021,6)
+ m.tube('oak',rope,[[-.33*w,.137,.53*d],[.12,.165,.49*d],[.31,.127,.04],[.25,.124,-.47]],.022,6)
+}
+
+function rushes(m,w,d){
+ // Bound reed mats still wet at the foot, enough for a prison screen.
+ bin(m,w,d,.45,tar)
+ for(let j=0;j<3;j++){
+  const u=m.at(0,.44,(j-1)*.58*d),r=w*.57
+  for(let i=0;i<17;i++){
+   const a=2*PI*i/17,x=sin(a)*r,z=cos(a)*r
+   u.tube('oak',i%3?0xac914d:0x787136,[[x,0,z],[x*.78,.73,z*.78],[x*1.15,1.41+.29*hash(i,j),z*1.14]],.061,7)
+  }
+  for(const y of [.3,.88,1.22])for(const l of [-1,0,1])u.tube('oak',l?tar:rope,ring(0,y+l*.036,0,r*(y>.9?1:.89)+.047),.02,6)
+ }
+}
+
 export function prizeCargo(b,s){
  const loads=deckLoads(s)
  if(!loads)return
+ const z={assize:-5.26,tongs:2.26,raid:-3.34,ox:3.7}[s.hunt]
+ if(z)grate(b.at(0,form(s.hull).sheer(z/form(s.hull).half),z),.59,.77)
  for(const {x,y,z,w,d,kind} of loads){
   const m=b.at(x,y,z)
-  if(kind==='ribs')ribs(m,w,d)
+  if(kind==='seizure'){
+   bin(m,w,d,.94,tar)
+   bin(m.at(.039,.96,0,.073),w-.087,d-.096,1.05,oak)
+   for(const e of [-1,1]){
+    const x=e*w*.49
+    m.tube('oak',rope,[[x,0,-d],[x,1,-d],[x,2.06,-d+.11],[x,2.06,d-.04],[x,1,d],[x,0,d]],.033,8)
+    m.beam('brass',brass,[w*e,.68,-.18],[w*e,.68,.18],.17,.045)
+   }
+  }else if(kind==='rush')rushes(m,w,d)
+  else if(kind==='ribs')ribs(m,w,d)
   else if(kind==='net')net(m,w,d,!!s.pale)
   else if(kind==='oil'||kind==='powder'||kind==='pitch')drums(m,w,d,kind)
   else if(kind==='winch')capstan(m,w,d)
