@@ -1790,7 +1790,9 @@ export function makePerson(kind, as, aboard, carries,carriedTier=1) {
     const drop = .853-lowering-.12*grappleWeight-(finishing==='down'?.14*cut:0)+run*(.11*stride*stride-.045)-.39*knee-.135*(wound?.part==='leg'?j:0)-.36*duck - .059*walk*walk*stride*stride - .068*block - .08*busy-.069*poised-.073*stagger-.14*dodge+low*.82-.085*hobble-sink;
     const weight=figure&&!hostile&&!o.player&&!actor.boat&&!actor.deck
       ? .037*(1-min(1,walk*3))*(1-busy)*(1-duck)*Math.tanh(2.6*sin(time*.48+phase+(Number(actorId)||0)*.31)):0
-    hips.position.set(weight-.044*handSide*wind+.093*handSide*cut+.016*walk*swing-.019*wind+.018*cut,drop+.08,-(fencing?.21:.13)*reach-.06*cut+.062*wind+.07*pain-.14*bash-.1*drive);
+    // Step through the cross-body cut to carry the short edge across the centre.
+    const stepIn=fencing&&zone==='left'?.055*cut:0
+    hips.position.set(weight-.044*handSide*wind+.093*handSide*cut+.016*walk*swing-.019*wind+.018*cut,drop+.08,-(fencing?.21:.13)*reach-.06*cut+.062*wind+.07*pain-.14*bash-.1*drive-stepIn);
     hips.rotation.set(0,.065*walk*stride,-weight*.95);
     chest.position.y = .14+.0036*breath;
     chest.rotation.set(lean+.009*breath,turn-.17*walk*stride+.019*look,weight*1.55+.033*walk*swing-.06*wind+.18*stagger+.13*pain,'YXZ');
@@ -1939,10 +1941,10 @@ export function makePerson(kind, as, aboard, carries,carriedTier=1) {
         .lerp(key.fromArray(watchKey),block)
       direction.set(low?.52:-.33,.68,-.74).lerp(key.fromArray(watchKey,3),block)
       if(attack&&!paired){
-        linePose(frameKey,false,zone,.5*(pass+finish),flipAt,visibleLine(actor.fromZone),rip,master,finishing)
+        linePose(frameKey,false,zone,.5*(pass+finish),flipAt,visibleLine(actor.fromZone),rip,master,finishing,false,maul)
         palm.lerp(key.fromArray(frameKey),work)
         direction.lerp(key.fromArray(frameKey,3),work)
-        if(low){
+        if(low&&!(maul&&crush)){
           // The guiding palm needs room between the head and the rear hand.
           palm.x*=.76;palm.z+=.17*work
         }
