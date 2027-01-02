@@ -1,3 +1,4 @@
+import {setRank} from '../shared/growth.js'
 // Chrome with keys and mouse: up the watchtower, the harbour light and the
 // rampart, about the top, a shot over the rail, and down again.
 import assert from 'node:assert/strict'
@@ -13,7 +14,7 @@ const v=await voyage('ladders',({world,p,w,ashore})=>{
  for(let i=0;i<4000;i++){const x=-21420+(i%64)*14-448,z=-2930+Math.floor(i/64)*14-434;let lo=1e9,hi=-1e9;for(let a=-14;a<=14;a+=7)for(let c=-8;c<=8;c+=8){const y=atlas.height(x+a,z+c);lo=Math.min(lo,y);hi=Math.max(hi,y)}if(lo>1.5&&hi<30&&(!best||hi-lo<best.d))best={x:Math.round(x),z:Math.round(z),y:hi,d:hi-lo}}
  for(const [kind,dx] of [['watchtower',-10],['beacon',0],['wall',9]]){const b={id:++w.serial,kind,x:best.x+dx,z:best.z,y:best.y+.1,r:0,owner:p.id,done:true,paid:{},cost:{},count:1,total:1,baseDepth:3};w.province.builds.push(b);spots[kind]=b}
  for(const n of nearbyGrove(atlas.source||atlas,best.x,best.z,32))w.province.felled[n.id]=-1
- p.goods={...p.goods,wood:20};p.belt=['bow','axe','hammer','pick','shovel',null,null,null];p.skills.fighting=3;p.gear.bow=2;p.goods.broadhead=20
+ p.goods={...p.goods,wood:20};p.belt=['bow','axe','hammer','pick','shovel',null,null,null];setRank(p,'marksman',20);p.gear.bow=2;p.goods.broadhead=20
  const b=spots[only[0]];ashore(b.x+3,b.z+15,atlas.height(b.x+3,b.z+15),-.2)
 },{init:()=>{const W=WebSocket;window.WebSocket=class extends W{constructor(...a){super(...a);this.addEventListener('message',e=>{if(typeof e.data!=='string'||!e.data.includes('"stick"'))return;const find=o=>o&&typeof o==='object'&&(o.move==='stick'||o.op==='stick'||o.type==='stick'||o.kind==='stick'||o.event==='stick'?o.at:Object.values(o).map(find).find(Boolean)),at=find(JSON.parse(e.data));if(at)(window.kwStick??=[]).push(at)})}}}})
 const {state,snap,key,page}=v,at=(b,u,w)=>[b.x+u,b.z+w]

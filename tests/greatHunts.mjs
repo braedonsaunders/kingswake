@@ -1,3 +1,4 @@
+import {setRank} from '../shared/growth.js'
 // node tests/greatHunts.mjs [redthroat ...]
 // Start on the last approach with the hunt in the journal where there is one.
 // From here only movement and action packets, delivered one lake tick late.
@@ -192,7 +193,7 @@ export function play(kind,n=2,top=false,careful=true,starter=false,{delay=100,mi
    return p
   }
   if(starter)return p
-  p.skills.fighting=4
+  setRank(p,'oneHanded',30)
   Object.assign(p.gear,{bow:tier,maul:tier,steel:tier,spear:tier})
   for(const [name,a] of Object.entries(armour))if(a.make===(h.ice?'warden':top?'parade':'mail')){
    p.gear[name]=tier;p.worn[a.at]=name

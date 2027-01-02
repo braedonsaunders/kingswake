@@ -301,7 +301,8 @@ test('road combat uses the shared kit, pays one chest to two arrivals, persists 
  ticks(again,15)
  assert.equal(pilot.gold,p.gold)
  assert.equal(again.w.province.enemies.length,0)
- assert.equal(pilot.skills.fighting,p.skills.fighting)
+ assert.deepEqual(pilot.growth.choices,p.growth.choices)
+ assert.ok(pilot.growth.total>=p.growth.total)
 })
 
 

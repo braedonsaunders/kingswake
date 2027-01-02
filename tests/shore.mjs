@@ -1,3 +1,4 @@
+import {setRank} from '../shared/growth.js'
 // Full browser integration against its own ephemeral listener. Fixture
 // saves keep this test independent of the owner's worlds and credentials.
 import {chromium} from 'playwright'
@@ -27,7 +28,7 @@ function visitor(name,x,z){
 visitor('Iris',tree.x,tree.z+2).goods.stone=6
 const hunter=visitor('Alba',camp.x,camp.z+6)
 hunter.tool='sword';hunter.gear.steel=true;hunter.gear.coat=true
-hunter.skills.fighting=4
+setRank(hunter,'oneHanded',30)
 writeFileSync(data+'/lake.json',JSON.stringify(world.save()))
 const server=spawn(process.execPath,['server/index.js'],{env:{...process.env,PORT:'0',KINGSWAKE_DATA:data},stdio:['ignore','pipe','inherit']})
 const closed=once(server,'close')

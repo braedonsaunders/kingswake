@@ -21,7 +21,7 @@ try{
    ['walk 2',a=>{for(let i=0;i<17;i++)a.update(i*.1,1,0,false,{tool:'hands'},i*.1)}],
    ['axe',a=>{for(let i=0;i<9;i++)a.update(i*.1,0,0,false,{tool:'axe'},i*.1)}],
    ['strike',a=>{for(let i=0;i<9;i++)a.update(i*.1,0,.45,false,{tool:'sword'},i*.1)}],
-   ['guard',a=>{for(let i=0;i<9;i++)a.update(i*.1,0,0,true,{tool:'sword',skills:{fighting:3}},i*.1)}],
+   ['guard',a=>{for(let i=0;i<9;i++)a.update(i*.1,0,0,true,{tool:'sword'},i*.1)}],
    ['bow',a=>{for(let i=0;i<19;i++)a.update(i*.1,0,0,false,{tool:'bow',aim:true},i*.1)}],
    ['shovel',a=>{for(let i=0;i<9;i++)a.update(i*.1,0,0,false,{tool:'shovel'},i*.1)}],
    ['swim',a=>{for(let i=0;i<25;i++)a.update(i*.1,1,0,false,{swim:true,depth:0},i*.1);a.group.position.y=.6}],

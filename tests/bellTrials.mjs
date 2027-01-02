@@ -1,3 +1,4 @@
+import {setRank} from '../shared/growth.js'
 // Live server controls, no hit, damage, spawn or victory commands. Each
 // leg starts on a saved objective. Sailing between marks is not timed.
 // Use LIVE=1 for wall-clock play. The fast pass uses the same input queue.
@@ -26,7 +27,7 @@ function load(n,index,count,attempt,still){
   const entry=readJob(id,p.jobs),step=entry.step,t=stepTarget(entry,w.time,w,p.id)
   if(!step.ship&&!step.den&&step.do!=='clear')throw Error(id+' '+step.do)
   const tier=n>=17?7:n>=9?4:1
-  p.skills.fighting=tier-1
+  setRank(p,'oneHanded',Math.min(100,1+6*(tier-1)))
   p.gear.sword=tier
   if(tier>1)for(const [key,item] of Object.entries(armour))if(item.make===(tier===7?'hide':'quilt')){
    p.gear[key]=tier;(p.worn??={})[item.at]=key

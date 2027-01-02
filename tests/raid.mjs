@@ -1,3 +1,4 @@
+import {setRank} from '../shared/growth.js'
 // Grubb & Company call on a town of one's own, in a real browser. PART=pay|fight|
 // alone|sunk|bed says how it goes; SOULS how many there are at home; WON how often
 // he has been seen off.
@@ -25,7 +26,7 @@ const v=await voyage(process.env.NAME||'raid-'+part,({world,p,w})=>{
  for(let i=0;i<400;i++){w.time=Math.round((w.time+.1)*10)/10;tickHolds(world)}
  w.time=+(process.env.T||420);for(const q of d().folk){q.at=w.time;delete q.p}
  Object.assign(d(),{raidAt:w.time+4,raid:{n:won,won},callAt:1e9,next:1e9,boat:null,flags:+(process.env.FLAGS||won)});if(process.env.TOWER){const b=s.builds.find(b=>b.kind==='watchtower');Object.assign(d().folk[2],{j:b.id,own:0})}
- p.skills={...p.skills,fighting:4};const [ox,oz]=process.env.CAM?[-52,-18]:[3,5];p.travel.x=X+ox;p.travel.z=Z+oz;p.travel.y=world.atlas.height(X+ox,Z+oz)
+ setRank(p,'oneHanded',30);const [ox,oz]=process.env.CAM?[-52,-18]:[3,5];p.travel.x=X+ox;p.travel.z=Z+oz;p.travel.y=world.atlas.height(X+ox,Z+oz)
 },{quality:process.env.QUALITY||'balanced',width:+(process.env.W||1440),height:+(process.env.H||860)})
 const {page}=v;page.setDefaultTimeout(4000)
 const look=()=>page.evaluate(()=>{const g=window.kw,h=g.w.province.holds[0],d=g.hearths[h.id];return {t:g.w.time,call:d.call,boat:g.holds.live.get(h.id)?.boat&&{x:g.holds.live.get(h.id).boat.x,z:g.holds.live.get(h.id).boat.z},men:g.w.province.enemies.map(e=>({id:e.id,x:e.x,z:e.z,y:e.y,hp:e.hp,k:e.kind,n:e.name,calm:e.calm,load:e.load})),me:{x:g.walker.x,z:g.walker.z,hp:g.p.hp},flags:d.flags,mode:g.mode,stock:{...h.stock},acts:d.folk.map(q=>q.a).join()}})

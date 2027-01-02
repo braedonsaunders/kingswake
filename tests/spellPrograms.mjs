@@ -30,7 +30,7 @@ try{
   const {makeHands}=await import('/src/hands.js')
   const {magicView}=await import('/src/magic.js'),{spells}=await import('/shared/spells.js')
   const scene=new T.Scene(),camera=new T.PerspectiveCamera(51,16/9,.035,500),crew=new Map()
-  const hands=makeHands(),p={id:1,ship:{x:0,y:0,z:0},worn:{},gear:{boardingaxe:3,wand:10,staff:13},tool:'hands',skills:{}}
+  const hands=makeHands(),p={id:1,ship:{x:0,y:0,z:0},worn:{},gear:{boardingaxe:3,wand:10,staff:13},tool:'hands'}
   const w={time:10,province:{fields:[]}},g={p,w,players:[p],day:.5,sound:{near(){},emit(){}},lamps:{move(){}}}
   // Count unique pairs of compiled stages. Mirrored hands have opposite
   // winding and separate pipelines, but share the same program.
