@@ -57,7 +57,7 @@ export function createJobs(g,api){
   if(chart)setTowns(chart)
   const b=state()
   if(!b.track)return null
-  const e=readJob(b.track,b,true)
+  const e=readJob(b.track,b,true,g.w)
   return e?.step||e?.offer?e:null
  }
 
@@ -268,7 +268,7 @@ export function createJobs(g,api){
   if(entry?.job?._slim){
    if(g.walker&&face)g.parley?.face(face)
    try{await ensurePlaceById(entry.job._place)}catch{return}
-   entry=readJob(entry.id,state(),true)||entry
+   entry=readJob(entry.id,state(),true,g.w)||entry
    if(!entry?.step)return
   }
   const {id,job,step}=entry,w=g.w,p=player()
@@ -292,7 +292,7 @@ export function createJobs(g,api){
   if(step.do==='find'&&step.work&&!worked&&g.handiwork){
    api.resume()
    g.handiwork.begin(entry,()=>{
-    const next=readJob(id,state(),true)
+    const next=readJob(id,state(),true,g.w)
     if(!next?.step||next.index!==entry.index)return
     if(step.release){
      if(g.walker){g.walker.pitch=-.08;g.walker.yaw=step.yaw+.48}
@@ -318,7 +318,7 @@ export function createJobs(g,api){
     if(c.work){
      api.resume()
      g.handiwork.begin(entry,choice=>{
-      const next=readJob(id,state(),true)
+      const next=readJob(id,state(),true,g.w)
       if(!next?.step||next.index!==entry.index)return
       if(choice===undefined)return showStep(next,face,more,true)
       mark.pick({choice})
@@ -328,7 +328,7 @@ export function createJobs(g,api){
     if(c.choice===undefined)return false
     const rev=sendOp(id,'step',{choice:c.choice})
     waitChange(rev,b=>{
-     const next=readJob(id,b,true)
+     const next=readJob(id,b,true,g.w)
      if(!next||next.done)return talkDone(site,mark,next||entry)
      const ns=locateJob(next,player(),g.w?.time,g.w)
      if(ns.here&&(next.step?.do==='choose'||ns.personKey&&ns.personKey===spot.personKey))return showStep(next,face,more)

@@ -31,3 +31,25 @@ test('Notes in an open or completed book follow this season without changing pro
  assert.match(readJob(id,book,true,spring).logs.at(-1),/^Ida needs a fish. Cast off the long pier\.$/)
  assert.match(readJob(id,book,true,ice).logs.at(-1),/dark strip/)
 })
+
+test('Ida’s entry on the wire and in the journal agree for all three first mornings',async()=>{
+ const {starts,buildStart}=await import('../server/starts.js')
+ const {stepTarget}=await import('../shared/jobs.js')
+ const id='corkwater.line'
+ for(const card of ['spring','july','january']){
+  const notices=[]
+  const world=buildStart(starts.get(card),[{key:'rowan',name:'Rowan'}],m=>{
+   if(m.type==='job'&&m.op==='step')notices.push(m)
+  })
+  const p=world.people.rowan,{w}=world
+  p.jobs.open={[id]:{b:[1],s:3}}
+  p.jobs.track=id
+  const {x,y,z}=stepTarget(readJob(id,p.jobs),w.time,w,p.id)
+  Object.assign(p.travel,{x,y,z})
+  world.action(p,{type:'job',op:'step',id,rev:p.jobs.rev})
+  const last=readJob(id,p.jobs,true,w).logs.at(-1)
+  assert.match(last,/Ida needs a fish/)
+  assert.equal(last.includes('dark strip'),card==='january')
+  assert.equal(notices.at(-1)?.log,last,card)
+ }
+})

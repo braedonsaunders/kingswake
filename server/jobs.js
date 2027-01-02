@@ -42,7 +42,7 @@ import {have,pay,reward as award} from './goods.js'
 import {roleOf} from '../shared/settle/kit.js'
 import {shipless} from '../shared/start.js'
 import {
- optionBlock,emptyJobs,jobById,readJob,flattenSteps,stepCost,stepTarget,locateJob,stepWorldPos,stepTask,
+ optionBlock,emptyJobs,jobById,readJob,stepLog,flattenSteps,stepCost,stepTarget,locateJob,stepWorldPos,stepTask,
  bundleText,parcelOf,escortOf,resolvePerson,missingText,sameCompany,ready,setTowns,storyStart
 } from '../shared/jobs.js'
 
@@ -618,7 +618,7 @@ function advance(world,p,id,book,rec,step,led=null){
  enterStep(world,p,id,rec,next)
  if(step?.give)payBundle(world,p,step.give)
  book.rev++
- world.emit({type:'job',op:'step',only:p.id,id,s:rec.s,log:step?.log||'',next:next?.do||'',...(led&&{by:led.name})})
+ world.emit({type:'job',op:'step',only:p.id,id,s:rec.s,log:step&&stepLog(step,world.w)||'',next:next?.do||'',...(led&&{by:led.name})})
  for(const o of with_){
   const mine=o.jobs.open[id]
   if(id==='carry.cradle'&&rec.s===1)mine.helping=1
