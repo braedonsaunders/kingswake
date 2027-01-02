@@ -8,7 +8,7 @@ import {tierOf} from '../shared/ladder.js'
 import {finishGear} from './tierSurface.js'
 import {edgeContact,heldStroke} from './edgeFeel.js'
 import {impactTime,swingTime} from '../shared/reach.js'
-import {tuckSleeve} from './ownSleeves.js';
+import {tuckSleeve,sleeveDrop} from './ownSleeves.js';
 import {followThrough,tip as workingEnd} from './followThrough.js'
 import {twoHands,arms,melee,trap,isThrown,isAmmo} from '../shared/weapons.js'
 import {shieldOut,wornOf} from '../shared/armour.js'
@@ -719,7 +719,7 @@ export function makeHands() {
       if(carry&&active&&age<draw){grip.position.lerp(past,1-prepare);grip.quaternion.slerp(angle,1-prepare)}
       if(slash)model.group.rotation.y=mix(-.54,-.6-.51*sin(PI*pass),amount)
       glow=game.reduceCombat?0:.14*sin(PI*pass)*amount
-      return max(guard,zone==='top'||c?.power?amount:0)
+      return max(guard,zone==='top'||c?.power||c?.finisher?amount:0)
     }
 
     if(carried(equipped)){
@@ -881,7 +881,13 @@ export function makeHands() {
         grip.position.z+=.51*jab
       }else if(shieldOut(p)){raiseShield(bash);}else if(brace>.018){
         support.visible=left.visible=true;
-        left.position.set(0,-.944,0).applyQuaternion(grip.quaternion).add(grip.position);
+        const move=cutting&&c.finisher
+        if(move==='gap'||move==='disarm'){
+          left.position.copy(workingEnd(model,model.inlay.visible?'steel':equipped))
+            .multiplyScalar(move==='gap'?.37:.17).applyQuaternion(model.group.quaternion)
+        }else left.position.set(0,-.944,0)
+        left.position.applyQuaternion(grip.quaternion).add(grip.position)
+        if(move==='knockback'||move==='down')left.position.set(-1.58,-1.64,-5.5-3.1*sin(PI*game.edgePhase))
         left.position.x-=3*(1-brace);left.position.y-=2.47*(1-brace);
         left.quaternion.copy(grip.quaternion);left.rotateY(-.47);
         heel('grip').applyQuaternion(left.quaternion).add(left.position);
@@ -957,6 +963,13 @@ export function makeHands() {
         left.quaternion.premultiply(kickTurn)
       }
       grip.rotateOnWorldAxis(kickAxis,twist)
+    }
+    if(cutting&&left.visible&&twoHands(equipped)){
+      // Ease both hands down together as a long haft passes overhead.
+      // The distance between the palms and the length of the sleeves stay fixed.
+      heel('grip').applyQuaternion(left.quaternion).add(left.position)
+      const drop=sleeveDrop(pivot,max(58,camera.fov))
+      left.position.y-=drop;grip.position.y-=drop
     }
     if(left.visible&&equipped!=='bow'){
       heel('grip').applyQuaternion(left.quaternion).add(left.position);

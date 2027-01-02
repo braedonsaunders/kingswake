@@ -40,7 +40,20 @@ export function followThrough(model,key,grip,left,game,s){
   // At work: from where the hands naturally are, onto the thing itself.
   to.copy(mark).setLength(Math.min(mark.length(),far*stretch))
   axis.copy(to).sub(hands).normalize()
- }else axis.set(-.115,.085,-1).normalize()
+ }else{
+  const c=game.cut
+  // The tip still arrives on the mark. Change the angle of approach,
+  // leaving the wrist on the side that actually made this cut.
+  if(c?.finisher)return
+  if(c?.master)axis.set(.41,.38,-1)
+  else if(c?.reply)axis.set(-.4,.123,-1)
+  else if(c?.zone==='top')axis.set(-.27,.06,-1)
+  else if(c?.zone==='left')axis.set(.64,.169,-1)
+  else if(c?.zone==='right')axis.set(-.644,.119,-1)
+  else if(c?.zone==='low')axis.set(-.098,.49,-1)
+  else axis.set(-.115,.085,-1)
+  axis.normalize()
+ }
  turn.setFromUnitVectors(v.normalize(),axis)
  turn.slerp(identity,1-f)
  if(!mark)to.set(.15,-.62,-far)

@@ -104,6 +104,21 @@ function deckRootOf(g,deck){
  return l?.near?.visible?l.near:l?.far?.visible?l.far:null
 }
 
+// Height change per metre along the two deck axes. A fighter's root
+// stays upright, but each sole takes the hull's roll and pitch.
+export function deckGrade(g,deck,out){
+ const root=deckRootOf(g,deck)
+ if(root){
+  root.updateWorldMatrix(true,false)
+  const m=root.matrixWorld.elements
+  return out.set(m[1],0,m[9])
+ }
+ const y=deckStand(g,deck,0,0,0,out).y
+ const x=deckStand(g,deck,1,0,0,out).y-y
+ const z=deckStand(g,deck,0,0,1,out).y-y
+ return out.set(x,0,z)
+}
+
 // Transform a deck-local point into world space for any vessel or floating site.
 export function deckStand(g,deck,x,y,z,out=new T.Vector3()){
  if(!deck)return out.set(x,y,z)

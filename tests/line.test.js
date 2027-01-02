@@ -48,3 +48,32 @@ test('nobody adds the delay to a clock that already holds it',()=>{
  for(const f of readdirSync('src').filter(f=>f.endsWith('.js')))
   assert.doesNotMatch(readFileSync('src/'+f,'utf8'),/w\??\.time[^,;\n]{0,12}\+ *\(?g\.line\??\.lag/,f)
 })
+test('a cold frame cannot carry a displayed guard half a second beyond the lake',()=>{
+ let ms=1000000;performance.now=()=>ms
+ try{
+  const line=makeLine()
+  line.hear(600);line.echo(ms-30)
+  const before=line.now()
+  ms+=1000;line.hear(600.4)
+  for(let i=0;i<24;i++){
+   const t=line.now()
+   assert.ok(t>=before&&t<=line.confirmed+.116,t+' vs '+line.confirmed)
+   ms+=100;line.hear(600.5+i/10)
+  }
+ }finally{performance.now=real}
+})
+test('the first attack after leaving a paused menu is shown on lake time',()=>{
+ let ms=1000000;performance.now=()=>ms
+ try{
+  const line=makeLine()
+  line.hear(610);line.echo(ms-22)
+  for(let i=0;i<150;i++){
+   if(i%12===0)line.hear(610)
+   line.now(ms/1000,true);ms+=1000/60
+  }
+  for(let i=1;i<=30;i++){
+   ms+=100;line.hear(610+i/10)
+   assert.ok(Math.abs(line.now()-line.confirmed)<.116)
+  }
+ }finally{performance.now=real}
+})

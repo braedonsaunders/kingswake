@@ -1,5 +1,12 @@
-import {canGuard,canSwitch,tempo,duelRules,feintWindow,zoneOf,zones} from '../shared/duel.js'
+import {predictFinish,canGuard,canSwitch,tempo,duelRules,feintWindow,zoneOf,zones} from '../shared/duel.js'
 import {impactTime,swingTime} from '../shared/reach.js'
+
+// The guard edge uses lake time, independently of interpolated reach.
+// Never predict beyond the tick following the last received snapshot.
+export function pressTime(g){
+ const t=g.line?.confirmed
+ return t>=0?Math.min(g.w.time,t+duelRules.tick):g.w.time
+}
 
 // Read the gesture before sensitivity, camera inversion or a long frame can
 // change its direction. A resting thumb and a slow drift are not gestures.
@@ -35,11 +42,16 @@ export function chooseZone(g,z,send,pose){
   if(c.pending)commitFeint(g,send)
  }else if(g.p.guard)pose()
 }
+export function forecast(g){
+ const c=g.cut
+ c.finisher=predictFinish(g.p,c.zone,c.pair,g.w.time+Math.max(0,c.contact-(g.clock-c.start)))
+}
 export function commitFeint(g,send){
  const c=g.cut,left=c.contact-(g.clock-c.start)
  if(!g.swing||!canSwitch(g.p,left)||c.hit||c.cancel||c.missed||c.tool!==g.p.tool){c.pending=null;return}
  if(left>feintWindow(g.p))return
  c.fromZone=c.zone;c.zone=c.pending;c.pending=null;c.feintAt=g.clock
+ forecast(g)
  send('combat',{move:'feint',zone:c.zone,seen:g.w.time})
  g.sound?.play('draw-false',.58)
 }

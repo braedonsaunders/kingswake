@@ -1,12 +1,14 @@
 import test from 'node:test'
+import {Group,Vector3} from 'three'
+import {deckGrade} from '../src/deckPeople.js'
 import assert from 'node:assert/strict'
 import {makeHands} from '../src/hands.js'
 import {makePerson} from '../src/people.js'
 import {arms,melee} from '../shared/weapons.js'
 import {parryCue} from '../src/edgeFeel.js'
-import {contactOf,commitFeint,chooseZone,opponent,stroke,zoneInput} from '../src/fencing.js'
+import {forecast,pressTime,contactOf,commitFeint,chooseZone,opponent,stroke,zoneInput} from '../src/fencing.js'
 import {linePose} from '../src/bladeMotion.js'
-import {newGrowth,setRank} from '../shared/growth.js'
+import {choose,newGrowth,setRank} from '../shared/growth.js'
 import {zones} from '../shared/duel.js'
 
 test('a short mouse gesture and a thumb flick agree, drift and diagonal jitter leave the guard alone',()=>{
@@ -111,4 +113,169 @@ test('trained wrists shorten contact and recovery, Close watch can turn at the l
  turn();assert.equal(events.length,0)
  setRank(p,'dualWield',75);p.growth.choices.dualWield75='twinWatch'
  turn();assert.deepEqual(events,[{move:'feint',zone:'left',seen:5}])
+})
+
+test('a guard after a stalled frame never claims more than one future tick',()=>{
+ const g={w:{time:616.304},line:{confirmed:615.8}}
+ assert.equal(pressTime(g),615.9)
+ g.w.time=615.849
+ assert.equal(pressTime(g),g.w.time)
+ g.w.time=615.758
+ assert.equal(pressTime(g),g.w.time)
+})
+
+const swordsman=zone=>({id:1,tool:'sword',gear:{sword:true},worn:{},growth:newGrowth(),zone,spar:2})
+const ankle=(a,s)=>a.bones['foot'+s].getWorldPosition(new Vector3())
+const sole=(a,s,z=0)=>a.bones['foot'+s].localToWorld(new Vector3(0,-.08,z))
+test('the rear boot rolls on a fixed toe as the front boot advances and recovers',()=>{
+ const a=makePerson('player','sailor'),hits=[]
+ for(const zone of zones){
+  const p=swordsman(zone)
+  let toe,front
+  for(let i=-50;i<=60;i++){
+   const t=10+i*.01
+   if(i===0)p.cutAt=10
+   a.update(t,0,0,false,p,t)
+   if(i<0)continue
+   toe??=sole(a,-1,-.18);front??=ankle(a,1)
+   assert.ok(sole(a,-1,-.18).distanceTo(toe)<.003,zone+' '+i)
+   if(i===10)assert.ok(ankle(a,1).y>.105)
+   if(i===19){
+    assert.ok(ankle(a,1).z<front.z-.19&&ankle(a,-1).y>.14)
+    const palm=a.bones.hand1.getWorldPosition(new Vector3())
+    for(const other of hits)assert.ok(other.distanceTo(palm)>.14)
+    hits.push(palm)
+   }
+   if(i===60)assert.ok(ankle(a,1).distanceTo(front)<.005)
+  }
+ }
+})
+test('the blades meet in every matching guard at sword distance',()=>{
+ for(const zone of zones){
+  const a=makePerson('player','sailor'),b=makePerson('raider'),p=swordsman(zone)
+  const foe={move:'cut',zone,target:p.id,wind:10,duration:1.18}
+  b.group.position.z=-2.14
+  for(let i=-70;i<=0;i++){
+   const t=10+i*.01
+   b.group.rotation.y=Math.PI
+   a.update(t,0,0,true,p,t);b.update(t,0,0,false,foe,t)
+  }
+  const edge=who=>{
+   const v=new Vector3(),w=new Vector3()
+   assert.ok(who.edge(v,w))
+   return [v,w]
+  }
+  const [u,v]=edge(a),[x,y]=edge(b)
+  let gap=Infinity
+  const s=new Vector3(),t=new Vector3()
+  for(let i=0;i<=60;i++)for(let j=0;j<=60;j++)gap=Math.min(gap,s.lerpVectors(u,v,i/60).distanceTo(t.lerpVectors(x,y,j/60)))
+  assert.ok(gap<.035,zone+' '+gap)
+ }
+})
+
+test('each boot finds its own tread, then stays in hull coordinates when the deck moves',()=>{
+ const a=makePerson('player','sailor'),p=swordsman('low')
+ let probes=0
+ const stairs={height:(x,z)=>{probes++;return z<0?.16:0}}
+ for(let i=0;i<75;i++)a.update(1+i/60,0,0,true,p,1+i/60,stairs)
+ assert.ok(Math.abs(sole(a,1).y-.16)<.002)
+ assert.ok(Math.abs(sole(a,-1).y)<.002)
+ assert.ok(probes<=9)
+ p.travel={deck:{id:'ship',x:2,z:3,yaw:0}}
+ const before=probes
+ for(let i=0;i<60;i++){
+  a.group.position.set(i/10,4+Math.sin(i/10),.1*i)
+  a.group.rotation.set(.03,i*.02,.09,'YXZ')
+  a.update(3+i/60,0,0,true,p,3+i/60,stairs)
+  const local=a.group.worldToLocal(sole(a,1))
+  assert.ok(Math.abs(local.y)<.003)
+  assert.ok(Math.abs(local.z+.215)<.01)
+ }
+ assert.equal(probes,before)
+})
+test('circling takes alternating steps without dragging the planted foot',()=>{
+ const a=makePerson('player','sailor'),p=swordsman('right')
+ const high=[0,0]
+ let feet
+ for(let i=-45;i<100;i++){
+  const angle=Math.max(0,i/125)
+  a.group.position.set(1.8*Math.sin(angle),0,1.8*Math.cos(angle))
+  a.group.rotation.y=angle
+  a.update(10+i/60,i>0?.36:0,0,true,p,10+i/60)
+  const now=[ankle(a,-1),ankle(a,1)]
+  if(i>0){
+   assert.ok(now.some((v,j)=>v.distanceTo(feet[j])<.003),'skated at '+i)
+   for(const [j,v] of now.entries())high[j]=Math.max(high[j],v.y)
+  }
+  feet=now
+ }
+ assert.ok(high.every(y=>y>.153))
+})
+test('disarm releases the existing blade in the last grip and clears it on recovery',()=>{
+ const a=makePerson('duelist'),p={target:1,zone:'right'}
+ a.update(1,0,0,false,p,1)
+ const n=a.group.children.length,from=a.weapon.getWorldPosition(new Vector3())
+ Object.assign(p,{finishedAt:1,finishedBy:'disarm',disarmed:2.65})
+ a.update(1.01,0,0,false,p,1.01)
+ const loose=a.group.children.at(-1)
+ assert.equal(a.weapon.visible,false)
+ assert.equal(a.group.children.length,n+1)
+ assert.ok(loose.position.distanceTo(from)<.04)
+ a.update(1.67,0,0,false,p,1.67)
+ assert.ok(loose.position.y<.11&&loose.position.x>from.x+.5)
+ a.update(2.7,0,0,false,p,2.7)
+ assert.equal(a.group.children.length,n)
+ assert.equal(a.weapon.visible,true)
+})
+
+test('the shoulder stays outside the lens through every strike and two-handed gather',()=>{
+ const rig=makeHands(),end=new Vector3()
+ for(const tool of ['sword',...Object.keys(arms).filter(melee)])for(const zone of zones){
+  const p={tool,gear:{[tool]:true},zone},g={p,w:{},zone,fight:true}
+  const c={...stroke(tool,false,false,false),zone,start:5}
+  for(let i=-25;i<=55;i++){
+   const age=i/70
+   g.clock=g.w.time=5+age
+   if(i===0)g.cut=c
+   if(age>=c.contact)c.hit=5+c.contact
+   g.swing=age>0&&age<c.period?age/c.period:0
+   rig.update(1/70,g.clock,tool,g.swing,0,16/9,g)
+   rig.scene.updateMatrixWorld()
+   const a=rig.camera.fov*Math.PI/360
+   rig.scene.traverseVisible(o=>{
+    if(!o.userData.quilt)return
+    end.set(0,6.6,0).applyMatrix4(o.matrixWorld)
+    assert.ok(-end.y*Math.cos(a)+end.z*Math.sin(a)>.94,tool+' '+zone+' '+age)
+   })
+  }
+ }
+})
+test('the feet take the roll and pitch of a live hull without leaning the fighter',()=>{
+ const root=new Group(),g={drawnHull:()=>root},p=swordsman('right')
+ const floor={grade:(deck,out)=>deckGrade(g,deck,out)}
+ const a=makePerson('player','sailor')
+ p.travel={deck:{id:'p:3',x:0,z:0,yaw:0}}
+ for(let i=0;i<90;i++){
+  const t=i/60+5
+  root.rotation.set(.12*Math.cos(t),.31*t,.16*Math.sin(t),'YXZ')
+  a.group.rotation.y=root.rotation.y
+  a.update(t,0,0,true,p,t,floor)
+  if(i<20)continue
+  for(const s of [1,-1]){
+   const at=root.worldToLocal(sole(a,s))
+   assert.ok(Math.abs(at.y)<.006,at.y)
+  }
+ }
+})
+test('a learned finishing line is visible before the server answers, and expires at projected contact',()=>{
+ const p=swordsman('low')
+ setRank(p,'blade',100)
+ choose(p,'bladeBack')
+ p.lastCuts={weapon:'sword',at:10,lines:[{zone:'right'},{zone:'top'}]}
+ const g={p,w:{time:10.4},clock:1,cut:{...stroke('sword',false,false,false,p),zone:'low',start:1}}
+ forecast(g)
+ assert.equal(g.cut.finisher,'gap')
+ g.w.time=10.91
+ forecast(g)
+ assert.equal(g.cut.finisher,null)
 })

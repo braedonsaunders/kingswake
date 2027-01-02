@@ -268,7 +268,7 @@ export function makeJustice(scene,g){
    group.children[0].castShadow=r<29
    group.position.copy(at)
    group.rotation.y=at.angle??e.angle
-   a.update(now,min(1,at.speed*.32),0,e.block,actorAction(a,e,now),now)
+   a.update(now,min(1,at.speed*.32),0,e.block,actorAction(a,e,now),now,g.fightFloor)
    a.group.shotId=e.id
    if(!e.down)standing.push([e,a])
    a.relax(e,dt,now,g.clock)

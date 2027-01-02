@@ -531,12 +531,12 @@ export async function province(renderer,chart,g,api,ready){
    const cradle=!air&&hasBasket(p,p.travel)
    const parcel=!cradle&&!busy&&!p.fishing&&!p.sign&&!p.travel.swim&&!p.travel.rung&&p.bale&&p.tool==='hands'
    const actor=cradle||p.cast||p.waking!=null?{...p,tool:'hands'}:air?{...p,travel:air,tool:'hands',doing:null,tuneEnd:0}:busy||p.fishing||p.tuneEnd>g.w.time?{...p,tool:'hands'}:p
-   other.update(g.clock,busy?0:stride,air?0:swing,!air&&!!p.guard,actor,g.w.time,null,path)
+   other.update(g.clock,busy?0:stride,air?0:swing,!air&&!!p.guard,actor,g.w.time,g.fightFloor,path)
    posture(other,actor,g.clock,here,g.thief,g.w)
    castOther(other,p,g.w.time)
    if(air)stream(other,g.clock,flying(other,air,g.clock,p.sign))
    else if(other.loose){other.loose.cloth?.dispose();other.loose=null}
-   if(!busy&&path&&!p.travel.swim&&!p.travel.rung)pivot(other,path,dt)
+   if(!other.group.userData.fencing&&!busy&&path&&!p.travel.swim&&!p.travel.rung)pivot(other,path,dt)
    else if(path)path.heading=path.yaw
    if(here.fall?.wings>g.w.time)flying(other,{lift:1,speed:6,bank:0,pitch:here.pitch||0},g.clock,p.sign)
    else if(!busy&&path?.lift)airborne(other,path.lift)

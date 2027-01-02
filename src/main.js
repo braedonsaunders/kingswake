@@ -1,6 +1,6 @@
 import {canGuard,duelRules,offhand,strokeCost} from '../shared/duel.js'
 import {perk} from '../shared/growth.js'
-import {chooseZone,practiceReady,stroke,zoneInput,commitFeint} from './fencing.js'
+import {forecast,chooseZone,practiceReady,stroke,zoneInput,commitFeint} from './fencing.js'
 import {hiding} from './concealment.js'
 import {lotClaims} from '../shared/lotClaims.js'
 import {knocking} from '../shared/waterMeetings.js'
@@ -1001,6 +1001,7 @@ function strike(power,reply,pair){
  const step=power?3:reply||!chain?1:last.step%3+1
  g.replyUntil=0
  g.cut={...stroke(tool,power,reply,pair,g.p),start:g.clock,zone:g.zone,step,carry:chain&&last.held&&g.clock-last.start<.66}
+ forecast(g)
  nextHit=g.clock+g.cut.period
  g.swing=.001;g.power=power
  if(!power&&!pair&&tool!=='hands')g.crowd?.swing(),g.callers?.swing()
@@ -1819,7 +1820,7 @@ function frame(ms){
  if(view)safe('picture',()=>(picture??=pictureWatch(g,view.renderer,said=>{if(ws?.readyState===1)ws.send(JSON.stringify({type:'graphics',...said}))})).frame(ms,curtain))
  const dt=clamp((ms-last)/1000,.001,.1);last=ms
  const n=Math.ceil(dt*60)
- if(g.w&&g.settled)g.w.time=g.line.now(ms/1000)
+ if(g.w&&g.settled)g.w.time=g.line.now(ms/1000,g.reading)
  if(g.p?.blood&&g.w)safe('blood',()=>g.oldBlood.update(keys))
  safe('pad',()=>pads.update(dt))
  safe('opening',()=>g.opening.update())
@@ -1915,7 +1916,7 @@ async function start(){
   if(p.hp<g.p.hp)pad.rumble(.9,.6,230)
   const {tool,guard}=g.p
   const lead=p.mate&&g.players.find(o=>o.id===p.mate)
-  Object.assign(g.p,p,{practice:p.practice,spar:p.spar,mount:p.mount,flock:p.flock,shipless:p.shipless,waking:p.waking,cast:p.cast,wisp:p.wisp,outline:p.outline,sounding:p.sounding,relief:p.relief,offerHand:p.offerHand,cold:p.cold,air:p.air,tool:!owns(p,tool)&&(arms[tool]||isThrown(tool)||tool==='grain')&&!g.swing?'hands':tool,guard,mate:p.mate,deckhand:p.deckhand,race:lead?lead.race:p.race,down:p.down,lifting:p.lifting,doing:p.doing,course:p.course,pair:p.pair,eating:p.eating,farm:p.farm,kin:p.kin});g.clan.hear();soar.hear();g.night.hear(p,g.w)
+  Object.assign(g.p,p,{lastCuts:p.lastCuts,practice:p.practice,spar:p.spar,mount:p.mount,flock:p.flock,shipless:p.shipless,waking:p.waking,cast:p.cast,wisp:p.wisp,outline:p.outline,sounding:p.sounding,relief:p.relief,offerHand:p.offerHand,cold:p.cold,air:p.air,tool:!owns(p,tool)&&(arms[tool]||isThrown(tool)||tool==='grain')&&!g.swing?'hands':tool,guard,mate:p.mate,deckhand:p.deckhand,race:lead?lead.race:p.race,down:p.down,lifting:p.lifting,doing:p.doing,course:p.course,pair:p.pair,eating:p.eating,farm:p.farm,kin:p.kin});g.clan.hear();soar.hear();g.night.hear(p,g.w)
  }
  async function onmessage(m){
   if(m.type==='renamed'){game.name=m.name;markGame(game);return}

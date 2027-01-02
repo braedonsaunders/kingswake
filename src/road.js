@@ -1,3 +1,4 @@
+import {nearbyGround} from '../shared/lakeside.js'
 import {newGround} from './newGround.js'
 import {campBlade} from '../shared/weapons.js'
 import {regionTier,tierOf} from '../shared/ladder.js'
@@ -27,7 +28,7 @@ import {uniformOf} from '../shared/armourRack.js'
 import {wear,master,dressed} from './figures.js'
 import {shouldered} from './throng.js'
 import {errand} from './errands.js'
-import {deckStand,deckStandYaw} from './deckPeople.js'
+import {deckStand,deckStandYaw,deckGrade} from './deckPeople.js'
 
 const {sin,PI}=Math
 const colours={
@@ -158,6 +159,10 @@ function aftermath(scene,chart,g){
 }
 
 export function road(scene,chart,g){
+ const footing=g.fightFloor={
+  grade:(deck,out)=>deckGrade(g,deck,out),
+  height:(x,z,y)=>y==null?chart.height(x,z):nearbyGround(chart,{y},x,z,g.w.province)
+ }
  const news=aftermath(scene,chart,g)
  const sluice=marches.find(c=>c.kind==='mouth'),chain=riverChain(scene,sluice)
  const actors=new Map(),debris=impacts(scene,g)
@@ -274,7 +279,7 @@ export function road(scene,chart,g){
    const action=actorAction(a,e,g.w.time)
    const cut=Math.max(0,1-(g.w.time-(action.swung??-5))/.52)
    if(e.beast)a.update(g.w.time,dt,at.speed,{bow:e.wind?1:0,lie:e.stun>g.w.time?.6:0},distance(e,p))
-   else a.update(g.w.time,e.act==='sleep'||e.flight&&e.flight.pose!=='run'?0:Math.min(1,at.speed*.32),cut?1-cut:0,e.guard,a.startleUntil>g.clock&&!e.wind?{...action,startled:true}:action,g.w.time,chart)
+   else a.update(g.w.time,e.act==='sleep'||e.flight&&e.flight.pose!=='run'?0:Math.min(1,at.speed*.32),cut?1-cut:0,e.guard,a.startleUntil>g.clock&&!e.wind?{...action,startled:true}:action,g.w.time,footing,e.deck?at:null)
    applyCampAct(a,e,g.clock)
    if(e.people==='krell'){
     wingPose(a,e,dt,g.w.time)
