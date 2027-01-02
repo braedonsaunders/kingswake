@@ -39,7 +39,7 @@ import {under} from '../shared/bodies.js'
 import {benefit} from '../shared/meals.js'
 import {soak,steady,breathing,dodgeShare} from '../shared/armour.js'
 import {melee,isThrown,arms,arrows,edgeFactor,bowLike,campBlade} from '../shared/weapons.js'
-import {obscured,placeField,onFire} from './field.js'
+import {obscured,placeField,onFire,landingHeight} from './field.js'
 import {afflict} from './conditions.js'
 import {interruptEating} from './kit.js'
 import {breakFree} from './justice.js'
@@ -664,7 +664,7 @@ function advance(game,shot){
   if(!stop&&catchNote(game,victim,shot,hit))return false
   emit(game,'stick',{shot:id,at:stop||hit||b,ground:!!stop})
   if(shot.arrow==='firearrow'&&!source.deck&&!victim?.deck){
-    const at=stop||hit||b,y=game.t.height(at.x,at.z)
+    const at=stop||hit||b,y=landingHeight(game,at)
     if(!stop&&hit&&victim?.kind==='quarrywarden')victim.dry=w.time+16
     if(y>0&&at.y-y<3)onFire(game,{...at,y},source.id)
   }

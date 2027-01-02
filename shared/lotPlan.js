@@ -49,4 +49,4 @@ export function lotCounter(lot){
  return null
 }
 
-export const stairGap=plan=>({z:min(plan.d/2-.81,2.87),w:1.3})
+export const stairGap=plan=>({z:min(plan.d/2-.81,max(2.87,plan.d*.4)),w:1.3})
