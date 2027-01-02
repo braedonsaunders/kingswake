@@ -325,7 +325,7 @@ for(const month of [1,7])test('A slipped stitch to the window, month '+month,()=
 })
 
 import {bearingIce,iceHeight} from '../shared/ice.js'
-import {narrows} from '../shared/watchPlaces.js'
+import {narrows,watchPlace} from '../shared/watchPlaces.js'
 for(const month of [1,7])test('Six come home, with Rook present or by letter, month '+month,()=>{
  const {world,w,a,b}=start(month,'chapter6'),answer=+(month===7)
  for(const id of ['mill.file','reed.post','pine.lock','gale.quiet','crown.keys','vane.chart','rook.pay','spire.glass']){
@@ -588,4 +588,32 @@ test('Sal calls to both sailors at cast-off, before the kettle goes on',()=>{
   assert.equal(spoken[0][0],lines[0][0])
   assert.ok(spoken[0][1].exact)
  }
+})
+
+test('The last page leaves Sal the last word and both players get breakfast',async()=>{
+ const {world,w,a,b}=start(7,'chapter6'),id='night.watch',notes=[]
+ world.msg=text=>notes.push(text)
+ for(const [i,p] of [a,b].entries()){
+  p.jobs.open={[id]:{s:2,n:0,b:[]}}
+  p.jobs.track=id
+  const e=stand(world,p,id)
+  assert.equal(watchPlace(p.travel.x,p.travel.z),'Callander Bay')
+  const before=p.goods.food||0
+  let mark
+  const closed=Promise.withResolvers()
+  const jobs=createJobs({w,p,walker:p.travel},{chart:()=>world.atlas,
+   send:(type,m)=>world.action(p,{type,...m}),converse:(site,m)=>{
+    if(mark)closed.resolve(m.talk.nodes.first)
+    mark=m
+   }})
+  await jobs.offer().go()
+  mark.pick(mark.talk.nodes.first.choices[i])
+  const last=await closed.promise
+  assert.equal(last.text,e.step.options[i].after)
+  assert.equal(last.tail,'')
+  assert.equal(p.goods.food,before+7)
+ }
+ assert.ok(!notes.some(t=>t.includes('Received')))
+ assert.equal(watchPlace(narrows.x,narrows.z),'Callander Narrows')
+ assert.equal(watchPlace(0,0),'')
 })

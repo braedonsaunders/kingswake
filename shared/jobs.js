@@ -1,3 +1,4 @@
+import {watchPlace} from './watchPlaces.js'
 import {sundayAt,deckY} from './longSlip.js'
 import {bearingIce,iceHeight} from './ice.js'
 import {grove,firstTitle,fireTarget,fireTask} from './firstFire.js'
@@ -194,7 +195,7 @@ export function stepWorldPos(job,step){
  // file contains the story. Name the ground the player is heading for.
  if(step.x!=null&&step.z!=null){
   const {x,z}=step,port=shores[job?._giver?.place]
-  let area='The wilds'
+  let area=watchPlace(x,z)||'The wilds'
   if(p&&hypot(x-p.x,z-p.z)<=max(120,p.r||0))area=p.name
   else if(port&&hypot(x-port.landX,z-port.landZ)<=300)area=port.name
   return {x,z,area}

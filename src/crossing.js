@@ -1,3 +1,4 @@
+import {watchPlace} from '../shared/watchPlaces.js'
 import {millOffer} from './millwright.js'
 import {lineOffer} from './lastHaul.js'
 import {offer as winterOffer} from '../shared/icebound.js'
@@ -931,7 +932,7 @@ export async function crossing(g,view,api){
    arrivedHaddo=true
    g.places.say('Haddo Island',p.gifts?.borrowedstep?'The birds have their shadows back.':'At dusk the pines cast one shadow too many.',{spot:true,urgent:true})
   }
-  const name=q.floatPost?postDecks.get(q.floatPost).name:deck?g.galley.where(q):town?town.port.name:island?'Haddo Island':'The wilds  ·  '+point.name
+  const name=q.floatPost?postDecks.get(q.floatPost).name:deck?g.galley.where(q):town?town.port.name:island?'Haddo Island':watchPlace(q.x,q.z)||'The wilds  ·  '+point.name
   const hunt=byRoad.get(g.hunt)
   if(hunt&&v.encounters?.[hunt.id]?.looted)g.hunt=''
   const danger=roadThreat(w,q)
