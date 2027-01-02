@@ -703,7 +703,8 @@ export function guideLine(entry,p,w,live,town,talkKey){
  // On foot, “Here” for a settlement speaker means E will actually talk to
  // that person. The chart and journal have no interaction prompt.
  let dist=here?'Here':metres(spot.range)
- if(here&&talkKey!==undefined&&spot.personKey&&!spot.target.hidden&&bySite.has(spot.personKey.split('.')[0])&&talkKey!==spot.personKey){
+ if(here&&talkKey!==undefined&&spot.personKey&&!spot.target.hidden&&talkKey!==spot.personKey&&
+   (bySite.has(spot.personKey.split('.')[0])||spot.personKey.startsWith('town.'))){
   const q=p.travel,dx=spot.target.x-q.x,dz=spot.target.z-q.z
   dist=dx*sin(q.yaw)-dz*cos(q.yaw)<0?'Turn around':metres(spot.range)+' '+compass(dx,dz)
  }

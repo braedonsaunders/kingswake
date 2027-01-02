@@ -114,3 +114,16 @@ test('both Still Water finds keep the task and reach on the helm until the rail 
   assert.equal(jobs.pin().tip,'')
  }
 })
+
+test('beside a plank Here means the wreck bidder has the prompt, not the boat',()=>{
+ const world=new World(),p=world.add('one','Marin'),{w}=world,id='drift.things'
+ p.jobs.open={[id]:{s:0,b:[],n:0}};p.jobs.track=id
+ const g={p,w},jobs=createJobs(g,{chart:()=>world.atlas})
+ const {x,z,personKey}=jobs.guide().spot.target
+ assert.match(personKey,/^town\.drift\./)
+ g.walker=p.travel={x,z:z-1,yaw:0}
+ assert.match(jobs.guide(null,null).text,/Turn around/)
+ p.travel.yaw=Math.PI
+ assert.doesNotMatch(jobs.guide(null,null).text,/Here/)
+ assert.match(jobs.guide(null,personKey).text,/Here/)
+})
