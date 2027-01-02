@@ -1,5 +1,6 @@
 import {distance} from '../shared/rules.js'
 import {helmOf} from '../shared/crewmates.js'
+import {jollyId} from '../shared/shipTrades.js'
 import {makeEvening} from './duskWatch.js'
 import {padStart} from './startGroups.js'
 import {pad,buttonNames} from './pad.js'
@@ -69,17 +70,22 @@ export function createJobs(g,api){
   let text=o.text
   if(o.id==='airship'){
    const s=g.p.ship,move=s?.ballast
-   if(s?.hull!=='packet'||g.walker&&!g.walker.aboard)return
-   if(!s.active){
+   if(s?.hull!=='packet')return
+   const storm=weatherAt(g.w.time,s.x,s.z).storm>.5
+   if(g.walker?.row&&g.walker.row===jollyId(s)){
+    const key=pad.on?buttonNames[pad.map.interact]:'E'
+    text='Row alongside '+s.name+' · '+key+' to climb aboard.'
+   }else if(g.walker&&!g.walker.aboard)return
+   else if(!s.active){
     if(!g.walker?.aboard)return
     text='Alongside · Walk ashore or press E at the wheel to cast off.'
    }else if(s.pilotage)text=s.pilotage.kind==='off'?'Casting off · Wait for the harbour turn before lifting off.':'Coming alongside · Stay aboard until the gangway is down.'
    else if(helmOf(g.players,s)!==g.p.id)text='Explore the cabin and the decks below. Take a station at the rail.'
    else if(move){
     const seconds=Math.max(1,Math.ceil(move.at+move.time-g.w.time))
-    text=(move.b.y>move.a.y?'Rising':'Landing')+' · '+seconds+' s · Press E to leave the wheel and explore.'
+    text=(move.b.y>move.a.y?'Rising':storm?'Storm · Landing':'Landing')+' · '+seconds+' s · Press E to leave the wheel and explore.'
    }else if(s.anchor&&Math.abs(s.speed)>.4)text='Anchored · Wait for the ship to stop.'
-   else if(s.mast==='storm')text='Stormbound · Press U to lift off when the storm passes.'
+   else if(storm)text=s.mast?'Stormbound · Explore the deck until the wind drops.':'Storm · Press W to sail. Lift off when the wind drops.'
    else if(s.mast)text='At the mast · Press U to lift off.'
    else if(s.lift)text=(!s.anchor?'Press Space to anchor. ':'Press W to fly. ')+'Press U to land over deep water or at a mast.'
    else if(!s.anchor)text='Press Space to anchor. Press U to lift off.'

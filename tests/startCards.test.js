@@ -314,6 +314,11 @@ test('the packet teaches the gangway, turn and full stop before suggesting lift'
  assert.match(createJobs(g,{}).outing().text,/wheel to cast off/)
  g.walker.aboard=false
  assert.equal(createJobs(g,{}).outing(),undefined)
+ s.active=true;s.speed=0
+ world.w.time=1101
+ assert.match(jobs.outing().text,/Storm.*sail/)
+ g.walker.row='jolly.'+s.uid
+ assert.match(createJobs(g,{}).outing().text,/climb aboard/)
 })
 
 test('Martha hails both schooners and lays her guns on the crossing after the toll offer',()=>{
