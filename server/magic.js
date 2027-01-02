@@ -16,6 +16,7 @@ import {refuge} from '../shared/encounters.js'
 import {will,spend} from '../shared/will.js'
 import {caveById} from '../shared/caves/index.js'
 import {caveState} from './caves.js'
+import {isNight} from '../shared/talk.js'
 import {weatherAt,DAY} from '../shared/skies.js'
 import {spellBook as spells,learned,castBlock,casting,practised,casterOf,throughCut,wakeAge,firstLight,awakening} from '../shared/spells.js'
 import {obstacle} from '../shared/cover.js'
@@ -139,7 +140,7 @@ function release(world,p,c){
   if(game.w.serial!==serial||p.outline!==outline||p.sounding!==sounding)alteration(world,p,c.key,pos)
   return
  }
- if(c.key==='light'&&pitch<-.82){if(!p.wisp&&(q.cave||t%DAY<240||t%DAY>1560))alteration(world,p,'light',q);lightShadow(game,q,q);p.wisp={until:t+65};lessonCast(world,p,'carry');return}
+ if(c.key==='light'&&pitch<-.82){if(!p.wisp&&(q.cave||isNight(t)))alteration(world,p,'light',q);lightShadow(game,q,q);p.wisp={until:t+65};lessonCast(world,p,'carry');return}
  const range=c.key==='light'?lightRange(p,pos,v,world.atlas,a.range):c.key==='bolt'?pinRange(p,pos,v,a.range,t):a.range
  for(const k of ['x','y','z'])v[k]*=a.speed
  launchSpell(game,q,c.key,pos,v,range/a.speed,c.force)
