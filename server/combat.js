@@ -1,4 +1,4 @@
-import {commitCut,changeLine,caught,pattern,finish,clinch,wearGuard,glance} from './duel.js'
+import {commitCut,changeLine,caught,pattern,finish,clinch,wearGuard,glance,shotFactor} from './duel.js'
 import {loadPenalty} from '../shared/armour.js'
 import {practice,endPractice,teach,practiceGuard} from './practice.js'
 import {raise,awaitingGuard} from './sword.js'
@@ -121,6 +121,7 @@ export function stance(game,p){
     }
     state.guard=true
   }else state.guard=false
+  if(state.interrupted>now)p.aim=false
   if(!p.aim||!bowLike(p.tool)&&!isGun(p.tool))state.aimAt=null
   else state.aimAt??=now
   return state
@@ -195,7 +196,7 @@ export function impact(game,e,p,n,kind,at,force=0,gun,origin=p){
       return impact(game,guard,p,n,kind,point(guard,1.15),force,gun,origin)
     }
   }
-  if(e.casting&&n>0)delete e.casting
+  if(e.casting&&n>0){delete e.casting;e.open=game.w.time+r.open}
   if(e.roadParty){
    const warning=at?.spell&&n>0&&warnSpell(game.world,game.world.active.get(p.id),e)
    if(warning)n=min(2,e.hp-1)
@@ -207,7 +208,9 @@ export function impact(game,e,p,n,kind,at,force=0,gun,origin=p){
   }
   if(e.danger&&!e.surrendered&&!e.yield&&!e.leaving&&!e.fled){
     const head=kind==='head'||gun&&(at.part?at.part==='head':at.y-e.y>1.5*e.size)
-    if(kind!=='ram')n=damageAgainst(e,n,dot(e,p,e.angle),head,game.w.time,kind,gun)
+    const gap=(gun||kind==='pierce')&&shotFactor(e,at)===r.joint||at.gap
+    if(!gun&&p.tool==='maul'&&(kind==='heavy'||kind==='break'||kind==='cut'||kind==='counter')&&e.plate>0)e.plate=max(0,e.plate-r.hammerPlate)
+    if(kind!=='ram'&&!gap)n=damageAgainst(e,n,dot(e,p,e.angle),head,game.w.time,kind,gun)
     if(!n){
       emit(game,'deflect',{id:p.id,enemy:e.id,at,gun})
       e.braced=game.w.time+.19
@@ -406,10 +409,12 @@ function strike(game,cut){
       const before=e.hp,s=stance(game,p)
       const effect=clinch(p,e,s,w.time,cut)||pattern(p,s,e,cut,w.time)
       const gap=effect==='gap'
+      if(gap)at.gap=true
+      if(weapon==='hands')at.brawl=true
       impact(game,e,p,gap?Math.ceil(n*r.gap):n,gap?'counter':kind,at,force)
       if(e.hp===before)s.pattern=null
       if(effect&&e.hp<before&&!e.contact)finish(p,s,e,effect,w.time,stun)
-      if(shove&&e.deck&&!e.boss&&!e.flagCaptain)e.shoved=true
+      if(shove&&e.deck&&!e.boss&&!e.flagCaptain&&e.hp>0)e.shoved=true
       if(trained&&e.hp<before)landed(game,p,e,stance(game,p),{...cut,attacking,back,counter,broken:kind==='break',second:++struck===2},stun)
     }
     if(bash){
@@ -543,7 +548,7 @@ export function combatAction(game,p,a){
     p.arrowKind=a.k
     return
   }
-  if(a.move==='spar')return challenge(game,p,a.id)
+  if(a.move==='spar'&&!p.practice)return challenge(game,p,a.id)
   if(a.move==='free')return freePrisoner(game,p,a.camp)
   if(a.move==='spike')return spikeGun(game,p,a.camp)
   if(a.move==='chute')return tripChute(game,p,a.camp,impact)
@@ -564,6 +569,7 @@ export function combatAction(game,p,a){
   if(power&&!canGuard(p.tool))return
   if(isGun(p.tool)&&!pointed)return gunAction(game,p,state,a)
   if(a.move==='reload'||!pointed&&!bowLike(p.tool)&&!canGuard(p.tool))return
+  if(state.interrupted>now&&bowLike(p.tool))return
   if(bowLike(p.tool)&&!p.gear[p.tool])return game.msg('Make a bow first  ·  C','',p.id)
   if(bowLike(p.tool)){
     const cross=p.tool==='crossbow',focused=state.aimAt!=null&&now-state.aimAt>=focusTime
@@ -709,7 +715,7 @@ function advance(game,shot){
     if(y>0&&at.y-y<3)onFire(game,{...at,y},source.id)
   }
   if(!hit||stop)return false
-  if(victim.spar===source.id)sparHit(game,source,victim,shot.damage,'arrow')
+  if(victim.spar===source.id)sparHit(game,source,victim,shot.damage*shotFactor(victim,hit,shot.arrow==='bodkin'),'arrow')
   else if(source.wild)defend(game,victim,source,shot.damage,'arrow',pos)
   else{
     const head=!victim.beast&&hit.y-victim.y>eyes(victim)*(victim.danger?victim.size:1)-.16&&shot.damage>21
@@ -722,7 +728,7 @@ function advance(game,shot){
     if(precise&&victim.wild)stun(victim,w.time,.52)
     if((shot.arrow==='broadhead'||shot.arrow==='hemlockarrow')&&(victim.beast||victim.wild))victim.bleed=shot.arrow==='broadhead'?{until:w.time+4.05,at:w.time+1,by:source.id}:{until:w.time+10.05,at:w.time+1,by:source.id,n:4}
     const far=distance(pos,hit)>=14,hp=victim.hp,trained=opponent(game,source,victim)
-    impact(game,victim,source,shot.damage+(shot.arrow==='bodkin'&&(armored||victim.guard)?21:0)+(precise?23:0)+(far&&precise&&perk(source,'shaftFar')?shot.damage:0),precise?'head':'pierce',hit,.14)
+    impact(game,victim,source,Math.round(shot.damage*shotFactor(victim,hit,shot.arrow==='bodkin'))+(shot.arrow==='bodkin'&&(armored||victim.guard)?21:0)+(precise?23:0)+(far&&precise&&perk(source,'shaftFar')?shot.damage:0),precise?'head':'pierce',hit,.14)
     if(trained&&victim.hp<hp)shotHit(game,source,victim,hit,precise,far,stun)
   }
   return false
@@ -1487,6 +1493,7 @@ function sparHit(game,p,q,n,move,cut,pending){
   return
  }
  const counter=q.exposed>now
+ if(q.brokenUntil>now)n*=r.broken
  const result=!counter&&meet(q,s,now,move,front,cut||p,pending?.time),guard=result==='crack'
  if(result==='parry'||result==='block'){
   if(result==='parry'&&move!=='arrow'){p.stagger=now+.75;p.exposed=now+1.22}
@@ -1520,7 +1527,7 @@ export function advanceReload(game,p){
  const now=game.w.time,r=p.reload
  // Loading is a consequence of holding the gun. No single packet has to survive.
  const k=p.tool
- if(!isGun(k)||!p.gear?.[k]||p.swim||p.row||p.ride||p.rung||p.stagger>now||p.sprintUntil>now||!spare(p)||rounds(p,k)>=guns[k].holds){
+ if(!isGun(k)||game.combat.stances.get(p.id)?.interrupted>now||!p.gear?.[k]||p.swim||p.row||p.ride||p.rung||p.stagger>now||p.sprintUntil>now||!spare(p)||rounds(p,k)>=guns[k].holds){
   if(r)p.reload=null
   return
  }
@@ -1556,7 +1563,7 @@ function gunAction(game,p,state,a){
  const k=p.tool,g=guns[k],now=game.w.time,have=rounds(p,k)
  // Whoever fired has shown the shot already, and waits to hear that it was counted.
  if(a.move==='attack'&&Number.isSafeInteger(a.shot))p.shot=a.shot
- if(!p.gear[k]||p.swim||p.row||p.ride||p.rung)return
+ if(state.interrupted>now||!p.gear[k]||p.swim||p.row||p.ride||p.rung)return
  if(a.move==='reload'){
   if(!p.reload&&have<g.holds)startLoading(game,p,k,now)
   return
@@ -1608,7 +1615,7 @@ function discharge(game,shot){
   }
   if(!e)continue
   const prev=hits.get(e),head=hit.part?hit.part==='head':e.beast?hit.snout:hit.y-e.y>1.5*(e.danger?e.size:e.spar?stature(e)/1.9:1)
-  hits.set(e,{hit:prev?.head?prev.hit:hit,head:head||prev?.head,n:(prev?.n||0)+g.damage*edgeFactor(p,gun)*(1-g.fall*hit.u)*(head?1.6:1)})
+  hits.set(e,{hit:prev?.head?prev.hit:hit,head:head||prev?.head,n:(prev?.n||0)+g.damage*shotFactor(e,hit)*edgeFactor(p,gun)*(1-g.fall*hit.u)*(head?1.6:1)})
  }
  emit(game,'report',{gun,id:p.id,at:origin,yaw,pitch,seed,steady,skill,sighted,...tally(balls)})
  for(const [e,{hit,n,head}] of hits){

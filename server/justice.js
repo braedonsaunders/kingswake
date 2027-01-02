@@ -41,6 +41,7 @@ import {townAt,walkable,inDig} from '../shared/lakeside.js'
 import {placeAt,precinct,lawAt,wardWatch} from '../shared/lawPlaces.js'
 import {byRoad} from '../shared/marches.js'
 import {distance} from '../shared/rules.js'
+import {duelRules} from '../shared/duel.js'
 import {windUp,blows} from '../shared/combat.js'
 import {resetCombat,visible,readGuard,stung,riposte} from './combat.js'
 import {leaveAngling} from './angling.js'
@@ -628,7 +629,7 @@ function standDown(g){
 }
 function duel(w,post,g,p,now){
  const q=p.travel,s=w.marches.combat.stances.get(p.id)
- const event=(kind,n,wound)=>w.emit({wound,wood:timber(p,kind),type:'combat',shore:true,kind,n,id:p.id,enemy:g.id,at:point(q,1.3),from:point(g),move:g.move})
+ const event=(kind,n,wound)=>w.emit({wound,master:kind==='parry'&&s.master,wood:timber(p,kind),type:'combat',shore:true,kind,n,id:p.id,enemy:g.id,at:point(q,1.3),from:point(g),move:g.move})
  g.wind=0;g.swung=now;g.next=now+blows[g.move][1]
  if(g.move==='pair'){g.next=now+.46;g.follow=now+1;p.justice.nextBlow=now+.46}
  const shot=g.move==='shot'
@@ -648,9 +649,14 @@ function duel(w,post,g,p,now){
  const rank=rankOf(p.justice?.level?p.justice:{level:2})
  // Black powder in a hurry: plenty of balls go wide.
  if(shot&&Math.random()>rank.aim){g.open=now+.5;return event('miss')}
- const result=meet(p,s,now,g.move,cos(q.yaw+facing(q,g))),block=result==='crack'
+ const result=meet(p,s,now,g.move,cos(q.yaw+facing(q,g)),g),block=result==='crack'
  if(result==='parry'){
   g.follow=0;g.open=g.stun=now+1.25
+  if(s.master){
+   const n=min(g.hp-1,duelRules.answer)
+   g.hp-=n;g.flash=now+.17
+   w.emit({type:'combat',shore:true,kind:'riposte',id:p.id,enemy:g.id,at:point(g,1.18),n})
+  }
   return event('parry')
  }
  if(result==='block')return event('block')
@@ -1072,7 +1078,10 @@ export function justiceEvent(w,msg){
  if(msg.gun)Object.assign(msg.wound,ballImpact(t,p.travel,msg.at,msg.n,msg.wound.part,msg.gun))
  recoil(t,msg.wound,now)
  // No padding turns a ball in the head: hard comes from numbers, cover and aim.
- t.hp=msg.gun&&msg.wound.part==='head'?0:max(0,t.hp-msg.n)
+ t.hp=msg.gun&&msg.wound.part==='head'?0:max(msg.at?.brawl?1:0,t.hp-msg.n)
+ if(msg.at?.brawl&&t.hp===1){
+  msg.wound.hard=msg.wound.grave=true;t.knockedUntil=t.stun=now+4;t.wind=0;t.block=false
+ }
  if(!msg.gun&&(msg.kind==='cut'||msg.kind==='counter'))stung(t,now)
  msg.fatal=!t.hp
  t.flash=now+.17;t.open=0
@@ -1167,10 +1176,10 @@ export function finishJustice(w){
   const order=after?[...post.guards].sort((a,b)=>distance(a,after)-distance(b,after)):post.guards
   for(const g of order)if(g.arrival!==now)patrol(w,post,g,now,engaged)
   for(const g of post.guards){
-   const {id,x,y,z,angle,gun,walk,target,port,hp,maxHp,wind,duration,move,swung,stun,flash,block,braced,down}=g
+   const {id,x,y,z,angle,gun,walk,target,port,hp,maxHp,wind,duration,move,zone,knockedUntil,swung,stun,flash,block,braced,down}=g
    if(!post.people.some(p=>distance(g,p.travel)<215)&&![...w.active.values()].some(p=>p.ship&&distance(g,p.ship)<215))continue
    if(frame?.time===now)frame.points.set(id,{x,y,z})
-   guards.push({id,x,y,z,as:g.as,eye:g.eye||undefined,open:g.open,stride:g.stride,arrival:g.arrival,officer:g.officer,wound:g.wound,angle,gun,walk,target:target||null,port,hp,maxHp,wind,duration,move,swung,stun,flash,block,braced,down})
+   guards.push({id,x,y,z,as:g.as,eye:g.eye||undefined,open:g.open,stride:g.stride,arrival:g.arrival,officer:g.officer,wound:g.wound,angle,gun,walk,target:target||null,port,hp,maxHp,wind,duration,move,zone,knockedUntil,swung,stun,flash,block,braced,down})
   }
   for(const p of post.people){
    const j=p.justice

@@ -14,10 +14,10 @@ export const duelRules={
  quiet:.018,point:.018,masterCap:.21,lag:.20,press:.65,
  reply:.84,replyTime:.095,chain:.97,feint:.16,wrist:.06,feintCost:4,
  pair:{contact:.12,delay:.31,cost:7},hands:{contact:.16,delay:.36,heavy:.36,power:.68,damage:10,cost:6},
- maul:41,recovery:23,dodgeTime:.72,light:9,heavy:26,dodge:28,bash:32,shove:25,block:18,crush:34,
+ maul:41,hammerPlate:5,recovery:23,dodgeTime:.72,light:9,heavy:26,dodge:28,bash:32,shove:25,block:18,crush:34,
  dualBlock:1.45,glance:.6,breakTime:.68,open:1.22,broken:1.48,
  glanceCost:8,glanceForce:.72,giant:62,answer:24,repeat:7,repeatMax:3,rest:.74,
- gap:1.62,disarm:1.65,down:1.35,knockback:1.25,
+ gap:1.62,plate:.56,joint:1.43,limb:.79,interrupt:.36,disarm:1.65,down:1.35,knockback:1.25,
 }
 const r=duelRules
 export const perfectWindow=()=>r.perfect

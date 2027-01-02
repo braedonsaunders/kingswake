@@ -276,7 +276,13 @@ export function harm(world,p,t,n,d,list,clear,msg){
  if(c.back<=now){delete c.back;delete c.at;delete c.returned;delete c.heal}
  const hp=c.full=57
  const before=c.heal>now?min(hp,c.hp):hp
- c.hp=max(msg?.spellWarning?1:0,before-n);c.heal=now+40
+ const brawl=msg?.at?.brawl&&!t.foe
+ c.hp=max(msg?.spellWarning||brawl?1:0,before-n);c.heal=now+40
+ if(brawl&&c.hp===1){
+  msg.n=before-1
+  c.wound.hard=c.wound.grave=true
+  c.knockedUntil=now+4
+ }
  notify(!c.hp)
  if(msg?.spellWarning){msg.n=before-c.hp;return c}
  if(t.foe&&t.ship?.id<0){

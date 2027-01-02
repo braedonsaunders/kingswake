@@ -5,7 +5,7 @@ import {allowance,correct,jumpHeight} from './footsteps.js'
 import {duel} from './combat.js'
 import {deckhand} from './stations.js'
 import {landFall,landings,crossedDeck} from '../shared/deckLanding.js'
-import {crossing} from '../shared/deckJump.js'
+import {crossing,clearsRail} from '../shared/deckJump.js'
 import {toWorld} from '../shared/galleyDeck.js'
 // Fighting on something that floats. A deck is a plan with its own floors; the
 // ship under it may be going anywhere. Everybody aboard is kept in her frame
@@ -18,6 +18,16 @@ export function standOn(p,s){const q=p.travel,d=q.deck,at=toWorld(s,d.x,d.z);q.x
 // One tick of one of them, hunting whoever is nearest on the same ship.
 export function deckTick(world,e,s,nav){
  const now=world.w.time,{pacing,unwalled}=nav;onDeck(e,s)
+ if(e.shoved){
+  delete e.shoved
+  const vx=6*(e.pushX*cos(s.yaw)+e.pushZ*sin(s.yaw)),vz=6*(e.pushZ*cos(s.yaw)-e.pushX*sin(s.yaw))
+  if(!s.lift&&!s.ballast&&clearsRail(e.deck,vx,vz,1.2)&&world.atlas.water(e.x,e.z)){
+   // Out of this boarding party, without a corpse or a loot drop.
+   e.hp=e.wind=0
+   world.emit({type:'combat',kind:'overboard',shore:true,enemy:e.id,at:{x:e.x,y:e.y,z:e.z}})
+   return
+  }
+ }
  const foes=[...world.active.values()].filter(p=>p.travel?.deck?.id===e.deck.id&&p.hp>0&&!p.down&&!world.still.has(p.id)).filter(p=>{
   const q=p.travel
   if(!posture(q))return true

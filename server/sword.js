@@ -35,7 +35,7 @@ export function awaitingGuard(p,s,now){
  return !s.guard&&!(s.committed>now||s.ready>now||p.stagger>now)&&reports.get(p.travel||p)?.at>=now-.5
 }
 export function massive(e){
- return e?.kind==='troll'||e?.kind==='stoneTroll'||e?.beast&&['keel','hewer','quake','rockfall','maul','charge','breach','rush','trample'].includes(e.move)
+ return e?.kind==='quarrywarden'||e?.beast&&['keel','hewer','quake','rockfall','maul','charge','breach','rush','trample'].includes(e.move)
 }
 // One press can catch only one blow. A matched last-instant press is
 // both a block and a strike. The wider window leaves time for a reply.

@@ -1,3 +1,4 @@
+import {duelRules} from '../shared/duel.js'
 import {fighters} from '../shared/combat.js'
 import {bodyHeight,animalSpec} from '../shared/hunt.js'
 import {women} from '../shared/citizens.js'
@@ -41,9 +42,11 @@ export function recoil(e,hit,now){
 }
 
 export function interrupt(game,p,hit){
- p.wound=hit;p.reload=null
- if(!hit.hard)return
+ p.wound=hit;p.reload=null;p.aim=false
  const stance=game.combat.stances.get(p.id)
+ if(stance){stance.aimAt=null;stance.interrupted=game.w.time+duelRules.interrupt}
+ if(game.world?.active.get(p.id)?.cast)p.brokenUntil=game.w.time+duelRules.open
+ if(!hit.hard)return
  if(!hit.grave&&stance?.brace>game.w.time){delete stance.brace;return true}
  const wearer=game.world?.active.get(p.id),brace=wearer?.braced
  if(!hit.grave&&brace?.until>game.w.time&&wearer.worn?.body===brace.key){

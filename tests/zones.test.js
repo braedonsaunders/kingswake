@@ -1,3 +1,7 @@
+import {deckTick} from '../server/decks.js'
+import {half,sheer} from '../shared/galleyDeck.js'
+import {caught,shotFactor} from '../server/duel.js'
+import {interrupt} from '../server/reactions.js'
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {World} from './sailors.js'
@@ -47,7 +51,7 @@ for(const f of finishers)test(f.id+' takes learned, landed cuts in order',()=>{
    p.guard=f.tree==='dualWield'&&i===1
    move(p.guard?'pair':'attack',zone)
    do tick();while(g.cool.get(p.id)>w.time+.000001||g.combat.cuts.length)
-   assert.ok(e.hp<hp,zone)
+   assert.ok(e.hp<hp,zone);assert.ok(Number.isFinite(p.stamina)&&p.stamina>=0)
   }
   assert.equal(p.finisher,learned?f.effect:undefined)
   if(!learned)continue
@@ -127,4 +131,82 @@ test('shield lessons apply to real hooks, shoves, overheads and arrows',()=>{
   assert.equal(meet(p,s,w.time,move,1,e),result,id)
   if(move==='arrow'||move==='hook')assert.equal(p.stamina,maxStamina(p))
  }
+})
+test('same-line flailing spends breath much faster than a varied chain',()=>{
+ const remaining=alternate=>{
+  const {p,move,tick}=yard()
+  for(let i=0;i<5;i++){move('attack',alternate&&i%2?'left':'right');tick(4)}
+  return p.stamina
+ }
+ assert.ok(remaining(true)-remaining(false)>25)
+})
+test('a knife cannot turn the Quarry-Warden, even on a perfect read',()=>{
+ const {p,s,w,e}=yard('knife')
+ e.kind='quarrywarden';e.move='heave';e.beast=true
+ s.guard=p.guard=true;s.guardZone=e.zone;s.guardAt=w.time-.04
+ assert.equal(meet(p,s,w.time,'crush',1,e),'crack')
+ assert.ok(p.stamina<=100-r.giant)
+})
+test('an empty hand can clinch and grapple, a staff can shove',()=>{
+ for(const k of ['hands','staff']){
+  const {p,move,e,w,tick}=yard(k)
+  p.guard=true;move('shove');tick(5)
+  assert.ok(e.hp<999)
+  if(k==='staff'){assert.equal(p.clinchAt,undefined);continue}
+  assert.ok(p.clinchAt>0)
+  p.guard=false;move('heavy','top');tick(5)
+  assert.ok(e.knockedUntil>w.time&&p.grappleAt>p.clinchAt)
+ }
+})
+test('a wand between sword strokes needs an equipped offhand and a guard',()=>{
+ const {p,g,move,tick,e}=yard()
+ p.gear.wand=1;move('pair','left')
+ p.belt[5]='wand';move('pair','left')
+ assert.equal(g.combat.cuts.length,0)
+ p.guard=true;move('pair','left')
+ assert.equal(g.combat.cuts[0].hand,'wand')
+ tick(2);assert.ok(e.hp<999)
+})
+test('a town tutor remains harmless and the last reply ends the lesson without an alarm',()=>{
+ const world=new World(),p=world.add('practice','Red')
+ p.tool='sword'
+ const move=move=>world.action(p,{type:'combat',move,zone:'top'})
+ move('practice')
+ assert.ok(p.practice)
+ const e=world.w.province.enemies.find(e=>e.id===p.practice)
+ const q=p.travel
+ q.yaw=Math.atan2(e.x-q.x,q.z-e.z)
+ for(let i=0;i<45;i++){
+  if(e.wind&&e.wind-world.w.time<.38){p.guard=true;p.zone=e.zone}
+  world.tick()
+  if(e.open>world.w.time)break
+ }
+ assert.ok(e.open>world.w.time)
+ p.guard=false;move('attack')
+ for(let i=0;i<3;i++)world.tick()
+ assert.ok(!p.practice&&!p.justice)
+ assert.equal(p.hp,100)
+})
+test('a short blade clears the rail, a long arc catches and a shove carries a hand over',()=>{
+ const {world,g,p,e}=yard(),z=-19
+ const deck={x:half(z)-.32,z,y:sheer(z),yaw:0}
+ p.travel.deck=deck
+ const swing=weapon=>caught(g,p.travel,{zone:'right',weapon})
+ assert.equal(swing('knife'),false)
+ assert.equal(swing('greatsword'),true)
+ Object.assign(e,{deck,shoved:true,pushX:.84,pushZ:0})
+ deckTick(world,e,{yaw:0,x:-17000,z:1500},{})
+ assert.equal(e.hp,0)
+})
+test('a light hit interrupts both hands and exposes a caster',()=>{
+ const {g,p,w,s}=yard()
+ p.reload={};p.aim=true;p.cast={release:w.time+.2};s.aimAt=w.time-4
+ interrupt(g,p.travel,{hard:false})
+ assert.ok(!p.aim&&!p.reload&&!s.aimAt)
+ assert.ok(p.brokenUntil>w.time&&s.interrupted>w.time)
+})
+test('the joint above the breastplate is a better shot than the plate',()=>{
+ const e={kind:'vanguard',y:0}
+ assert.ok(shotFactor(e,{y:1.4})>2*shotFactor(e,{y:1.1}))
+ assert.equal(shotFactor(e,{y:1.1},true),1)
 })

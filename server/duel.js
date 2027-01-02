@@ -1,6 +1,8 @@
+import {heavyPiece,wornOf} from '../shared/armour.js'
 import {duelRules as r,offhand,feintWindow,zones} from '../shared/duel.js'
 import {edgeTree,gripTree,finishers,fightRates} from '../shared/fighting.js'
 import {arms,twoHands} from '../shared/weapons.js'
+import {stature} from '../shared/posture.js'
 import {rank,perk} from '../shared/growth.js'
 import {impactTime} from '../shared/reach.js'
 import {headroom,clearsRail} from '../shared/deckJump.js'
@@ -19,7 +21,7 @@ export function commitCut(game,p,s,a,power,pointed,origin){
  const fast=!reply&&now-s.last<r.chain&&now<=s.recover+.15
  const repeats=fast&&zones.includes(a.zone)&&s.lastZone===zone?min(r.repeatMax,(s.repeats||0)+1):0
  const gift=power?'freeHeavy':'freeLight',free=s[gift]>now||reply&&k==='sword'&&perk(p,'freeReply')
- const base=power?r.heavy:arm?.cost??r.light
+ const base=power?r.heavy:pair?r.pair.cost:k==='hands'?r.hands.cost:r.light
  const cost=free?0:(base*(k==='maul'?1.34:k==='knife'?.66:1)+repeats*r.repeat)*(1-skill*fightRates.breath)
  if(p.stamina<cost){
   if(repeats>1){p.stagger=now+r.breakTime;p.brokenUntil=now+r.open;s.step=p.chain=0}
@@ -136,4 +138,16 @@ export function clinch(p,e,s,t,cut){
   delete s.held;p.grappleAt=t
   return 'down'
  }
+}
+
+// Work on the first point of intersection, before a projectile is
+// collected or the body moves. Measure against the wearer's height.
+export function shotFactor(e,at,piercing=false){
+ if(e.beast||e.boat)return 1
+ const height=e.danger?1.9*e.size:stature(e),y=(at.y-e.y)/height
+ const plate=e.plate>0||e.kind==='vanguard'||e.kind==='captain'||e.worn&&heavyPiece(wornOf(e,'body'))
+ if(plate&&(y>.785&&y<.842||y>.268&&y<.314))return r.joint
+ if(at.part==='head'||y>.84)return 1
+ if(at.part==='arm'||at.part==='leg'||y<.46)return r.limb
+ return plate&&!piercing?r.plate:1
 }
