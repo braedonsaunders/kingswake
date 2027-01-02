@@ -74,6 +74,29 @@ export function practiceReady(g){
  return !!(g.p.practice||q&&g.townAt?.()&&!q.row&&!q.ride&&!q.deck&&!q.swim&&!q.rung&&!g.p.spar&&!g.p.down&&!g.p.justice?.level)
 }
 
+// A move is named while the trainer is teaching it, and the first few times
+// after that. From then on the bodies, the sign and the sound have to say it.
+export function moveNames(store){
+  const now=new Map()
+  let seen,whose
+  return (p,label,at)=>{
+    if(p.practice)return true
+    const key=label+'|'+at
+    if(now.has(key))return now.get(key)
+    if(whose!==p.name){
+      whose=p.name;now.clear()
+      try{seen=JSON.parse(store?.['kwMoves:'+whose]||'{}')}catch{seen={}}
+    }
+    const told=(seen[label]||0)<3
+    if(told){
+      seen[label]=(seen[label]||0)+1
+      try{if(store)store['kwMoves:'+whose]=JSON.stringify(seen)}catch{}
+    }
+    if(now.size>96)now.clear()
+    now.set(key,told)
+    return told
+  }
+}
 // Keep a watchman's colours distinct from the player's solid point even
 // without colour. Never show the next line ahead of the moving shoulders.
 const angle={top:0,left:-Math.PI/2,right:Math.PI/2,low:Math.PI}

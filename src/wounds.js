@@ -51,13 +51,14 @@ export function makeWounds(g){
  if(typeof ResizeObserver!=='undefined')new ResizeObserver(()=>document.body.style.setProperty('--hits',log.offsetHeight+'px')).observe(log)
  function record(m){
   const tick=m.type==='exchange'
-  if(!tick&&(!m.from||!['hurt','block','parry','crack'].includes(m.kind)))return
+  // A blow that was stopped says so with steel. Only what got through is written.
+  if(!tick&&(!m.from||!['hurt','crack'].includes(m.kind)||!m.n))return
   const watch=!m.blow&&!tick&&g.w.province?.justice?.guards?.find(e=>e.id===m.enemy)
-  const {who,weapon,side,blocked}=m.blow||(tick?{}:incoming({...m.at,yaw:g.walker?.yaw??g.p.yaw},
+  const {who,weapon,side}=m.blow||(tick?{}:incoming({...m.at,yaw:g.walker?.yaw??g.p.yaw},
    {...m.from,gun:watch?.gun,name:watch?.name||(m.enemy===-990?'Impact':'Watch')},m.move))
   const prev=rows.at(-1),n=(m.n||0)+(tick&&prev?.kind===m.kind&&g.clock-prev.time<3?rows.pop().n:0)
   const label=tick?m.kind:who+' · '+weapon+' · '+side
-  const result=(blocked?'blocked '+blocked:['parry','block'].includes(m.kind)?m.kind:'')+(n?' −'+(+n.toFixed(2)):'')
+  const result=n?'−'+(+n.toFixed(2)):''
   rows.push({kind:m.kind,n,time:g.clock,fatal:m.fatal,line:label+'   '+result})
   if(rows.length>3)rows.shift()
   log.textContent=rows.map(r=>r.line).join('\n')

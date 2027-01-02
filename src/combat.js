@@ -1,5 +1,5 @@
 import {maxStamina,perk} from '../shared/growth.js'
-import {drawGuard,finishes,lessonLine,opponent} from './fencing.js'
+import {drawGuard,finishes,lessonLine,moveNames,opponent} from './fencing.js'
 import {canGuard,perfectWindow,offhand,zoneOf} from '../shared/duel.js'
 import {friendlySight} from './bodySpace.js'
 import {dens,galeTrack} from '../shared/greatBeasts.js'
@@ -500,6 +500,7 @@ function combatHUD(game,scene) {
   canvas.style.pointerEvents='none'
   if(hud)hud.append(canvas)
   const ctx=canvas.getContext('2d'),coord=V(),lag=new Map(),tally=[]
+  const named=moveNames(globalThis.localStorage)
   // While a gun is out: where the shots will go, and how many are left. Down the
   // sights the sights themselves say it.
   let bar={x:0,y:0},measured=-9,shy=1,dotless=false,still=null
@@ -610,7 +611,7 @@ function combatHUD(game,scene) {
       deadline=remaining
       const label=(attacks[move]?.label||tells[move]?.[4]||'').toUpperCase()
       const dodge=!water&&!['crosswind','stoop','wingbeat'].includes(move)&&(move==='shot'||!canGuard(p.tool)||!timed&&remaining<=parryWindow)
-      warning={side:Math.abs(off)<.8?'':Math.abs(off)>2.3?'BEHIND · ':off>0?'RIGHT · ':'LEFT · ',label:timed?'PARRY':dodge?'DODGE':label,color}
+      warning={side:Math.abs(off)<.8?'':Math.abs(off)>2.3?'BEHIND · ':off>0?'RIGHT · ':'LEFT · ',label:timed?'PARRY':dodge?'DODGE':label,color,at:from.wind||Math.round(t+remaining)}
     }
     if(incoming)warn(incoming.pos,incoming.remain,'arrow',69,1-clamp(incoming.remain,0,1))
     near.sort((a,b)=>distance(a,p)-distance(b,p))
@@ -650,7 +651,7 @@ function combatHUD(game,scene) {
       const runner=alarm?.runner===e.id&&!alarm.rang&&!alarm.silent&&alarm.hunt>t
       const label=runner?'BELL RUNNER':e.danger?'Dangerous · '+e.name:e.name
       // Leave the names over the watch and their opponent's captain.
-      if(e.boss||!e.group?.startsWith?.('raid:'))text((label||'')+(e.hp<maxHP?'  '+e.hp+' / '+maxHP:''),x,y-7,runner?hazard:ivory,15)
+      if(e.boss||!e.group?.startsWith?.('raid:'))text(label||'',x,y-7,runner?hazard:ivory,15)
       const width=clamp(cy*.26,58,102)*min(1,11/d)
       const tail=damp(lag.get(e.id)??e.hp,e.hp,4.4,dt)
       lag.set(e.id,tail)
@@ -662,7 +663,7 @@ function combatHUD(game,scene) {
         if(e.wind){
           ctx.fillStyle=color;ctx.fillRect(x-width/2,y+6,width*progress,2)
         }
-        if(d<9&&e.open>t)text('OPEN',x,y+22,safe,13)
+        if(d<9&&e.open>t&&named(p,'OPEN',e.id+':'+e.open))text('OPEN',x,y+22,safe,13)
       }
     }
     if(foe&&!game.quick?.active)drawGuard(ctx,cx,cy,game,foe)
@@ -687,12 +688,12 @@ function combatHUD(game,scene) {
         ctx.fillStyle='#101813';ctx.fillRect(cx-width/2+i*width*.25,y,2,4)
       }
       if(canGuard(p.tool)&&game.replyUntil>clock){
-        text('RIPOSTE',cx,y-6,safe,13)
+        if(named(p,'RIPOSTE',game.replyUntil))text('RIPOSTE',cx,y-6,safe,13)
       }else if(p.guard&&offhand(p)){
-        text('OFF HAND',cx,y-6,ivory,13)
+        if(named(p,'OFF HAND',p.cutAt))text('OFF HAND',cx,y-6,ivory,13)
       }else if(p.tool==='sword'&&p.guard&&perk(p,'roundGuard')){
         const delay=(p.bashAt??-5)+2.3-t
-        text(delay>0?'BASH  '+delay.toFixed(1):stamina>=costs.bash?'BASH READY':'RECOVER',cx,y-6,ivory,13)
+        if(named(p,'BASH',p.bashAt))text(delay>0?'BASH  '+delay.toFixed(1):stamina>=costs.bash?'BASH READY':'RECOVER',cx,y-6,ivory,13)
       }else if(melee(p.tool)&&p.chain&&p.cutAt+chainWindow>t){
         ctx.globalAlpha=1-smoothstep(t-p.cutAt,.69,chainWindow)
         for(let i=0;i<3;i++){
@@ -798,8 +799,8 @@ function combatHUD(game,scene) {
         arc(bad?106:102,angle-.18,angle+.18,color,bad?4:1)
       }
       const label=feedback.master?'Master strike':finishes[feedback.finisher]||cues[kind]||''
-      if(label||kind==='hurt'&&n)text(label||'-'+n,
-        cx+(boxes.some(b=>b.conflict)?108:0),cy-73-24*hit,color,label?19:17)
+      if(label&&named(p,label,feedback.time))text(label,
+        cx+(boxes.some(b=>b.conflict)?108:0),cy-73-24*hit,color,19)
       ctx.globalAlpha=1
     }
     if(inHand&&isGun(p.tool)){
@@ -821,7 +822,7 @@ function combatHUD(game,scene) {
       if(draw.stop)arc(9,0,2*PI,hazard,2)
     }
     if(bell)drawBell(ctx,game,bell,camera,cx,cy,text)
-    if(warning){
+    if(warning&&(warning.at==null||named(p,warning.label,warning.at))){
       ctx.fillStyle='#140e09ed';ctx.fillRect(cx-128,cy+69,256,27)
       text(warning.side+warning.label,cx,cy+88,warning.color,16)
     }
