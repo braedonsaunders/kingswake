@@ -397,17 +397,19 @@ test('who was there all along and who comes now see the same lake',async t=>{
 test('an unstamped file is untouched and the adjacent lake reopens',async t=>{
  const server=await lake(t)
  await server.quit()
- const original='{"unrecognised":true}'
+ const original='{"unrecognised":true}',other=join(server.dir,'lake.current.json')
  writeFileSync(server.file,original)
+ writeFileSync(other,'{}')
  await server.open()
  const a=await server.enter('Birch')
  const id=a.welcome.id
  await a.close()
  await server.restart()
- const adjacent=join(server.dir,'lake.current.json')
+ const adjacent=join(server.dir,'lake.current-2.json')
  assert.equal(JSON.parse(readFileSync(adjacent)).people.birch.id,id)
  const back=await server.enter('Birch')
  assert.equal(back.welcome.id,id)
  await back.close()
  assert.equal(readFileSync(server.file,'utf8'),original)
+ assert.equal(readFileSync(other,'utf8'),'{}')
 })

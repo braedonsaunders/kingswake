@@ -411,7 +411,6 @@ export function tickGalleys(world,dt=.1){
    if(now>b.alarm.until||b.alarm.gone&&now-b.alarm.gone>10){land.enemies=land.enemies.filter(e=>e.group!=='galley:'+id);delete b.alarm;delete b.held;if(b.fear)b.fear.end=now;if(b.at!=null)b.until=max(b.relief||0,b.wheel>now?b.wheel:min(b.until||0,now+1));else delete b.until;say(world,id,'calm',{to:poseOf(world,id).to})}
   }
   if(b.fear&&(!b.alarm&&now-(b.fear.end??b.fear.at)>75))delete b.fear
-  if(b.sent)delete b.sent // Earlier saves kept the same warrant aboard the galley.
   if(b.at&&lagOf(b,now)===0&&now>b.until){delete b.at;delete b.until;delete b.lag}
   if(b.ahead&&lagOf(b,now)===0){delete b.ahead;delete b.from;delete b.rush}
   if(!b.passage&&!b.drive&&!b.lost&&!b.at&&!b.ahead&&!b.alarm&&!b.fear&&!b.found&&!(b.mend>now)&&!(b.angry>now)&&!(b.hailed>now)&&!(b.seen>now-300)&&!(b.fell>now)&&b.box!==today(now)&&b.day!==today(now))delete all[id]

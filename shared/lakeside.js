@@ -495,7 +495,7 @@ function tread(chart,p,x,z,w,checkGrove){
  // A swimmer who can fit beneath a lip may not be able to stand there.
  if(swims?low(Math.max(level-.59-(p.depth||0),y),1):low(y,stature(p)-.08))return false
  // A swimmer can be several metres above the sounding. Test the part
- // of the wall level with the body, and allow an old save to back out.
+ // of the wall level with the body, and allow the swimmer to back out.
  const feet=swims?Math.max(y,level-.59-(p.depth||0)):lift?Math.max(y,p.y+over):y
  const gap=cliffGap(chart.source,x,feet,z,head)
  if(gap<.19&&gap<cliffGap(chart.source,p.x,feet,p.z,head))return false

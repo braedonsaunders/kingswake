@@ -24,10 +24,10 @@ const beaten=new WeakMap()
 export function waterStop(q,w){
  return floats.find(s=>{
   const p=s.drift(w.time,w)
-  return !s.gone&&Math.hypot(q.x-p.x,q.z-p.z)<12
+  return Math.hypot(q.x-p.x,q.z-p.z)<12
  })||crawlers.find(s=>{
   const p=s.crawler(w.time,w)
-  return !s.gone&&Math.hypot(q.x-p.x,q.z-p.z)<(s.r||30)+(q.hull?70:12)
+  return Math.hypot(q.x-p.x,q.z-p.z)<(s.r||30)+(q.hull?70:12)
  })
 }
 
@@ -49,7 +49,7 @@ function tie(world,p,s,m){
 }
 
 // Only mark IDs and lake times go into the book. A visitor cannot put
-// their own text in another traveller's ear, even through an old save.
+// their own text in another traveller's ear.
 function calls(s,w){
  const history=w.province.sites.state[s.id+'.echo']
  return Array.isArray(history)?history.filter(c=>w.time-c.at<4800):[]
@@ -819,6 +819,6 @@ export function meetOddities(p,w,q,site){
    delete book.motion?.[k]
   }
  }
- if(site&&!site.gone&&oddThings.has(site.id)&&(site.drift||Math.hypot(site.x-q.x,site.z-q.z)<site.r+4))remember(site.id)
+ if(site&&oddThings.has(site.id)&&(site.drift||Math.hypot(site.x-q.x,site.z-q.z)<site.r+4))remember(site.id)
  return days.length>before
 }

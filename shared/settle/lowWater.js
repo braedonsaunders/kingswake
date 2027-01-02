@@ -2,7 +2,6 @@
 // on each side clear of the travelling balance.
 export default [{
  id:'low-water',name:'Low Water',size:'camp',kind:'Shoalwalkers’ house',race:'gral',on:'island',fixed:true,
- previous:{x:13118,z:4589,y:1.3815090720786836,yaw:-2.269},
  x:-21484,z:1213,yaw:.96,r:44,view:540,detail:205,
  text:'A net mender’s bench on the shore. Two weighing floors ride on a salvaged axle above the slip.',
  paths:[[0,3,0,9,1.2],[-8,5,0,8,.95],[0,8,8,5,.95],[-4,12,0,8,.85],[4,12,0,8,.85]],

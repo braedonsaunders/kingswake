@@ -92,7 +92,7 @@ test('Red-Throat can be read in starting gear and still takes a fight with the b
 })
 
 test('shots from a ledge draw a hook, even beyond the edge of the den',()=>{
- for(const tool of ['bow','rifle']){
+ for(const tool of ['bow','musket']){
   const {game,e,team:[p],tick,den}=hunters('irontusk',1)
   const q=p.travel
   Object.assign(q,{z:e.z+den.r+2,x:e.x,y:e.y+4})

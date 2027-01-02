@@ -11,7 +11,7 @@ import {gangway,dockStep} from '../shared/gangway.js'
 import {delivery,passage,floatable,fitsPier} from '../shared/flotilla.js'
 import {district} from '../shared/streets.js'
 import {harbours} from '../shared/harbours.js'
-import {range,specs,vessel,design,offset} from '../shared/navy.js'
+import {range,specs,vessel,offset} from '../shared/navy.js'
 function start(){
  const notices=[],w=new World(undefined,m=>{if(m.type==='notice')notices.push(m.text)}),p=w.add('1','One')
  p.shipless=false;p.gold=2000;p.travel=null;p.atYard=true;w.w.time=575

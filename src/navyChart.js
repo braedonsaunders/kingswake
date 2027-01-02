@@ -33,7 +33,7 @@ import {maxWaypoints,clamp,range,nearest,plot,draught,hulls,channel,tau,pi,sailW
 import {plans} from '../shared/rules.js'
 import {roomMap} from '../shared/rooms.js'
 import {places} from '../shared/gazetteer.js'
-import {chartSite,sites as wonders,siteById,visited} from '../shared/sites.js'
+import {chartSite,sites as wonders,visited} from '../shared/sites.js'
 import {mates,whereabouts} from '../shared/crewmates.js'
 import {chartTiles,bands,ink} from './chartTiles.js'
 import {whereBarge} from '../shared/barges.js'
@@ -320,7 +320,7 @@ export function mapTools(chart){
    const active=story.has('site.'+s.id)
    if(!detail&&!active&&!s.big)continue
    if(s.way){
-    if(s.gone||s.trade||bySettlement.get('s.'+s.id)?.rank>1)continue
+    if(s.trade||bySettlement.get('s.'+s.id)?.rank>1)continue
     const x=sx(s.x),y=sz(s.z);if(x<10||x>width-10||y<24||y>height-10)continue
     const kind=iconOf(s),been=!!all||visited(p,s)
     if(!active&&(view.zoom<3||!room(x,y+5,7,7)))continue
@@ -341,7 +341,6 @@ export function mapTools(chart){
     }
     continue
    }
-   if(s.gone)continue
    const x=sx(s.x),y=sz(s.z),met=seen.includes(s.id)
    if(x<10||x>width-10||y<24||y>height-10)continue
    if(!active&&!room(x,y+5,10*grow,8))continue
@@ -745,7 +744,7 @@ export function mapTools(chart){
   const camps=!mini&&campPins(game,view,width,height,sx,sz,rects)
   // A tankard over the inn of whichever town one is in, a horseshoe at each
   // livery and the player's own parked vehicles.
-  const active=dealers.filter(d=>!siteById.get(d.id).gone)
+  const active=dealers
   const stables=active.map(d=>({x:d.x,z:d.z,name:d.name,kind:'horse'}))
   const foot=game.walker||s,town=scale>.22&&townAt(chart,foot.x,foot.z),bar=town&&town.lots.find(l=>l.room)
   if(town)for(const l of town.shops)stables.push({...town.world(l.x,l.z),name:l.shop.name,kind:l.shop.kind,shop:true})

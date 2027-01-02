@@ -75,7 +75,7 @@ export function makeSpyglass(g){
   for(const site of sites){
    const s=chartSite(site,g.w)
    const met=visited(g.p,s)
-   if(s.gone||s.secret&&!met||s.way&&Math.hypot(s.x-eye.x,s.z-eye.z)>1100)continue
+   if(s.secret&&!met||s.way&&Math.hypot(s.x-eye.x,s.z-eye.z)>1100)continue
    add(s,met?s.name:s.far||'Something strange',met?s.kind:'Unknown',s.way?2:5,met,s.y+(s.tall||(s.way?3:12)))
   }
   for(const p of g.players||[]){

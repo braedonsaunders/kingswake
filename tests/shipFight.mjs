@@ -14,8 +14,8 @@ const v=await voyage(name,({p,w})=>{
  const s=p.ship,h=specs({...s,hull:'brig'})
  Object.assign(s,{hull:'brig',rev:1,active:true,anchor:false,sail:1,canvas:1/3,rig:28,x:-14000,z:-2200,yaw:0,speed:3.1,grace:1e9,ambush:1e9,total:0,hp:h.hp,crew:10})
  p.travel={x:s.x+lx,y:sy,z:s.z,yaw:-Math.PI/2,pitch:-.05,steps:0,deck:{id:'p:'+s.id,hull:'brig',visitor:p.id,x:lx,y:sy,z:0,yaw:-Math.PI/2}}
- Object.assign(p.gear,{repeater:true});p.belt=['repeater','musket','sword','axe','lantern']
- Object.assign(p.goods,{shot:200,powder:200,ammo:200});p.loaded={repeater:10}
+ Object.assign(p.gear,{pistol:true});p.belt=['pistol','musket','sword','axe','lantern']
+ Object.assign(p.goods,{ammo:200});p.loaded={pistol:6}
 },{width:1280,height:720,quality:'low'})
 const {page}=v
 try{

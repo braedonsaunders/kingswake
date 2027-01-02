@@ -1,5 +1,5 @@
 // The rock and the waterline as the raw laser returns have them, and the real
-// trees. A made-up save from before them, never a real one.
+// trees.
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {loadAtlas} from '../server/atlas.js'
@@ -7,21 +7,10 @@ import {sheets} from '../shared/cragIndex.js'
 import {sheets as woods} from '../shared/woodIndex.js'
 import {groveCell,spacing} from '../shared/grove.js'
 import {sitesNear} from '../shared/sites.js'
-import {roadAt} from '../shared/roads.js'
 
-const chart=loadAtlas(),side=2304,roundTrip=o=>JSON.parse(JSON.stringify(o))
+const chart=loadAtlas(),side=2304
 const before=chart.heightBeforeCrags
 const [i,j]=sheets.find(([i,j])=>i===-5&&j===-4),x0=i*side,z0=j*side
-// Every nth place on one sheet that answers.
-function places(ok,n,step=37){
- const found=[]
- for(let x=x0+60;x<x0+side-60&&found.length<n;x+=step)for(let z=z0+60;z<z0+side-60&&found.length<n;z+=step+4){
-  if(sitesNear(x,z).length||roadAt(x,z,40)||found.some(q=>Math.hypot(q.x-x,q.z-z)<70))continue
-  if(ok(x,z))found.push({x,z})
- }
- return found
-}
-
 test('the rock has edges, and stays whole from one square to the next',()=>{
  let steep=0,was=0,jump=0
  for(let x=x0+900;x<x0+1400;x+=.5)for(let z=z0+900;z<z0+1000;z+=4){

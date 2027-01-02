@@ -2,21 +2,20 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import {gameScope} from '../server/gameScope.js'
 import {buildStart,starts} from '../server/starts.js'
-import {siteById,retire,sitesNear} from '../shared/sites.js'
 import {district} from '../shared/streets.js'
 import {attend} from '../shared/attend.js'
 import {calendar} from '../shared/season.js'
 
-test('a closed yard and the night watch belong only to their lake',()=>{
- const a=gameScope(),b=gameScope(),site=siteById.get('long-slip')
+test('the night watch belongs only to its lake',()=>{
+ const a=gameScope(),b=gameScope()
  const survey=()=>{const t=buildStart(starts.get('july'),[]).atlas;return district(t,t.ports[0])}
  const d=a(survey),e=b(survey)
  assert.notEqual(d.npc,e.npc)
  assert.equal(d.lots,e.lots)
- a(()=>{retire([site.id]);attend(d,640)})
+ a(()=>attend(d,640))
  const positions=JSON.stringify(d.npc)
- b(()=>{attend(e,1910);assert.ok(sitesNear(site.x,site.z).includes(site));assert.ok(!site.gone)})
- a(()=>{assert.ok(site.gone);assert.ok(!sitesNear(site.x,site.z).includes(site));assert.equal(JSON.stringify(d.npc),positions)})
+ b(()=>attend(e,1910))
+ a(()=>assert.equal(JSON.stringify(d.npc),positions))
 })
 
 test('July and January end byte for byte the same alone and interleaved for 2000 ticks',t=>{

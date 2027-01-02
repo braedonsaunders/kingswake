@@ -9,13 +9,13 @@ import {remember,voices} from '../shared/yardTalk.js'
 import {dealerById,bayById,offer,vacant} from '../shared/dealers.js'
 import {worth,vehicle,fitsOnLand,machines} from '../shared/transport.js'
 import {aside,overlap} from '../shared/bodies.js'
-import {reachMark,siteById,sites} from '../shared/sites.js'
+import {reachMark,siteById} from '../shared/sites.js'
 import {roadThreat} from '../shared/marches.js'
 import {walkable,nearbyGround} from '../shared/lakeside.js'
 import {roadLines} from '../shared/roads.js'
 import {loadedTrunk} from '../shared/trunks.js'
 import {give,pay} from './goods.js'
-const {hypot,sin,cos,ceil,PI,abs}=Math
+const {hypot,sin,cos,abs}=Math
 const restock=1800,fee=3
 const takes={livery:['horse','buggy','carriage']}
 const riders=world=>new Set([...world.active.values()].map(p=>p.travel?.ride).filter(Boolean))
@@ -58,7 +58,7 @@ export function dealerAction(world,p,a){
  if(!q||q.ride||q.deck||q.aboard||q.row||q.rung||q.gang||p.flight||p.soar||p.hp<=0||p.down)return
  const d=typeof a.at==='string'&&dealerById.get(a.at)
  const site=d&&siteById.get(d.id)
- if(!site||site.gone||absent(w,d.id+'.keeper')||!reachMark(q,site,site.marks[0],undefined,w.time,w)&&!reachMark(q,site,site.marks[0]))return
+ if(!site||absent(w,d.id+'.keeper')||!reachMark(q,site,site.marks[0],undefined,w.time,w)&&!reachMark(q,site,site.marks[0]))return
  const done=data=>{
   remember(p,voices.get(d.id))
   world.emit({type:'dealer',only:p.id,at:d.id,...data})

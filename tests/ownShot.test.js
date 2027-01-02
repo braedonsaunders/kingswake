@@ -36,7 +36,7 @@ const drawn=(e,who,scene)=>{
 
 test('a shot lands on the page where the server says it did, and nobody waits for the tick',()=>{
  let hit=0,missed=0,heads=0,turned=0
- for(const k of Object.keys(guns))for(let n=0;n<14;n++){
+ for(const k of Object.keys(guns))for(let n=0;n<24;n++){
   const set=meadow(),{events,game,p,w,x,y,z}=set,scene=new Scene(),camera=new PerspectiveCamera(),far=2.5+(n*3.7)%14
   p.tool=k;p.gear[k]=true;p.loaded={[k]:guns[k].holds}
   const crowd=[-1,0,1].map(i=>{
@@ -84,7 +84,7 @@ test('an animal is hit on the page as well, and a child, a ghost or a friend nev
   scene.add(group);scene.updateMatrixWorld(true)
   const at=bones.chest.getWorldPosition(new Vector3())
   camera.position.set(x,p.travel.y+1.67,z);camera.lookAt(at);camera.updateMatrixWorld(true)
-  return g.own.fire({k:'rifle',seed:4,sight:sight(scene,camera,game.w.time,'rifle'),steady:true,skill:false}).events
+  return g.own.fire({k:'musket',seed:4,sight:sight(scene,camera,game.w.time,'musket'),steady:true,skill:false}).events
  }
  assert.equal(look(makeBeast('buck'),'herd/0',{kind:'deer',scale:1}).length,1)
  assert.equal(look(makePerson('settler','goodwife'),'town.west.2').length,1)
@@ -118,7 +118,7 @@ import {journeys} from '../shared/wayfarers.js'
 import {roadTargets,start} from '../server/wayfarers.js'
 import {neighbours} from '../server/citizens.js'
 import {sit} from '../src/rides.js'
-test('a rifle round finds the same sheep keeper or seated wagon driver on the page and in the world',()=>{
+test('a musket round finds the same sheep keeper or seated wagon driver on the page and in the world',()=>{
  for(const road of [false,true]){
   const events=[],game=new World(null,m=>events.push(m)),p=game.add('shot','Fisher'),w=game.w.province
   game.w.time=630
@@ -135,7 +135,7 @@ test('a rifle round finds the same sheep keeper or seated wagon driver on the pa
   }
   const id=road?t.id:t.key
   p.travel={x:t.x,y:game.atlas.height(t.x,t.z+3),z:t.z+3,steps:0}
-  p.tool='rifle';p.gear.rifle=true;p.loaded={rifle:1};p.aim=true
+  p.tool='musket';p.gear.musket=true;p.loaded={musket:1};p.aim=true
   const scene=new Scene(),camera=new PerspectiveCamera(),who=makePerson('settler',t.as)
   drawn({...t,id:8},who,scene)
   who.group.shotId=id
@@ -145,7 +145,7 @@ test('a rifle round finds the same sheep keeper or seated wagon driver on the pa
   }
   scene.updateMatrixWorld(true)
   camera.position.set(t.x,p.travel.y+1.61,t.z+3);camera.lookAt(who.bones.chest.getWorldPosition(new Vector3()));camera.updateMatrixWorld(true)
-  const aim=sight(scene,camera,630,'rifle'),g=page({game,w,p}),seed=51
+  const aim=sight(scene,camera,630,'musket'),g=page({game,w,p}),seed=51
   p.travel.yaw=aim.yaw;p.travel.pitch=aim.pitch
   if(road)g.w.traffic=[game.traffic.get(id).v]
   const prediction=g.own.fire({k:p.tool,seed,sight:aim,steady:true})

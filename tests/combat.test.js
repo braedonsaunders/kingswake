@@ -437,18 +437,8 @@ test('every gun is paid for round by round, counted by the server, and a ball st
   assert.ok(a.hp<=120-g.damage*.9,k);assert.equal(b.hp,120)
  }
 })
-test('no gun takes longer than two and a half seconds, and the lever rifle fires in the middle of loading',()=>{
+test('no gun takes longer than two and a half seconds',()=>{
  for(const k in guns)assert.ok(loadTime(k)<=2.5,k)
- const {p,tick,move,attack,events}=party()
- p.tool='repeater';p.gear.repeater=true;Object.assign(p.goods,{ammo:9})
- move('reload');tick(ticksOf(loadTime('repeater')+guns.repeater.reload*2)+1)
- const had=rounds(p);assert.ok(had>=2&&had<10&&p.reload,'it goes on by itself')
- attack();tick(1)
- assert.equal(rounds(p),had-1);assert.ok(!p.reload,'a shot ends the loading');assert.equal(p.goods.ammo,9-had)
- assert.equal(events.filter(m=>m.kind==='report').length,1)
- tick(20);assert.equal(rounds(p),had-1,'and it waits to be asked again');move('reload')
- tick(120)
- assert.equal(rounds(p),had-1+9-had);assert.equal(p.goods.ammo,0);assert.ok(!p.reload)
 })
 test('walking, running, jumping and dodging go on while a gun is loaded',()=>{
  for(const k in guns){
@@ -479,7 +469,7 @@ test('the same number gives the same shot, tighter down the sights than from the
 test('a ball in the head counts for more',()=>{
  const hit=pitch=>{
   const {game,p,tick,attack,events}=party(),e=dummy(game,p,6)
-  p.tool='repeater';p.gear.repeater=true;p.loaded={repeater:10};p.aim=true;tick(8)
+  p.tool='pistol';p.gear.pistol=true;p.loaded={pistol:6};p.aim=true;tick(8)
   const at=e.y+pitch-p.travel.y-1.61;p.travel.pitch=Math.atan2(at,6)
   attack();tick(1)
   return {lost:120-e.hp,...events.find(m=>m.kind==='pierce')}
@@ -487,34 +477,25 @@ test('a ball in the head counts for more',()=>{
  const head=hit(1.68),chest=hit(1.2)
  assert.ok(head.head&&!chest.head);assert.ok(head.lost>chest.lost*1.4)
 })
-test('guns from an old save still work, loaded or not, and odd counts are put right',()=>{
- const {game,p}=party()
- Object.assign(p.gear,{musket:true,rifle:true,pistol:true,scatter:true})
- p.loaded={rifle:true,musket:false,pistol:true,scatter:true};p.tool='rifle'
- const again=new World(JSON.parse(JSON.stringify(game.save()))),q=again.add('crew','Kestrel')
- assert.deepEqual(['musket','rifle','pistol','scatter','repeater'].map(k=>rounds(q,k)),[0,1,6,2,0])
+test('rounds stay within the magazine capacity',()=>{
  for(const [n,want] of [[-3,0],['x',0],[99,6],[2.7,2],[null,0],[undefined,0]])assert.equal(rounds({loaded:{pistol:n}},'pistol'),want)
  assert.equal(rounds({},'musket'),0);assert.equal(rounds({loaded:{musket:true}},'constructor'),0)
- const at={x:p.travel.x,z:p.travel.z}
- q.travel={...at,y:again.atlas.height(at.x,at.z),yaw:0,pitch:0,steps:0};q.district=''
- again.action(q,{type:'expedition',op:'attack'});again.tick()
- assert.equal(q.loaded.rifle,0)
 })
 test('switching weapons, losing a charge and leaving during a reload do not spend or create ammunition',()=>{
  const {game,p,tick,move}=party()
- p.tool='rifle';p.gear.rifle=true
+ p.tool='musket';p.gear.musket=true
  Object.assign(p.goods,{ammo:1})
  move('reload');tick(4);p.tool='sword';tick(60)
- assert.equal(p.goods.ammo,1);assert.ok(!rounds(p,'rifle')&&!p.reload)
- p.tool='rifle';move('reload');tick(9);p.goods.ammo=0;tick(12)
- assert.equal(p.goods.ammo,0);assert.ok(!rounds(p,'rifle'))
+ assert.equal(p.goods.ammo,1);assert.ok(!rounds(p,'musket')&&!p.reload)
+ p.tool='musket';move('reload');tick(9);p.goods.ammo=0;tick(24)
+ assert.equal(p.goods.ammo,0);assert.ok(!rounds(p,'musket'))
  p.goods.ammo=1;move('reload');tick(9);game.remove(p);tick(30)
- assert.ok(!rounds(p,'rifle')&&!p.reload);assert.equal(p.goods.ammo,1)
+ assert.ok(!rounds(p,'musket')&&!p.reload);assert.equal(p.goods.ammo,1)
 })
 test('shot cannot pass a finished wall and a fitted bayonet works without ammunition',()=>{
  const {game,p,tick,move,attack,w}=party()
  const q=dummy(game,p,2.45)
- p.gear.musket=true;p.loaded={musket:true};p.tool='musket'
+ p.gear.musket=true;p.loaded={musket:1};p.tool='musket'
  w.builds.push(wall(p,1.2))
  attack();tick(5)
  assert.equal(q.hp,120);assert.equal(p.loaded.musket,0)
@@ -544,24 +525,6 @@ test('sparring needs consent, uses facing, parries and counters, and stops when 
  assert.ok(!p.spar&&!q.spar);assert.equal(p.hp,100)
 })
 
-test('a lake saved before guns keeps its people and opens new balances at zero',()=>{
- const {game,p}=party()
- p.gold=137
- const old=JSON.parse(JSON.stringify(game.save()))
- for(const a of Object.values(old.people))for(const b of [a.goods,a.held,a.ship.goods]){
-  for(const k of ['ammo','gunparts'])delete b[k]
- }
- const next=new World(old),again=next.add('crew','Kestrel')
- assert.equal(again.gold,p.gold)
- assert.equal(again.id,p.id)
- assert.equal(again.goods.ammo,0)
- assert.equal(again.ship.goods.ammo,0)
- assert.equal(again.held.gunparts,0)
- again.district='kiln'
- next.action(again,{type:'market',op:'buy',k:'ammo',n:10})
- assert.equal(again.goods.ammo+again.ship.goods.ammo,10)
- assert.ok(again.gold<137)
-})
 test('a person reading while the other plays is not hit by the last frame of an attack',()=>{
  const {p,e,game,tick,place}=opponent()
  const peer=game.add('peer','Peer')

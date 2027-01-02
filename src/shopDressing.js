@@ -315,10 +315,10 @@ export const SHOP_KINDS={
   moose:true,
   stove:{deepOnly:true,yawOff:.3},
   gunRacks:{
-   outer:['rifle','repeater','scatter','musket'],
-   stand:['rifle','musket','repeater','scatter'],
-   deepWall:['repeater','rifle','musket','scatter'],
-   deepStand:['rifle','scatter','repeater','musket']
+   outer:['musket','pistol','scatter','musket'],
+   stand:['musket','musket','pistol','scatter'],
+   deepWall:['pistol','musket','musket','scatter'],
+   deepStand:['musket','scatter','pistol','musket']
   },
   wings:{
    minX:4.8,back:'gunRack',rearZ:1.35,fPiece:'gunsmith',oPiece:'rack',
@@ -329,7 +329,7 @@ export const SHOP_KINDS={
    ]
   },
   bays:[
-   {kind:'table',side:'o',w:1.50,d:.76,cloth:0x2b5244,gun:['repeater',-.06,.83,-.06],
+   {kind:'table',side:'o',w:1.50,d:.76,cloth:0x2b5244,gun:['pistol',-.06,.83,-.06],
     top:[['lantern',.18,.82,.48,.2,.88],['hat_fur',.16,.82,-.48,.4,.95],['crate',0,.24,.10,.1,.42]],
     around:[['keg',.55,0,.82,.2,.88],['crate',-.05,0,-.96,.12,.92],['pelt',-.05,.44,-.96,.4,.55]]},
    {kind:'piece',side:'f',inset:1.65,dz:-.35,yawOff:-.28,piece:'rack'},

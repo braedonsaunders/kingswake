@@ -23,7 +23,7 @@ export function topsAt(chart,w,x,z,limit){
   for(const [cx,cz,sw,sd,h] of p.solids)if(min(sw,sd)>=broad&&abs(u-cx)<sw/2+rim&&abs(v-cz)<sd/2+rim)add(b.y+h+.005)
  }
  for(const s of sitesNear(x,z)){
-  if(s.gone||hypot(s.x-x,s.z-z)>s.r)continue
+  if(hypot(s.x-x,s.z-z)>s.r)continue
   const p=toLocal(s,x,z)
   for(const o of s.solids){
    if(o.ring||o.lock||o.gate||!Number.isFinite(o.top)||s.y+o.top>limit||(o.r?o.r*2:min(o.w,o.d))<broad)continue

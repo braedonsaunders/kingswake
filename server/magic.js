@@ -14,7 +14,6 @@ import {caveById} from '../shared/caves/index.js'
 import {caveState} from './caves.js'
 import {weatherAt,DAY} from '../shared/skies.js'
 import {spellBook as spells,learned,castBlock,grades,forceLine,casting,practised,casterOf,throughCut,wakeAge,firstLight,awakening} from '../shared/spells.js'
-import {cookFire} from '../shared/cookFire.js'
 import {obstacle} from '../shared/cover.js'
 import {seaAt} from '../shared/seaState.js'
 import {bell} from '../shared/greatBeasts.js'
@@ -27,7 +26,6 @@ export function joinMagic(world,p){
  const turn=p.jobs?.open?.['tide.plait']
  if(turn&&turn.s>0&&turn.s<4){turn.s=0;p.jobs.rev++}
  delete p.relief;delete p.offerHand;delete p.cold;delete p.earthPin;delete p.braced;delete p.hushed;delete p.gutter;delete p.surplus;delete p.watchUntil
- p.awakened??=false
  delete p.cast;delete p.rod;delete p.candlewake
  if(p.wakeLeft!=null){p.waking=world.w.time+p.wakeLeft-awakening;delete p.wakeLeft}
 }
@@ -161,7 +159,7 @@ export function spellStop(game,a,b){
 }
 function pitchPot(game,at){
  for(const site of sitesNear(at.x,at.z)){
-  if(site.gone||hypot(site.x-at.x,site.z-at.z)>site.r)continue
+  if(hypot(site.x-at.x,site.z-at.z)>site.r)continue
   for(const o of site.settle?.props||[])if(o.type==='pitchpot'){
    const q={...toWorld(site,o.x,o.z),y:site.y+.63}
    if(distance(q,at)<1.25)return q

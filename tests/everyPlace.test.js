@@ -604,7 +604,7 @@ test('every animal at every place uses the shared base, flees gunfire, can be sh
   }
   // Wake, startle with gunfire, shoot/kill, and verify next-day return on the site's first animal.
   game.hunt.animals={};game.w.tracks={};game.w.taken={};game.hunt.next=0
-  const shooter={id:1,hp:100,x:site.x,y:site.y,z:site.z,yaw:0,tool:'rifle'}
+  const shooter={id:1,hp:100,x:site.x,y:site.y,z:site.z,yaw:0,tool:'musket'}
   survey(game,[shooter])
   const firstId=placeAnimalId(site.id,site.beasts[0],0)
   const live=game.hunt.animals[firstId]

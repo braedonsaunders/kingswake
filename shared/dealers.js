@@ -70,7 +70,7 @@ export const bayById=id=>byId.get(id)
 export const offer=(w,v)=>{const n=w?.trade?.[v.id]||0,o=v.of[n%v.of.length];return {...v,...o,of:undefined}}
 // Sold until the clock takes it off the list, or the yard is gone.
 export function vacant(w,v){
- if(w?.sold?.[v.id]!==undefined||w?.wayGone?.includes(v.dealer||v.site))return true
+ if(w?.sold?.[v.id]!==undefined)return true
  return false
 }
 const cells=new Map(),key=(i,j)=>i*4096+j,none=[]

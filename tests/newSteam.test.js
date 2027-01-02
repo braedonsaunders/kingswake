@@ -5,7 +5,6 @@ import {hulls,specs,sailing,drive,travelCredit} from '../shared/navy.js'
 import {hullPlan,machinery,waysOut} from '../shared/hullDeck.js'
 import {cabinOf,paceCabin} from '../shared/cabins.js'
 import {buildLock} from '../shared/shipTrades.js'
-import {testDock,extendSteamYard} from '../tools/testyard-dock.mjs'
 
 const ships=['tug','liner']
 test('The yard honours steam research, charges once and keeps the previous ship, hold and cabin',()=>{
@@ -46,23 +45,4 @@ test('The engine can be reached on foot, the boiler cannot be walked through, an
   if(h.guard)assert.ok(waysOut(hull).every(o=>Math.abs(o-z)>5.8))
   assert.ok(cabinOf(hull).span>=0&&bore>0)
  }
-})
-test('Extending a saved Bear Landing leaves the old slips and all hulls exactly where they were',()=>{
- const g=new World(),p=g.add('wayfarer','Wayfarer'),w=g.w
- w.serial=30;p.shipless=false
- w.province.holds=[{id:3,owner:p.id,x:-19638.5,z:-774.5,grade:1,name:'Bear Landing'}]
- w.province.builds=[{id:30,kind:'deck',x:-19627,z:-760.5,y:1.33,r:0,done:true,owner:p.id}]
- testDock(g,p)
- const saved=JSON.parse(JSON.stringify(g.save())),o=saved.people.wayfarer,v=saved.w.province
- v.builds=v.builds.filter(b=>!b.steamSlip)
- o.ships=o.ships.filter(s=>!['skiff',...ships].includes(s.hull))
- const old=structuredClone(o.ships),walk=structuredClone(v.builds),at=[o.ship.x,o.ship.z,o.ship.port]
- const added=extendSteamYard(saved,g.atlas)
- assert.deepEqual(added.map(s=>s.hull),['skiff',...ships])
- assert.deepEqual(o.ships.slice(0,old.length),old)
- assert.deepEqual(v.builds.slice(0,walk.length),walk)
- assert.deepEqual([o.ship.x,o.ship.z,o.ship.port],at)
- const after=JSON.stringify(saved)
- assert.deepEqual(extendSteamYard(saved,g.atlas),[])
- assert.equal(JSON.stringify(saved),after)
 })

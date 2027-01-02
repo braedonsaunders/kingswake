@@ -436,8 +436,6 @@ export function sailPrize(world,p,e){
  return true
 }
 
-// Old ships keep their hold and their exact condition. The log entry belongs
-// to the player, so neither reconnecting nor changing flagships repeats it.
 export function fleetLog(world,p){
  const lead=p.own||p.ship
  if(!p.jobs?.done?.['elm.chain']||p.chainSail)return

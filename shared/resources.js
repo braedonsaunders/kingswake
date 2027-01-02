@@ -148,10 +148,7 @@ export function deposit(earth,x,y,z,depth){
   if(key)paid.ids.add(key)
   for(const claim of earth[paid.at]?.worked||[])paid.ids.add(claim)
  }
- // An old save records the original three-metre sample, including
- // any seam already worked before the larger lenses were surveyed.
  const cell=size=>[x,y,z].map(a=>Math.floor(a/size)).join(',')
- if(paid.ids.has(cell(3)))return
  const pocket='lode:'+band+':'+cell(band?18:12)
  if(!paid.ids.has(pocket))return {pocket,ore}
 }

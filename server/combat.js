@@ -1107,7 +1107,7 @@ export function fight(game,e,c,players){
     }
   }
   // Somebody shot at from outside the camp doesn't lose the shooter for
-  // being a long way from the fire: a rifle reaches further than that.
+  // being a long way from the fire: a shot can carry beyond it.
   const allowed=p=>p&&p.hp>0&&distance(p,c)<(e.post?94:e.sore>now?165:14)&&(game.yard||!shelter(w,p))
   let p=players.find(q=>q.id===e.target)
   if(!allowed(p)||now>e.alert){e.target=0;e.wind=0;p=null}
@@ -1405,18 +1405,16 @@ export function advanceReload(game,p){
   else startLoading(game,p,k,now)
   return
  }
- // A tick can be longer than one round takes. None of them is lost for it.
- while(p.reload&&p.reload.end<=now)seat(game,p)
+ if(r.end<=now)seat(game,p)
 }
 // A round goes in when the hand has finished with it, and is paid for then.
 function seat(game,p){
- const {k,end}=p.reload,g=guns[k],have=rounds(p,k),want=g.each?1:g.holds-have
+ const {k}=p.reload,have=rounds(p,k),want=guns[k].holds-have
  let n=0
  while(n<want&&game.load(p))n++
  p.reload=null
  if(!n)return
  p.loaded={...p.loaded,[k]:have+n}
- if(g.each&&have+n<g.holds&&spare(p))p.reload={k,start:end,end:end+loadTime(k,false),on:true}
 }
 function startLoading(game,p,k,now){
  if(!spare(p))return game.msg('Carry Ammo to reload.','',p.id)

@@ -12,7 +12,7 @@ const v=await voyage('one-menu',({world,p,w})=>{
  const wagon=vehicle(++w.serial,'wagon',p.id,{...at,y,yaw:0}),horse=vehicle(++w.serial,'horse',p.id,{x:at.x+14,z:at.z,y:world.atlas.height(at.x+14,at.z),yaw:0})
  w.province.vehicles={[wagon.id]:wagon,[horse.id]:horse}
  wagon.goods={wood:12,food:6}
- Object.assign(p.goods,{wood:20,food:9,shot:12});p.shipless=false;p.district='';p.tool='hands'
+ Object.assign(p.goods,{wood:20,food:9,ammo:12});p.shipless=false;p.district='';p.tool='hands'
  p.travel={x:at.x+1.9,z:at.z,y,yaw:-Math.PI/2,pitch:-.1,steps:0}
 },{width:1280,height:720,init:fakePad})
 const {page,snap}=v,{press,down}=thumbs(page,snap)

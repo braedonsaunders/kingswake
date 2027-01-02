@@ -16,7 +16,6 @@ import {chainWindow,costs} from '../shared/combat.js'
 import {months} from '../shared/season.js'
 import {bottleAt,reachChest,otherHalf,charts} from '../shared/treasure.js'
 import {transport} from './transport.js'
-import {retire} from '../shared/sites.js'
 import {makeDealers} from './dealers.js'
 import {haulage} from './haulage.js'
 import {gesture,posture} from '../shared/posture.js'
@@ -680,7 +679,7 @@ const thumbs=[
  ['Port life','Read local rumours and answer strangers under Quests. People startle when you draw a weapon, so tap Y to stow it. If the watch charges you, pay with D-pad left, or give yourself up with Y and stand in the stocks. Only six stars follow you across the lake. See the Watch book in the menu.'],
  ['Combat','Hold LB to switch weapons, arrows and throws. Tap B to dodge. Hold B to crouch or keep holding to lie down. Tap B again to stand.'],
  ['Sword','Hold LT to guard and press RT to strike. Turn as you strike to choose a side. Raise your guard early in a swing to feint. Strike while guarding to shove, or just after a parry to riposte.'],
- ['Weapons','Hold LT to aim. Press RT to shoot or throw. Press X to reload when nothing is in front of you. Guns reload when empty. You can fire a lever rifle while loading.'],
+ ['Weapons','Hold LT to aim. Press RT to shoot or throw. Press X to reload when nothing is in front of you. Guns reload when empty.'],
  ['Right stick','Press the right stick for a heavy attack or bayonet thrust. With a bow, it switches arrows. With bare hands or a tool, it raises the spyglass.']]
 // Everything there is to know about the hands. One subject at a time.
 const lessons={
@@ -1293,7 +1292,7 @@ document.addEventListener('mousedown',e=>{if(!touch)pressed(e)})
 document.addEventListener('mouseup',e=>{if(!touch)released(e)})
 function turn(dx,dy){
  if(g.opening.active)return
- const q=g.walker,ease=g.scope.turn()*(g.sight&&g.aim&&bowLike(g.p.tool)?.42:1)*(1-.72*g.gun.scoped)
+ const q=g.walker,ease=g.scope.turn()*(g.sight&&g.aim&&bowLike(g.p.tool)?.42:1)
  dx*=ease;dy*=ease
  if(Math.abs(dx)>.007){g.leanSide=Math.sign(dx);g.leanAt=g.clock}
  if(q.ride)return g.transport.turn(dx,dy*(settings.invert?-1:1))
@@ -1919,7 +1918,7 @@ async function start(){
    const mine=await born;if(mine&&mine!==m.release)return comeBack()
    g.earth=m.earth||[]
    receiveEarth(g.earth,m.earthPage)
-   g.w=m.w;retire(g.w.province?.wayGone||[]);g.players=m.players;g.p={...m.players.find(p=>p.id===m.id),...m.lore};initKit(g.p);hydratePlayerJobs(g.p.jobs);localStorage.kwName=g.p.name
+   g.w=m.w;g.players=m.players;g.p={...m.players.find(p=>p.id===m.id),...m.lore};initKit(g.p);hydratePlayerJobs(g.p.jobs);localStorage.kwName=g.p.name
    g.hearths=m.hearths||{}
    g.company.recall(m.said)
    // Start the survey at the saved position while the device opens.

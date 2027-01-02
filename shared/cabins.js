@@ -1,6 +1,6 @@
 import {jollyId} from './shipTrades.js'
 import {angle,swing,gap} from './swing.js'
-import {lockers,extents,furnitureCollision,furniture,atStation,usable} from './workshop.js'
+import {extents,furnitureCollision,furniture,atStation,usable} from './workshop.js'
 import {hulls} from './navy.js'
 import {form,hullPlan,companion,lowerDeck} from './hullDeck.js'
 const {min,max,hypot,abs,sin,cos}=Math

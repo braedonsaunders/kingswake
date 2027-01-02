@@ -89,7 +89,7 @@ test('digCheck explains bedrock, blade narrowing, grade, foundation and patch li
 
 test('server expedition notifies with bedrock/grade guidance instead of vague aim message',()=>{
  const log=[]
- const world=new World(atlas,m=>{if(m.type==='notice')log.push(m.text)})
+ const world=new World(null,m=>{if(m.type==='notice')log.push(m.text)},atlas)
  const p=world.add(1,'Ada')
  p.tool='shovel'
  // Put player on valid wild shore away from towns/reserves, then test Grade limit on flat ground.

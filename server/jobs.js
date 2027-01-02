@@ -38,7 +38,6 @@ import {floats} from '../shared/flush.js'
 import {machines,seats,travelSeat,ahead} from '../shared/transport.js'
 import {have,pay,reward as award} from './goods.js'
 import {roleOf} from '../shared/settle/kit.js'
-import {shipless} from '../shared/start.js'
 import {
  optionBlock,emptyJobs,jobById,readJob,flattenSteps,stepCost,stepTarget,locateJob,stepWorldPos,stepTask,
  bundleText,parcelOf,escortOf,resolvePerson,missingText,sameCompany,ready,setTowns,storyStart
@@ -104,14 +103,11 @@ export function initJobs(world){
  storeOf(world.w)
  world.jobs={active:new Map()}
 }
-export function joinJobs(world,p,fresh=false){
- storeOf(world.w)
- const book=p.jobs??=emptyJobs()
- if(book.done['still.boat'])delete p.shipless
- if(!Object.keys(book.open).some(id=>jobById(id)?.main)){
-  let j=storyStart()
-  while(j&&book.done[j.id])j=j.next&&jobById(j.next)
-  if(j)begin(world,p,j.id,!!book.track)
+export function joinJobs(world,p,fresh){
+ if(fresh){
+  p.jobs=emptyJobs()
+  const story=storyStart()
+  if(story)begin(world,p,story.id)
  }
  for(const [id,rec] of Object.entries(p.jobs.open)){
   const e=readJob(id,p.jobs)
@@ -372,18 +368,12 @@ function* partners(world,leader){
   yield ally
  }
 }
-// A returning crew can have bought the sloop or visited the grove
-// before freeing Tam. Keep each sailor’s actual last words in the journal.
-function westernEnding(book,id,compact){
- if(id==='oak.stone'&&!book.done['drift.things'])compact.west='beforeRescue'
- if(id==='drift.things'&&book.done['still.boat'])compact.west=book.done['oak.stone']?'afterGrove':'afterSail'
-}
 function shareResult(world,leader,id,bundle,flat,job,companions){
  const text=bundleText(bundle)
  for(const ally of partners(world,leader)){
   // In the story a bid or a choice belongs to the person making it.
   if((job.main||job.order||job.personal||id==='still.colours')&&!companions.includes(ally))continue
-  const ab=ally.jobs??=emptyJobs()
+  const ab=ally.jobs
   if(ab.done[id]){
    world.msg('Helped '+leader.name+' finish '+job.title+'.','',ally.id)
    continue
@@ -399,7 +389,6 @@ function shareResult(world,leader,id,bundle,flat,job,companions){
   if(id==='stair.tow')compact.castOff=leader.jobs.done[id].castOff
   if(ally.jobs.open[id]?.service)compact.service=true
   if(ally.jobs.open[id]?.routes)compact.routes=ally.jobs.open[id].routes
-  westernEnding(ab,id,compact)
   ab.done[id]=Object.keys(compact).length?compact:1
   if(id==='elm.chain')fleetLog(world,ally)
   delete ab.open[id]
@@ -435,7 +424,6 @@ function completeJob(world,p,id,book,rec,flat,job,companions){
  if(rec.service)compact.service=true
  if(rec.routes)compact.routes=rec.routes
  if(flat.end)compact.e=flat.end
- westernEnding(book,id,compact)
  book.done[id]=Object.keys(compact).length?compact:1
  if(id==='elm.chain')fleetLog(world,p)
  delete book.open[id]
@@ -477,13 +465,10 @@ function followOn(world,p,job,tracked){
   return
  }
  if(job.id==='oak.stone')openWarren(world,p)
- // A lead never closes the old route, even in an unfinished book.
  if(job.onward)begin(world,p,job.onward,!tracked)
  if(!job.next)return
  const b=p.jobs
  let id=job.next
- // A saved auction or grove can precede the still unfinished ice house.
- if(['still.boat','oak.stone'].includes(job.id)&&!b.done['drift.things'])id='drift.things'
  while(id&&b.done[id])id=jobById(id)?.next
  // Returning the rubbing starts the crossing immediately. Keep a
  // tracked invitation on the compass even with the main story open.
@@ -493,10 +478,8 @@ function followOn(world,p,job,tracked){
 export function begin(world,p,id,quiet=false){
  const job=jobById(id),book=p.jobs
  if(!job||!ready(job,book))return
- // Nobody is sold a first boat twice.
  if(id==='oak.stone'&&!book.warren&&!book.done['still.colours'])
   begin(world,p,'still.colours',quiet)
- if(job.boat&&!shipless(p)&&!p.auction){book.done[id]=1;book.rev++;return job.next&&begin(world,p,job.next,quiet)}
  const rec=book.open[id]={s:0,b:[],n:0},flat=flattenSteps(job.steps,[])
  if(job.changes?.sunday<=hullStage(world.w)){
   rec.service=true
@@ -718,11 +701,10 @@ export function jobAction(world,p,a){
  if(p.justice?.until>w.time)return fail('Wait until you are free.')
  const {op,id}=a
  if(op==='decline')return
- const book=p.jobs||emptyJobs()
+ const book=p.jobs
  if(a.rev!==book.rev)return fail('Your journal has changed. Read the latest entry.')
  if(typeof id!=='string')return
  if(op==='joinOrder'||op==='atone'||op==='leaveOrder'){
-  p.jobs=book
   if(op==='leaveOrder')return leave(world,p,id)
   return join(world,p,id,op==='atone')
  }
@@ -765,7 +747,6 @@ export function jobAction(world,p,a){
   const offer=readJob(id,book),spot=locateJob(offer,p,w.time,w)
   if(!spot.here)return fail('Go to '+(spot.name||'the giver')+'.')
   if(spot.personKey&&absent(w,spot.personKey))return fail(escorted(w,spot.personKey)?'They are out with somebody. Come back later.':'They are recovering. Come back tomorrow.')
-  p.jobs=book
   begin(world,p,id)
   offerJob(world,p,id)
   return
@@ -789,7 +770,6 @@ export function jobAction(world,p,a){
   // Rehearse the manoeuvre on your own hull, or wind your own brake.
   // A fresh hand cannot inherit another boat's seal or a running clock.
   if(['gate','mail','snag','garden','gavel'].includes(flat.list[from.s]?.trick))return begin(world,p,id)
-  p.jobs=book
   const rec=book.open[id]={s:from.s||0,b:[...from.b||[]],n:0}
   if(from.hail)rec.hail={...from.hail}
   book.track=id

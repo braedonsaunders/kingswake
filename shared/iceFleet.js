@@ -52,11 +52,8 @@ for(const [kind,r] of Object.entries(rigs)){
 }
 export const planFor=key=>families.get(key)
 export function hasPlan(p,kind){
- const kit=p.workshop||{},done=p.jobs?.done
- if(kit.icePlans?.[kind]||icePlans[kind].job&&done?.[icePlans[kind].job])return true
- // Old kits keep a zero when deployed. A packed house is proof too.
- const r=rigs[kind]
- return [r.hut,kind+r.first,kind+(r.first+1),kind+(r.first+2)].some(k=>Object.hasOwn(kit,k))
+ const job=icePlans[kind].job
+ return !!(p.workshop?.icePlans?.[kind]||job&&p.jobs?.done?.[job])
 }
 export function planLock(p,key){
  const k=planFor(key)

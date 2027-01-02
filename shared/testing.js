@@ -75,7 +75,7 @@ function destination(prefix,q,hint){
  add('Travel','go',prefix+'.'+q.id,q.name,'compass',{hint,x:q.landX??q.x,z:q.landZ??q.z})
 }
 for(const q of ports)destination('port',q,'Port')
-for(const q of sites)if(!q.uncharted&&!q.gone)destination('site',q,q.kind||'Landmark')
+for(const q of sites)if(!q.uncharted)destination('site',q,q.kind||'Landmark')
 for(const q of places)destination('water',q,kinds[q.kind])
 for(const q of camps)destination('camp',q,'Bandit camp')
 for(const q of seaPosts)destination('post',q,'Sea post')

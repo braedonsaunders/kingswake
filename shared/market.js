@@ -31,9 +31,7 @@ export const wares={
  ...ingredients,...herbs,...finds,...refined,...deepFinds,...stock,...specialities,
  forgeCoal:{name:'Sledge charcoal',base:52,from:'Bellows furnace, Stone Keel or High-Anchor'}
 }
-// Older market books store a row of prices without the names.
-const additions=['heartwood','resin','bark','ribs',...Object.keys(stock),'goldOre','silverOre',...Object.keys(specialities),'forgeCoal']
-export const wareKeys=[...Object.keys(wares).filter(k=>!additions.includes(k)),...additions]
+export const wareKeys=Object.keys(wares)
 // Made here, cheap. Wanted here, dear. Anything else they will take off your
 // hands for less, and never have to sell.
 export const trades={
@@ -81,7 +79,6 @@ for(const [k,m] of Object.entries(stock)){
  specialist[k]=[...origins.slice(0,2),...Array.from({length:3},(_,i)=>buyers[(t+i*5)%buyers.length])]
 }
 for(const [k,[supply,demand]] of Object.entries(localTrade))specialist[k]=[...supply,...demand]
-// Mine samples go after all older quotes, which are positional in saves.
 // Workshops buy them, but no harbour produces them for resale.
 const buyers={goldOre:['kiln','crown','bell'],silverOre:['thorn','elm','rook'],mouldstone:['kiln','west','crown'],wheelstone:['thorn','lamp','saint'],concentrate:['oak','rook','white']}
 export const minedOnly=k=>Object.hasOwn(buyers,k)
@@ -173,24 +170,16 @@ export function marketBoard(w,p,id,ship){
 }
 // ---- What somebody remembers --------------------------------------------------
 // The last prices a player saw in a harbour. Keep the day and all crate
-// prices in one compact base-36 row, in append-only catalogue order.
-// Keep one reserved column where the second gun good used to be.
-// Later prices must line up even for a port nobody has revisited yet.
-const columns=wareKeys.slice()
-columns.splice(columns.indexOf('ammo')+1,0,null)
-// Capital letters never occur in an older price. Let
-// the smallest amounts take just one character, including the empty column.
+// prices in one compact base-36 row, in catalogue order.
 const pennies='ABCDEFGHIJKLMNOPQRSTUVWXYZ'
 export function remember(p,w,id){
  if(!trades[id])return
  // Most hundred-unit quotes fit two digits. Escape unusually high prices.
  const quote=n=>n<pennies.length?pennies[n]:n<1296?n.toString(36).padStart(2,'0'):'!'+n.toString(36)+'.'
- ;(p.prices??={})[id]='~'+dayOf(w.time).toString(36)+'.'+columns.map(k=>k?quote(pays(w,id,k,lot,p)):quote(0)).join('')+
+ ;(p.prices??={})[id]='~'+dayOf(w.time).toString(36)+'.'+wareKeys.map(k=>quote(pays(w,id,k,lot,p))).join('')+
   '/'+wareKeys.filter(k=>sells(id,k)).map(k=>quote(costs(w,id,k,lot,p))).join('')
 }
 function prices(value){
- if(Array.isArray(value))return value
- if(!value.startsWith('~'))return value.split('.').map(n=>parseInt(n,36))
  value=value.split('/')[0]
  let i=value.indexOf('.')
  const row=[parseInt(value.slice(1,i++),36)]
@@ -205,16 +194,15 @@ function prices(value){
  return row
 }
 // Retain the actual asking prices, including shortages and the effect
-// of other cargoes. Older observations only contain the buying side.
+// of other cargoes.
 export function harbourNotes(p,id){
  const value=p.prices?.[id]
  if(!value||!trades[id])return null
- const row=prices(value),extra=typeof value==='string'&&value.split('/')[1]
- const asks=extra?prices('~0.'+extra):[]
+ const row=prices(value),extra=value.split('/')[1]
+ const asks=prices('~0.'+extra)
  const buys=[],offers=[]
  let n=1
- for(const [i,k] of columns.entries()){
-  if(!k)continue
+ for(const [i,k] of wareKeys.entries()){
   if(sells(id,k))offers.push({k,n:asks[n++]})
   else if(role(id,k)==='wants'&&row[i+1]!=null)buys.push({k,n:row[i+1]})
  }
@@ -222,7 +210,7 @@ export function harbourNotes(p,id){
 }
 // The best price for this good in the other harbours they have been to.
 export function best(p,k,not){
- const i=columns.indexOf(k)+1;let top=null
+ const i=wareKeys.indexOf(k)+1;let top=null
  for(const [id,value] of Object.entries(p.prices||{})){
   if(id===not||!i)continue
   const row=prices(value)

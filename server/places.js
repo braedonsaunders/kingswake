@@ -37,7 +37,7 @@ export function initPlaces(world){
 // There is one of a thing, and one of them has it. What it says, everybody who
 // was standing there has read.
 const share=(world,p,{flag,heard,maps})=>{if(flag||heard||maps)for(const o of beside(world,p,45)){reward(world,o,{flag,heard,maps});tell(world,o)}}
-export const joinPlaces=p=>{for(const k of loreKeys)p[k]??=[]}
+export const joinPlaces=p=>{for(const k of loreKeys)p[k]=[]}
 // Only the owner reads these, and only when a line has been added.
 export const tell=(world,p)=>world.emit({type:'lore',only:p.id,lore:lore(p)})
 function reward(world,p,o){

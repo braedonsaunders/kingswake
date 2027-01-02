@@ -169,14 +169,8 @@ test('marketBoard lists owned saleable stacks first with actual crown payouts be
  assert.equal(marketBoard(w,{goods:{}},'west',null).owned.length,0)
 })
 
-test('older price books still line up and new finds keep their own quotes',()=>{
- const p={},w=lake(),id='bell',old=wareKeys.slice(0,wareKeys.indexOf('heartwood'))
- const quote=n=>n<1296?n.toString(36).padStart(2,'0'):'!'+n.toString(36)+'.'
- const columns=old.slice()
- columns.splice(columns.indexOf('ammo')+1,0,null)
- p.prices={[id]:'~1.'+columns.map(k=>k?quote(pays(w,id,k,lot,p)):'00').join('')}
- for(const k of old)assert.equal(best(p,k).pays,pays(w,id,k,lot,p),k)
- assert.equal(best(p,'heartwood'),null)
+test('every good keeps its own quoted price',()=>{
+ const p={},w=lake(),id='bell'
  remember(p,w,id)
  for(const k of wareKeys)assert.equal(best(p,k).pays,pays(w,id,k,lot,p),k)
 })

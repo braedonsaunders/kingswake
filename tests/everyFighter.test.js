@@ -70,7 +70,7 @@ test('a shot from far off is answered by every kind of foe, even a miss',()=>{
  for(const who of everybody){
   const events=[],w=new World(null,v=>events.push(v)),p=w.add('rowan','Rowan'),m=w.marches
   for(const n of nearbyGrove(w.atlas.source,(from.x+fire.x)/2,(from.z+fire.z)/2,100))m.w.felled[n.id]=-1
-  p.travel={...from,y:w.atlas.height(from.x,from.z),yaw:0,pitch:0,steps:0};p.district='';p.tool='rifle';p.gear.rifle=true;Object.assign(p.goods,{ammo:4});p.loaded={rifle:1}
+  p.travel={...from,y:w.atlas.height(from.x,from.z),yaw:0,pitch:0,steps:0};p.district='';p.tool='musket';p.gear.musket=true;Object.assign(p.goods,{ammo:4});p.loaded={musket:1}
   Object.assign(m.w.encounters[camp.id],{spawned:true,looted:false,cleared:false,discovered:true})
   w.tick()
   const gun=who.danger?heavy[who.danger].gun:fighters[who.kind].gun

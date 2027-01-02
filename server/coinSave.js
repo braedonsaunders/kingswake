@@ -14,7 +14,7 @@ function project(record,convert){
   if(seen.has(o))return seen.get(o)
   const keys=Object.keys(o)
   // Every hull carries the full catalogue, including zero counts. Only
-  // skip exact flat cargo lists. Loot, town tills and older mixed bags
+  // skip exact flat cargo lists. Loot, town tills and mixed bags
   // can have actual money among the goods.
   if((field==='goods'||field==='held')&&keys.length===cargoKeys.length&&
    keys.every((k,i)=>k===cargoKeys[i]&&typeof o[k]==='number'))return o
@@ -60,7 +60,7 @@ export function coinSave(record){
  return saved
 }
 export function readCoins(saved){
- if(!saved?.w)return saved
+ if(saved==null)return
  if(saved.format!==lakeStamp)throw Error('Missing lake stamp')
  const live=project(saved,n=>{
   if(!Number.isSafeInteger(n))throw Error('Invalid saved coin amount')

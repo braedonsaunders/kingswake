@@ -82,7 +82,7 @@ test('one meal, one dog. Waiting near a lit stove, a fire or inside a fishing hu
  const dog=saved.add('rowan','Rowan').companion
  assert.equal(dog.warm,d.warm);assert.equal(dog.supper,d.supper)
 })
-for(const key of ['bridle','flock'])test('1200 winter ticks after loading an old '+key+' household, then another reload',()=>{
+for(const key of ['bridle','flock'])test('1200 winter ticks after loading a '+key+' household, then another reload',()=>{
  const start=buildStart(starts.get(key),two),{w}=start,[p]=start.active.values()
  w.yearStart=yearStartFor(w.time,1,9);checkIce(start)
  if(key==='bridle'){

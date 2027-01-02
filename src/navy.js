@@ -198,7 +198,7 @@ export function makeNavy(scene,g,chart,{send,note,ashore,wave,pause}){
    case 'fit':
     if(k==='hull'){
      const stored=v===s.hull?s:s.plans?.[v]||{fit:{paint:builder(v,port(s.port)||{})}}
-     draft={hull:v,powder:powderLearned(g.w.workshop)||stored?.powder,fit:{...draft.fit,...stored?.fit},name:v===s.hull?s.name:stored?.name||hulls[v].name}
+     draft={hull:v,powder:powderLearned(g.w.workshop),fit:{...draft.fit,...stored?.fit},name:v===s.hull?s.name:stored?.name||hulls[v].name}
     }else draft.fit[k]=v
     paint()
     sound('wood');return

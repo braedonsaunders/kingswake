@@ -13,7 +13,6 @@ import {shipDeckPeople} from '../shared/deckPeople.js'
 import {range,specs,vessel,draught} from '../shared/navy.js'
 import {reply} from '../shared/peopleTalk.js'
 
-const saved=w=>JSON.parse(JSON.stringify(w.save()))
 const five=()=>{
  const world=new World(),p=world.add('one','One'),w=world.w
  narrowFleet({world,p,w})

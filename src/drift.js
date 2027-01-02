@@ -191,7 +191,7 @@ export function makeDrift(scene,chart,g,palette){
  let lean=null,asked=0
  function pull(q){
   if(!g.p.keeps?.includes('lodestone'))return null
-  if(g.clock>asked){asked=g.clock+3;lean=null;let d=1e9;for(const s of sites){if(s.gone||s.secret||visited(g.p,s))continue;const at=chartSite(s,g.w),r=hypot(at.x-q.x,at.z-q.z);if(r<d){d=r;lean=at}}}
+  if(g.clock>asked){asked=g.clock+3;lean=null;let d=1e9;for(const s of sites){if(s.secret||visited(g.p,s))continue;const at=chartSite(s,g.w),r=hypot(at.x-q.x,at.z-q.z);if(r<d){d=r;lean=at}}}
   return lean
  }
  // What the one lamp of the province should be doing on our account.

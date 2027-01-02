@@ -123,14 +123,14 @@ test('enemy ship combat: harm kills sailor, decrements crew, provokes ship, leav
   fleet:{enemies:[foe],foundering:[]},
   province:{enemies:[],casualties:{},reactions:{},bodies:[],loot:[],holds:[]}
  }
- const p={id:1,name:'Cap',ship:own,tool:'repeater',travel:{x:400,y:2,z:400,yaw:0}}
+ const p={id:1,name:'Cap',ship:own,tool:'pistol',travel:{x:400,y:2,z:400,yaw:0}}
  const world={w,active:new Map([[1,p]]),emit(){},msg(){},atlas}
  const targets=deckTargets(world,[[1,own]],{x:400,z:400},180)
  const enemySailor=targets.find(t=>t.foe&&t.ship===foe&&t.seat>=0)
  assert.ok(enemySailor,'enemy sailor is targetable on server')
  assert.equal(enemySailor.deck.id,shipDeckId(foe))
 
- harm(world,p,enemySailor,120,null,[],null,{gun:'repeater',at:{x:enemySailor.x,y:enemySailor.y+1.25,z:enemySailor.z}})
+ harm(world,p,enemySailor,120,null,[],null,{gun:'pistol',at:{x:enemySailor.x,y:enemySailor.y+1.25,z:enemySailor.z}})
  assert.equal(w.province.casualties[enemySailor.key].hp,0,'enemy sailor killed')
  assert.equal(foe.crew,4,'killing enemy sailor reduces enemy crew')
  assert.equal(foe.quiet,false,'shooting enemy sailor wakes quiet enemy ship')

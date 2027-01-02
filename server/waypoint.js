@@ -14,7 +14,7 @@ function tracked(world,mark){
  switch(mark.track){
   case 'site':{
    const s=siteById.get(id)
-   return s?.settle?.stations&&!s.gone&&!s.uncharted&&s.crawler(w.time,w)
+   return s?.settle?.stations&&!s.uncharted&&s.crawler(w.time,w)
   }
   case 'galley':return w.province.damageAtSea?.['s'+id]?.sunk==null&&shipOf.has(id)&&galleyAt(world.atlas,shipOf.get(id),w.time,w.province.galley?.[id])
   case 'hunt':return huntById.has(id)&&!w.fleet.hunts?.[id]?.lost[0]&&courseOf(w.fleet,huntById.get(id),w.time)

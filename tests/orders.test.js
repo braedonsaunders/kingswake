@@ -29,7 +29,7 @@ function fixture(){
  return {world,a,b,c}
 }
 const act=(world,p,op,id=watch,more={})=>world.action(p,{type:'job',op,id,rev:p.jobs.rev,...more})
-test('Five independent memberships, old books, rank gates and no client award of standing',()=>{
+test('Five independent memberships, rank gates and no client award of standing',()=>{
  const {world,a}=fixture()
  assert.equal(Object.keys(orders).length,5)
  assert.equal(rankOf(a,watch),0)
@@ -108,12 +108,11 @@ test('A charge during an open contract suspends the watch, even across a save. O
  assert.deepEqual(p.jobs.open.bell.b,[1])
  assert.ok(parcelOf(restored.w,p.id,'load'))
 })
-test('Two older journals survive 1200 ticks with or without an order',()=>{
+test('Two journals survive 1200 ticks with or without an order',()=>{
  for(const joins of [false,true]){
   const {world,a}=fixture()
   a.jobs.open.old={s:4,n:2,b:[1]}
   const old=world.save()
-  delete old.people.ash.jobs.orders
   const w=new World(old),p=w.add('ash','Ash')
   if(joins)act(w,p,'joinOrder')
   for(let i=0;i<1200;i++)w.tick()

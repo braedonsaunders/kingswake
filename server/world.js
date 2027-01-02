@@ -2,7 +2,7 @@ import {tickFlocks} from './flocks.js'
 import {tickCompanions,companionAction} from './companions.js'
 import {coinSave,readCoins} from './coinSave.js'
 import {answer} from './clanWars.js'
-import {joinManitou,tickManitou} from './manitou.js'
+import {tickManitou} from './manitou.js'
 import {magicAction,tickMagic,joinMagic,leaveMagic} from './magic.js'
 import {bowLike} from '../shared/weapons.js'
 import {armedAtOars} from '../shared/waterMeetings.js'
@@ -90,6 +90,7 @@ import {tickFlights,flightAction} from './flight.js'
 import {cardAction,tickCards} from './cards.js'
 import {justiceAction,justiceBlocked} from './justice.js'
 import {workshopAction} from './workshop.js'
+import {joineryAction} from './joinery.js'
 import {initKit,newItem} from '../shared/kit.js'
 import {armour,isArmour} from '../shared/armour.js'
 import {distance,plans,crafts,talents} from '../shared/rules.js'
@@ -97,7 +98,7 @@ import {distance,plans,crafts,talents} from '../shared/rules.js'
 const fresh=()=>({time:0,serial:0,workshop:{known:{},made:{}}})
 const skill=(p,k,v=1)=>{p.skills[k]+=v}
 const known=(table,key)=>typeof key==='string'&&Object.hasOwn(table,key)
-const initPlayer=(id,name)=>({id,name,shipless:true,firstWatch:3600,...newPockets(),hp:100,food:100,gear:{},perks:{},skills:{logging:0,mining:0,building:0,sailing:0,fighting:0},tool:'axe',guard:false})
+const initPlayer=(id,name)=>({id,name,shipless:true,isle:{gold:0,food:0,n:0},standing:standings(),awakened:false,firstWatch:3600,...newPockets(),hp:100,food:100,gear:{},perks:{},skills:{logging:0,mining:0,building:0,sailing:0,fighting:0},tool:'axe',guard:false})
 
 const stepTime=.1
 export class World{
@@ -140,7 +141,6 @@ export class World{
   }
   const p=this.people[key]
   joinMagic(this,p)
-  p.standing??=standings()
   // nearby(w,p) sees the same pier as the client, even between ticks. These
   // positions come from the current district and never belong in a save.
   Object.defineProperty(p,'goodsQuay',{configurable:true,enumerable:false,get:()=>quay(this,p)})
@@ -148,7 +148,8 @@ export class World{
   initKit(p)
   joinNavy(this,p)
   joinAngling(this,p)
-  joinPlaces(p);joinJobs(this,p,fresh);joinManitou(p)
+  if(fresh)joinPlaces(p)
+  joinJobs(this,p,fresh);delete p.isle.next
   p.race=null;delete p.resting;delete p.down;delete p.lifting;delete p.doing;delete p.eating;delete p.ateInFight;delete p.ping;delete p.sign;if(p.ship&&!p.mate)p.ship.racing=false
   this.active.set(p.id,p);this.still.delete(p.id)
   resetCombat(this.marches,p);p.name=name

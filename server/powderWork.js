@@ -42,10 +42,7 @@ export function launch(world,p,id){
  // commission a fresh hull if there isn't one already in the fleet.
  const existing=owner.hull===hull?owner:p.ships.find(s=>s.hull===hull)
  if(existing){
-  if(proof){
-   existing.powder=true
-   if(owner.plans?.[hull])owner.plans[hull].powder=true
-  }
+  if(proof)existing.powder=true
   world.msg('Your '+hulls[hull].name+' keeps her name and crew.','page',p.id)
   return
  }

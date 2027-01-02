@@ -184,11 +184,6 @@ export function expect(world,c){
   if(span(d.raidAt)>until)d.raidAt=now+DAY-s+from
   warn(world,c,plan)
  }
- // Honour a pending first letter from a lake saved before the longer notice.
- if(!d.raid&&!h.warning.first){
-  const {id,grudge}=h.warning
-  warn(world,c,{id,grudge,stage:0,price:priceOf(d.folk.length,council(w,h,id)?.paid||0)})
- }
  const id=h.warning.id,state=w.factions[id],r=council(w,h,id)
  if(state.gone||state.beaten||state.men<2||r?.ally||r?.truce>now){clearSign(h);delete d.soon;later(d,now);return false}
  if(now<d.raidAt||!home(world,h).length)return false

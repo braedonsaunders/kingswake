@@ -84,7 +84,7 @@ test('content-hashed URLs cache forever, stale hashes never poison cache, missin
  assert.equal((await fetch(`${url}/.hashes.json`)).status,404)
  assert.equal((await fetch(`${url}/v/${clipHash}/.hashes.json`)).status,404)
 
- // Unhashed static path keeps backward-compatible no-cache
+ // Unhashed static path keeps no-cache
  const unhashed=await fetch(`${url}/sound/fx/clip.mp3`)
  assert.equal(unhashed.status,200)
  assert.equal(unhashed.headers.get('cache-control'),'no-cache')

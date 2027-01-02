@@ -2,7 +2,6 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import {World} from './sailors.js'
 import {burden,cargoKeys} from '../shared/goods.js'
-import {rounds} from '../shared/arms.js'
 
 test('a hundred rounds weigh three pounds and a loaded cylinder stays loaded',()=>{
  const world=new World(),p=world.add('player','Elm')

@@ -305,7 +305,7 @@ export function readJob(id,book,atHand=false){
  const reward=normalizeBundle(flat.reward||job.reward)
  const standing=flat.reward?.standing||job.reward?.standing
  if(standing)reward.standing=standing
- const after=flat.after||(done?.west&&job[done.west])||job.after||''
+ const after=flat.after||job.after||''
  const changes=flat.changes||job.changes||null
  const end=(typeof done==='string'?done:done?.e)||flat.end||''
  if(done){
@@ -337,8 +337,6 @@ function buildLogs(list,upto,branches){
   if(st.do==='choose'){
    const opt=(st.options||[])[branches[bi++]]
    if(opt)out.push(opt.log||opt.say)
-   // The old tender and carter pages closed before either offered a reply.
-   else if(st.log)out.push(st.log)
   }else if(st.log)out.push(st.log)
  }
  return out

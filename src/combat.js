@@ -127,7 +127,6 @@ const blows={
   pierce:{force:3,stop:.04,power:1.15},head:{force:3.3,stop:.06,power:1.7},riposte:{force:3.6,stop:.09,power:1.5},ram:{force:4.6,stop:0,power:2,blunt:true},
   deflect:{stop:.075,power:.35,clash:true},parry:{stop:.13,power:1.5,clash:true},block:{stop:.04,power:.4,clash:true},crack:{power:.3,clash:true}
 }
-const loud=k=>k==='rifle'?.94:1
 const mailed=/captain|vanguard|outrider|guard/
 // The way a blow is travelling, in the ground plane: away from whoever struck
 // it, and across for a cut that comes round from one side.
@@ -473,14 +472,6 @@ function effects(scene,game) {
 const ivory='#f9ecc7',hazard='#ff9259',accent='#ffc56b',safe='#84e0cc'
 const cues={finish:'MARK CONSUMED',evade:'EVADED',smash:'STAGGER',parry:'PARRY',counter:'COUNTER',block:'BLOCK',break:'GUARD BROKEN',
   crack:'GUARD HIT',deflect:'DEFLECTED',head:'MARKSMAN',riposte:'RIPOSTE'}
-// The rifle's telescope, once the eye is at it: a black ring, a wire and nothing else.
-function scopeGlass(hud){
-  if(!hud?.append)return()=>{}
-  const el=document.getElementById('gun-glass')||document.createElement('div');el.id='gun-glass';el.hidden=true;el.style.cssText='position:absolute;inset:0;pointer-events:none'
-  el.innerHTML='<svg style="width:100%;height:100%" viewBox="-100 -100 200 200" preserveAspectRatio="xMidYMid meet"><defs><radialGradient id="gun-rim"><stop offset=".9" stop-opacity="0"/><stop offset=".965" stop-opacity=".55"/><stop offset="1" stop-opacity="1"/></radialGradient></defs><circle r="86" fill="url(#gun-rim)"/><path fill="#020202" fill-rule="evenodd" d="M-1000-1000H1000V1000H-1000ZM85 0A85 85 0 1 0-85 0A85 85 0 1 0 85 0Z"/><path stroke="#0b0b0b" stroke-width=".34" d="M-85 0H-3M3 0H85M0-85V-3M0 3V85"/><path stroke="#0b0b0b" stroke-width="1.6" d="M-85 0H-34M34 0H85M0 34V85"/><circle r=".5" fill="#0b0b0b"/><path stroke="#0b0b0b" stroke-width=".34" d="M-3 9H3M-2.2 18H2.2M-1.5 27H1.5"/></svg>'
-  hud.prepend(el);let last=0
-  return k=>{const v=k>.72?Math.min(1,(k-.72)/.2):0;if(v===last)return;last=v;el.hidden=!v;el.style.opacity=v}
-}
 // Resolve wounded non-combatants through the same ids used in sight().
 // No extra position messages or floating labels over healthy townspeople.
 function wounded(scene,w,p,near){
@@ -508,7 +499,7 @@ function wounded(scene,w,p,near){
 }
 function combatHUD(game,scene) {
   const hud=document.querySelector('#hud')
-  const canvas=document.getElementById('combat-cues')||document.createElement('canvas'),glass=scopeGlass(hud)
+  const canvas=document.getElementById('combat-cues')||document.createElement('canvas')
   canvas.id='combat-cues'
   canvas.style.pointerEvents='none'
   if(hud)hud.append(canvas)
@@ -556,8 +547,7 @@ function combatHUD(game,scene) {
     const shown=game.mode==='play'&&(blood||bell||tally.length||p.stamina<100||near.length||inHand&&(isGun(p.tool)||isThrown(p.tool)||bowLike(p.tool))||hit<.73||incoming)
     canvas.hidden=!shown
     // The sights are the mark then, and the dot would only lie on top of them.
-    const sighted=game.mode==='play'&&inHand&&!!game.aim&&isGun(p.tool)&&(guns[p.tool].scope||!game.gun?.load);if(sighted!==dotless){dotless=sighted;document.getElementById('reticle')?.style.setProperty('visibility',sighted?'hidden':'')}
-    glass(game.mode==='play'&&!game.clean&&inHand?game.gun?.scoped||0:0)
+    const sighted=game.mode==='play'&&inHand&&!!game.aim&&isGun(p.tool)&&!game.gun?.load;if(sighted!==dotless){dotless=sighted;document.getElementById('reticle')?.style.setProperty('visibility',sighted?'hidden':'')}
     if(!shown){still=null;return}
     const ratio=min(devicePixelRatio,1.5)
     if(canvas.width!==Math.round(2*cx*ratio)||canvas.height!==Math.round(2*cy*ratio)){
@@ -863,7 +853,7 @@ export function makeCombat(scene,game) {
   // Where one's own barrel ends, as it stands on the screen, out in the world.
   let lastCamera,drawn,drawnActor
   if(game.gun)game.gun.sight=k=>lastCamera&&sight(scene,lastCamera,drawn,k,drawnActor)
-  const reach={pistol:.8,scatter:1.15,repeater:1.2,rifle:1.35,musket:1.45}
+  const reach={pistol:.8,scatter:1.15,musket:1.45}
   function muzzle(camera,k){
     const at=game.gun?.tip
     if(!camera||!at||!at.z)return null
@@ -890,7 +880,7 @@ export function makeCombat(scene,game) {
       const local=m.id===game.p.id,seen=local&&own.answer(m)
       if(local&&m.what)game.lastBall={time:seen?seen.time:game.clock,label:shotResult(m)}
       // One's own shot was seen and heard when the trigger was pulled.
-      if(!local||!game.gun?.answered())game.sound?.emit?.(guns[m.gun].sound,{at:local?undefined:m.at,rate:loud(m.gun)})
+      if(!local||!game.gun?.answered())game.sound?.emit?.(guns[m.gun].sound,{at:local?undefined:m.at})
       return shooting.report(m,local?(muzzle(lastCamera,m.gun)||m.at):null,seen?.report)
     }
     const local=m.id===game.p.id,told=local&&!m.early&&own.shown(m)||null
@@ -973,9 +963,6 @@ export function makeCombat(scene,game) {
     held=aiming?min(1,held+dt/(isGun(p.tool)?.32:focusTime)):0
     game.drawWeight=damp(game.drawWeight||0,smoothstep(held,0,.87),17,dt)
     zoom=damp(zoom,aiming?1:0,armed?kicks[p.tool].aim:12,dt)
-    // Through the telescope one sees four times as far. The gun itself is out of sight then.
-    const glass=armed&&guns[p.tool].scope&&game.mode==='play'
-    if(gun)gun.scoped=glass?zoom:0
     if(game.mode==='play'){
       const age=clock-(feedback?.time??-3),given=feedback&&feedback.kind!=='hurt'&&feedback.kind!=='crack'
       // A good blow draws the eye in; the last one of a fight holds it there.
@@ -987,14 +974,13 @@ export function makeCombat(scene,game) {
         camera.rotation.x+=.021*game.maulForce*(1-u/.28)*sin(u*59)
       }
       if(zoom>.001||punch>.01){
-        if(glass)camera.fov+=(2*Math.atan(Math.tan(camera.fov*PI/360)/4.2)*180/PI-camera.fov)*zoom**3
-        else camera.fov-=zoom*(armed?p.tool==='pistol'?13:p.tool==='scatter'?11:17:12+(game.sight||0))
+        camera.fov-=zoom*(armed?p.tool==='pistol'?13:p.tool==='scatter'?11:17:12+(game.sight||0))
         camera.fov-=punch
         camera.updateProjectionMatrix()
       }
       if(gun?.view.x){
         // Thrown up, and let down again. Less of it shows where everything is four times as large.
-        const kick=gun.view.x*(glass?1-.6*zoom:1-.25*zoom)
+        const kick=gun.view.x*(1-.25*zoom)
         camera.rotation.x+=kick;camera.rotation.y+=kick*gun.lean*.35;camera.rotation.z-=kick*.3*gun.lean
       }
       if(!game.reduceCombat&&age<.34){

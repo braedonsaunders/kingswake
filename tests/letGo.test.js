@@ -377,19 +377,6 @@ for(const month of [1,7])test('Six come home, with Rook present or by letter, mo
  assert.equal(sailor.ship.uid,a.ship.uid)
 })
 
-test('At the old end of the laundry the next page opens without a second reward',()=>{
- const {world,a}=start(7,'chapter6')
- follow(world,'pine.lock')
- follow(world,'crown.keys')
- world.remove(a)
- a.jobs.open={};a.jobs.track=''
- const gold=a.gold,old=structuredClone(a.jobs.done)
- const saved=new World(JSON.parse(JSON.stringify(world.save()))),p=saved.add('one','Pip')
- assert.equal(p.jobs.track,'vane.chart')
- assert.equal(p.gold,gold)
- assert.deepEqual(p.jobs.done,old)
-})
-
 test('Walk up from the landing to the window. Cross the broken arch between its jambs.',()=>{
  const {world,w}=start(1,'chapter6')
  function walk(q,n,point){

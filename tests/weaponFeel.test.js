@@ -33,7 +33,7 @@ test('the butt reaches the shoulder before the muzzle rises, even with a slow di
   assert.ok(fire(k,60,true).every(q=>q[2]===0),k)
   settles.push(fast.findLastIndex(q=>q[1]>.05))
  }
- assert.equal(new Set(settles).size,5)
+ assert.equal(new Set(settles).size,Object.keys(guns).length)
 })
 test('powder follows the wind outdoors and hangs in the room indoors',()=>{
  const g={w:{time:380}},wind=windAt(g.w.time),cloud=[]
@@ -47,12 +47,8 @@ test('powder follows the wind outdoors and hangs in the room indoors',()=>{
  assert.ok(a.at(-2)>b.at(-2))
  const {wx,wz}=a.at(-1)
  assert.ok(wx*Math.sin(wind.yaw)-wz*Math.cos(wind.yaw)>1)
- blast('rifle',1)
- const thin=cloud.length
- blast('musket',1)
- assert.ok(cloud.length>thin)
  g.roofed=true
- const c=blast('rifle').at(-1)
+ const c=blast('musket').at(-1)
  assert.equal(Math.hypot(c.wx,c.wz),0)
  g.reduceCombat=true
  assert.equal(blast('scatter'),undefined)
@@ -62,13 +58,13 @@ test('a report has two close layers and only the open air sends a delayed return
  const node=()=>({gain:param,frequency:param,Q:{},connect:n=>n,start:(t,offset,length)=>shots.push([t,length])})
  const ctx={state:'running',currentTime:0,sampleRate:8000,createBuffer:()=>({getChannelData:()=>new Float32Array(4800)}),createGain:node,createBiquadFilter:node,createBufferSource:node}
  const g={walker:{},sound:{ctx,fx:node(),air:node()}}
- report(g,'rifle')
+ report(g,'musket')
  assert.deepEqual(shots.map(a=>a[0]),[0,.004])
  g.sound.outdoors=true
- report(g,'rifle')
+ report(g,'musket')
  const shore=shots[4]
  g.walker.deck=1
- report(g,'rifle')
+ report(g,'musket')
  assert.equal(shots.length,8)
  assert.ok(shore[0]>.05&&shots[7][0]>shore[0]&&shots[7][1]>shore[1])
 })
@@ -95,7 +91,7 @@ test('the parry cue closes on contact and never promises a parry against a bulle
   for(const move of ['shot','arrest'])assert.equal(parryCue(p,move,left,0),false)
   assert.equal(parryCue(p,'cut',left,Math.PI),false)
   assert.equal(parryCue({...p,stamina:0},'cut',left,0),false)
-  assert.equal(parryCue({...p,tool:'rifle'},'cut',left,0),false)
+  assert.equal(parryCue({...p,tool:'musket'},'cut',left,0),false)
  }
 })
 

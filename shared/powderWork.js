@@ -114,8 +114,6 @@ const choose=(role,text,...options)=>({do:'choose',who:who(role),text,options})
 const work=(x,z,label,text,extra)=>({do:'find',site:'powder.work',local:[x,z],label,text,log:text,r:2.1,...extra})
 const mill=(x,z,label,text,extra)=>work(x,z,label,text,{site:'elm.work',...extra})
 const strike=(z,label,text,stage)=>work(-57.8,z,label,text,{stage,personal:true,...(stage===2?{work:'keelPins'}:{})})
-// Keep the old oak choice, branch lengths and naming slots. A crew
-// midway down the slip on an older lake resumes on the same block.
 const lesson={
  id:keelJob,personal:true,title:'The first shilling',kind:'build',giver:who('rusk'),
  rumour:'Rusk teaches tier four ships and the Wind-Cutter at '+powderName+'. Turn left off the pier.',

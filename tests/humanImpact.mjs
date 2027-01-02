@@ -46,7 +46,7 @@ async function run(){
  await page.exposeFunction('settle',async(i,m)=>{
   const {name,id,as,wagon}=rows[i],at=m.at
   w.time=630;w.province.bodies=[];w.province.casualties={}
-  p.travel={x:0,y:0,z:6};p.tool='rifle'
+  p.travel={x:0,y:0,z:6};p.tool='musket'
   const target={x:0,y:0,z:0,as,key:id,name,saved:true,angle:0}
   let back
   if(wagon){
@@ -55,7 +55,7 @@ async function run(){
    hitRoad(world,{id},p,128,{...m.wound,time:w.time})
   }else if(typeof id==='number'){
    layDown(world,{...target,id,wound:m.wound,kind:id>0?'bandit':'vanguard'})
-  }else harm(world,p,target,128,null,[],clear,{at,gun:'rifle',kind:'pierce'})
+  }else harm(world,p,target,128,null,[],clear,{at,gun:'musket',kind:'pierce'})
   const body=structuredClone(w.province.bodies[0])
   assert.equal(body.actor,id)
   p.travel.x=450;w.time++;world.beats=10
@@ -128,8 +128,8 @@ async function run(){
    const joint=(o,k)=>o.getObjectByName(k).getWorldPosition(new T.Vector3())
    const look=joint(a.group,'chest');look.y+=.06
    camera.position.set(0,1.6,6);camera.lookAt(look);camera.updateMatrixWorld()
-   const view=sight(scene,camera,630,'rifle')
-   const {events,report}=own.fire({k:'rifle',sight:view,seed:51,steady:true})
+   const view=sight(scene,camera,630,'musket')
+   const {events,report}=own.fire({k:'musket',sight:view,seed:51,steady:true})
    const m=events.find(m=>m.enemy===id)
    if(!m)throw Error(name+' no hit '+JSON.stringify(view.poses))
    camera.position.set(-3.6,1.42,-3.6);camera.lookAt(0,1,0)

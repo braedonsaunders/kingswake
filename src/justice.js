@@ -254,7 +254,7 @@ export function makeJustice(scene,g){
   visible.clear();standing.length=0
   for(const e of v?.guards||[]){
    const r=hypot(helm.x-e.x,helm.z-e.z)
-   if(e.down||r>(g.p.tool==='rifle'?205:145))continue
+   if(e.down||r>145)continue
    visible.add(e.id)
    let a=actors.get(e.id)
    if(!a){

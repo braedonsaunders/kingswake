@@ -430,7 +430,7 @@ function yard(world,p,a){
   }
   if(hulls[hull].oared)delete s.ensign
   const name=s.name
-  if(powderLearned(world.w.workshop)||s.plans?.[hull]?.powder)s.powder=true
+  if(powderLearned(world.w.workshop))s.powder=true
   if(!other)supply(s)
   else fitWatch(s)
   // A broader ship lies a little further off her own pier.

@@ -88,11 +88,11 @@ for(const point of starts.values())test('two players · '+point.id,t=>{
  for(let i=100;i<600;i++)world.tick()
 })
 
-test('old pages reach main, only a link admits a guest, chat and time stay in their game',async t=>{
+test('the main lake is public, only a link admits a guest, chat and time stay in their game',async t=>{
  const {dir,enter,metrics,playing}=await lake(t)
  const [a,b]=await Promise.all(people.map(enter))
- const old=await b.back()
- assert.equal(old.welcome.game.id,'main')
+ const first=await b.back('main')
+ assert.equal(first.welcome.game.id,'main')
  const {id}=await a.games({op:'create',name:'Oars',point:'january'})
  assert.equal((await b.games()).games.length,1)
  assert.equal((await b.back(id)).welcome.text,'This game is private.')
@@ -102,7 +102,7 @@ test('old pages reach main, only a link admits a guest, chat and time stay in th
  const friend=await b.back(g.invite)
  assert.equal(friend.welcome.game.owner,false)
  assert.equal(await playing(),3)
- await old.leave()
+ await first.leave()
  assert.equal(await b.last(),id)
  const said=friend.wait('say')
  host.send({type:'soar',op:'god'})
