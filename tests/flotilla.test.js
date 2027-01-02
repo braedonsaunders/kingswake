@@ -15,6 +15,7 @@ import {range,specs,vessel,design,offset} from '../shared/navy.js'
 function start(){
  const notices=[],w=new World(undefined,m=>{if(m.type==='notice')notices.push(m.text)}),p=w.add('1','One')
  p.shipless=false;p.gold=2000;p.travel=null;p.atYard=true;w.w.time=575
+ p.ship.plans={trader:{hull:'trader',fit:p.ship.fit}}
  return {w,p,s:p.ship,v:w.w.province,notices}
 }
 const refit=(w,p,hull,name)=>w.action(p,{type:'navy',op:'refit',design:{hull,fit:p.ship.fit,name},rev:p.ship.rev})

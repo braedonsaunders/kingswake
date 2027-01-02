@@ -5,6 +5,7 @@ let uid
 const v=await voyage('flotilla',({world,p,w})=>{
  w.time=575;p.shipless=false;p.gold=500;p.travel=null;p.atYard=true
  const s=p.ship;uid=s.uid
+ p.ship.plans={trader:{hull:'trader',fit:p.ship.fit}}
  world.action(p,{type:'navy',op:'refit',design:{name:'Dancer',fit:s.fit,hull:'trader'},rev:s.rev})
  p.travel={x:s.x-60,z:s.z+12,y:-.5,steps:0,yaw:1.57,pitch:0,swim:true,depth:0};p.atYard=false;p.district=''
 },{width:1440,height:810,init:fakePad})

@@ -191,6 +191,7 @@ test('Two older lakes keep their cabin and hold, then save new fittings through 
 test('Rebuilding through the shipyard packs the locker and weapon only once, with its condition',()=>{
  const w=new World(),p=w.add('a','Anne'),s=p.ship
  p.travel=null;p.atYard=true;p.gold=500
+ s.port='powder';delete w.w.workshop.needsKeel
  s.deckFurniture=[{kind:'rack',id:55,x:-1,z:-2,r:0,rev:1,goods:{},rack:{longsword:{tier:5,condition:37}}}]
  s.quarterFurniture=[{kind:'stool',id:56,x:1,z:4.5,r:0,rev:0}]
  const order={type:'navy',op:'refit',design:{hull:'trader',fit:s.fit,name:s.name},rev:s.rev,rebuild:true}

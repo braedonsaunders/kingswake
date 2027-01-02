@@ -108,6 +108,7 @@ test('A second helm follows 75 mph through a bend on 10 Hz news 90 ms late',()=>
 test('The yard cuts a new keel under the same ship and charges exactly once',()=>{
  const w=new World(),p=w.add('oak','Oak'),s=p.ship
  p.travel=null;p.atYard=true;p.gold=500
+ s.port='powder';delete w.w.workshop.needsKeel
  s.fit.paint='orc';s.goods.fish=7
  const design={hull:'trader',fit:{...s.fit,paint:'elf'},name:'Renamed'}
  const old={...s},a={op:'refit',design,rev:s.rev,rebuild:true}
@@ -245,6 +246,7 @@ test('A bolt leads a crossing wyvern at height while brace and repairs run on de
 test('A refit takes the quoted wood, metal and crowns once from the same pack',()=>{
  const g=new World(),p=g.add('ash','Ash'),s=p.ship
  p.travel=null;p.atYard=true;p.gold=500
+ s.port='powder';delete g.w.workshop.needsKeel
  const design={hull:'trader',fit:s.fit,name:s.name},rev=s.rev
  const d=estimate(s,design),yard=rebuild(s,d,p.goods)
  for(const row of timbers(hulls.trader))p.goods[row.key]=row.n+1

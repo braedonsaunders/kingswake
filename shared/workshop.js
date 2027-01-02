@@ -1,7 +1,7 @@
 import {keepsakes,trophyKey} from './huntTrophies.js'
 import {patterns,planLock} from './iceFleet.js'
 import {greatFish,mountKey} from './greatFish.js'
-import {guns,isGun,loadText} from './arms.js'
+import {guns,isGun,loadText,powderLesson} from './arms.js'
 import {refined} from './refining.js'
 import {suppliesAt} from './stores.js'
 import {furnishingClear,houseCollision,floors,lift} from './joinery.js'
@@ -46,7 +46,7 @@ const catalog=[
  ['table','Crafting table','Stations','roots',1.5,.8,1.15,0,4,{wood:2,stone:1},'Pin, bind and shape timber. Start here to learn new trades.'],
  ['kiln','Bellows furnace','Stations','fire',1.1,1,1.72,0,6,{stone:3,wood:1},'Smelt iron into steel billets for the weapons bench.'],
  ['bench','Weapons bench','Stations','forge',1.6,.8,1.53,1,8,{wood:2,bar:1,peg:1},'Hone blades and tune bows. Forge personal arms and armour.'],
- ['gunsmith','Gunsmith’s bench','Stations','locks',1.65,.8,1.48,1,12,{wood:3,bar:1,peg:1},'Make ammunition, gun parts and firearms. Learn black powder at the forge in Stone Keel or Hammer Point.'],
+ ['gunsmith','Gunsmith’s bench','Stations','locks',1.65,.8,1.48,1,12,{wood:3,bar:1,peg:1},'Make ammunition, gun parts and firearms. '+powderLesson],
  ['pot','Copper range','Stations','salt',1,.8,1.37,1,5,{stone:2,peg:1},'Cook provisions for the road or serve a hot meal here.'],
  ['loom','Birch loom','Stations','fibre',1.2,.6,1.68,1,5,{wood:2,peg:1},'Weave flax linen for fine furnishings, bandages and armour.'],
  ['tanner','Tanner’s frame','Stations','hides',1.5,.8,1.75,1,6,{wood:3,peg:2},'Turn furs into leather. Sew leather and fur armour here.'],
@@ -180,7 +180,7 @@ export function useError(w,p,b,id,t=nextTier(p,id),binding=t){
  if(isArmour(key)&&makes[armour[key].make]?.issued&&!armourTier(p,key))return makes[armour[key].make].source
  if(ownedTier(p,id)>=BEST||id==='elfbow'&&ownedTier(p,id)>=7)return 'This is as good as it gets'
  if(!Number.isInteger(t)||!Number.isInteger(binding)||t<nextTier(p,id)||t>BEST||binding<1||binding>BEST||Math.abs(t-binding)>1||id==='elfbow'&&t!==7)return 'Choose neighbouring tiers'
- if(isGun(key)&&!w.workshop.blackPowder)return 'Visit the gunsmith at Hammer Point or Stone Keel'
+ if(isGun(key)&&!w.workshop.blackPowder)return powderLesson
  if(!learned(w.workshop,need))return 'Study '+tech[need].name
  if(['axe','drill','bayonet'].includes(key)&&p.gear[key])return 'Already equipped'
  if(key==='rest'&&p.workshop?.rest>w.time)return 'Rest again in '+Math.ceil(p.workshop.rest-w.time)+'s'

@@ -13,9 +13,10 @@ export const guns={
  rifle:{name:'Dwarven long rifle',holds:1,range:205,damage:128,wide:.05,true:.0011,fall:.16,reload:1.7,delay:.35,rest:5.8,pellets:1,sound:'rifle-fire',scope:true,desc:'One shot through a telescope. For deer, and for people a long way off.'}
 }
 export const isGun=k=>typeof k==='string'&&Object.hasOwn(guns,k)
+export const powderLesson='Ask Tern Brasscap about black powder at Narrow Port.'
 export const gunGoods={ammo:'Ammo',gunparts:'Gun parts'}
 export const gunGoodsDesc={
- gunparts:'Learn black powder at a dwarven forge. Make a musket, pistol or blunderbuss at a gunsmith’s bench.',
+ gunparts:powderLesson+' Make a musket, pistol or blunderbuss at a gunsmith’s bench.',
  ammo:'One round of Ammo per shot for every musket, pistol, blunderbuss and rifle. Reload with a gun in hand. Buy at a town Gunsmith or make at a Gunsmith’s bench.'
 }
 export const armedTool=k=>melee(k)||isThrown(k)||bowLike(k)||isGun(k)

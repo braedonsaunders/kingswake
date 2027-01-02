@@ -21,6 +21,7 @@ const v=await voyage('berths',({world,p,w})=>{
  build('harbour',-16208,-2240,2);build('harbour',-16175,-2240,2)
  const [a,b]=harbours(land)
  p.travel=null;p.atYard=true;pullUp(world,p.ship,a)
+ p.ship.plans={heron:{hull:'heron',fit:p.ship.fit}}
  world.action(p,{type:'navy',op:'refit',design:{name:'Seabird',fit:p.ship.fit,hull:'heron'},rev:p.ship.rev})
  assert.equal(p.ships[0].port,b.id)
  const end=jettyEnd(b.own,0,2)
