@@ -143,6 +143,31 @@ function audience(id,threat,camera){
  }
 }
 
+// A moving ship changes pose every turn. Leave the stores, crew and
+// fittings on board until they change too. Use the same [set,cut] as
+// the province, comparing against the last detached shelf copy.
+function shipChange(before,ship){
+ let set,cut
+ for(const k in ship)if(!same(ship[k],before[k]))(set??={})[k]=ship[k]
+ for(const k in before)if(!Object.hasOwn(ship,k))(cut??=[]).push(k)
+ return cut?[set||{},cut]:set?[set]:null
+}
+function sailing(m,ships,berths){
+ const out={...m,p:m.p.map(row=>{
+  const [id,set,cut]=row,old=ships.get(id)
+  if(cut===0||old?.id==null||old.id!==set?.ship?.id)return row
+  return [id,{...set,ship:shipChange(old,set.ship)},cut]
+ })}
+ const list=m.v?.[0].berths
+ // Changing hulls, launching, docking or reordering needs the full list.
+ if(list&&berths?.length===list.length&&list.every((s,i)=>s.id!=null&&s.id===berths[i].id)){
+  const set={...m.v[0]};delete set.berths
+  out.v=m.v[1]?[set,m.v[1]]:[set]
+  out.berths=list.map((s,i)=>shipChange(berths[i],s))
+ }
+ return out
+}
+
 export function tidings(threat){
  // Preserve unchanged row identities even when one cart moves.
  const rows={},tables=new Map(['traffic','meetings',...localRows].map(k=>[k,shelf(0)]))
@@ -154,14 +179,15 @@ export function tidings(threat){
   store.put(k,list,rev,true)
  }
  const w=shelf(0),v=shelf(0),builds=shelf(0),heaps=Object.fromEntries(many.map(k=>[k,shelf(0)])),people=new Map()
- let rev=0,from=0,order=[],turned=0,now=null,said=new Map()
+ const ships=new Map()
+ let rev=0,from=0,order=[],turned=0,now=null,said=new Map(),berths
  return {
   get rev(){return rev},
   view:(id,camera)=>audience(id,threat,camera),
   welcome:view=>view(now,rev,rows),
   // Look round. What is given is what somebody new would be told.
   look(snap){
-   rev++;now=snap;said.clear()
+   rev++;now=snap;said.clear();ships.clear();berths=v.value('berths')
    for(const k in snap.w)if(k!=='province'&&k!=='time'&&snap.w[k]!==undefined)put(w,k,snap.w[k])
    w.sweep(rev)
    const land=snap.w.province
@@ -184,6 +210,7 @@ export function tidings(threat){
    const here=new Set()
    for(const p of snap.players){
     here.add(p.id);let s=people.get(p.id);if(!s)people.set(p.id,s=shelf(rev))
+    ships.set(p.id,s.value('ship'))
     for(const k in p)if(p[k]!==undefined)s.put(k,p[k],rev)
     s.sweep(rev)
    }
@@ -191,7 +218,7 @@ export function tidings(threat){
    if(rev%long===0){from=rev-long;for(const s of [w,v,builds,...Object.values(heaps),...people.values()])s.forget(from)}
   },
   // All that is newer than the last they heard, as it goes over the line.
-  since(n,view){
+  since(n,view,shipChanges=false){
    if(n<from)return JSON.stringify({type:'state',rev,...(view?view(now,rev,rows):now)})
    let shared=said.get(n)
    if(!shared){
@@ -201,7 +228,11 @@ export function tidings(threat){
     m.p=now.players.map(p=>{const s=people.get(p.id),x=s.since(n);return s.born>n?[p.id,x?.[0]||{},0]:x?[p.id,...x]:[p.id]})
     said.set(n,shared={m})
    }
-   return view?JSON.stringify(view(now,rev,rows,shared.m)):shared.text??=JSON.stringify(shared.m)
+   if(!view)return shared.text??=JSON.stringify(shared.m)
+   // Only a listener who has the immediate predecessor can use these.
+   // The audience still sends whole ships when crossing the horizon.
+   const m=shipChanges&&n===rev-1?(shared.sailing??=sailing(shared.m,ships,berths)):shared.m
+   return JSON.stringify(view(now,rev,rows,m))
   }
  }
 }
@@ -224,8 +255,13 @@ export function heed(was,m){
   builds=builds.filter(b=>!gone.has(b.id)).map(b=>{const n=left.get(b.id);if(!n)return b;left.delete(b.id);return n}).concat([...left.values()])
  }
  if(m.order){const by=new Map(builds.map(b=>[b.id,b]));builds=m.order.map(id=>by.get(id))}
- const province=m.v||m.b||m.order||many.some(k=>m[k])?{...patch(land,m.v),builds}:land
+ const province=m.v||m.berths||m.b||m.order||many.some(k=>m[k])?{...patch(land,m.v),builds}:land
+ if(m.berths)province.berths=land.berths.map((s,i)=>patch(s,m.berths[i]))
  for(const k of many)if(m[k])province[k]=patch(land[k],m[k])
  const before=new Map(was.players.map(p=>[p.id,p]))
- return {rev:m.rev,w:{...patch(was.w,m.w),time:m.time,province},players:m.p.map(([id,set,cut])=>patch(cut===0?null:before.get(id),set&&[set,cut||null])||{id})}
+ return {rev:m.rev,w:{...patch(was.w,m.w),time:m.time,province},players:m.p.map(([id,set,cut])=>{
+  const old=cut===0?null:before.get(id),p=patch(old,set&&[set,cut||null])||{id}
+  if(Array.isArray(set?.ship))p.ship=patch(old.ship,set.ship)
+  return p
+ })}
 }

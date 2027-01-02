@@ -107,7 +107,7 @@ function send(c,m,state=false){
  if(state&&c.bufferedAmount>131072){c.skipped=(c.skipped||0)+1;return false}
  // A missed cut or position correction would desynchronize the client.
  if(c.bufferedAmount>=8388608){cut(c,'too far behind');return false}
- if(state)m=c.room.tale.since(c.rev,c.view)
+ if(state)m=c.room.tale.since(c.rev,c.view,c.shipChanges)
  c.send(typeof m==='string'?m:JSON.stringify(m));return true
 }
 function groundAhead(c){
@@ -242,6 +242,7 @@ ws.on('connection',c=>{
      c.key=key;c.room=room;c.p=player
      games.visited(room,c)
      if(open)console.log(`${new Date().toISOString()} game ${room.game.id} came person ${player.id}, ${room.clients.size+1} aboard, ${c.agent||'unknown'}`)
+     c.shipChanges=a.shipChanges===true
      room.tale.look(world.snap());c.rev=room.tale.rev;c.view=room.tale.view(player.id,()=>player.soar.eye)
      const all=room.tale.welcome(c.view)
      c.ground=room.watch()

@@ -1868,7 +1868,7 @@ async function start(){
  const socket=ws=new WebSocket(lakeAt)
  import('./crossing.js').catch(()=>{})
  let newcomer=false
- socket.onopen=()=>send('join',{v:5,game:joining||account.game||'main'})
+ socket.onopen=()=>send('join',{v:5,shipChanges:true,game:joining||account.game||'main'})
  const pending=[]
  // Everything the lake has said about itself so far. It is only ever added to
  // from there: what is handed round is a copy of the outside of it.
@@ -2090,7 +2090,7 @@ async function pickUp(){
   line.onclose=()=>{clearTimeout(late);done(false)}
   line.onopen=()=>{
    clearTimeout(late);ws=line;hear(line);g.reading=g.waiting=null
-   send('join',{v:5,game:game?.id});done(true)
+   send('join',{v:5,shipChanges:true,game:game?.id});done(true)
   }
  })
 }
