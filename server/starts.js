@@ -76,8 +76,8 @@ card(beginning,'july','Shanty Bay in July','Chapter one. Make a character and fo
 card(beginning,'january','Shanty Bay in January','Chapter one in winter. Follow the snowy landing to your front door.',15,{opening:true,month:1})
 card(beginning,'bonfire',firstTitle,'Chapter two. Press B to light a bonfire in West Bay. Stay for the night visitor.',5,{month:1,time:1180,chapter:grove,place:bonfire})
 card(winter,'ice','Deep winter','Press K to fish through the hut floor. The Runner Skiff waits outside.',10,{month:1,time:680,chapter:'thorn.oars',place:camp})
-card(winter,'freeze','Freeze-up','Watch the November ice come in from Still Water.',5,{month:11,day:12,place:pier})
-card(winter,'thaw','The thaw','Look for open water at the end of March.',5,{month:3,day:12,place:pier})
+card(winter,'freeze','Freeze-up','Watch the December ice close over the shallows at Still Water.',5,{month:12,day:10,time:920,chapter:'thorn.oars',place:pier})
+card(winter,'thaw','The thaw','Look for open water at the end of March.',5,{month:3,day:12,time:810,chapter:'thorn.oars',place:pier})
 
 card(winter,'lanterns','A Lantern on the Ice','Walk up the plank and bring four timber to a crew caught far from shore.',5,{month:1,day:4,time:1210,chapter:'thorn.oars',place:lanterns})
 function lanterns(world,p,i){
@@ -215,10 +215,19 @@ card('Animals','nest','Eggs for breakfast','Gather eggs at the lean-to by the fi
  p.travel.pitch=-.42
 }})
 
-function pier(world,p){
+function pier(world,p,i){
  equip(p,3,'fur')
  p.travel=null
  world.action(p,{type:'expedition',op:'land',port:'west'})
+ // Keep the main landing for late arrivals after the lantern crew has gone.
+ if(i==null)return
+ const town=district(world.atlas,portOf(world,'west'))
+ // The two sloops take up the view from both ship berths. Look out from
+ // the ends of the fishing stages beside the painted boathouses instead.
+ const stages=town.walks.filter(d=>d.kind==='plank'&&d.d>d.w)
+ const stage=stages[1-i%2]
+ const q=town.world(stage.x,stage.front-.5-Math.floor(i/2)*1.55)
+ Object.assign(p.travel,q,{y:stage.y,yaw:town.yaw+(i%2?2.2:2.56),pitch:-.21})
 }
 function stand(world,p,x,z,y=world.atlas.height(x,z),yaw=0){
  p.travel={x,y,z,yaw,pitch:0,steps:0};p.district='';p.atYard=false
