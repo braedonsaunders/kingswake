@@ -56,7 +56,8 @@ export function deckPlace(g,p,q){
    let lx=at.lx,ly=at.ly,lz=at.lz,moveYaw=null
    if(ref.kind==='ship'){
     const now=g.clock??g.w?.time??0,dl=q._dl
-    if(!dl||dl.id!==ref.id||dl.root!==root.id){
+    // Somebody being dragged goes where they are dragged, not at a walk.
+    if(ref.flat||!dl||dl.id!==ref.id||dl.root!==root.id){
      q._dl={id:ref.id,root:root.id,x:lx,y:ly,z:lz,t:now}
     }else{
      const dt=min(.12,max(0,now-dl.t))
@@ -80,6 +81,7 @@ export function deckPlace(g,p,q){
    if(!reactionAt(g.w,p.key))q.a=rootYaw(root)+(moveYaw??(at.lyaw||0))
   }
  }
+ if(ref.kind==='ship')q.hand.flat=!!ref.flat
  if(ref.kind==='ship'&&ref.ship&&ref.seat>=0){
   wearShipKit(q.hand,ref.ship,ref.seat)
  }

@@ -20,7 +20,8 @@ export const gifts={
  winterblood:{name:'Winter-Blood',cost:2.6,line:'Hold comma to turn the cold and break cursed ice with a blow.'},
  stoneskin:{name:'Stone-Skin',cost:13,line:'Hold comma to turn claws, arrows and cold. Your feet weigh a ton.'},
  packscent:{name:'Pack-Scent',cost:2.3,line:'Hold comma to follow fresh scent. Tap it to scatter beasts and rally friends.'},
- beastward:{name:'Beast-Ward',cost:1.6,line:'Hold comma to feel wild animals and pass among them in peace.'}
+ beastward:{name:'Beast-Ward',cost:1.6,line:'Hold comma to feel wild animals and pass among them in peace.'},
+ tidegrip:{name:'Tide-Grip',cost:24,tap:true,burst:20,line:'Aboard your ship, tap comma. She stands upright and takes half the blow for 20 seconds.'}
 }
 // Distance to the spine, from the base of the tail to the snout.
 export function mawGap(e,p){

@@ -17,6 +17,7 @@ export const keepsakes={
  winterblood:['The ferry crown','Seven cold peaks. One for each people.'],
  stoneskin:['Quarry-Warden chain','The wrist iron still holds a little stone.'],
  beastward:['Iron-Tusk palm','A broad fork of moose antler.'],
- packscent:['Red-Throat collar','Wolf teeth threaded on red hide.']
+ packscent:['Red-Throat collar','Wolf teeth threaded on red hide.'],
+ tidegrip:['Deep-Maw beak','The hooked black beak that came up from under the keel.']
 }
 export const trophyKey=gift=>'hunt-'+gift

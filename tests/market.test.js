@@ -16,7 +16,7 @@ test('every harbour makes some things and wants others, and none has everything'
  }
  for(const k of wareKeys){
   const suppliers=ids.filter(i=>role(i,k)==='makes')
-  if(['mouldstone','wheelstone','concentrate','goldOre','silverOre'].includes(k))assert.deepEqual(suppliers,[],k)
+  if(['mouldstone','wheelstone','concentrate','goldOre','silverOre','krakenink'].includes(k))assert.deepEqual(suppliers,[],k)
   else assert.ok(suppliers.length>=2,k+' is made in too few places')
   assert.ok(ids.filter(i=>role(i,k)==='wants').length>=3,k+' is wanted in too few places')
  }

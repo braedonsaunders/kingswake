@@ -132,6 +132,7 @@ export const fittings={
   cedar:{name:'Red cedar',cost:0,desc:'Light planking for a fast, clean entry.'},
   reedbark:{name:'Reed-bark plating',cost:0,desc:'+22% hull strength. Light as cedar.'},
   iron:{name:'Iron girdle',cost:20,desc:'+35% hull strength. Lower top speed, slower turns and slower acceleration.'},
+  krakenplate:{name:'Kraken arm plating',cost:0,desc:'+28% hull strength, and a monster’s blows land a quarter lighter. Light as cedar.'},
   beak:{name:'Bronze ram',cost:16,desc:'Reinforced prow. Triple collision damage on a bow strike.'}},
  battery:{
   saker:{name:'Lake saker',cost:0,reach:240,load:4.6,dmg:22,v:205,desc:'Balanced bronze gun with a broad firing arc.'},
@@ -163,7 +164,7 @@ export const liveries={
 export const prows={yard:'Builder’s carving',human:'Hawk',elf:'Reed swan',dwarf:'Iron boar',orc:'Tusk'}
 export const sails={yard:'Builder’s cloth',bands:'Stripes',chevron:'Chevrons',check:'Checks',plain:'Undyed'}
 export const emblems={yard:'Builder’s mark',sun:'Rising sun',star:'North star',fir:'Pine bough',plain:'Plain',pie:'Magpie'}
-export const spoils=k=>k==='pie'||k==='warden'||k==='reedbark'
+export const spoils=k=>k==='pie'||k==='warden'||k==='reedbark'||k==='krakenplate'
 // Round shot is ballast as much as anything, and there is always more of it.
 // The rest is counted in broadsides, and bought by the lot.
 export const ammo={
@@ -223,7 +224,7 @@ export function specs(s){
  const skill=rank(s,'captain')
  const tusk=legendary(s,'ram')
  const silk=!h.oared&&!h.steam&&!s.racing&&legendary(s,'sails')
- return {...h,tusk,mass,broadside:h.guns+(s.hull==='crown'&&powder?h.lower:0),iceSkill:skill,hp:s.id<0&&s.raidFit&&s.rating||Math.round(h.hp*(heavy?1.35:f.frame==='reedbark'?1.22:1)),speed:h.speed*(1+skill*.008)*(silk?1.22:h.steam||h.oared&&fittings.cloth[f.cloth]?.tier?1:fittings.cloth[f.cloth]?.drive??1)*(h.mass/mass)**.3,
+ return {...h,tusk,mass,broadside:h.guns+(s.hull==='crown'&&powder?h.lower:0),iceSkill:skill,hp:s.id<0&&s.raidFit&&s.rating||Math.round(h.hp*(heavy?1.35:f.frame==='reedbark'?1.22:f.frame==='krakenplate'?1.28:1)),speed:h.speed*(1+skill*.008)*(silk?1.22:h.steam||h.oared&&fittings.cloth[f.cloth]?.tier?1:fittings.cloth[f.cloth]?.drive??1)*(h.mass/mass)**.3,
   turn:h.turn*(1+skill*.015)*(h.steam?1:square?.87:late?1.14:1)*(h.mass/mass)**.42,hands:h.hands+(f.hold==='hammocks'?4:0),
   cargo:h.cargo+Math.ceil(rank(s,'quartermaster')/4)+(f.hold==='racks'?3:0),kits:f.hold==='shop'?3:f.hold==='locker'?1:2,
   stern:fittings.stern[f.stern||'fog'],deck,shot:h.plant==='tug'?fittings.deck.pot:powder?(legendary(s,'cannons')?longGuns:fittings.battery)[f.battery]:siege[f.battery],swivel,gun:swivel?swivels:pitch?thrower:h.plant==='tug'&&powder?heavyBow:fittings.deck[deck]}
@@ -329,7 +330,7 @@ export function sailing(s,t,h=specs(s)){
  // The wind helps those who use it. It never leaves anybody standing.
  const pull=h.oared?1:h.steam?1.12:s.racing?1.06:w.speed===0?0:.76+.32*Math.min(Math.max(1.3,w.speed/10),polar*(.42+.58*w.speed/10))
  const skilled=s.stations?.trim&&s.trim!=null&&!h.steam?1+.08*clamp(1-Math.abs(trim-wanted)/15,0,1):1
- const top=h.speed*(h.oared||h.steam||h.enemy?1:.797)*(h.iceSkill?1+.012*h.iceSkill*weatherAt(t,s.x,s.z).storm:1)*pull*efficiency*skilled*(.36+.64*s.rig/100)*crew*(s.order==='sheet'?1.1:1)*(s.gust>t?1.3:1)*(s.burst?h.sweeps?1.72:burst.push:1)
+ const top=(s.gripped>t?0:s.surge>t?1.6:1)*h.speed*(h.oared||h.steam||h.enemy?1:.797)*(h.iceSkill?1+.012*h.iceSkill*weatherAt(t,s.x,s.z).storm:1)*pull*efficiency*skilled*(.36+.64*s.rig/100)*crew*(s.order==='sheet'?1.1:1)*(s.gust>t?1.3:1)*(s.burst?h.sweeps?1.72:burst.push:1)
  return {wind:w,rel,trim,wanted,efficiency,skilled,top,crew,steam:!!h.steam}
 }
 export const damp=(a,b,r,dt)=>b+(a-b)*Math.exp(-dt*r)

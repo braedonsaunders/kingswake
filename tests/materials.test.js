@@ -18,7 +18,7 @@ test('every find has buyers, is good for something, and has a picture and a word
   assert.ok(cargoKeys.includes(k)&&weights[k]>0&&wares[k].base>0,k)
   assert.ok(Object.values(all).some(r=>r[3][k]),k+' makes nothing');assert.ok(lessons[k].length<100,k)
   assert.ok(Object.keys(trades).some(id=>role(id,k)==='wants'),k)
-  assert.equal(Object.keys(trades).some(id=>role(id,k)==='makes'),!['goldOre','silverOre'].includes(k),k)
+  assert.equal(Object.keys(trades).some(id=>role(id,k)==='makes'),!['goldOre','silverOre','krakenink'].includes(k),k)
   assert.ok(existsSync(new URL('../public/art/gear/'+k+'.webp',import.meta.url)),k)
  }
  assert.ok(existsSync(new URL('../public/art/gear/nsteel.webp',import.meta.url)))

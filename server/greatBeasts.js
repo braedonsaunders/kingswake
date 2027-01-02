@@ -248,6 +248,12 @@ export function bloodAction(world,p,a){
    const other=sail&&(turn?sail.fairWind:sail.turnWind)
    if(p.untilBlood>now||p.nextGift>now&&p.nextGift!==other)return
    const until=now+(wind&&(sail||!turn)?windSeconds(p):gift.burst)
+   // The sea's gifts go into the ship under you, and want a rest after.
+   if(p.blood==='tidegrip'){
+    const s=p.ship
+    if(!s?.active||q&&!q.aboard)return world.msg('Take it aboard your ship.','',p.id)
+    s.steady=until
+   }
    if(p.blood==='raftwood'&&!callRaft(world,p,until,clearDen))return world.msg('Face shallow, open water from a low bank away from homes and harbours.','',p.id)
    if(p.blood==='lifeline'&&!throwLine(world,p,until))return world.msg('Stand on firm ground and face a swimmer or a fallen friend within eighteen metres.','',p.id)
    if(p.blood==='holdnote'&&(!q||q.swim||q.deck||q.aboard))return
@@ -274,7 +280,7 @@ export function bloodAction(world,p,a){
     const at=sail||q
     world.emit({type:'shoreHit',sound:'wings',at:{x:at.x,y:(at.y||0)+1.5,z:at.z}})
    }
-   p.untilBlood=p.nextGift=until
+   p.untilBlood=until;p.nextGift=p.blood==='tidegrip'?until+25:until
   }else{
    if(p.howl>now)return
    if(p.blood==='emberroar'){
@@ -317,6 +323,7 @@ export function tickBlood(world){
   if(p.gifts?.borrowedstep)followStep(world,p)
   if(!p.blood&&!p.awakened)continue
   if(p.roots&&p.roots.until<=now)delete p.roots
+  if(p.ship?.steady>now){p.ship.heel*=.7;p.ship.sway*=.8}
   if(!p.travel&&!p.ship?.active||p.down||p.hp<=0)p.untilBlood=0
   if(p.blood&&awake(p,p.blood,now)){
    if(gifts[p.blood].burst)continue

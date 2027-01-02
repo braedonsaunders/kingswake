@@ -185,6 +185,15 @@ function* planking(b,s,k){
    }
    for(const t of frames)if(abs(t)<.98)b.tube('hemp',cream,[0,1,2,3].map(i=>skinAt(side,t,(battery?.78:.7)+i*.069,skin+.103)),.026,6)
   }
+  if(s.fit.frame==='krakenplate'){
+   // Lengths of arm armour, lapped aft like slates, with a pale sucker on each.
+   for(const t of frames)if(abs(t)<.93)for(const [i,u] of [.56,.74].entries()){
+    const level=battery?u*.9:u,at=t+i*.04
+    const a=skinAt(side,at,level,skin+.05),to=skinAt(side,at+1.05/half,level+.07,skin+.09)
+    b.beam('plain',i?0x3b2630:0x2a1c26,a,to,.075,.34)
+    b.beam('plain',0x9a7f74,[to[0]+side*.04,to[1],to[2]-.09],[to[0]+side*.04,to[1],to[2]+.03],.03,.08)
+   }
+  }
   if(s.fit.frame==='iron'||k.step>=4){
    const straps=frames.filter((t,i)=>i>0&&i%2===0&&i<frames.length-1&&(!battery||abs(t)>ports.at(-1)+1/half))
    if(battery)for(let i=1;i<guns;i++)straps.push((ports[i-1]+ports[i])*.5)
