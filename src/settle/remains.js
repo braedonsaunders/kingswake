@@ -30,8 +30,18 @@ export function leaf(m,w,h,r,tilt=0,col){
 }
 
 export function chalk(m){
- const at=t=>[.102*sin(t*PI*2),1.48+.111*cos(t*PI*2),.186]
- m.tube('plain',0xfff3d0,Array.from({length:19},(_,i)=>at(i/18)),.014,4)
+ // A blunt stick of chalk, twice round. Dust breaks at the grain.
+ for(let j=0;j<3;j++){
+  const at=i=>{
+   const a=i*PI/18+j*.13,r=.094+.007*j+.003*sin(5*a+j)+.004*hash(i,j)
+   return [r*sin(a),1.48+(r+.012)*cos(a),.186]
+  }
+  m.tube('plain',j===1?0xfff2c8:0xe6d4b4,Array.from({length:35+j*2},(_,i)=>at(i)),t=>.006+.0025*sin(t*57+j),5)
+  for(let i=0;i<33;i++){
+   const [x,y,z]=at(i)
+   m.box('plain',0xe7d8af,x+.034*(hash(i,j)-.5),y-.043*hash(j,i),z,.003+.008*hash(i+2),.005,.004)
+  }
+ }
  m.box('plain',0xfff3d0,0,1.465,.187,.031,.032,.009)
 }
 
@@ -63,7 +73,7 @@ export function ashes(m,b,p,kit){
   if(kit.site?.id==='shanty-bay'&&r>.53){
    // What remains of a roof fire. Two eddies catch on the ridge,
    // still blowing in the same wind as the smoke in the yard.
-   for(const f of sides)kit.chimneys.push({x:x+f*.85,y:y+.9+r*1.9,z:z+.34*f,r:1.15+r,stoked:true})
+   for(const f of sides)kit.chimneys.push({x:x+f*.85,y:y+1.6+r*2.9,z:z+.34*f,r:1.5+r*1.65,stoked:true})
   }
  }
  if(b.id==='longhouse'&&r<.8){
@@ -96,13 +106,19 @@ export function ashes(m,b,p,kit){
 // over the lake. Nothing solid projects into the walking line.
 export function brokenChain(end,width){
  const b=end.at(width*.41,0,-9.35)
- b.beam('oak',coal,[0,-.29,0],[.013,.89,.07],.165)
- b.beam('oak',0x815736,[-.02,.61,.02],[0,.81,-1.14],.104)
+ // A flared mooring bitt set right through the stringer, cap broken
+ // off across the grain. The loose rail has fallen onto the fish box.
+ b.put('crate',-.092,.006,-.79,.1,.96)
+ b.beam('oak',0x74503a,[0,-.46,0],[.013,.89,.07],.216)
+ b.beam('oak',0x956b48,[-.014,.71,.01],[-.14,.56,-1.22],.114)
+ b.box('plain',iron,0,.16,.012,.25,.107,.28)
+ b.box('oak',0x977452,-.035,.74,.04,.43,.126,.22)
+ for(const f of sides)b.round('plain',iron,.04*f,.798,.035,.018,.015,.018,6)
  for(let i=0;i<7;i++){
   const x=.054*sin(i*2),z=.054*cos(i*2)
-  b.tube('oak',i%2?0xb68a5a:0x795735,[[x,.81,z+.07],[x,.9,z+.07],[x*1.6,.94+.14*hash(i),z*2+.06]],t=>.026*(1-t),5)
+  b.tube('oak',i%2?0xb68a5a:0x795735,[[x,.81,z+.07],[x,.9,z+.07],[x*1.25,.89+.046*hash(i),z*1.5+.06]],t=>.026*(1-t),5)
  }
- for(let i=0;i<5;i++)b.cord(Array.from({length:17},(_,j)=>[.114*sin(j*PI/8),.54+.022*i,.114*cos(j*PI/8)+.04]),.013,0xbb9467)
+ for(let i=0;i<5;i++)b.cord(Array.from({length:17},(_,j)=>[.145*sin(j*PI/8),.54+.022*i,.145*cos(j*PI/8)+.04]),.013,0xbb9467)
  const link=(m,a,d,hole=0)=>m.tube('plain',iron,Array.from({length:21},(_,j)=>{
   const k=hole+j*(PI-hole)*.1
   return [a*sin(k),d*cos(k),0]
@@ -113,7 +129,8 @@ export function brokenChain(end,width){
  b.box('brass',0xac8245,-.262,.15,.05,.044,.066,.05)
 }
 
-export function dragMarks({b,ground}){
+export function dragMarks(kit){
+ const {b,ground}=kit
  for(const f of sides){
   const at=(i,off)=>{
    const z=2+i*.35,x=-4.7+1.1*sin(i*.083)+f*(.28+.13*cos(i*.28))+off+.024*sin(i*1.2)
@@ -137,5 +154,19 @@ export function dragMarks({b,ground}){
   const x=-7+hash(i,6)*7,z=15+hash(i,10)*10
   const dx=.25+hash(i,1)*1.23,dz=sin(i)*.82
   b.beam('oak',i%3?0x392e24:0x786045,[x,ground(x,z)+.05,z],[x+dx,ground(x+dx,z+dz)+.04,z+dz],.056,.109)
+ }
+ // Four billets across each course, the way their father stacked it.
+ if(!kit.part)return
+ const stack=kit.part(m=>{
+  for(let i=0;i<5;i++)for(let j=0;j<4;j++){
+   const q=m.at(0,.071+.129*i,0,i%2?PI/2:0),x=(j-1.5)*.157
+   log(q,[x,0,-.395],[x+.017,0,.34+.08*hash(i,j)],.078,{tint:j%2?0x584234:0x75513a,top:.072})
+  }
+ },11.05,ground(11.05,-3.45),-3.45,-.3)
+ stack.visible=false
+ return ({g})=>{
+  const supplied=!!g.p?.jobs?.done?.['shanty.morning']
+  if(supplied&&!stack.visible&&g.p.jobs.open?.['shanty.cut']?.s===0)g.sound?.emit('split',{at:{...kit.toWorld(11.05,-3.45),y:kit.site.y+stack.position.y},r:7,v:.38})
+  stack.visible=supplied
  }
 }

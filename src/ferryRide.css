@@ -3,5 +3,5 @@
 #ferry-ride div{max-width:34em;padding:0 2em;transform:translateY(6px);transition:transform 6s ease-out}
 #ferry-ride.on div{transform:none}
 #ferry-ride small{font:600 12px/1 "Barlow Condensed",sans-serif;letter-spacing:.3em;text-transform:uppercase;color:#e3b35c}
-#ferry-ride h2{font-family:Cinzel,Georgia,serif;font-size:clamp(28px,4.4vw,46px);font-weight:600;color:#f7ecd2;margin:.4em 0 .5em}
+#ferry-ride h2{font-family:Cinzel,Georgia,serif;font-size:clamp(28px,4.4 * var(--font-vw),46px);font-weight:600;color:#f7ecd2;margin:.4em 0 .5em}
 #ferry-ride p{text-wrap:balance;font:italic 18px/1.55 Lora,Georgia,serif;color:#d9ccb0;margin:0}

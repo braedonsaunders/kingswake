@@ -12,10 +12,13 @@ const approach=[
  [0,605,253,3.6,-1.81,-.012,48],
  [4.5,480,281,4.8,-1.72,-.024,50],
  [6.5,406,293,9,-1.49,-.04,53],
- [8.5,330,276,11,-1.27,-.045,49],
- [12,170,232,10,-.72,-.026,43],
- [15,54,128,4.8,-.42,-.012,46],
- [17.2,9,62,2.42,-.14,-.043,61]
+ [8.5,312,277,9,-1.22,-.039,48],
+ [11,172,189,6,-.78,-.008,42],
+ // Come round on the open ribs of the forge. The landing comes into
+ // the left of the shot as the eye leaves the smoke for the broken post.
+ [14,52,83,3.8,-.47,-.015,36],
+ [15.8,21,57,3,-.37,-.025,45],
+ [17.5,7,50,2.43,-.12,-.07,59]
 ]
 // Cubic interpolation with velocities in metres per second. The last
 // tangent is zero, so the player's first still frame continues the shot.
@@ -34,12 +37,12 @@ function course(keys,time,out){
 export function makeOpening(g){
  const motion=matchMedia('(prefers-reduced-motion: reduce)')
  const sound=g.sound,pose=[],[voice,text]=story.arrival
- let active=false,quiet=false,dressing=false,playing=false,spoken=false,loaded=false,skipped=false
+ let active=false,quiet=false,dressing=false,playing=false,returning=false,spoken=false,loaded=false,skipped=false
  let place,origin,keys,card,started=0,landed=0,pass=0,echo=0,abort,lastTool,night=false
  const wake=()=>{document.body.classList.remove('first-pier','pier-hint','pier-walk');quiet=false}
  function finish(){
   if(!active)return
-  active=playing=false
+  active=playing=false;returning=true
   abort.abort()
   card.remove()
   sound.hushGroup('crossing')
@@ -119,7 +122,16 @@ export function makeOpening(g){
   c.position.set(point.x,height,point.z)
   c.rotation.set(pitch,-place.yaw-yaw,0,'YXZ')
   c.fov=fov
-  return 1-ease((time-11)/8)
+  return 1
+ }
+ // The dressing screen can take ten seconds or half an hour. Fade on
+ // the player's time, with no change to anyone's clock or the controls.
+ function morning(){
+  if(active||dressing)return 1
+  if(!returning)return 0
+  const weight=1-ease((g.clock-landed-6)/108)
+  if(!weight)returning=false
+  return weight
  }
  function update(){
   if(active&&g.mode!=='play')finish()
@@ -132,7 +144,7 @@ export function makeOpening(g){
   const elapsed=g.clock-landed
   document.body.classList.toggle('pier-hint',elapsed>(skipped?.55:1.65)&&(skipped||!sound.talking))
  }
- return {prepare,camera,skip,update,get active(){return active},get quiet(){return quiet},get night(){return night},
+ return {prepare,camera,morning,skip,update,get active(){return active},get quiet(){return quiet},get night(){return night},
   get progress(){return active?Math.min(pass/keys.length,1):0},
   get warming(){return active&&!skipped&&(pass<keys.length||!loaded)}}
 }

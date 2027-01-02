@@ -142,7 +142,9 @@ export async function voyage(name,setup,{width=1440,height=860,quality='balanced
  if(init)await page.addInitScript(init)
  await page.addInitScript(({quality,options})=>{
   localStorage.kwName='Rowan'
-  localStorage.kwOptions=JSON.stringify({quality,mute:true,flying:true,...options})
+  const {uiSize,...graphics}=options
+  if(uiSize)localStorage.setItem('kwTextSize:rowan',String(uiSize))
+  localStorage.kwOptions=JSON.stringify({quality,mute:true,flying:true,...graphics})
  },{quality,options})
  const url='http://127.0.0.1:'+line.match(/listening on (\d+)/)[1]+'/'
  await known(page,url,'Rowan')

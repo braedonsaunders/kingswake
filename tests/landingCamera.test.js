@@ -10,15 +10,17 @@ test('the hidden camera visits the pier and each change of course once, then hol
  globalThis.document={body:{classList:{add(){},remove(){}},append(){}},createElement:()=>({remove(){},style:{}})}
  t.after(()=>{delete globalThis.window;delete globalThis.document;delete globalThis.matchMedia})
  const landing=startFrame(),walker={...landing.at(4.3,45.5),y:.61,pitch:.03,yaw:landing.yaw}
- const opening=makeOpening({walker,options:{fov:70},
-  p:{shipless:true,tool:'hands',look:{}},mode:'play',sound:{hushGroup(){}},w:{time:90}})
+ let dressed
+ const game={clock:34,walker,mirror:{open({then}){dressed=then;return true}},options:{fov:70},
+  p:{shipless:true,tool:'hands'},mode:'play',sound:{hushGroup(){}},w:{time:90}}
+ const opening=makeOpening(game)
  const play=opening.prepare(),at=[]
  const camera={position:{set(x,y,z){at.push([x,z])}},rotation:{set(){}}}
  assert.equal(opening.progress,0)
  assert.equal(opening.camera(camera),0)
  assert.ok(opening.progress>0&&opening.progress<1)
  for(let i=0;i<10&&opening.warming;i++)opening.camera(camera)
- const shots=[[9,62],[54,128],[170,232],[330,276],[406,293],[480,281],[605,253]].map(([u,v])=>{
+ const shots=[[7,50],[21,57],[52,83],[172,189],[312,277],[406,293],[480,281],[605,253]].map(([u,v])=>{
   const {x,z}=landing.at(u,v)
   return [x,z]
  })
@@ -30,4 +32,14 @@ test('the hidden camera visits the pier and each change of course once, then hol
  play()
  opening.skip()
  assert.equal(opening.active,false)
+ game.clock+=1200
+ assert.equal(opening.morning(),1)
+ dressed()
+ game.clock+=6
+ assert.equal(opening.morning(),1)
+ game.clock+=54
+ assert.equal(opening.morning(),.5)
+ game.clock+=54
+ assert.equal(opening.morning(),0)
+ assert.equal(game.w.time,90)
 })

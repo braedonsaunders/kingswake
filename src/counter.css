@@ -8,7 +8,7 @@ body.ledger-on .ct{height:calc(100dvh - 52px)}
 .ct header,.ct-help,.ct-tools,.ct-tools label,.ct-tabs button,.ct-step,.ct-actions>button,.ct-modes,.ct-stats>div,.ct-help span{display:flex;align-items:center;gap:.55em}
 .ct header,.ct-help{grid-column:1/-1;gap:var(--gap);padding:clamp(8px,1.7vh,22px) 0;border-bottom:1px solid var(--line);white-space:nowrap}
 .ct header>*{flex:none}
-.ct header h2,.ct-detail h3{font:500 clamp(22px,1.95vw,38px)/1.24 var(--title);color:var(--lit);margin:0}
+.ct header h2,.ct-detail h3{font:500 clamp(22px,1.95 * var(--font-vw),38px)/1.24 var(--title);color:var(--lit);margin:0}
 .ct header h2{max-width:32%}
 .ct header b{font-weight:500;color:var(--gold);max-width:17%}
 .ct header strong,.ct-cost{color:var(--gold);font-weight:500}
@@ -87,7 +87,7 @@ body.ledger-on .ct{height:calc(100dvh - 52px)}
 .ct section{scrollbar-gutter:stable}
 .ct .ct-actions button{overflow-wrap:anywhere}
 .ct .ct-actions .ct-primary{min-width:0}
-@media(min-width:2000px){.ct.ct-wide{--cell:clamp(162px,7.4vw,250px);--high:clamp(170px,14vh,310px);font-size:clamp(20px,1vw,32px)}}
+@media(min-width:2000px){.ct.ct-wide{--cell:clamp(162px,7.4vw,250px);--high:clamp(170px,14vh,310px);font-size:clamp(20px,1 * var(--font-vw),32px)}}
 .ct-step .ct-amount{width:9em;min-width:0;text-align:center;color:var(--paper);background:#08161480;user-select:text;border:1px solid #d9c48466;padding:.38em}
 .ct-step .ct-amount:focus{outline:1px solid #efcb81}
 .ct-step .ct-amount:invalid{border-color:#ff846d;color:#ffb6a8}

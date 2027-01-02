@@ -1,3 +1,4 @@
+import {fitAccount} from './zoom.js'
 import {recallView} from './lastView.js'
 // The way in. A name and a password, once, right there on the title; after that
 // this browser is known and there is only one thing left to press.
@@ -15,6 +16,7 @@ export function makeAccount({btn,changed,go,wake}){
   if(!a)return me
   const was=JSON.stringify(me);word=a.word===true;me={name:a.name||'',here:a.here||[],position:a.position,game:a.game}
   if(me.name)localStorage.kwName=me.name
+  fitAccount(me.name)
   if(JSON.stringify(me)!==was)changed();else if($('who'))row()
   return me
  })
@@ -60,7 +62,7 @@ export function makeAccount({btn,changed,go,wake}){
    if(r.field==='word'){delete sessionStorage.kwWord;word=true;row()}
    return says(r.say||'The server is not answering. Try again in a moment.',r.field)
   }
-  me={name:r.name,here:r.here||[],game:r.game};localStorage.kwName=r.name;delete sessionStorage.kwWord;go()
+  me={name:r.name,here:r.here||[],game:r.game};localStorage.kwName=r.name;fitAccount(me.name);delete sessionStorage.kwWord;go()
  }
  return {
   look,face,known:()=>asked||look(),get name(){return me.name},get game(){return me.game?.id},
@@ -74,6 +76,6 @@ export function makeAccount({btn,changed,go,wake}){
    if(matchMedia('(pointer:fine)').matches)(side==='in'&&$('name').value?$('pass'):$('name')).focus({preventScroll:true})
   },
   turn(){const name=$('name')?.value;side=side==='in'?'new':'in';changed();if(name&&$('name')){$('name').value=name;$('pass').focus()}},
-  async out(){await post('out');delete localStorage.kwName;recallView(null);me={name:'',here:[]};side='in';await look();changed()}
+  async out(){await post('out');delete localStorage.kwName;fitAccount('');recallView(null);me={name:'',here:[]};side='in';await look();changed()}
  }
 }

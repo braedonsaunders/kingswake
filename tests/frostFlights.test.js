@@ -1,6 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {World} from './sailors.js'
+import {scatter} from '../server/hunt.js'
 import {herds,herdById,activeHerd,roam} from '../shared/wildlife.js'
 import {yearStartFor} from '../shared/season.js'
 import {makeBeast} from '../src/beasts.js'
@@ -69,5 +70,28 @@ test('the bill stays forward as a swan or goose stretches its neck',()=>{
   assert.ok(pos.getZ(tip)<-.58&&pos.getY(tip)>.12)
   assert.ok(pos.array.every(v=>Math.abs(v)<.64))
   b.dispose()
+ }
+})
+
+test('a shot sends the wedge climbing together before it settles on the same line',()=>{
+ const world=new World(),p=world.add('hunt','Wren'),a=world.atlas,g=world.marches
+ const h=herdById(a,address),time=(4.5-h.seed)*164
+ Object.assign(world.w,season(time,10,11))
+ const {x,z}=roam(a,h,0,time)
+ p.travel={x,z,y:Math.max(0,a.height(x,z)),yaw:0,pitch:0,steps:0}
+ world.tick()
+ scatter(g,{x,z},36)
+ for(let i=1;i<=50;i++){
+  world.tick()
+  for(let k=0;k<h.n;k++){
+   const id=h.id+'/'+k,e=g.hunt.animals[id],q=roam(a,h,k,world.w.time)
+   assert.equal(e.x,q.x)
+   assert.equal(e.z,q.z)
+   if(i===20)assert.ok(e.y>q.y+8&&g.w.tracks[id])
+   if(i===50){
+    assert.equal(e.y,q.y)
+    assert.ok(!g.w.tracks[id])
+   }
+  }
  }
 })

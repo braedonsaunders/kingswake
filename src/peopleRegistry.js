@@ -1,5 +1,5 @@
 import {berthStory,handStories} from '../shared/handStories.js'
-import {firstFire,fireVisit} from '../shared/firstFire.js'
+import {firstFire,fireVisit,rookReach} from '../shared/firstFire.js'
 import {crowns} from '../shared/purse.js'
 import {reading} from '../shared/rook.js'
 import {topics,streetVoices} from './shoreTalk.js'
@@ -67,12 +67,12 @@ export function makePeople(g,{send,note}={}){
   const a=p.at
   if(!a||p.deck!==deck||abs(a.y-eye.y)>1.3)return
   const u=a.x-eye.x,v=a.z-eye.z,d=hypot(u,v)
-  if(!(d<=range))return
+  if(!(d<=range)&&!(d<=rookReach&&atFirstFire(p)))return
   const dot=d<.04?1:(dx*u+dz*v)/d
   // Allow for a market counter or an inn table when looking straight
   // at the speaker. Keep the nearer range for passing greetings.
-  const contact=p.contact||atFirstFire(p)
-  if(d>2.6&&(dot<.96||!(p.role==='vendor'||p.inn||contact&&d<=talkReach)))return
+  const visitor=atFirstFire(p),contact=p.contact||visitor
+  if(d>2.6&&(dot<.96||!(p.role==='vendor'||p.inn||contact&&d<=(visitor?rookReach:talkReach))))return
   if(dot<(d<1.6?.55:.77))return
   const value=(1-dot)*12+d-(contact||p.inn||p.hold!=null?2.2:p.scene&&food(p)?1.6:0)
   if(value>=score||blocked(town,eye,p,d))return
@@ -83,7 +83,7 @@ export function makePeople(g,{send,note}={}){
   if(!q||q.swim||q.lift||g.p.flight||g.p.soar)return
   eye=q;deck=ship;town=ship==null?g.townAt?.():null;range=ship!=null?2.6:town?talkReach:3.68
   dx=sin(q.yaw);dz=-cos(q.yaw);best=null;score=Infinity
-  each(q,range,consider,ship)
+  each(q,ship==null&&firstFire(g.p)?.guest?rookReach:range,consider,ship)
   return best
  }
  function food(p){

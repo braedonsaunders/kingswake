@@ -1,4 +1,4 @@
-#earth-tools{position:fixed;z-index:9;left:50%;transform:translateX(-50%);bottom:5vh;background:linear-gradient(165deg,#213336f7,#0c191cf7 70%);border:1px solid #b49b6a;box-shadow:0 6px 26px #0008,inset 0 0 0 3px #0c181b,inset 0 0 0 4px #bd9b6344;color:#eee3c8;padding:15px 20px 13px;font:500 clamp(15px,1.13vw,19px)/1.2 var(--small)}
+#earth-tools{position:fixed;z-index:9;left:50%;transform:translateX(-50%);bottom:5vh;background:linear-gradient(165deg,#213336f7,#0c191cf7 70%);border:1px solid #b49b6a;box-shadow:0 6px 26px #0008,inset 0 0 0 3px #0c181b,inset 0 0 0 4px #bd9b6344;color:#eee3c8;padding:15px 20px 13px;font:500 clamp(15px,1.13 * var(--font-vw),19px)/1.2 var(--small)}
 #earth-tools header,#earth-tools>div,#earth-tools footer{display:flex;align-items:center;gap:.38em}
 #earth-tools header{margin:0 .2em .68em;gap:1em}
 #earth-tools header strong{font:400 1.48em var(--title);letter-spacing:.045em;color:var(--lit)}

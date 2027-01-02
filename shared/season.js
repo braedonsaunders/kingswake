@@ -61,3 +61,14 @@ export function frozenPeriods(w,at,n){
  const first=Math.floor((at-w.yearStart)/(lakeDay/2))-freeze*2
  return count(first+n)-count(first)
 }
+
+// Real seconds to the last stretch of daylight. The Borrower comes out
+// forty seconds before the sun sets. The West Bay fire needs full dark.
+export function untilEvening(w,early=0,time=w.time){
+ const span=daylightSpan(seasonAt(w).cold)
+ return Math.max(0,span-sinceDawn(time,span)-early)
+}
+export function waitLength(seconds){
+ const n=Math.ceil(seconds)
+ return (n>=60?Math.floor(n/60)+'m ':'')+n%60+'s'
+}

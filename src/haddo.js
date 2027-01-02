@@ -1,4 +1,4 @@
-import {little} from './quayDucks.js'
+import {makeBeast} from './beasts.js'
 import {Mason} from './portsMason.js'
 import {dens,roosts,wildGround} from '../shared/greatBeasts.js'
 import {shade} from './folk.js'
@@ -151,7 +151,7 @@ export function haddo(root,chart,g,palette){
  // The empty nests have shadows of birds still wheeling below. On winning
  // their bodies come back, one after another, and settle above the fork.
  function homeward(o,i){
-  const bird=little('chickadee',1.2,i),b=bird.group
+  const bird=makeBeast('chickadee',{scale:1.2,index:i}),b=bird.group
   root.add(b)
   const coat=bird.mesh.material
   let back,start
@@ -168,7 +168,7 @@ export function haddo(root,chart,g,palette){
    const y=chart.height(x,z)+.07
    b.position.set(x,y+(o.position.y+.2-y)*k+sin(k*PI)*1.2,z)
    b.rotation.y=k<1?a-PI/2:sin(t*1.4+i)*.32+i
-   b.scale.y=win?.53:.018
+   b.scale.y=win?1.2:.018
    bird.update(t+i,dt,0,{beat:clamp(8-8*k)},d)
   }
  }
