@@ -2,11 +2,12 @@
 import {perks as fighting} from './growthFight.js'
 import {perks as life} from './growthLife.js'
 import {perks as work} from './growthWork.js'
+import {perks as craft} from './growthRunes.js'
 
 export const ranks=[10,20,30,45,60,75,90,100]
 export const pace={practice:22,character:100,points:2,limit:20,window:60,repeat:3,award:120,place:60,quest:120}
 export const changeCost=25
-const data={...fighting,...life,...work},byTree=new Map(),byPerk=new Map()
+const data={...fighting,...life,...work,...craft},byTree=new Map(),byPerk=new Map()
 export const trees=[]
 function group(group,rows){
  for(const [id,name] of rows){
@@ -25,12 +26,12 @@ function group(group,rows){
 }
 group('Fighting',[
  ['oneHanded','One-Handed'],['twoHanded','Two-Handed'],['dualWield','Dual Wield'],['blade','Blade'],
- ['axe','Axe'],['hammer','Hammer'],['marksman','Marksman'],['block','Block'],['unarmed','Unarmed']
+ ['axe','Axe'],['hammer','Hammer'],['marksman','Marksman'],['block','Block']
 ])
 group('Armour and movement',[
  ['lightArmor','Light Armor'],['heavyArmor','Heavy Armor'],['sneaking','Sneaking'],['athletics','Athletics']
 ])
-group('Magic',[['restoration','Restoration / Alteration'],['combatMagic','Combat Magic']])
+group('Magic',[['restoration','Restoration / Alteration'],['combatMagic','Combat Magic'],['spellcraft','Spellcraft / Enchanting']])
 group('World',[
  ['speech','Speech'],['gathering','Gathering'],['fishing','Fishing'],['sailing','Sailing'],
  ['navigation','Navigation'],['provisioning','Provisioning'],['survival','Survival'],
@@ -39,7 +40,7 @@ group('World',[
 
 export const attributes=[
  ['health','Health','+4 maximum health'],['stamina','Stamina','+4 maximum stamina'],
- ['speed','Speed','+1% speed on foot'],['strength','Strength','+1% melee damage'],
+ ['speed','Speed','+1% speed on foot'],['strength','Strength','+1% melee damage · heavy weapons, fists and carrying'],
  ['magicka','Magicka','+5 maximum Will and +2% Will recovery'],['dexterity','Dexterity','+1% ranged damage'],
  ['perception','Perception','+1% spotting distance'],['intelligence','Intelligence','+1% experience from practice'],
  ['charisma','Charisma','+0.5% when haggling'],['luck','Luck','+2% chance of rare finds while fishing']

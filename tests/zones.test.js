@@ -42,7 +42,7 @@ function yard(tool='sword'){
  const s=stance(g,p.travel)
  return {world,w,g,p,s,e,tick,move,events}
 }
-const weapons={oneHanded:'sword',twoHanded:'greatsword',blade:'sword',dualWield:'sword',hammer:'maul',axe:'boardingaxe',unarmed:'hands'}
+const weapons={oneHanded:'sword',twoHanded:'greatsword',blade:'sword',dualWield:'sword',hammer:'maul',axe:'boardingaxe'}
 for(const f of finishers)test(f.id+' takes learned, landed cuts in order',()=>{
  for(const learned of [false,true]){
   const {p,g,w,e,move,tick}=yard(weapons[f.tree])
@@ -159,6 +159,8 @@ test('a knife cannot turn the Quarry-Warden, even on a perfect read',()=>{
 test('an empty hand can clinch and grapple, a staff can shove',()=>{
  for(const k of ['hands','staff']){
   const {p,move,e,w,tick}=yard(k)
+  // A man of full strength never loses his hold.
+  p.growth.spent.strength=19
   p.guard=true;move('shove');tick(5)
   assert.ok(e.hp<999)
   if(k==='staff'){assert.equal(p.clinchAt,undefined);continue}

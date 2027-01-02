@@ -28,9 +28,9 @@ function seeded(seed){
 // with a knife in the other hand.
 const weapons={
  sword:['oneHanded','blade'],maul:['twoHanded','hammer'],waraxe:['twoHanded','axe'],boardingaxe:['oneHanded','axe'],
- spear:['twoHanded'],pair:['dualWield','oneHanded','blade'],hands:['unarmed']
+ spear:['twoHanded'],pair:['dualWield','oneHanded','blade'],hands:[]
 }
-function dress(p,stage,weapon='sword'){
+function dress(p,stage,weapon='sword',strength){
  const {rank,tier}=stages[stage]
  p.tool=weapon==='pair'?'sword':weapon;p.district=''
  if(weapon==='pair'){p.belt=['knife'];p.gear.knife=rank>1?tier:1}
@@ -41,23 +41,24 @@ function dress(p,stage,weapon='sword'){
   for(const [k,a] of Object.entries(armour))if(a.make===(rank===50?'mail':'parade')){p.gear[k]=tier;p.worn[a.at]=k}
   for(const stat of ['strength','stamina','health'])p.growth.spent[stat]=tier
  }
+ if(strength)p.growth.spent.strength=strength-1
  p.hp=maxHealth(p);p.stamina=maxStamina(p)
 }
 
-function fight(stage,kinds,plan,seed=1,{players=1,limit=150,gentle,weapon}={}){
+function fight(stage,kinds,plan,seed=1,{players=1,limit=150,gentle,weapon,strength}={}){
  const was=Math.random,random=seeded(seed);Math.random=random
- try{return run(stage,kinds,plan,random,players,limit,gentle,weapon)}finally{Math.random=was}
+ try{return run(stage,kinds,plan,random,players,limit,gentle,weapon,strength)}finally{Math.random=was}
 }
-function run(stage,kinds,plan,random,players,limit,gentle,weapon){
+function run(stage,kinds,plan,random,players,limit,gentle,weapon,strength){
  const gone=new Set()
  const world=new World(null,m=>{if(m.fell||m.kind==='hurt'&&m.fatal)gone.add(m.only??m.id)}),{w}=world,v=w.province
  w.time=500+random()
  const crew=[]
- for(let i=0;i<players;i++){const p=world.add('p'+i,'Walker '+i);dress(p,stage,weapon);crew.push(p)}
+ for(let i=0;i<players;i++){const p=world.add('p'+i,'Walker '+i);dress(p,stage,weapon,strength);crew.push(p)}
  let foes
  if(kinds[0]==='wolf'){
   const p=crew[0],{id}=clearing(world,p,'wolf',7+2*random())
-  dress(p,stage,weapon);world.tick()
+  dress(p,stage,weapon,strength);world.tick()
   foes=Object.values(v.tracks).filter(o=>o.group===v.tracks[id].group)
  }else{
   const x=camp.x+9,z=camp.z+9
@@ -182,6 +183,10 @@ if(process.argv[1]?.endsWith('zoneBalance.mjs')){
  for(const [name,kinds] of Object.entries(foeSets))if(!only||name===only)for(const stage of Object.keys(stages)){
   const options={players:name==='two against five'?2:1,weapon}
   console.log(name.padEnd(17),stage.padEnd(8),'read',text(trial(stage,kinds,'read',seeds,options)).padEnd(46),'wild',text(trial(stage,kinds,'wild',seeds,options)))
+ }
+ // Bare fists have no tree: what a stronger arm is worth at each stage.
+ if(!only||only==='fists')for(const name of ['raider','soldier'])for(const stage of Object.keys(stages))for(const strength of [1,6,11,20]){
+  console.log(('fists, '+name).padEnd(17),stage.padEnd(8),('strength '+strength).padEnd(12),'read',text(trial(stage,foeSets[name],'read',seeds,{weapon:'hands',strength})))
  }
  // The opening's three scavengers against somebody new to games.
  if(!only||only==='first fight')for(const gentle of [true,false])

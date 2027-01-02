@@ -5,7 +5,7 @@ import {raise,awaitingGuard} from './sword.js'
 import {duelRules as r,canGuard,zones,zoneOf,offhand} from '../shared/duel.js'
 import {detect,observed} from './concealment.js'
 import {maxStamina,perk} from '../shared/growth.js'
-import {forceOf,cutCount,edgeTree} from '../shared/fighting.js'
+import {forceOf,fistForce,cutCount,edgeTree} from '../shared/fighting.js'
 import {opponent,landed,defended,shotHit} from './fighting.js'
 import {mark as companyTarget} from './clanWars.js'
 import {bearingIce,iceHeight} from '../shared/ice.js'
@@ -402,7 +402,7 @@ function strike(game,cut){
     const spar=e.spar===p.id,counter=(spar?e.exposed:e.open)>w.time
     const back=!spar&&dot(e,p,e.beast?-e.yaw:e.angle)<-.42,behind=weapon==='knife'&&back
     const tree=edgeTree(weapon),trained=opponent(game,p,e),attacking=!!e.wind
-    const base=Math.round((pointed?27:cut.pair?arms[cut.hand].damage:weapon==='hands'?r.hands.damage:arm?.damage||(p.gear.steel?46:29))*edgeFactor(p,cut.hand||weapon)*(behind?2:1)*forceOf(p,tree||(weapon==='hands'?'unarmed':null)))
+    const base=Math.round((pointed?27:cut.pair?arms[cut.hand].damage:weapon==='hands'?r.hands.damage:arm?.damage||(p.gear.steel?46:29))*edgeFactor(p,cut.hand||weapon)*(behind?2:1)*(weapon==='hands'?fistForce(p):forceOf(p,tree)))
     const raw=base+(counter?(tree==='blade'&&perk(p,'bladePoint')||heavy&&tree==='hammer'&&perk(p,'maulPower')?base:18):power?19:heavy?10:0)
     let damage=bash?(shove?6:14):p.workshop?.edge>w.time?Math.round(raw*1.2):raw
     if(e.brokenUntil>w.time)damage=Math.ceil(damage*r.broken)
@@ -466,7 +466,6 @@ function strike(game,cut){
       hit(through,'break',.26)
       continue
     }
-    if(blocked&&weapon==='hands'&&heavy&&perk(p,'fistPalm')){stun(e,w.time,.85);e.open=e.stun}
     const bind=tree==='blade'&&step===2&&e.bleed?.until>w.time&&perk(p,'bladeBind')
     // Only a blow meant to break a guard goes through a footman's.
     if(blocked&&!(foot?power&&!steeled:heavy)&&!bind){
