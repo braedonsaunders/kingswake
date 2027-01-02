@@ -1,8 +1,8 @@
+import {lampYard} from './lampYard.js'
 import {crowGear} from './blackWake.js'
 // Fit to the outside of the rail. The hinges are clear of cargo, gun
 // crews and the swept path of the oars even on the smallest craft.
 import {fightingRail,galleryRise} from './shipCarving.js'
-import {burning} from './flames.js'
 import {Mason} from './portsMason.js'
 import {lathe,slab} from './timbers.js'
 import {liveries} from '../shared/navy.js'
@@ -314,32 +314,7 @@ export function prizeRig(b,k,s,lights,root,palette,fine,own){
    balance(b.at(0,11,half),8.4)
   }
  }
- if(s.hunt==='night'){
-  // The sweep of the stolen lamplighter's yard runs fore and aft.
-  // Three copper cages at different heights hang beyond the stern.
-  const z=half*.78,shutters=[]
-  for(const e of [-1,1]){
-   const x=e*width(.78)
-   b.beam('oak',tar,[x,sheer(.78),z],[e*.32,10,z+2.4],.26)
-   b.beam('plain',iron,[x,sheer(.61),half*.61],[e*.32,10,z+2.4],.08)
-   b.beam('brass',brass,[x,sheer(.78),z],[e*.33,7,z+1.56],.08)
-  }
-  b.beam('oak',red,[0,8,z-.8],[0,13,z+10],.38)
-  b.beam('oak',tar,[0,6,z+1.4],[0,11.8,z+7.5],.24)
-  for(let i=0;i<3;i++){
-   const u=z+4.96+2.29*i,y=4.98-i*.58
-   b.beam('plain',tar,[0,y+1.93,u],[0,10.68+i*1.06,u],.077)
-   const frame=new Mason()
-   cage(frame)
-   const lamp=frame.finish(palette)
-   lamp.position.set(0,y,u);lamp.scale.setScalar(1.55);root.add(lamp)
-   lights.push(['halo',0,y+.8,u,4.5],['wick',0,y+.44,u,.22,.5])
-   shutters.push(['halo',0,y+.8,u,7],['wick',0,y+.44,u,.48,.86])
-  }
-  const glow=burning(shutters)
-  root.add(glow)
-  return (ship,t)=>{glow.visible=!!ship.ruse&&ship.unlit&&ship.aimAt>t}
- }
+ if(s.hunt==='night')return lampYard(b,k,s,lights,root,palette,fine,own,cage)
  if(s.hunt!=='tongs')return
  // The paired hooked davits of the turnkey's three prison ships.
  const tall=s.post?6.6:10.5,z=-half*.76

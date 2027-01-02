@@ -205,7 +205,41 @@ export function iceRafts(scene,chart,quality,grain){
  }
  // The underside and frost lines share one instance of the raft surface.
  let magic
- return (camera,on)=>{
+ // Wick's runners kick out the broken edges of the channel. Reuse the
+ // three existing slabs. Each piece stays where it fell in lake space.
+ const scour=[],foot=[0,0]
+ let lastIce=0
+ function ridges(ship,now){
+  if(!ship&&!scour.length)return
+  if(now<lastIce)scour.length=0
+  lastIce=now
+  for(let i=scour.length-1;i>=0;i--)if(now-scour[i].at>15)scour.splice(i,1)
+  if(ship&&hypot(ship.x-seen.value.x,ship.z-seen.value.z)<reach+30){
+   const {x,z,yaw}=ship,c=cos(yaw),s=sin(yaw)
+   const step=hypot(foot[0]-x,foot[1]-z)
+   if(!scour.length||step>.88){
+    const fresh=!scour.length||step>12
+    for(let j=fresh?-13:6;j<=7;j+=.5)for(const side of [-1,1]){
+     const seed=floor((x+j*s)*17+z-j*c),r=k=>chance(seed,j+side,k)
+     const L=.15+r(0)**2*1.52,tip=.18+r(1)*1.19,b=side*(4.31+L*.55+r(2)**3*1.48)
+     const along=j+.37*r(5),X=x+b*c+along*s,Z=z+b*s-along*c
+     R.setFromAxisAngle(up,-yaw+r(3)*1.14).multiply(Q.setFromAxisAngle(axis.set(1,0,0),tip))
+     const m=M.compose(P.set(X,iceHeight+sin(tip)*L*.3,Z),R,S.set(L,.089+L*.08,L*.72))
+     scour.push({at:now,k:floor(r(4)*kinds),matrix:m.clone()})
+    }
+    foot[0]=x;foot[1]=z
+    if(scour.length>136)scour.splice(0,scour.length-136)
+   }
+  }
+  for(const piece of scour){
+   const m=meshes[piece.k]
+   if(m.count>=most)continue
+   M.copy(piece.matrix)
+   M.elements[13]-=max(0,now-piece.at-13)*.43
+   m.setMatrixAt(m.count++,M)
+  }
+ }
+ return (camera,on,ships)=>{
   const water=iceState(chart),fields=water?.waterfront?.fields
   if(magic)magic.visible=false
   if(fields?.some(f=>(f.plate||f.spell==='breakwater')&&f.until>water.time)){
@@ -232,7 +266,7 @@ export function iceRafts(scene,chart,quality,grain){
    magic.instanceMatrix.needsUpdate=true;magic.visible=magic.count>0
   }
   const ice=on&&iceState(chart)
-  if(!ice){for(const m of meshes)m.visible=false;return}
+  if(!ice){scour.length=0;for(const m of meshes)m.visible=false;return}
   if(!meshes.length)build()
   const {x,y,z}=camera.position;seen.value.set(x,y,z,reach)
   // The season moves slowly. Another fiftieth of it, and the edges are gone over again.
@@ -249,7 +283,21 @@ export function iceRafts(scene,chart,quality,grain){
    want.sort((p,q)=>p.d-q.d)
    if(cells.size>900)cells.clear()
   }
-  if(!dirty){for(const m of meshes)m.visible=m.count>0;return}
+  const wick=ships?.find(e=>e.pale&&e.hp>0)
+  if(!dirty){
+   if((scour.length||wick)&&ice.time!==lastIce){
+    for(const m of meshes)m.count=m.userData.still
+    ridges(wick,ice.time)
+    for(const m of meshes)if(m.count!==m.userData.still){
+     const start=m.userData.still
+     m.instanceMatrix.clearUpdateRanges()
+     m.instanceMatrix.addUpdateRange(16*start,16*(m.count-start))
+     m.instanceMatrix.needsUpdate=true
+    }
+   }
+   for(const m of meshes)m.visible=m.count>0
+   return
+  }
   const until=performance.now()+.8;let whole=true
   for(const w of want){
    if(cells.has(w.k))continue
@@ -261,7 +309,9 @@ export function iceRafts(scene,chart,quality,grain){
    const lists=cells.get(w.k);if(!lists)continue
    lists.forEach((l,k)=>{const m=meshes[k],n=min(l.length/16,most-m.count);if(n<=0)return;m.instanceMatrix.array.set(n*16<l.length?l.subarray(0,n*16):l,m.count*16);m.count+=n})
   }
-  for(const m of meshes){m.visible=m.count>0;m.instanceMatrix.needsUpdate=true}
+  for(const m of meshes)m.userData.still=m.count
+  ridges(wick,ice.time)
+  for(const m of meshes){m.visible=m.count>0;m.instanceMatrix.clearUpdateRanges();m.instanceMatrix.needsUpdate=true}
   dirty=!whole
  }
 }
