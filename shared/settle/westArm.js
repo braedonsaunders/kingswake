@@ -169,7 +169,7 @@ const shantyBay={
   ...taken
  ],
  finds:[
-  {id:'axe',x:18,z:22,y:.9,label:'Look under the nets',text:'They took the good rope and left the tools. Under the herring net: a hand axe, two days’ smoked trout and a roll of linen.',give:{food:4,dressing:2}},
+  {id:'axe',x:18,z:22,y:.9,label:'Look under the nets',text:'Under the herring net you find two days’ smoked trout and a roll of linen. A neat red stitch holds the bundle shut.',give:{food:4,dressing:2}},
   {id:'doll',x:12,z:-22,y:.6,label:'Lift the floorboard at the Marlows’',text:'Three pennies, a fish hook and a wooden duck. Wren’s hoard. You put the duck back.',give:{gold:3}}
  ],
  jobs:[
@@ -191,10 +191,16 @@ const shantyBay={
    offer:'“What does Wren want with my best barrel?”',ask:'A boat, actually.',
    steps:[
     {do:'ask',who:'shanty-bay.marrow',personal:true,
-     text:'“A dry one, did she say? I’ve raised six children in a house that leaks and now she wants a dry boat.” Marrow lays out a roll of bark. “The twins left two pairs of cedar ribs by the boathouse. Fit them in the bark, short ones fore and aft.”',
-     log:'Find four curved ribs beside the boathouse. The short pair goes at the ends.'},
-    {do:'find',at:'shanty-bay',x:-24,z:26,r:4,personal:true,label:'Sort the cedar ribs by length',give:{wood:4},
-     text:'One twin has scored a little mark in each rib. The other has scratched it out and put it back an inch further along.',
+     text:'“A dry one, did she say? I’ve raised six children in a house that leaks and now she wants a dry boat.” Marrow lays out a roll of bark. “Ask Betsy Tally for two pairs of cedar ribs. Mind you tell her the length of your legs.”',
+     log:'Betsy Tally bends the cedar for Marrow. I need two pairs of ribs.'},
+    {do:'ask',who:'shanty-bay.betsy',personal:true,
+     text:'Betsy hooks a length of string round your heel and draws it up to your knee. “There. If you want room for both legs, tell Tom you need two short ribs with one nick, two long with two. And ask him how he knows which end goes first.”',
+     log:'Betsy measured me with string. Tom Tally has the ribs. Ask which end goes first.'},
+    {do:'ask',who:'shanty-bay.tom',personal:true,
+     text:'“Whichever end gets to the water first.” Tom looks over at his sister. “Did she laugh?” He knocks twice on a hollow log. An answering knock comes before he can lift his hand.',
+     log:'Two short ribs with one nick. Two long with two. Pick them out by the boathouse.'},
+    {do:'find',at:'shanty-bay',x:-24,z:26,r:4,personal:true,label:'Sort the cedar ribs by the nicks',give:{wood:4},
+     text:'The short pair nest inside the long ones. On the underside of each, where only the fish will see it, somebody has cut a little smiling face.',
      log:'Two pairs of ribs. Marrow has the bark at the net shed.'},
     {do:'mend',at:'shanty-bay',x:16,z:27,r:4,good:{wood:4},personal:true,label:'Set the ribs and lash the gunwales',
      text:'The ribs go in sideways. Turned upright, they stretch the bark taut as a drum. Marrow kneels on one end while you lace up the other.',

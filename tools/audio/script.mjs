@@ -1070,7 +1070,10 @@ export function script(){
  for(const v of [...visits,fireVisit])add('passage.rook.'+v.place,reading(v),v.last?{quote:wizard}:wizard)
  const readings={
   'wasi-shingle-mill.one-wing':{0:n,1:n},
-  'shanty.morning':{offer:'Annis Holt',0:n,1:'Pip Marlow',2:'Annis Holt',after:'Annis Holt'},
+  'shanty.line':{offer:'Wren Marlow',0:'Wren Marlow',1:n,2:n,after:'Wren Marlow'},
+  'shanty.canoe':{offer:'Marrow',0:'Marrow',1:'Betsy Tally',2:'Tom Tally',3:n,4:n,5:n,after:'Marrow'},
+  'shanty.watch':{offer:'Wren Marlow',0:n,after:n},
+  'shanty.morning':{offer:'Annis Holt',0:n,1:'Pip Marlow',2:'Annis Holt',3:'Annis Holt',4:n,after:'Annis Holt'},
   'shanty.cut':{offer:'Annis Holt',1:n,2:'Dorn Flint',3:n,after:'Dorn Flint'},
   'corkwater.line':{offer:'Sella Firth',0:'Sella Firth',1:'Nev Firth',2:'Nev Firth',3:'Ida Bell',4:'Jory Bell',5:'Sella Firth',after:[n,'Nev Firth',n,'Sella Firth']},
   'haddo.light':{offer:'Bee Bell',0:'Bee Bell',1:n,after:n},

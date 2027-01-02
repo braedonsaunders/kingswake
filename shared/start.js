@@ -1,5 +1,5 @@
-// Where everybody begins: on the landing at Shanty Bay, with a canoe tied up
-// beside them and no sailing boat. The first one is bought at Still Water.
+// Where everybody begins: on the landing at Shanty Bay. Marrow shows
+// how to build a canoe. The first one is bought at Still Water.
 import {places} from './settle/index.js'
 import {placeWorld} from './jobs.js'
 import {floats} from './skiffs.js'

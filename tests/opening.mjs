@@ -63,7 +63,7 @@ try{
   assert.equal(now.player.tool,before.player.tool)
   assert.ok(Math.hypot(now.travel.x-before.travel.x,now.travel.z-before.travel.z)<.2)
   assert.ok(now.player.shipless)
-  assert.ok(now.player.gear.skiff)
+  assert.ok(!now.player.gear.skiff&&!now.player.gear.sword)
   const {x,z}=startSpot(loadAtlas())
   assert.ok(Math.hypot(now.travel.x-x,now.travel.z-z)<12)
   await snap(test)

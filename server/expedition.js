@@ -91,7 +91,7 @@ export function begin(world,p){
   if(!people.some(o=>o!==p&&o?.travel&&distance(o.travel,p.travel)<1))break
  }
  p.atYard=false;p.district=''
- if(!p.gear.skiff)return true
+ if(!p.gear.skiff||people.some(o=>o?.travel?.row===id))return true
  if(!mine||distance(mine,p.travel)>60){
   delete all[id]
   const b=canoeSpot(world.atlas,land,Object.values(all))
