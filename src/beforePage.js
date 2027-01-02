@@ -65,7 +65,7 @@ export function makeBefore(g,{send,note,modal,resume,began}){
    box.innerHTML=`<h5>${a.name} ${v}</h5><p>${a.about}. Now: ${effect(key,v)}.${v<pace.limit?' One more: '+effect(key,v+1)+'.':''}</p>`
   }else if(id){
    const t=trees.find(t=>t.id===id),q=first(t),had=rank(g.p,id)
-   box.innerHTML=`<h5>${t.name}</h5><p>${had>=opening.rank?'You are already rank '+had+' in it.':'Starts at rank '+opening.rank+' with '+esc(q.name)+': '+esc(q.text)}</p>`
+   box.innerHTML=`<h5>${t.name}</h5><p>${had>=opening.rank?'You are already rank '+had+' in it.':'Starts at rank '+opening.rank+' with '+esc(q.name)+': '+esc(q.text)+(id==='spellcraft'?' Rune tables come with the next update.':'')}</p>`
   }else if(s){
    box.innerHTML=`<h5>${s.name}</h5><p>Fills all fifteen points and ten skills. Change any of them after.</p>`
   }else box.innerHTML=`<h5>Fifteen points and ten skills</h5><p>A skill you choose starts at rank ${opening.rank}, with its first lesson learned. It earns no level and changes nothing about how fast you learn.</p>`
