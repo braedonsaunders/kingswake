@@ -1,3 +1,4 @@
+import {newGround} from './newGround.js'
 import {riverField} from './webgpu/lakeCurrent.js'
 import {cascade} from './chaudiere.js'
 import * as T from 'three/webgpu'
@@ -15,6 +16,7 @@ const marks=rapids.filter(r=>!r.section).flatMap(r=>r.points.map(([x,z])=>({x,z,
 export function whitewater(scene,chart,quality='balanced',uniforms){
  const land=(chart.source||chart).country,list=chuteUniforms.chutes.value
  if(!land)return ()=>{}
+ const came=newGround(land,150,600)
  const kettles=cascade(scene,chart,quality,uniforms)
  const stones=new T.InstancedMesh(weathered(377,false,5),rockMaterial(),220)
  stones.name='Rocks in the rapids';stones.frustumCulled=false;stones.receiveShadow=true;stones.castShadow=quality!=='low'
@@ -48,7 +50,7 @@ export function whitewater(scene,chart,quality='balanced',uniforms){
  return camera=>{
   kettles(camera)
   const {x,z}=camera.position
-  if((x-px)**2+(z-pz)**2>1600)gather(x,z)
+  if((x-px)**2+(z-pz)**2>1600||came()?.(x-560,z-560,1120))gather(x,z)
   races(x,z,rocks)
   for(let i=0;i<8;i++){const m=near[i];m?list[i].set(m.x-x,m.z-z,m.r,m.force):list[i].set(0,0,1,0)}
  }

@@ -10,6 +10,10 @@ import {reserveAt} from '../shared/reserves.js'
 import {siteAt,bigCutBank} from '../shared/sites.js'
 import {surveySill,lotWorld} from '../shared/lotPlan.js'
 import {anchorSeats,hillMill} from '../shared/anchorWards.js'
+import {millBank} from '../shared/countryFields.js'
+import {garden} from '../shared/lots.js'
+import {wheelSite} from '../shared/countryPlaces.js'
+import {marketRows} from '../shared/marketRows.js'
 import {harbourCourts} from '../shared/harbourCourts.js'
 import {district,plot} from '../shared/streets.js'
 import {yardAt} from '../shared/farms.js'
@@ -81,11 +85,14 @@ const old=chart.ports.map(port=>{
  })
  return {port,yards}
 })
+function grounds(q,p){
+ return q.court?{...p,x:p.x+p.s*3.55,z:p.z+p.c*3.55,b:p.b+3.55}:p
+}
 function survey(q,skip){
  // A rear court has a private strip at its door, and a narrower public
  // passage from there to the street. Reserve both before filling any gap.
  const p=house(q),walk=path(q,p)
- const yard=q.court?{...p,x:p.x+p.s*3.55,z:p.z+p.c*3.55,b:p.b+3.55}:p
+ const yard=grounds(q,p)
  if(covered(q,yard,walk,null,skip))return 'occupied'
  if(bad(q.x,q.z,hypot(p.a,p.b)))return 'reserved'
  for(const {port,yards} of old)if(abs(q.x-port.landX)<520&&abs(q.z-port.landZ)<520){
@@ -185,12 +192,13 @@ for(const [n,x,z,yaw,w,d,u,v,set] of civic){
  if(!civicIds.has(id)||reason)throw Error('Civic plan '+id+' '+reason)
 }
 const courts={}
-if(!anchor)for(const q of harbourCourts){
+for(const q of anchor?marketRows:[...marketRows,...harbourCourts]){
  const tag='court/'+q.x+'/'+q.z
  q.seed=hash(tag)
  q.id='L'+sheetKey(band(q.x),band(q.z))+'.'+(q.seed*65536+(hash('lot/'+tag)&65535))
  const city=districtAt(q.x,q.z)?.city
  const result=survey(q)||city
+ if(marketRows.includes(q)&&result!=='crown')throw Error('Market door '+q.id+' '+result)
  courts[result]=(courts[result]||0)+1
 }
 console.log('Courts',courts)
@@ -351,10 +359,11 @@ streetRuns(true,false,true)
 streetRuns(true,true)
 console.log('Fronts',buildings.length)
 backCourts()
-streetRuns(false)
 prepareCountry(buildings,chart)
+const dryLots=bankSurvey()
+streetRuns(false)
 const folder='public/lake/lots',tiles=new Map(),ids=new Set(),tiers=[0,0,0,0]
-for(const q of buildings){
+for(const q of dryLots){
  const sill=surveySill(chart,q)
  const foot=lotWorld(q,0,q.d/2+1.4)
  if(sill-chart.height(foot.x,foot.z)>3){
@@ -363,7 +372,6 @@ for(const q of buildings){
  }
  if(ids.has(q.id))throw Error('Duplicate survey id '+q.id)
  ids.add(q.id)
- if(q.tier<2)dressCountry(q)
  tiers[q.tier]++
  const i=band(q.x),j=band(q.z),key=sheetKey(i,j)
  if(!tiles.has(key))tiles.set(key,{i,j,rows:[]})
@@ -463,4 +471,94 @@ function backCourts(){
   if(!found){a.p=first;b.p=next}
  }
  console.log('Back courts',buildings.filter(q=>q.court).length)
+}
+
+// A metre-wide stream slips between centre and corner samples. Check
+// the entire closed plan on a half-metre grid, allowing the half-diagonal
+// of a sample square beyond the bank. Keep the atlas's quiet clearings.
+function crossesWater(q){
+ const region=chart.country
+ const {x,z,w,d}=q,c=cos(q.yaw),s=sin(q.yaw),length=d+(q.court?7.1:0)
+ if(region.nearWater(x,z)>hypot(w/2,length-d/2)+1)return false
+ const nx=ceil(w*2),nz=ceil(length*2)
+ for(let i=0;i<=nx;i++)for(let j=0;j<=nz;j++){
+  const u=w*(i/nx-.5),v=length*j/nz-d/2
+  const X=x+c*u+s*v,Z=z-s*u+c*v
+  if(region.nearWater(X,Z)<.38&&region.wild(X,Z)>=.5||chart.still(X,Z)!=null)return true
+ }
+ return false
+}
+// First try the same side of the road, then the other streets of this
+// ward. Keep the original house number, use and floors.
+function* alternatives(q){
+ const origin=toRoad(q.road.x,q.road.z,.02)
+ if(!origin)return
+ const side=Math.sign(origin.tz*sin(q.yaw)-origin.tx*cos(q.yaw))
+ for(const distance of [0,1,2,3,4,5,6,8,10,12,15,18,22,26,32,38,46,55,65,78,90]){
+  for(const delta of distance?[distance,-distance]:[0]){
+   const f=seat(origin.road,origin.at+delta,side)
+   if(f)yield f
+  }
+ }
+ const nearby=[],reach=420
+ for(const s of spans(q.x,q.z,reach)){
+  if(!s.on||s.bridge)continue
+  for(let d=.6;d<s.long;d+=1.2){
+   const f=seat(s.road,s.at+d,1)
+   if(!f)continue
+   const gap=hypot(q.x-f.x,q.z-f.z)
+   if(gap<reach)nearby.push({...f,gap})
+  }
+ }
+ for(const f of nearby.sort((a,b)=>a.gap-b.gap)){
+  yield f
+  yield {...f,side:-1}
+ }
+}
+// The wheel, race and tail water must fit without clearing any other
+// yard. Test against the new plan, never the published sheets.
+function runs(q){
+ return millBank(chart,q,wheelSite(chart,q),(land,x,z,r)=>{
+  if(garden(q,x,z,r)||bad(x,z,r)||reservedGround(land,x,z,r))return false
+  return !streets.get(bin(grid(x),grid(z)))?.some(b=>garden(b.q,x,z,r))
+ })
+}
+function onBank(q){
+ const ward=districtAt(q.x,q.z)
+ for(const f of alternatives(q)){
+  for(const [w,d] of [[q.w,q.d],[cm(max(5,.78*q.w)),cm(max(7,.8*q.d))],[5,7]]){
+   for(const set of q.court?[q.set]:[q.set,2.7,5,8,13,18,24,32]){
+    const a=make(q,f,w,d,set,q.id)
+    if(sheet(a)!==sheet(q)||a.tier!==q.tier||districtAt(a.x,a.z)?.city!==ward?.city)continue
+    const next={...q,x:a.x,z:a.z,yaw:a.yaw,w,d,road:a.road,set}
+    const p=house(next),yard=grounds(next,p),walk=path(next,p)
+    if(survey(next,true)||crossesWater(next))continue
+    const foot=lotWorld(next,0,d/2+1.4)
+    next.sill=surveySill(chart,next)
+    if(next.sill-chart.height(foot.x,foot.z)>3)continue
+    if(q.kind==='mill'&&!runs(next))continue
+    covered(next,yard,walk,{p:yard,walk,q:next})
+    return next
+   }
+  }
+ }
+}
+function bankSurvey(){
+ const wet=new Set(buildings.filter(crossesWater))
+ // Vacate the original sites first, including their approaches. New
+ // candidates must clear every dry neighbour and every successful move.
+ for(const [k,list] of streets)if(list.some(o=>wet.has(o.q)))streets.set(k,list.filter(o=>!wet.has(o.q)))
+ const dry=[]
+ let moved=0
+ for(const q of buildings){
+  if(q.tier<2)dressCountry(q)
+  if(!wet.has(q)){dry.push(q);continue}
+  const near=onBank(q)
+  if(!near)throw Error('No dry position for '+q.id+' '+q.kind)
+  dry.push(near)
+  moved++
+  console.log('Moved to bank',q.id,q.kind)
+ }
+ console.log('Water survey',{moved})
+ return dry
 }

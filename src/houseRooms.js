@@ -1,13 +1,17 @@
+import {newGround} from './newGround.js'
 import {rooms} from '../shared/rooms.js'
 import {roofOver,roofLevel,floors,lift} from '../shared/joinery.js'
 const {abs,min,max,hypot,PI}=Math
 // The houses people have put up panel by panel. Looking a whole village over for
 // closed rooms is work, so it is only done again after somebody changed something.
-let known=[],looked=''
+let known=[],looked='',source,came
 export function houses(g){
  const list=g.w.province.builds;let key=list.length+':'
  for(const b of list)if(b.kind==='deck')key+=b.id+'.'+(b.joinRev||0)+(b.done?'d':'')+(b.furniture?.map(f=>f.id+':'+(f.rev||0)+(f.keep?'k':'')+(f.for||'')).join('+')||'')+(b.upper?Object.values(b.upper).flat().map(f=>'^'+f.id+':'+(f.rev||0)+(f.keep?'k':'')+(f.for||'')).join(''):'')+' '
- if(key!==looked){
+ const country=(g.shore?.source||g.shore)?.country
+ if(source!==country){source=country;came=newGround(country);looked=''}
+ const under=came?.()
+ if(key!==looked||under&&list.some(b=>b.kind==='deck'&&under(b.x-12,b.z-12,24))){
   const chart=g.shore;looked=key
   known=rooms(list,{ground:chart&&((x,z)=>chart.height(x,z)),wet:chart&&((x,z)=>chart.height(x,z)<-.45)})
  }

@@ -1,8 +1,9 @@
+import {newGround} from '../newGround.js'
 import {bridgeKeeper} from '../../shared/eventPeople.js'
 import {absent,reactionAt} from '../../shared/citizens.js'
 import {reactFigure} from '../reactFigure.js'
 import {lotRevision} from '../../shared/lots.js'
-import {verge} from '../../shared/roadVerge.js'
+import {verge,forgetVerges} from '../../shared/roadVerge.js'
 import * as T from 'three/webgpu'
 import {Mason,sides} from '../portsMason.js'
 import {makePerson} from '../people.js'
@@ -420,11 +421,14 @@ function enamel(m,value,y,w,h,colour=0xffe9ab){
 // One opaque group per occupied patch. Its posts share the truss paint
 // batch. A newly surveyed front path can take a post out of this batch.
 export function roadside(stage,chart,palette){
+ const came=newGround((chart.source||chart).country,150,600)
  const active=new Map()
  let u,v,revision
  return ({x,z})=>{
   const i=Math.floor(x/256),j=Math.floor(z/256)
-  if(i===u&&j===v&&revision===lotRevision)return
+  const under=came()
+  if(under)forgetVerges(chart,under)
+  else if(i===u&&j===v&&revision===lotRevision)return
   u=i;v=j;revision=lotRevision
   for(const [key,o] of active)if(Math.abs(o.a-u)>1||Math.abs(o.b-v)>1||o.posts!==verge(chart,o.a,o.b)){
    o.h?.remove()

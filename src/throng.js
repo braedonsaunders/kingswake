@@ -30,7 +30,7 @@ import {present,dyed} from './figures.js'
 import {packed,complete,winterLook} from './wardrobe.js'
 import {lightData} from './webgpu/lightField.js'
 import {warmHat,hatFor,hatWeather,rack,capAll,capNo,crownOf,setOf,wearHat} from './hats.js'
-import {single,has,whenReady,propGeometryView} from './props.js'
+import {single,has,whenReady,propGeometryView,stockSample} from './props.js'
 import {warmLayout} from './webgpu/warmLayout.js'
 import {coatOf} from './beasts.js'
 import {catCoat} from './cat.js'
@@ -275,6 +275,7 @@ export function warmMarket(scene,approach=false){
   const barrow=piece('wheelbarrow')?.children[0]
   if(!barrow)return
   if(approach){
+   warmLayout(scene,stockSample())
    // The flyover sees single loose goods in both sun and colour passes.
    // Leave the shared geometry's draw range untouched.
    const one=new T.Mesh(propGeometryView(barrow.geometry),barrow.material)

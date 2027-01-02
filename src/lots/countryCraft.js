@@ -1,10 +1,12 @@
+import {pump,belfry,settle,posies,hearth} from './countryGreen.js'
 // The clay plain's split rails and sheaves, the dairy's apple standard,
 // a carter's mile stone and two sorts of waterside machinery.
 import {fruitTree} from './countryTrees.js'
 import {Mason,oak,brass,iron,honey,tau,sides} from '../portsMason.js'
 import {apple} from '../wonders/woodland.js'
-import {shapes,singles} from '../farmYard.js'
-import {runningWheel,ferryMark,aleStake} from './countryBanks.js'
+import {shapes,singles,wagon} from '../farmYard.js'
+import {sailFrame} from '../portsCivic.js'
+import {ferryStage,ferryRoof,millRace,froth,flour,runningWheel,ferryMark,aleStake} from './countryBanks.js'
 import {hash} from '../timbers.js'
 
 const {sin,cos,PI}=Math
@@ -129,9 +131,21 @@ export function* model(name,models){
   case 'oats':case 'oatsFar':oats(m,name==='oatsFar');break
   case 'gate':gate(m);break
   case 'keeper':keeper(m);break
+  case 'pump':pump(m);break
+  case 'belfry':belfry(m);break
+  case 'settle':settle(m);break
+  case 'posies':posies(m);break
+  case 'hearth':hearth(m);break
+  case 'stage':ferryStage(m);bell(m.at(.43,2.4,1.45));break
+  case 'shelter':ferryRoof(m);break
   case 'landing':landing(m);ferryMark(m);break
   case 'inn':aleStake(m);break
   case 'axle':axle(m);break
+  case 'race':millRace(m);break
+  case 'froth':froth(m);break
+  case 'sails':sailFrame(m,0xa0371d);break
+  case 'sacks':flour(m);break
+  case 'grainCart':wagon(m,0);flour(m.at(0,.89,-1));flour(m.at(0,.89,.36));break
   case 'wheel':runningWheel(m);break
   case 'shaft':m.tube('oak',oak,[[0,0,0],[-1,0,0]],.134,9);break
   case 'skep':case 'plough':case 'stones':singles[name](m);break

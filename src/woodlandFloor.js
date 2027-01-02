@@ -13,7 +13,7 @@ import {weathered} from './wildRocks.js'
 import {paint,stroke,tau,stalks} from './wildPlants.js'
 import {track} from '../shared/roads.js'
 import {inCroft} from '../shared/countryFields.js'
-import {lotCleared} from '../shared/lots.js'
+import {lotCleared,lotsNear} from '../shared/lots.js'
 import {grassByPath} from './trodden.js'
 import {lowGrowth,litter,mapleLitter} from './woodlandLitter.js'
 import {swell,windWaves} from './webgpu/lakeWaves.js'
@@ -343,6 +343,21 @@ function tuftGeometry(stems,sprays,tile,lo,hi,shape){
  return geo
 }
 
+// Cut the hay short between the village's public buildings. Query the
+// sheet once for a page of grass, never once per blade.
+function villageLawn(tile){
+ const lawns=[]
+ for(const l of lotsNear(tile.x,tile.z,tile.span*.72+50)){
+  if(l.tier!==1||l.kind!=='chapel'&&l.kind!=='smithy')continue
+  const chapel=l.kind==='chapel',d=l.d/2+min(l.set*.42,13)
+  lawns.push({x:l.x+sin(l.yaw)*d,z:l.z+cos(l.yaw)*d,r:chapel?26:16})
+ }
+ if(lawns.length)return (x,z)=>{
+  for(const p of lawns)if((x-p.x)**2+(z-p.z)**2<p.r*p.r)return 1
+  return 0
+ }
+}
+
 export function understory(chart,quality,clock,copse,patches){
  // Generate the same native cover before and after a tile is unloaded.
  // Excavation and foundations mask it separately in clearPlants().
@@ -371,6 +386,7 @@ export function understory(chart,quality,clock,copse,patches){
   patches.warm(bank,material)
  }
  function* meadow(tile){
+  const lawn=villageLawn(tile)
   const stems=[],sprays=[],rnd=streetRandom(seedAt(tile.i,tile.j+91)),step=wide/rare
   if(!country||rows(tile.x,tile.z))return
   let lo=Infinity,hi=-Infinity
@@ -378,7 +394,7 @@ export function understory(chart,quality,clock,copse,patches){
    if(o%32===0)yield
    const i=o*STRIDE%(rare*rare)
    const x=tile.i*wide+(i%rare+rnd())*step,z=tile.j*wide+(floor(i/rare)+rnd())*step,a=rnd()*6.28318,pick=rnd(),size=rnd(),roll=rnd()
-   if(native.fast(x,z)<-2||inBlock(x,z)||reserved(native,x,z,0,true))continue
+   if(native.fast(x,z)<-2||inBlock(x,z)||lawn?.(x,z)||reserved(native,x,z,0,true))continue
    const y=native.height(x,z);if(y<-1.2||!undergrowth(country,x,z,y,false,pick,size,roll)||wall(x,z,y))continue
    // The broad meadow is seeded independently. Leave flowers to
    // the permanent thickets and the denser belt inside them.
@@ -411,6 +427,7 @@ export function understory(chart,quality,clock,copse,patches){
   return n>2
  }
  function* thickets(tile){
+  const lawn=villageLawn(tile)
   const stems=[],sprays=[]
   const rnd=streetRandom(seedAt(tile.i,tile.j+17))
   // Standing corn needs a closer stand than bushes do.
@@ -421,7 +438,7 @@ export function understory(chart,quality,clock,copse,patches){
    const i=o*STRIDE%(n*n)
    const x=tile.i*tile.span+(i%n+rnd())*step
    const z=tile.j*tile.span+(floor(i/n)+rnd())*step
-   if(native.fast(x,z)<-3.4||inBlock(x,z))continue
+   if(native.fast(x,z)<-3.4||inBlock(x,z)||lawn?.(x,z))continue
    if(country){
     const y=native.height(x,z),a=rnd()*6.28318,pick=rnd(),size=rnd(),roll=rnd()
     if(y<-1.4||!undergrowth(country,x,z,y,true,pick,size,roll)||reserved(native,x,z,0,true)||wall(x,z,y))continue
@@ -518,6 +535,7 @@ export function understory(chart,quality,clock,copse,patches){
  const sheer=(x,y,z)=>abs(native.height(x+.45,z)-y)+abs(native.height(x,z+.45)-y)>.5
  const rows=(x,z)=>country&&country.mix(x,z)[5]>.5
  function* seed(tile){
+  const lawn=villageLawn(tile)
   const stems=[],sprays=[],stones=[],leaves=[],pads=[],wash=[],shingle=[],flags=[]
   const rnd=streetRandom(seedAt(tile.i,tile.j))
   let lo=Infinity,hi=-Infinity
@@ -546,7 +564,7 @@ export function understory(chart,quality,clock,copse,patches){
     const a=rnd()*6.28318,pick=rnd(),scale=rnd(),roll=rnd(),m=country.mix(x,z),pool=country.still(x,z),dry=y-(pool??0)
     // Trodden ground and short grass in town. Keep the beds and fruit
     // trees laid out by each household, with no wild scrub over them.
-    const tier=dry>.2&&inBlock(x,z)
+    const tier=dry>.2&&(inBlock(x,z)||lawn?.(x,z))
     if(tier){
      if(pick<(tier===3?.14:.37)){
       const h=.09+.14*scale

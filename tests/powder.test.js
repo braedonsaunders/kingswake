@@ -32,6 +32,21 @@ const people=['Rowan','Iris'].map(name=>({key:name.toLowerCase(),name}))
 const world=buildStart(starts.get('powder'),people),d=district(world.atlas,shores.powder)
 const gate=d.lots.find(p=>p.type==='gate')
 
+test('the lane between the foundry and market stairs has no drop into the foundations',()=>{
+ for(const x of [-38.1,-37.2,-36.05,-35,-34.1,-33.9]){
+  let last=d.level(x,-4.9)
+  for(let z=-5;z>=-23.1;z-=.1){
+   const y=d.level(x,z)
+   assert.ok(Math.abs(y-last)<.12,'step at '+x+', '+z)
+   last=y
+  }
+ }
+ for(const z of [-5.3,-6.5,-14,-22.8]){
+  const heights=Array.from({length:25},(_,i)=>d.level(-38.5+i*.2,z))
+  assert.ok(Math.max(...heights)-Math.min(...heights)<.25)
+ }
+})
+
 test('two captains land on separate planks here, both eligible to learn a tier four hull',()=>{
  const [a,b]=people.map(p=>world.people[p.key])
  for(const p of [a,b]){

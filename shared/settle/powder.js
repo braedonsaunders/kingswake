@@ -40,7 +40,10 @@ export function powderWharves({deck,house,lot,level,path,court,quay}){
  house(-85,-12,5.65,15.5,10,0,3,'hall',{foundry:true})
  house(-48,0,quay,14,9,0,2,'hall')
  deck('stairs',-66,20,-6,-23,3.65,court)
- deck('stairs',-47,18,-6,-23,3.15,court)
+ // The main steps end at x -34. The lower foundry stair starts a
+ // metre further down the quay, leaving two treads at the join.
+ deck('stairs',-35,2,-5,-6,quay,3.15)
+ deck('stairs',-45,22,-6,-23,3.15,court)
  deck('court',-56,32,-23,-41,court)
  for(const [x,z,y,w,n] of [[-68,-12,4.32,9,2],[-59,-19,6.08,9,2],[-50,-31,court,10,3],[-65,-34,court,10,2]]){
   house(x,z,y,w,7,0,n,'house',{base:quay})

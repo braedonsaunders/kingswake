@@ -1,3 +1,4 @@
+import {newGround} from './newGround.js'
 // The cliff itself is survey ground. Only its cracked skin comes loose.
 // Cut four profiles from the same stone and mineral fields as the shore.
 import {Object3D,Vector3} from 'three'
@@ -70,6 +71,7 @@ export function quarryFace(batch,chart,granite){
   }
  }
  const impacts=[],lastDust=[]
+ const came=newGround((chart.source||chart).country)
  let shown=false,count=0,lastFall,version,previous,settle=0
  return (q,g)=>{
   const v=g.w?.province
@@ -82,7 +84,7 @@ export function quarryFace(batch,chart,granite){
   const falling=e?.wind&&e.move==='rockfall',throwing=e?.wind&&e.move==='heave'
   const age=fell?now-fell:falling?-remain:-Infinity
   const active=throwing||falling||fell&&age<1
-  const change=blocks.length!==count||fell!==lastFall||version!==chart.version
+  const change=came()?.(wall.x-25,wall.z-25,50)||blocks.length!==count||fell!==lastFall||version!==chart.version
   if(shown&&!change&&!active&&!previous)return
   if(change||!shown)ground.clear()
   batch.begin()

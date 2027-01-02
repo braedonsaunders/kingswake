@@ -165,15 +165,19 @@ const fairs=new Map([
  ['The Amber Fair',[0,6.6,1,2,3,5,6,7]],
  ['The Eel Weirs',[0,6.6,1,2,3,5,6,7]]
 ])
-export const otherCivic=[],otherSquares=[]
-for(const {city,name,x,z,wx,wz,radius,colour} of otherSeats){
+export const otherCivic=[],otherSquares=[],otherMarkets=[]
+for(const {city,name,people,x,z,wx,wz,radius,colour} of otherSeats){
  const yaw=Math.atan2(x-wx,z-wz)
  otherCivic.push({kind:'well',city,x:wx,z:wz,w:3,h:3.5,yaw,colour})
  if(fairs.has(name)){
   const [turn,r,...booths]=fairs.get(name)
+  const id=city+'-market-'+Math.abs(wx),stalls=[]
+  otherMarkets.push({id,x:wx,z:wz,yaw,stalls})
   for(const trader of booths){
    const a=yaw+turn+trader*Math.PI/4
-   otherCivic.push({kind:'stall',city,x:wx+r*Math.sin(a),z:wz+r*Math.cos(a),yaw:a+Math.PI,w:3.84,h:3.1,trader})
+   const stall={kind:'stall',city,people,market:id,x:wx+r*Math.sin(a),z:wz+r*Math.cos(a),yaw:a+Math.PI,w:3.84,h:3.1,trader}
+   stalls.push(stall)
+   otherCivic.push(stall)
   }
  }
  otherSquares.push({city,x:wx,z:wz,r:radius,green:radius===9})

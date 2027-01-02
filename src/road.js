@@ -1,3 +1,4 @@
+import {newGround} from './newGround.js'
 import {campBlade} from '../shared/weapons.js'
 import {regionTier,tierOf} from '../shared/ladder.js'
 import {prepareHand} from './armsHands.js'
@@ -138,10 +139,11 @@ export function roadFighter(e){
 
 // Smoke is visible from the helm. The travellers belong to the verge cast.
 function aftermath(scene,chart,g){
+ const came=newGround((chart.source||chart).country)
  let smoke,until
  return eye=>{
   const {quarrel:o,time}=g.w
-  if(until!==o?.until){
+  if(until!==o?.until||smoke&&came()?.(smoke.position.x,smoke.position.z,0)){
    if(smoke){smoke.removeFromParent();smoke.geometry.dispose();smoke=null}
    until=o?.until
   }

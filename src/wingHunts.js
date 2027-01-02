@@ -1,3 +1,5 @@
+import {dispose} from './boatwright.js'
+import {newGround} from './newGround.js'
 import * as T from 'three'
 import {seeded} from '../shared/rules.js'
 import {dens,remembered,wildGround} from '../shared/greatBeasts.js'
@@ -277,10 +279,16 @@ function cast(palette){
  return mesh
 }
 export function wingSigns(root,chart,g,palette){
+ const came=newGround((chart.source||chart).country,120,500)
  const flies=evening(root,g,palette),lips=[]
  let logs,bank,skin,answer,beat=0,knock=0,rows,felt
  function add(o){root.add(o);o.visible=false;return o}
  return (q,v,t,snow)=>{
+  const under=came()
+  if(under){
+   if(logs&&under(bird.x-64,bird.z-64,128)){dispose(logs);logs=null}
+   if(skin&&under(shellTree.x,shellTree.z,0))skin.position.y=chart.height(shellTree.x,shellTree.z)+4.36
+  }
   const here=range(q,bird),near=range(q,fly)<155&&wildGround(v,fly)
   const safe=here<295&&wildGround(v,bird)
   if(safe&&here<160&&!logs)logs=add(timber(chart,palette))

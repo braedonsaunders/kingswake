@@ -4,6 +4,10 @@ import {profile} from './profile.js'
 import {cutRoof,roofRise} from './roof.js'
 import {heart,weathered} from '../../peoples/humanTimber.js'
 
+// The deepest surveyed wall edge is 3.76 m below its sill. Bury the
+// existing panels past that dip without terrain reads for every block.
+const depth=4.5
+
 // A diagonal timber seen edge-on at street distances only needs its face.
 function brace(a,x,y,u,v,z,width=.19){
  const d=width*.5/Math.hypot(u-x,v-y),dx=(v-y)*d,dy=(x-u)*d
@@ -39,7 +43,7 @@ function frontage(m,lot,p){
  const trim=framed?heart:l.trim
  for(let k=0;k<4;k++){
   const b=m.at(0,0,0,k*Math.PI/2),W=k%2?d:w,Z=(k%2?w:d)/2
-  b.panel('plain',base,0,-3,Z,W,(floors>1?3.3:eave)+3,.46)
+  b.panel('plain',base,0,-depth,Z,W,(floors>1?3.3:eave)+depth,.46)
   if(floors>1){
    b.panel('plain',p.wallColor,0,3.3,Z+jet,W+jet*2,eave-3.3,.69)
    if(jet)b.face('plain',heart,[-W/2,3.3,Z],[W/2,3.3,Z],[W/2+jet,3.3,Z+jet],[-W/2-jet,3.3,Z+jet])
@@ -80,7 +84,7 @@ export function light(m,lot,{rich=false,winter=false,height=()=>-.12}={}){
  if(rich)frontage(m,lot,p)
  else for(let i=0;i<4;i++){
   const a=m.at(0,0,0,i*Math.PI/2),W=i%2?d:w,Z=(i%2?w:d)/2
-  a.panel('plain',p.wallColor,0,-3,Z,W,eave+3,.62)
+  a.panel('plain',p.wallColor,0,-depth,Z,W,eave+depth,.62)
   a.panel('plain',heart,0,eave-.22,Z+.03,W,.22)
   if(!i)a.panel('plain',0x342720,0,0,Z+.04,1.65,2.39)
   for(const f of [-1,1])a.panel('plain',heart,f*(W/2-.1),0,Z+.02,.19,eave)

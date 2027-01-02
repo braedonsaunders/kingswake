@@ -1,5 +1,5 @@
 import {gameScope} from './gameScope.js'
-import {setLotExclusions,lotAt,lotCleared} from './lots.js'
+import {setLotExclusions,lotIntersects} from './lots.js'
 import {wardReserved} from './anchorWards.js'
 import {reach} from './stores.js'
 import {size} from './rules.js'
@@ -25,5 +25,6 @@ export function lotClaims(v,earth,earthPage=false){
 // Use the same outside edge in reverse for new works. Building a fire or
 // starting a wall may never make somebody else's house disappear.
 export function lotReserved(x,z,r,build=false,camp=false){
- return wardReserved(x,z,r)||!!lotAt(x,z,r+(build?60:0)+(camp?reach:0))||lotCleared(x,z,r)
+ const pad=r+(build?60:0)+(camp?reach:0)
+ return lotIntersects(x,z,pad)||wardReserved(x,z,pad)
 }

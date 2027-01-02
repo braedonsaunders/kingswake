@@ -1,3 +1,4 @@
+import {newGround} from './newGround.js'
 import {patchAway} from '../shared/driftingHouse.js'
 import {warren,posts} from '../shared/sluice.js'
 import {pool,crossed} from '../shared/stillPool.js'
@@ -54,6 +55,7 @@ export function makeSites(scene,chart,g,quality,renderer){
    entry.inside?.pick(visit)
   }
  }
+ const came=newGround((chart.source||chart).country,180,700)
  const live=new Map(),voicePrefetched=new Set(),doneMarks=new Set(),{palette,clock}=pigments()
  palette.lit=glazing({name:'Site · lit',color:0x6a675c})
  warmWonders(stage,palette)
@@ -132,7 +134,13 @@ export function makeSites(scene,chart,g,quality,renderer){
   const {x,z,y}=camera.position,start=performance.now(),approach=g.soar?.approach,flying=g.soar?.on
   clock.value=g.clock%3600
   palette.lit.emissive.setRGB(...[2.9,2.35,1.7].map(v=>v*(1-.95*(g.day??1))))
-  const lit=[]
+  const lit=[],under=came()
+  if(under)for(const [s,e] of live){
+   if(s.drift||s.crawler||s.settle?.floating)continue
+   const r=(s.reach??s.r??100)+40
+   if(under(s.x-r,s.z-r,2*r))drop(s,e)
+   if(slice)yield
+  }
   for(const s of candidates(x,z,approach)){
    const dx=approach?Math.abs(s.x-approach.x):Infinity
    if(!s.drift&&!s.crawler&&s.settle&&Math.min(Math.abs(s.x-x),dx)>Math.max(800,s.view||800)&&!live.has(s))continue

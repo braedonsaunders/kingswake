@@ -15,7 +15,7 @@ function bore(b,at,r){
  }
  for(let i=0;i<8;i++){
   const a=rim(i,r,0),c=rim(i+1,r,0)
-  b.face('rock',chalk,rim(i,r*1.46,-.015),rim(i+1,r*1.46,-.015),c,a,.74)
+  b.face('rock',chalk,rim(i,r*1.46,-.007),rim(i+1,r*1.46,-.007),c,a,.74)
   b.face('plain',0x09070a,a,c,rim(i+1,r*.79,.028),rim(i,r*.79,.028))
   b.face('plain',0x060608,rim(i,r*.79,.028),rim(i+1,r*.79,.028),rim(i,0,.03))
  }
@@ -72,16 +72,19 @@ export function spoil({b,site,ground},pr){
   const u=i*.235
   bore(m,(x,y,z)=>[x+u,1.22+y,.687+z],.064)
   const h=hash(i,31),len=.08+.98*h*h,r=.034+.04*hash(i,49)
-  for(let j=0;j<8;j++){
-   const a=j*PI*.25+.15
-   m.tube('brass',glass,[[u+.088*cos(a),1.22+.077*sin(a),.686],[u+.071*cos(a+.13),1.22+.052*sin(a+.13),.711]],t=>.014*(1-.75*t),5)
-  }
+  // The vitrified rim follows the lean of the bore. Chips are set into
+  // the face, with the thickest glaze where the melt ran out below.
+  const lip=Array.from({length:21},(_,j)=>{
+   const a=j*PI/10,r=.071+.006*hash(j%20,i)
+   return [u+r*(cos(a)-.32*sin(a)),1.22+r*sin(a),.686]
+  })
+  m.tube('brass',glass,lip,t=>.009-.004*sin(t*PI*2)+.003*cos(t*PI*12+i),6)
   if(i%4===0)continue
   const run=Array.from({length:10},(_,j)=>[u+.043*sin(j*.68+i)*len,1.16-len*j/9,.682])
   m.tube('brass',glass,run,t=>r*(t>.97?.14:t>.8?.72:.19+.74*(1-t)**3),7)
   for(let j=0;j<3;j++){
    const x=u-.08+.12*hash(j,i),y=.98-.72*hash(i+28,j)
-   m.facets('brass',glass,x,y,.68,.019,.04,.016,6)
+   m.tube('brass',glass,[[x,y+.037,.68],[x+.003,y,.681],[x,y-.013,.68]],t=>.002+.013*sin(t*PI),6)
   }
  }
  for(const f of sides)rubble(b,ground,x+f,z,16)

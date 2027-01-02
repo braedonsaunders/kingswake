@@ -42,7 +42,7 @@ import {machines,seats,travelSeat,ahead} from '../shared/transport.js'
 import {have,pay,reward as award} from './goods.js'
 import {roleOf} from '../shared/settle/kit.js'
 import {
- optionBlock,emptyJobs,jobById,readJob,flattenSteps,stepCost,stepTarget,locateJob,stepWorldPos,stepTask,
+ optionBlock,emptyJobs,jobById,readJob,stepLog,flattenSteps,stepCost,stepTarget,locateJob,stepWorldPos,stepTask,
  bundleText,parcelOf,escortOf,resolvePerson,missingText,sameCompany,ready,setTowns,storyStart
 } from '../shared/jobs.js'
 
@@ -286,6 +286,16 @@ export function onJobShipKill(world,enemy,killer,prize){
  }
 }
 
+// Invitees can witness the first pages together. Public lakes, other
+// jobs, personal choices and ownership all keep the usual company rules.
+const openingParty=(world,id)=>world.openingParty&&firstWitness(id)
+function listeners(world,p,id,r,at=p.travel){
+ if(!openingParty(world,id))return beside(world,p,r,at)
+ if(!at||!p.travel)return []
+ return [...world.active.values()].filter(o=>o!==p&&o.hp>0&&!o.down&&o.travel&&
+  Math.abs(o.travel.y-p.travel.y)<3&&distance(o.travel,at)<=
+  (sameCompany(world.w,p,o)?r:Math.min(9,r)))
+}
 function ensureClearSpawns(world,p,id,entry,rec){
  const v=world.w.province,step=entry.step
  if(!v||!p.travel)return
@@ -307,7 +317,7 @@ function ensureClearSpawns(world,p,id,entry,rec){
   // Different choices can converge on the very same fight.
   const o=world.active.get(e.jobSpawn.owner)
   if(!o?.travel)return false
-  if(!allies.has(o))allies.set(o,sameCompany(world.w,p,o)&&readJob(id,o.jobs)?.step===step)
+  if(!allies.has(o))allies.set(o,(openingParty(world,id)||sameCompany(world.w,p,o))&&readJob(id,o.jobs)?.step===step)
   return allies.get(o)
  })
  if(live.length>=need)return
@@ -368,7 +378,7 @@ function* partners(world,leader){
 }
 function shareResult(world,leader,id,bundle,flat,job,companions){
  const text=bundleText(bundle)
- for(const ally of partners(world,leader)){
+ for(const ally of openingParty(world,id)?companions:partners(world,leader)){
   // In the story a bid or a choice belongs to the person making it.
   if((job.main||job.order||job.personal||id==='still.colours')&&!companions.includes(ally))continue
   const ab=ally.jobs
@@ -437,7 +447,7 @@ function completeJob(world,p,id,book,rec,flat,job,companions){
 }
 function followOn(world,p,job,tracked){
  if(job.id==='oak.stone')world.msg('Moss gives you Timber Ice-Yacht plans. Open Workshop to see what you need.','page',p.id)
- if(job.id==='still.boat')world.msg('Runner Skiff plans received. Build by a bonfire in Workshop.','page',p.id)
+ if(job.id==='still.boat')world.msg('Daybreak is yours at Still Water · Runner Skiff plans are in Workshop.','page',p.id)
  if(job.id===keelJob||job.id===proofJob)launch(world,p,job.id)
  // Keep Lord Alder's story open. Point out the two yards on the route
  // to the chain without accepting an apprenticeship on the player's behalf.
@@ -510,7 +520,7 @@ function abreast(world,p,id,rec,step){
   if(hand&&readJob(id,hand.jobs)?.step?.trick==='sheets'&&hand.jobs.open[id]?.s===rec.s)return [hand]
  }
  if(step?.rite||alone.has(step?.do)&&!step?.relay)return []
- return beside(world,p,85).filter(o=>{
+ return listeners(world,p,id,85).filter(o=>{
   const r=o.jobs?.open?.[id]
   if(!r||(r.s||0)!==(rec.s||0)||path(r)!==path(rec))return false
   if(r.fire)return false
@@ -572,7 +582,7 @@ function advance(world,p,id,book,rec,step,led=null){
  enterStep(world,p,id,rec,next)
  if(step?.give)payBundle(world,p,step.give)
  book.rev++
- world.emit({type:'job',op:'step',only:p.id,id,s:rec.s,log:step?.log||'',next:next?.do||'',...(led&&{by:led.name})})
+ world.emit({type:'job',op:'step',only:p.id,id,s:rec.s,log:step&&stepLog(step,world.w)||'',next:next?.do||'',...(led&&{by:led.name})})
  for(const o of with_){
   const mine=o.jobs.open[id]
   if(id==='carry.cradle'&&rec.s===1)mine.helping=1
@@ -642,11 +652,11 @@ export function onJobClearKill(world,killer,enemy){
  const p=world.active.get(owner)
  if(!p)return
  // Owner or nearby company/clan friend can clear the camp.
- if(actor&&actor!==p&&!sameCompany(world.w,p,actor))return
+ if(actor&&actor!==p&&!openingParty(world,jobId)&&!sameCompany(world.w,p,actor))return
  const step=readJob(jobId,p.jobs)?.step
  if(step?.do!=='clear')return
  for(const pl of world.active.values()){
-  if(pl!==p&&(!sameCompany(world.w,p,pl)||!pl.travel||distance(pl.travel,enemy)>90))continue
+  if(pl!==p&&(!openingParty(world,jobId)&&!sameCompany(world.w,p,pl)||!pl.travel||distance(pl.travel,enemy)>90))continue
   const book=pl.jobs,rec=book?.open?.[jobId]
   if(!rec)continue
   const e=readJob(jobId,book)
@@ -696,6 +706,16 @@ export function resumeJobs(world,p,order){
 // One sailor can listen from the other side of the fire. Resolve every
 // line here, including Sella's questions. No client text goes on the air.
 const speaking=new WeakMap()
+// Opening the close view means a hand has reached the net. Keep that
+// contact through a short drift while the reader listens and chooses.
+const atNet=new WeakMap()
+function vessel(p){return p.travel?p.travel.row:p.ship?.active&&p.ship}
+function withinReach(p,entry,spot,time){
+ if(spot.here)return true
+ if(entry.id!=='corkwater.line'||!entry.step.afloat||spot.range>24)return false
+ const hold=atNet.get(p)
+ return hold&&hold.rev===p.jobs.rev&&hold.index===entry.index&&hold.boat===vessel(p)&&time<=hold.until
+}
 function witness(world,p,id,page){
  const {w}=world,entry=readJob(id,p.jobs)
  if(entry?.step?.do!=='ask'||!p.travel)return
@@ -712,7 +732,7 @@ function witness(world,p,id,page){
  const last=speaking.get(p)
  if(last&&w.time-last.time<(last.text===text?6:.42))return
  speaking.set(p,{text,time:w.time})
- for(const o of beside(world,p,9,target)){
+ for(const o of listeners(world,p,id,9,target)){
   if(!o.travel||o.jobs?.open?.[id]?.s!==entry.index||Math.abs(o.travel.y-p.travel.y)>3)continue
   world.emit({type:'job',op:'listen',only:o.id,id,key:personKey,name:who.name,text,at:{x:target.x,y:(target.y??p.travel.y)+1.4,z:target.z}})
  }
@@ -844,6 +864,11 @@ export function jobAction(world,p,a){
  const entry=readJob(id,book,!(id==='white.stair'&&rec.s===2&&!a.cook))
  const step=entry?.step
  if(!step)return
+ if(op==='alongside'){
+  if(id==='corkwater.line'&&step.afloat&&vessel(p)&&locateJob(entry,p,w.time,w).here)
+   atNet.set(p,{rev:book.rev,index:entry.index,boat:vessel(p),until:w.time+45})
+  return
+ }
 
  if(op==='surrender'&&id==='red.decline'&&step.trick==='duel'){
   // Leave the bout immediately. A delayed cut cannot reopen it.
@@ -904,7 +929,7 @@ export function jobAction(world,p,a){
    return fail('Sit by the lamp to wait for dusk.')
   if(p.travel?p.travel.swim&&!step.wet:!step.afloat||!p.ship?.active)return fail(step.afloat?'Come alongside in a boat.':'Stand on land first.')
   const spot=locateJob(entry,p,w.time,w)
-  if(!spot.here)return fail('Move closer to '+(step.label||'the spot')+'.')
+  if(!withinReach(p,entry,spot,w.time))return fail('Move closer to '+(step.label||'the spot')+'.')
   if(step.proof)prove(world)
   if(job.order==='wakewrights'){
    const why=yardWork(world,p,step)
@@ -977,7 +1002,7 @@ export function jobAction(world,p,a){
   const opts=step.options||[]
   if(!Number.isInteger(a.choice)||a.choice<0||a.choice>=opts.length)return
   const spot=locateJob(entry,p,w.time,w)
-  if(!spot.here)return fail('Go to '+(spot.name||'the right place')+'.')
+  if(!withinReach(p,entry,spot,w.time))return fail('Go to '+(spot.name||'the right place')+'.')
   if(spot.personKey&&absent(w,spot.personKey))return fail(escorted(w,spot.personKey)?'They are out with somebody. Come back later.':'They are recovering. Come back tomorrow.')
   if(step.floor!=null&&job.order==='wakewrights'&&!yardReach(world,p,{floor:step.floor,foot:true}))return fail('Step inside the proof frame first.')
   const opt=opts[a.choice],why=optionBlock(w,p,entry,opt)

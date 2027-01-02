@@ -1,3 +1,4 @@
+import {countryBerth} from '../shared/countryFerries.js'
 import {crowns} from '../shared/purse.js'
 import './ferryRide.css'
 import {boarding,fare,cries,crossings,wharfName} from '../shared/ferries.js'
@@ -14,13 +15,27 @@ export function makeFerryRide(g,{send}){
  const other=l=>l.s.to===l.o.a?l.o.b:l.o.a
  return {
   get on(){return !!box},
-  near(){const q=g.walker;if(!q||box||!g.traffic)return null;for(const l of g.traffic.near)if(l.o.k==='packet'&&l.s.pier&&boarding(l.s,q))return l;return null},
-  at:l=>{const D=l.s.pier.D;return D.world(.8,l.s.pier.front)},
-  verb:l=>'Take the packet to '+wharfName(other(l))+'  \u00b7  '+crowns(fare),
+  near(){
+   const q=g.walker
+   if(!q||box)return null
+   const stage=countryBerth(g.shore,q)
+   if(stage)return stage
+   for(const l of g.traffic?.near||[])if(l.o.k==='packet'&&l.s.pier&&boarding(l.s,q))return l
+   return null
+  },
+  at:l=>{if(l.call)return l.call;const D=l.s.pier.D;return D.world(.8,l.s.pier.front)},
+  verb:l=>l.call?'Ring for the far bank  ·  '+crowns(fare):'Take the packet to '+wharfName(other(l))+'  \u00b7  '+crowns(fare),
   board(l){
-   if(box)return;if(g.p.gold<fare)return send('ferry',{id:l.o.id})
+   if(box)return
+   const id=l.call?l.key:l.o.id
+   if(g.p.gold<fare)return send('ferry',{id})
+   since=performance.now();answered=null;sent=0;g.purse?.why?.('Fare');g.ferryId=id;g.sound?.emit?.('bell-ship',{})
+   if(l.call){
+    g.sound?.emit?.('row',{delay:.65})
+    return paint('The far bank','The bell falls quiet. Two long sweeps carry you out past the rushes.','On the ferry')
+   }
    let n=Math.floor(Math.random()*crossings.length);if(n===last)n=(n+1)%crossings.length;last=n
-   since=performance.now();answered=null;sent=0;paint(wharfName(other(l)),crossings[n]);g.purse?.why?.('Fare');g.ferryId=l.o.id;g.sound?.emit?.('bell-ship',{})
+   paint(wharfName(other(l)),crossings[n])
   },
   // Any other way of being carried somewhere with your eyes shut.
   paint(title,text,go,small){if(box)return;since=performance.now();answered=null;sent=0;ask=go;paint(title,text,small)},
@@ -33,7 +48,7 @@ export function makeFerryRide(g,{send}){
    if(!sent&&t>850){sent=performance.now();if(ask){ask();ask=null}else send('ferry',{id:g.ferryId})}
    if(sent&&!answered&&performance.now()-sent>3500)return lift()
    // Until the town is standing.
-   if(answered&&t>5200){const to=answered.to;lift();const name=wharfName(to);if(!answered.galley)g.sound?.say?.(cries.in(name),{voice:'folk-5',rank:2,wait:1})}
+   if(answered&&t>5200){const to=answered.to;lift();if(answered.country)return;const name=wharfName(to);if(!answered.galley)g.sound?.say?.(cries.in(name),{voice:'folk-5',rank:2,wait:1})}
   },
   // The skipper calls out as she comes in, and again before she goes.
   call(here,next,at){
