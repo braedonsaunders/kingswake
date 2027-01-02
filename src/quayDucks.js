@@ -195,28 +195,34 @@ export function stretchNeck(geo,swan){
  if(geo.morphAttributes.position)return
  const pos=geo.attributes.position,normal=geo.attributes.normal
  const air=pos.clone(),tilt=normal.clone(),height=swan?.446:.377
- const line=[[.06,.12],[.11,.14],[.16,.158],[.22,.161],[.29,.1547],[.35,.1525],[.4,.1619],[.43,.1784]]
+ const curve=x=>{const v=Math.min(1,Math.max(0,x));return v*v*(3-2*v)}
+ const rise=swan?1:.82
  for(let i=0;i<pos.count;i++){
   const y=pos.getY(i),z=pos.getZ(i)
   if(y<.095||z>-.063)continue
-  const h=.06+(y-.06)/(swan?1:.82)
-  const t=Math.min(1,(y-.095)/(height-.134))
-  const f=Math.min(1,Math.max(0,(-z-.063)/.04))
-  const turn=1.33*Math.min(1,t*3,(1-t)*4)
-  let j=1
-  while(j<line.length-1&&line[j][0]<h)j++
-  const [a,b]=line[j-1],[c,d]=line[j]
-  const shift=z+b+(d-b)*(h-a)/(c-a)
-  const Y=t===1?y-height+.161:.095+.027*t+shift*sin(turn)
-  const Z=t===1?z-(swan?.307:.238):-.134-(swan?.34:.271)*t+shift*cos(turn)
-  air.setY(i,y+(Y-y)*f);air.setZ(i,z+(Z-z)*f)
+  const h=.06+(y-.06)/rise
+  const bend=curve((y-.095)/.073)*curve((-z-.063)/.054)
+  // Take oblique sections through the crook. A horizontal cut crosses
+  // both the throat and the chin, pinching them together when unfolded.
+  const s=y-z,low=height-.076+.144,high=height+.192
+  const u=Math.max(0,Math.min(1,(s-low)/(high-low))),release=u*u*(3-2*u)
+  // Hermite centreline. It enters vertically and exits along the bill.
+  const axis=.144+.023*curve((.35-h)/.13)
+  const centre=s<low?s-axis:height-.076*(1-release)+(high-low)*u*(1-u)**2
+  const dy=(y-centre)*(1+1.42*u*(1-u))
+  const neck=.126+.035*curve((h-.145)/.285)
+  const Y=neck+dy+release*(.161-neck)
+  const path=.161+.307+(y-(height-.048))*(swan?1.11:1.43)
+  const Z=-path+release*(z-.307+path)
+  air.setY(i,y+(Y-y)*bend);air.setZ(i,z+(Z-z)*bend)
+  const turn=1.52*bend*(1-release)
   tilt.setY(i,normal.getY(i)*cos(turn)+normal.getZ(i)*sin(turn))
   tilt.setZ(i,normal.getZ(i)*cos(turn)-normal.getY(i)*sin(turn))
  }
  geo.morphAttributes.position=[air];geo.morphAttributes.normal=[tilt]
  geo.computeBoundingSphere()
 }
-const sizes={canadaGoose:1.33,swan:1.76,merganser:1.12}
+const sizes={canadaGoose:1.25,swan:1.76,merganser:1.12}
 export function little(kind,scale,k=0,detail=true,load){
  const swan=kind==='swan',canada=kind==='canadaGoose',long=swan||canada
  const group=new T.Group(),hen=k%2!==0,wings=[]
@@ -249,7 +255,7 @@ export function little(kind,scale,k=0,detail=true,load){
   const flight=want.air?1:flap
   if(long){
    mesh.morphTargetInfluences[0]=flight
-   bones.head.position.z=packed?-.213-(swan?.307:.238)*flight:-.241-.244*flight
+   bones.head.position.z=packed?-.213-.307*flight:-.241-.244*flight
   }
   const phase=t*(swan?14:canada?19:32)+k*1.82
   for(let i=0;i<wings.length;i++){

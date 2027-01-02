@@ -34,6 +34,20 @@ for(const [kind,name,index=0] of shapes)test(name+' rides on its breast and leav
   for(let i=0;i<flight.count;i++){
    lo=Math.min(lo,flight.getZ(i));hi=Math.max(hi,flight.getZ(i))
   }
+  let tip=0
+  for(let i=1;i<flight.count;i++)if(flight.getZ(i)<flight.getZ(tip))tip=i
+  assert.ok(lo<-.58&&flight.getY(tip)>.12)
+  assert.ok(flight.array.every(v=>Math.abs(v)<.64))
+  // The underside of the chin and the back of the neck must stay
+  // apart when the bird levels out, even right at the crook.
+  for(let reach=.34;reach<.46;reach+=.01){
+   let top=-Infinity,bottom=Infinity
+   for(let i=0;i<flight.count;i++)if(Math.abs(flight.getZ(i)+reach)<.011){
+    top=Math.max(top,flight.getY(i))
+    bottom=Math.min(bottom,flight.getY(i))
+   }
+   assert.ok(top-bottom>.039,kind+' neck section at '+reach)
+  }
   const length=(hi-lo)*b.group.scale.x
   assert.ok(kind==='swan'?length>=1.38&&length<=1.58:length>=.76&&length<=1.10,String(length))
  }

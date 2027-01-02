@@ -47,6 +47,11 @@ def sculpt(name):
  crown=[(-6.38,-.6,.18,.23),(-5.54,.16,2.1,2.36),(-4.06,.28,3.5,3.56),
   (-1.4,.29,4.05,4.18),(.38,.18,3.78,3.97),(2.04,-.09,3.19,3.26),
   (3.74,-.45,2.21,2.12),(4.93,-.84,.68,.92),(5.22,-.92,.08,.14)]
+ if hen or name=='drake':
+  # Flat forehead, full cheek behind the eye.
+  crown=[(-6.04,-.86,.12,.16),(-5.44,-.32,2.03,2.41),(-4.28,.18,3.27,3.5),
+   (-2.67,.34,3.9,3.91),(-.23,.22,4,3.82),(1.62,-.13,3.38,3.17),
+   (3.32,-.42,2.5,2.15),(4.4,-.89,.81,.97),(4.79,-1,.09,.09)]
  h.sections([(z+a,y+b,d*w/4.05,r*(.76 if long else .83 if saw else .92)) for a,b,d,r in crown],1.75)
  if saw:
   for j in range(10):
@@ -60,7 +65,7 @@ def sculpt(name):
  elif saw:
   bill=[(2.61,-.44,1.9,1.51),(4.47,-.72,1.18,.82),(7.5,-1.04,.65,.62),(10.71,-1.25,.49,.46),(11.06,-1.54,.23,.16)]
  else:
-  bill=[(2.56,-.63,2.21,1.91),(4.22,-1.1,1.89,1.4),(6,-1.54,1.78,.86),(8.67,-1.86,1.91,.64),(9.32,-1.97,1.54,.51),(9.86,-2.04,.76,.38),(10.08,-2.16,.11,.09)]
+  bill=[(2.56,-.63,2.21,1.91),(4.22,-1.1,1.89,1.4),(6,-1.54,1.78,.86),(9.34,-1.85,1.99,.71),(10.15,-1.98,1.78,.53),(10.74,-2.02,.89,.41),(10.89,-2.12,.11,.09)]
  h.sections([(z+a,y+b,d,r) for a,b,d,r in bill],.67)
  ex,ey,ez=.896*w,y+.52,z+1.19
  # Fanned rectrices and a layer of shorter, raised uppertail coverts.
@@ -120,7 +125,7 @@ def sculpt(name):
   edge=.14*grain+.054*fuzz
   barb=.47*rim-.58*(v<.31)+.38*grain
   top=(Y+edge>5.53-.121*Z+.017*Z**2+barb)&(Z<8-.076*(Y-7)**2+barb)
-  tip=Z<-17.33-.37*(Y-6)+.27*np.sin(Y*1.45)+edge
+  tip=Z<-16.36-.51*(Y-5)-.06*(Y-4)**2+.48*np.sin(Y*1.45)+edge+.54*barb
   if swan or yard:
    dye(True,[231,229,220] if swan else [220,210,187])
    C*=1-.061*ease(Y,3,-3)[:,None]
@@ -129,7 +134,7 @@ def sculpt(name):
     dye((Y<-5+edge)&(A>1.26),[185,81,13])
   elif goose:
    dye(True,[147,126,101]);dye(top,[88,75,63]);dye(tip,dark)
-   dye((Y<1.86+.013*Z**2+edge+.39*barb)&(Z<11)|(Z<-14.2+.42*(5-Y)+barb)&(Y<6+edge),white)
+   dye((Y<1.28+.014*np.minimum(0,Z)**2+edge+.39*barb)&(Z<9.2+.78*barb-.19*Y)|(Z<-14.2+.42*(5-Y)+barb)&(Y<6+edge),white)
    dye((Y>11.3-.18*(Z-13)+edge)&(Z>6),[30,29,29])
    dye((V<-.16-.19*(U-.24)**2+edge)&(V>-4.09+edge)&(U>-4.36-.59*V+edge)&(U<2.15+V*.41+edge),white)
    vane+=.12*rim*feather
@@ -156,13 +161,13 @@ def sculpt(name):
    dye((Z>6.82+.25*(Y-6)+.51*grain+1.59*np.sin(Y*.37))&(Y<14.5),[111,58,38])
    dye((Z>8)&(Y>13.59-.12*(Z-14)+edge),white)
    dye((Z>8)&(Y>14.36-.12*(Z-14)+edge),[21,64,49])
-   dye((Z<-17.43+edge)&(Y<6.03+edge),white)
+   dye((Z<-15.48+.17*(Y-6)+barb)&(Y<5.91+.096*(-Z-16)**2+edge),white)
   if hen or name=='drake':
    patch=(Y>6.24-.07*Z+edge)&(Y<8.19-.121*Z+edge)&(A>7.19+.122*(-Z-8))
    dye(patch&(Z>-14+edge-.46*Y)&(Z<-3.1+edge-.24*Y),white)
    dye(patch&(Z>-13.3+edge)&(Z<-3.64+edge-.24*Y),dark)
    dye(patch&(Z>-12.8+edge)&(Z<-4.34+edge-.24*Y),[47,57,100])
-  beak=(U>3.27-.38*V-.17*A+edge*.24)&(V>-3.2)&(V<.58-.11*U)
+  beak=(U>3.27-.38*V-.17*A+edge*.24)&(V>-3.2)&(V<.58-.103*U)
   if long:beak=(U>2.26-.26*V+edge*.32)&(V>-3.03)&(V<1.65)
   if loon:beak=(U>3.75+.7*V+edge*.21)&(V>-2.43)&(V<1.78)
   dye(beak,[35,36,35] if long or loon else [168,51,26] if saw else [196,102,33] if hen or yard else [196,152,54])
