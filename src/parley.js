@@ -89,8 +89,13 @@ export function makeParley(g){
    }
   },
   key(code){
-   if(!this.on||!document.getElementById('dialog').classList.contains('parley'))return false
-   const list=[...document.querySelectorAll('.pl-answers button')].filter(b=>!b.disabled&&b.getClientRects().length),all=[...document.querySelectorAll('.pl-answers button')].filter(b=>!b.closest('.wares,.mk'))
+   const dialog=document.getElementById('dialog'),face=dialog.classList.contains('parley')
+   if(face&&!this.on)return false
+   // Written clues have the same replies as conversations. The workshop
+   // and other menus use .replies too, but have their own bindings.
+   const buttons=[...dialog.querySelectorAll(face?'.pl-answers button':'.replies button[data-say]')]
+   if(!buttons.length)return false
+   const list=buttons.filter(b=>!b.disabled&&b.getClientRects().length),all=buttons.filter(b=>!b.closest('.wares,.mk'))
    if(/^(Digit|Numpad)[1-9]$/.test(code)){const b=all[+code.at(-1)-1];if(b&&!b.disabled)b.click();return true}
    const i=list.indexOf(document.activeElement),step=code==='ArrowDown'||code==='KeyS'?1:code==='ArrowUp'||code==='KeyW'?-1:0
    if(step){list[(i+step+list.length+(i<0&&step<0?1:0))%list.length]?.focus();return true}
