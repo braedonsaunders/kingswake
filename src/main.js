@@ -230,7 +230,7 @@ g.cards=later(()=>import('./cardTable.js').then(m=>m.makeCards(g,{send,note,resu
 g.pressed=presses(send)
 g.zone='right'
 g.flick=zoneInput(z=>chooseZone(g,z,send,pose))
-g.practice=()=>{
+g.practice=tutor=>{
  if(!practiceReady(g))return
  const ending=g.p.practice
  resume();send('still',{value:false})
@@ -238,7 +238,7 @@ g.practice=()=>{
   if(!canGuard(g.p.tool)||g.p.tool==='hands')select(owns(g.p,'sword')?'sword':'hands')
   pose()
  }
- send('combat',{move:'practice'})
+ send('combat',{move:'practice',...tutor})
 }
 g.report=send;g.resume=resume;g.dealers=makeDealers(g,{send,note})
 g.wield=select

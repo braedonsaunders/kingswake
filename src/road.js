@@ -27,7 +27,7 @@ import {outfit} from './wardrobe.js'
 import {makePerson} from './people.js'
 import {dressArmour} from './armourFit.js'
 import {uniformOf} from '../shared/armourRack.js'
-import {wear,master,dressed} from './figures.js'
+import {wear,master,dressed,dresses} from './figures.js'
 import {shouldered} from './throng.js'
 import {errand} from './errands.js'
 import {deckStand,deckStandYaw,deckGrade} from './deckPeople.js'
@@ -112,6 +112,13 @@ function applyCampAct(a,e,t){
 const spoils={'den-mouth':'lakeguard','den-depot':'stove','den-wreck':'storm'}
 export function roadFighter(e){
  if(e.beast)return makeDog({...dogOf('thorn'),name:e.name,size:1.08})
+ // Somebody out of the town who has stepped out to spar, in their own clothes.
+ const own=e.trainer&&dresses.get(e.stand)
+ if(own){
+  const a=master(makePerson(e.kind,own.as),e.id)
+  dressed(a.group,own.as,own.look,e.name)
+  return a
+ }
  if(e.trainer&&e.as){
   const a=master(makePerson(e.kind,e.as),e.id)
   dressAs(a.group,e.as,e.name)
@@ -258,6 +265,8 @@ export function road(scene,chart,g){
    if(!a){
     // In the middle of a jump, one new face at a time.
     if(g.vault&&fresh++)continue
+    // Their clothes are known a frame after they leave their place.
+    if(e.trainer&&e.stand&&!dresses.has(e.stand)&&g.w.time<e.until-119)continue
     a=e.wyvern?wyvern():far?silhouette():roadFighter(e)
     a.group.shotId=e.id;actors.set(e.id,a);scene.add(a.group)
     a.group.position.set(e.x,e.y,e.z)

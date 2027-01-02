@@ -60,11 +60,13 @@ export function consider(world,c,t){
  const s=span(now);if(now<d.callAt||s<dusk||s>dawn||d.feast>now||d.boat)return
  if(!about(world,h).length)return
  // A plate has been put out, and somebody is expected.
- if(d.bear?.pact==='fish'&&(d.bear.fed||0)<now-DAY*.6&&c.d.stock.food>3){if(!share(d))return later(c,now);if(bear(world,c,true)){d.bear.fed=round(now);if(random()<.5)later(c,now,.5)}return}
+ if(d.bear?.pact==='fish'&&(d.bear.fed||0)<now-DAY*.6&&c.d.stock.food>3){if(!share(d))return later(c,now);if(bear(world,c,true)){delete d.due;d.bear.fed=round(now);if(random()<.5)later(c,now,.5)}return}
  const first=!d.bear?.n,due=d.due;delete d.due
- const wantBear=due?due==='bear':first||d.bear?.pact!=='fish'&&(d.robbed||0)>(d.bear.n||0)*.7||random()<.4
+ // Whoever has had the plate does not come back for the larder the same night.
+ const plate=d.bear?.pact==='fish'&&(d.bear.fed||0)>=now-DAY*.6
+ const wantBear=!plate&&(due?due==='bear':first||d.bear?.pact!=='fish'&&(d.robbed||0)>(d.bear.n||0)*.7||random()<.4)
  if(wantBear&&(!share(d)||d.stock.food<5))return later(c,now)
- if(!(wantBear?bear(world,c)||rob(world,c):rob(world,c)||bear(world,c)))d.callAt=now+200
+ if(!(wantBear?bear(world,c)||rob(world,c):rob(world,c)||!plate&&bear(world,c)))d.callAt=now+200
 }
 // A small camp cannot spare a village's share. Leave a meal for each
 // person, and never take more than a third of what was there on arrival.

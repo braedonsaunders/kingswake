@@ -259,3 +259,27 @@ test('the long side of the hide and the net at the belt survive the distance cut
   }
  }
 })
+
+// A sleeve that hangs is all very well until there is a sword in the hand.
+test('whoever takes a weapon in a gown or a robe has the sleeves drawn in round the arm',async()=>{
+ const t=await tailor,J=['arm1','elbow1','hand1']
+ for(const [kind,wear] of [['crone',['boots','gown','apron']],['priest',['robe','boots']],['maid',['gown','boots']]]){
+  const spec=measure(kind),sex=spec.sex,V=t.shape(sex,spec.shape,null,'human'),joint=J.map(n=>t.mark(V,n))
+  // How much cloth on the arm stands away from it, and how much of it is still hung from the elbow alone though it is low.
+  const loose=async tied=>{
+   const w=await Promise.all(wear.map(async n=>({...await load('wear/'+n+'.bin'),no:names.indexOf(n)+2,meta:{kind:garments[n].kind,tall:tall.has(n),wide:wide.has(n)}})))
+   const o=t.make({sex,shape:spec.shape,wear:w,tied}),gown=names.indexOf(wear.find(n=>['gown','robe'].includes(n)))+2
+   let far=0
+   for(let i=0;i<o.count;i++){
+    if(o.part[i*4]!==gown)continue
+    let arm=0;for(let k=0;k<4;k++)if([6,7,14,15].includes(o.skinIndex[i*4+k]))arm+=o.skinWeight[i*4+k]
+    const p=[Math.abs(o.position[i*3]),o.position[i*3+1],o.position[i*3+2]]
+    if(arm>127&&Math.min(apart(p,joint[0],joint[1]),apart(p,joint[1],joint[2]))>.09)far++
+   }
+   return far
+  }
+  const hung=await loose(false),tied=await loose(true)
+  assert.ok(hung>40,kind+': a hanging sleeve stands well off the arm, '+hung)
+  assert.ok(tied<hung*.12,`${kind}: tied back, ${tied} of ${hung} points still stand off the arm`)
+ }
+})

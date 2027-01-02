@@ -37,7 +37,7 @@ import {isNight as afterDark} from '../shared/talk.js'
 import {remember,cameraRay,targetsAt} from './shotPose.js'
 import {volley,tally} from '../shared/shot.js'
 import {meet,timber,withdraw,inArc} from './sword.js'
-import {footman,gentle,regroup,wolfSlip,meets,answer,bite,bladeShare,giveGround} from './footwork.js'
+import {footman,gentle,regroup,wolfSlip,meets,answer,bite,bladeShare,giveGround,readsMaul} from './footwork.js'
 import {inFight,unseen} from './relief.js'
 import {reaction,recoil,interrupt} from './reactions.js'
 import {ballImpact} from '../shared/ballImpact.js'
@@ -94,6 +94,7 @@ const exposed=(game,players)=>game.below?.size?players.filter(p=>!game.below.has
 // flight, or an outstanding attack must never be inherited on reconnect.
 export function initCombat(game){
   game.w.enemies=game.w.enemies.filter(e=>!e.shadow&&!e.trainer)
+  delete game.w.sparring
   game.w.encounters??={}
   for(const c of camps)game.w.encounters[c.id]??={}
   // A reconnect must never take damage from a windup it couldn't see.
@@ -583,7 +584,7 @@ export function combatAction(game,p,a){
   const {w}=game,now=w.time
   const state=stance(game,p)
   if(game.away?.(p))return
-  if(a.move==='practice')return practice(game,p,visible)
+  if(a.move==='practice')return practice(game,p,visible,a)
   if(p.practice&&!canGuard(p.tool))endPractice(game,p)
   if(p.disarmed>now&&a.move!=='dodge')return
   if(a.move==='escape'&&p.bound>now&&game.hunt)return cutSilk(game,p)
@@ -630,8 +631,23 @@ export function combatAction(game,p,a){
     fire(game,p,point(p,1.61),v,range/speed,Math.round((cross?focused?56:40:focused?35:21)*edgeFactor(p,p.tool)*(p.workshop?.edge>now?1.2:1)*forceOf(p,'marksman',true)),arrow,focused)
   }else{
     if(!commitCut(game,p,state,a,power,pointed,point(p)))return
+    if(power&&p.tool==='maul')seenComing(game,p)
   }
   game.emit({type:'swing',id:p.id,tool:p.tool,step:state.step})
+}
+// Whoever on foot has seen this swing before does not stand and wait for it.
+function seenComing(game,p){
+ const now=game.w.time
+ for(const e of game.w.enemies){
+  if(!(e.hp>0)||e.target!==p.id||!footman(e)||e.danger||e.gentle||e.sailor||distance(e,p)>2.6)continue
+  if(!readsMaul(e,p,now)||e.wind||e.brokenUntil>now||e.disarmed>now||e.yield||e.surrendered||e.fled)continue
+  // Still reeling from the last one, all he can do is get out from under,
+  // and he does not always manage it.
+  const reeling=e.stun>now||e.open>now
+  if(reeling&&Math.random()>=.7)continue
+  if(reeling||Math.random()<.5){e.stun=e.open=0;giveGround(e,now,.8)}
+  else{windUp(e,'cut',now);e.wind=now+(e.duration=.45);e.steady=now+1.2;announce(e,p,now)}
+ }
 }
 // A body is a vertical cylinder swept against a segment each server tick.
 // Test nearest contact first, even if multiple targets line up in one tick.
@@ -1124,9 +1140,10 @@ function planAttack(game,e,p,d,clear){
   const foot=footman(e),quick=!foot||e.gentle
   for(const a of game.w.enemies){
     if(a===e||!(a.hp>0))continue
-    if(a.target!==p.id){if(a.wind&&foot&&a.group===e.group)pressing++;continue}
+    if(a.target!==p.id){if(a.wind&&foot&&!e.battle&&a.group===e.group)pressing++;continue}
     if(a.wind){pressing++;if(quick||abs(a.wind-due)<.4)crowded=true}
     else if(yieldTurn&&a.next<=now&&!(a.stun>now)&&distance(a,p)<3.7)crowded=true
+   if(pressing>1||crowded)break
   }
   const occupied=pressing>1||crowded||Object.values(game.w.tracks||{}).some(o=>o.wind&&o.target===p.id)
   const ready=d<reach&&clear&&(bow||shot||abs(e.y-p.y)<1.9)
@@ -1155,7 +1172,7 @@ function release(game,e,p,stats){
   const now=game.w.time
   if(e.battle&&p.battle){
     e.wind=0;e.next=now+3.5;e.swung=now
-    if(distance(e,p)<stats.reach+.3&&!p.guard)game.strike(p,{ally:true},now-game.world.w.fleet.battle.start>165?stats.damage:2)
+    if(distance(e,p)<stats.reach+.3&&!p.guard)game.strike(p,{ally:true},now-game.world.w.fleet.battle.start>185?stats.damage:2)
     return
   }
   const rhythm=stance(game,p)
@@ -1431,10 +1448,7 @@ function onIce(game,e,players){
     const p=world.active.get(o.id)
     return p?.travel&&companyTarget(world,b,e,p)
   })
-  // Each takes their opposite number. Once the fight has turned in earnest,
-  // whoever has put theirs down goes to help, so it does not drag.
-  const across=b.age>60?game.w.enemies.filter(o=>o.battle&&o.battle.side!==e.battle.side&&o.hp>0):[]
-  const rival=target||across.find(o=>o.battle.slot===e.battle.slot)||b.age>165&&across.sort((a,c)=>distance(e,a)-distance(e,c))[0]
+  const rival=target||b.age>60&&game.w.enemies.find(o=>o.battle&&o.battle.side!==e.battle.side&&o.hp>0&&o.battle.slot===e.battle.slot)
   if(!rival)return approach(game,e,musterPoint(b,e.battle,b.age),2.4)
   duel(game,e,rival,{gap:distance(e,rival),same:true,
     chase:speed=>approach(game,e,rival,speed),shift:(x,z)=>move(game,e,x,z)})

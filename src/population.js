@@ -3,9 +3,9 @@ import {newGround} from './newGround.js'
 import {patchAway} from '../shared/driftingHouse.js'
 import {pool,crossed} from '../shared/stillPool.js'
 import {likeness} from './visages.js'
-import {present} from './figures.js'
+import {present,dresses} from './figures.js'
 import {peopleStep} from './peopleStep.js'
-import {women,child} from '../shared/citizens.js'
+import {women,child,sparring} from '../shared/citizens.js'
 import {resident} from './crowd.js'
 import {wearTownKit} from './kitOutWear.js'
 import {castsNear,worldPose} from '../shared/population.js'
@@ -15,6 +15,15 @@ import {seeded} from '../shared/rules.js'
 import {outfit} from './wardrobe.js'
 import {strideOf} from './throng.js'
 
+// What somebody on the roll has on, and the dice it was drawn with.
+function dressOf(c,p){
+ const r=seeded(p.seed),kind=present(p.as,women.has(p.as))
+ if(p.packet){r();r()}else if(c.deck)r()
+ const look=p.name&&!p.generated?likeness(p.name,kind,p.dye,p.family,p.people):{...outfit(p.as,r,p.people),...p.look}
+ if(p.role==='police'){look.top=0x253442;look.bottom=0x222936}
+ if(p.role==='speech'){look.style=1;look.second=0x63352e}
+ return {r,kind,look}
+}
 export function population(throng){
  const live=new Map(),players=[],pose={}
  let frame=0,game,came
@@ -51,8 +60,6 @@ export function population(throng){
   }
   players.length=0
   for(const p of g.players||[])if((p.travel||p.flight)&&!p.soar)players.push(p)
-  // Whoever is holding a blade up for you is not also by the fire.
-  const away=g.p?.practice&&g.w?.province?.enemies?.find(e=>e.id===g.p.practice)?.stand
   for(const c of castsNear(g.shore,eye,140,g.w)){
    if(c.id===pool&&!crossed(g.p))continue
    const plan=c.prepare?.(g.w,g.shore,players)
@@ -60,7 +67,9 @@ export function population(throng){
     // Landmarks draw their keepers with rigs of their own, from the same plan.
     if(p.rig)continue
     const key=p.key
-    if(key===away||patchAway(g,key))continue
+    // Whoever is holding a blade up for somebody is not also by the fire.
+    if(g.w&&sparring(g.w,key)){if(!dresses.has(key)){const {kind,look}=dressOf(c,p);dresses.set(key,{as:kind,look:p.hat?{...look,hat:p.hat}:look})}continue}
+    if(patchAway(g,key))continue
     let q=live.get(key)
     if(q?.station||q?.group)q=null
     if(q&&p.deckHull?.kind==='ship'&&p.name!==q.person.name){
@@ -70,11 +79,7 @@ export function population(throng){
     if(!o)continue
     if(!q){
      if(p.home&&p.people)warmSpeech(p.people)
-     const r=seeded(p.seed),kind=present(p.as,women.has(p.as))
-     if(p.packet){r();r()}else if(c.deck)r()
-     const look=p.name&&!p.generated?likeness(p.name,kind,p.dye,p.family,p.people):{...outfit(p.as,r,p.people),...p.look}
-     if(p.role==='police'){look.top=0x253442;look.bottom=0x222936}
-     if(p.role==='speech'){look.style=1;look.second=0x63352e}
+     const {r,look}=dressOf(c,p)
      const hand=stationHand(throng,{as:p.as,look,size:p.size,hat:p.hat,detail:p.detail},null)
      hand.populationKey=key;hand.shotId=child(p)||p.visit?false:key;hand.offset=p.offset??(p.pair!=null?0:r()*6)
      if(p.galley)hand.voice=women.has(p.as)?3+Math.floor(r()*3):Math.floor(r()*3)

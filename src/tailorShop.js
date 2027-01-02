@@ -38,7 +38,7 @@ const names=Object.keys(garments),empty=()=>{const g=new T.BufferGeometry();g.se
 // The number of a garment, in every table there is of them. Two are the skins.
 export const garmentNo=n=>names.indexOf(n)+2
 const made=modelIndex()
-const keyOf=s=>(s.pinions?'fly|':'')+(s.people||'human')+'|'+s.sex+'|'+(s.head||'')+'|'+(s.hairStyle||'')+'|'+(s.beard||'')+'|'+s.wear.join()+'|'+Object.keys(s.shape).filter(k=>s.shape[k]).sort().map(k=>k+Math.round(s.shape[k]*100)).join()+(s.crowd?'|crowd':'')
+const keyOf=s=>(s.pinions?'fly|':'')+(s.people||'human')+'|'+s.sex+'|'+(s.head||'')+'|'+(s.hairStyle||'')+'|'+(s.beard||'')+'|'+s.wear.join()+'|'+Object.keys(s.shape).filter(k=>s.shape[k]).sort().map(k=>k+Math.round(s.shape[k]*100)).join()+(s.crowd?'|crowd':'')+(s.tied?'|tied':'')
 export function tailored(spec){
  const key=keyOf(spec);let c=made.get(key);if(c)return c
  c={key,sex:spec.sex,ready:false,levels:[empty(),empty(),empty()],inverses:null,waiting:[]};made.set(key,c);if(!page)return c
