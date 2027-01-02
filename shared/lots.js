@@ -59,13 +59,13 @@ export function setLotExclusions(circles,scope=gameScope()){
  }
  lotRevision++
 }
-function intersects(q,p){
- const a=p.x-q.x,b=p.z-q.z,c=cos(q.yaw),s=sin(q.yaw)
+function intersects(q,x,z,r){
+ const a=x-q.x,b=z-q.z,c=cos(q.yaw),s=sin(q.yaw)
  const u=abs(c*a-s*b),v=s*a+c*b,front=q.d/2
  const back=front+(q.tier>=2?2:4)
  const end=(q.road.x-q.x)*s+(q.road.z-q.z)*c
- return sq(max(0,u-q.w/2-.7))+sq(max(0,-back-v,v-front-(q.court?7.1:min(3,q.set))))<=p.r*p.r||
-  sq(max(0,u-1.2))+sq(max(0,front-v,v-end))<=p.r*p.r
+ return sq(max(0,u-q.w/2-.7))+sq(max(0,-back-v,v-front-(q.court?7.1:min(3,q.set))))<=r*r||
+  sq(max(0,u-1.2))+sq(max(0,front-v,v-end))<=r*r
 }
 function hidden(q,state){
  if(!state?.cuts.size)return false
@@ -75,7 +75,7 @@ function hidden(q,state){
  check:for(let i=cell(min(q.x,q.road.x));i<=cell(max(q.x,q.road.x));i++)
   for(let j=cell(min(q.z,q.road.z));j<=cell(max(q.z,q.road.z));j++){
    const list=state.cuts.get(key(i,j))
-   if(list)for(const p of list)if(intersects(q,p)){
+   if(list)for(const p of list)if(intersects(q,p.x,p.z,p.r)){
     hidden=true
     break check
    }
@@ -141,13 +141,16 @@ function at(x,z,r,clearing){
   const map=clearing?tile.yards:tile.near
   for(let b=cell(z-r);b<=cell(z+r);b++)for(let a=cell(x-r);a<=cell(x+r);a++){
    const bucket=map.get(key(a,b))
-   if(bucket)for(const q of bucket)if((clearing?garden(q,x,z,r):lotDistance2(q,x,z)<=r*r)&&!hidden(q,cuts))return q
+   if(bucket)for(const q of bucket)if((clearing?clearing(q,x,z,r):lotDistance2(q,x,z)<=r*r)&&!hidden(q,cuts))return q
   }
  }
  return null
 }
 export const lotAt=(x,z,pad=0)=>at(x,z,pad,false)
-export const lotCleared=(x,z,pad=0)=>!!at(x,z,pad,true)
+export const lotCleared=(x,z,pad=0)=>!!at(x,z,pad,garden)
+// Use the same circular distance when siting a new work as when hiding
+// a lot at load. In particular the long passage counts, even at its end.
+export const lotIntersects=(x,z,r=0)=>!!at(x,z,r,intersects)
 export function lotsNear(x,z,r){
  const out=[],cuts=lotCuts(),halo=r+10
  for(let j=band(z-halo);j<=band(z+halo);j++)for(let i=band(x-halo);i<=band(x+halo);i++){
