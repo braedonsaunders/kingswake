@@ -1,3 +1,4 @@
+import {bronzeHand} from '../shared/stillPool.js'
 import {castWork} from './tideWork.js'
 import {siteById,toWorld} from '../shared/sites.js'
 import {bearingIce} from '../shared/ice.js'
@@ -29,13 +30,13 @@ export function lightRange(p,pos,v,chart,range){
  if(!goal)return range
  const [id,x,z,h]=goal,q=toWorld(siteById.get(id),x,z)
  if(hypot(q.x-pos.x,q.z-pos.z)>10)return range
- q.y=chart.height(q.x,q.z)+h
+ q.y=(id==='still-pool'?siteById.get(id).y:chart.height(q.x,q.z))+h
  return facing(pos,v,q,.65)?gap(pos,q):range
 }
 export function grip(world,p,pos,v){
  const last=p.jobs?.open?.['tide.plait']
  if(last&&last.s<4){
-  const hand={x:-12055,y:1.99,z:-957.62}
+  const hand={...bronzeHand}
   if(facing(pos,v,hand,.88)&&gap(pos,hand)<5&&!spellStop(world.marches,pos,hand))return hand
  }
  const site=siteById.get('still-pool')
@@ -99,7 +100,7 @@ function relief(world,p,pos,v){
  if(!friend(world,p)||p.relief)return world.msg('Stand on foot with a free hand for Relief.','',p.id)
  delete p.offerHand
  if(stone){
-  p.relief={stone,until,hp:p.hp,last:stone.x===-12055}
+  p.relief={stone,until,hp:p.hp,last:stone.x===bronzeHand.x&&stone.z===bronzeHand.z}
   lessonCast(world,p,'relief',stone)
   return
  }

@@ -1,18 +1,20 @@
-import {pool,piers} from '../stillPool.js'
+import {pool,piers,ironBank,steps,towerX} from '../stillPool.js'
 
 function keeper(id,name,sex,age,people,craft,looks,a,b,hello,again,about,trouble){
- return {id,name,sex,age,people,craft,looks,day:[[5,a,craft],[17,b,'watches the water']],lines:{hello:[hello],again:[again],about:[about],trouble:[trouble]}}
+ return {id,name,sex,age,people,craft,looks,day:[[5,[...a,0],craft],[17,[...b,0],'watches the water']],lines:{hello:[hello],again:[again],about:[about],trouble:[trouble]}}
 }
 export default [{
  id:pool,name:'The Still Pool',size:'camp',household:{size:'curio',why:'The washhouse takes in the sick.'},
- kind:'Washhouse',x:-12004,z:-916,yaw:0,r:86,detail:190,uncharted:true,noBeacon:true,on:'island',
- text:'The roof has fallen in. There is a whole roof in the water.',
- ruin:true,enclosed:true,pad:{x:0,z:0,w:26,d:20,dy:-.25,fall:4},decks:[{x:0,z:0,w:24,d:18,y:0}],
- open:[{x:0,z:0,r:20},{x:-49,z:-28,r:21},{x:-28,z:-10,r:13}],
- rails:[...piers,...[-9,9].map(z=>({x:0,z,w:24,d:.52,top:6})),
+ kind:'Washhouse',...ironBank,yaw:0,r:86,detail:240,view:3600,tall:85,fixed:true,
+ uncharted:true,noBeacon:true,on:'island',
+ text:'Iron Island · Land in the north inlet below the brass rings. There is a whole roof in the water.',
+ ruin:true,enclosed:true,decks:[{x:0,z:0,w:24,d:18,y:0},steps,{x:-12.5,z:steps.z,w:1.04,d:steps.w,y:0}],
+ open:[{x:towerX,z:0,r:12},{x:0,z:0,r:20},{x:-49,z:-28,r:21},{x:-28,z:-10,r:13}],
+ rails:[...piers,{x:towerX,z:0,r:8.4,y:-4,top:85},{x:0,z:0,w:23.95,d:17.95,y:-5,top:0},
+  ...[-9,9].map(z=>({x:0,z,w:24,d:.52,top:6})),
   {x:12,z:0,w:.5,d:18,top:6},{x:-12,z:-7.7,w:.5,d:2.6,top:6},{x:-12,z:2.6,w:.5,d:12.8,top:6},
   {x:0,z:0,r:2.6,y:-2,top:.68}],
- buildings:[],props:[],beasts:[],paths:[[-49,-41,-49,-13,1.6],[-49,-13,-15,-6,1.6],[-15,-6,-9,-6,2],[-9,-6,9,-6,2]],
+ buildings:[],props:[],beasts:[],paths:[[-49,-41,-49,-13,1.6],[-49,-13,-24,steps.z,1.6],[-24,steps.z,-9,steps.z,2],[-9,-6,9,-6,2]],
  people:[
   keeper('nim','Nim Rill','f',68,'human','keeper of the wash','one plait undone, wooden pegs between her teeth',[-6,-4],[-8,3],
    'Would you take the end of this? No, my hair. That’ll do. You can let it fall now.',

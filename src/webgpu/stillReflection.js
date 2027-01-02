@@ -1,3 +1,4 @@
+import {ironBank} from '../../shared/stillPool.js'
 // No geometry above the inlet. Sample an upside-down facade through the
 // surface normal. Long ripples displace whole lights, short ones sever panes.
 import {uniform,vec2,vec3,If,cameraPosition,sin,cos,abs,smoothstep,fract,floor,max,mix,length} from 'three/tsl'
@@ -5,7 +6,7 @@ import {uniform,vec2,vec3,If,cameraPosition,sin,cos,abs,smoothstep,fract,floor,m
 export const reflection=uniform(0)
 export function northWindows(colour,relative,normal,foam,time,grain){
  If(reflection.greaterThan(0),()=>{
-  const p=relative.xz.add(cameraPosition.xz.sub(vec2(-12071,-948))).toVar()
+  const p=relative.xz.add(cameraPosition.xz.sub(vec2(ironBank.x-67,ironBank.z-32))).toVar()
   If(abs(p.x).lessThan(12).and(abs(p.y).lessThan(16)),()=>{
    const s=p.x.sub(p.y.mul(.25)).toVar(),z=p.y.add(p.x.mul(.25)).toVar()
    const roll=sin(s.mul(6).sub(time.mul(1.65)).add(cos(z.mul(2.1).sub(time)))).toVar()

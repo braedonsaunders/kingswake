@@ -1,3 +1,4 @@
+import {poolPoint,crossingLight} from '../shared/stillPool.js'
 import {giveTrophies} from './workshop.js'
 import {pullUp,portOf,layBy,haven} from './navy.js'
 import {gang} from '../shared/icebound.js'
@@ -492,6 +493,11 @@ function lesson(world,p,i,{order,index,tier}){
  else if(id==='bell.lamps'){
   const d=district(world.atlas,world.atlas.ports.find(o=>o.id==='lamp'))
   nearby(world,p,i,{...at,y:d.level(0,-65)})
+ }else if(id==='tide.crossing'){
+  const q=poolPoint(-49+Math.floor(i/2)*1.15,-40+i%2*1.15)
+  stand(world,p,q.x,q.z,undefined,bearing(q,crossingLight))
+  p.travel.pitch=Math.atan2(-p.travel.y-1.52,range(q,crossingLight))
+  p.focus='hand';p.spell='light'
  }else if(id==='tide.kettle'||id==='tide.press'){
   // The journal circle marks where to stand. The spell belongs on a
   // smaller prop several steps beyond it, on the other side of the fire.
@@ -548,6 +554,9 @@ for(const [order,o] of Object.entries(orders)){
   })
  }
 }
+card('Orders','ironisland','The Still Pool','On Iron Island below the tower. Cast Weak Light on the palm in the inlet, then follow the shore to the second hand.',10,{
+ order:'tidecallers',index:1,time:1350,chapter:'bell.blood',tier:3,place:lesson
+})
 card('Orders','lowwater','Low Water','On the West Bay slip. Swim between the piles and dive beneath the yellow boards.',15,{
  order:'shoalwalkers',index:10,time:680,chapter:'lamp.glass',tier:6,place:lesson
 })
@@ -1114,7 +1123,7 @@ function master(world,p,i){
  // A low bank just outside the Still Pool. From here the first two
  // can see each other's hands, with no wall or bystanders in the way.
  p.tool='hands'
- const x=-12057+Math.floor(i/2)*1.6,z=i%2?-940:-945
+ const {x,z}=poolPoint(-48+Math.floor(i/2)*1.6,i%2?-24:-29)
  stand(world,p,x,z,world.atlas.height(x,z),i%2?0:Math.PI)
 }
 card('Top of the ladder','master','Tier 15','Hold R or LB for spells. Scroll or tap RB to turn the page. Choose your focus, release and cast with / or hold RB.',10,{chapter:'crown.keys',place:master,gold:5000})
