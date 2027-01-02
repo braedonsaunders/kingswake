@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import {World} from './sailors.js'
 import {meet} from '../server/sword.js'
 import {wardrobe,endFitting} from '../server/armourRack.js'
-import {armour,bodyPlaces,wearing,coldFor,armourKeys} from '../shared/armour.js'
+import {armour,bodyPlaces,wearing,soak,coldFor,armourKeys} from '../shared/armour.js'
 import {suits,weapons,loose} from '../shared/armourRack.js'
 import {stow,carriedWeight} from '../shared/gear.js'
 import {shopPlan} from '../shared/shops.js'
@@ -58,8 +58,11 @@ test('all four suits retain weight and protection at every tier',()=>{
   p.gear=Object.fromEntries(keys.map(k=>[k,tier]))
   p.worn=Object.fromEntries(keys.map(k=>[armour[k].at,k]))
   const [guard,shot,warm,weight]={mail:[62,46,10,48],hide:[36,24,35,17],quilt:[24,14,60,10],fur:[22,12,100,20]}[make]
-  const up=n=>Math.round(n*(1+.03*(tier-1))*10)/10
+  const up=n=>Math.min(65,Math.round(n*(1+.03*(tier-1))*10)/10)
   assert.deepEqual(wearing(p),{guard:up(guard),shot:up(shot),warm,weight,set:make})
+  // The pack and the blow stop at the same protection limit.
+  assert.equal(soak(p,'cut'),1-up(guard)/100)
+  assert.equal(soak(p,'arrow'),1-up(shot)/100)
   // The pack has always summed the rounded weights of individual pieces.
   const oldPackWeight=make==='hide'?17.1:weight
   assert.ok(Math.abs(carriedWeight({gear:p.gear})-oldPackWeight)<1e-8)
