@@ -11,12 +11,12 @@ function walls(key,palette,small){
  for(let i=0;i<4;i++){
   const a=m.at(0,0,0,i*Math.PI/2)
   if(small){
-   a.panel('plain',0xd2d1cb,0,-3,4,8,h+3,.47)
+   a.panel('plain',0xd2d1cb,0,-5,4,8,h+5,.47)
    a.panel('plain',0x625952,0,h-.45,4.09,8,.45)
    for(const f of [-1,1])a.panel('lit',salt?0x363b39:0xbec3bc,f*2.12,h-2.41,4.13,1.56,1.38)
   }else{
    // The darker backing shows between plaster panels as posts and sills.
-   a.panel('plain',0x706257,0,-3,4,8,h+3,.53)
+   a.panel('plain',0x706257,0,-5,4,8,h+5,.53)
    for(let j=0;j<floors;j++){
     const y=j*3.3
     for(const f of [-1,1]){
