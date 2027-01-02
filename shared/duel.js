@@ -51,3 +51,4 @@ function massive(e){
  return e?.kind==='quarrywarden'||e?.beast&&['keel','hewer','quake','rockfall','maul','charge','breach','rush','trample'].includes(e.move)
 }
 export const giantBlow=(p,e)=>!!(massive(e)&&(p.tool==='knife'||p.tool==='hands'||(e.den||!e.beast)&&!twoHands(p.tool)&&!shieldOut(p)))
+export const canSwitch=(p,left)=>left>0&&(left>=.04||!!offhand(p)&&perk(p,'twinWatch'))

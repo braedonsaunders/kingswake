@@ -161,11 +161,13 @@ test('an empty hand can clinch and grapple, a staff can shove',()=>{
 })
 test('a wand between sword strokes needs an equipped offhand and a guard',()=>{
  const {p,g,move,tick,e}=yard()
- p.gear.wand=1;move('pair','left')
+ p.pair={from:12};p.gear.wand=1;move('pair','left')
  p.belt[5]='wand';move('pair','left')
  assert.equal(g.combat.cuts.length,0)
  p.guard=true;move('pair','left')
  assert.equal(g.combat.cuts[0].hand,'wand')
+
+ assert.equal(p.pairAt,p.cutAt);assert.deepEqual(p.pair,{from:12})
  tick(2);assert.ok(e.hp<999)
 })
 test('a town tutor remains harmless and the last reply ends the lesson without an alarm',()=>{

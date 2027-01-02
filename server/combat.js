@@ -1438,7 +1438,7 @@ export function tickCombat(game){
 
 export function resetCombat(game,p){
   endPractice(game,p)
-  for(const key of ['practice','zone','fromZone','feintAt','masterAt','finisher','finishAt','pair','clinchAt','grappleAt','brokenUntil','knockedUntil','disarmed'])delete p[key]
+  for(const key of ['practice','zone','fromZone','feintAt','masterAt','finisher','finishAt','pairAt','clinchAt','grappleAt','brokenUntil','knockedUntil','disarmed'])delete p[key]
   game.combat.contacts=game.combat.contacts.filter(c=>c.p.id!==p.id&&(!c.spar||c.e.id!==p.id))
   for(const e of game.w.enemies)if(e.wild&&e.target===p.id){
     e.wind=0;e.target=0

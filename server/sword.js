@@ -80,8 +80,8 @@ export function inArc(e,q){
 // the false cut is lost, and only an early withdrawal can still parry.
 export function withdraw(game,p,s,visible){
  const now=game.w.time
- const cut=game.combat.cuts.find(c=>c.p===p&&c.weapon==='sword'&&!c.cancelled&&c.at>now+.065)
- if(!cut||p.tool!=='sword'||s.faked>now)return
+ const cut=game.combat.cuts.find(c=>c.p===p&&c.weapon===p.tool&&!c.bash&&!c.pair&&!c.reply&&!c.changed&&!c.cancelled&&c.at>now+.065)
+ if(!cut||!canGuard(p.tool)||s.faked>now)return
  cut.cancelled=true;s.faked=now+.85;s.last=now-.34;s.committed=0
  s.step=p.chain=0;p.fakeAt=now
  game.cool.set(p.id,now+.16)

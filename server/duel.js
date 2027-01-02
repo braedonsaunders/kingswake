@@ -1,5 +1,5 @@
 import {heavyPiece,wornOf} from '../shared/armour.js'
-import {duelRules as r,offhand,feintWindow,zones} from '../shared/duel.js'
+import {duelRules as r,offhand,feintWindow,canSwitch,zones} from '../shared/duel.js'
 import {edgeTree,gripTree,finishers,fightRates} from '../shared/fighting.js'
 import {arms,twoHands} from '../shared/weapons.js'
 import {stature} from '../shared/posture.js'
@@ -31,7 +31,8 @@ export function commitCut(game,p,s,a,power,pointed,origin){
  p.stamina-=cost;s.rest=now+r.rest
  s.riposte=0;s.repeats=repeats;s.lastZone=zone
  s.step=p.chain=reply?1:power?3:pointed?1:now-s.last<=r.chain?s.step%3+1:1
- p.zone=zone;p.pair=pair
+ p.zone=zone
+ if(pair)p.pairAt=now
  p.cutSide=zone==='left'?-1:zone==='right'?1:s.step===2?-1:1
  if(reply)p.replyAt=now
  if(power)p.heavyAt=now
@@ -51,7 +52,7 @@ export function changeLine(game,p,state,zone){
  if(!zones.includes(zone)||p.stamina<r.feintCost)return
  const c=game.combat.cuts.find(c=>c.p===p&&!c.cancelled&&!c.bash&&!c.gun&&!c.reply&&!c.pointed&&c.weapon===p.tool)
  if(!c||c.changed||zone===c.zone||c.at<=now||c.at-now>feintWindow(p)+.001)return
- if(c.at-now<.04&&!(offhand(p)&&perk(p,'twinWatch')))return
+ if(!canSwitch(p,c.at-now))return
  p.stamina-=r.feintCost
  p.fromZone=c.zone;p.feintAt=now;c.changed=true
  c.zone=p.zone=state.lastZone=zone
