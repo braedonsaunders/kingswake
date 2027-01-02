@@ -65,7 +65,12 @@ function afloat(kind,hen,near){
   headEnds=b.batches.plain.count
  }else{
  rings([[.092,-.162,.078,.076],[.134,-.166,.062,.06],[.15,-.163,.051,.05],[.154+rise*.34,-.163,.043,.045],[.162+rise*.42,-.164,.041,.045],[.17+rise*.57,-.166,.041,.048],[.19+rise,-.173,.052,.064],[.218+rise,-.181,.058,.071],[.242+rise,-.181,.052,.06],[.26+rise,-.183,.034,.042],[.268+rise,-.183,.001,.001]],
-  (i,c)=>i<3?bib:i<5&&(!hen||loon)&&(!loon||c>-.58)?cream:!loon&&hen&&i===7?0x52321e:cap,true)
+  (i,c,s)=>{
+   if(loon)return i<3?black:i<5&&Math.abs(s)>.51&&c>-.61?cream:cap
+   if(hen&&i===7&&c<.32)return 0x4c3423
+   if(hen&&i===8)return 0xbf976a
+   return i<3?bib:i<5&&!hen?cream:cap
+  },true)
  const bill=loon?[[-.355,.219,.0001,.0001],[-.316,.217,.007,.006],[-.281,.214,.013,.011],[-.251,.213,.022,.015],[-.225,.212,.032,.021]]:
   [[-.335,.197,.001,.001],[-.327,.197,saw?.005:.026,.006],[-.301,.197,saw?.009:.029,.009],[-.265,.2,.019,.012],[-.24,.207,.024,.017],[-.222,.211,.029,.023]]
  rings(bill.map(([z,y,w,h])=>[z,y+rise,w,h]),(i,c)=>loon?c>.3?slate:black:saw?0xb74321:i===0?ink:c<0?0xb5721f:hen?0xb06934:0xeaa934)
@@ -77,6 +82,13 @@ function afloat(kind,hen,near){
    eye(.056,.227,-.205,loon?.005:.0069,0x110f0d)
    eye(.062,.23,-.208,.0016,cream)
    if(!loon)eye(saw?.009:.019,.202,-.29,.0027,ink)
+  }
+  if(loon){
+   // Narrow black bars break up the paired white neck patches.
+   for(let i=0;i<9;i++)band(b,'plain',2,(j,e)=>{
+    const a=.72+.16*i+.068*e+.076*j
+    return [[f*(.046-.001*j)*sin(a),.166+.013*j,-.164+(.047+.0007*j)*cos(a)],norm([f*sin(a),.04,cos(a)]),0,0,black]
+   })
   }
   // The scapulars overlap the flight feathers. A loon wears paired
   // rows of white checks on the black mantle.
@@ -90,8 +102,19 @@ function afloat(kind,hen,near){
     const [z0,h,w,l]=body[i],[z1,H,W,L]=body[i+1],t=(d-z0)/(z1-z0)
     const u=a+(e-.5)*[.23,.24,.18,.027][k]+salt*.018
     const x=(w+t*(W-w)+.002)*sin(u),y=h+t*(H-h)+(l+t*(L-l)+.002)*cos(u)
-    const tint=loon?k===1&&row<5&&j<10?row<3?0xd3d6cf:0x989ea2:black:row<3?back:side
+    let tint=row<3?back:side
+    if(loon)tint=black
+    else if(hen&&!long)tint=k===1?0x533720:k===2?0x876041:0xbe925e
     return [[f*x,y,d],norm([f*sin(u),cos(u),d*2.8]),0,0,tint,colour*(k===3?.85:1)]
+   })
+   if(loon&&j<10)band(b,'plain',3,(k,e)=>{
+    const d=z+.01+.004*k
+    let i=5
+    while(d>body[i+1][0])i++
+    const [z0,h,w,l]=body[i],[z1,H,W,L]=body[i+1],t=(d-z0)/(z1-z0)
+    const u=a+(e-.5)*[.07,.15,.145,.048][k]*(1-.102*row)
+    return [[f*(w+t*(W-w)+.005)*sin(u),h+t*(H-h)+(l+t*(L-l)+.005)*cos(u),d],
+     norm([f*sin(u),cos(u),d*2.8]),0,0,row<4?0xe4e1cb:0xb2b5ad,colour]
    })
   }
  }

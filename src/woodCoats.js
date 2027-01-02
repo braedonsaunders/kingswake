@@ -13,8 +13,6 @@ export const relatives={
   form(x,y,z,t){return [x*(.61-.17*t),.615*y+.018*t,1.07*track(y,z)+.166*t]}},
  fisher:{skin:'raccoon',walk:1.07,run:6.4,swing:.5,roll:.067,heavy:.28,arch:1,tail:[[.1,.48],[.04,.25]],
   form(x,y,z,t){return [x*(.89+.16*rise(-z,.17,.26)),.79*y-.03*rise(-z,.12,.26),1.44*track(y,z)+.153*t]}},
- mink:{skin:'raccoon',walk:.81,run:4.8,swing:.48,roll:.031,heavy:.12,arch:1,tail:[[.19,.66],[.05,.34]],
-  form(x,y,z,t){return [x*(.53-.29*t),.48*y-.036*rise(-z,.13,.28),1.04*track(y,z)+.074*t]}},
  muskrat:{skin:'beaver',walk:.53,run:2.5,swing:.6,roll:.09,heavy:.23,
   form(x,y,z,t){return [x*(.63-.45*t),.66*y,.62*z+t*(.11+z*.12)]}},
  elk:{skin:'doe',walk:1.34,run:8.8,swing:.45,roll:.021,heavy:.69,
@@ -68,7 +66,7 @@ export function coatPattern(kind){
  return {key:'wild '+kind,colour:({colour:c})=>{
   const l=c.dot(vec3(.299,.587,.114))
   if(kind==='muskrat')return mix(c.mul(vec3(1.36,.91,.62)),l.mul(vec3(.72,.45,.39)),smoothstep(.15,.21,z))
-  if(['fisher','marten','mink'].includes(kind)){
+  if(['fisher','marten'].includes(kind)){
    const bib=kind==='marten',dark=kind==='mink'
    const fur=dark?vec3(.25,.139,.088):bib?vec3(.84,.46,.23):vec3(.37,.243,.18)
    const throat=smoothstep(bib?.13:dark?.235:.24,bib?.22:dark?.27:.39,z.negate()).mul(smoothstep(bib?.246:dark?.15:.28,bib?.186:dark?.123:.18,height))
