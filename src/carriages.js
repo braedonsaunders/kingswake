@@ -258,7 +258,8 @@ export function coach(kind,look,tier){
   let stepped=false
   if(animal){
    if(!horse&&swing!==lastSwing){team.rotation.y=swing;team.updateMatrix();lastSwing=swing;dirty=true}
-   stepped=animal.update(t,dt,v.v,{graze:v.grazing?.8:v.nuzzle?.19:0,look:v.nuzzle?sin(t*1.4)*.21:speed<.1&&abs(v.turn||0)<.1?sin(t*.53)*.47:-steering*.32,air:horse&&v.air,turn:v.turn},d)!==false
+   const resting=horse&&!p&&v.care&&day<.3&&speed<.01&&!v.coming&&!v.nuzzle
+   stepped=animal.update(t,dt,v.v,{sleep:resting?.58:0,graze:v.grazing?.8:v.nuzzle?.19:0,look:resting?0:v.nuzzle?sin(t*1.4)*.21:speed<.1&&abs(v.turn||0)<.1?sin(t*.53)*.47:-steering*.32,air:horse&&v.air,turn:v.turn},d)!==false
    if(stepped)dirty=true
    if(tack(d))dirty=true
    const showLines=!!p

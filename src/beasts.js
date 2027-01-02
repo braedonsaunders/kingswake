@@ -480,7 +480,7 @@ export function makeBeast(kind,{scale=1,seed=0,index=0,palette,prey,pace,coat,cr
    if(armour)armour.update(t,d,want)
    if(island)island.update(t,dt,d,speed>.3||want.wind||want.alert>.5)
    if(saddle)saddle.visible=d<68
-   if(eyes)eyes.visible=d<11
+   if(eyes)eyes.visible=d<11&&mood.sleep<.44
    // Distant or deeply sleeping animals do not need 60 Hz bone updates.
    const quiet=!want.move&&!want.flinch&&!want.fall&&!want.air&&!want.swim
    if(posed&&p.ready&&quiet&&(d>38||mood.sleep>.98&&mood.sit>.98&&gait<.02&&speed<.02&&(want.sleep||0)>.9)){
