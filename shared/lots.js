@@ -39,8 +39,8 @@ function indexYard(map,q){
  index(map,q,q.x+min(left,s*end-1.2*abs(c)),q.z+min(low,c*end-1.2*abs(s)),
   q.x+max(right,s*end+1.2*abs(c)),q.z+max(high,c*end+1.2*abs(s)),.001)
 }
-function garden(q,x,z,r){
- const a=x-q.x,b=z-q.z,c=q.cosYaw,s=q.sinYaw
+export function garden(q,x,z,r){
+ const a=x-q.x,b=z-q.z,c=q.cosYaw??cos(q.yaw),s=q.sinYaw??sin(q.yaw)
  const u=abs(c*a-s*b),v=s*a+c*b
  return u<=q.w/2+.7+r&&v>=-q.d/2-(q.tier>=2?2:4)-r&&v<=q.d/2+(q.court?7.1:min(q.set,3))+r||
   u<=1.2+r&&v>=q.d/2-r&&v<=(q.road.x-q.x)*s+(q.road.z-q.z)*c+r+.02

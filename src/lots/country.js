@@ -1,3 +1,4 @@
+import {green} from './countryGreen.js'
 import {stages,stageHeight,ferryLots,stageSlip} from '../../shared/countryFerries.js'
 // Country work follows A's lot sheets. Only the fields and verge furniture
 // live here. Houses, rooms, families and shops remain on the common plan.
@@ -171,7 +172,10 @@ function* survey(chart,land,eye,put,yards,worn){
     [-1,1].every(f=>abs(land.height(x+f*1.1*cos(yaw),z-f*1.1*sin(yaw))-y)<.75))
    if(p)put('landing',p)
    frontage(worn,l,p)
-  }else frontage(worn,l)
+  }else{
+   frontage(worn,l)
+   if(l.kind==='chapel'&&l.tier===1)yield* green(chart,l,put,worn)
+  }
   yield
  }
 }
@@ -254,7 +258,15 @@ export function country({scene,chart,quality}){
    yield* model(name,models)
    yield
   }
-  if(worn.spots.length)plans.push(worn)
+  if(worn.spots.length){
+   // The wear map follows the nearest farm. Keep the common and ferry
+   // paths in it as the traveller comes within sight of the yard.
+   for(const plan of plans){
+    plan.spots.push(...worn.spots)
+    plan.lines.push(...worn.lines)
+   }
+   plans.push(worn)
+  }
   yards=plans
   live=items.filter(o=>!turning.has(o.name))
   wheels=items.filter(o=>turning.has(o.name))
@@ -289,6 +301,7 @@ export function country({scene,chart,quality}){
      if(month>=5&&month<=10)place('leaves'+far,p,size,roll)
      continue
     }
+    if(name==='posies'&&(month<4||month>10))continue
     if(name==='oats'&&(now==='Winter'||now==='Autumn'))continue
     if(name==='stook'&&now!=='Autumn'||name==='cock'&&now==='Winter')continue
     place(name+(farForms.has(name)?far:''),p,size,roll,0,name==='oats'&&now==='Spring'?.55:1)
