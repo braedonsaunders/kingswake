@@ -1,3 +1,4 @@
+import {foreRail,gunSeat,gunMount,trainedGun} from '../shared/hullDeck.js'
 import {district} from '../shared/streets.js'
 import {helm} from './helm.js'
 import {newPockets} from '../server/goods.js'
@@ -6,7 +7,7 @@ import assert from 'node:assert/strict'
 import {World} from './sailors.js'
 import {loadAtlas} from '../server/atlas.js'
 import {canLand,chase,defeat,initNavy,joinNavy,leaveNavy,navyAction,settle,tickNavy} from '../server/navy.js'
-import {maxWaypoints,supply,pursuer,brakeCue,design,estimate,range,draught,channel,plot,offset,vessel,specs,sailing,windAt,maxDock,refillCost,boardable,hulls,liveries,muzzle,volley,travelCredit} from '../shared/navy.js'
+import {maxWaypoints,supply,pursuer,brakeCue,design,estimate,range,draught,channel,plot,offset,vessel,specs,sailing,windAt,maxDock,refillCost,boardable,hulls,liveries,volley,travelCredit} from '../shared/navy.js'
 // A long empty shore across the bay from Still Water.
 const shore={x:-19704,z:-751}
 import {approach,pinCourse,depthAt} from '../src/navyChart.js'
@@ -242,14 +243,55 @@ test('every carriage fires once from its moving, turning deck during the flagshi
   advance(w,1)
   assert.ok(s.speed>3&&s.turn>.05&&Math.abs(s.heel)>.02)
   for(const e of f.events.filter(e=>e.kind==='gun'&&e.t===w.w.time&&e.i>0)){
-   const [x,,z]=muzzle(specs(s),e.bank,e.i)
-   assert.ok(range(e,offset(s,x,z))<.01)
+   const mouth=trainedGun(s,specs(s),e.bank,e.i,null,e.yaw)
+   assert.ok(range(e,mouth)<.01&&Math.abs(e.y-mouth.y)<.01)
   }
  }
  assert.ok(s.yaw>yaw+.05)
  assert.deepEqual(f.events.filter(e=>e.kind==='gun').map(e=>e.i),Array.from({length:hulls.crown.guns},(_,i)=>i))
 })
 
+test('Each carriage fires at its fitted length, above the bow and from the lower port lips',()=>{
+ for(const hull of Object.keys(hulls)){
+  if(hulls[hull].oared)continue
+  const s=vessel(1,pier,hull)
+  s.powder=true
+  for(const battery of ['saker','drake','basilisk']){
+   s.fit.battery=battery
+   const h=specs(s)
+   for(let i=0;i<h.broadside;i++){
+    const p=trainedGun(s,h,'right',i,null,Math.PI/2)
+    if(i>=h.guns){
+     assert.ok(Math.abs(p.x-(gunMount(s.hull,1,i%h.guns,battery).wall+1.19))<.001,hull)
+     continue
+    }
+    const bed=gunMount(hull,1,i,battery)
+    const length=h.plant==='tug'?-.37:h.shot.bow?1.31:1.226
+    assert.ok(Math.abs(p.x-bed.x-length*bed.sz)<1e-6,hull)
+    assert.ok(Math.abs(p.z-bed.z)<1e-6,hull)
+   }
+  }
+  for(const deck of ['bolt','pot','falcon']){
+   s.fit.deck=deck
+   const h=specs(s),seat=gunSeat(s,h,'deck',0)
+   assert.ok(seat.y+seat.rise>foreRail(s,h),hull+' '+deck)
+   const p=trainedGun(s,h,'deck',0,null,Math.PI/2)
+   assert.ok(Math.abs(p.z-seat.z)<1e-6&&Math.abs(p.x-seat.x-seat.reach)<1e-6)
+  }
+ }
+})
+test('The Iron-Barge lobs each paid load instead of burning a charge for a pitch pot',()=>{
+ const t=fixture(),{s,act,f}=t
+ s.hull='tug';launch(t)
+ for(const kind of ['chain','grape','hot']){
+  s.ammo=kind;s.mag[kind]=2;s.ready.left=0
+  act('fire',{bank:'left',target:offset(s,-90,0)})
+  const ball=f.shots.at(-1)
+  assert.equal(s.mag[kind],1)
+  assert.equal(ball.kind,kind)
+  assert.ok(ball.arc>17)
+ }
+})
 test('deck gun arcs, fire, repair teams and wreck salvage have real costs and rewards',()=>{
  const t=fixture(),{act,s,w,f}=t
  s.fit.deck='pot';launch(t)

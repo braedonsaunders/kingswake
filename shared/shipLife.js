@@ -1,7 +1,7 @@
 import {evening,tableMood} from './handStories.js'
 import {watchRoles,habits} from './officers.js'
 import {hulls,clamp,bearing,loadTime,muzzle} from './navy.js'
-import {form,hullPlan,gunMount,shrouds,spars,lowerDeck} from './hullDeck.js'
+import {form,hullPlan,deckLoads,gunMount,shrouds,spars,lowerDeck} from './hullDeck.js'
 import {cabinOf,chartTable,stateStep,inCabin,paceCabin} from './cabins.js'
 import {furnitureCollision,seats} from './workshop.js'
 import {crewDeck} from './crewDeck.js'
@@ -14,8 +14,9 @@ const plans=new Map(),furnished=new Map()
 // The same walk planner can leave the occupied boards off its chart.
 // Snapshots replace the arrays, so key by the contents of the two floors.
 function routes(s){
- if(!s.deckFurniture?.length&&!s.quarterFurniture?.length)return
- let key=s.hull
+ const load=deckLoads(s)
+ if(!load&&!s.deckFurniture?.length&&!s.quarterFurniture?.length)return
+ let key=load?s.hunt:s.hull
  for(const pieces of [s.deckFurniture,s.quarterFurniture]){
   key+='|'
   for(const f of pieces||[])key+=f.id+':'+f.rev+','
@@ -31,7 +32,7 @@ function routes(s){
 // call to the guns cannot send two people through each other on a stair.
 export function watches(hull,ship){
  if(!ship&&plans.has(hull))return plans.get(hull)
- const d=hullPlan(hull),h=hulls[hull],{L,B,masts,guns}=h,f=form(hull),{stairs,run,half,width,quarter}=f
+ const d=hullPlan(hull,ship),h=hulls[hull],{L,B,masts,guns}=h,f=form(hull),{stairs,run,half,width,quarter}=f
  if(h.oared){
   const seats=(h.hands===2?[-.36]:[-1.32,.54]).map(z=>({path:[{x:0,y:h.H+.05,z}]}))
   plans.set(hull,seats)
@@ -461,7 +462,7 @@ function standClear(hull,q,players,watch,ship){
 // A walker can wait one tread back where the deck narrows. Look
 // ahead far enough to leave room for a swinging elbow or a cask.
 export function makeRoom(hull,watch,players,ship){
- const d=hullPlan(hull)
+ const d=hullPlan(hull,ship)
  for(const [i,q] of watch.entries()){
   if(!q||q.hidden)continue
   if(q.lower&&q.down!=null&&players.length&&giveWay(hull,q,players,watch))continue
@@ -716,7 +717,7 @@ export function companyLife(s,t,watch,o){
  const mood=table&&tableMood(s)
  const time=(t+abs(s.id)*3.7)%84,cards=time<24&&(!mood||mood==='cards')
  if(!cards&&(!mood||time>=24)&&(time<40||time>51))return
- const deck=hullPlan(s.hull),face=(p,n)=>p.yaw=atan2(p.x-n.x,p.z-n.z)
+ const deck=hullPlan(s.hull,s),face=(p,n)=>p.yaw=atan2(p.x-n.x,p.z-n.z)
  const resting=p=>p&&!p.walk&&!p.cabin&&!p.lower&&!p.hidden&&!p.height&&p.job!=='haul'&&p.job!=='lamp'&&p.job!=='wait'&&p.look==null
  for(let i=0;i<watch.length;i++){
   const a=watch[i]
