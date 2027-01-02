@@ -2,6 +2,7 @@
 // z along with the bow at -z, y above her waterline. Everything follows from
 // the meeting and the clock.
 import {form,spars,hullPlan,lowerDeck} from './hullDeck.js'
+import {crewDeck} from './crewDeck.js'
 import {ease,toShip} from './monsters.js'
 
 const {sin,cos,min,max,hypot,PI,abs,sign}=Math
@@ -44,7 +45,7 @@ function surfaced(m,t){
 export const reared=(m,t)=>m.phase==='dying'?1:m.up>t?ease((t-m.upAt)/1.2)*ease((m.up-t)/1.2):0
 export function body(m,s,t){
  const b=toShip(s,m.x,m.z),u=surfaced(m,t),r=reared(m,t)
- return {x:b.x,z:b.z,y:-20*(1-u)+.4+3.4*r+.25*sin(t*.9),r,u}
+ return {x:b.x,z:b.z,y:-20*(1-u)+.7+3.6*r+.25*sin(t*.9),r,u}
 }
 export const headCentre=(m,s,t)=>{const b=body(m,s,t);return {x:b.x,y:b.y+.6,z:b.z}}
 // Where arm i leaves the body, deep inside it, and which way it naturally reaches.
@@ -93,7 +94,10 @@ function struck(m,s,arm,t){
  return ease3(path)
 }
 // Up over the rail and round the mast, or across the whole of a boat without one.
-const mastFor=(hull,z)=>spars(hull).reduce((best,o)=>!best||abs(o.z-z)<abs(best.z-z)?o:best,null)
+// No arm comes nearer the wheel than this, so whoever has it can see to steer.
+const aft=5.5
+export const reachAft=hull=>(crewDeck(hull).posts.find(o=>o.job==='wheel')?.at.z??form(hull).half*.7)-aft
+const mastFor=(hull,z)=>spars(hull).reduce((best,o)=>o.z<=reachAft(hull)&&(!best||abs(o.z-z)<abs(best.z-z))?o:best,null)
 const turns=1.6,lead=.24
 function held(m,s,arm,t){
  const {p}=root(m,s,arm,t),mast=mastFor(s.hull,arm.lz),side=arm.side,z=mast?mast.z:arm.lz,d=deckAt(s.hull,0,z),wall=railWall(s.hull,z)

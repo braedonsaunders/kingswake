@@ -1,5 +1,5 @@
 // The Deep-Maw Kraken as it is drawn: one body with a web of skin between eight
-// thick arms, a head as big as a boat with lamp eyes and a black beak, and the
+// thick arms, a head as big as a boat with wide cold eyes and a black beak, and the
 // water it breaks. The arms go wherever the shared poses put them.
 import * as T from 'three/webgpu'
 import {seeded} from '../shared/rules.js'
@@ -12,9 +12,8 @@ const {sin,cos,PI,max,min,hypot,abs,atan2,exp,random,sign}=Math
 const long=33
 const back=new T.Color(0x3c1a24),flank=new T.Color(0x6c2f38),belly=new T.Color(0xc99c8c),tipTint=new T.Color(0x2a0f1b),gum=new T.Color(0x22070c),flesh=new T.Color(0x76293a)
 
-const eyeWays=[-1,1].map(side=>new T.Vector3(side*.69,.17,.7).normalize()),mouthWay=new T.Vector3(0,-.34,.94).normalize()
-const knots=(()=>{const rand=seeded(5);return Array.from({length:70},()=>new T.Vector3(rand()*2-1,rand()*1.4-.4,rand()*2-1).normalize())})()
-const horns=[-1,1].map(side=>new T.Vector3(side*.56,.72,.4).normalize())
+const eyeWays=[-1,1].map(side=>new T.Vector3(side*.64,.19,.74).normalize()),mouthWay=new T.Vector3(0,-.34,.94).normalize()
+const knots=(()=>{const rand=seeded(5);return Array.from({length:70},()=>new T.Vector3(rand()*2-1,rand()*1.4-.4,rand()*2-1).normalize()).filter(k=>eyeWays.every(eye=>k.distanceTo(eye)>.48))})()
 // Where the head's skin lies in the direction v, and what colour it is there.
 function surface(v,point,tint){
  const aft=max(0,-v.z),fore=max(0,v.z)
@@ -22,33 +21,30 @@ function surface(v,point,tint){
  // Folds run back along the mantle, and warts stand on them.
  r+=.035*sin(atan2(v.y,v.x)*13+v.z*5)*smooth(.1,.8,aft)
  r+=.022*sin(v.z*31+v.x*4)*smooth(.2,.9,aft)
- for(const k of knots){const d=v.distanceToSquared(k);if(d<.03)r+=.07*(1-d/.03)**2}
+ // Nothing stands up between the eyes: it has no brow to frown with.
+ const brow=smooth(.05,.35,v.z)*smooth(-.25,0,v.y)*(1-smooth(.5,.75,abs(v.x)))
+ for(const k of knots){const d=v.distanceToSquared(k);if(d<.03)r+=.07*(1-d/.03)**2*(1-brow)}
  let socket=0
- for(const eye of eyeWays){
-  const d=v.distanceTo(eye)
-  r+=.2*exp(-(((d-.3)/.12)**2))*(v.y>eye.y-.05?1:.35)-.13*exp(-((d/.19)**2))
-  socket=max(socket,exp(-(((d-.24)/.1)**2)))
- }
- // A ridge down the crown and two horns of hide above the eyes.
- r+=.12*exp(-((v.x/.09)**2))*smooth(.2,.9,v.y)
- for(const horn of horns)r+=.34*exp(-(v.distanceToSquared(horn)/.012))
+ for(const eye of eyeWays)socket=max(socket,exp(-(((v.distanceTo(eye)-.31)/.09)**2)))
+ r+=.1*exp(-((v.x/.09)**2))*smooth(.2,.9,v.y)*smooth(.1,-.4,v.z)
  point.set(v.x*r*3.05*(1-.5*aft*aft),v.y*r*(v.y>0?2.75:2.1)+aft*aft*2.3,v.z*r*(v.z>0?3:5.6))
  if(fore>.35&&v.y<0)point.y-=smooth(.35,.9,fore)*smooth(0,.6,-v.y)*.7
  // Pale underneath, but dark about the mouth.
  const under=smooth(.05,-.55,v.y)*(1-smooth(.4,.85,v.z)*.9),mottle=.5+.5*sin(v.x*9+sin(v.z*7)*2)*sin(v.z*11+v.y*5)
- return tint.copy(back).lerp(flank,mottle*.8).lerp(belly,under*.85).lerp(tipTint,socket*.8)
+ return tint.copy(back).lerp(flank,mottle*.8*(1-brow*.6)).lerp(belly,under*.85).lerp(tipTint,socket*.8)
 }
 function coloured(g,paint){
  g.setAttribute('color',new T.BufferAttribute(paint,3));g.computeVertexNormals()
  return g
 }
+// How far the head is drawn in round the mouth: a funnel, not a hole.
+const funnel=angle=>1.2*smooth(.56,.1,angle)
 function headShape(skin){
  const g=new T.SphereGeometry(1,96,72),p=g.attributes.position,colour=new Float32Array(p.count*3),tint=new T.Color(),v=new T.Vector3(),q=new T.Vector3()
  for(let i=0;i<p.count;i++){
   surface(v.fromBufferAttribute(p,i).normalize(),q,tint)
-  // The maw is sunk into the head; the lips come down into it from the rim.
-  const maw=smooth(.8,.46,v.angleTo(mouthWay))
-  q.addScaledVector(mouthWay,-1.7*maw);tint.lerp(gum,maw)
+  const angle=v.angleTo(mouthWay)
+  q.addScaledVector(mouthWay,-funnel(angle));tint.lerp(flesh,smooth(.44,.22,angle))
   p.setXYZ(i,q.x,q.y,q.z);colour.set([tint.r,tint.g,tint.b],i*3)
  }
  const uv=g.attributes.uv
@@ -57,39 +53,73 @@ function headShape(skin){
  mesh.castShadow=mesh.receiveShadow=true;mesh.name='Kraken mantle'
  return mesh
 }
+// The eyes: wide, level and lidless, set into the hide so that only a narrow
+// rim stands round each. Both are cut to the very curve of the head.
 function eyeTexture(){
- const c=document.createElement('canvas');c.width=512;c.height=256
+ const c=document.createElement('canvas');c.width=c.height=256
  const x=c.getContext('2d'),rand=seeded(31)
- x.fillStyle='#2a140c';x.fillRect(0,0,512,256)
- // The sphere's own +z face sits a quarter of the way round.
- const cx=128,cy=128
- const iris=x.createRadialGradient(cx,cy,6,cx,cy,86)
- iris.addColorStop(0,'#ffe27a');iris.addColorStop(.45,'#e8a21e');iris.addColorStop(.82,'#8a3f0c');iris.addColorStop(1,'#1c0a05')
- x.fillStyle=iris;x.beginPath();x.arc(cx,cy,86,0,2*PI);x.fill()
- for(let i=0;i<240;i++){
-  const a=rand()*2*PI,from=22+rand()*30,to=from+14+rand()*34
-  x.strokeStyle=rand()<.5?'rgba(255,214,110,.35)':'rgba(70,22,6,.4)';x.lineWidth=.6+rand()*2
-  x.beginPath();x.moveTo(cx+cos(a)*from,cy+sin(a)*from);x.lineTo(cx+cos(a)*to,cy+sin(a)*to);x.stroke()
+ x.fillStyle='#0b0d09';x.fillRect(0,0,256,256)
+ const iris=x.createRadialGradient(128,128,8,128,128,124)
+ iris.addColorStop(0,'#b4bca4');iris.addColorStop(.55,'#808a70');iris.addColorStop(.84,'#3a4436');iris.addColorStop(1,'#0b0d09')
+ x.fillStyle=iris;x.beginPath();x.arc(128,128,124,0,2*PI);x.fill()
+ for(let i=0;i<300;i++){
+  const a=rand()*2*PI,from=24+rand()*40,to=from+16+rand()*50
+  x.strokeStyle=rand()<.5?'rgba(206,218,190,.24)':'rgba(18,26,20,.45)';x.lineWidth=.6+rand()*1.8
+  x.beginPath();x.moveTo(128+cos(a)*from,128+sin(a)*from);x.lineTo(128+cos(a)*to,128+sin(a)*to);x.stroke()
  }
- // A flat slit, thickest at the ends.
- x.fillStyle='#050203';x.beginPath()
- x.moveTo(cx-60,cy-9);x.quadraticCurveTo(cx,cy+6,cx+60,cy-9);x.quadraticCurveTo(cx+70,cy+4,cx+56,cy+13)
- x.quadraticCurveTo(cx,cy+2,cx-56,cy+13);x.quadraticCurveTo(cx-70,cy+4,cx-60,cy-9);x.fill()
+ // The pupil: one flat level slit, a little fuller at the ends.
+ x.fillStyle='#010201';x.beginPath()
+ x.moveTo(40,115);x.quadraticCurveTo(128,123,216,115);x.quadraticCurveTo(232,128,216,141)
+ x.quadraticCurveTo(128,133,40,141);x.quadraticCurveTo(24,128,40,115);x.fill()
  const t=new T.CanvasTexture(c);t.colorSpace=T.SRGBColorSpace
  return t
 }
+// The glass of one eye and the rim round it, in the head's own measure.
+function eyeShapes(dir){
+ const along=new T.Vector3(0,1,0).cross(dir).normalize().applyAxisAngle(dir,.12*sign(dir.x)),up=new T.Vector3().crossVectors(dir,along)
+ const way=new T.Vector3(),normal=new T.Vector3(),tint=new T.Color()
+ // x and y run from -1 to 1 across the eye; out is how far off the skin.
+ const at=(x,y,out,point)=>{
+  way.copy(dir).addScaledVector(along,x*.33).addScaledVector(up,y*.17).normalize()
+  surface(way,point,tint)
+  return point.addScaledVector(normal.set(point.x/9.3,point.y/7.6,point.z/9).normalize(),out)
+ }
+ const sheet=(rings,ring,paint)=>{
+  const around=64,position=[],uv=[],colour=[],index=[],point=new T.Vector3()
+  for(let i=0;i<=rings;i++)for(let j=0;j<=around;j++){
+   const a=j/around*2*PI,[r,out]=ring(i),x=cos(a)*r,y=sin(a)*r
+   at(x,y,out,point);position.push(point.x,point.y,point.z);uv.push(.5+x/2,.5+y/2)
+   if(paint){paint(i,tint);colour.push(tint.r,tint.g,tint.b)}
+   if(i&&j){const k=i*(around+1)+j,p=k-around-1;index.push(p-1,k-1,p,p,k-1,k)}
+  }
+  const g=new T.BufferGeometry()
+  g.setAttribute('position',new T.Float32BufferAttribute(position,3));g.setAttribute('uv',new T.Float32BufferAttribute(uv,2));g.setIndex(index)
+  if(paint)g.setAttribute('color',new T.Float32BufferAttribute(colour,3))
+  g.computeVertexNormals()
+  return g
+ }
+ const profile=[[.97,.03],[1.02,.08],[1.08,.085],[1.15,.05],[1.25,0]]
+ return {
+  glass:sheet(12,i=>{const r=i/12;return [r,.035+.05*(1-r*r)]}),
+  rim:sheet(profile.length-1,i=>profile[i],(i,tint)=>{const far=i/(profile.length-1);tint.lerpColors(tipTint,back,smooth(.1,.75,far))}),
+  centre:at(0,0,0,new T.Vector3()),along,up
+ }
+}
 // One jaw of the beak, pointing along +z from its hinge. It has a keel down
-// its back and hooks hard over toward the other.
+// its back and hooks hard over toward the other, and its horn is pitted and
+// ridged with age.
 function mandible(top,size,horn){
- const rows=20,around=28,position=[],colour=[],index=[],tint=new T.Color(),root=new T.Color(0x5c3818),point=new T.Color(0x0b0503)
+ const rows=36,around=44,position=[],colour=[],index=[],tint=new T.Color(),root=new T.Color(0x1a0d06),point=new T.Color(0x030201),scar=new T.Color(0x2a180d)
  for(let i=0;i<=rows;i++){
   const s=i/rows,w=(.66*(1-s)**.9+.006)*size,h=(.46*(1-s)**.7+.006)*size
   const y=top*(.3-1.05*s**2.6)*size,z=s*1.15*size
-  tint.copy(root).lerp(point,smooth(.05,.6,s))
   for(let j=0;j<=around;j++){
    const a=j/around*2*PI,c=cos(a),up=sin(a)*top
-   position.push(c*w*abs(c)**.25,y+top*h*up*(up>0?1+.5*(1-abs(c))**2:.25),z);colour.push(tint.r,tint.g,tint.b)
-   if(i&&j){const k=i*(around+1)+j,p=k-around-1;index.push(p-1,p,k-1,p,k,k-1)}
+   const grain=sin(a*17+sin(s*31)*2)*sin(s*53+a*5),ridge=sin(s*40+sin(a*3)*1.5)
+   const k=1+(.035*grain+.022*ridge)*(1-s*.7)
+   position.push(c*w*abs(c)**.25*k,y+top*h*up*(up>0?1+.5*(1-abs(c))**2:.25)*k,z);tint.copy(root).lerp(point,smooth(.05,.6,s)).lerp(scar,max(0,grain*ridge)*.5*(1-s))
+   colour.push(tint.r,tint.g,tint.b)
+   if(i&&j){const q=i*(around+1)+j,p=q-around-1;index.push(p-1,p,q-1,p,q,q-1)}
   }
  }
  const g=new T.BufferGeometry()
@@ -100,7 +130,7 @@ function mandible(top,size,horn){
 // The mouth: flesh that grows out of the skin of the head, folding in round the
 // beak, so there is nowhere to see a join.
 function mouthParts(skin){
- const around=72,deep=12,e1=new T.Vector3(1,0,0),e2=new T.Vector3().crossVectors(mouthWay,e1).normalize()
+ const around=96,deep=22,e1=new T.Vector3(1,0,0),e2=new T.Vector3().crossVectors(mouthWay,e1).normalize()
  const way=new T.Vector3(),point=new T.Vector3(),tint=new T.Color(),centre=new T.Vector3()
  surface(mouthWay,centre,tint)
  const position=new Float32Array((around+1)*(deep+1)*3),colour=new Float32Array(position.length),uv=[],index=[]
@@ -113,15 +143,17 @@ function mouthParts(skin){
  geometry.setAttribute('uv',new T.Float32BufferAttribute(uv,2));geometry.setAttribute('color',new T.BufferAttribute(colour,3));geometry.setIndex(index)
  function shape(gape){
   for(let i=0;i<=deep;i++)for(let j=0;j<=around;j++){
-   const t=i/deep,a=j/around*2*PI,angle=.44+gape*.14+(.36-gape*.08)*t
-   way.copy(mouthWay).multiplyScalar(cos(angle)).addScaledVector(e1,sin(angle)*cos(a)*1.08).addScaledVector(e2,sin(angle)*sin(a)*.94).normalize()
+   const t=i/deep,a=j/around*2*PI,inner=.015+gape*.31,angle=inner+(.52-inner)*t
+   way.copy(mouthWay).multiplyScalar(cos(angle)).addScaledVector(e1,sin(angle)*cos(a)*1.16).addScaledVector(e2,sin(angle)*sin(a)*(.66+.28*gape)).normalize()
    surface(way,point,tint)
-   // Rolled out round the middle, drawn in at the gullet, flush at the rim.
-   const fold=sin(PI*t),swell=fold*(.22+.13*cos(a*11+sin(a*2)*2))+.11*cos(a*23+sin(a*5))*fold*(1-t*.6)-1.25*(1-t)**2.4
-   point.addScaledVector(way,swell+.012*t)
+   // Ring inside ring of wet folds lying in the funnel. Shut, the inmost
+   // curl up and over the beak.
+   const rings=max(0,sin(t*PI*3.5+1.1*sin(a*5+1)+.5*sin(a*11)))**.5,creases=.5+.5*cos(a*19+sin(a*3)*2),fade=smooth(1,.7,t)
+   point.addScaledVector(mouthWay,-funnel(way.angleTo(mouthWay))+.95*(1-gape)*(1-t)**2)
+   point.addScaledVector(way,.03+(.28*rings+.1*creases*(1-t*.5))*fade)
    const k=(i*(around+1)+j)*3
    position[k]=point.x;position[k+1]=point.y;position[k+2]=point.z
-   tint.lerp(flesh,smooth(1,.6,t)).lerp(gum,smooth(.42,.08,t)).multiplyScalar(1-.35*fold*max(0,-cos(a*23+sin(a*5))))
+   tint.lerp(flesh,smooth(.72,.35,t)*(.35+.65*rings)).lerp(gum,smooth(.5,.05,t)*(1-gape)).multiplyScalar(1-fade*(.6*(1-rings)+.2*(1-creases)))
    colour[k]=tint.r;colour[k+1]=tint.g;colour[k+2]=tint.b
   }
   geometry.attributes.position.needsUpdate=true;geometry.computeVertexNormals()
@@ -129,15 +161,16 @@ function mouthParts(skin){
  shape(0)
  const group=new T.Group()
  const lips=new T.Mesh(geometry,wet(skin,{side:T.DoubleSide}));lips.castShadow=lips.receiveShadow=true;lips.frustumCulled=false;group.add(lips)
- const jaws=new T.Group();jaws.position.copy(centre).addScaledVector(mouthWay,-.7);jaws.quaternion.setFromUnitVectors(new T.Vector3(0,0,1),mouthWay);group.add(jaws)
- const horn=new T.MeshStandardMaterial({vertexColors:true,roughness:.55,metalness:0,side:T.DoubleSide})
- const upper=mandible(1,1.65,horn),lower=mandible(-1,1.2,horn);upper.position.y=.18;lower.position.y=-.34;jaws.add(upper,lower)
- const throat=new T.Mesh(new T.CircleGeometry(1.7,32),new T.MeshStandardMaterial({color:0x120305,roughness:.6}))
- throat.position.z=-.5;jaws.add(throat)
+ const jaws=new T.Group();jaws.quaternion.setFromUnitVectors(new T.Vector3(0,0,1),mouthWay);group.add(jaws)
+ const horn=new T.MeshPhysicalMaterial({vertexColors:true,roughness:.6,metalness:0,specularIntensity:.12,side:T.DoubleSide})
+ const upper=mandible(1,1.1,horn),lower=mandible(-1,.8,horn);upper.position.y=.12;lower.position.y=-.23;jaws.add(upper,lower)
  let open=0
+ // The beak waits deep among the folds and comes forward to be bared.
+ const set=g=>{upper.rotation.x=-.55*g;lower.rotation.x=.6*g;jaws.position.copy(centre).addScaledVector(mouthWay,-1.8+1.3*g)}
+ set(0)
  return {group,
   gape(g){
-   upper.rotation.x=-.16-.5*g;lower.rotation.x=.18+.55*g
+   set(g)
    if(abs(g-open)>.015){open=g;shape(g)}
   }}
 }
@@ -205,18 +238,14 @@ export function makeKraken(scene,{quality,wave,wash}){
  const head=new T.Group();head.scale.setScalar(bulk);root.add(head)
  head.add(headShape(skin))
  const trunk=trunkShape(skin);root.add(trunk)
- const ball=new T.SphereGeometry(.77,40,28),iris=eyeTexture()
- const lamp=new T.MeshStandardMaterial({map:iris,emissiveMap:iris,emissive:0xffffff,emissiveIntensity:.32,roughness:.04})
- // A heavy lid drawn down toward the nose, so it scowls.
- const cap=new T.SphereGeometry(.85,40,14,0,2*PI,0,PI*.38),hideTint=new Float32Array(cap.attributes.position.count*3)
- for(let i=0;i<hideTint.length;i+=3)hideTint.set([back.r,back.g,back.b],i)
- cap.setAttribute('color',new T.BufferAttribute(hideTint,3))
- const eyes=eyeWays.map(dir=>{
-  const eye=new T.Mesh(ball,lamp),lid=new T.Mesh(cap,material),side=sign(dir.x)
-  eye.position.set(dir.x*2.74,dir.y*2.75,dir.z*2.74);head.add(eye)
-  lid.position.copy(eye.position);lid.rotation.set(.38,side*.68,side*.55,'YXZ');head.add(lid)
-  eye.userData.side=side
-  return eye
+ // Each eye has its own picture, so each pupil can turn.
+ const iris=eyeTexture()
+ const eyes=eyeWays.map((dir,i)=>{
+  const map=i?iris.clone():iris,{glass,rim,...eye}=eyeShapes(dir)
+  const lamp=new T.MeshStandardMaterial({map,emissiveMap:map,emissive:0xffffff,emissiveIntensity:.1,roughness:.06})
+  const edge=new T.Mesh(rim,material);edge.castShadow=edge.receiveShadow=true
+  head.add(new T.Mesh(glass,lamp),edge)
+  return {...eye,map,lamp}
  })
  const mouth=mouthParts(skin);head.add(mouth.group)
  // Arms.
@@ -301,12 +330,18 @@ export function makeKraken(scene,{quality,wave,wash}){
   head.position.copy(centre);head.position.y+=.6
   head.rotation.set(-.12-.2*b.r+.03*sin(t*.8),smoothed.yaw,.022*sin(t*.6),'YXZ')
   head.visible=trunk.visible=b.u>.01
-  trunk.position.copy(centre);trunk.rotation.y=smoothed.yaw
-  lamp.emissiveIntensity=.24+.45*b.r+(m.phase==='signs'?0:.06*sin(t*2))
-  for(const e of eyes)e.rotation.y=e.userData.side*.68+.1*sin(t*.37)
+  // Its shoulders stay low when the head comes up out of them.
+  trunk.position.copy(centre);trunk.position.y-=2.7*b.r;trunk.rotation.y=smoothed.yaw
+  // The pupils stay on the ship.
+  head.updateMatrixWorld()
+  for(const e of eyes){
+   e.lamp.emissiveIntensity=.09+.17*b.r
+   head.worldToLocal(at.set(host.pose.x,3,host.pose.z)).sub(e.centre).normalize()
+   e.map.offset.set(-max(-.12,min(.12,at.dot(e.along)*.2)),-max(-.1,min(.1,at.dot(e.up)*.2)))
+  }
   // Open while it roars, and working a little the rest of the time.
   const shout=roar.age<roar.long?min(1,roar.age*5)*smooth(0,.5,roar.long-roar.age):0
-  mouth.gape(min(1,shout*(.9+.1*sin(t*23))+.12*(1+sin(t*1.9))))
+  mouth.gape(min(1,shout*(.9+.1*sin(t*23))+.05*max(0,sin(t*.7))**6))
   let n=0
   const water=wash()
   for(const [i,drawn] of arms.entries()){

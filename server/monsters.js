@@ -4,7 +4,7 @@
 // down the way any other does. Only one is ever about, and with none about
 // this costs a look at the depth once a second.
 import {monsters,often,rest,firstWater,sighting,likely,nearTown,shoal,open,krakenHealth,armHealth,hullSize,toShip,toWorld} from '../shared/monsters.js'
-import {armPath,armCount,windup,slam,lie,lift,radius,headCentre,reared,body,deckAt,alive,headRadius,dragTime} from '../shared/kraken.js'
+import {armPath,armCount,windup,slam,lie,lift,radius,headCentre,reared,body,deckAt,alive,headRadius,dragTime,reachAft} from '../shared/kraken.js'
 import {specs,range,offset,wrap,fittings} from '../shared/navy.js'
 import {shipLocal} from '../shared/cabins.js'
 import {crewDeck} from '../shared/crewDeck.js'
@@ -182,6 +182,7 @@ function attack(world,m,s){
  // Half the time it goes for somebody.
  const them=people(world,s).map(p=>standingOn(world,p,s)).filter(Boolean)
  if(!grab&&them.length&&random()<.55)lz=them[random()*them.length|0].z
+ lz=min(lz,reachAft(s.hull))
  Object.assign(a,{ship:s.id,act:grab?'grab':'lash',back:false,t0:now,side,lz:+lz.toFixed(2),lx:+(side*deckAt(s.hull,0,lz).half*.3).toFixed(2),hit:false})
  if(grab)m.grabAt=now+(grips?6.5:11)
  for(const p of people(world,s))world.emit({type:'monster',op:a.act,kind:m.kind,only:p.id,side,arm:a.id})
