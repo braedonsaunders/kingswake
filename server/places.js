@@ -298,6 +298,7 @@ export function spotBeast(world,p,a){
   const id=h.id+'/'+k,v=world.w.province
   if(v.taken?.[id]>world.w.time)continue
   const tr=v.tracks?.[id],at=tr||roam(world.atlas,h,k,world.w.time)
+  if(at.submerged||at.phase==='below')continue
   const {x,z}=at,d=Math.hypot(x-q.x,z-q.z)
   if(d>reach||!(tr?.flush||habitat(world.atlas,h,x,z))||!roomForAnimal(v.builds,x,z))continue
   const ay=at.y??perchHeight(world.atlas,h,x,z),vh=visualHeight(h.kind,beastScale(h,k))

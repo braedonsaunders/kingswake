@@ -4,7 +4,7 @@ import {singe} from './spellMarks.js'
 // Written out in one program, a new harbour has nothing left to prepare.
 import {DataTexture,RGBAFormat,FloatType,NearestFilter,Vector4} from 'three/webgpu'
 import {If,vec3,vec4,ivec2,int,float,mix,varying,attribute,uniform,uniformTexture,textureLoad,materialReference,
- positionGeometry,normalGeometry,normalWorldGeometry,positionWorld,negateOnBackSide} from 'three/tsl'
+ positionView,positionGeometry,normalGeometry,normalWorldGeometry,positionWorld,negateOnBackSide} from 'three/tsl'
 import {timbers,facts,lift,snowy,frost,white} from './lightPlain.js'
 import {anchored,live} from './land.js'
 import {packedSnow} from './landSnow.js'
@@ -14,7 +14,7 @@ import {streetStone} from './roadStone.js'
 import {ashlar} from './stonework.js'
 import {stoneMaps} from '../wildStone.js'
 import {moss,barkMoss,asleep} from './places.js'
-import {soot,holes,gloss,brushed,waterLight} from './placesShips.js'
+import {soot,holes,gloss,brushed,waterLight,weatheredBoards} from './placesShips.js'
 import {tideMark} from './lakeWake.js'
 import {lamplit} from '../lamplit.js'
 
@@ -36,7 +36,7 @@ const worn=uniform(new Vector4()).onObjectUpdate(({material:m},self)=>{
 })
 const extra=uniform(new Vector4()).onObjectUpdate(({material:m},self)=>{
  const f=facts(m)
- return self.value.set(m.userData.boarded||0,f.coursed?1:0,rowOf(f.shots)+1,0)
+ return self.value.set(m.userData.boarded||0,f.coursed?1:0,rowOf(f.shots)+1,m.userData.gang||0)
 })
 const glowing=uniformTexture(white).onObjectUpdate(({material})=>material.emissiveMap||white)
 
@@ -97,6 +97,7 @@ export function workedSurface(m,builder,detail){
  If(extra.z.greaterThan(.5),()=>{c.assign(holes(c,p,i=>textureLoad(book,ivec2(i,int(extra.z.sub(.5))))))})
  c.mulAssign(spray.mul(-.38).add(1))
  c.mulAssign(b.colours.rgb)
+ If(work.z.greaterThan(0),()=>{c.assign(weatheredBoards(c,p,cloth,extra.w,positionView.z.negate()))})
 
  const dust=float(0).toVar(),over=float(0).toVar()
  If(snow.greaterThan(0).and(frost.z.greaterThan(.005)),()=>{

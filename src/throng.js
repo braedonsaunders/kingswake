@@ -1,3 +1,4 @@
+import {crowdBody} from './bodySpace.js'
 import {mountArmour,forged} from './webgpu/armour.js'
 import {smithMaterial} from './webgpu/armourSmith.js'
 import {clad} from './armourFit.js'
@@ -807,6 +808,7 @@ export function makeThrong(scene,{quality='balanced',room=160,close=quality==='l
    }
    m.shotPeople[m.count]=q
    m.shotIds[m.count]=little(q)?false:q.shotId
+   if(inView&&m.shotIds[m.count])crowdBody(q)
    write(m,m.count++,q,place,inView)
    if(inView||h.userData.canCast&&q.far<shadow)write(h,h.count++,q,place,inView)
    shown++;q.drawn=true

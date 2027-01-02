@@ -4,7 +4,7 @@ import {musterPoint} from '../shared/clanWars.js'
 import {crossWire,sheltered} from './tideWork.js'
 import {coolCut,feedStone} from './stitches.js'
 import {summitWind} from '../shared/grove.js'
-import {launchSpell,spellHit,enemyCast,spellStop} from './magic.js'
+import {launchSpell,spellBystander,spellHit,enemyCast,spellStop} from './magic.js'
 import {flight} from '../shared/spells.js'
 import {powerAt,regionTier,enemyPower} from '../shared/ladder.js'
 import {refuge} from '../shared/encounters.js'
@@ -15,6 +15,7 @@ import {announce,bladeLength,bladeNear,lunge} from './blade.js'
 import {boatTargets,swimAshore} from './getaway.js'
 import {enlist,taken,passage,reoccupy} from './factions.js'
 import {factionAt} from '../shared/factions.js'
+import {warnSpell} from './citizens.js'
 import {roadTargets,hitRoad,fright} from './wayfarers.js'
 import {obstacle} from '../shared/cover.js'
 import {incoming} from '../shared/exchange.js'
@@ -51,7 +52,7 @@ import {hitAnimal,scatter,survey,tickHunt,leaveHunt} from './hunt.js'
 import {animalSpec,bodyHeight} from '../shared/hunt.js'
 import {guns,isGun,bayonet,rounds,spare,loadTime} from '../shared/arms.js'
 import {blows,choice,windUp,replyTime} from '../shared/combat.js'
-import {arc,bowVelocity,looseArrow,bowRange,campObstacle,campPoint,chainWindow,costs,fighters,focusTime,gravity,mastery,shelter} from '../shared/combat.js'
+import {cylinder,arc,bowVelocity,looseArrow,bowRange,campObstacle,campPoint,chainWindow,costs,fighters,focusTime,gravity,mastery,shelter} from '../shared/combat.js'
 import {campTask,coverSpots} from '../shared/campLife.js'
 import {waypoint} from '../shared/bell.js'
 import {outlawTick,ignite,cutRope,alarm,checkMorale,freePrisoner,spikeGun,tripChute} from './outlaws.js'
@@ -59,7 +60,8 @@ import {tickCaveEnemy} from './caves.js'
 import {camps,marches,byRoad} from '../shared/marches.js'
 import {distance,inside,structureCollision} from '../shared/rules.js'
 import {unwalled} from '../shared/galleyDeck.js'
-import {hullPlan} from '../shared/hullDeck.js'
+import {toShip as onPrize} from '../shared/galleyDeck.js'
+import {hullPlan,deckLoads,shipOfDeck,loadHit} from '../shared/hullDeck.js'
 
 // marches.js sets up the area with initCombat, sends sword and bow attacks and
 // {type:'combat', move:'bash'|'dodge'|'attack'} here, and calls tickCombat once
@@ -124,7 +126,11 @@ export function visible(game,a,b){
   // A player's own deck is a hand of cards. Only a ship's has a name.
   const A=point(a,a.beast?bodyHeight(a)*.77:1.41),B=point(b,b.beast?bodyHeight(b)*.77:1.19)
   if(a.deck?.id||b.deck?.id){
-   if(a.deck?.id===b.deck?.id&&(a.deck.hull?hullPlan(a.deck.hull).unwalled:unwalled)(a.deck,b.deck))return true
+   if(a.deck?.id===b.deck?.id){
+    const plan=a.deck.hull&&hullPlan(a.deck.hull,a.deck)
+    if((plan?plan.unwalled:unwalled)(a.deck,b.deck))return true
+    if(deckLoads(a.deck)&&abs(a.deck.y-b.deck.y)<=1.5)return false
+   }
    return !obscured(game,a,b)&&!obstacle(game,A,B)&&!boatTrace(game.world,a,A,B)
   }
   return !obscured(game,a,b)&&!obstacle(game,A,B)
@@ -182,9 +188,11 @@ export function impact(game,e,p,n,kind,at,force=0,gun,origin=p){
   }
   if(e.casting&&n>0)delete e.casting
   if(e.roadParty){
+   const warning=at?.spell&&n>0&&warnSpell(game.world,game.world.active.get(p.id),e)
+   if(warning)n=min(2,e.hp-1)
    const wound=reaction(e,p,at,n,kind,game.w.time,!!gun)
    if(gun)Object.assign(wound,ballImpact(e,origin,at,n,wound.part,gun))
-   hitRoad(game.world,e,p,n,wound,kind)
+   hitRoad(game.world,e,p,n,wound,kind,warning)
    emit(game,kind,{id:p.id,enemy:e.id,at,n,gun,wound,fatal:e.hp<=0})
    return
   }
@@ -554,27 +562,6 @@ function intercept(a,b,target){
   const sail=cylinder(a,b,at,air?.82:.57,.73,air?.45:.81,air?3.12:2.69,target.yaw)
   return sail&&(!first||sail.u<first.u)?{...sail,mend:true}:first
 }
-function cylinder(a,b,target,width,length,low,high,yaw){
-  const c0=cos(yaw),s0=sin(yaw),x=b.x-a.x,z=b.z-a.z,dy=b.y-a.y
-  const dx=(x*c0+z*s0)/width,dz=(z*c0-x*s0)/length
-  const u=target.x-a.x,v=target.z-a.z
-  const rx=(u*c0+v*s0)/width,rz=(v*c0-u*s0)/length,rr=1
-  const c=dx*dx+dz*dz,projection=rx*dx+rz*dz
-  const h=projection*projection-c*(rx*rx+rz*rz-rr*rr)
-  if(h<0)return null
-  let lo=0,hi=1
-  if(c>.00001){
-    lo=max(lo,(projection-Math.sqrt(h))/c)
-    hi=min(hi,(projection+Math.sqrt(h))/c)
-  }else if(hypot(rx,rz)>rr)return null
-  const bottom=target.y+low-a.y,top=target.y+high-a.y
-  if(abs(dy)>.00001){
-    lo=max(lo,(dy>0?bottom:top)/dy)
-    hi=min(hi,(dy>0?top:bottom)/dy)
-  }else if(bottom>0||top<0)return null
-  if(hi<lo)return null
-  return {u:lo,x:a.x+x*lo,y:a.y+dy*lo,z:a.z+z*lo}
-}
 // A held shot keeps its own damage and kind, never a client-supplied
 // spell or target. Let walls and the wind take precedence over the catch.
 function catchNote(game,q,shot,at){
@@ -609,6 +596,7 @@ function advance(game,shot){
   const targets=source.coverGroup?game.w.enemies.filter(e=>e.group===source.coverGroup&&!e.surrendered):
     shot.spell?.spell==='light'?[]:source.wild?standing(game):opponents(game,source)
   for(const t of targets){
+    if(shot.spread&&spellBystander(game,source,t))continue
     if(shot.spell&&(t.spar||!source.wild&&(game.active.has(t.id)||t.contact&&game.world.watch.contacts.get(t.id)?.t.friend)))continue
     if(t.hp<=0||source.wild&&!source.group?.startsWith?.('raid:')&&shelter(w,t))continue
     if(source.wild&&!shot.spell&&!shot.turned&&t.sideWind>w.time&&!t.swim&&!t.deck&&!t.row){
@@ -621,6 +609,17 @@ function advance(game,shot){
   if(source.wild&&sheltered(game,a,hit||b)){
     if(shot.spell)shot.spell.until=w.time
     return false
+  }
+  const cargo=deckLoads(source.deck)
+  if(cargo){
+    const s=shipOfDeck(game.world.w.fleet,source.deck.id),end=hit||b
+    if(s){
+      const u=loadHit(cargo,{...onPrize(s,a.x,a.z),y:a.y},{...onPrize(s,end.x,end.z),y:end.y})
+      if(u<=1){
+        hit={x:a.x+u*(end.x-a.x),y:a.y+u*(end.y-a.y),z:a.z+u*(end.z-a.z),what:'w'}
+        victim=null
+      }
+    }
   }
   if(shot.spell){
     const end=hit||b
@@ -652,7 +651,7 @@ function advance(game,shot){
     emit(game,'stick',{shot:id,at:{x:boat.x,y:boat.y,z:boat.z},ground:true})
     return false
   }
-  const stop=obstacle(game,a,hit||b)
+  const stop=obstacle(game,a,hit||b)||(!victim&&hit)
   if(!hit&&!stop&&shot.t<life)return true
   if(!stop&&catchNote(game,victim,shot,hit))return false
   emit(game,'stick',{shot:id,at:stop||hit||b,ground:!!stop})

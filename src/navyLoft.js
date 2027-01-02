@@ -77,10 +77,13 @@ export function visualTrim(s,flow){
 export function sailPlan(s,h,i){
  const q=spars(s.hull)[i]
  if(!q.width)return {...q}
- const late=q.cut==='lateen'||s.fit.rig==='lateen'&&h.tier!==3&&q.cut!=='wing'&&!['frigate','crown','scow'].includes(s.hull)
- const wide=s.fit.rig==='square'?1.08:1
+ // Native cuts stay on the lake rig. A wing keeps its swept foot even
+ // under broader yards, and the topsails keep their separate courses.
+ const rig=s.fit.rig,wing=q.cut==='wing',tops=s.hull==='crown'||s.hull==='frigate'&&i<2||s.hull==='scow'
+ const cut=wing?'wing':rig==='square'?'square':rig==='lateen'&&!tops?'lateen':q.cut
+ const wide=rig==='square'?1.08:rig==='lateen'&&!s.hunt?.91:1
  // The long foot of a wing sweeps across the quarterdeck when
  // close-hauled. Leave the helmsman's full eye height under it.
  const low=q.cut==='wing'?form(s.hull).floorY+2.35:h.H+(i===2||q.z>h.L*.2?3.1:2.25)
- return {...q,cut:late?'lateen':q.cut,width:q.width*wide,head:q.height*.907,fall:Math.min(q.height*.631,q.height*.907-low)}
+ return {...q,cut,width:q.width*wide,head:q.height*.907,fall:Math.min(q.height*.631,q.height*.907-low)}
 }

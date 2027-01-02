@@ -36,6 +36,30 @@ export function rubbed(name,tone,grain){
  return plainly(kw,{rub,planks:1,hull:name==='hull'?1:0},kw.colour,kw.rough,kw.finish)
 }
 
+// The seam, oak plugs and pitch stay in the frame of the rolling
+// ship. Use the same noise as the dancing light below. No per-ship map.
+export function weatheredBoards(c,p,cloth,gang,distance){
+ const along=p.z.add(p.x.mul(.22)),course=cloth.y.mul(13)
+ const row=course.floor(),v=course.fract().sub(.5).abs()
+ const fine=smoothstep(13,38,distance).oneMinus()
+ const grain=noise.sample(vec2(along.mul(.047),p.y.mul(.81))).level(0).rg
+ const streak=noise.sample(vec2(along.mul(.41),p.y.mul(.028))).level(0).r
+ const seam=smoothstep(.392,.452,v).mul(fine)
+ const joint=along.div(4.8).add(row.mul(.382)).add(.5).fract().sub(.5).abs().mul(4.8)
+ const tar=smoothstep(.004,.018,joint).oneMinus().mul(fine)
+ const across=v.sub(.22).mul(.19),end=joint.sub(.075)
+ const plug=smoothstep(.009,.022,vec2(end,across).length()).oneMinus().mul(fine)
+ const run=smoothstep(.65,.84,streak).mul(grain.x.mul(.66).add(.26))
+ const wear=smoothstep(.1,1.32,gang.sub(p.z).abs().add(grain.y.mul(.54))).oneMinus()
+ const edge=smoothstep(.275,.41,v).mul(fine,grain.x)
+ const raw=vec3(.34,.182,.082)
+ const wood=mix(c,raw,wear.mul(edge.add(.085)).add(edge.mul(.21)))
+ const lapped=wood.mul(seam.mul(-.62).add(1),tar.mul(-.79).add(1),run.mul(-.64).add(1))
+ const tide=p.y.add(grain.y.sub(.5).mul(.32),streak.mul(.069))
+ const weed=smoothstep(.035,.39,tide).oneMinus().mul(smoothstep(.21,.68,grain.x))
+ return mix(mix(lapped,raw.mul(.72),plug),vec3(.075,.095,.032),weed.mul(.72))
+}
+
 // Two ripples crossing in the sun throw narrow moving arcs up the
 // outside of the hull. Leave the inner bulwarks and the cabin alone.
 export function waterLight({reflectedLight,normal,at,position:p=positionGeometry}){

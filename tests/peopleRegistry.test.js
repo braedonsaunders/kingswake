@@ -477,3 +477,20 @@ test('greeting many elders or ship deck hands never repeats a line within ten pe
   assert.ok(!prev.includes(said[i].text),'crew repeated within 10 at '+i+': '+said[i].text)
  }
 })
+
+test('a hired hand on deck can take the captain straight to their own promise',()=>{
+ const {api,g}=fixture(),s=g.p.ship=vessel(1,{x:0,z:0,yaw:0,id:'west'})
+ Object.assign(s,{active:true,signed:['Kit'],handStories:{bell:{name:'Kit',step:'ask',trust:2}}})
+ api.crew={id:s.id,folk:[{index:0,group:{position:{x:0,y:0,z:-2},visible:true},last:{job:'deck'}}]}
+ let mark,opened
+ g.mode='nav';g.walker=null;g.aside=show=>show()
+ g.converse=(_,m)=>mark=m
+ g.fleet={yarn:key=>opened=key}
+ api.offer(here,s.id).go()
+ assert.equal(mark.talk.name,'Kit')
+ const first=mark.talk.nodes.first
+ assert.match(first.tail,/Hammer Point/)
+ assert.match(first.choices[0].say,/Three knocks/)
+ mark.pick(first.choices[0])
+ assert.equal(opened,'bell')
+})

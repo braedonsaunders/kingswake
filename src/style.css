@@ -153,6 +153,8 @@ body.veiled #hud,body.veiled #notices,body.veiled #subtitle,body.veiled #landfal
 @media(max-width:1560px){#keys{grid-template-columns:repeat(2,max-content);font-size:14px;gap:4px 12px}#keys span{max-width:178px;overflow:hidden;text-overflow:ellipsis}}
 kbd{display:inline-block;background:#091313ce;border:1px solid #f1dcad87;border-radius:3px;font:500 15px var(--small);text-align:center;min-width:19px;padding:0 4px 1px;color:var(--lit)}
 #reticle{top:50%;left:50%;width:5px;height:5px;transform:translate(-50%,-50%);background:white;border-radius:100%;box-shadow:0 0 3px #000,0 0 0 3px #0002}
+#reticle.friendly{background:#abffdc;outline:2px solid #abffdc;outline-offset:6px;box-shadow:0 0 0 9px #001d1c88}
+#reticle.friendly::after{content:"Friendly";position:absolute;top:18px;left:50%;transform:translateX(-50%);color:#bdffe0;background:#061815d9;padding:2px 7px;border-radius:3px;font:600 14px Georgia,serif}
 #reticle.focus{outline:1px solid #ffe3a0;outline-offset:5px}
 #prompt .tale{font-style:normal;color:var(--lit)}
 #prompt .tale:before{content:"◆";font-size:11px;margin-right:7px;vertical-align:2px;color:var(--gold)}

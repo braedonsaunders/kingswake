@@ -245,6 +245,13 @@ export function witnesses(world,p,t,d,list,clear){
  }
  return seen
 }
+// A first mistake belongs to the caster, even if two apprentices hit the same person.
+export function warnSpell(world,p,t){
+ if(!p?.shipless||p.jobs?.done?.['still.boat']||p.spellWarned||t.foe||t.target)return false
+ p.spellWarned=true
+ world.msg((t.name||'A friend')+' · “Mind where you point that!” Your spell hurt a friend. Next time the watch will hear.','',p.id)
+ return true
+}
 export function harm(world,p,t,n,d,list,clear,msg){
  const {w}=world,v=w.province,now=w.time,q=p.travel
  if(!q||!t.key||child(t)||absent(w,t.key)||!(n>0))return
@@ -260,15 +267,17 @@ export function harm(world,p,t,n,d,list,clear,msg){
  t.wound=c.wound=reaction(t,q,at,n,msg?.kind||p.tool,now,!!msg?.gun)
  if(msg?.gun)Object.assign(c.wound,ballImpact(t,q,at,n,c.wound.part,msg.gun))
  const notify=(fatal=false)=>world.emit({type:'struck',wound:t.wound,impact:!msg,fatal,port:d?.port.id,index:t.index,key:t.key,by:p.id,tool:p.tool,at:{x:t.x,y:t.y,z:t.z},from:{x:q.x,z:q.z}})
- if(t.friend&&!t.foe&&!msg?.gun&&!(c.warnings?.[p.id]>now||c.warn===p.id&&c.until>now)){
+ if(!msg?.spellWarning&&t.friend&&!t.foe&&!msg?.gun&&!(c.warnings?.[p.id]>now||c.warn===p.id&&c.until>now)){
   notify();c.until=now+20;(c.warnings??={})[p.id]=c.until
   world.msg('You hit a friend. Another hit will hurt them.','',p.id)
   return
  }
  if(c.back<=now){delete c.back;delete c.at;delete c.returned;delete c.heal}
  const hp=c.full=57
- c.hp=max(0,(c.heal>now?min(hp,c.hp):hp)-n);c.heal=now+40
+ const before=c.heal>now?min(hp,c.hp):hp
+ c.hp=max(msg?.spellWarning?1:0,before-n);c.heal=now+40
  notify(!c.hp)
+ if(msg?.spellWarning){msg.n=before-c.hp;return c}
  if(t.foe&&t.ship?.id<0){
   t.ship.hitAt=now;t.ship.last=p.id
   if(p.ship?.id>0)provoke(world,t.ship,p.ship)

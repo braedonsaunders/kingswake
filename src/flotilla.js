@@ -1,4 +1,4 @@
-import {handStories,onWatch,handLine,canListen} from '../shared/handStories.js'
+import {handStories,onWatch,handLine,canListen,trustWords,worried,evening,tableMood,tableNames,messDay} from '../shared/handStories.js'
 import {shores} from '../shared/harbors.js'
 import {seasonAt} from '../shared/season.js'
 import {crowns} from '../shared/purse.js'
@@ -50,17 +50,23 @@ export function fleetMenu(g,{modal,resume,note,send,escaped,btn,embark}){
   if(!s||boatless(p))return note(noShip)
   const h=specs(s),free=h.hands-s.crew
   const enough=k=>s.goods?.[k]>0||!p.mate&&p.goods?.[k]>0
-  const fed=enough('food')||!p.mate&&p.fed>w.time,cold=seasonAt(w).cold>=.5
+  const fed=s.supperUntil>w.time||enough('food')||!p.mate&&p.fed>w.time,cold=seasonAt(w).cold>=.5
   const line=(name,value,why)=>'<div><small>'+name+'</small><strong>'+value+'</strong><span>'+why+'</span></div>'
   const guns=h.broadside?answering(s,h)+' of '+h.broadside:'None'
   const stories=Object.entries(s.handStories||{}).filter(([,h])=>onWatch(s,h))
   const calls=stories.map(([key,h])=>{
    const tale=handStories[key],hint=h.step==='ask'?'A word aboard':h.step==='bound'?'Dock at '+shores[tale.port].name:h.step==='back'?'Back aboard':tale.effect
-   return btn(escaped(h.name)+' · '+tale.title+'<small>'+hint+'</small>','fleet-yarn-'+s.uid+'-'+key,'secondary small')
+   return btn(escaped(h.name)+' · '+tale.title+'<small>'+trustWords[h.trust]+' · '+hint+'</small>','fleet-yarn-'+s.uid+'-'+key,'secondary small')
   }).join('')
   const names=s.signed?.filter(name=>!stories.some(([,h])=>h.name===name))
   const signed=names?.length?'<p>Signed at the fire · '+escaped(names.join(', '))+'</p>':''
   const ashore=s.ashore?.length?'<p>Waiting ashore · '+escaped(s.ashore.join(', '))+'</p>':''
+  const uneasy=worried(s),served=s.supperDay===messDay(w.time)
+  const warning=uneasy?'<p><b>'+escaped(uneasy.name)+'</b> '+(uneasy.trust?'is muttering. Keep food and winter timber aboard.':'wants to go ashore. Meet at the inn where you dock, or earn back trust by sharing supper or keeping your promise.')+'</p>':''
+  const supper=s.crew<2?'':evening(w.time)&&!served&&canListen(p)&&s.anchor?
+   btn(tableNames[tableMood(s)]+' · Share one ration','fleet-supper-'+s.uid,'action'):
+   '<p>'+(served?'The watch has eaten together.':'Share supper at anchor from 6 to 9 pm to build trust.')+'</p>'
+  const last=s.farewell?'<p>Left at '+shores[s.farewell.port].name+' · '+escaped(s.farewell.name)+'</p>':''
   const short=free>0?'Sign up to four hands at any inn. At your own fire open Town book, choose People and give a settler a berth.':'Every hammock is taken. Speak to a hand on deck to hear how the watch feels.'
   modal('Crew','<div class="crew-book"><div class="crew-figures">'+
    line('Hands',s.crew+' of '+h.hands,free?free+' empty':'Full watch')+
@@ -68,8 +74,8 @@ export function fleetMenu(g,{modal,resume,note,send,escaped,btn,embark}){
    line('Base work',Math.round(watchRate(s,h)*100)+'%','Before hand skills')+
    line('Guns',guns,'On each side')+'</div>'+
    (calls?'<div class="crew-calls">'+calls+'</div>':'')+
-   '<p>'+short+'</p><p>Hands split a tenth of every prize. Wins and shares lift morale. Losing a hand brings it down.</p>'+
-   '<p><b>'+(fed?'Fed':'Bring rations')+' · '+(!cold?'Warm':enough('wood')?'Timber aboard':'Bring timber')+'</b><br>Keep rations in the hold or the skipper’s pack. In winter keep timber there too.</p>'+signed+ashore+
+   warning+supper+'<p>'+short+'</p><p>Hands split a tenth of every prize. Wins and shares lift morale. Losing a hand brings it down.</p>'+
+   '<p><b>'+(fed?'Fed':'Bring rations')+' · '+(!cold?'Warm':enough('wood')?'Timber aboard':'Bring timber')+'</b><br>Keep rations in the hold or the skipper’s pack. In winter keep timber there too.</p>'+signed+ashore+last+
    '</div>'+(p.mate?'':btn('Officers and fleet','fleet-open','secondary'))+btn('Close','resume','action'),escaped(s.name)+' · '+h.name,true)
  }
  function open(uid,role='captain',i=0){
@@ -131,5 +137,5 @@ export function fleetMenu(g,{modal,resume,note,send,escaped,btn,embark}){
   if(op==='hire'||op==='skill')return send('fleet',{op,uid:s.uid,role,i:+i,level:+level})
   request(op,s)
  }
- return {open,crew,choose,offer,yard}
+ return {open,crew,yarn,choose,offer,yard}
 }

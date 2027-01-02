@@ -20,7 +20,7 @@ export async function boardTrial(id,boat,observe){
   }
  }})
  if(!p.travel?.deck)return stats
- const plan=hullPlan(e.hull),chart=chartDeck(plan),queue=[],seen=new Map()
+ const plan=hullPlan(e.hull,e),chart=chartDeck(plan),queue=[],seen=new Map()
  const {w}=g,start=w.time,wall=performance.now(),due=[]
  let attack=0,low=p.hp,captain
  for(let j=0;j<750&&p.travel?.deck&&p.hp>0;j++){
@@ -36,7 +36,7 @@ export async function boardTrial(id,boat,observe){
    if(!seen.has(key))seen.set(key,boat==='skiff'||seen.size%3!==1)
    return seen.get(key)&&o.wind-t<.6
   })
-  const close=gap<2.25&&Math.abs(d.y-at.y)<.78
+  const close=gap<2.25&&Math.abs(d.y-at.y)<.78&&plan.unwalled(d,at)
   const step=!close&&!guard&&wayTo(chart,d,at)?.find(o=>o.at>.15)
   const u=step?Math.min(1,.36/range(d,step)):0
   const move=close&&!guard&&enemy&&attack<=t?(enemy.guard||enemy.plate>0?'heavy':'attack'):null

@@ -28,7 +28,7 @@ import {isGun} from '../shared/arms.js'
 import {isNight} from '../shared/talk.js'
 import {rankOf as orderRank} from '../shared/orders.js'
 import {pay as debit} from './goods.js'
-import {noticeWeapon,frighten,peopleNear,witnesses,harm,streetPeople,neighbours,tickCitizens,survey} from './citizens.js'
+import {noticeWeapon,frighten,peopleNear,witnesses,harm,warnSpell,streetPeople,neighbours,tickCitizens,survey} from './citizens.js'
 import {DAY} from '../shared/holds.js'
 import {bearingIce} from '../shared/ice.js'
 import {refuge} from '../shared/encounters.js'
@@ -1022,7 +1022,10 @@ export function justiceEvent(w,msg){
  const origin=ranged&&!msg.gun?w.watch.shot?.pos:p.travel
  if(!origin||d&&!clear(d,ranged&&!msg.gun?point(origin,-1.61):origin,t))return
  const post=d&&postOf(w,d)
- if(post)post.alarm??={at:point(p.travel),kind:msg.gun?'shot':'cry'}
+ if(msg.at?.spell&&msg.n>0&&warnSpell(w,p,t)){
+  msg.spellWarning=true
+  msg.n=t.id?min(2,t.hp-1):2
+ }else if(post)post.alarm??={at:point(p.travel),kind:msg.gun?'shot':'cry'}
  if(!t.id){
   const c=harm(w,p,t,msg.n,d,contact.list,clear,msg)
   if(c)return {...msg,enemy:t.key,wound:c.wound,n:c.hp==null?0:msg.n,fatal:c.hp===0}
@@ -1030,9 +1033,9 @@ export function justiceEvent(w,msg){
   if(msg.kind==='ram')return {...msg,wound:t.wound,n:0,fatal:false}
   return
  }
- const answer=msg.kind!=='ram'&&!(t.target===p.id&&!p.justice?.level)
+ const answer=!msg.spellWarning&&msg.kind!=='ram'&&!(t.target===p.id&&!p.justice?.level)
  const breaks=msg.gun||['counter','heavy','smash','head','ram'].includes(msg.kind)
- if(t.block&&!breaks&&cos(t.angle-facing(t,origin))>0){
+ if(t.block&&!msg.spellWarning&&!breaks&&cos(t.angle-facing(t,origin))>0){
   t.braced=now+.18
   // Somebody who has just got a guard up takes more than one cut to open.
   t.balance=(t.lastBlock>now-2?t.balance:t.covering>now?3:2)-1;t.lastBlock=now

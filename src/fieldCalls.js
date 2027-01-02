@@ -10,7 +10,7 @@ export function fieldCalls(g){
  const last=new Map()
  return function calls(a,e,clock,q,x,y,z,d,snow){
   const {h,k}=a,kind=h.kind,f=fieldcraft[kind]
-  if(!f||e.den||e.hp<=0||y<-.5||d>f.reach&&d>36||e.flush||e.wind||e.warn||e.running)return
+  if(!f||e.den||e.submerged||e.hp<=0||y<-.5||d>f.reach&&d>36||e.flush||e.wind||e.warn||e.running)return
   const bolt=e.flee>clock,alert=e.listen>clock,step=e.speed>.48&&!h.sky&&!h.perch&&!h.trunk&&!floats(kind)&&!e.phase
   const alarm=bolt&&!a.fled
   a.fled=bolt
