@@ -91,10 +91,23 @@ export function* evening(d,{list,dress,path,doors,free,home,passage}){
    yield* post('customs','guard','gaze','lantern',f*3,2,0,8,1470,2445)
   }
  }else if(d.port.id==='saint'){
-  for(const p of d.lots.filter(p=>p.type==='fishbench')){
-   const f=Math.sign(p.x),z=p.z
-   yield* post('fish row',f>0?'sailor':'goodwife','wave',null,3*f,z,0,z+1,32-z*6,1390-z*5)
-   yield* post('fish row',f>0?'maid':'cook','browse','handbasket',2*f,z+1,4*f,z,118-z*7,1310-z*7)
+  // Buyers stand to one end of a table. Their companions can look
+  // over a shoulder without closing the aisle or the other end.
+  const pairs=[
+   ['cook','browse','handbasket','docker','hear'],
+   ['clerk','tally','books','goodwife','chat'],
+   ['crone','chat',null,'maid','browse'],
+   ['deckhand','hear',null,'cook','chat'],
+   ['sailor','gaze',null,'merchant','tally','books'],
+   ['maid','browse','handbasket','elder','hear'],
+   ['merchant','chat',null,'clerk','gaze'],
+   ['smith','browse',null,'crone','hear','handbasket']
+  ]
+  for(const [i,p] of d.lots.filter(p=>p.type==='fishbench').entries()){
+   const [buyer,act,load,mate,clip,thing=null]=pairs[i%pairs.length]
+   const f=Math.sign(p.x),z=p.z,side=i%2?f:-f
+   const a=yield* post('fish row',buyer,act,load,2.6*f,z+side*.82,p.x,z,32-z*6,1390-z*5)
+   yield* post('fish row',mate,clip,thing,1.75*f,z+side*1.69,a?.x??p.x,a?.z??z,118-z*7,1310-z*7)
   }
  }else if(d.port.id==='salt'){
   for(const f of [-1,1])for(const z of [-6,-18]){
