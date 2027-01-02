@@ -85,11 +85,12 @@ export function livingBatches(scene,renderer,book){
  function batch(o){
   const {mode}=o.living,type=modes[mode],m=o.material
   if(mode===4){
-   const near=bounds.center.distanceToSquared(cameraAt)<36
-   m.userData.portrait?.seat?.(near)
-   m.userData.hair?.seat(near)
+   m.userData.portrait?.seat?.()
+   m.userData.hair?.seat()
   }
-  const page=mode===4&&m.userData.portrait?.page
+  const speaker=mode===4&&o.userData?.speaker
+  const portrait=mode===4&&m.userData.portrait
+  const page=speaker&&speaker.face===portrait&&speaker.page||portrait?.page
   // Compute already carries each gull's wing clock. A new flock needs
   // no new shader. The raven has different feathers and keeps its own.
   const key=mode===6?'gull/'+m.color.getHex()+'/'+m.roughness:page?'figure/'+page.maps[0].id+'/'+m.side+'/'+m.userData.uniforms.hairMap.value.id:mode<=1?type:mode<=3?type+(m.kw?.key.endsWith(' goods')?' goods':m.name==='Tool'||m.name==='Wicker'||m.name==='Timber'?m.name:m.id):m.id
@@ -229,7 +230,8 @@ export function livingBatches(scene,renderer,book){
      for(const vat of u.vats.value){vat.toArray(actors,at);at+=4}
      for(const key of wardrobe){u[key].value.toArray(actors,at);at+=4}
      u.skinUV.value.toArray(actors,at)
-     actors[at+2]=o.material.userData.portrait.layer
+     actors[at+2]=b.mesh.portrait[0].userData.privatePortrait?0:data.portrait.layer
+     actors[at+3]=o.userData.speaker?1:0
     }
     if(u.capTop.value<90){
      u.capAt.value.toArray(actors,off+80);u.capRoom.value.toArray(actors,off+84);actors[off+91]=u.capLow.value
@@ -316,7 +318,7 @@ export function livingBatches(scene,renderer,book){
   let at=0
   for(const [key,b] of batches){
    if(!b.lists.some(list=>list.length)){
-    if(frame-b.used>300&&!warm.includes(b.mesh)){release(b);batches.delete(key)}
+    if(b.mesh.portrait?.[0].userData.privatePortrait||frame-b.used>300&&!warm.includes(b.mesh)){release(b);batches.delete(key)}
     continue
    }
    b.mesh.matrixWorld.setPosition(origin)

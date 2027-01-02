@@ -68,7 +68,7 @@ const fall=height('folkFall','vec3',(k,p,h)=>{
  })
 })
 
-export function detail({rgb,rise,tilt},p,uv,of,hem){
+export function detail({rgb,rise,tilt},p,uv,of,hem,speaker){
  const w=of.y,k=of.w,far=p.fwidth().length()
  If(k.greaterThan(0).and(far.lessThan(.03)),()=>{
   const h=fall(k,p),seen=step(.012,.03,far).oneMinus()
@@ -97,7 +97,16 @@ export function detail({rgb,rise,tilt},p,uv,of,hem){
  const pick=(pairs,other)=>pairs.reduce((v,[i,a])=>w.equal(i).select(a,v),float(other))
  const thick=pick([[1,.0011],[2,.0016],[3,.0019],[4,.0024],[5,.0058],[7,.0105],[8,.05],[9,.0075]],.0035)
  const out=p.dFdx().cross(p.dFdy()).abs(),q=w.greaterThan(6).and(of.x.greaterThanEqual(0)).select(vec2(out.x.greaterThan(out.z).select(p.z,p.x),p.y),uv.mul(of.z)).div(thick)
- const near=step(.22,.62,max(q.dFdx().length(),q.dFdy().length())).oneMinus()
+ const footprint=max(q.dFdx().length(),q.dFdy().length())
+ const near=step(.22,.62,footprint).oneMinus()
+ // A single linen thread is narrower than a pixel at 1080p. Let the
+ // slightly irregular bundles show through until the pick resolves.
+ if(speaker)If(speaker.greaterThan(0).and(w.greaterThan(0)).and(w.lessThan(6)),()=>{
+  const at=q.mul(.38),warp=grit(at.mul(vec2(1,.13))),weft=grit(at.mul(vec2(.16,1)))
+  const slub=warp.add(weft).sub(1).mul(step(2,.48,footprint))
+  rgb.mulAssign(slub.mul(.24).add(1))
+  rise.addAssign(slub.mul(.00023))
+ })
  If(near.greaterThan(.01).and(w.greaterThan(0)),()=>{
   const h=thread(w,q),g=vec2(thread(w,q.add(vec2(.18,0))),thread(w,q.add(vec2(0,.18)))).sub(h)
   const deep=pick([[5,.55],[4,.42],[6,.2],[7,.5],[8,.8],[9,.6]],.3)
