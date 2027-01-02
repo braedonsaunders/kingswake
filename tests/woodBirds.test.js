@@ -22,7 +22,9 @@ for(const [kind,limit] of Object.entries({woodpecker:6216,grouse:9576,chickadee:
   }
   a.update(1,.01,0,{},1)
   const folded=a.bones['wing+'].rotation.y,near=a.mesh.geometry
+  assert.ok(a.bones['wing+'].rotation.x>1.4)
   a.update(2,.01,0,{air:true},75)
+  assert.equal(a.bones['wing+'].rotation.x,0)
   assert.ok(folded>1.3&&a.bones['wing+'].rotation.y<.2)
   assert.equal(a.bones['wing+'].rotation.z,-a.bones['wing-'].rotation.z)
   assert.notEqual(a.mesh.geometry,near)

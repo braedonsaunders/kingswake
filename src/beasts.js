@@ -360,7 +360,10 @@ export function makeBeast(kind,{scale=1,seed=0,index=0,palette,prey,pace,coat,cr
    bones.tail.rotation.x=.13*sin(t*6.1+seed)
    for(const side of ['+','-']){
     const w=bones['wing'+side],s=side==='+'?1:-1
-    w.rotation.set(0,s*(1.43-1.29*lift),s*(.15-lift*.91*sin(clock)),'YXZ')
+    // Roll the feather fan against the flank before swinging it aft.
+    const tuck=1-lift
+    w.position.x=(joints[w.name][1]-joints.chest[1])*(1+.32*tuck)
+    w.rotation.set(1.52*tuck,s*(1.76*tuck+.14*lift),s*(.15-lift*.91*sin(clock)),'YXZ')
    }
   }}
  }
