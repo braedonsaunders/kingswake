@@ -64,7 +64,7 @@ function frontage(m,lot,p){
      const wide=step*.42
      a.panel('plain',trim,x,.79,.055,wide+.31,1.57)
      const shine=(seed+i*3+j+k)%5
-     a.panel(shine?'lit':'plain',shine>2?0xbcbfbb:shine?0x85877b:weathered,x,.94,.09,wide,1.23)
+     a.panel(shine?'lit':'plain',race==='gral'?0x363b39:shine>2?0xbcbfbb:shine?0x85877b:weathered,x,.94,.09,wide,1.23)
     }
    }
   }
@@ -86,7 +86,7 @@ export function light(m,lot,{rich=false}={}){
   for(let j=0;j<Math.min(floors,4);j++){
    const y=j*eave/floors
    if(j)a.panel('plain',heart,0,y-.13,Z+.04,W,.21)
-   for(const f of [-1,1])a.panel('lit',0xc2cacc,f*W*.285,y+.92,Z+.06,Math.min(1.64,W*.17),1.35)
+   for(const f of [-1,1])a.panel('lit',p.race==='gral'?0x363b39:0xc2cacc,f*W*.285,y+.92,Z+.06,Math.min(1.64,W*.17),1.35)
   }
  }
  cutRoof(m,lot,p,rich)
