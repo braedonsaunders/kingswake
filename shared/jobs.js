@@ -590,9 +590,9 @@ export function locateJob(entry,p,time=0,w=null){
   ?min(distance(q,hold),distance(q,target)):distance(q,target)
  const onBoat=(!p?.travel&&entry.step?.afloat||target.kind==='reach'||target.kind==='reachRetry')&&p?.ship?.active
  const here=(!!p?.travel&&(!p.travel.swim||entry.step?.wet||entry.step?.trick==='bid')||onBoat)&&range<=target.r
- // The fight counts across the whole clearing. On the far bank of the
- // Cut, keep pointing to the camp until the tents are close at hand.
- const camp=entry.id==='shanty.cut'&&target.kind==='clear'&&range>8&&range<=120?
+ // A fight counts across the whole clearing. Keep pointing through
+ // the trees until the tents or the ice house are close at hand.
+ const camp=(entry.id==='shanty.cut'||entry.id==='drift.things')&&target.kind==='clear'&&range>8&&range<=120?
   'Camp '+metres(range)+' '+compass(target.x-q.x,target.z-q.z):''
  return {target,range,here,area:target.area||'',name:target.name||'',who:target.who,personKey:target.personKey,camp}
 }

@@ -337,3 +337,13 @@ test('Lew shows the price before the choice and leaves the judge open to a short
   assert.equal(p.gold,i?3:gold)
  }
 })
+
+test('a hunter returning to the Pound can still see where the camp is inside the fight radius',()=>{
+ const s=fresh(),p=s.world.add('a','Rowan'),id='drift.things'
+ p.jobs.open[id]={s:3,b:[1],n:1}
+ const e=readJob(id,p.jobs),target=stepTarget(e,s.w.time,s.w,p.id)
+ s.stand(p,{x:target.x-32,z:target.z})
+ const clue=guideLine(e,p,s.w)
+ assert.equal(clue.spot.here,true)
+ assert.match(clue.text,/1\/4.*Camp 32 m east/)
+})
