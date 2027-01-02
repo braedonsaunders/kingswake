@@ -2048,6 +2048,7 @@ async function start(){
   if(m.type==='inn')m.op==='dog'?g.dogs.event(m):g.keeper.event(m)
   if(m.type==='hall')g.halls?.event(m)
   if(m.type==='great')g.great?.event(m)
+  if(m.type==='monster')g.monsters?.event(m)
   if(m.type==='farm')g.farms?.event(m)
   if(m.type==='phantom')g.november?.event(m)
   if(m.type==='galley')g.galley.event(m)

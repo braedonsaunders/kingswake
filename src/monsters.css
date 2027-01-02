@@ -1,0 +1,10 @@
+#monster{position:fixed;left:50%;top:88px;transform:translateX(-50%);z-index:4;width:min(420px,80vw);text-align:center;pointer-events:none;color:#f6edda;font:500 16px/1.3 var(--small);text-shadow:0 1px 4px #010608}
+#monster[hidden],#monster [hidden]{display:none}
+#monster b{display:block;font:500 24px/1.2 var(--title);letter-spacing:.06em;color:#ffe2bb}
+#monster .monster-life{height:9px;margin:5px 0 4px;background:#071416d9;border:1px solid #cbac7366;box-shadow:0 1px 8px #0008}
+#monster .monster-life i{display:block;height:100%;background:linear-gradient(#b5505a,#6c1f2c);transition:width .25s}
+#monster .monster-arms{display:flex;justify-content:center;gap:7px;margin-bottom:4px}
+#monster .monster-arms i{width:8px;height:8px;border-radius:50%;background:#c98f7d;box-shadow:0 0 4px #000}
+#monster .monster-arms i.off{background:#0000;border:1px solid #9c8f7f80;box-sizing:border-box}
+#monster span{display:block}
+#monster kbd{font:inherit;border:1px solid #cbac7399;border-radius:3px;padding:0 5px}

@@ -908,7 +908,7 @@ export async function province(renderer,chart,g,api,ready){
   finishHits(scene,g.w.time)
   compose.lens=g.parley?.lens
   const warm=renderer.late?.all&&g.mode==='nav'&&!helm.ashore
-  const draw=()=>compose(scene,g.renderScale,dt,warm||g.angling?.rail||g.conjuring||g.p.waking==null&&helm.ashore&&!helm.arrival&&!helm.tender&&g.mode==='play'&&!g.night?.aloft&&!g.parley?.busy&&!g.wounds?.busy()&&!g.party?.helping&&g.scope.k<.3&&!balloons.riding&&!g.sitting?.busy&&!g.galley?.beyond()&&!g.walker?.rung&&!g.thief?.pinned()&&!(g.vault?.t<.5)&&dusk.value<.4?g.hold?.(dt,camera,sea.uniforms,warm):null)
+  const draw=()=>compose(scene,g.renderScale,dt,warm||g.angling?.rail||g.conjuring||g.mode==='nav'&&g.monsters?.ready()||g.p.waking==null&&helm.ashore&&!helm.arrival&&!helm.tender&&g.mode==='play'&&!g.night?.aloft&&!g.parley?.busy&&!g.wounds?.busy()&&!g.party?.helping&&g.scope.k<.3&&!balloons.riding&&!g.sitting?.busy&&!g.galley?.beyond()&&!g.walker?.rung&&!g.thief?.pinned()&&!(g.vault?.t<.5)&&dusk.value<.4?g.hold?.(dt,camera,sea.uniforms,warm):null)
   if(landing){
    yield
    yield* landingDraws(renderer,draw,camera)
