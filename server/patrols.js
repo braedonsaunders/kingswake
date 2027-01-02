@@ -44,6 +44,8 @@ function sail(f,r,i,q,memory,returning){
  f.enemies.push(e)
  return e
 }
+// Keep the opening formation within hail, without stopping distant patrols.
+export const waitingForCrew=(f,e)=>f.holdFire&&range(f.holdFire,e)<900
 // Only ships in sight or about to enter it need a full crew and a gunnery simulation.
 // A loaded save must never put a new ship in the middle of somebody's view.
 export function tickPatrols(world,players,spawn){
@@ -112,6 +114,7 @@ export function tickPatrols(world,players,spawn){
   }
  }
  for(const e of f.enemies)if(!e.warrant&&e.hunt&&e.hp>0&&!e.lock){
+  if(waitingForCrew(f,e))continue
   if(e.battle){exchange(world,e,players,skirmish,sailStation);continue}
   const r=huntById.get(e.hunt)
   if(r.stops){

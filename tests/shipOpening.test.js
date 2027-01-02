@@ -1,0 +1,77 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import {buildStart,starts,placePlayer} from '../server/starts.js'
+import {World} from '../server/world.js'
+import {offset,range,sinkingTime,sinkingShade} from '../shared/navy.js'
+
+test('the sinking stays visible until the last two seconds of the recovery clock',()=>{
+ const lost=720,end=lost+sinkingTime
+ assert.equal(sinkingShade(lost+10,lost),0)
+ assert.equal(sinkingShade(end-2,lost),0)
+ assert.ok(sinkingShade(end-1,lost)>0&&sinkingShade(end-1,lost)<1)
+ assert.equal(sinkingShade(end,lost),1)
+})
+
+function start(id='ship-warden'){
+ const point=starts.get(id)
+ const world=buildStart(point,[{key:'rowan',name:'Rowan'}])
+ return {world,s:world.people.rowan.ship,f:world.w.fleet}
+}
+function fire(world,p){
+ world.action(p,{type:'navy',op:'fire',bank:'deck',target:offset(p.ship,0,-145),rev:p.ship.rev})
+}
+function wait(world,n){
+ for(let i=0;i<n;i++)world.tick()
+}
+test('the Warden waits through the invitation and a reload, then fires on the same deadline',()=>{
+ const game=start(),w=new World(JSON.parse(JSON.stringify(game.world.save())))
+ const host=w.add('rowan','Rowan'),s=host.ship,f=w.w.fleet,hp=s.hp
+ const mark=w.w.time
+ wait(w,500)
+ assert.equal(s.hp,hp)
+ assert.equal(s.rig,100)
+ const guest=w.add('iris','Iris')
+ placePlayer(w,guest,1,starts.get('ship-warden'))
+ w.w.time=mark+179
+ wait(w,5)
+ assert.equal(f.holdFire.until,mark+180)
+ assert.equal(s.hp,hp)
+ assert.equal(guest.ship.hp,guest.ship.rating)
+ assert.ok(!f.shots.length)
+ wait(w,500)
+ assert.ok(!f.holdFire)
+ assert.ok(s.hp<hp||guest.ship.hp<guest.ship.rating)
+})
+test('a real shot from the host ends the opening, a guest or a gun still loading does not',()=>{
+ const {world,s,f}=start(),p=world.people.rowan,guest=world.add('iris','Iris')
+ placePlayer(world,guest,1,starts.get('ship-warden'))
+ fire(world,guest)
+ assert.ok(f.shots.some(q=>q.id===guest.ship.id))
+ s.ready.deck=world.w.time+5
+ fire(world,p)
+ assert.ok(f.holdFire)
+ s.ready.deck=0
+ fire(world,p)
+ assert.ok(f.shots.some(q=>q.id===s.id))
+ assert.ok(!f.holdFire)
+})
+test('the captain can sail into the fight before the invitation expires',()=>{
+ const {world,s,f}=start()
+ world.action(world.people.rowan,{type:'navy',op:'canvas',sail:2,rev:s.rev})
+ world.tick()
+ assert.ok(f.holdFire)
+ for(let n=0;n<500&&f.holdFire;n++)world.tick()
+ assert.ok(f.enemies.some(e=>e.hunt==='warden'&&range(s,e)<120))
+ assert.ok(!f.holdFire)
+})
+test('only naval combat starts get a single invitation window',()=>{
+ for(const id of ['three-stars','six-stars','together','apart','ship-gold','ship-queen']){
+  const {world,s,f}=start(id)
+  const hp=s.hp
+  wait(world,160)
+  assert.equal(f.holdFire.host,s.id,id)
+  assert.equal(s.hp,hp,id)
+  assert.ok(!f.shots.some(q=>q.id<0),id)
+ }
+ assert.ok(!start('brig').f.holdFire)
+})
