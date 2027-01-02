@@ -61,3 +61,17 @@ test('only an inn with a real stair loses the roped-off stair',()=>{
  assert.ok(!ward.batches.hemp)
  assert.deepEqual(village.goods,ward.goods)
 })
+
+import {belfry} from '../src/lots/kits/belfry.js'
+test('ward bells above the ridge keep the same silhouette across the water',()=>{
+ const lot={...sample,kind:'hall',seat:'High Steps',colour:0x345341}
+ for(const far of [false,true]){
+  const m=new Mason()
+  belfry(m,lot,far)
+  const y=Math.max(...Object.values(m.batches).map(b=>b.maxY))
+  assert.ok(y-profile(lot).ridge>12)
+  assert.ok(m.batches.slate&&m.batches.oak)
+  if(far)assert.ok(triangles(m)<200)
+  else assert.ok(m.batches.brass&&m.batches.flag)
+ }
+})
