@@ -83,7 +83,7 @@ function muster(world,c,state){
  for(const p of world.active.values())if(p.travel&&!p.down&&p.hp>0&&range(p.travel,c.fort?chest:c)<(c.fort?1.7:2.5)){
   mark.looted=true
   for(const q of world.active.values())if(!world.still.has(q.id)&&range(coast(q),c)<90){
-   ;(q.tales??=[]).push('cove.'+c.id+'.'+state.round)
+   q.tales.push('cove.'+c.id+'.'+state.round)
    reward(world,q,{gold:c.bounty,tools:2+c.rank,food:4,[(state.round%2?'cloth':'ore')]:4+c.rank})
    world.msg(c.name+' taken. '+crowns(c.bounty)+' and supplies.','haul',q.id)
   }

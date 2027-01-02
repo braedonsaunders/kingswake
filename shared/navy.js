@@ -98,10 +98,6 @@ for(const h of Object.values(hulls)){
  h.speed=h.mph*.44704
  h.type='Tier '+h.tier+' · '+h.people+' · '+h.role
 }
-// Wind-Runners already afloat keep the lines the captain paid for.
-const earlyRunner={...hulls.heron,mph:75,speed:75*.44704}
-export const hullVersion=(s,id)=>id===s.hull?s.hullVersion:s.owned?.includes(id)?s.plans?.[id]?.hullVersion:undefined
-export const ratedHull=(s,id=s.hull)=>id==='heron'&&hullVersion(s,id)===1?earlyRunner:hulls[id]
 // How much room she takes up beside something, paddle boxes and all.
 export const beamOf=h=>h.B+2*(h.guard||0)
 // Only the lake fleet commissions a two-decker. Keep her out of the
@@ -186,8 +182,8 @@ export const orders={sheet:'Sailors',gun:'Gunners',pump:'Carpenters',steel:'Mari
 export const orderInfo={sheet:'+10% speed and stronger oars',gun:'25% faster reload',pump:'Fight fire and mend the hull',steel:'Twice as strong on boarding'}
 export const defaults={rig:'lug',cloth:'linen',frame:'cedar',battery:'saker',deck:'bolt',hold:'shop',stern:'fog',paint:'human',prow:'yard',sail:'yard',crest:'yard'}
 export const knownKey=(t,k)=>typeof k==='string'&&Object.hasOwn(t,k)
-export const fitKey=(s,includeBinding=true)=>[s.hull,s.oldDraft,!!s.powder,!!s.western,...Object.keys(defaults).map(k=>s.fit[k]),...s.raidFit?[s.raidFit,s.colour,s.raidTrim]:[],...includeBinding&&s.tideKnot?['silver-tears']:[],...s.figurehead?[s.figurehead]:[],...s.relics?[s.relics.bow,s.relics.stern,s.relics.lantern,s.relics.swivel,s.relics.siege]:[],...s.hunt?[s.hunt,s.post,s.ruse?.paint]:[]].join('/')
-export const design=s=>({hull:s.hull,hullVersion:s.hullVersion,powder:s.powder,fit:{...s.fit},name:s.name})
+export const fitKey=(s,includeBinding=true)=>[s.hull,!!s.powder,!!s.western,...Object.keys(defaults).map(k=>s.fit[k]),...s.raidFit?[s.raidFit,s.colour,s.raidTrim]:[],...includeBinding&&s.tideKnot?['silver-tears']:[],...s.figurehead?[s.figurehead]:[],...s.relics?[s.relics.bow,s.relics.stern,s.relics.lantern,s.relics.swivel,s.relics.siege]:[],...s.hunt?[s.hunt,s.post,s.ruse?.paint]:[]].join('/')
+export const design=s=>({hull:s.hull,powder:s.powder,fit:{...s.fit},name:s.name})
 
 // One atomic bill for the entire design. Paid parts can be swapped freely.
 export function estimate(s,d){
@@ -210,28 +206,24 @@ export function estimate(s,d){
 // Hardware stays in the paid design. When there is no powder, ship
 // the same bank on windlasses, including its paid reach and heavier heads.
 const siege=Object.fromEntries(Object.entries(fittings.battery).map(([key,gun])=>[key,{...gun,name:'Siege crossbow',bow:true,desc:'Windlass bolts cut rigging and pierce hulls.'}]))
-// A paid falconet below the powder line keeps its reach and force in a ballista.
-const windlass={...fittings.deck.falcon,name:'Heavy siege crossbow',bow:true,desc:'Heavy bolts keep the old gun’s reach.'}
 const heavyBow={...fittings.deck.falcon,name:'Heavy bow cannon',dmg:44}
 const swivels={name:'Crow’s swivels',reach:132,load:1,dmg:4,v:218}
 const thrower={...fittings.deck.pot,name:'Pitch thrower',reach:285,dmg:32}
 const longGuns=Object.fromEntries(Object.entries(fittings.battery).map(([key,gun])=>[key,{...gun,reach:gun.reach*1.28,piercing:true}]))
 export function specs(s){
- const h=ratedHull(s),f=s.fit,heavy=f.frame==='iron',square=f.rig==='square',late=f.rig==='lateen'
+ const h=hulls[s.hull],f=s.fit,heavy=f.frame==='iron',square=f.rig==='square',late=f.rig==='lateen'
  const powder=h.tier>=5&&(s.id<0?!s.western&&h.people!=='orc'&&h.people!=='elf':!!s.powder)
  const swivel=!h.oared&&s.ammo==='grape'&&s.mag?.grape>0&&legendary(s,'swivel')
  const pitch=!h.oared&&legendary(s,'siege')
  const deck=pitch||h.twins?'pot':h.plant==='tug'&&powder?'falcon':f.deck==='falcon'&&!powder?'bolt':f.deck
  const mass=h.mass*(heavy?1.26:1)+(f.battery==='basilisk'?1.1:.32)*h.guns+(f.deck==='pot'?1.3:.25)
  const skill=rank(s,'captain')
- // Converted working boats keep their fittings and their safe passing width.
- const guard=h.plant==='tug'&&s.oldDraft===.7?1.1:h.guard
  const tusk=legendary(s,'ram')
  const silk=!h.oared&&!h.steam&&!s.racing&&legendary(s,'sails')
- return {...h,tusk,guard,awning:h.plant==='tug'&&s.oldDraft===.65,mass,broadside:h.guns+(s.hull==='crown'&&powder?h.lower:0),iceSkill:skill,hp:s.id<0&&s.raidFit&&s.rating||Math.round(h.hp*(heavy?1.35:f.frame==='reedbark'?1.22:1)),speed:Math.max(h.speed,s.oldSpeed||0)*(1+skill*.008)*(silk?1.22:h.steam||h.oared&&fittings.cloth[f.cloth]?.tier?1:fittings.cloth[f.cloth]?.drive??1)*(h.mass/mass)**.3,
-  draft:s.oldDraft||h.draft,turn:Math.max(s.oldTurn||0,h.turn*(1+skill*.015)*(h.steam?1:square?.87:late?1.14:1)*(h.mass/mass)**.42),hands:h.hands+(f.hold==='hammocks'?4:0),
+ return {...h,tusk,mass,broadside:h.guns+(s.hull==='crown'&&powder?h.lower:0),iceSkill:skill,hp:s.id<0&&s.raidFit&&s.rating||Math.round(h.hp*(heavy?1.35:f.frame==='reedbark'?1.22:1)),speed:h.speed*(1+skill*.008)*(silk?1.22:h.steam||h.oared&&fittings.cloth[f.cloth]?.tier?1:fittings.cloth[f.cloth]?.drive??1)*(h.mass/mass)**.3,
+  turn:h.turn*(1+skill*.015)*(h.steam?1:square?.87:late?1.14:1)*(h.mass/mass)**.42,hands:h.hands+(f.hold==='hammocks'?4:0),
   cargo:h.cargo+Math.ceil(rank(s,'quartermaster')/4)+(f.hold==='racks'?3:0),kits:f.hold==='shop'?3:f.hold==='locker'?1:2,
-  stern:fittings.stern[f.stern||'fog'],deck,shot:h.plant==='tug'?fittings.deck.pot:powder?(legendary(s,'cannons')?longGuns:fittings.battery)[f.battery]:siege[f.battery],swivel,gun:swivel?swivels:pitch?thrower:h.plant==='tug'&&powder?heavyBow:s.oldSpeed&&deck==='bolt'&&f.deck==='falcon'?windlass:fittings.deck[deck]}
+  stern:fittings.stern[f.stern||'fog'],deck,shot:h.plant==='tug'?fittings.deck.pot:powder?(legendary(s,'cannons')?longGuns:fittings.battery)[f.battery]:siege[f.battery],swivel,gun:swivel?swivels:pitch?thrower:h.plant==='tug'&&powder?heavyBow:fittings.deck[deck]}
 }
 // A bigger hold is worth more, but not as many times more as it is bigger.
 export const travelCredit=(h,d)=>Math.round((8+d/1000*2.35)*(1+h.cargo**.8*.13)*(h.plant==='tug'?1.4:1))
@@ -292,7 +284,7 @@ export function builder(hull,port){
 }
 export function vessel(id,port,hull='swift'){
  const paint=builder(hull,port)
- const s={id,hullVersion:2,western:id<0&&port.x< -20000,name:'Daybreak',hull,fit:{...defaults,paint},port:port.id,known:[port.id],owned:[],total:0,prizes:0,victories:0,
+ const s={id,western:id<0&&port.x< -20000,name:'Daybreak',hull,fit:{...defaults,paint},port:port.id,known:[port.id],owned:[],total:0,prizes:0,victories:0,
   active:false,x:port.x,z:port.z,yaw:port.yaw||0,speed:0,sway:0,rudder:0,turn:0,heel:0,canvas:0,sail:0,oars:0,anchor:true,trim:null,
   order:'sheet',passage:false,pilot:false,warp:1,route:[],rev:0}
  if(id>0){muster(s);s.morale=75;s.crew=specs(s).hands}
@@ -334,7 +326,7 @@ export function sailing(s,t,h=specs(s)){
  // The wind helps those who use it. It never leaves anybody standing.
  const pull=h.oared?1:h.steam?1.12:s.racing?1.06:w.speed===0?0:.76+.32*Math.min(Math.max(1.3,w.speed/10),polar*(.42+.58*w.speed/10))
  const skilled=s.stations?.trim&&s.trim!=null&&!h.steam?1+.08*clamp(1-Math.abs(trim-wanted)/15,0,1):1
- const top=h.speed*(h.oared||s.oldSpeed||h.steam||h.enemy?1:.797)*(h.iceSkill?1+.012*h.iceSkill*weatherAt(t,s.x,s.z).storm:1)*pull*efficiency*skilled*(.36+.64*s.rig/100)*crew*(s.order==='sheet'?1.1:1)*(s.gust>t?1.3:1)*(s.burst?h.sweeps?1.72:burst.push:1)
+ const top=h.speed*(h.oared||h.steam||h.enemy?1:.797)*(h.iceSkill?1+.012*h.iceSkill*weatherAt(t,s.x,s.z).storm:1)*pull*efficiency*skilled*(.36+.64*s.rig/100)*crew*(s.order==='sheet'?1.1:1)*(s.gust>t?1.3:1)*(s.burst?h.sweeps?1.72:burst.push:1)
  return {wind:w,rel,trim,wanted,efficiency,skilled,top,crew,steam:!!h.steam}
 }
 export const damp=(a,b,r,dt)=>b+(a-b)*Math.exp(-dt*r)
@@ -385,7 +377,7 @@ export function drive(s,h,flow,helm,dt){
  s.heel=damp(s.heel,clamp(-side*.13-v*s.turn*.038,-.34,.34),2.7*k+.3,dt)
  // Cap the track, including sideways motion and bursts. Old light
  // hulls retain their faster lines up to the lake limit.
- const limit=s.oldSpeed||h.enemy?75*.44704:h.mph*.44704
+ const limit=h.enemy?75*.44704:h.mph*.44704
  const ratio=limit/Math.hypot(s.speed,s.sway)
  if(ratio<1){s.speed*=ratio;s.sway*=ratio}
  return offset(s,s.sway*dt,-s.speed*dt)

@@ -29,7 +29,7 @@ export async function lake(t){
      if(m.type===type)return m
     }
    }
-   send({type:'join',v:5,game})
+   send({type:'join',game})
    const welcome=JSON.parse((await next(ws,'message'))[0])
    return {ws,send,wait,welcome,leave:async()=>{ws.close();await next(ws,'close')}}
   }

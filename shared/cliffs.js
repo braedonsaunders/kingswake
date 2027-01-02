@@ -25,7 +25,7 @@ function section(a,x,z,u,v){
  let h=0,weight=0
  const heights=[0],X=x+u*4,Z=z+v*4,ground=a.raw||a.height
  // Measure natural rock, not road embankments, and leave every carriageway clear.
- if(a.surveyAt(X,Z)&&shoreKind(a.country,X,Z)===0&&a.country.wild(X,Z)>.75&&!a.treeFree?.(X,Z)&&!track(X,Z,6)&&!track(x,z,4)){
+ if(a.surveyAt(X,Z)&&shoreKind(a.country,X,Z)===0&&a.country.wild(X,Z)>.75&&!track(X,Z,6)&&!track(x,z,4)){
   for(let k=1;k<steps.length;k++){
    const d=steps[k]
    const next=ground(x+d*u,z+d*v)

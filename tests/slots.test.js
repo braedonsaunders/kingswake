@@ -55,7 +55,7 @@ test('a stack can be put on a chosen square, and half of one can be taken away',
  let l=[['wood',30]];place(l,'stone',20,4);assert.deepEqual(settle(l,{wood:30,stone:20}),[['wood',30],null,null,null,['stone',20]])
  l=[['wood',60],['wood',60]];lift(l,0,'wood',30);assert.deepEqual(settle(l,{wood:90}),[['wood',30],['wood',60]])
 })
-test('a broken layout from an old or strange save is put right',()=>{
+test('invalid slot values cannot change the inventory total',()=>{
  for(const l of [null,'x',{},[1,'a',['gold',5],['__proto__',3],['wood','9'],['wood',-4],['wood',1e9]]])assert.deepEqual(tally(settle(l,{wood:250})),{wood:250})
  assert.equal(weigh({wood:10,ore:2,dressing:3}),29);assert.equal(rowsFor([]),5);assert.ok(rowsFor(Array(40).fill(null))>=7)
 })

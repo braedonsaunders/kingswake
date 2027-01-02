@@ -13,8 +13,8 @@ const rainSpoken=new Set()
 const bumpTurns=new Turns()
 
 const SOUND_EVENT={
- 'rifle-fire':'shot','musket-fire':'shot','pistol-fire':'shot','scatter-fire':'shot',
- 'repeater-fire':'shot','cannon':'shot','cannon-near':'shot',
+ 'musket-fire':'shot','pistol-fire':'shot','scatter-fire':'shot',
+ 'cannon':'shot','cannon-near':'shot',
  'snap':'tool',
  'run-aground':'dock','hull-smash':'dock'
 }

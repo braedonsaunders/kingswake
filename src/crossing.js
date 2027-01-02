@@ -149,7 +149,7 @@ export function survey(p){
  // A late builder used to bring its shaders several frames after landing.
  // Start those imports while the survey has priority over the same queue.
  if(x!=null&&z!=null)for(const s of sites){
-  if(!s.gone&&Math.hypot(s.x-x,s.z-z)<(s.view||700))buildersFor(s.build||s.id,s.id)
+  if(Math.hypot(s.x-x,s.z-z)<(s.view||700))buildersFor(s.build||s.id,s.id)
  }
  return atlas
 }
@@ -170,14 +170,12 @@ export async function crossing(g,view,api){
  const base=await atlasP
  const ready=await preparing?.catch(()=>null)
  preparing=null
- // The title's coast was made without the player's saved ground.
- const {oldGround:boxes,laserGround:surveyed,cragGround:edged}=g.w.province
- const reuse=!boxes?.length&&!surveyed?.length&&!edged?.length&&ready&&ready.quality===g.options.quality&&ready.chart.source===base
+ const reuse=ready&&ready.quality===g.options.quality&&ready.chart.source===base
  if(ready&&!reuse){
   ready.dispose()
   view.renderer.shadowMap.enabled=g.options.quality!=='low'
  }
- const chart=reuse?ready.chart:realmLand(base,[],boxes,surveyed,edged)
+ const chart=reuse?ready.chart:realmLand(base)
  // Cuts can arrive while the province is still loading.
  g.shore=chart
  g.earth.forEach(chart.apply)

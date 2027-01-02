@@ -41,27 +41,15 @@ export const poses={
   rest:wrist('rest',.013,-.012,-.014),fire:wrist('trigger',.013,-.012,-.014),left:under(P('scatter').fore),
   work:bring(P('scatter').muzzle,[-.8,.35,-6.52],[.88,.33,.26])
  },
- repeater:{
-  hip:pose([1.02,-1.36,-2.85],[.03,.055,0]),aim:sighted('repeater',6.2),run:pose([.95,-1.75,-3],[.32,.72,.3]),
-  rest:wrist('rest',.013,-.018,-.012),fire:wrist('trigger',.013,-.018,-.012),left:under(P('repeater').fore),
-  work:bring(P('repeater').gate,[.1,-.7,-4.4],[.2,.5,1.15])
- },
- rifle:{
-  hip:pose([1.02,-1.4,-2.8],[.03,.055,0]),aim:sighted('rifle',1.7),run:pose([.95,-1.75,-3],[.32,.72,.3]),
-  rest:wrist('rest',.013,-.012,-.014),fire:wrist('trigger',.013,-.012,-.014),left:under(P('rifle').fore),
-  work:bring(P('rifle').breech,[.25,-.72,-4],[.2,.36,.42])
- }
 }
 const soft=(x,a,b)=>{const t=Math.min(1,Math.max(0,(x-a)/(b-a)));return t*t*(3-2*t)},span=(t,a,b,c,d)=>soft(t,a,b)*(1-soft(t,c,d))
 // Work for both hands. stage, right and left: where something is at which second. say: what
 // is heard then. move: the pieces, as turns about their own pins and as slides.
 // held: a loose piece that goes with a hand from its first second to its second, what it
 // stays on after that, and where it is on the gun when that hand is there.
-const m=poses.musket,f=poses.rifle,w=poses.repeater
+const m=poses.musket
 const rodEnd=R('fist',[.012,.004,-1.03],[-1,0,0],[0,-.9,-.5],'grasp'),flint=R('fist',[.05,.075,-.055],[-.9,-.3,-.3],[-.3,-.2,-1])
 const pour=R('pinch',[.02,.06,-1.215],[-.8,-.3,.5],[-.6,.1,-.8]),shaft=L('fist',[-.014,.02,-.965],[1,.1,.1],[.15,-.55,-.85])
-const gate=R('pinch',[.034,.03,-.13],[-.8,-.1,-.6],[-.55,.5,-.7])
-const spur=R('fist',[.014,.07,-.026],[-.7,-.6,-.2],[-.65,.35,-.7]),wing=R('fist',[.024,.066,-.076],[-.8,-.5,-.2],[-.65,.35,-.7]),breech=R('pinch',[.028,.066,-.07],[-.8,-.5,-.3],[-.6,.35,-.7])
 // Prime and seat a paper charge with the free hand. Keep the two
 // magazine clocks, including a partly loaded gun, in the firing rules.
 function prime(k,duration){
@@ -96,20 +84,5 @@ export const acts={
  },
  pistol:prime('pistol',2.2),
  scatter:prime('scatter',1.9),
- repeater:{
-  stage:[[0,w.work],[9,w.work]],right:[[-.28,w.rest],[-.05,pouch],[.2,gate],[.27,gate],[.36,pouch]],left:[[0,w.left],[9,w.left]],
-  held:{round:['right',-.03,.3,gate]},say:[[.12,'gun-gate'],[.24,'gun-shell']],
-  move(t,o){o.round.push=soft(t,.2,.28)}
- },
- rifle:{
-  stage:[[0,0],[.26,f.work],[1.3,f.work],[1.66,0]],
-  right:[[0,f.rest],[.14,spur],[.26,spur],[.34,wing],[.46,wing],[.62,pouch],[.7,pouch],[.96,breech],[1.1,breech],[1.2,wing],[1.32,wing],[1.56,f.rest]],
-  left:[[0,f.left],[1.7,f.left]],
-  held:{round:['right',.66,1.24,breech]},
-  say:[[.24,'gun-cock'],[.42,'gun-block-open'],[1.08,'gun-shell'],[1.3,'gun-block-close']],drop:.44,
-  move(t,o){o.hammer.turn=.9*soft(t,.14,.26);o.block.turn=1.3*soft(t,.34,.46)*(1-soft(t,1.2,1.31));o.round.push=soft(t,.98,1.1)}
- }
 }
-// The hand on the lever, for the moment between two shots.
-export const working=R('fist',[.016,-.05,-.012],[-1,0,0],[0,-.55,-.85],'lever')
 export {soft,span}

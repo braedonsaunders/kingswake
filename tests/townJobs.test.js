@@ -138,7 +138,7 @@ test('town choices require the tool, the goods and a visit',()=>{
  assert.equal(b.done[id].e,'A breakfast crew')
 })
 
-for(const old of [true,false])test('two open books survive 1200 ticks '+(old?'from the separate journal':'from the joined journal'),()=>{
+test('two open books survive 1200 ticks',()=>{
  const game=new World()
  game.add('a','Rowan');game.add('b','Kit')
  const save=JSON.parse(JSON.stringify(game.save()))
@@ -146,8 +146,7 @@ for(const old of [true,false])test('two open books survive 1200 ticks '+(old?'fr
  for(const p of Object.values(save.people)){
   p.jobs=emptyJobs()
   p.jobs.open['yellek-siding.turntable-wager']={s:3,b:[1],n:0}
-  if(old)p.quests={open:{crown:{path:[1],base:b.base},veil:{path:[0],base:{released:12}}},done:{bowls:[0,1,0]},track:'crown',stays:['west']}
-  else Object.assign(p.jobs,{open:{...p.jobs.open,crown:b,'town-veil':{s:0,n:0,b:[],base:{released:12}}},done:{'town-bowls':{b:[1,0]}},track:'crown',stays:['west']})
+  Object.assign(p.jobs,{open:{...p.jobs.open,crown:b,'town-veil':{s:0,n:0,b:[],base:{released:12}}},done:{'town-bowls':{b:[1,0]}},track:'crown',stays:['west']})
  }
  const world=new World(save)
  for(const k of ['a','b'])world.add(k,save.people[k].name)
@@ -161,45 +160,4 @@ for(const old of [true,false])test('two open books survive 1200 ticks '+(old?'fr
   assert.deepEqual(p.jobs.stays,['west'])
   assert.equal(p.jobs.track,'crown')
  }
-})
-
-test('a court answer survives on both copies of the old lake',()=>{
- const game=new World()
- for(const name of ['Lee','Kit'])game.add(name,name)
- const save=JSON.parse(JSON.stringify(game.save()))
- save.w.realm={tales:{oak:{choice:2},west:{choice:0,closed:true},thorn:{}}}
- for(const p of Object.values(save.people))p.realm={track:'oak'}
- const restored=new World(save)
- for(const p of Object.values(new World(JSON.parse(JSON.stringify(restored.save()))).people)){
-  const b=p.jobs
-  assert.equal(b.track,'letter-oak')
-  assert.equal(readJob('letter-oak',b).step.who,'oak.local')
-  assert.deepEqual(b.open['letter-oak'].b,[2])
-  assert.equal(readJob('letter-thorn',b).step.who,'veil.local')
-  assert.deepEqual(b.done['letter-west'].b,[0])
-  assert.ok(!b.open['letter-west'])
- }
-})
-
-test('counter stamps, paid claims and the bell in the water survive a second save',()=>{
- const game=new World()
- game.add('a','Ena')
- const save=JSON.parse(JSON.stringify(game.save()))
- save.people.a.tales=['deux-boot','deux-shod','crown-short','deux-iron','deux-delivered','deux-votes',
-  'fork-paid','glasshouse/parcels/first/3','glasshouse/hotel/first/1']
- const first=new World(save)
- const again=new World(JSON.parse(JSON.stringify(first.save())))
- const b=again.people.a.jobs
- assert.equal(readJob('crown-scale',b).step.who,'crown.market')
- assert.equal(readJob('deux-letter',b).step.who,'crown.court')
- assert.equal(readJob('deux-iron',b).step.who,'elm.court')
- assert.equal(readJob('deux-votes',b).step.to,'saint.court')
- assert.equal(readJob('saint-sun',b).step.site,'saint.baker')
- for(const id of ['fork-free','drift-bell','deux-boot']){
-  assert.ok(b.done[id])
-  assert.ok(again.w.province.jobs.changes[id].keep)
-  assert.ok(!b.open[id])
- }
- assert.equal(again.w.province.jobs.changes['deux-boot'].keep,'tub')
- assert.equal(again.people.a.gold,game.people.a.gold)
 })

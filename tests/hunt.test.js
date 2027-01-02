@@ -139,11 +139,11 @@ test('one quiet arrow leaves meat and hide at the carcass, even across a restart
 test('shots must intersect the low body, loud misses scatter prey and farm animals are excluded',()=>{
  for(const kind of ['fox','hare','raccoon']){
   const {p,e,w,tick,move,aim,q}=hunt(kind,9)
-  p.gear.rifle=true;p.loaded={rifle:true};p.tool='rifle';p.aim=true;tick(5)
+  p.gear.musket=true;p.loaded={musket:1};p.tool='musket';p.aim=true;tick(5)
   aim();q.pitch=.1;move('attack');tick()
   assert.equal(e.hp,quarry[kind].hp);assert.ok(e.flee>w.time)
   const fresh=hunt(kind,9)
-  fresh.p.gear.rifle=true;fresh.p.loaded={rifle:true};fresh.p.tool='rifle';fresh.p.aim=true;fresh.tick(5)
+  fresh.p.gear.musket=true;fresh.p.loaded={musket:1};fresh.p.tool='musket';fresh.p.aim=true;fresh.tick(5)
   fresh.aim();fresh.move('attack');fresh.tick()
   assert.equal(fresh.e.hp,0,kind)
  }
@@ -159,7 +159,7 @@ test('two hunters can see the same kill but the goods are awarded once',()=>{
  const before=heed(null,JSON.parse(JSON.stringify({...world.snap(),rev:stream.rev})))
  const start=p.goods.furs+friend.goods.furs
  for(const a of [p,friend]){
-  a.gear.rifle=true;a.tool='rifle';a.loaded={rifle:true};a.aim=true
+  a.gear.musket=true;a.tool='musket';a.loaded={musket:1};a.aim=true
  }
  tick(4)
  move('attack')
@@ -187,7 +187,7 @@ test('two hunters can see the same kill but the goods are awarded once',()=>{
 test('a wall stops a shot, and a player who stays still can draw without scattering a deer',()=>{
  const {e,p,q,v,aim,tick,move}=hunt('deer',19)
  aim()
- p.tool='rifle';p.gear.rifle=true;p.loaded={rifle:true};p.aim=true
+ p.tool='musket';p.gear.musket=true;p.loaded={musket:1};p.aim=true
  v.builds.push({kind:'wall',x:q.x,z:q.z-4,y:q.y,r:0,id:999,done:true})
  tick(5)
  assert.ok(!e.flee)

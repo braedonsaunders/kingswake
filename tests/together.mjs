@@ -8,7 +8,7 @@ process.env.VITE_DIAG='1'
 const {voyage,known,pulse,wait}=await import('./harness.mjs')
 const place=process.argv[2]||'riviere-aux-joncs',road=place==='road'
 const delay=Number(process.env.DELAY||0),duel=place!=='rider'&&process.env.FIGHT!=='0'
-let target,gun='repeater'
+let target,gun='pistol'
 const v=await voyage('together-'+place+'-'+delay,async({world,p,w})=>{
  const q=world.add('iris','Iris');w.time=700
  let x,z,yaw=0,s
@@ -65,7 +65,7 @@ const v=await voyage('together-'+place+'-'+delay,async({world,p,w})=>{
   o.shipless=false;o.district=place==='town'?'west':''
   if(place!=='deck')o.travel={x:x+dx,z,y:townAt(world.atlas,x+dx,z)?.ground(x+dx,z)??world.atlas.height(x+dx,z),yaw,pitch:-.04,steps:0}
   o.tool='hands';o.safe=1e9
-  const k=o===p?gun:'rifle'
+  const k=o===p?gun:'musket'
   o.gear[k]=true;o.belt=['axe','pick','shovel','sword',k,'hammer',null,'lantern']
   o.loaded={[k]:1};if(place==='own'){o.gear.pistol=true;o.belt[5]='pistol';o.loaded.pistol=1}o.skills.fighting=5;Object.assign(o.goods,{ammo:5})
  }
@@ -190,7 +190,7 @@ function aim(page){
      }
     })
     if(!goal)return {missing:id,mode:s.mode}
-    const eye=kw.gun?.sight?.(kw.p.tool==='hands'?'rifle':kw.p.tool)?.eye||{x:q.x,z:q.z,y:q.y+1.67}
+    const eye=kw.gun?.sight?.(kw.p.tool==='hands'?'musket':kw.p.tool)?.eye||{x:q.x,z:q.z,y:q.y+1.67}
     const dx=goal[12]-eye.x,dz=goal[14]-eye.z,dy=goal[13]-eye.y
     const yaw=Math.atan2(dx,-dz)-q.yaw,pitch=Math.atan2(dy,Math.hypot(dx,dz))
     const x=Math.round(Math.atan2(Math.sin(yaw),Math.cos(yaw))/k),y=Math.round((q.pitch-pitch)/k)

@@ -84,7 +84,7 @@ export function stock(world,p){
  return {row,put,bays}
 }
 if(process.argv[1]&&import.meta.url===pathToFileURL(realpathSync(process.argv[1])).href){
- const [from,to]=process.argv.slice(2),world=new World(JSON.parse(readFileSync(from))),p=world.people.get?.('wayfarer')||world.people.wayfarer
+ const [from,to]=process.argv.slice(2),world=new World(JSON.parse(readFileSync(from))),p=world.people.wayfarer
  const {row,put,bays}=stock(world,p);console.log(put.join('\n')||'Filled up');for(const b of row)console.log(b.id,b.label,b.x,b.z,'r',b.r,'load',loadOf(b.goods),'of',chestSize(b),Object.keys(b.rack||{}).length,'in the rack')
  for(const b of bays)console.log(b.id,'stall',b.x,b.z,'y',b.y,b.furniture.map(f=>f.kind).join())
  if(to)writeFileSync(to,JSON.stringify(world.save()))

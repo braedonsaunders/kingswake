@@ -43,9 +43,9 @@ export function cargo(p){
  return [...tools.filter(k=>owns(p,k)),...Object.keys(supplies).filter(k=>owns(p,k))]
 }
 export function initKit(p){
- p.issued??=Object.fromEntries(Object.keys(starter).map(k=>[k,1]))
- p.worn??=p.gear.coat?{body:'coat'}:{}
- p.belt??=['axe','pick','shovel','sword','hammer',p.gear.bow?'bow':null,p.gear.drill?'drill':null,'lantern']
+ p.issued=Object.fromEntries(Object.keys(starter).map(k=>[k,1]))
+ p.worn={}
+ p.belt=['axe','pick','shovel','sword','hammer',null,null,'lantern']
 }
 export function newItem(p,k){
  if(!owns(p,k)||p.belt.includes(k))return

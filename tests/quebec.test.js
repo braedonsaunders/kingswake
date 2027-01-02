@@ -149,7 +149,7 @@ test('qcReact and qcShoutFrom enforce 15 m range, 120 s cooldown, and serious-sc
  // Direct villager bump shout + sound routing check
  assert.equal(qcShoutFrom(g,{id:'test-place',y:0},kit,adult,'bump',400),true)
  assert.equal(barks.at(-1).event,'bump')
- assert.equal(qcCheckSound(g,'rifle-fire',{x:100,y:0,z:100},600),true)
+ assert.equal(qcCheckSound(g,'musket-fire',{x:100,y:0,z:100},600),true)
  assert.equal(barks.at(-1).event,'shot')
  assert.equal(qcCheckSound(g,'snap',{x:100,y:0,z:100},800),true)
  assert.equal(barks.at(-1).event,'tool')
@@ -189,9 +189,9 @@ test('Live shouts stay silent during parley/talk, real fights, once per rain sho
  // Silent during a real fight (enemies near, recent hurt feedback, recent casualty, active fight)
  const withEnemy=mkGame({w:{time:1000,enemies:[],province:{enemies:[{id:1,hp:40,x:112,z:100}],sites:{state:{}},casualties:{}},fleet:{enemies:[]}}})
  assert.equal(inRealFight(withEnemy,site,{x:100,y:0,z:100}),true)
- assert.equal(qcCheckSound(withEnemy,'rifle-fire',{x:100,y:0,z:100},300),false)
- assert.equal(qcCheckSound(mkGame({feedback:{kind:'hurt',time:48}}),'rifle-fire',{x:100,y:0,z:100},300),false)
- assert.equal(qcCheckSound(mkGame({fight:true}),'rifle-fire',{x:100,y:0,z:100},300),false)
+ assert.equal(qcCheckSound(withEnemy,'musket-fire',{x:100,y:0,z:100},300),false)
+ assert.equal(qcCheckSound(mkGame({feedback:{kind:'hurt',time:48}}),'musket-fire',{x:100,y:0,z:100},300),false)
+ assert.equal(qcCheckSound(mkGame({fight:true}),'musket-fire',{x:100,y:0,z:100},300),false)
 
  // Rain: one shout per shower for the whole place until rain clears
  assert.equal(qcShoutFrom(g,site,kit,adult1,'rain',300),true)

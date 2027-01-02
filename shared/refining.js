@@ -1,5 +1,5 @@
 // Packed intermediates go on the same shelves, ships and market boards as
-// their ingredients. Append to this list: old port quotes are positional.
+// their ingredients.
 export const refined={
  peg:{name:'Wooden pin',weight:.15,base:14,from:'Crafting table'},
  bar:{name:'Steel billet',weight:1.5,base:76,from:'Bellows furnace'},

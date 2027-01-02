@@ -360,7 +360,7 @@ test('Anti-cheat validation rejects stale rev, remote interaction, missing goods
  reject(game,p,pkt(p,'test_ledger','step',{choice:-1}))
 })
 
-test('Save and reload preserves jobs, restores dropped parcels, and tolerates old saves and edited or removed jobs',()=>{
+test('Save and reload preserves jobs and restores dropped parcels',()=>{
  const {game,p,w}=fixture()
  p.goods.wood=3;p.goods.cloth=2
  moveToJob(game,p,'test_cask')
@@ -370,26 +370,14 @@ test('Save and reload preserves jobs, restores dropped parcels, and tolerates ol
  standAt(p,{x:408,z:302})
  game.action(p,pkt(p,'test_cask','dropParcel'))
 
- // Inject a removed job id into open/done/track and an old-style save without p.jobs.
- p.jobs.open.deleted_job={s:5,b:[2]}
- p.jobs.done.deleted_done=1
  const snap=game.save()
- delete snap.people.poppy.jobs
 
  const game2=new World(snap)
  const p2=game2.add('birch','Birch')
- const b2=game2.add('poppy','Poppy')
 
  // Rejoined player gets their dropped parcel restored cleanly.
  const bag2=parcelOf(game2.w,p2.id,'test_cask')
  assert(bag2&&bag2.dropped&&bag2.x===408&&bag2.z===302)
- // Removed jobs return null without throwing.
- assert.equal(readJob('deleted_job',p2.jobs),null)
- assert.equal(readJob('deleted_done',p2.jobs),null)
- // Player from old save without p.jobs can accept jobs normally.
- moveToJob(game2,b2,'test_pegs')
- game2.action(b2,pkt(b2,'test_pegs','accept'))
- assert.equal(b2.jobs.open.test_pegs.s,0)
 })
 
 test('Hunt spawns quarry on approach, cleans up on leave, counts kills and completes',()=>{

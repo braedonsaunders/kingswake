@@ -122,8 +122,8 @@ test('or have it printed, and they are only islands',()=>{
  assert.ok(book.open['grand.told']&&!book.open['grand.kept']);assert.equal(p.gold,gold+130,"the fee, and what it does for a name");assert.ok(spared(q,book))
  const n=luck().length;pace(w,p,25965,-3925,300);assert.equal(luck().length,n);assert.equal(page(w,p,'grand','boatman'),'told')
 })
-test('an old save has had no bad luck yet, and what was lost is kept',()=>{
- const {w,p}=party();p.isle.gold=5;const s=copy(w.save());for(const q of Object.values(s.players||{}))if(q.name==='Gareth')delete q.isle
+test('bad luck and losses stay with each player on reload',()=>{
+ const {w,p}=party();p.isle.gold=5;const s=copy(w.save())
  const again=new World(s,()=>{}),a=again.add('one','Iris'),b=again.add('two','Gareth')
  assert.equal(a.isle.gold,5);assert.deepEqual([b.isle.gold,b.isle.food,b.isle.n],[0,0,0])
 })

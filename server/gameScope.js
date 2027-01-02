@@ -4,6 +4,6 @@ const current=new AsyncLocalStorage()
 scopeFrom(()=>current.getStore())
 
 export function gameScope(){
- const state={towns:new WeakMap(),gone:new Set(),cells:new Map()}
+ const state={towns:new WeakMap()}
  return fn=>current.run(state,fn)
 }

@@ -1,13 +1,11 @@
 import {copper,amountOf,exactCoin,crowns,fromSilver} from '../shared/purse.js'
 import {armedTool} from '../shared/arms.js'
 import {roomKeys} from '../shared/workshop.js'
-import {restoreShelves} from '../shared/shops.js'
-import {refined} from '../shared/refining.js'
 import {takeLoot} from './loot.js'
 // A player has a purse and a pack. Stores, holds and unclaimed rewards use
 // the same transactions. An account never comes from a network message.
 import {settle as layoutFor,sorted,lift,place,arrange,square} from '../shared/slots.js'
-import {cargoKeys,cargoNames,pouch,holdLimit,loadOf,manages,fits,burden,pileDistance,chestSize,chestAccess,nearby,townHere,holdHere} from '../shared/goods.js'
+import {cargoKeys,cargoNames,pouch,holdLimit,loadOf,manages,fits,pileDistance,chestSize,chestAccess,nearby,townHere,holdHere} from '../shared/goods.js'
 import {trunkAccess} from '../shared/trunks.js'
 import {roomFor,storesOf} from '../shared/townLife.js'
 import {district} from '../shared/streets.js'
@@ -19,74 +17,14 @@ import {stow,draw,racked,contents,stowable,gearOf} from '../shared/gear.js'
 import {refillRack} from '../shared/kitOut.js'
 import {newItem} from '../shared/kit.js'
 
-export const goodsVersion=3
 export function canBuild(w,p,b){
  return mayBuild(w.province,p,b)
 }
 export const emptyGoods=()=>Object.fromEntries(cargoKeys.map(k=>[k,0]))
 export const newStore=()=>({...emptyGoods(),gold:0})
 export const newPockets=()=>({gold:0,goods:{...emptyGoods(),food:4},held:emptyGoods(),stores:{}})
-const savedKeys=[...cargoKeys,'powder','shot']
-export const validGoods=o=>!!o&&typeof o==='object'&&!Array.isArray(o)&&savedKeys.every(k=>
+export const validGoods=o=>!!o&&typeof o==='object'&&!Array.isArray(o)&&cargoKeys.every(k=>
  !Object.hasOwn(o,k)||(Number.isSafeInteger(o[k])&&o[k]>=0))
-// Only balances and their orders change. A ship's selected cannon shot,
-// a player's last shot number and the armour rating are unrelated.
-function combine(o){
- if(!o||!Object.hasOwn(o,'shot')&&!Object.hasOwn(o,'powder'))return
- o.ammo=Math.max(o.ammo||0,o.powder||0,o.shot||0)
- delete o.shot;delete o.powder
-}
-function quote(o){
- if(!o||!o.powder&&!o.shot)return
- o.ammo??=o.powder||o.shot
- delete o.shot;delete o.powder
-}
-function rename(o,k){
- if(o?.[k]==='powder'||o?.[k]==='shot')o[k]='ammo'
-}
-export function restoreAmmo({w,people}){
- const v=w.province
- for(const p of Object.values(people)){
-  combine(p.goods);combine(p.held)
-  for(const s of [p.ship,p.own,...p.ships||[]])combine(s?.goods)
- }
- for(const b of v.builds){combine(b.goods);rename(b,'makes')}
- for(const t of Object.values(v.trunks||{}))combine(t.goods)
- for(const list of [v.piles,v.loot])for(const o of list||[])combine(o.goods)
- for(const d of Object.values(v.hearths||{})){
-  combine(d.stock);combine(d.kept);combine(d.sacks);quote(d.board)
-  for(const l of Object.values(d.lines||{})){
-   for(const plan of [l,l.next]){rename(plan,'send');rename(plan,'bring')}
-   for(const item of [l.load,l.got,l.traded,l.receipt])rename(item,'k')
-  }
- }
- restoreShelves(w)
- for(const port of Object.values(w.market||{}))quote(port)
-}
-// Existing lakes have no balances yet for the new trade goods. Routes and
-// inventory transfers both do arithmetic directly on these balances.
-export function fillBalances(people,v){
- const fill=o=>{if(o)for(const k of cargoKeys)o[k]??=0}
- for(const p of Object.values(people)){
-  fill(p.goods);fill(p.held)
-  // Former workshop balances were weightless. Never slow a returning player.
-  // Excess goes to the same collection point as quest rewards.
-  if(p.parts){
-   const {free}=burden(p)
-   for(const k of Object.keys(refined)){
-    const n=p.parts[k]
-    if(!Number.isSafeInteger(n)||n<=0)continue
-    const keep=Math.min(n,fits(p,k,free))
-    p.goods[k]+=keep;p.held[k]+=n-keep
-   }
-   delete p.parts
-  }
-  fill(p.ship?.goods);fill(p.own?.goods);for(const s of p.ships||[])fill(s.goods)
- }
- for(const b of v.builds)if(chestSize(b))fill(b.goods)
- for(const pile of v.piles)fill(pile.goods)
- for(const d of Object.values(v.hearths||{}))fill(d.stock)
-}
 export const good=k=>typeof k==='string'&&Object.hasOwn(cargoNames,k)
 const valid=b=>b&&typeof b==='object'&&!Array.isArray(b)&&Object.entries(b).every(([k,n])=>(k==='gold'?exactCoin(n):good(k)&&Number.isSafeInteger(n))&&n>=0)
 export const hold=s=>({goods:s.goods,limit:holdLimit(s)-racked(s).length-(s.pocket?.n||0)})

@@ -1,7 +1,7 @@
 import {offset} from '../shared/navy.js'
 import {keepsakes,trophyKey} from '../shared/huntTrophies.js'
 import {townAt} from '../shared/lakeside.js'
-import {patterns,icePlans,bunker,rigs,planFor,hasPlan,rigOf,planSale,nearFire} from '../shared/iceFleet.js'
+import {patterns,icePlans,rigs,planFor,planSale,nearFire} from '../shared/iceFleet.js'
 const icePatterns=patterns()
 import {hutFloors,insideHut} from '../shared/iceRig.js'
 import {valuables} from '../shared/goods.js'
@@ -22,13 +22,13 @@ import {resyncHold} from './holds.js'
 import {seats,atStation,comfort,costOf,tiered,nextTier,duration,furniture,learned,materials,placementError,prerequisites,
  reach,within,recipes,snap,baseOf,storeyOf,tech,usable,useError} from '../shared/workshop.js'
 
-// Old saves may already have won the gift. Mark the award on the gift
+// Mark the award on the gift
 // itself so a trophy placed in somebody else's hall never duplicates.
 export function giveTrophies(p){
  for(const key in p.gifts){
   const won=p.gifts[key]
   if(!won||won.trophy||!Object.hasOwn(keepsakes,key))continue
-  const id=trophyKey(key),stores=p.stores??={}
+  const id=trophyKey(key),stores=p.stores
   stores[id]=(stores[id]||0)+1
   p.gifts[key]={...won,trophy:true}
  }
@@ -37,21 +37,6 @@ function learnRig(p,k){
  const kit=p.workshop??={}
  ;(kit.icePlans??={})[k]=true
 }
-export function initWorkshop(world){
- for(const v of Object.values(world.w.province.vehicles||{})){
-  if(!rigOf(v))continue
-  // Ships commissioned with the old inexhaustible core start hot and full.
-  if(v.kind==='dread')v.fuel??=bunker
-  const p=Object.values(world.people).find(o=>o.id===v.owner)
-  if(p&&!hasPlan(p,v.kind)){
-   learnRig(p,v.kind)
-   p.iceNotice=true
-  }
- }
- for(const p of Object.values(world.people))giveTrophies(p)
- world.w.workshop??={known:{},made:{}}
-}
-
 const has=(obj,key)=>typeof key==='string'&&Object.hasOwn(obj,key)
 const pay=(w,p,cost)=>debit(resources(w,p),cost)
 
@@ -60,7 +45,6 @@ export function issueGear(p,key,tier,pack=false){
  if(isArmour(key)){
   const {at}=armour[key]
   if(!armour[key].free)p.gear[key]=tier??armourTier(p,key)+1
-  p.worn??={}
   if(!pack&&!p.worn[at])p.worn[at]=key
  }else{
   p.gear[key]=tier??(isWeapon(key)?weaponTier(p,key)+1:true)

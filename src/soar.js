@@ -31,7 +31,7 @@ const godly=document.createElement('div');godly.id='god-mode';godly.textContent=
   return marks??=[
    ...chart().ports.map(p=>({x:p.landX,z:p.landZ,name:p.name,rank:bySettlement.get('h.'+p.id)?.rank===5?6:5,far:60000,colour:'#ffd58c',lift:34})),
    ...sites.filter(s=>!s.way).map(s=>({x:s.x,z:s.z,name:s.name,rank:4,far:26000,colour:'#8ff0dd',lift:22})),
-   ...sites.filter(s=>s.way&&!s.gone&&!s.uncharted).map(s=>{
+   ...sites.filter(s=>s.way&&!s.uncharted).map(s=>{
     const size=bySettlement.get('s.'+s.id)?.rank||1
     return {at:s.settle?.stations&&s.crawler,x:s.x,z:s.z,name:s.name,rank:size>=4?size+1:size,far:[0,1500,4200,15000,60000,85000][size],colour:size>=4?'#ffd58c':'#8ff0dd',lift:[0,7,11,16,34,48][size]}
    }),

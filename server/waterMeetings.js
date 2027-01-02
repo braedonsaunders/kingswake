@@ -35,7 +35,7 @@ function buildStaticGrid(atlas){
   if(!list){list=[];grid.set(k,list)}
   list.push({x,z,r})
  }
- for(const s of sites)if(!s.gone)put(s.x,s.z,s.r||0)
+ for(const s of sites)put(s.x,s.z,s.r||0)
  for(const port of atlas?.ports||[])put(port.x,port.z,port.r||0)
  return grid
 }

@@ -30,8 +30,7 @@ import {strikeBattery,train} from './harbourBattery.js'
 import {silent} from '../shared/harbourBattery.js'
 import {landOf,manages} from '../shared/stores.js'
 import {store,hold as cargoHold,pack,move} from './goods.js'
-import {guns,isGun} from '../shared/arms.js'
-import {roomKeys} from '../shared/workshop.js'
+import {guns} from '../shared/arms.js'
 import {alongsideKeys,alongsideTargets,alongsidePrice,maxAffordSupply,alongsideLine} from '../shared/alongside.js'
 import {spare} from '../shared/routes.js'
 import {merchant} from '../shared/afloat.js'
@@ -51,17 +50,17 @@ import {throughIce,slowed} from '../shared/iceHull.js'
 import {seenBy} from './season.js'
 import {fitsPier,floatable} from '../shared/flotilla.js'
 import {lowerBattery,lineHit,screen} from './warden.js'
-import {warrantOrders,invited,exposed,reinforce,callOut,challenged,smallFry,provoke,spared,resting,lookOver,giveUp,breakOff,turnAway,landed} from './rovers.js'
+import {warrantOrders,invited,exposed,callOut,challenged,smallFry,provoke,spared,resting,lookOver,giveUp,breakOff,turnAway,landed} from './rovers.js'
 import {tickPatrols,patrolOrders,pirateShot,huntPrize,rivals,waitingForCrew} from './patrols.js'
 import {ringFloor} from '../shared/greatBeasts.js'
 import {rankOf} from '../shared/orders.js'
-import {visitingBenches,powderLearned,rebuild,yardBill,alloyNote,yardCity} from '../shared/shipTrades.js'
+import {visitingBenches,powderLearned,rebuild,yardBill,alloyNote} from '../shared/shipTrades.js'
 import {returnFittings} from './shipRooms.js'
 import {shoalShot} from './deep.js'
 import {awake as bloodAwake} from '../shared/greatBeasts.js'
 import {guardBoom,ramBoom,fortHit,batteries} from './islandFort.js'
 import {tickCoves,watchOrders,ring,taken} from './anchorages.js'
-import {offerPrize,paroleOfficer,keepable,cutRune,sailPrize,register,commissionError,commission,prizeHull,vacant,westSlip,slipFor,untangle,moored,shipsOf,outside} from './flotilla.js'
+import {offerPrize,paroleOfficer,keepable,cutRune,sailPrize,register,commissionError,commission,prizeHull,vacant,westSlip,slipFor,untangle,moored} from './flotilla.js'
 import {steerTraffic,pilotCourse} from './rightOfWay.js'
 import {swept} from '../shared/ram.js'
 import {abandon,seaShot,tickWrecks,trafficNear,damageBoat} from './marine.js'
@@ -82,7 +81,7 @@ import {fleetPayFrom} from './banking.js'
 import {give as credit,pay as debit,reward as award,exchange,captain,prize as splitPrize} from './goods.js'
 import {emptyGoods} from './goods.js'
 import {crowns} from '../shared/purse.js'
-import {fitWatch,repairRate,maxWaypoints,sinkingTime,hulls,ammo,special,missing,priceOf,boardable,boardCheck,flagship,grapple,clashTime,crossing,beach,bearing,clamp,damp,defaults,design,direction,drive,estimate,fittings,knownKey,loadTime,maxDock,nearest,offset,orders,draught,channel,plot,burst,loft,volley,pi,range,sailing,specs,supply,tiedToPort,travelCredit,traverse,vessel,warpMax,wrap,beamOf} from '../shared/navy.js'
+import {fitWatch,repairRate,maxWaypoints,sinkingTime,hulls,ammo,special,missing,priceOf,boardable,boardCheck,flagship,grapple,clashTime,crossing,beach,bearing,clamp,damp,design,direction,drive,estimate,fittings,knownKey,loadTime,maxDock,nearest,offset,orders,draught,channel,plot,burst,loft,volley,pi,range,sailing,specs,supply,tiedToPort,travelCredit,traverse,vessel,warpMax,wrap,beamOf} from '../shared/navy.js'
 import {distanceKm,isPort} from '../shared/harbors.js'
 import {harbours,harbour,mooring,isOwn,dockTarget,pierside} from '../shared/harbours.js'
 import {inTurn} from './fairway.js'
@@ -119,108 +118,15 @@ function fx(world,s,kind,data={}){
  f.events.push({n:++f.seq,t:world.w.time,id:s.id,kind,x:s.x,z:s.z,...data})
  if(f.events.length>60)f.events.shift()
 }
-// Old prizes and starting escorts could exist only in Ships. Check every
-// captain, including passengers, but never count the unpaid auction sloop.
-export function restoreShipyards({people,w}){
- const ws=w.workshop,v=w.province
- function checkRack(o){
-  if(ws.blackPowder||!o)return
-  if(Object.keys(o.rack||{}).some(k=>isGun(k)&&o.rack[k])||o.spares?.some(q=>isGun(q.key)))ws.blackPowder=true
-  for(const key of roomKeys)for(const f of o[key]||[])checkRack(f)
- }
- for(const p of Object.values(people)){
-  const owner=p.own||p.ship
-  if(owner)owner.owned??=[]
-  for(const s of [owner,...p.ships||[]]){
-   if(!s)continue
-   if(owner&&hulls[s.hull]?.cost&&!owner.owned.includes(s.hull))owner.owned.push(s.hull)
-   if(s.powder||Object.values(s.plans||{}).some(d=>d?.powder))ws.blackPowder=true
-   checkRack(s)
-  }
-  checkRack(p)
-  for(const f of p.packedFittings||[])checkRack(f)
-  for(const k in guns)if(p.gear?.[k]||p.reservedGear?.[k])ws.blackPowder=true
-  if(owner){
-   const held=[...owner.owned,...Object.keys(owner.plans||{})]
-   if(!p.shipless)held.push(owner.hull)
-   const tier=1+Math.max(1,...held.map(id=>hulls[id]?.tier||0))
-   p.yardNotice='Ships and plans kept.'+(tier<=7?' Tier '+tier+' at '+yardCity(tier)+'.':'')
-  }
- }
- for(const o of [...v.builds,...Object.values(v.hearths||{}),...Object.values(v.trunks||{})])checkRack(o)
- if(ws.blackPowder)ws.known.locks=true
-}
-export function initNavy(world,chart){
+export function initNavy(world,chart,fresh){
  world.atlas=chart
  world.helms=new Map()
  world.returning=new Map()
- const f=world.w.fleet??={seq:0,enemies:[],shots:[],wrecks:[],events:[]}
- f.mines??=[]
- // Old plans named a paint pot. Keep the nearest yard's colours on every
- // stored hull, including a prize or a wreck still visible on the lake.
- const old={dawn:'human',ox:'human',night:'dwarf',fog:'elf',flame:'orc',crow:'orc'}
- // Older working boats shared one book of designs. Preserve the actual
- // ships separately even when two now use the same lines.
- const key=k=>k==='launch'||k==='alligator'?'tug':k
- function restore(s){
-  if(!s?.hull&&!s?.fit)return
-  if(s.hull)s.hull=key(s.hull)
-  s.fit={...defaults,...s.fit}
-  if(Object.hasOwn(old,s.fit.paint))s.fit.paint=hulls[s.hull]?.steam?'dwarf':old[s.fit.paint]
-  if(s.plans?.heron)s.plans.heron.hullVersion??=1
-  for(const plan of Object.values(s.plans||{}))restore(plan)
- }
- function keep(s,was){
-  s.hullVersion=1
-  if(hulls[s.hull].tier>=5)s.powder=true
-  // The new watch may be larger. Keep the number of missing hands, so a
-  // fully crewed launch does not wake up with four of eighteen at work.
-  const before={heron:10,scow:8,barge:8,gunscow:18,crown:28,launch:4,tug:8,alligator:6}[was]
-  if(before&&s.crew>0)s.crew=Math.min(specs(s).hands,s.crew+hulls[s.hull].hands-before)
-  s.oldSpeed={swift:17,mackinaw:19.5,trader:15.6,schooner:25,launch:20.6,brig:19}[was]||hulls[s.hull].speed
-  if(was==='launch'||was==='alligator'){
-   s.oldTurn=was==='launch'?53:40
-   s.oldDraft=was==='launch'?.65:.7
-  }
- }
- for(const p of Object.values(world.people||{})){
-  for(const s of [p.ship,p.own,...p.ships||[]]){
-   if(!s)continue
-   const was=s.hull
-   restore(s)
-   // Move the whole saved fleet before anyone signs in. An occupied deck
-   // keeps its local feet and heading, even down in the hold.
-   if(s.hull==='crown'&&!s.active&&!s.waiting&&!s.pilotage&&!s.eta){
-    const port=portOf(world,s.port)
-    if(port){westSlip(world,s,port);reberth(world,p,s,port,true)}
-   }
-   if(s.hullVersion||!was)continue
-   keep(s,was)
-   // Two different working boats in a pre-fleet book may now share a
-   // design. Give each its own berth before normalising the plan keys.
-   if(s===(p.own||p.ship)&&!p.ships)register(world,p,{was,key,keep})
-   if(s.owned)s.owned=[...new Set(s.owned.map(key))]
-   if(s.plans)s.plans=Object.fromEntries(Object.entries(s.plans).map(([k,v])=>[key(k),v]))
-   const h=specs(s)
-   if(s.hp>0)s.hp+=Math.max(0,h.hp-(s.rating||s.hp))
-   s.rating=h.hp
-   if(!p.shipless)p.newKeels=true
-  }
- }
- for(const e of f.foundering||[])restore(e)
- for(const e of f.enemies){restore(e);e.western??=e.x< -20000;e.fouled??=0;reinforce(e)}
+ if(fresh)world.w.fleet={seq:0,enemies:[],shots:[],wrecks:[],events:[],mines:[]}
 }
-function reberth(world,p,s,port,restore=false){
+function reberth(world,p,s,port){
  const q=s===p.ship&&p.travel,old={x:s.x,z:s.z,yaw:s.yaw}
- let at=lie(world,port,s)
- if(restore){
-  // Another saved hull may already occupy the new water. Use the same
-  // outside mooring as a ship displaced from a full yard.
-  const neighbours=[]
-  for(const [,o] of shipsOf(world))if(o!==s&&!o.eta&&(!o.active||o.anchor)&&range(o,at)<65)neighbours.push({...specs(o),x:o.x,z:o.z,yaw:o.yaw})
-  const blocked=touching(barriers(world.atlas,at,35,world.w.province.builds,neighbours),at,specs(s),at.yaw)
-  if((blocked||!fitsPier(world.atlas,port,s))&&outside(world,s,port))at={x:s.x,z:s.z,yaw:s.yaw}
- }
+ const at=lie(world,port,s)
  if(q?.aboard||q?.gang){
   const yaw=at.yaw-old.yaw,feet=offset({...at,yaw},q.x-old.x,q.z-old.z)
   Object.assign(q,feet,{yaw:q.yaw+yaw})
@@ -231,7 +137,7 @@ function reberth(world,p,s,port,restore=false){
   if(g&&!g.foot)p.travel=boardPoint(g)
  }
 }
-export function joinNavy(world,p){
+export function joinNavy(world,p,fresh){
  const back=world.returning.get(p.id)
  if(back){
   world.returning.delete(p.id)
@@ -240,21 +146,21 @@ export function joinNavy(world,p){
  const home=world.atlas.ports[0]
  // A lake that stopped while somebody was aboard a friend's ship.
  if(p.own){leaveDeck(world,p);p.ship=p.own;delete p.own;delete p.mate;if(!p.travel)p.atYard=true}
- p.ship??=vessel(p.id,home)
- p.ship.goods??=emptyGoods()
- register(world,p)
+ if(fresh){
+  p.ship=vessel(p.id,home)
+  p.ship.goods=emptyGoods()
+  register(p)
+ }
  const s=p.ship
  delete s.davits
  if(powderLearned(world.w.workshop))s.powder=true
- s.rating??=specs(s).hp
- s.ready.stern??=0;s.shroud??=0;s.fouled??=0
  if(!portOf(world,s.port)){
   // The pier she lay at may have been taken up in the meantime.
   if(isOwn(s.port)&&!s.active)pullUp(world,s,haven(world,s));else{const own=isOwn(s.port);s.port=home.id;if(!own)s.known=[home.id]}
  }
  if(s.known.some(isOwn))s.known=s.known.filter(k=>!isOwn(k)||portOf(world,k))
  if(s.stations)for(const id of Object.values(s.stations))release(s,id)
- s.breath??=1;s.burst=false;s.wheel=s.asked=0
+ s.burst=false;s.wheel=s.asked=0
  // Nobody is shot at while the page is still opening.
  world.helms.set(s.id,{helm:0,until:0,calm:world.w.time+20})
  untangle(world,p)
@@ -515,8 +421,7 @@ function yard(world,p,a){
    const old=s.hull
    s.owned=s.owned.filter(k=>k!==old)
    for(const k of ['paint','prow','sail','crest'])fit[k]=s.fit[k]
-   delete s.oldTurn;delete s.oldDraft;delete s.oldSpeed
-   s.hull=hull;s.hullVersion=2;s.fit=fit
+   s.hull=hull;s.fit=fit
    const upgraded=specs(s)
    s.hp+=Math.max(0,upgraded.hp-s.rating);s.rating=upgraded.hp
    if(other)returnFittings(world,p,s,true)
@@ -526,7 +431,7 @@ function yard(world,p,a){
   }
   if(hulls[hull].oared)delete s.ensign
   const name=s.name
-  if(powderLearned(world.w.workshop)||s.plans?.[hull]?.powder)s.powder=true
+  if(powderLearned(world.w.workshop))s.powder=true
   if(!other)supply(s)
   else fitWatch(s)
   // A broader ship lies a little further off her own pier.
@@ -2359,10 +2264,6 @@ export function tickNavy(world){
    if(id===o.s.id&&hands(world,o.s).length)continue
    world.returning.delete(id)
   }
- }
- for(const p of world.active.values())if(p.newKeels){
-  world.msg('Your ships have new hulls. Names, colours and cargo are safe.','',p.id)
-  delete p.newKeels
  }
  watchBay(world,dt)
  tickWrecks(world)

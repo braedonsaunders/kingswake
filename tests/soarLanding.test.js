@@ -24,7 +24,7 @@ test('over open water a flyer drops into the lake right there and swims',()=>{
  assert.ok(!sent.some(m=>m.type==='soar'&&m.refused))
 })
 test('every floating place can be landed on, on its own boards',{skip:fewAfloat(3)},()=>{
- const all=settleSites.filter(s=>s.settle.floating&&s.settle.decks?.length&&!s.gone&&s.id!=='mist-hook') // one is only there in fog
+ const all=settleSites.filter(s=>s.settle.floating&&s.settle.decks?.length&&s.id!=='mist-hook') // one is only there in fog
  assert.ok(all.length>=3,all.length+' floating places')
  const {world,p,drop}=flyer(),wet=[]
  for(const s of all){

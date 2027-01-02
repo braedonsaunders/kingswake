@@ -280,19 +280,7 @@ export function shopPlan(port,l,row,address){
 }
 
 export const shopDay=time=>Math.floor((time-80)/2400)
-const lots=(n,k)=>14+(n+k.length)%3
-const shelfCount=(s,o)=>o.lots??(o.k==='ammo'?max(lots(s.n,'powder'),lots(s.n,'shot')):(o.qty>1?14:s.large?6:3)+(s.n+o.k.length)%3)
-// Shops store what was sold, not what remains. Keep the fuller shelf
-// even when this port used to receive more of one than the other.
-export function restoreShelves(w){
- for(const [n,id] of Object.keys(rows).entries()){
-  const sold=w.shops?.[id+'.gun']?.sold
-  if(!sold||sold.powder==null&&sold.shot==null)continue
-  const left=k=>lots(n,k)-(sold[k]||0),full=shelfCount({n},{k:'ammo'})
-  sold.ammo=min(sold.ammo??full,full-max(left('powder'),left('shot')))
-  delete sold.shot;delete sold.powder
- }
-}
+const shelfCount=(s,o)=>o.lots??(o.k==='ammo'?14+max(s.n%3,(s.n+1)%3):(o.qty>1?14:s.large?6:3)+(s.n+o.k.length)%3)
 export function remaining(w,s,o){
  const a=w.shops?.[s.id]
  return shelfCount(s,o)-(a?.day===shopDay(w.time)?a.sold[o.k]||0:0)

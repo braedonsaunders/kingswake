@@ -34,7 +34,7 @@ export function damageAgainst(e,n,front,head,now,kind,gun){
  if(front<.12)return Math.ceil(n*1.25)
  const open=e.open>now,hard=kind==='break'||kind==='heavy'||kind==='smash'
  if(e.plate>0){
-  e.plate=Math.max(0,e.plate-(hard||gun==='rifle'?3:open||gun?2:1))
+  e.plate=Math.max(0,e.plate-(hard?3:open||gun?2:1))
   if(!e.plate)e.open=now+.85
   if(!open||gun)return 0
  }

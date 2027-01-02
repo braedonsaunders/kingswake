@@ -224,7 +224,7 @@ export function road(scene,chart,g){
   const seen=new Set();live.length=0;let fresh=0
   for(const e of lens.w.enemies||[]){
    const range=distance(e,p)
-   if(e.hp<=0||range>(e.flight?1550:g.p.tool==='rifle'?205:75))continue
+   if(e.hp<=0||range>(e.flight?1550:75))continue
    seen.add(e.id)
    let a=actors.get(e.id)
    const far=!e.wyvern&&!!e.flight&&range>(a?.far?82:96)

@@ -33,7 +33,7 @@ test('seven captains have a warrant, a larger prize and the right weapon',()=>{
 test('plate catches frontal shots, comes loose under heavy blows and leaves the back exposed',()=>{
  const e={}
  armCaptain(e,'axe')
- assert.equal(damageAgainst(e,30,1,false,4,'pierce','repeater'),0)
+ assert.equal(damageAgainst(e,30,1,false,4,'pierce','pistol'),0)
  assert.ok(damageAgainst(e,30,-1,false,4)>30)
  assert.equal(damageAgainst(e,180,1,true,4),0)
  assert.equal(e.helm,false)

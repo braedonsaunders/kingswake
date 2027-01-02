@@ -32,8 +32,8 @@ const place=foes.watch&&town(),camp=byRoad.get(scene==='sniper'?'road-west':'roa
 let origin
 const setup=({world,p,w,ashore})=>{
  w.time=700;p.shipless=false;p.skills.fighting=3
- p.gear.pistol=p.gear.rifle=true;p.belt=['sword','pistol','rifle',null,'axe','lantern']
- Object.assign(p.goods,{ammo:60});p.loaded={pistol:6,rifle:1}
+ p.gear.pistol=p.gear.musket=true;p.belt=['sword','pistol','musket',null,'axe','lantern']
+ Object.assign(p.goods,{ammo:60});p.loaded={pistol:6,musket:1}
  p.tool='sword'
  if(place){
   const q=place.d.world(0,18);origin={x:q.x,z:q.z,y:place.d.level(0,18),yaw:0}
@@ -142,12 +142,12 @@ try{
  const summary={}
  for(const rtt of rtts){
   line.rtt=rtt;line.jitter=rtt?30:0
-  const weapon=process.env.WEAPON||(scene==='sniper'?'rifle':scene==='bandits'?'pistol':'sword')
+  const weapon=process.env.WEAPON||(scene==='sniper'?'musket':scene==='bandits'?'pistol':'sword')
   // Walk back to the mark, on foot, so that the page and the lake agree.
   const here=await read()
   if(hypot(here.x-origin.x,here.z-origin.z)>2.5)await v.walk(origin.x,origin.z,{run:true}).catch(e=>console.log(e.message.slice(0,90)))
   await v.face(origin.yaw,-.05)
-  await v.key('Digit'+({sword:1,pistol:2,rifle:3}[weapon]),120);await wait(900)
+  await v.key('Digit'+({sword:1,pistol:2,musket:3}[weapon]),120);await wait(900)
   await wait(rtt*2+200)
   // Any button says a controller is in the hands.
   if(process.env.PAD)await pad.press('R3')
@@ -179,7 +179,7 @@ try{
    }else{
     if(!pressed){await held.guard(true);pressed=true;quiet=now+(scene==='sniper'?900:450)}
     if(now>quiet&&!s.reload&&s.loaded&&!(process.env.WIDE&&mine.shots)){
-     await held.strike();mine.shots++;quiet=now+(weapon==='rifle'?1500:800)
+     await held.strike();mine.shots++;quiet=now+(weapon==='musket'?1500:800)
     }else if(!s.loaded&&!s.reload&&now>quiet){await held.reload();reloads++;quiet=now+600}
    }
    await wait(25)

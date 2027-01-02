@@ -12,7 +12,6 @@ import {kinfolk} from '../server/clans.js'
 import {returnFittings} from '../server/shipRooms.js'
 import {nearby,shipLoad} from '../shared/goods.js'
 import {shipDeckPeople} from '../shared/deckPeople.js'
-import {berths} from '../server/flotilla.js'
 import {orders} from '../shared/shipLife.js'
 
 function voyage(){
@@ -163,35 +162,10 @@ test('A cot at sea offers sleep. The sleeper wakes on the same deck.',()=>{
  assert.ok(!w.rest&&!p.resting&&w.w.time>=2434)
  assert.equal(deckhand(w,p).ship,s.id)
 })
-test('Two older lakes keep their cabin and hold, then save new fittings through another 1200 ticks',()=>{
- for(const key of ['chest','rack']){
-  const {p,w,s}=voyage()
-  const locker={kind:key,id:17,rev:0,x:1.25,z:13,r:0}
-  if(key==='chest')locker.goods={wood:4}
-  s.furniture=[locker]
-  s.lowerFurniture=[{kind:'lamp',x:-1.1,z:1.5,id:21,rev:0,r:0}]
-  const reload=world=>new World(JSON.parse(JSON.stringify(world.save())))
-  const lake=reload(w),owner=lake.add('a',p.name)
-  assert.equal(owner.ship.deckFurniture,undefined)
-  assert.deepEqual(owner.ship.furniture[0].goods,key==='rack'?{}:{wood:4})
-  for(let i=0;i<1200;i++)lake.tick()
-  owner.ship.deckFurniture=[{kind:'stool',id:22,rev:0,x:1.55,z:0,r:0}]
-  const next=reload(lake),captain=next.people.a
-  const stored=berths(next).find(o=>o.id===p.id)
-  assert.equal(stored.deckFurniture[0].kind,'stool')
-  assert.equal(stored.lowerFurniture[0].kind,'lamp')
-  next.add('a',p.name)
-  for(let i=0;i<1200;i++)next.tick()
-  assert.deepEqual(captain.ship.furniture[0].goods,key==='rack'?{}:{wood:4})
-  assert.equal(captain.ship.furniture[0].id,17)
-  assert.equal(captain.ship.deckFurniture[0].id,22)
- }
-})
-
 test('Rebuilding through the shipyard packs the locker and weapon only once, with its condition',()=>{
  const w=new World(),p=w.add('a','Anne'),s=p.ship
  p.travel=null;p.atYard=true;p.gold=500
- s.port='powder';delete w.w.workshop.needsKeel
+ s.port='powder';w.w.workshop.keelLaid=true
  s.deckFurniture=[{kind:'rack',id:55,x:-1,z:-2,r:0,rev:1,goods:{},rack:{longsword:{tier:5,condition:37}}}]
  s.quarterFurniture=[{kind:'stool',id:56,x:1,z:4.5,r:0,rev:0}]
  const order={type:'navy',op:'refit',design:{hull:'trader',fit:s.fit,name:s.name},rev:s.rev,rebuild:true}

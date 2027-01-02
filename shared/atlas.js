@@ -1,7 +1,7 @@
 import {drained} from './longSlip.js'
 import {valley} from './mattawa.js'
 import {ports as towns} from './harbors.js'
-import {mould,sitesNear,sites,siteById} from './sites.js'
+import {mould,sitesNear,sites} from './sites.js'
 import {clearings} from './clearings.js'
 import {grade} from './roads.js'
 import {seatSettle,seatSteps} from './settle/kit.js'
@@ -267,7 +267,6 @@ function* readAtlas(buffer,country,tiled,ports=towns){
   try{return grade(x,z,mould(x,z,f(x,z)))}finally{era=now}
  }
  const heightBeforeSurvey=(x,z)=>old(0,original,x,z)
- const heightBeforeLaser=(x,z)=>old(1,ground,x,z)
  const heightBeforeCrags=(x,z)=>old(2,ground,x,z)
  // The lie of the land before the inland survey and before any road, which
  // tools/reheight.mjs needs to move each road bed with its ground.
@@ -337,7 +336,7 @@ function* readAtlas(buffer,country,tiled,ports=towns){
    if(a<1)weight*=a*a*(3-2*a)
   }
   for(const s of bankSites(x,z)){
-   if(s.gone||s.pinOnly)continue
+   if(s.pinOnly)continue
    const a=(Math.hypot(x-s.x,z-s.z)-(s.reach??s.r)-8)/24
    if(a<=0)return 0
    if(a<1)weight*=a*a*(3-2*a)
@@ -403,7 +402,7 @@ function* readAtlas(buffer,country,tiled,ports=towns){
   // A landing or a wilderness stop may extend beyond the clearing.
   // Keep its grade, including the walk from the water.
   if(tile.cells)for(const s of bankSites(x,z)){
-   if(s.gone||s.pinOnly)continue
+   if(s.pinOnly)continue
    const a=(Math.hypot(x-s.x,z-s.z)-(s.reach??s.r)-8)/24
    if(a<=0)return original(x,z)
    if(a<1)weight*=a*a*(3-2*a)
@@ -421,9 +420,8 @@ function* readAtlas(buffer,country,tiled,ports=towns){
  const shaped=(x,z)=>grade(x,z,raw(x,z))
  // The water of ponds, rivers above the lake and brooks. Null on dry land.
  const still=(x,z)=>country?country.still(x,z):null
- const dock=siteById.get('long-slip')
  function depth(x,z){
-  if(drained(x,z)&&!dock.gone)return 0
+  if(drained(x,z))return 0
   if(country&&country.rimAt(x,z)!==null&&free(x,z))return Math.max(0,-shaped(x,z))
   const old=sitesNear(x,z).length?Math.max(0,-mould(x,z,-sounding(x,z)||fast(x,z))):sounding(x,z)
   if(!narrows(x,z))return old
@@ -431,12 +429,12 @@ function* readAtlas(buffer,country,tiled,ports=towns){
   return d<6?old+(Math.max(0,-shaped(x,z))-old)*rimWeight(x,z,d):old
  }
  function afloat(x,z){
-  if(drained(x,z)&&!dock.gone)return false
+  if(drained(x,z))return false
   if(country&&country.rimAt(x,z)!==null&&free(x,z))return shaped(x,z)<0
   if(narrows(x,z)&&lakeEdge(x,z)<6)return shaped(x,z)<0
   return sitesNear(x,z).some(s=>s.shape.length)?(shaped(x,z)||(water(x,z)?-1:1))<0:water(x,z)
  }
- return {ports,coast,country,still,height:shaped,raw,surveyAt,surveyVersion:1,heightBeforeSurvey,heightBeforeLaser,heightBeforeCrags,rawBeforeLaser,smooth,outline:(x,z)=>water(x,z)?-lakeEdge(x,z):lakeEdge(x,z),fast:(x,z)=>surveyAt(x,z)||x>49960&&z>-10700&&z<-4400?shaped(x,z):mould(x,z,fast(x,z)),
+ return {ports,coast,country,still,height:shaped,raw,surveyAt,heightBeforeSurvey,heightBeforeCrags,rawBeforeLaser,smooth,outline:(x,z)=>water(x,z)?-lakeEdge(x,z):lakeEdge(x,z),fast:(x,z)=>surveyAt(x,z)||x>49960&&z>-10700&&z<-4400?shaped(x,z):mould(x,z,fast(x,z)),
   sounding:depth,water:afloat,nearest,lonlat,bounds:{minX:-44000,maxX:44000,minZ:-16000,maxZ:16000},
   *_seatSteps(changed){yield* seatSteps(baseGround,changed)},_reseat:changed=>{seatSettle(baseGround,changed)}}
 }

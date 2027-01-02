@@ -86,9 +86,7 @@ export class Sound{
   return i>=0?u.slice(0,i+1):'/assets/voice/'
  }
  voiceUrl(file){
-  // Production streams a manifest, development loads the full index. Older banks have no ext.
-  const ext=this.voiceManifest?.ext??this.voiceList?.ext??'mp3'
-  const h=this.voiceHashes?.[file],p=root+'voice/'+file+'.'+ext
+  const h=this.voiceHashes?.[file],p=root+'voice/'+file+'.webm'
   return h?`/v/${h}${p}`:asset(p)
  }
  index(k){
@@ -309,10 +307,7 @@ export class Sound{
   const yieldBg=urgent&&file.startsWith('voice/')
   if(yieldBg)beginUrgent()
   try{
-   let r=await fetch(url)
-   // A plain static host (including Vite) lacks the library's format fallback.
-   // Check the release only after trying the original clip.
-   if(r.status===404&&file.startsWith('voice/')&&url.endsWith('.webm'))r=await fetch(root+file+'.mp3')
+   const r=await fetch(url)
    checkStale(r)
    if(!r.ok)throw Error(r.status)
    const data=await r.arrayBuffer()

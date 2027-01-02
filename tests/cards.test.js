@@ -5,7 +5,6 @@ import {loadAtlas} from '../server/atlas.js'
 import {cards,starter,legalDeck,newMatch,play,enough,moves,totals,standing,seen,think,count,strengths} from '../shared/cards.js'
 import {rivals,seatOf} from '../shared/rivals.js'
 import {townAt} from '../shared/lakeside.js'
-import {lore,loreKeys} from '../shared/talk.js'
 
 const atlas=loadAtlas(),copy=v=>JSON.parse(JSON.stringify(v))
 let seed=1;const rng=()=>((seed=Math.imul(seed^seed>>>15,2246822507)+1831565813|0)>>>0)/4294967296
@@ -122,14 +121,6 @@ test('two friends can play each other wherever they are',()=>{
  assert.ok(t.m.over);assert.equal(w.tables.size,0)
  const ends=[p.id,q.id].map(id=>events.filter(e=>e.type==='cards'&&e.only===id).at(-1).t)
  assert.ok(ends.every(e=>e.over));assert.notEqual(ends[0].me,ends[1].me)
-})
-
-test('old saves have no cards, and that is fine',()=>{
- const {w}=party(),save=copy(w.save())
- assert.ok(['cards','deck','beat'].every(k=>loreKeys.includes(k)))
- const again=new World(save),p=again.add('one','Iris');delete p.cards
- const back=new World(copy(again.save())).add('one','Iris')
- assert.deepEqual(back.cards||[],[]);assert.ok(lore(back))
 })
 
 test('a good player beats a poor one more often than not',()=>{

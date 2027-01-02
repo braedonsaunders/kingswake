@@ -304,7 +304,7 @@ test('A hand in their own coat is hurt, bandaged once for both players and leave
  assert.ok(shot>0)
  const justice=JSON.stringify(b.justice)
  b.travel={x:q.x+1,y:q.y,z:q.z,deck:{...q.deck,x:q.deck.x+1}}
- const hit=n=>harm(world,b,hand(),n,null,[],null,{gun:'repeater'})
+ const hit=n=>harm(world,b,hand(),n,null,[],null,{gun:'pistol'})
  const c=hit(35)
  assert.equal(c.hp,57-Math.round(35*(1-shot)))
  assert.equal(w.province.casualties[key],c)

@@ -1,4 +1,4 @@
-"""Offline speech migration checks. Run with the audio environment's Python."""
+"""Offline speech mastering checks. Run with the audio environment's Python."""
 import json
 from pathlib import Path
 import subprocess
@@ -19,10 +19,9 @@ class SpeechBank(unittest.TestCase):
         self.out.mkdir(parents=True)
         self.enterContext(patch.multiple(voices, TAKES=self.takes, OUT=self.out))
         self.bank = self.out / 'index.json'
-        self.bank.write_text(json.dumps({'lines': {'a': [['one', 1, 'child']]}, 'barks': {}}))
-        # A corrupt released file must never be used as an encoder input.
-        self.old = self.out / 'one.mp3'
-        self.old.write_bytes(b'old release')
+        self.bank.write_text(json.dumps({'ext': 'webm', 'lines': {'a': [['one', 1, 'child']]}, 'barks': {}}))
+        self.unused = self.out / 'unused.webm'
+        self.unused.write_bytes(b'unused')
         clip = dict(file='one', who='child', text='Over here.')
         self.script = dict(cast={'child': [None, None, 'high', 1.2]},
                            lines=[dict(id=k, key=k, clips=[clip]) for k in ('a', 'b')],
@@ -31,10 +30,10 @@ class SpeechBank(unittest.TestCase):
     def test_missing_original_leaves_previous_release_intact(self):
         with self.assertRaisesRegex(RuntimeError, 'original takes missing'):
             voices.build(self.script)
-        self.assertTrue(self.old.exists())
-        self.assertNotIn('ext', json.loads(self.bank.read_text()))
+        self.assertTrue(self.unused.exists())
+        self.assertIn('a', json.loads(self.bank.read_text())['lines'])
 
-    def test_conversion_uses_original_once_and_keeps_pitch_and_timing(self):
+    def test_mastering_uses_original_once_and_keeps_pitch_and_timing(self):
         for name in ('one', 'cry'):
             subprocess.run(['ffmpeg', '-v', 'error', '-f', 'lavfi', '-i', 'sine=frequency=230:duration=1.2',
                             str(self.takes / (name + '.mp3'))], check=True)
@@ -47,7 +46,7 @@ class SpeechBank(unittest.TestCase):
             voices.build(self.script)
             self.assertEqual(encode.call_count, 2)
             self.assertEqual(self.bank.read_bytes(), first)
-        self.assertFalse(self.old.exists())
+        self.assertFalse(self.unused.exists())
         index = json.loads(first)
         self.assertEqual(index['ext'], 'webm')
         self.assertEqual(index['lines']['a'], index['lines']['b'])

@@ -2,26 +2,13 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import {World} from './sailors.js'
 import {meet} from '../server/sword.js'
-import {wardrobe,endFitting,splitBoots} from '../server/armourRack.js'
+import {wardrobe,endFitting} from '../server/armourRack.js'
 import {armour,bodyPlaces,wearing,coldFor,armourKeys} from '../shared/armour.js'
 import {suits,weapons,loose} from '../shared/armourRack.js'
 import {stow,carriedWeight} from '../shared/gear.js'
 import {shopPlan} from '../shared/shops.js'
 import {useError} from '../shared/workshop.js'
 const player=()=>({gear:{},worn:{},goods:{},belt:Array(8).fill(null),god:true})
-test('pre-trouser saves split leg protection only once, including boots in stores',()=>{
- const w=new World(),p=w.add('old','Marl')
- p.gear={coat:2,helm:2,plates:2,greaves:2};p.worn={head:'helm',body:'coat',feet:'greaves',hands:'plates'}
- const old=JSON.parse(JSON.stringify(w.save()));delete old.separateLegs;delete old.materialTiers
- old.w.province.trunks={boat:{rack:{hideBoots:[3]}}}
- const lake=new World(old),back=lake.add('old','Marl')
- assert.equal(back.gear.mailLegs,5)
- assert.equal(carriedWeight({gear:back.gear}),48)
- assert.deepEqual(wearing(back),{set:'mail',guard:69.4,shot:51.5,warm:10,weight:48})
- assert.deepEqual(lake.w.province.trunks.boat.rack.hideLegs,[9])
- stow(back,{},'mailLegs')
- assert.equal(new World(JSON.parse(JSON.stringify(lake.save()))).add('old','Marl').gear.mailLegs,undefined)
-})
 test('wardrobe checks God mode, key and tier in the world action',()=>{
  const w=new World(),p=w.add('test','Test'),wear=(kind,tier)=>w.action(p,{type:'wardrobe',kind,tier})
  wear('lakeguard',3);assert.deepEqual(p.gear,{})
@@ -63,13 +50,12 @@ test('only the complete suit gives its trick',()=>{
  const block=()=>{const s={guard:true,last:0,guardAt:1};assert.equal(meet(p,s,1,'arrow',1),'parry');return s.riposte}
  assert.ok(block()>1);delete p.worn.legs;assert.ok(!block())
 })
-test('all four old suits retain weight and protection at every tier',()=>{
+test('all four suits retain weight and protection at every tier',()=>{
  const p=player()
  for(const make of ['mail','hide','quilt','fur'])for(const tier of Array.from({length:15},(_,i)=>i+1)){
-  const keys=suits[make].filter(k=>armour[k].at!=='legs')
+  const keys=suits[make]
   p.gear=Object.fromEntries(keys.map(k=>[k,tier]))
   p.worn=Object.fromEntries(keys.map(k=>[armour[k].at,k]))
-  splitBoots({p},{builds:[],piles:[]})
   const [guard,shot,warm,weight]={mail:[62,46,10,48],hide:[36,24,35,17],quilt:[24,14,60,10],fur:[22,12,100,20]}[make]
   const up=n=>Math.round(n*(1+.03*(tier-1))*10)/10
   assert.deepEqual(wearing(p),{guard:up(guard),shot:up(shot),warm,weight,set:make})
@@ -79,18 +65,6 @@ test('all four old suits retain weight and protection at every tier',()=>{
  }
 })
 
-test('division follows gear already lent to a neighbour, a hold worker or a shipmate',()=>{
- const boot={tier:2,key:'furBoots',condition:64}
- const dressed=()=>({kitRev:3,kit:{feet:{...boot}}})
- const mate=dressed(),neighbour=dressed(),worker=dressed()
- const ship={outfits:{1:mate},spares:[{...boot}]}
- splitBoots({a:{ship,own:ship}},{builds:[],piles:[],outfits:{pilot:neighbour},hearths:{7:{folk:[worker]}}})
- for(const q of [mate,neighbour,worker]){
-  assert.deepEqual(q.kit.legs,{...boot,key:'furLegs'})
-  assert.equal(q.kitRev,4)
- }
- assert.deepEqual(ship.spares,[boot,{...boot,key:'furLegs'}])
-})
 test('the Storm Captain hears one warning before a squall and the capital sells missing pieces',async()=>{
  const {forecast}=await import('../shared/skies.js'),{tickBody}=await import('../server/body.js')
  const out=shopPlan({id:'crown'},{w:11,d:10},'R2').list.map(o=>o.k)

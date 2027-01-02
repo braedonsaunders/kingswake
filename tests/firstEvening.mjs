@@ -116,7 +116,7 @@ try{
    injury=await v.ask(`({world,p,harm,neighbours})=>{
     const s=p.ship;s.order='gun'
     const hand=neighbours(world,s).find(o=>o.ship===s&&o.seat===1)
-    const c=harm(world,p,hand,44,null,[],null,{gun:'repeater'})
+    const c=harm(world,p,hand,44,null,[],null,{gun:'pistol'})
     return {key:hand.key,hp:c.hp}
    }`)
    console.log('Wounded',injury)

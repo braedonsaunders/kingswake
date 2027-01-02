@@ -93,7 +93,7 @@ function shelves(a,i,j,out){
   if(h<3.5||h-last<2||abs(at(r)-h)>.85)continue
   const w=(4+5*rng(i,j,k+172))*(1-.35*close),phase=rng(i,j,k+188)
   const reach=Math.min(1.5,.59+drop*.1+.37*close)*(.62+.38*phase)
-  if(a.treeFree?.(X,Z)||reserved(a,X,Z,w))continue
+  if(reserved(a,X,Z,w))continue
   // Follow the measured section at either end. Sink a missing end in
   // the hill instead of projecting the middle of a cliff over a gully.
   const rock=(u,d)=>ground(X+nx*d+nz*u,Z+nz*d-nx*u)-h-dip*u

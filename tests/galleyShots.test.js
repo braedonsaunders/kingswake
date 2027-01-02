@@ -25,12 +25,12 @@ function mooredStops(world,want=3){
  return found
 }
 
-// Fire one aimed rifle shot and capture the server's combat report + struck/hit events.
+// Fire one aimed musket shot and capture the server's combat report + struck/hit events.
 function fireAt(world,p,eye,target){
  const dx=target.x-eye.x,dy=target.y-eye.y,dz=target.z-eye.z,flat=hypot(dx,dz)
  const yaw=atan2(dx,-dz),pitch=atan2(dy,flat)
  p.travel.yaw=yaw;p.travel.pitch=pitch
- p.tool='rifle';p.gear.rifle=true;p.loaded={rifle:1};p.aim=true
+ p.tool='musket';p.gear.musket=true;p.loaded={musket:1};p.aim=true
  world.cool.delete(p.id)
  const reports=[],hits=[]
  const prev=world.emit

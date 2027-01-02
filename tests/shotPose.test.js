@@ -19,7 +19,7 @@ test('the head drawn across the sights still takes the shot after 0–200 ms',()
   const {group,bones}=who,habit=beast?null:errand(group)
   scene.add(group);group.shotBones=bones;group.shotId=id;group.rotation.y=Math.PI/2
   let good=0,n=0
-  for(const speed of [1.5,6])for(const distance of [3,7,24,50,100,150,200])for(const pose of beast?['walk','graze']:['walk','sit','paddle','crouch','stand']){
+  for(const speed of [1.5,6])for(const distance of [3,7,14,24,35,45,54])for(const pose of beast?['walk','graze']:['walk','sit','paddle','crouch','stand']){
    const e={id,kind,beast,scale:1,x:0,y:0,z:-distance,hp:100}
    group.position.set(0,0,-distance)
    for(let j=0;j<8;j++){
@@ -33,7 +33,7 @@ test('the head drawn across the sights still takes the shot after 0–200 ms',()
    scene.updateMatrixWorld(true)
    const head=bones.head.localToWorld(new Vector3(0,beast?0:.128,0))
    camera.position.set(0,1.67,0);camera.lookAt(head);camera.updateMatrixWorld(true)
-   const msg=JSON.parse(JSON.stringify(sight(scene,camera,10,'rifle')))
+   const msg=JSON.parse(JSON.stringify(sight(scene,camera,10,'musket')))
    assert.ok(JSON.stringify(msg).length<1800)
    const p={x:0,y:0,z:0,yaw:msg.yaw,pitch:msg.pitch}
    const game={combat:{},active:new Map(),w:{enemies:[e],time:10}}
@@ -41,8 +41,8 @@ test('the head drawn across the sights still takes the shot after 0–200 ms',()
     game.w.time=10+ms/1000;e.x=speed*ms/1000;remember(game)
     const shot=cameraRay(p,msg,game.w.time),[target]=targetsAt(game,[e],shot)
     assert.ok(target.bones,kind+' '+pose+' '+msg.poses[0])
-    const [[a,b]]=pellets('rifle',ms,{sighted:true}),h=shot.yaw+a,v=shot.pitch+b
-    const end=new Vector3(Math.sin(h)*Math.cos(v),Math.sin(v),-Math.cos(h)*Math.cos(v)).multiplyScalar(guns.rifle.range).add(shot.origin)
+    const [[a,b]]=pellets('musket',ms,{sighted:true}),h=shot.yaw+a,v=shot.pitch+b
+    const end=new Vector3(Math.sin(h)*Math.cos(v),Math.sin(v),-Math.cos(h)*Math.cos(v)).multiplyScalar(guns.musket.range).add(shot.origin)
     const hit=bodyHit(shot.origin,end,target.bones)
     if(hit?.part==='head')good++
     n++
@@ -74,7 +74,7 @@ test('the watch uses the drawn frame, scheduled people use lake time, neither re
  for(let i=0;i<=3;i++){game.w.time=10+i/10;e.x=i;remember(game)}
  const camera=new PerspectiveCamera(),scene=new Scene()
  camera.position.set(0,1.67,0);camera.updateMatrixWorld(true)
- const view=sight(scene,camera,10.26,'rifle',10.08),p={x:0,y:0,z:0,yaw:0,pitch:0}
+ const view=sight(scene,camera,10.26,'musket',10.08),p={x:0,y:0,z:0,yaw:0,pitch:0}
  function check(change,x){
   const shot=cameraRay(p,{...view,...change},game.w.time)
   const [target]=targetsAt(game,[e],shot)

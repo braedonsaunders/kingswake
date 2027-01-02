@@ -500,7 +500,7 @@ test('A rune cut at the shipyard stays with the registered hull through the haul
  assert.ok(r.ship.active&&!onStocks(r.ship))
  assert.equal(r.ship.uid,s.uid)
 })
-test('Twenty-one jobs from the penny to the catch, including the second trial on an older lake',()=>{
+test('Twenty-one jobs from the penny to the catch, including the second trial on a reloaded lake',()=>{
  const world=new World(),p=member(world,'Keeper'),{w}=world
  w.time=610;w.yearStart=yearStartFor(w.time,7,9)
  play(world,p,0);prove(world,p,0);prove(world,p,0,false,true)

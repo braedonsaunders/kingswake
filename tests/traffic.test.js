@@ -51,7 +51,7 @@ test('nothing can be bought off one boat and sold to the next for gain',()=>{
  for(const k in sell)assert.ok(buy[k]>=sell[k],k+' '+buy[k]+' < '+sell[k])
 })
 test('hailing: near enough, one gift a day, news of somewhere new, and trade',()=>{
- const w=new World({seed:4}),p=w.add('one','Wayfarer'),out=[];w.w.time=700;const emit=w.emit;w.emit=e=>{out.push(e);return emit?.call(w,e)}
+ const w=new World(),p=w.add('one','Wayfarer'),out=[];w.w.time=700;const emit=w.emit;w.emit=e=>{out.push(e);return emit?.call(w,e)}
  const list=around(w.atlas,700,-21800,900,5000).slice(),beside=k=>{const o=list.find(o=>o.k===k),q=whereAt(o,w.w.time);Object.assign(p.ship,{active:true,x:q.x+20,z:q.z});p.travel=null;return o}
  const hail=o=>{out.length=0;w.action(p,{type:'hail',id:o.id});return out.find(e=>e.type==='hailed')}
  const punt=beside('punt'),food=p.goods.food;let e=hail(punt);assert.equal(e.only,p.id);assert.equal(p.goods.food,food+1);assert.equal(lines.punt[+e.line.split('-')[1]][0],e.text)

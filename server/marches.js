@@ -98,7 +98,7 @@ export function initMarches(world){
    if(c.id?.startsWith('den-')&&haul)prizePiece(world,p,'ranger','Recovered',regionTier(c.x,c.z))
    const trophy=haul?.trophy||c.trophy
    if(trophy&&furniture[trophy]){
-    p.stores??={};p.stores[trophy]=(p.stores[trophy]||0)+1
+    p.stores[trophy]=(p.stores[trophy]||0)+1
     world.msg('Trophy taken  ·  '+furniture[trophy].name+' placed in your stores','treasure',p.id)
    }
    // Whoever stood beside them is paid the same crowns. There is one of the rest.
