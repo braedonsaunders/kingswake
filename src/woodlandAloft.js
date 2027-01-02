@@ -305,6 +305,9 @@ export function scrubland(scene,chart,quality,from,{corners,sunAt,shade},stage){
  const drop=(key,t)=>{t.batch?.remove();tiles.delete(key)}
  return {
   root,tiles,dispose(){for(const [key,t] of tiles)drop(key,t);patches.dispose()},
+  renew(under){
+   for(const [key,t] of tiles)if(under(t.i*span,t.j*span,span)){drop(key,t);sx=Infinity}
+  },
   update(camera,excluded,stamp,until,flying){
    if(!country)return
    const {x,z}=camera.position,far=(x-sx)**2+(z-sz)**2
@@ -439,6 +442,7 @@ export function forestAloft(scene,chart,quality,detail,mid,stage){
  // pictures below: 0 on the ground, 1 well above the tree tops.
  const q={air:0,reach:0,root,parts:{corners,sunAt,shade}}
  q.dispose=()=>{for(const [key,t] of tiles)drop(key,t);patches.dispose()}
+ q.renew=under=>{for(const [key,t] of tiles)if(under(t.i*span,t.j*span,span)){drop(key,t);sx=Infinity}}
  q.update=(dt,camera,felled,built,excluded,early,flying)=>{
   const {x,y,z}=camera.position,up=y-Math.max(0,chart.fast(x,z)),now=(x-px)**2+(z-pz)**2>200*200
   px=x;pz=z
