@@ -467,6 +467,8 @@ function strike(game,cut){
       glance(p,s,w.time,r.glanceCost)
       emit(game,'deflect',{id:p.id,enemy:e.id,at,wood:e.kind==='vanguard'})
       e.braced=w.time+.19
+      // Stopping a blade is being attacked all the same: the fire hears of it.
+      if(e.wild&&!e.deck&&!e.post)rouse(game,e,p)
       if(foot)answer(e,cut.zone,w.time)
       else riposte(e,w.time,.45)
       continue
