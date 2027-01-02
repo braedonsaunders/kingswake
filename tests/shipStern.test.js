@@ -1,0 +1,29 @@
+import assert from 'node:assert/strict'
+import test from 'node:test'
+import {hulls,vessel} from '../shared/navy.js'
+import {Mason} from '../src/portsMason.js'
+import {lines} from '../src/shipLines.js'
+import {quarters,sternRise} from '../src/shipStern.js'
+
+test('Quarter galleries ride outside the walking deck and reuse the ship batches',()=>{
+ for(const hull of [...Object.keys(hulls),'twodeck','dreadnought']){
+  const s=vessel(-2,{id:'elm',x:0,z:0},hull),k=lines(s)
+  if(k.oared)continue
+  const b=new Mason(),prefix=quarters(b,k,s)
+  assert.ok(prefix.every((n,i)=>n<=Object.values(b.batches)[i].used))
+  assert.ok(prefix.reduce((a,v)=>a+v,0)<45000,hull)
+  for(const [material,g] of Object.entries(b.batches)){
+   assert.ok(['plain','brass','oak','hemp'].includes(material))
+   assert.ok(g.vertices.subarray(0,g.count*11).every(Number.isFinite),hull)
+   for(let j=0;j<g.count*11;j+=11){
+    const [x,y,z]=g.vertices.subarray(j,j+3)
+    if(z<k.half*.6||z>k.half-.18||y<k.floorY)continue
+    assert.ok(Math.abs(x)>k.width(z/k.half)-.32,hull+' '+[x,y,z])
+   }
+  }
+ }
+})
+test('Four different taffrail profiles, independent of the colour of the ship',()=>{
+ const curves=['human','dwarf','elf','orc'].map(p=>[0,.5,1].map(t=>sternRise(p,t)).join())
+ assert.equal(new Set(curves).size,4)
+})

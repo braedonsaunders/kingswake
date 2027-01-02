@@ -81,7 +81,7 @@ export function rails(b,s,k,fine){
  for(const e of sides){
   for(let i=0;i<half*.72/step;i++)for(const sign of sides){
    const z=(i+.5)*step*sign,t=z/half
-   if(abs(z-gang)<.84+r||guns.some(u=>abs(u-z)<r+.34)||k.guard&&abs(z-k.house.at*k.L)<k.guard*2.3)continue
+   if(t>.6||abs(z-gang)<.84+r||guns.some(u=>abs(u-z)<r+.34)||k.guard&&abs(z-k.house.at*k.L)<k.guard*2.3)continue
    const a=Math.atan((width(t+.01)-width(t-.01))/(half*.02)),m=b.at(...sideAt(e,t,-r*.74,.075),e*(PI/2+a))
    const stolen=pirate(s)&&i%3===1
    if(s.hunt==='queen'||s.hunt==='warden'||s.pale||s.hunt==='tongs'||s.hunt==='assize'||s.hunt==='gold'||s.hunt==='toll'){
