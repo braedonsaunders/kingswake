@@ -152,12 +152,16 @@ function makeRoom(file,saved,game,run){
   }
  }
  const world=saved||game.id==='main'?new World(saved,broadcast):buildStart(starts.get(game.point),[],broadcast)
+ // The invite is enough to witness the opening together. This grants
+ // no clan rights and follows the room across reconnects.
+ world.openingParty=!game.public&&!!starts.get(game.point)?.opening
  world.standing=true
  const timing=game.id==='main'?meter:pace(process.env.KINGSWAKE_PROFILE==='1')
  prepare(world);world.paths=paths(world);world.scout=scouting(world)
  world.safe=timing.guard(guard((name,e)=>console.error('Part of the lake failed',game.id,name,e?.stack||e)))
  if(timing!==meter)timing.start()
  const room={game,run,meter:timing,ticks:0,idle:Date.now(),world,clients,broadcast,file,watch:earthArchive(world.earth),joining:new Map(),tale:tidings(roadThreat)}
+ world.joining=room.joining
  room.report=report=evening(room)
  world.onDeath=report.death
  room.save=writer(room,()=>ending?Infinity:due-performance.now())

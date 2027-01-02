@@ -283,6 +283,42 @@ test('both airships can lift at once',()=>{
   world.action(player,{type:'navy',op:'ballast'})
   assert.ok(player.ship.ballast)
  }
+ assert.match(jobs.guide().text,/^Rising · \d+ s/)
+ world.w.time+=125
+ delete p.ship.ballast
+ p.ship.lift=190
+ assert.match(jobs.guide().text,/Press W to fly.*Press U to land/)
+ p.ship.anchor=false
+ assert.match(jobs.guide().text,/Space to anchor.*U to land/)
+ p.ship.anchor=true
+ p.ship.wheel=-1
+ assert.match(jobs.guide().text,/Explore the cabin/)
+ p.ship.wheel=0
+ assert.equal(jobs.pin(),null)
+ world.action(p,{type:'navy',op:'ballast'})
+ assert.match(jobs.guide().text,/^Landing/)
+ p.jobs.track=null
+ assert.equal(jobs.outing(),undefined)
+})
+test('the packet teaches the gangway, turn and full stop before suggesting lift',()=>{
+ const {p,world,jobs}=open('airship'),s=p.ship
+ s.pilotage={kind:'in'}
+ assert.match(jobs.outing().text,/gangway/)
+ s.pilotage.kind='off'
+ assert.match(jobs.outing().text,/harbour turn/)
+ delete s.pilotage
+ s.anchor=true;s.speed=1
+ assert.match(jobs.outing().text,/stop/)
+ s.active=false
+ const g={p,w:world.w,walker:{aboard:true}}
+ assert.match(createJobs(g,{}).outing().text,/wheel to cast off/)
+ g.walker.aboard=false
+ assert.equal(createJobs(g,{}).outing(),undefined)
+ s.active=true;s.speed=0
+ world.w.time=1101
+ assert.match(jobs.outing().text,/Storm.*sail/)
+ g.walker.row='jolly.'+s.uid
+ assert.match(createJobs(g,{}).outing().text,/climb aboard/)
 })
 
 test('Martha hails both schooners and lays her guns on the crossing after the toll offer',()=>{

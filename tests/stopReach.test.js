@@ -50,6 +50,9 @@ test('markReach and canOfferInMode handle foot, saddle and skiff reach and filte
  assert.deepEqual(markReach({},null,m),{r:4.2,dy:2.6})
  assert.deepEqual(markReach({ride:1},null,m),{r:4.2+SADDLE_REACH,dy:3.6})
  assert.deepEqual(markReach({row:'s1'},null,m),{r:4.2+SKIFF_REACH,dy:4.2})
+ const speaker={personId:'sella',reach:3.2},boat={row:'s1'}
+ assert.equal(markReach(boat,{settle:{}},speaker).r,3.2)
+ assert.equal(markReach(boat,{settle:{floating:true}},speaker).r,3.2+SKIFF_REACH)
 
  const site={x:0,z:0,y:0,c:1,n:0,r:10,marks:[m]}
  // Saddle reaches across road verge and horse height; foot at same distance does not.

@@ -1,3 +1,5 @@
+import {newGround} from './newGround.js'
+import {dispose} from './boatwright.js'
 import {inThread} from '../shared/wingHunts.js'
 import {onShell} from '../shared/longCarry.js'
 import {pad} from './pad.js'
@@ -269,6 +271,8 @@ export function oldBlood(g,send,chart){
 // The former watch on the burnt shore. Each panel falls about its own
 // foot, leaving the ragged stumps in the ash until the timber grows back.
 export function burntWatch(root,chart,palette){
+ const came=newGround((chart.source||chart).country,180,700)
+ let under
  const watches=[camp(dens.irontusk,stakes),camp(dens.cinderback,stockade),litter,
   relic(dens.quarrywarden,face),relic(dens.pineweaver,spring),
   relic(dens.ironjaw,mould,15390,-1333)]
@@ -311,6 +315,7 @@ export function burntWatch(root,chart,palette){
   let object
   return (q,v)=>{
    const near=hypot(q.x-x,q.z-z)<80&&wildGround(v,den)
+   if(object&&under?.(x-12,z-12,24)){dispose(object);object=null}
    if(!object&&near){
     const b=new Mason(),y=chart.height(x,z)
     build(b,(a,c)=>chart.height(x+a,z+c)-y)
@@ -344,6 +349,7 @@ export function burntWatch(root,chart,palette){
  function litter(q,v){
   const {x,z}=dens.galebreaker
   const near=hypot(q.x-x,q.z-z)<95&&wildGround(v,dens.galebreaker)
+  if(sling&&under?.(x-3,z-3,6)){dispose(sling);sling=null}
   if(!sling&&near){
    const b=new Mason(),base=chart.height(x,z)
    for(const s of [-1,1]){
@@ -365,7 +371,7 @@ export function burntWatch(root,chart,palette){
   }
   if(sling)sling.visible=near
  }
- return (...args)=>{for(const watch of watches)watch(...args)}
+ return (...args)=>{under=came();for(const watch of watches)watch(...args)}
  function camp({x,z},timber){
  let panels,ash,spear
  const burn=timber===stockade
@@ -435,6 +441,11 @@ export function burntWatch(root,chart,palette){
  }
  return (q,v,now)=>{
   const near=hypot(q.x-x,q.z-z)<180&&(!burn||wildGround(v,dens.cinderback))
+  if(panels&&under?.(x-56,z-56,112)){
+   for(const p of panels)dispose(p.group)
+   dispose(ash);if(spear)dispose(spear)
+   panels=null
+  }
   if(!panels&&near)raise()
   if(!panels)return
   ash.visible=near

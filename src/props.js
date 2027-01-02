@@ -521,6 +521,15 @@ export function propGeometryView(src){
  if(src.boundingSphere)geo.boundingSphere=src.boundingSphere.clone()
  return geo.setIndex(src.index)
 }
+// The opening leaves the last stock batch behind before the next pier
+// appears. Keep its colour layout alive without drawing any of the stock.
+export function stockSample(){
+ const batch=new Goods([piece('coil',0,0,0)])
+ batch.geometry=propGeometryView(batch.geometry)
+ batch.castShadow=false
+ batch.onBeforeRender=()=>{} // Keep the indirect draw list empty.
+ return batch
+}
 export function single(name,{close=false,lit=false,above=null,own=false}={}){
  const root=new T.Group()
  root.name=name

@@ -1,3 +1,4 @@
+import {newGround} from './newGround.js'
 import {makeBeast} from './beasts.js'
 import {Mason} from './portsMason.js'
 import {dens,roosts,wildGround} from '../shared/greatBeasts.js'
@@ -172,9 +173,15 @@ export function haddo(root,chart,g,palette){
    bird.update(t+i,dt,0,{beat:clamp(8-8*k)},d)
   }
  }
+ const came=newGround((chart.source||chart).country)
  let shadow,branch,bolt,eyes,bird=0
  const add=o=>{root.add(o);o.visible=false;return o}
  return (q,v,t,dt)=>{
+  const under=came()
+  if(under)for(const [i,o] of forks.entries()){
+   const r=roosts[i]
+   if(under(r.x,r.z,0))o.position.y=chart.height(r.x,r.z)+r.h
+  }
   const d=hypot(home.x-q.x,home.z-q.z),safe=d<385&&wildGround(v,home)
   const e=safe&&v.tracks?.['den:borrower/0'],live=e?.hp>0
   const returned=!!g.p?.gifts?.borrowedstep&&!live

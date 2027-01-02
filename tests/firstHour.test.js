@@ -59,3 +59,64 @@ test('A hand movement gets its own pause between recorded takes',()=>{
  assert.equal(breath({clips},clips[1]),690)
  assert.equal(breath({clips},clips[2]),140)
 })
+
+test('a private invitation shares the witnesses, one camp and the fire, without clan privileges',async()=>{
+ const {tickJobs,onJobClearKill}=await import('../server/jobs.js')
+ const {sameCompany}=await import('../shared/jobs.js')
+ const lines=[],world=new World(null,m=>{if(m.op==='listen')lines.push(m)})
+ world.openingParty=true
+ const a=world.add('a','Rowan')
+ world.active.delete(a.id)
+ world.joining=new Map([['a',true]])
+ const b=world.add('b','Holly')
+ world.active.set(a.id,a)
+ assert.ok(!sameCompany(world.w,a,b))
+ const dx=a.travel.x-b.travel.x,dz=a.travel.z-b.travel.z
+ assert.ok(Math.hypot(dx,dz)>1&&Math.abs(dx*Math.sin(a.travel.yaw)-dz*Math.cos(a.travel.yaw))<.1)
+ const morning='shanty.morning',cut='shanty.cut'
+ const stand=(p,id)=>Object.assign(p.travel,stepTarget(readJob(id,p.jobs),world.w.time,world.w,p.id))
+ const step=(p,op='step')=>world.action(p,{type:'job',op,id:morning,page:'step',rev:p.jobs.rev})
+ stand(a,morning)
+ step(a)
+ assert.equal(b.jobs.open[morning].s,0,'still on the pier')
+ stand(b,morning)
+ step(b)
+ for(const p of [a,b])stand(p,morning)
+ step(b,'listen')
+ assert.equal(lines.length,1)
+ assert.equal(lines[0].only,a.id)
+ step(b)
+ for(const p of [a,b]){
+  assert.equal(p.jobs.open[morning].s,2)
+  stand(p,morning)
+ }
+ a.goods.wood=12
+ step(a)
+ for(const p of [a,b]){
+  assert.equal(p.jobs.track,cut)
+  stand(p,cut)
+ }
+ tickJobs(world)
+ const raiders=world.w.province.enemies.filter(e=>e.jobSpawn?.jobId===cut)
+ assert.equal(raiders.length,3)
+ for(const e of raiders)onJobClearKill(world,b,e)
+ for(const p of [a,b])assert.equal(p.jobs.open[cut].s,1)
+ assert.ok(!sameCompany(world.w,a,b))
+})
+
+test('A second sailor can reach the same joint without offering a trade',async()=>{
+ const {starts,buildStart}=await import('../server/starts.js')
+ const {createJobs}=await import('../src/jobs.js')
+ const world=buildStart(starts.get('chapter3'),[{key:'iris',name:'Iris'},{key:'rowan',name:'Rowan'}])
+ const players=Object.values(world.people)
+ for(const [i,p] of players.entries()){
+  p.jobs.track='thorn.oars'
+  p.jobs.open={'thorn.oars':{s:2,b:[],n:0}}
+  const q=Object.assign(p.travel,{x:-28212.3,z:3383.79-.7*i,yaw:2.89})
+  const jobs=createJobs({w:world.w,p,walker:q,players},{chart:()=>world.atlas})
+  assert.match(jobs.offer().text,/Cut meat/)
+  assert.equal(jobs.offer().urgent,true)
+  p.jobs.track=''
+  assert.ok(!jobs.offer()?.urgent)
+ }
+})

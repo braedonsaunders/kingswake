@@ -14,6 +14,7 @@ test('the picker keeps each starting point once and the opening chapters first',
 })
 
 test('card and outing directions use the controls at the destination',()=>{
+ assert.match(padStart('Walk ashore or press E at the wheel'),/tap X at the wheel/)
  const line=id=>padStart(starts.get(id).line)
  for(const [id,expected] of Object.entries({
   ice:/Hold Y.*Fish/,flock:/Call dog/,bridle:/Call horse/,stalls:/X at the plank/,
