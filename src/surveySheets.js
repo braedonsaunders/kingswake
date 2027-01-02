@@ -1,4 +1,4 @@
-import {lotSheets,addLotSheet,dropLotSheet} from '../shared/lots.js'
+import {lotSheets,addLotSheet,dropLotSheet,lotSheetSteps,onLotCuts,lotHalo} from '../shared/lots.js'
 import {roadSheets} from '../shared/roadIndex.js'
 import {addRoadSheet,dropRoadSheet} from '../shared/roadLines.js'
 import {readRelief,sheetSide,sheetKey} from '../shared/lidar.js'
@@ -21,7 +21,12 @@ export async function surveySheets(chart,x,z,read,seat){
  // The shore strip and the land behind it arrive as two kinds
  // of sheet, the edges too sharp
  // for either as a third, and the real woods as a fourth.
- const kinds=[['lots',lotSheets,(buf,i,j)=>addLotSheet(sheetKey(i,j),buf)],['roads',roadSheets,async(buf,i,j)=>{
+ onLotCuts((x,z,r)=>groundCame(chart.country,x-r,z-r,r*2))
+ const lotsChanged=(i,j)=>groundCame(chart.country,i*sheetSide-lotHalo,j*sheetSide-lotHalo,sheetSide+lotHalo*2)
+ const kinds=[['lots',lotSheets,(buf,i,j,priority)=>{
+   const id=sheetKey(i,j)
+   return seat?seat(lotSheetSteps(id,buf),priority):addLotSheet(id,buf)
+  }],['roads',roadSheets,async(buf,i,j)=>{
    addRoadSheet(sheetKey(i,j),buf)
   }],['relief',sheets,async buf=>chart.country.addSheet(readRelief(buf))],
   ['inland',inland,async(buf,i,j,priority)=>{
@@ -44,7 +49,7 @@ export async function surveySheets(chart,x,z,read,seat){
   const far=[...kind.held].map(([id,[i,j]])=>({id,i,j,d:Math.hypot((i+.5)*sheetSide-x,(j+.5)*sheetSide-z)}))
    .filter(o=>o.d>LEFT).sort((a,b)=>b.d-a.d)
   for(const {id,i,j} of far.slice(0,kind.held.size-KEEP)){
-   if(kind.folder==='lots')dropLotSheet(id)
+   if(kind.folder==='lots'){dropLotSheet(id);lotsChanged(i,j)}
    else if(kind.folder==='roads')dropRoadSheet(id)
    else chart.country[{inland:'dropInland',crags:'dropCrags',woods:'dropWoods',relief:'dropSheet'}[kind.folder]](id)
    kind.held.delete(id)
@@ -68,7 +73,8 @@ export async function surveySheets(chart,x,z,read,seat){
   }
   const request=enqueue({key:name,priority,run:()=>read(name)}).then(async buf=>{
    await add(buf,i,j,priority)
-   groundCame(chart.country,i*sheetSide,j*sheetSide,sheetSide)
+   if(folder==='lots')lotsChanged(i,j)
+   else groundCame(chart.country,i*sheetSide,j*sheetSide,sheetSide)
    available.delete(id)
    held.set(id,[i,j])
   }).finally(()=>pending.delete(id))
