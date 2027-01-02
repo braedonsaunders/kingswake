@@ -656,19 +656,19 @@ export const deckCast={
 // Server-side ship and raid-boat targets from the exact same shared crew logic.
 export function deckTargets(world,ships,q,reach=210){
  const w=world.w,out=[],seen=new Set(),players=[...world.active?.values()||[]],fleet=w.fleet?.enemies||[]
- const collect=s=>{
+ const collect=(s,owner)=>{
   if(!s?.fit||seen.has(s.id)||!hulls[s.hull]||hypot(q.x-s.x,q.z-s.z)>reach+60)return
   seen.add(s.id)
   for(const p of shipDeckPeople(w,s,players,fleet,{helms:world.helms})){
    const at=p.at
    out.push({
     x:at.x,y:at.y,z:at.z,angle:at.a,key:p.key,as:p.as,role:p.role,seed:p.seed,size:p.size,
-    deck:p.deck,ship:p.ship,seat:p.seat,foe:!!p.foe,friend:!!p.friend,saved:p.saved,
+    deck:p.deck,ship:p.ship,shipOwner:owner?.id,seat:p.seat,foe:!!p.foe,friend:!!p.friend,saved:p.saved,
     mobile:true,walk:false
    })
   }
  }
- for(const [,s] of ships)collect(s)
+ for(const [owner,s] of ships)collect(s,owner)
  for(const e of fleet)collect(e)
   for(const f of w.fleet?.foundering||[])collect(f)
  for(const p of holdBoatPeople(w,null,q,reach)){
