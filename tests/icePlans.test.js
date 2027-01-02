@@ -1,10 +1,31 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
+import {buildStart,starts} from '../server/starts.js'
+import {buildLock} from '../shared/shipTrades.js'
 import {World} from './sailors.js'
 import {rigs,icePlans,kitKey,planLock,hasPlan} from '../shared/iceFleet.js'
 import {vehicle} from '../shared/transport.js'
 import {useError} from '../shared/workshop.js'
 import {district} from '../shared/streets.js'
+
+test('on the first page of chapter VI the shipyard and the ice plans open together for both sailors',()=>{
+ const lake=buildStart(starts.get('chapter6'),[{key:'a',name:'Rowan'},{key:'b',name:'Iris'}])
+ const quay=id=>district(lake.atlas,lake.atlas.ports.find(o=>o.id===id)).spawn
+ for(const p of lake.active.values()){
+  assert.equal(p.jobs.track,'mill.file')
+  assert.ok(p.jobs.done['stair.tow']&&!p.jobs.done['pine.lock'])
+  const buy=()=>lake.action(p,{type:'workshop',op:'icePlan',kind:'dread'})
+  const visit=id=>{p.travel={...quay(id),yaw:0,pitch:0,steps:0};p.district=id}
+  assert.equal(buildLock(lake.w.workshop,{hull:'swift',owned:[],port:'crown'},{hull:'sovereign'},p.jobs),'')
+  p.gold=40
+  visit('lamp');buy()
+  assert.equal(p.gold,40)
+  assert.ok(!hasPlan(p,'dread'))
+  visit('crown');buy();buy()
+  assert.ok(hasPlan(p,'dread'))
+  assert.equal(p.gold,20)
+ }
+})
 
 function setup(){
  const world=new World(),p=world.add('rowan','Rowan'),{w}=world

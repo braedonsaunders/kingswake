@@ -62,9 +62,14 @@ export function planLock(p,key){
  const k=planFor(key)
  return k&&!hasPlan(p,k)?icePlans[k].hint:''
 }
+// The tow ends chapter V. Both yards open before the trip to the mill.
+export function highAnchorOpen(book){
+ const done=book?.done
+ return !!(done?.['stair.tow']||done?.['pine.lock']||done?.['crown.keys']||book?.open?.['crown.keys'])
+}
 export function planSale(p,k,port){
- const a=icePlans[k],j=p.jobs
- return !!a.port&&a.port===port&&!hasPlan(p,k)&&(k!=='dread'||!!(j?.open?.['crown.keys']||j?.done?.['crown.keys']||j?.done?.['pine.lock']))
+ const a=icePlans[k]
+ return !!a.port&&a.port===port&&!hasPlan(p,k)&&(k!=='dread'||highAnchorOpen(p.jobs))
 }
 export const nearFire=(w,q)=>q&&!q.ride&&!q.row&&!q.aboard&&!q.swim&&!q.deck&&w.province.builds.find(b=>b.kind==='camp'&&b.done&&Math.abs(q.y-b.y)<2&&Math.hypot(q.x-b.x,q.z-b.z)<5)
 

@@ -1,3 +1,4 @@
+import {highAnchorOpen} from './iceFleet.js'
 import {shores} from './harbors.js'
 import {tiers} from './ladder.js'
 import {hulls,fittings} from './navy.js'
@@ -18,7 +19,7 @@ export function buildLock(ws,s,d,book){
  if(!port)return ''
  const city=shores[port].name
  if(tier===4&&ws?.needsKeel)return 'Lay a keel with Rusk at '+city+'.'
- if(tier===7&&!done?.['stair.tow']&&!done?.['pine.lock']&&!done?.['crown.keys']&&!book?.open?.['crown.keys'])return 'Visit '+city+' in chapter VI.'
+ if(tier===7&&!highAnchorOpen(book))return 'Visit '+city+' in chapter VI.'
  if(need&&!learned(ws,need))return 'Research '+tech[need].name+' and order at '+city+'.'
  return s.port===port?'':'Order at '+city+'.'
 }
