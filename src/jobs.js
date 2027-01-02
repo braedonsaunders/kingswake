@@ -525,6 +525,13 @@ export function createJobs(g,api){
    g.places?.say?.(m.title,m.name+' has taken this on. You can do it together.',{kind:jobById(m.id)?.main?'Main story':'Side quest',reading:true,time:7,note:'Stand beside '+m.name+' to join, or join in the menu',aside:true})
   }
   if(m.op==='done'&&g.mode!=='dialog'){
+   // The last grip lets the boats go without a dialogue box. Give Sal
+   // her call over the water, before the account of the journey home.
+   if(m.id===crossing.id){
+    const call=crossing.steps.at(-1).text
+    g.places?.say?.(m.title,call,{reading:true,time:5,urgent:true,now:true})
+    g.sound?.say?.(call,{exact:true,subtitle:false,rank:4,wait:1})
+   }
    const gain=bundleText(m.reward),lesson=m.id==='still.colours'&&jobById(m.id).steps.at(-1).log
    g.places?.say?.(m.title,m.after||'Job complete.',{kind:'Completed',reading:true,time:7,note:lesson||nextSpeaker(m.id)||(gain?'Received '+gain:'')})
   }

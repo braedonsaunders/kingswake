@@ -2,7 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import {Group,MeshBasicMaterial} from 'three'
 import {buildStart,starts} from '../server/starts.js'
-import {brokenDrum} from '../shared/tow.js'
+import {brokenDrum,crossing} from '../shared/tow.js'
 import {World} from '../server/world.js'
 import {attend} from '../shared/attend.js'
 import {district} from '../shared/streets.js'
@@ -569,5 +569,20 @@ test('Both approaches to the iron are clear of the sawyers on every shift',()=>{
    if(!npc||npc.hidden)continue
    for(const spot of [q,at])assert.ok(Math.hypot(spot.x-npc.x,spot.z-npc.z)>.75,person+' at '+time)
   }
+ }
+})
+
+test('Sal calls to both sailors at cast-off, before the kettle goes on',()=>{
+ const {world,w,a,b}=start(7,'chapter6')
+ for(const p of [a,b]){
+  const lines=[],spoken=[]
+  const ui=createJobs({w,p,mode:'play',places:{say:(title,text,o)=>lines.push([text,o])},
+   sound:{say:(text,o)=>spoken.push([text,o])}},{chart:()=>world.atlas})
+  ui.event({op:'done',id:crossing.id,after:crossing.after,title:crossing.title,sharedWith:p===b?a.name:''})
+  assert.deepEqual(lines.map(([text])=>text),[crossing.steps.at(-1).text,crossing.after])
+  assert.ok(lines[0][1].now)
+  assert.match(lines[1][1].note,/Nora Kestrel/)
+  assert.equal(spoken[0][0],lines[0][0])
+  assert.ok(spoken[0][1].exact)
  }
 })
