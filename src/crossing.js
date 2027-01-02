@@ -449,7 +449,7 @@ export async function crossing(g,view,api){
    if(inRoom(p.ship,pos)||inEngine(p.ship,pos))return g.people.offer(pos,p.ship.id)
    const dock=g.dock()
    if(atWheel(dock,q))return {text:'Cast off '+g.p.ship.name,go:()=>send('navy',{op:'depart',rev:g.p.ship.rev,port:g.p.ship.port})}
-   if(dock&&g.p.ship.waiting&&distance(q,dock.deck)<1.8)return {text:'Climb down to the water',go:()=>transfer('downLadder')}
+   if(dock&&!dock.distant&&g.p.ship.waiting&&distance(q,dock.deck)<1.8)return {text:'Climb down to the water',go:()=>transfer('downLadder')}
    const hand=g.people.offer(pos,p.ship.id);if(hand)return hand
    if(dock?.distant)return {soft:distance(q,dock.deck)>1.8,text:'Row back to the pier',go:()=>transfer('returnPier')}
    return null
