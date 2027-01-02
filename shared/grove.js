@@ -1,3 +1,5 @@
+import {leaveOpen} from './lotDistricts.js'
+import {lotCleared} from './lots.js'
 import {archway,lowHouse} from './watchPlaces.js'
 import {mill} from './millwright.js'
 import {dens as greatDens,galeTrack} from './greatBeasts.js'
@@ -66,6 +68,9 @@ const reservations=new WeakMap()
 const [sx,sz,yaw]=dens.mouth,ac=Math.cos(yaw),as=Math.sin(yaw)
 const [gx,gz,heading]=dens.depot,gc=Math.cos(heading),gs=Math.sin(heading)
 export function reserved(chart,x,z,pad=0,low=false){
+ return lotCleared(x,z,pad)||leaveOpen(x,z,pad)||reservedGround(chart,x,z,pad,low)
+}
+export function reservedGround(chart,x,z,pad=0,low=false){
  // Keep the walk between the two jambs clear down to the landing.
  if(Math.abs(x-archway.x)<6+pad&&Math.abs(z-archway.z+3)<12+pad)return true
  if(Math.abs(x-lowHouse.x)<4.2+pad&&Math.abs(z-lowHouse.z)<4.2+pad)return true
