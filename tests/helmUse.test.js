@@ -119,3 +119,15 @@ test('a second pursuer prompts the pilot handover once, between volleys',()=>{
  ship.pilot=false
  assert.equal(alert(6),'')
 })
+
+test('a change of target moves the warning, and both helms can see a committed chain shot',async()=>{
+ const {warningArc}=await import('../src/navyGuns.js')
+ const watch=combatWatch(),a={id:1},b={id:2},e={hp:50,chasing:1,aimAt:22}
+ assert.equal(warningArc(e,21,a),1)
+ assert.ok(warningArc(e,21,b)<0)
+ e.chainMark={id:1,x:25,z:78}
+ assert.equal(warningArc(e,21,b),1)
+ Object.assign(e,{hookAt:24,hooksFor:b.id,raidFit:'boarders'})
+ assert.match(watch(b,[e],null,null,21,2,false).alert,/marines/)
+ assert.match(watch(a,[e],null,null,21,2,false).alert,/Brace/)
+})

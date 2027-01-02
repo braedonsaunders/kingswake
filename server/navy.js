@@ -1667,6 +1667,9 @@ function engage(w,e,s,pie,ships){
  // The one with everything in her makes for home, and only shoots at what follows.
  if(e.fat){turn=run(w,e);e.sail=3;e.tactic='Running for it'}
  const shy=e.shy>now;if(shy){turn=wrap(bearing(e.from,e)-e.yaw);if(shoalAhead)turn=sign*2;e.sail=3;e.tactic='Turning from the harbour guns'}
+ // A closer ship can take over the chase between aim and release.
+ // Give that helmsman a full warning before firing across the new bow.
+ if(e.aimAt&&e.aimFor!==s.id)e.aimAt=0
  if(!shy&&!e.fat)e.chasing=s.id
  const h=specs(e)
  if(!escort&&!shy&&!e.fat&&!s.board&&!flagship(e)){
@@ -1707,7 +1710,7 @@ function engage(w,e,s,pie,ships){
    const clock=friend?'answers':'volley'
    if((w[clock]||0)>now&&w[clock]<now+5)break
    w[clock]=now+(s.victories<4?2.3:s.victories<10?1.6:s.victories<20?1.1:.7)
-   e.aimAt=now+1.25;e.aimBank=side;e.aimShot=side==='deck'?gun.name:ammo[kind].name
+   e.aimAt=now+1.25;e.aimFor=s.id;e.aimBank=side;e.aimShot=side==='deck'?gun.name:ammo[kind].name
    break
   }
   if(e.aimAt<=now&&e.aimBank===side){
