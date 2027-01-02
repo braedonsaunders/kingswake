@@ -1,3 +1,4 @@
+import {cutWay} from './shanty.js'
 import {lampJob,lampHint} from './corkLine.js'
 import {watchPlace} from './watchPlaces.js'
 import {sundayAt,deckY} from './longSlip.js'
@@ -661,23 +662,30 @@ export function stepTask(entry,p,w){
 }
 // Aim into the bends. A straight bearing on the camp takes the canoe
 // into the north bank twice, especially hard to read in snow at dusk.
-const bends=[[-35966,4774],[-35877,4850],[-35860,4868],[-35824,4866],[-35764,4853],
- [-35700,4853],[-35676,4866],[-35544,4861],[-35525,4869],[-35508,4880],[-35479,4894],[-35450,4908],[-35406,4918]]
 export function cutPassage(q,boat,key,w,home=false){
  if(!q||q.aboard||q.deck||q.gang)return
  const from=bySite.get(home?'shanty-bay':'big-cut')
  const winter=calendar(w).season==='Winter'
  if(home&&q.row){
-  if(q.x<from.x-90||q.x> -35430||Math.abs(q.z-from.z)>220)return
-  const [x,z]=bends.find(([x])=>x>q.x+10)
-  if(Math.abs(q.z-z)>110)return
-  const name=q.x< -35525?'The Big Cut':'The narrows'
-  const text=name+' · '+(q.x>=-35525?'Keep to the middle':winter?'Follow the dark water east':'Follow the channel east')
+  // The shore doubles back at Little Cut. Find the nearest leg, then
+  // lead the bow through the next turn, irrespective of heading.
+  let leg=0,gap=185
+  for(let i=1;i<cutWay.length;i++){
+   const [x,z]=cutWay[i-1],[X,Z]=cutWay[i],u=X-x,v=Z-z
+   const k=Math.max(0,Math.min(1,((q.x-x)*u+(q.z-z)*v)/(u*u+v*v)))
+   const d=Math.hypot(q.x-x-k*u,q.z-z-k*v)
+   if(d<gap){gap=d;leg=i}
+  }
+  if(!leg||q.x> -35430)return
+  let [x,z]=cutWay[leg]
+  if(leg<cutWay.length-1&&Math.hypot(q.x-x,q.z-z)<10)[x,z]=cutWay[++leg]
+  const name=z>5500?'Little Cut':x< -35525?'The Big Cut':'The narrows'
+  const text=name+' · '+(x>=-35525?'Keep to the middle':winter?'Follow the dark water':'Follow the channel')+' '+compass(x-q.x,z-q.z)
   return {text,target:{x,z,y:.5,name},person:false}
  }
  if(!from||distance(q,from)>(home?100:165))return
  const way=winter?'east along the dark water':'east'
- const goal=way+(home?' to the Big Cut':' to Corkwater’s long pier')
+ const goal=way+(home?' via Little Cut to the Big Cut':' to Corkwater’s long pier')
  if(q.row)return {text:'Paddle '+goal+' · Find Sella'}
  const d=boat?distance(q,boat):Infinity
  if(d<(home?90:40)){

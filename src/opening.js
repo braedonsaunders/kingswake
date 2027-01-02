@@ -1,4 +1,4 @@
-// In from the lake the way the raiders came: through the new cut in the rock,
+// In from the lake, low over the fishing grounds,
 // across the bay and up to the landing. Never move the character or the clock.
 import {bump,PRI} from './streamQueue.js'
 import {lineKey,story} from './soundbank.js'
@@ -10,16 +10,15 @@ const ease=t=>(t=Math.min(1,Math.max(0,t)),t*t*(3-2*t))
 // tilt, lens. The last key is the player's own camera, with the lens they chose.
 const approach=[
  // Follow the channel around the high bank before turning into the bay.
- [0,605,253,3.6,-1.81,-.012,48],
- [4.5,480,281,4.8,-1.72,-.024,50],
- [6.5,406,293,9,-1.49,-.04,53],
- [8.5,312,277,9,-1.22,-.039,48],
- [11,172,189,6,-.78,-.008,42],
- // Come round on the open ribs of the forge. The landing comes into
- // the left of the shot as the eye leaves the smoke for the broken post.
- [14,52,83,3.8,-.47,-.015,36],
- [15.8,21,57,3,-.37,-.025,45],
- [17.5,7,50,2.43,-.12,-.07,59]
+ [0,-285,480,4.1,1.53,-.012,48],
+ [4.5,-103,438,5.1,1.1,-.024,50],
+ [6.5,-17,404,9,.42,-.04,53],
+ [8.5,57,336,9,-.25,-.039,48],
+ [11,85,221,6,-.42,-.008,42],
+ // Bank past the forge and follow the landing in.
+ [14,34,105,3.8,-.33,-.015,36],
+ [15.8,14,68,3,-.25,-.025,45],
+ [17.5,7,52,2.43,-.12,-.07,59]
 ]
 // Cubic interpolation with velocities in metres per second. The last
 // tangent is zero, so the player's first still frame continues the shot.
@@ -39,10 +38,10 @@ function course(keys,time,out){
 // Coordinates belong to the bay. The camera overtakes them on the turn.
 export function crossingBird(i,time){
  const near=i>=4,j=near?i-4:i,t=time-(near?11.65:9.7)
- const a=near?-1.74:.34,v=11.5+.65*(j%3),along=v*t-4.1*j
+ const a=near?-1.74:1.6,v=11.5+.65*(j%3),along=v*t-4.1*j
  const side=[0,-4.6,3.7,-2.8,5.5][j]+1.3*Math.sin(t+i)
- const x=(near?126:214)+Math.sin(a)*along+Math.cos(a)*side
- const z=(near?136:212)-Math.cos(a)*along+Math.sin(a)*side
+ const x=(near?23:75)+Math.sin(a)*along+Math.cos(a)*side
+ const z=(near?180:244)-Math.cos(a)*along+Math.sin(a)*side
  const y=(near?7.5:11.25)+1.8*Math.sin(4*i)+.55*Math.sin(i+t)
  return {x,y,z,a,roll:.18*Math.sin(t+i)}
 }
@@ -50,6 +49,7 @@ export function crossingBird(i,time){
 export function makeOpening(g){
  const motion=matchMedia('(prefers-reduced-motion: reduce)')
  const sound=g.sound,pose=[],[voice,text]=story.arrival
+ let before=false
  let active=false,quiet=false,dressing=false,playing=false,returning=false,spoken=false,loaded=false,skipped=false
  let place,origin,keys,card,started=0,landed=0,pass=0,echo=0,abort,lastTool,night=false
  const ravens=[]
@@ -99,6 +99,8 @@ export function makeOpening(g){
   sound.say(text,{voice,group:'crossing',rank:4,wait:0,keep:true})
  }
  function prepare(){
+  before=g.w.shanty?.phase==='before'
+  if(g.w.shanty?.phase==='raid')return ()=>{}
   place=startFrame()
   const q=g.walker,o=place.at(0,0),dx=q?.x-o.x,dz=q?.z-o.z,c=Math.cos(place.yaw),n=Math.sin(place.yaw)
   if(!q||!shipless(g.p)||Math.hypot(dx,dz)>60)return ()=>sound.play('arrival')
@@ -127,7 +129,7 @@ export function makeOpening(g){
   active=true
   // Decode while the driver compiles. No speech from a late network
   // response may interrupt the first conversation after a skip.
-  if(!skipped&&sound.master)sound.index('voice').then(index=>Promise.all(
+  if(!before&&!skipped&&sound.master)sound.index('voice').then(index=>Promise.all(
    (index?.lines[lineKey(text,voice)]||[]).map(([file])=>sound.buffer('voice/'+file))
   )).then(()=>{loaded=true}).catch(()=>{loaded=true})
   else loaded=true
@@ -145,13 +147,12 @@ export function makeOpening(g){
   const time=playing?(performance.now()-started)*.001:keys[Math.max(0,keys.length-1-pass++)][0]
   if(time>=duration){if(playing)finish();return 0}
   if(playing){
-   // What reaches the bay first is the crack. Eight seconds of open
-   // water after the voice, then the broken shackle against the boards.
-   if(!echo){echo=1;sound.play('iceboom',.58,-.42)}
+   // Before the raid there is no broken shackle and no terrible news.
+   if(!echo){echo=1;sound.play(before?'creak':'iceboom',.58,-.42)}
    if(echo===1&&time>8.57){echo=2;sound.play('raven',.62,.32)}
-   if(echo===2&&time>10.2){echo=3;sound.play('thunder',.27,-.17)}
-   if(echo===3&&time>16.5){echo=4;sound.play('creak',.66,.34);sound.play('metal',.25,.34,.36)}
-   if(time>=1.25&&time<6)narrate()
+   if(echo===2&&time>10.2){echo=3;sound.play(before?'hammer':'thunder',.27,-.17)}
+   if(echo===3&&time>16.5){echo=4;sound.play('creak',.66,.34);if(!before)sound.play('metal',.25,.34,.36)}
+   if(!before&&time>=1.25&&time<6)narrate()
    card.style.opacity=String(ease((time-3.3)/1.3)*(1-ease((time-7.4)/1.3)))
   }
   const [x,z,height,yaw,pitch,fov]=course(keys,time,pose)

@@ -1049,7 +1049,8 @@ export async function crossing(g,view,api){
 
   // The canoe is within reach on arrival, but the door is up the pier.
   // Keep both actions available. Turning back to the canoe drops the walk cue.
-  if((g.opening?.quiet||String(now?.id).startsWith('own.'))&&p.jobs?.track==='shanty.morning'&&p.jobs.open?.['shanty.morning']?.s===0&&clue?.target&&clue.spot.range>40&&
+  if(g.opening?.quiet&&p.jobs?.track==='shanty.line'&&!q.row)prompt=(pad.on?'Left stick forward':g.touch?'Walk':'<kbd>W</kbd> Walk')+' up the pier to Wren'
+  else if((g.opening?.quiet||String(now?.id).startsWith('own.'))&&p.jobs?.track==='shanty.morning'&&p.jobs.open?.['shanty.morning']?.s===0&&clue?.target&&clue.spot.range>40&&
    (clue.target.x-q.x)*Math.sin(q.yaw)-(clue.target.z-q.z)*Math.cos(q.yaw)>distance(q,clue.target)*.75)
    prompt=(pad.on?'Left stick forward':g.touch?'Walk':'<kbd>W</kbd> Walk')+' up the pier'+(prompt?' &nbsp; · &nbsp; '+prompt:'')
   if(!prompt&&!danger&&!boating&&!now)prompt=orderEntry(p,q)||hallEntry(q,g.great.on)

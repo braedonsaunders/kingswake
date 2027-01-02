@@ -21,7 +21,7 @@ test('the hidden camera visits the pier and each change of course once, then hol
  assert.equal(opening.camera(camera),0)
  assert.ok(opening.progress>0&&opening.progress<1)
  for(let i=0;i<10&&opening.warming;i++)opening.camera(camera)
- const shots=[[7,50],[21,57],[52,83],[172,189],[312,277],[406,293],[480,281],[605,253]].map(([u,v])=>{
+ const shots=[[7,52],[14,68],[34,105],[85,221],[57,336],[-17,404],[-103,438],[-285,480]].map(([u,v])=>{
   const {x,z}=landing.at(u,v)
   return [x,z]
  })
