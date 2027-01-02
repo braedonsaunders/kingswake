@@ -1,7 +1,7 @@
 // The same surveyed rooms, keepers and stools as the harbour and villages.
 // The main room starts at plan.offset. Its right wall, when present, is
 // shared with the stairwell. Front and rear landings stay clear.
-import {lotPlan} from '../../../shared/lotPlan.js'
+import {lotPlan,stairGap} from '../../../shared/lotPlan.js'
 import {frame} from '../../../shared/settle/frame.js'
 import {furnishRoom,framedPrint} from '../../settle/rooms.js'
 import {sides} from '../../portsMason.js'
@@ -9,7 +9,7 @@ import {lathe} from '../../timbers.js'
 import {profile} from './profile.js'
 const {PI,min,ceil}=Math
 
-function openings(plan,i,levels,type){
+function openings(plan,i,type){
  const {w,d}=plan.room,{offset,door,lintel,stairs}=plan
  const window=at=>({kind:'window',at,w:min(1.05,w*.16),y0:1.12,y1:2.34})
  const gap=(at,w)=>({kind:'door',at,w,y0:.08,y1:.08+lintel})
@@ -25,9 +25,9 @@ function openings(plan,i,levels,type){
  }else if(!stairs)right.push(window(-d*.18))
  if(stairs){
   // A doorway faces in, so its x in this wall runs opposite local z.
-  const z=min(d/2-.81,stairs.d/2+.77)
-  if(i<levels-1)right.push(gap(-z,1.1))
-  if(i)right.push(gap(z,1.1))
+  const {z,w}=stairGap(plan)
+  right.push(gap(-z,w))
+  right.push(gap(z,w))
  }
  return {front,left,right,back:type==='house'&&w>6.5?[window(0)]:[]}
 }
@@ -88,7 +88,7 @@ export function room(m,lot,opts={}){
   a.style=l.style
   const type=i?'house':plan.type,b={id:lot.id+'.'+i,type}
   const sp={...plan.room,h:h-.11,door:plan.door,race,wood:l.style.wood,stone:l.rock,ridge:0,open:true}
-  const holes=openings(plan,i,levels,type),n=(seed+i*1717)%65521
+  const holes=openings(plan,i,type),n=(seed+i*1717)%65521
   const hearth=frame(b,sp,n).find(q=>q.stack)
   const work=a.at(offset,0,0)
   const wallStyle=race==='orc'?'log':race==='dwarf'?'brick':'plaster'
