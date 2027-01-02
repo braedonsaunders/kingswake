@@ -26,9 +26,9 @@ for(const [foes,bands] of Object.entries(wanted))
 
 test('swinging wildly does not carry a starter past anyone, nor a middling hand past a soldier or dwarf',()=>{
  for(const [foes,stage] of [['raider','starter'],['soldier','starter'],['soldier','middle'],['dwarf','starter'],['dwarf','middle'],['wolf pack','starter']]){
-  const r=run(foes,stage,'wild')
+  const r=run(foes,stage,'wild',{},many)
   // Loses, or is left nearly dead.
-  assert.ok(r.wins<=seeds/3&&!(r.hp>=40),`${stage} against ${foes} won ${r.wins}/${seeds} wildly, ${r.hp}% left`)
+  assert.ok(r.wins<=many/3&&!(r.hp>=40),`${stage} against ${foes} won ${r.wins}/${many} wildly, ${r.hp}% left`)
  }
 })
 
