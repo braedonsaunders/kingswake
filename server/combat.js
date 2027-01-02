@@ -1155,7 +1155,7 @@ function release(game,e,p,stats){
   const now=game.w.time
   if(e.battle&&p.battle){
     e.wind=0;e.next=now+3.5;e.swung=now
-    if(distance(e,p)<stats.reach+.3&&!p.guard)game.strike(p,{ally:true},now-game.world.w.fleet.battle.start>185?stats.damage:2)
+    if(distance(e,p)<stats.reach+.3&&!p.guard)game.strike(p,{ally:true},now-game.world.w.fleet.battle.start>165?stats.damage:2)
     return
   }
   const rhythm=stance(game,p)
@@ -1431,7 +1431,10 @@ function onIce(game,e,players){
     const p=world.active.get(o.id)
     return p?.travel&&companyTarget(world,b,e,p)
   })
-  const rival=target||b.age>60&&game.w.enemies.find(o=>o.battle&&o.battle.side!==e.battle.side&&o.hp>0&&o.battle.slot===e.battle.slot)
+  // Each takes their opposite number. Once the fight has turned in earnest,
+  // whoever has put theirs down goes to help, so it does not drag.
+  const across=b.age>60?game.w.enemies.filter(o=>o.battle&&o.battle.side!==e.battle.side&&o.hp>0):[]
+  const rival=target||across.find(o=>o.battle.slot===e.battle.slot)||b.age>165&&across.sort((a,c)=>distance(e,a)-distance(e,c))[0]
   if(!rival)return approach(game,e,musterPoint(b,e.battle,b.age),2.4)
   duel(game,e,rival,{gap:distance(e,rival),same:true,
     chase:speed=>approach(game,e,rival,speed),shift:(x,z)=>move(game,e,x,z)})
