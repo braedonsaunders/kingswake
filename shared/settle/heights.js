@@ -1,3 +1,4 @@
+import {gale,spire,door,watch as night} from '../watch.js'
 const lines={
  Skarra:{
   hello:['Set your pack down. You’re leaning on the scales.'],
@@ -68,7 +69,7 @@ function watch(id,name,x,z,yaw,text,keeper,seed,hold=false){
  }
  paths.push([0,0,0,-5,1.3],[-6,1,0,0,1],[0,0,5,-3,1])
  return {id,name,x,z,yaw,r:86,detail:133,view:1120,fixed:true,race:'krell',on:'bush',size:hold?'cluster':'camp',
-  kind:hold?'Krell stronghold':'Krell outpost',text,watch:{x:-2,z:10,range:24,standing:1,patrol:hold?3950:1750},
+  kind:hold?'Krell stronghold':'Krell outpost',text,watch:{invite:id==='gale-roost'?gale.id:id==='wind-spire'?spire.id:undefined,x:-2,z:10,range:24,standing:1,patrol:hold?3950:1750},
   ...(hold?{}:{household:{size:'post',why:'One keeper tends the nest while the watch is out.'}}),
   open:[{x:0,z:0,r:hold?29:18}],buildings,paths,
   props:[{id:'flame',type:'fire',x:5,z:2},{id:'line',type:'fishrack',x:7,z:-4,a:-.63},
@@ -77,7 +78,7 @@ function watch(id,name,x,z,yaw,text,keeper,seed,hold=false){
   people:[{id:first.toLowerCase(),name:first+' '+last,sex,craft,lines:lines[first],age:35+seed%24,home:'hall',
    day:[[6,'line','mends a line'],[9,'hall',hold?'trades':'keeps the tally'],[16,'basket','sorts the catch'],[19,'flame','warms hands'],[22,'home','sleeps']],
    ...(hold?{trade:{standing:1,sells:{dressing:3,oil:4,cloth:6},buys:{fish:3}}}:{})}],
-  beasts:[],finds:[],jobs:[]}
+  beasts:[],finds:[],jobs:id==='gale-roost'?[gale]:id==='wind-spire'?[spire,door,night]:[]}
 }
 
 export default [

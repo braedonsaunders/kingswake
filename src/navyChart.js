@@ -1,5 +1,5 @@
 import {watchChart} from './watchChart.js'
-import {fair,fairOpen,iceRoads} from '../shared/winter.js'
+import {fair,fairOpen,postedRoads} from '../shared/winter.js'
 import {shipless} from '../shared/start.js'
 import {towns,settlements,bySettlement,settlementBadge} from './chartSettlements.js'
 import {routeTo,surveyCourse} from './chartCourse.js'
@@ -834,7 +834,7 @@ export function mapTools(chart){
   if(!mini&&game.w.province?.barrow&&!game.p.preview){
    c.save()
    c.strokeStyle='#deefffc4';c.lineWidth=1.6;c.setLineDash([2.5,5])
-   for(const line of iceRoads){
+   for(const line of postedRoads){
     c.beginPath()
     for(const [x,z] of line)c.lineTo(sx(x),sz(z))
     c.stroke()

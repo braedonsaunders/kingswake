@@ -1,5 +1,5 @@
 import {prizeOffer,shipParts,ownsPart,chaseHint,prizeShot} from '../shared/seaPrizes.js'
-import {gigNear,illicit} from '../shared/tradeGoods.js'
+import {gigNear,searchAdvice} from '../shared/tradeGoods.js'
 import {iceLanding} from '../shared/navy.js'
 import {boatOffer} from './jolly.js'
 import {battleOffer} from '../shared/clanWars.js'
@@ -1282,7 +1282,7 @@ export function makeNavy(scene,g,chart,{send,note,ashore,wave,pause}){
   const rowIn=!op&&!aim&&!deck.pos&&mine()&&!s.pilotage&&!s.board&&!s.aground&&!s.fire&&!s.sail&&!close&&(s.anchor||rowingHint)&&rowCloser(chart,s,toward)
   rowingHint=rowIn>0?'Row '+rowIn+' m closer to land · '+(pad.on?'LS up':'↑'):rowIn===0?Math.abs(s.speed)>1.4?'Stop to go ashore · '+(pad.on?'A':'Space'):'Look towards land to go ashore':''
   const customs=s.search?.until-g.w.time,gig=gigNear(s,240)
-  const inspectionHint=customs>0?'Customs · '+Math.ceil(customs)+' s · '+(illicit(s.pocket?.key)?'Keep the board shut':'Ease below 5 mph · Orders to hide ten'):
+  const inspectionHint=customs>0?'Customs · '+Math.ceil(customs)+' s · '+searchAdvice(s,g.p):
    gig?(range(s,gig)<=74?'Yellow purse · Ease below 5 mph · Orders to trade':'Yellow pennant · Fence off '+gig.name):''
   const wait=s.turnIn?.clearAt-g.w.time
   const alert=s.pilotage?'':s.turnIn?(wait>0?'Automatic docking in about '+Math.ceil(wait/5)*5+' s':'Waiting for a clear berth'):aground?s.poled?'Crew poling off':'Aground · '+(pad.on?'Pull LS back':'Hold ↓')+' to reverse':brake?brake+'  ·  '+(pad.on?'A':'Space')+' to anchor':

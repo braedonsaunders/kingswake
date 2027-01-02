@@ -6,6 +6,11 @@ import {crowns} from '../shared/purse.js'
 
 export const watchColour=id=>'#'+(watches[id]?.colour??0x99784b).toString(16).padStart(6,'0')
 export const stars=n=>n?'<i aria-label="Wanted level '+n+' of 6">'+'★'.repeat(n)+'☆'.repeat(6-n)+'</i>':''
+export function wantedTitle(j,label,now){
+ if(!(now-j.offenseAt<8)||j.grab)return label
+ return j.level===6?'Wanted · Every watch will hunt you':'Wanted · More stars bring more guards'
+}
+export const shortOfFine=(p,fine)=>'You need '+crowns(fine-p.gold)+' more to pay'
 export const hasFines=p=>Object.values(p.justice?.towns||{}).some(t=>t.fine)
 export function wayOut(j){
  const t=j.towns?.[j.port]
