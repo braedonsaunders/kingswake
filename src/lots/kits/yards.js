@@ -54,6 +54,10 @@ function gate(m,g,z,p){
 }
 
 export function yard(m,lot,p,height){
+ const steps=yardSteps(m,lot,p,height)
+ while(!steps.next().done){}
+}
+export function* yardSteps(m,lot,p,height){
  const {w,d,seed,court,set,tier}=lot
  if(!(set>1.6))return
  const a=m.at(0,0,d/2),g=(x,z)=>height(x,z+d/2)
@@ -64,6 +68,7 @@ export function yard(m,lot,p,height){
  const crops=lot.kind==='farm'||!urban&&!p.trade&&plan()<.68
  const goods=p.trade||fuel||p.use==='warehouse'
  for(const f of sides){
+  yield 'yard'
   const rng=streetRandom(dice(seed,14+f))
   const x=X*f,z=.94+rng()*.27
   if(f===side&&W>1.08&&(fuel||rng()<(urban?.19:.52))){
@@ -96,6 +101,7 @@ export function yard(m,lot,p,height){
  const end=min(7,set-.5)
  if(set>11&&seed%3!==1)gate(a,g,set-3.5,p)
  for(const f of sides){
+  yield 'yard'
   const rng=streetRandom(dice(seed,17+f))
   const x=X*f
   const posts=[]
@@ -106,9 +112,13 @@ export function yard(m,lot,p,height){
    if(posts.length>1)boundary(a,p.l.style,posts.at(-2),posts.at(-1))
   }
   if(court==='vegetables'){
-   for(let z=2.91;z<end-.42;z+=1.09)row(a,g,x,W-.16,z,rng,vegetables[rng()*4|0])
+   for(let z=2.91;z<end-.42;z+=1.09){
+    yield 'yard'
+    row(a,g,x,W-.16,z,rng,vegetables[rng()*4|0])
+   }
   }else if(court==='orchard'){
    for(let z=3;z<end-.4;z+=2.9){
+    yield 'yard'
     // Prune the low branches back to a high graft over the walkway.
     const y=g(x,z)
     a.round('bark',0xffffff,x,y-.11,z,.157,2.15,.122,10)

@@ -3,7 +3,7 @@
 // shared with the stairwell. Front and rear landings stay clear.
 import {lotPlan,stairGap} from '../../../shared/lotPlan.js'
 import {frame} from '../../../shared/settle/frame.js'
-import {furnishRoom,framedPrint} from '../../settle/rooms.js'
+import {furnishRoomSteps,framedPrint} from '../../settle/rooms.js'
 import {sides} from '../../portsMason.js'
 import {lathe} from '../../timbers.js'
 import {profile} from './profile.js'
@@ -78,7 +78,11 @@ function stair(m,plan,level,levels,holes){
  well.lamp(0,h-.26,-Z+.61,.82)
 }
 
-export function room(m,lot,opts={}){
+export function room(m,lot,opts){
+ const steps=roomSteps(m,lot,opts)
+ while(!steps.next().done){}
+}
+export function* roomSteps(m,lot,opts={}){
  const plan=lotPlan(lot)
  if(!plan.enter)return
  const {l,race,seed}=profile(lot),{stairs,h,offset}=plan
@@ -98,10 +102,11 @@ export function room(m,lot,opts={}){
   }
   const work=a.at(offset,0,0)
   const wallStyle=race==='orc'?'log':race==='dwarf'?'brick':'plaster'
-  furnishRoom(opts,work.at(0,-.08,0),b,sp,{seed:n,place:l.port,holes,hearth,stairs,ridge:0,frontGable:true,
+  yield* furnishRoomSteps(opts,work.at(0,-.08,0),b,sp,{seed:n,place:l.port,holes,hearth,stairs,ridge:0,frontGable:true,
    look:{wallStyle,trim:l.style.rim}})
   if(type==='smithy')work.put('anvil',.3,0,-sp.d/2+1.7,.35,1.22)
   work.box('oak',l.style.wood,0,h-.17,0,sp.w,.169,sp.d)
   if(stairs)stair(a,plan,i,levels,holes.right)
+  yield
  }
 }

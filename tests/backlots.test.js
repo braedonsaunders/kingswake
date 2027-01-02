@@ -109,3 +109,13 @@ test('a shed beyond a narrow brook is omitted in the mason and on both sides of 
  backyard(m,q,brook,true,false)
  assert.ok(!m.batches.slate)
 })
+
+test('the spare soil texture clears in slices even when the next ward is empty',()=>{
+ const spare=new Uint8Array(1024*1024*4).fill(255)
+ const steps=impression(spare,0,0,[])
+ assert.equal(steps.next().done,false)
+ assert.equal(spare[0],0)
+ assert.equal(spare.at(-1),255)
+ for(const step of steps){}
+ assert.ok(!spare.some(Boolean))
+})

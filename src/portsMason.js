@@ -187,6 +187,12 @@ export class Mason{
  }
  finish(palette){
   const root=new T.Group()
+  const steps=this.finishSteps(palette,root)
+  while(!steps.next().done){}
+  return root
+ }
+ *finishSteps(palette,root){
+  let n=0
   for(const [name,b] of Object.entries(this.batches)){
    const m=new T.Mesh(b.geometry(),palette[name])
    m.name=palette[name].name
@@ -194,11 +200,11 @@ export class Mason{
    m.receiveShadow=true
    m.matrixAutoUpdate=false
    root.add(m)
+   if(++n%4===0||b.count>16000)yield
   }
   if(this.goods.length)root.add(stock(this.goods))
   for(const mesh of this.goods.exhibits||[])root.add(mesh)
   seated(root,this.goods.seats)
-  return root
  }
  face(m,color,a,b,c,d,shade=1,uv){
   if(m==='street'&&this.bond)uv=this.bond

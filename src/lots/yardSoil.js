@@ -73,7 +73,12 @@ const bounds=reserves.flatMap(o=>o.rings.map(p=>{
  return {l,t,r,b}
 }))
 export function* impression(buf,X,Z,rows,chart){
- buf.fill(0)
+ // Keep the old texture and origin together until every channel of
+ // the spare is complete. Even a clear touches four MiB on arrival.
+ for(let j=0;j<n;j+=32){
+  buf.fill(0,j*n*4,(j+32)*n*4)
+  yield
+ }
  let i=0,ink=false
  for(const q of rows){
   if(rearWard(q)&&abs(q.x-X)<span/2+48&&abs(q.z-Z)<span/2+48){
@@ -101,19 +106,19 @@ export function* impression(buf,X,Z,rows,chart){
    }
    left=i
   }
-  if(j%16===0)yield
+  if(j%4===0)yield
  }
  const near=bounds.some(({l,t,r,b})=>X>l-span/2-64&&X<r+span/2+64&&Z>t-span/2-64&&Z<b+span/2+64)
  if(near||lotCuts()?.cuts.size){
   for(let j=0;j<n;j++){
    const z=Z+(j+.5-n/2)*scale
    for(let i=0;i<n;i++){
+    if(i%128===0)yield
     const k=(j*n+i)*4
     if(!buf[k])continue
     const x=X+(i+.5-n/2)*scale
     if(near&&reserveAt(x,z)||lotExcluded(x,z,1.9))buf.fill(0,k,k+4)
    }
-   if(j%4===0)yield
   }
  }
 }
