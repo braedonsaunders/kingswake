@@ -150,6 +150,12 @@ export function longSlip(b,far=false,w){
  }
  for(let z=27;z<=96;z+=5)for(const x of [22.4,25.6])b.box('oak',tar,x,-6,z,.5,6.84,.5)
  for(let x=-23;x<26;x+=4)for(const z of [16.5,20,25])b.box('oak',tar,x,-5,z,.5,5.84,.5)
+ for(const e of sides)for(const z of [-17,-13,-9]){
+  for(const u of [9,14,18])b.box('oak',tar,u*e,-3,z,.44,6.95,.44)
+  b.box('oak',oak,13.5*e,3.56,z,10.5,.38,.4)
+  b.beam('oak',oak,[18*e,.1,z],[14*e,3.7,z],.34)
+ }
+ for(const x of [3,7])for(const z of [-7,-3])b.box('oak',tar,x,-2,z,.32,4.34,.32)
  loft(b)
  if(far){
   const n=hullStage(w),pose=sundayAt(w?.time??0,w)
@@ -424,7 +430,7 @@ function bench(m){
 
 export function workInProgress(kit){
  const {moving,g}=kit
- kit.chimneys.push({x:-5.6,y:4.28,z:-9.46,r:.24,stoked:true},{x:9.27,y:3.06,z:17.38,r:.37,stoked:true},{x:-22.5,y:15.6,z:-39.4,r:.44,stoked:true})
+ kit.chimneys.push({x:-5.6,y:4.62,z:-9.46,r:.24,stoked:true},{x:9.27,y:3.06,z:17.38,r:.37,stoked:true},{x:-22.5,y:15.6,z:-39.4,r:.44,stoked:true})
  if(!moving)return
  const groups=[]
  const piece=(draw,when,x=0,y=0,z=0)=>{
@@ -658,7 +664,7 @@ function workYard(b){
  for(const x of [-1,-.62,0])benchTop.box('plain',iron,x,1.15,-.29,.045,.18,.046)
  for(const [x,z] of [[7,10.6],[1.54,7.42],[-1.45,16.91],[9.29,18.25],[-13.6,24.86]])chips(b,x,1.1,z,100)
  // Keep both fires off the timber. Pitch in the west, supper in the east.
- const pitch=b.at(-5.6,3.16,-9.46)
+ const pitch=b.at(-5.6,3.5,-9.46)
  pitch.facets('rock',stone,0,-.65,0,.79,.74,.77,10)
  pitch.fire(0,.21,0,.24,.18)
  for(const e of sides)pitch.beam('oak',tar,[e*.66,0,0],[e*.12,1.54,0],.11)

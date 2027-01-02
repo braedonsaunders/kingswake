@@ -52,7 +52,7 @@ import {seaPrizes} from '../shared/seaPrizes.js'
 import {offset,bearing,range,specs,supply,hulls} from '../shared/navy.js'
 import {floatable} from '../shared/flotilla.js'
 import {orders} from '../shared/orders.js'
-import {passage,sundayAt} from '../shared/longSlip.js'
+import {passage,sundayAt,slip} from '../shared/longSlip.js'
 import {movingToWorld,syncMovingSiteRide} from '../shared/movingSites.js'
 import {shopPoint} from '../shared/shops.js'
 import {attend} from '../shared/attend.js'
@@ -543,7 +543,7 @@ const firstMoves={
  'red.sole':'Crouch before you approach the customer on the quay.',
  'red.well':'Dive with X under the red float and lift the catch.',
  'red.peg':'Take the end of the rack with both hands free.',
- 'sunday.penny':'Speak to Kee at the Long Slip.',
+ 'sunday.penny':'Speak to Kee at the Long Slip in the Goose Islands.',
  'sunday.pads':'Ask Mairi Haldane at Cedar Slip.',
  'sunday.feet':'Steam the walnut at the silk loft.'
 }
@@ -922,7 +922,7 @@ card('Fleet','brig','One wheel between us','Board Daybreak, the Lake Brig. Take 
 
 function shallows(world,p,i){
  const s=helm(world,p,'brig')
- Object.assign(s,{x:2448+42*(i%4),z:3612+42*Math.floor(i/4),yaw:0})
+ Object.assign(s,{x:slip.x+59+42*(i%4),z:slip.z+50+42*Math.floor(i/4),yaw:0})
 }
 card('Fleet','jolly','Two lines to shore','Press F at anchor to lower the jolly boat. Join a friend’s crew to take the other line.',5,
  {hull:'brig',place:shallows,chapter:'lamp.glass',time:680})
