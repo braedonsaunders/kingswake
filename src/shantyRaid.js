@@ -27,7 +27,7 @@ export function atRaid(g){
 }
 export function hillAt(t){
  const arrive=1-ease(t,9,26),away=max(0,t-38)
- const o=bay().at(178*arrive-6,35+arrive*42)
+ const o=bay().at(148*arrive-6,37+arrive*29)
  return {x:o.x+away*away*1.5,z:o.z,yaw:lerp(2.63,PI/2,ease(t,20,39)),
   lift:31+40*arrive+.58*sin(t*.7)+away*2.7,passageTime:max(0,t-34)}
 }
@@ -48,7 +48,7 @@ export function raidCamera(g,c){
   return true
  }
  const reverse=ease(t,44,49),follow=t<3?0:(1-ease(t,17,24)*.74)*(1-reverse)
- const pull=at(11,162)
+ const pull=at(8,152)
  // A second witness can still be ashore when the minute runs out.
  // Keep them clear of interiors, or pull back if a canoe races in.
  const cutback=1-ease(hypot(g.walker.x-shore.x,g.walker.z-shore.z),80,141)
@@ -151,8 +151,8 @@ function launches(g,root){
    hull.visible=k>0
    fall.visible=k>0&&k<1
    if(!hull.visible){hand.hide();guest?.hide();continue}
-   const march=1-ease(t,17,25),v=44+row*6+delay+march*36
-   const p=at(u+march*41,v),a=lerp(-ship.yaw,-yaw+PI*ease(t-delay,28,32),k)
+   const march=1-ease(t,17,25),v=49+row*6+delay+march*32
+   const p=at(u+march*26,v),a=lerp(-ship.yaw,-yaw+PI*ease(t-delay,28,32),k)
    const topX=ship.x+slot.x*cos(ship.yaw)-slot.z*sin(ship.yaw)
    const topZ=ship.z+slot.x*sin(ship.yaw)+slot.z*cos(ship.yaw)
    const x=lerp(topX,p.x,k),z=lerp(topZ,p.z,k)

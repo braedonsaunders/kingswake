@@ -95,7 +95,7 @@ const westArmFerry={
 // The houses stand until the iron ship arrives. Afterwards Annis keeps one fire going.
 const shantyBay={
  id:'shanty-bay',size:'village',kind:'Fishing village',on:'shore',
- name:'Shanty Bay',x:-36548,z:8036,yaw:2.08,r:62,view:640,detail:240,ruin:true,fixed:true,
+ name:'Shanty Bay',x:-36292,z:6324,yaw:2.15,r:62,view:640,detail:240,ruin:true,fixed:true,
  household:{size:'curio',why:'Only Annis and Pip are left.'},
  sight:[[-6,34,19],[-15,32,17],[3,31,12],[-30,8,11],[20,19,12]],
  bare:[[-8,28,10]],

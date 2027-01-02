@@ -1,5 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
+import {startFrame} from '../shared/start.js'
 import {cutPassage,readJob} from '../shared/jobs.js'
 import {yearStartFor,dateLine} from '../shared/season.js'
 
@@ -54,7 +55,7 @@ test('Ida’s entry on the wire and in the journal agree for all three first mor
  }
 })
 
-test('Fire to canoe, round the headland and through the Cut with a passenger',async()=>{
+test('Fire to canoe, past Little Cut and through the Cut with a passenger',async()=>{
  const {starts,buildStart}=await import('../server/starts.js')
  const {createJobs}=await import('../src/jobs.js')
  const {ownId}=await import('../shared/skiffs.js')
@@ -66,10 +67,13 @@ test('Fire to canoe, round the headland and through the Cut with a passenger',as
  assert.match(jobs.guide().text,/Keep left.*door/)
  const track=id=>{p.jobs.open={[id]:{b:[],s:0}};p.jobs.track=id}
  track('shanty.cut')
- Object.assign(q,{x:-36540,z:8031})
+ Object.assign(q,startFrame().at(12,-3))
  assert.match(jobs.guide().text,/Canoe.*E to board.*dark water.*Big Cut/)
- Object.assign(q,{row:ownId(other),x:-35878,z:4847})
- assert.ok(jobs.guide().target.z>4860)
+ Object.assign(q,startFrame().at(2.2,45.5),{row:ownId(other)})
+ assert.ok(jobs.guide().target.z<q.z)
+ assert.match(jobs.guide().text,/Little Cut/)
+ Object.assign(q,{x:-36204,z:5031})
+ assert.ok(jobs.guide().target.x>q.x)
  assert.match(jobs.guide().text,/dark water/)
  assert.doesNotMatch(cutPassage(q,null,'E',spring,true).text,/dark water/)
  Object.assign(q,{x:-35404,z:4918})

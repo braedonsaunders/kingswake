@@ -10,16 +10,16 @@ const ease=t=>(t=Math.min(1,Math.max(0,t)),t*t*(3-2*t))
 // Seconds, along the shore, out on the water, height, bearing from the village,
 // tilt, lens. The last key is the player's own camera, with the lens they chose.
 const approach=[
- // Follow the channel around the high bank before turning into the bay.
- [0,-285,480,4.1,1.53,-.012,48],
- [4.5,-103,438,5.1,1.1,-.024,50],
- [6.5,-17,404,9,.42,-.04,53],
- [8.5,57,336,9,-.25,-.039,48],
- [11,85,221,6,-.42,-.008,42],
- // Bank past the forge and follow the landing in.
- [14,34,105,3.8,-.33,-.015,36],
- [15.8,14,68,3,-.25,-.025,45],
- [17.5,7,52,2.43,-.12,-.07,59]
+ // Sweep up the long reach, then bank in around the wooded point.
+ [0,-429,113,4.1,1.47,.008,48],
+ [4.5,-246,124,5.1,1.27,-.012,50],
+ [6.5,-158,141,8.1,.96,-.016,53],
+ [8.5,-80,155,10,.59,-.031,48],
+ [11,-8,149,8,.09,-.01,42],
+ // Come round the forge to the landing.
+ [14,26,102,5.1,-.28,.019,36],
+ [15.8,14,68,3.5,-.25,.038,45],
+ [17.5,7,52,2.57,-.12,.029,59]
 ]
 // Cubic interpolation with velocities in metres per second. The last
 // tangent is zero, so the player's first still frame continues the shot.
@@ -41,9 +41,9 @@ export function crossingBird(i,time){
  const near=i>=4,j=near?i-4:i,t=time-(near?11.65:9.7)
  const a=near?-1.74:1.6,v=11.5+.65*(j%3),along=v*t-4.1*j
  const side=[0,-4.6,3.7,-2.8,5.5][j]+1.3*Math.sin(t+i)
- const x=(near?23:75)+Math.sin(a)*along+Math.cos(a)*side
- const z=(near?180:244)-Math.cos(a)*along+Math.sin(a)*side
- const y=(near?7.5:11.25)+1.8*Math.sin(4*i)+.55*Math.sin(i+t)
+ const x=(near?10:-30)+Math.sin(a)*along+Math.cos(a)*side
+ const z=(near?95:116)-Math.cos(a)*along+Math.sin(a)*side
+ const y=(near?7.5:9.35)+1.8*Math.sin(4*i)+.55*Math.sin(i+t)
  return {x,y,z,a,roll:.18*Math.sin(t+i)}
 }
 
