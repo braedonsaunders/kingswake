@@ -224,7 +224,9 @@ export function specs(s){
  const skill=rank(s,'captain')
  // Converted working boats keep their fittings and their safe passing width.
  const guard=h.plant==='tug'&&s.oldDraft===.7?1.1:h.guard
- return {...h,guard,awning:h.plant==='tug'&&s.oldDraft===.65,mass,broadside:h.guns+(s.hull==='crown'&&powder?h.lower:0),iceSkill:skill,hp:s.id<0&&s.raidFit&&s.rating||Math.round(h.hp*(heavy?1.35:f.frame==='reedbark'?1.22:1)),speed:Math.max(h.speed,s.oldSpeed||0)*(1+skill*.008)*(h.steam||h.oared&&fittings.cloth[f.cloth]?.tier?1:fittings.cloth[f.cloth]?.drive??1)*(h.mass/mass)**.3,
+ const tusk=legendary(s,'ram')
+ const silk=!h.oared&&!h.steam&&!s.racing&&legendary(s,'sails')
+ return {...h,tusk,guard,awning:h.plant==='tug'&&s.oldDraft===.65,mass,broadside:h.guns+(s.hull==='crown'&&powder?h.lower:0),iceSkill:skill,hp:s.id<0&&s.raidFit&&s.rating||Math.round(h.hp*(heavy?1.35:f.frame==='reedbark'?1.22:1)),speed:Math.max(h.speed,s.oldSpeed||0)*(1+skill*.008)*(silk?1.22:h.steam||h.oared&&fittings.cloth[f.cloth]?.tier?1:fittings.cloth[f.cloth]?.drive??1)*(h.mass/mass)**.3,
   draft:s.oldDraft||h.draft,turn:Math.max(s.oldTurn||0,h.turn*(1+skill*.015)*(h.steam?1:square?.87:late?1.14:1)*(h.mass/mass)**.42),hands:h.hands+(f.hold==='hammocks'?4:0),
   cargo:h.cargo+Math.ceil(rank(s,'quartermaster')/4)+(f.hold==='racks'?3:0),kits:f.hold==='shop'?3:f.hold==='locker'?1:2,
   stern:fittings.stern[f.stern||'fog'],deck,shot:h.plant==='tug'?fittings.deck.pot:powder?(legendary(s,'cannons')?longGuns:fittings.battery)[f.battery]:siege[f.battery],swivel,gun:swivel?swivels:h.plant==='tug'&&powder?heavyBow:s.oldSpeed&&deck==='bolt'&&f.deck==='falcon'?windlass:fittings.deck[deck]}

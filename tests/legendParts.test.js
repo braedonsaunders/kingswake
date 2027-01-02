@@ -145,3 +145,30 @@ test('the Sedge-Barge’s resin takes one hit in five from a keel strike',async(
  keelHit(w,s,e,25)
  assert.equal(s.hp,before-45)
 })
+
+test('the ram equips both crews for sound ice and silk beats ordinary canvas outside a race',async()=>{
+ const {freezeIn}=await import('../server/ice.js')
+ const {yearStartFor}=await import('../shared/season.js')
+ const {checkIce}=await import('../server/ice.js')
+ const {beset}=await import('../shared/iceHull.js')
+ const w=pair('match'),crew=[w.people.a,w.people.b]
+ const e=w.w.fleet.enemies.find(o=>o.hunt==='match'&&!o.post)
+ assert.equal(e.name,'The Red Tusk')
+ w.w.yearStart=yearStartFor(w.w.time,1,9)
+ checkIce(w)
+ for(const {ship:s} of crew){
+  s.fit.cloth='silk'
+  assert.ok(beset(w.atlas,specs(s),s).fast>0)
+ }
+ const speed=specs(crew[0].ship).speed
+ earnFitting(w,{...e,ruse:{broken:true}},crew)
+ earnFitting(w,{hunt:'needle',ruse:{broken:true}},crew)
+ for(const {ship:s} of crew){
+  const h=specs(s)
+  assert.ok(h.tusk&&h.speed>speed)
+  assert.equal(beset(w.atlas,h,s).fast,0)
+  assert.equal(freezeIn(w,s,crew),false)
+  s.racing=true
+  assert.equal(specs(s).speed,speed)
+ }
+})

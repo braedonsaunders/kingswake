@@ -1,3 +1,4 @@
+import {legendary} from '../shared/legendParts.js'
 import {crowns} from '../shared/purse.js'
 import {dayOfYear,lakeDay} from '../shared/season.js'
 import {iceBoarders} from './boarders.js'
@@ -84,7 +85,7 @@ export function watchLake(world){
  world.towing=false
  for(const [p,s] of shipsOf(world)){
   if(s.winterCamp){world.wintering=true;tend(world,p,s);if(s.winterCamp?.tow)world.towing=true;continue}
-  if(!s.active&&!s.waiting||s.eta||s.lift||s.hp<=0||s.escort||hulls[s.hull]?.breaker||p.shipless||p.preview){
+  if(!s.active&&!s.waiting||s.eta||s.lift||s.hp<=0||s.escort||hulls[s.hull]?.breaker||legendary(s,'ram')||p.shipless||p.preview){
    delete s.freezeWatch
    continue
   }
