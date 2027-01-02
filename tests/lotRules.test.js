@@ -85,6 +85,12 @@ test('construction and earth edits exclude homes in their own lake alone',t=>{
  const l=sheet(t,'house'),one=gameScope(),two=gameScope()
  const empty={builds:[]},built={builds:[{kind:'cottage',x:x+60,z,id:1}]}
  assert.ok(lotReserved(x+60,z,3,true))
+ // A 63 m exclusion misses the back wall here but clips the yard.
+ const rear=lotWorld(l,0,-l.d/2-64)
+ assert.ok(!lotAt(rear.x,rear.z,63))
+ assert.ok(lotReserved(rear.x,rear.z,3,true))
+ const corner=lotWorld(l,55,-55)
+ assert.ok(!lotReserved(corner.x,corner.z,3,true))
  one(()=>lotClaims(built,[]))
  two(()=>lotClaims(empty,[]))
  assert.equal(one(()=>lotById(l.id)),null)
