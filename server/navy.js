@@ -49,7 +49,7 @@ import {seenBy} from './season.js'
 import {fitsPier,floatable} from '../shared/flotilla.js'
 import {lowerBattery,lineHit,screen} from './warden.js'
 import {warrantOrders,invited,exposed,reinforce,callOut,challenged,smallFry,provoke,spared,resting,lookOver,giveUp,breakOff,turnAway,landed} from './rovers.js'
-import {tickPatrols,patrolOrders,pirateShot,huntPrize,rivals} from './patrols.js'
+import {tickPatrols,patrolOrders,pirateShot,huntPrize,rivals,waitingForCrew} from './patrols.js'
 import {ringFloor} from '../shared/greatBeasts.js'
 import {rankOf} from '../shared/orders.js'
 import {visitingBenches,powderLearned,rebuild} from '../shared/shipTrades.js'
@@ -1029,6 +1029,7 @@ function fire(world,s,bank,target,gunner,lower=false,challenge){
  if(!lower&&!deck&&kind!=='round'&&!s.mag[kind]){msg(world,s,'No '+ammo[kind].name.toLowerCase()+(kind==='hot'?'':' shot')+' left  ·  Round shot loaded');s.ammo=kind='round'}
  let aim=volley(s,bank,target,h)
  if(Math.abs(aim.angle)>traverse(bank)+.45)return
+ if(f.holdFire?.host===s.id)delete f.holdFire
  if(!lower&&!deck&&kind!=='round')s.mag[kind]--
  s.passage=false
  if(challenge)callOut(world,s,challenge,target)
@@ -2287,6 +2288,10 @@ export function tickNavy(world){
   if(!f.foundering.length)delete f.foundering
  }
  const going=founder(world,now),players=combatants(world)
+ if(f.holdFire){
+  const host=players.find(s=>s.id===f.holdFire.host)
+  if(now>=f.holdFire.until||host&&!host.anchor&&host.speed>0&&f.enemies.some(e=>e.hp>0&&range(e,host)<120))delete f.holdFire
+ }
  const escorts=flotilla(world,players)
  const before=new Map()
  for(const e of f.enemies)e.chasing=0
@@ -2364,7 +2369,14 @@ export function tickNavy(world){
  const exposed=afloat.filter(s=>!refuge(world,s,true))
  const line=escorts.length?[...afloat,...escorts]:afloat
  const fight=escorts.length?[...exposed,...escorts.filter(s=>!refuge(world,s,true)&&!s.limp)]:exposed
- for(const e of f.enemies)skipper(world,e,e.lock?line:boardable(e)||e.shy>now?afloat:e.hunt||e.haven||e.pie!=null?exposed:fight)
+ for(const e of f.enemies){
+  if(waitingForCrew(f,e)){
+   e.speed=e.turn=e.sway=0
+   if(e.hunt==='toll'&&!e.warned)e.warned=now+6
+   continue
+  }
+  skipper(world,e,e.lock?line:boardable(e)||e.shy>now?afloat:e.hunt||e.haven||e.pie!=null?exposed:fight)
+ }
  steerTraffic(world,ships,dt)
  mines(world,ships)
  for(const s of ships)upkeep(world,s,ships)
