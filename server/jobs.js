@@ -10,7 +10,7 @@ import {movingSiteById} from '../shared/movingSites.js'
 import {workTrick,rigTrick,dropLine,answerHail} from './shoal.js'
 import {iceState,bearingIce} from '../shared/ice.js'
 import {watchFire} from './firstFire.js'
-import {westBook,openWarren} from './westWaters.js'
+import {openWarren} from './westWaters.js'
 import {giveFlag} from './colours.js'
 import {dens} from '../shared/greatBeasts.js'
 import {denSeason,refuge} from '../shared/encounters.js'
@@ -107,21 +107,7 @@ export function initJobs(world){
 export function joinJobs(world,p,fresh=false){
  storeOf(world.w)
  const book=p.jobs??=emptyJobs()
- westBook(world,p,fresh)
  if(!fresh)clearCradle(world,p)
- // Players who already passed the Cut under the old order never have
- // to turn back to a new lamp or net. Preserve the open page verbatim.
- if(book.done['shanty.cut']&&!book.open['corkwater.line']&&!book.open['haddo.light']){
-  for(let j=jobById('still.witness');j;j=j.next&&jobById(j.next)){
-   if(!book.done[j.id]&&!book.open[j.id])continue
-   for(const id of ['corkwater.line','haddo.light'])if(!book.done[id]){book.done[id]=1;book.rev++}
-   break
-  }
- }
- // Anyone already past the White Stair made the crossing in the old book.
- if(book.done['white.stair']&&(book.open['pine.lock']||book.done['pine.lock']||book.open['crown.keys']||book.done['crown.keys'])){
-  for(const id of ['stair.roll','stair.tow'])if(!book.done[id]&&!book.open[id]){book.done[id]=1;book.rev++}
- }
  if(book.done['still.boat'])delete p.shipless
  if(!Object.keys(book.open).some(id=>jobById(id)?.main)){
   let j=storyStart()

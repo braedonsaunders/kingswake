@@ -46,27 +46,6 @@ export function recordOffence(world,p,port,crime,n,level=2,victim){
  return t
 }
 
-// The earlier amnesty discarded old debts. Keep every outstanding crown,
-// but never turn an earlier version's charge into a hunt.
-export function pardon(world){
- if(world.w.pardoned===2)return
- world.w.pardoned=2
- for(const p of Object.values(world.people)){
-  const j=p.justice
-  if(!j)continue
-  const towns=j.towns??={}
-  if(j.fine&&!j.port)j.port=territory(p.travel||p.ship).id
-  if(j.fine&&j.port&&!towns[j.port]?.fine)towns[j.port]={fine:j.fine,charge:j.charge}
-  for(const [port,t] of Object.entries(towns)){
-   t.level=t.kills=t.fallen=0
-   if(t.fine){
-    t.region=shores[port]?port:territory(siteById.get(port)||p.travel||p.ship).id
-    j.oldFine=true
-   }
-  }
-  if(!j.duration)p.justice={towns,level:0,fine:towns[j.port]?.fine||0,port:j.port,record:j.record,oldFine:j.oldFine}
- }
-}
 export function reportCrime(world,p,at,crime,n,level=2){
  if(!p||world.alone||world.active.get(p.id)!==p)return
  const now=world.w.time,here=lawAt(world.atlas,at.x,at.z),port=here?.port||territory(at)

@@ -64,29 +64,6 @@ test('catch can go straight from the landing to the slab without changing witnes
   }
  }
 })
-test('old fish market saves keep the till and put customers clear of the new walls',()=>{
- const game=new World(null,()=>{})
- game.w.time=700
- for(const id of ['salt','tarn']){
-  const town=towns.find(d=>d.port.id===id),old=town.lots.find(l=>l.row==='L1')
-  const p=game.add(id,'Marin')
-  p.travel=point(town,old,0,1.4)
-  p.district=id
-  const market=town.shops.find(l=>l.shop.kind==='market').shop
-  p.waypoint={...town.world(old.x,old.z),name:market.name}
-  books(game.w,market).gold=76
- }
- const lake=JSON.parse(JSON.stringify(game.save()))
- for(const id of ['salt','tarn'])lake.towns[id][2]=3
- const saved=new World(lake)
- for(const id of ['salt','tarn']){
-  const town=towns.find(d=>d.port.id===id),q=saved.people[id].travel
-  assert.ok(!town.blocked(q.x,q.z))
-  const market=town.shops.find(l=>l.shop.kind==='market')
-  assert.deepEqual(saved.people[id].waypoint,{...town.world(market.x,market.z),name:market.shop.name})
-  assert.equal(saved.w.shops[id+'.market'].gold,76)
- }
-})
 const d=towns[0],l=d.shops.find(l=>l.shop.kind==='gun'),s=l.shop,c=s.counters[0]
 function visit(p){
  p.travel=point(d,l,c.x,c.z+1.3)
@@ -328,24 +305,19 @@ test('a traveller can pay for every weapon and ammunition bundle, and for buildi
   assert.equal(p.gold+b.gold,total)
  }
 })
-test('a pre-shop save retains gear, pack, purse and held stock',()=>{
+test('a shop save retains gear, pack, purse and held stock',()=>{
  const game=new World(null,()=>{}),p=game.add('old','Fran')
  give(p,{gold:31,food:4,cloth:7})
- p.gear.rifle=2
- p.condition={rifle:54}
+ p.gear.musket=2
+ p.condition={musket:54}
  p.held.surgeon=3
  const file=JSON.parse(JSON.stringify(game.save()))
- for(const k of ['tonic','laudanum']){
-  delete file.people.old.goods[k]
-  delete file.people.old.held[k]
- }
- delete file.w.shops
  const loaded=new World(file),old=loaded.people.old
  assert.equal(old.gold,p.gold)
  assert.deepEqual(old.goods,p.goods)
  assert.deepEqual(old.held,p.held)
  assert.deepEqual(old.gear,p.gear)
- assert.equal(old.condition.rifle,54)
+ assert.equal(old.condition.musket,54)
 })
 
 test('only the two dwarf forges take wagon orders, paid at the counter and delivered outside the gate',()=>{

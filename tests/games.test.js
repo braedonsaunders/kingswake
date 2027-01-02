@@ -155,7 +155,7 @@ test('a returning player can copy main privately without writing to it',async t=
  assert.equal(await a.last(),'main')
  assert.equal((await b.games()).games.length,1)
  assert.equal((await b.back(id)).welcome.text,'This game is private.')
- const saved=readSave(join(dir,'games',id,'lake.json'),false)
+ const saved=readSave(join(dir,'games',id,'lake.json'))
  assert.deepEqual(saved.people,JSON.parse(original).people)
  const host=await a.back(id),friend=await b.back(host.welcome.game.invite)
  assert.ok(host.welcome.game.owner&&!host.welcome.game.public)

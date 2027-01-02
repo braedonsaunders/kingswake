@@ -7,12 +7,12 @@ import {absent} from '../shared/citizens.js'
 import {ours} from '../shared/clans.js'
 import {remember,voices} from '../shared/yardTalk.js'
 import {dealerById,bayById,offer,vacant} from '../shared/dealers.js'
-import {worth,vehicle,fitsOnLand,travelSeat,machines} from '../shared/transport.js'
-import {aside,overlap,pressed} from '../shared/bodies.js'
-import {reachMark,siteById,siteBlocked,sites,retire} from '../shared/sites.js'
+import {worth,vehicle,fitsOnLand,machines} from '../shared/transport.js'
+import {aside,overlap} from '../shared/bodies.js'
+import {reachMark,siteById,sites} from '../shared/sites.js'
 import {roadThreat} from '../shared/marches.js'
 import {walkable,nearbyGround} from '../shared/lakeside.js'
-import {roadLines,track} from '../shared/roads.js'
+import {roadLines} from '../shared/roads.js'
 import {loadedTrunk} from '../shared/trunks.js'
 import {give,pay} from './goods.js'
 const {hypot,sin,cos,ceil,PI,abs}=Math
@@ -117,48 +117,4 @@ export function clearWalkers(world,v,to){
   world.emit({type:'expedition',only:p.id,travel:q,district:p.district,atYard:false})
  }
  return true
-}
-// An older save knows nothing of the new roads and the houses along them. What
-// people own is stood beside whatever has been put where it was. A place where
-// somebody has built already gives way for good.
-const layout=6
-export function initDealers(world,saved){
- const land=world.w.province
- // Old saves can already be on this road layout. Check the new yard
- // independently without re-seating every other settlement or vehicle.
- if(saved&&!land.longSlip){
-  const s=siteById.get('long-slip')
-  if(land.builds.some(b=>hypot(b.x-s.x,b.z-s.z)<s.r+(b.d||4)*.5+2)||land.holds?.some(h=>hypot(h.x-s.x,h.z-s.z)<120))
-   land.wayGone=[...new Set([...(land.wayGone||[]),s.id])]
- }
- land.longSlip=true
- if(saved&&land.roadside!==layout){
-  const lost=sites.filter(s=>s.way&&(land.builds.some(b=>hypot(b.x-s.x,b.z-s.z)<s.r+(b.d||4)*.5+2)||(land.holds||[]).some(h=>hypot(h.x-s.x,h.z-s.z)<120))).map(s=>s.id)
-  if(lost.length)land.wayGone=[...new Set([...(land.wayGone||[]),...lost])]
- }
- retire(land.wayGone||[])
- if(saved&&land.roadside!==layout){
-  for(const v of Object.values(land.vehicles))if(machines[v.kind])standClear(world,v)
-  for(const p of Object.values(world.people)){
-   const q=p.travel;if(!q||q.deck||q.aboard||q.row||q.swim||q.rung||q.gang)continue
-   const v=land.vehicles[q.ride];if(v){Object.assign(q,travelSeat(v,q.passenger));continue}
-   if(siteBlocked(q.x,q.y,q.z,land.sites)||pressed(land,q.x,q.z,q.y)>.05)out:for(let r=.5;r<30;r+=.5)for(let j=0,n=ceil(2*PI*r/.6);j<n;j++){
-    const x=q.x+r*sin(j*2*PI/n),z=q.z+r*cos(j*2*PI/n),y=nearbyGround(world.atlas,{...q,y:world.atlas.height(x,z)+.2},x,z,land)
-    if(y<.2||siteBlocked(x,y,z,land.sites)||pressed(land,x,z,y)>0)continue
-    Object.assign(q,{x,y,z});break out
-   }else if(abs(q.y-world.atlas.height(q.x,q.z))<4&&q.y<world.atlas.height(q.x,q.z))q.y=world.atlas.height(q.x,q.z)
-  }
- }
- land.roadside=layout
-}
-function standClear(world,v){
- const {atlas}=world,land=world.w.province,others=Object.values(land.vehicles).filter(o=>o!==v)
- const near=sites.some(s=>s.way&&!s.gone&&abs(s.x-v.x)<s.r+6&&abs(s.z-v.z)<s.r+6),road=track(v.x,v.z,1)
- if(!near&&!road||!siteBlocked(v.x,v.y,v.z,land.sites)&&!pressed(land,v.x,v.z,v.y,{ride:v.id})&&abs(v.y-atlas.height(v.x,v.z))<.25)return
- const fits=q=>{q.y=atlas.height(q.x,q.z);return q.y>.3&&!track(q.x,q.z,2.4)&&!others.some(o=>overlap(o,q,.4))&&fitsOnLand(atlas,land,q,{...q},true)}
- for(let r=0;r<70;r+=1.5)for(let j=0,n=r?ceil(2*PI*r/2.2):1;j<n;j++){
-  const q={...v,x:v.x+r*sin(j*2*PI/n),z:v.z+r*cos(j*2*PI/n)}
-  if(fits(q)){Object.assign(v,{x:q.x,y:q.y,z:q.z,v:0,turn:0});return}
- }
- v.y=atlas.height(v.x,v.z)
 }

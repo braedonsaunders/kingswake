@@ -305,26 +305,3 @@ test('the two parcels have to change hands aboard the right galley',()=>{
  p.food=50;ask('aunt')
  assert.equal(p.food,50)
 })
-
-test('a crossing saved before the refit keeps the ship, helm, crew and keepsake',()=>{
- const lake=new World(),p=lake.add('pilot','Pilot')
- p.justice={charge:'steamer'};p.keeps=['whistle'];p.waypoint={track:'steamer',id:'augusta'}
- p.travel.deck={id:'augusta',x:0,y:7.5,z:-8.24,yaw:0}
- const saved=JSON.parse(JSON.stringify(lake.save())),v=saved.w.province
- saved.steamTracks={augusta:[[1,2,3]]};delete saved.galleyTracks
- delete v.galley
- v.steam={augusta:{drive:{pilot:p.id},lost:['captain','hand'],until:1234}}
- v.casualties={'steam.augusta.captain':123}
- const refit=new World(saved),after=refit.save(),line=after.w.province,who=after.people.pilot
- assert.equal(line.galley.augusta.until,1234)
- assert.deepEqual(line.galley.augusta.lost,['master','hand'])
- assert.equal(line.casualties['galley.augusta.master'],123)
- assert.deepEqual(after.galleyTracks.augusta,[[1,2,3]])
- assert.equal(who.justice.charge,'galley')
- assert.equal(who.waypoint.track,'galley');assert.deepEqual(who.keeps,['horn'])
- const {x,y,z}=who.travel.deck
- assert.ok(z>6&&free(x,z,y))
- assert.ok(!('steam' in line)&&!('steamTracks' in after))
- const again=new World(JSON.parse(JSON.stringify(after)))
- assert.deepEqual(again.people.pilot.travel.deck,who.travel.deck)
-})

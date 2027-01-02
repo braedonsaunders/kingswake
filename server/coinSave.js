@@ -2,7 +2,6 @@ import {cargoKeys} from '../shared/goods.js'
 import {amountOf,copper,exactCoin} from '../shared/purse.js'
 
 // A snapshot has one denomination for all balances and outstanding bills.
-// Keep the goods version unchanged. Older goods versions are *archived*.
 // Copy only changed branches. Never put disk units into a running world.
 const charges=new Set(['gold','fine','pay','price','fee','gross','bounty','wage','assessed'])
 // The province has one entry per harvested resource, sometimes many
@@ -45,8 +44,7 @@ function project(record,convert){
  // No currency in the terrain, course ghosts or chat history.
  return {...record,w:visit(record.w),people:visit(record.people),deliveries:visit(record.deliveries)}
 }
-// Never abandon the rest of the lake for one broken calculation. Round
-// legacy fractions too. The largest safe integer itself loses one copper
+// Never abandon the rest of the lake for one broken calculation. The largest safe integer itself loses one copper
 // when projected through the live balance, so use the round-trip limit.
 const limit=copper(amountOf(Number.MAX_SAFE_INTEGER))
 function diskCoin(n){
@@ -55,24 +53,21 @@ function diskCoin(n){
  console.warn('Invalid coin amount in lake. Kept the other balances.')
  return Number.isFinite(n)?Math.sign(n)*limit:0
 }
+export const lakeStamp='kingswake'
 export function coinSave(record){
- if(record.currency==='copper')return record
  const saved=project(record,diskCoin)
- saved.currency='copper'
+ saved.format=lakeStamp
  return saved
 }
 export function readCoins(saved){
  if(!saved?.w)return saved
- const legacy=saved.currency===undefined
- if(!legacy&&saved.currency!=='copper')throw Error('Unknown currency')
+ if(saved.format!==lakeStamp)throw Error('Missing lake stamp')
  const live=project(saved,n=>{
-  if(legacy)return amountOf(diskCoin(n))
   if(!Number.isSafeInteger(n))throw Error('Invalid saved coin amount')
   const value=amountOf(n)
   if(!exactCoin(value)||copper(value)!==n)throw Error('Coin amount out of range')
   return value
  })
- delete live.currency
- if(legacy)for(const p of Object.values(live.people||{}))p.newCoin=true
+ delete live.format
  return live
 }

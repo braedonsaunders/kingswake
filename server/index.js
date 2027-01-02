@@ -5,7 +5,7 @@ import {prepare,paths,scouting} from './prepare.js'
 import http from 'node:http'
 import {fileURLToPath} from 'node:url'
 import {resolve} from 'node:path'
-import {renameSync,existsSync,mkdirSync} from 'node:fs'
+import {mkdirSync} from 'node:fs'
 import {isIPv4} from 'node:net'
 import {WebSocketServer} from 'ws'
 import {hurry} from './townLife.js'
@@ -14,13 +14,13 @@ import {makeAccounts} from './accounts.js'
 import {earthArchive} from '../shared/earthArchive.js'
 import {hearths} from './holds.js'
 import {homecoming,farewell} from './homecoming.js'
-import {byName,enlist} from './crew.js'
+import {enlist} from './crew.js'
 import {ashore} from './expedition.js'
 import {lore} from '../shared/talk.js'
 import {roadThreat} from '../shared/marches.js'
 import {tidings} from '../shared/tidings.js'
 import {guard} from '../shared/guard.js'
-import {readSave} from './readSave.js'
+import {openSave} from './readSave.js'
 import {makeLibrary} from './library.js'
 
 import {gameBook} from './games.js'
@@ -126,14 +126,9 @@ function tell(room){
 function load(game=games.resolve('main')){
  const {id}=game
  if(rooms.has(id))return rooms.get(id)
- const file=games.file(game)
- if(id==='main'){
-  const before=resolve(dir,'0'.repeat(24)+'.json')
-  if(!existsSync(file)&&existsSync(before))renameSync(before,file)
- }else if(rooms.size-Number(rooms.has('main'))>=4)throw Error('Four other games are open. Try again in two minutes.')
+ if(id!=='main'&&rooms.size-Number(rooms.has('main'))>=4)throw Error('Four other games are open. Try again in two minutes.')
  const run=gameScope()
- const saved=readSave(file,id==='main')
- if(!saved&&existsSync(file))throw Error('This game could not be opened. Its save is unchanged.')
+ const {file,saved}=openSave(games.file(game))
  const room=run(()=>makeRoom(file,saved,game,run))
  rooms.set(id,room)
  return room
@@ -156,7 +151,6 @@ function makeRoom(file,saved,game,run){
    else send(c,str)
   }
  }
- if(saved)saved.people=byName(saved.people)
  const world=saved||game.id==='main'?new World(saved,broadcast):buildStart(starts.get(game.point),[],broadcast)
  world.standing=true
  const timing=game.id==='main'?meter:pace(process.env.KINGSWAKE_PROFILE==='1')

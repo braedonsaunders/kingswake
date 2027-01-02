@@ -14,7 +14,6 @@ import {caveById} from '../shared/caves/index.js'
 import {caveState} from './caves.js'
 import {weatherAt,DAY} from '../shared/skies.js'
 import {spellBook as spells,learned,castBlock,grades,forceLine,casting,practised,casterOf,throughCut,wakeAge,firstLight,awakening} from '../shared/spells.js'
-import {roadThreat} from '../shared/marches.js'
 import {cookFire} from '../shared/cookFire.js'
 import {obstacle} from '../shared/cover.js'
 import {seaAt} from '../shared/seaState.js'
@@ -24,21 +23,11 @@ import {townAt} from '../shared/lakeside.js'
 import {dogAt,walkDog} from '../shared/dogWalk.js'
 import {dogs} from '../shared/dogs.js'
 
-// Old hands may have crossed before the Cut had a voice. Make the
-// decision just once, before a new character can leave Shanty Bay.
-export function joinMagic(world,p,fresh){
+export function joinMagic(world,p){
  const turn=p.jobs?.open?.['tide.plait']
  if(turn&&turn.s>0&&turn.s<4){turn.s=0;p.jobs.rev++}
  delete p.relief;delete p.offerHand;delete p.cold;delete p.earthPin;delete p.braced;delete p.hushed;delete p.gutter;delete p.surplus;delete p.watchUntil
- if(p.awakened==null){
-  const q=p.travel||p.ship
-  p.awakened=false
-  if(!fresh&&(!p.shipless||p.jobs?.done?.['shanty.cut']||p.jobs?.open?.['shanty.cut']?.s>0||q?.x>-35430))p.wakeDue=true
- }
- if(p.breath!=null){
-  p.will??=p.breath;delete p.breath
-  p.willNotice=true
- }
+ p.awakened??=false
  delete p.cast;delete p.rod;delete p.candlewake
  if(p.wakeLeft!=null){p.waking=world.w.time+p.wakeLeft-awakening;delete p.wakeLeft}
 }
@@ -50,14 +39,7 @@ export function leaveMagic(world,p){
 function canWake(world,p){
  const {w,atlas}=world,q=p.travel,v=w.province
  const boat=q?.row?v.skiffs?.[q.row]:!q||q.deck||q.aboard?p.ship?.active&&p.ship:null
- if(boat&&throughCut(boat)&&atlas.water(boat.x,boat.z))return true
- if(!p.wakeDue||world.beats%10||p.race||p.fightAt>w.time-12||p.justice?.pursuit||p.doing||p.flight)return false
- const at=boat||q
- if(!at||roadThreat(w,at,35))return false
- if(boat)return !boat.board&&!boat.fire&&!boat.racing&&!w.fleet.enemies.some(e=>e.hp>0&&Math.hypot(e.x-at.x,e.z-at.z)<150)
- if(!q||q.swim)return false
- const fire=cookFire(atlas,v,q)
- return fire?.build?.owner===p.id||fire?.base?.owner===p.id
+ return !!(boat&&throughCut(boat)&&atlas.water(boat.x,boat.z))
 }
 export function tickMagic(world){
  const t=world.w.time
@@ -92,7 +74,7 @@ export function tickMagic(world){
   }
   if(p.waking==null){
    if(!canWake(world,p))continue
-   p.waking=t;delete p.wakeDue
+   p.waking=t
   }
   const age=wakeAge(p,t)
   if(age>=firstLight&&!p.wisp)p.wisp={until:t+50}

@@ -1,3 +1,4 @@
+import {openSave} from './readSave.js'
 import {randomUUID} from 'node:crypto'
 import {existsSync,readFileSync,renameSync,writeFileSync,mkdirSync} from 'node:fs'
 import {unlink,writeFile} from 'node:fs/promises'
@@ -55,7 +56,10 @@ export function gameBook(dir,rooms,stopping=()=>false){
   book.games=before.filter(g=>!old.includes(g))
   try{write()}catch{book.games=before;return}
   for(const g of old){
-   forget(file(g))
+   try{
+    const {file:active,saved}=openSave(file(g))
+    if(saved)forget(active)
+   }catch{console.error('Keeping an unreadable lake file.')}
    forget(join(root,g.id,'evening.jsonl'))
   }
  }
@@ -147,7 +151,7 @@ export function gameBook(dir,rooms,stopping=()=>false){
     if(!await room.run(room.save)||stopping())throw Error('Could not save this game. Try again.')
    }
    if(restart){
-    const before=file(g),looks=Object.fromEntries(Object.entries(room.world.people).map(([k,p])=>[k,p.look]))
+    const before=room.file,looks=Object.fromEntries(Object.entries(room.world.people).map(([k,p])=>[k,p.look]))
     update(g,{turn:randomUUID(),looks,date:calendarFor(starts.get(g.point)),played:Date.now()})
     forget(before)
    }else update(g,{deleted:Date.now()})

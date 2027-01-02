@@ -156,7 +156,6 @@ function grantBlood(world,kind,ids){
    world.msg('Good iron and twelve blocks of granite.','success',id)
   }
   ;(o.gifts??={})[key]={...previous,at:w.time,...key==='veilsight'?{antler:true}:{}}
-  if(key==='hatchwing')delete o.keptWind
   if(key==='windcall'){
    reward(world,o,{hawkfeather:18})
    world.msg('Long fletching. Make more at a weapons bench.','success',id)
@@ -309,10 +308,6 @@ export function tickBlood(world){
  for(const p of world.active.values()){
   if(p.bloodCall?.until<=now)delete p.bloodCall
   if(p.note&&(!awake(p,'holdnote',now)||!p.travel||p.down||p.note.until<=now))delete p.note
-  if(p.windNotice){
-   delete p.windNotice
-   world.msg('You kept both gifts. Wind-Call strengthens the wind. Hatch-Wing turns it behind your sail.','page',p.id)
-  }
   if(p.blood==='hatchwing'&&p.untilBlood>now&&!p.travel?.fall&&
    !(p.ship?.turnWind>now||world.w.province.vehicles[p.travel?.ride]?.turnWind>now))p.untilBlood=0
   if(p.gifts?.borrowedstep)followStep(world,p)

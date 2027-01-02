@@ -2,11 +2,10 @@
 // trees. A made-up save from before them, never a real one.
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {World} from './sailors.js'
 import {loadAtlas} from '../server/atlas.js'
 import {sheets} from '../shared/cragIndex.js'
 import {sheets as woods} from '../shared/woodIndex.js'
-import {groveCell,nearbyGrove,spacing} from '../shared/grove.js'
+import {groveCell,spacing} from '../shared/grove.js'
 import {sitesNear} from '../shared/sites.js'
 import {roadAt} from '../shared/roads.js'
 
@@ -63,24 +62,4 @@ test('every tree stands where a real one does, on ground that can hold it',()=>{
   }
  }
  assert.ok(trees>200,trees+' trees')
-})
-
-test('a house from before keeps its ground, nothing grows through it, and only once',()=>{
- const [house]=places((x,z)=>before(x,z)>3&&[0,2,-2].some(d=>Math.abs(chart.height(x+d,z)-before(x+d,z))>.5),1)
- const [wood]=places((x,z)=>nearbyGrove(chart,x,z,3).some(t=>t.type==='tree')&&Math.hypot(x-house.x,z-house.z)>120&&!chart.water(x,z),1)
- assert.ok(house&&wood)
- const game=new World(),p=game.add('a','Rowan'),save=roundTrip(game.save())
- save.ground=2
- const v=save.w.province,cell=o=>(Math.floor(o.x/spacing)+16384+(Math.floor(o.z/spacing)+16384)*32768).toString(36)
- for(const [id,o] of [[900,house],[901,wood]])v.builds.push({kind:'cottage',id,...o,y:before(o.x,o.z),r:0,owner:p.id,done:true,paid:{}})
- v.felled[cell(house)]=1e9
- const first=new World(roundTrip(save))
- for(let u=-4;u<=4;u++)for(let w=-4;w<=4;w++)assert.ok(Math.abs(first.atlas.height(house.x+u,house.z+w)-before(house.x+u,house.z+w))<1e-9)
- for(const t of nearbyGrove(chart,wood.x,wood.z,3))assert.equal(first.w.province.felled[t.id],-1)
- const saved=roundTrip(first.save())
- assert.equal(saved.ground,3)
- assert.ok(saved.cragGround.length)
- const second=new World(roundTrip(saved))
- assert.deepEqual(second.crags,first.crags)
- assert.deepEqual(second.w.province.felled,first.w.province.felled)
 })

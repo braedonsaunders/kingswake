@@ -3,9 +3,7 @@ import assert from 'node:assert/strict'
 import {World} from './sailors.js'
 import {bloodAction} from '../server/greatBeasts.js'
 import {windAt,sailWind,sailing} from '../shared/navy.js'
-import {knowsGift,remembered} from '../shared/greatBeasts.js'
-import {trophyKey} from '../shared/huntTrophies.js'
-import {oldBlood} from '../src/greatBeasts.js'
+import {knowsGift} from '../shared/greatBeasts.js'
 
 function deck(){
  const lake=new World(),p=lake.add('one','Rowan'),s=p.ship
@@ -58,30 +56,6 @@ test('no Will spent under oars, steam or race rules, and the gifts work on ice s
   assert.deepEqual(sailWind(v,t),key==='windcall'?{...windAt(t),speed:17}:{...windAt(t),yaw:v.yaw})
   assert.deepEqual(sailWind(s,t),windAt(t))
  }
-})
-for(const wing of [false,true])test('an old Wind-Call save keeps both winds and its own mill progress, glide '+wing,()=>{
- const {lake,p,s,t}=deck()
- if(!wing)delete p.gifts.hatchwing
- p.blood='windcall';s.fairWind=t+6
- const save=JSON.parse(JSON.stringify(lake.save()))
- delete save.splitWind
- delete save.shipyards
- const w=new World(save),q=w.add('one','Rowan')
- assert.deepEqual(sailWind(q.ship,t),{yaw:q.ship.yaw,speed:17})
- assert.ok(knowsGift(q,'hatchwing'))
- assert.equal(!!remembered(q,'lasthatch'),wing)
- assert.equal(!!q.stores?.[trophyKey('hatchwing')],wing)
- const cycle=oldBlood({p:q},(_,a)=>bloodAction(w,q,a))
- assert.match(cycle.cycle(),/Hatch-Wing/)
- assert.equal(q.blood,'hatchwing')
- assert.ok(q.windNotice)
- for(let i=0;i<1200;i++)w.tick()
- assert.ok(!q.windNotice)
- const current=JSON.parse(JSON.stringify(w.save()))
- assert.ok(current.shipyards&&current.splitWind)
- const again=new World(current).people.one
- assert.ok(knowsGift(again,'hatchwing')&&!again.windNotice)
- assert.equal(!!remembered(again,'lasthatch'),wing)
 })
 test('a new Wind-Call save cannot turn wind by reloading or guessing the action',()=>{
  const {lake,p}=deck()

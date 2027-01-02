@@ -405,7 +405,7 @@ function finish(world,p,j){
  }
 }
 function story(world,p,until){
- p.jobs={...emptyJobs(),westWaters:1}
+ p.jobs=emptyJobs()
  for(let j=storyStart();j;j=jobById(j.next)){
   if(j.id===until){track(p,j.id);break}
   finish(world,p,j)
