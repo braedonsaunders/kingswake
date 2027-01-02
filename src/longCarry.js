@@ -1,3 +1,5 @@
+import {dispose} from './boatwright.js'
+import {newGround} from './newGround.js'
 import {carryId,passage,painterRoot} from '../shared/longCarry.js'
 import {dens,wildGround} from '../shared/greatBeasts.js'
 import {Mason} from './portsMason.js'
@@ -51,10 +53,12 @@ function painter(palette){
  return m.finish(palette)
 }
 export function carrySigns(root,chart,g,palette){
+ const came=newGround((chart.source||chart).country,180,700)
  const scars=[]
  let rope,clap,foot=0,loose
  function add(o){root.add(o);o.visible=false;return o}
  return (q,v,t)=>{
+  if(came()?.(home.x-220,home.z-220,440))while(scars.length)dispose(scars.pop())
   const near=hypot(q.x-home.x,q.z-home.z)<220
   if(!near&&!rope)return
   const safe=near&&wildGround(v,home)

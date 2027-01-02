@@ -78,6 +78,12 @@ export function onWing(o,t){
 export const outingTime=(h,clock)=>((clock+h.seed*round)%round+round)%round
 
 const nests=new WeakMap()
+export function forgetNests(chart,under){
+ for(const site of nests.get(chart)||[]){
+  const {x,z,r}=site.p,d=(r||0)+400
+  if(under(x-d,z-d,d*2))delete site.at
+ }
+}
 export function fishingSites(chart,i,j,cell,out){
  let cache=nests.get(chart)
  if(!cache){

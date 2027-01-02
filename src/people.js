@@ -959,6 +959,34 @@ export function fitting(name) {
       if(!fluff)for(let i=0;i<5;i++)m.oval(edge,(5.35+flare*.55)*cos(i*.42-.84),-17.6+i*.0,(5.2+flare*.55)*sin(i*.42-.84),.36,.36,.36,6,4);
     }else if(name==='knuckles'){
       for(let i=0;i<3;i++)m.grid(i%2?iron:steel,9,3,(k,j)=>{const a=(.5-k/8)*2.4;return [4.9*sin(a),-1.2-2.5*i-1.6*j,-(3.9-.25*i)*cos(a)];});
+    } else if (name === 'quiver') {
+      // A rolled leather case. The two straps go round the case and
+      // under the shoulder. Shafts spread only beyond the dark mouth.
+      const ring=(y,r)=>[y,r,r*.81,0,0]
+      m.loft(0x693a22,[[0,4],[2,5],[32,5.6],[44,6.4],[46,6.1]].map(([y,r])=>ring(y,r)),16)
+      m.loft(0x211714,[ring(45.9,6),ring(46.1,5.8)],16)
+      for(const [y,r,h] of [[0,5.2,3],[6,5.32,2],[36,6.2,2.5],[43,6.72,3.5]]){
+        m.loft(0x39271c,[ring(y,r-.45),ring(y+.4,r),ring(y+h,r),ring(y+h+.23,r-.4)],16,null,false)
+        m.loft(0xc78a4c,[ring(y+.66,r+.05),ring(y+1.12,r+.07)],16,null,false)
+      }
+      for(const strap of [
+        [[2,37,-3],[6,45,-4],[10,51,-8],[11,53,-14],[11,50,-23]],
+        [[2,7,-3],[6,5,-6],[9,4,-13],[9,4,-21]]
+      ])m.cord(harness,strap,1.68,.42)
+      for(let i=0;i<11;i++)m.cord(0xb98150,[[-.53,9+i*2.4,4.15+i*.06],[.52,10+i*2.4,4.19+i*.06]],.15)
+      for(let i=0;i<7;i++){
+        const a=i*2.4,h=70-2.6*(i%4),k=.6+i*.13
+        const shaft=y=>[cos(a)*k*(y-26)*.18,y,sin(a)*k*(y-26)*.136]
+        m.cord(oak,[shaft(45),shaft(h)],.46)
+        m.cord(0xb45734,[shaft(h-2.8),shaft(h-.4)],.52)
+        for(let j=0;j<3;j++){
+          const d=a+j*tau/3
+          m.grid(j?thread:0x953d2c,2,4,(u,v)=>{
+            const [x,y,z]=shaft(h-[12,9,4,2.8][v]),r=.3+u*[.14,1.02,1.6,.36][v]
+            return [x+r*cos(d),y,z+r*sin(d)]
+          })
+        }
+      }
     } else if (name === 'arrow') {
       m.cord(oak,[[0,0,0],[0,0,-77]],.56);
       m.cord(rim,[[0,0,-75],[0,0,-78],[0,0,-82,.01]],2.1,.43);
@@ -1236,7 +1264,7 @@ export function makePerson(kind, as, aboard, carries,carriedTier=1) {
   const over=o.player&&flip?-1:1;
   const right=bones['hand'+-over], left=bones['hand'+over];
   const bow=o.archer||o.player ? archeryRig(group,left,right,over) : null;
-  let buckler=o.player ? fitting('buckler') : null, slung=null;
+  let buckler=o.player ? fitting('buckler') : null, slung=null, quiver=null;
   const knife=o.archer||o.bandit ? fitting('knife') : null;
   if(buckler){left.add(buckler);buckler.position.y=-.07;}
   if(knife){(o.bandit?bones[offHand]:right).add(knife);knife.position.y=-.07;}
@@ -1268,6 +1296,18 @@ export function makePerson(kind, as, aboard, carries,carriedTier=1) {
      if(slung)finishGear(slung,name,tierOf(actor,name))
     }
     if(slung)slung.visible=!armed&&!actor.shown;
+    // Night Ranger already has a fletched case sewn into the mantle.
+    const arrows=(actor.tool==='bow'||!!actor.gear?.bow)&&wornOf(actor,'body')!=='rangerBody'
+    if(arrows&&!quiver){
+      quiver=fitting('quiver')
+      chest.add(quiver)
+    }
+    if(quiver){
+      quiver.visible=arrows
+      const outside=slung?.visible
+      quiver.position.set(outside?-.17:.09,-.056,actor.worn?.cloak?.26:.205)
+      quiver.rotation.set(-.065,0,outside?.24:.62)
+    }
   }
   let weapon=null;
   if(figure&&armed[kind]){const m=weapon=fieldArms[carries]?weaponHand(carries,carriedTier):fitting(pole?'halberd':carries==='steel'||carries==='sword'?carries:armed[kind]);if(!fieldArms[carries])finishGear(m,'metal',carriedTier);bones[swordHand].add(m);m.position.y=-.07;if(maul){m.name='maul';m.scale.setScalar(1.18);}}

@@ -34,7 +34,7 @@ export function chalk(m){
  for(let j=0;j<3;j++){
   const at=i=>{
    const a=i*PI/18+j*.13,r=.094+.007*j+.003*sin(5*a+j)+.004*hash(i,j)
-   return [r*sin(a),1.48+(r+.012)*cos(a),.186]
+   return [r*sin(a),1.48+(r+.012)*cos(a),.155]
   }
   m.tube('plain',j===1?0xfff2c8:0xe6d4b4,Array.from({length:35+j*2},(_,i)=>at(i)),t=>.006+.0025*sin(t*57+j),5)
   for(let i=0;i<33;i++){
@@ -42,7 +42,11 @@ export function chalk(m){
    m.box('plain',0xe7d8af,x+.034*(hash(i,j)-.5),y-.043*hash(j,i),z,.003+.008*hash(i+2),.005,.004)
   }
  }
- m.box('plain',0xfff3d0,0,1.465,.187,.031,.032,.009)
+ // Rub the dot into the same face as the ring, just proud of the grain.
+ for(let j=0;j<5;j++){
+  const x=.007*(j-2),h=.017-.002*(j-2)**2
+  m.tube('plain',0xfff3d0,[[x-.002,1.48-h,.155],[x+.003,1.48+h,.155]],.005,6)
+ }
 }
 
 export function ashes(m,b,p,kit){

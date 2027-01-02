@@ -14,7 +14,8 @@ export const noShip='You have no ship yet. Osric Grey sells them on the pier at 
 export const startFrame=()=>{const p=places.find(o=>o.id===startPlace);return {yaw:-p.yaw,at:(x,z)=>placeWorld(p,x,z)}}
 // Out on the landing stage, facing the village. A company stands in a row.
 export function startSpot(chart,n=0){
- const {yaw,at}=startFrame(),q=at(4.3-(n%8)*.11,45.5-(n%8)*1.3)
+ const {yaw,at}=startFrame(),row=Math.floor(n%8/2)
+ const q=at(4.38-row*.124+(n%2?.61:-.61),45.5-row*1.3)
  return {...q,y:siteFloor(q.x,q.z,3),yaw,pitch:.03,steps:0}
 }
 // Tied up alongside, and the later ones off the beach. Bow to the lake.

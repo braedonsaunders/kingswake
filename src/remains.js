@@ -1,3 +1,4 @@
+import {newGround} from './newGround.js'
 import {lastPose,strideAtHit} from './humanImpact.js'
 import {outfit} from './wardrobe.js'
 import * as T from 'three'
@@ -241,6 +242,7 @@ export function remains(scene,g){
    o.position.set(fx,b.y+wave+(fly?(b.from[1]-b.y)*fly+3.2*fly*(1-fly):0)+(b.fall?max(0,b.fall-4.9*age*age):0)+(b.wet?.03*sin(g.clock*2+b.id):0),fz)
   }
  }
+ const came=newGround((g.shore?.source||g.shore)?.country,140,500)
  let last=0
  return ()=>{
   strideAtHit(scene,g.w.time)
@@ -250,6 +252,7 @@ export function remains(scene,g){
   last=g.clock
   const keep=new Set(),deaths=new Set()
   let built=false
+  const under=came()
   for(const b of all||[]){
    const d=hypot(q.x-b.x,q.z-b.z)
    if(d>75&&(d>205||g.w.time-b.at>5))continue
@@ -260,6 +263,9 @@ export function remains(scene,g){
    }
    const age=max(0,g.w.time-b.at)
    let a=visible.get(b.id)
+   if(a&&under&&!b.deck&&!b.boat&&!b.wet&&under(b.x-4,b.z-4,8)){
+    a.root.removeFromParent();a.dispose();visible.delete(b.id);a=null
+   }
    if(!a){
     if(built&&age>2)continue
     locate(b,origin,age);origin.updateMatrix()

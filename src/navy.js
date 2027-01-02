@@ -16,7 +16,7 @@ import {barriers,fend} from '../shared/fending.js'
 import {hints} from './controlHints.js'
 import {ownsRail,railReady} from '../shared/railFishing.js'
 import {throughIce,slowed} from '../shared/iceHull.js'
-import {helmPrompt,looking,combatWatch,rowCloser,bendHint,clearRigging} from './helmUse.js'
+import {helmPrompt,looking,combatWatch,passageHints,rowCloser,bendHint,clearRigging} from './helmUse.js'
 import {chartControls,mark,sameMark} from './waypoint.js'
 import {besideMark,chartKeys} from './chartCard.js'
 import {walkingDeck} from './crewDeck.js'
@@ -172,6 +172,12 @@ export function makeNavy(scene,g,chart,{send,note,ashore,wave,pause}){
  function handle(command){
   const [op,k,v]=command.split('/'),s=ship()
   if(notMine(op)||s.active&&s.lost&&op!=='pause')return
+  if(s.pilotage&&(op==='passage'||s.pilotage.kind==='in'&&['plot','follow','clear','pilot'].includes(op))){
+   const message=s.pilotage.kind==='off'?'Finish casting off first.':'Coming alongside. Return to the helm to finish docking.'
+   if(page==='map')get('route-error').textContent=message
+   else note(message)
+   return
+  }
   switch(op){
    case 'fly':{const to=page==='map'&&selected;g.soar.start().then(()=>{if(to&&g.soar.on)g.soar.go(to)});return}
    case 'ashore':ashore?.(s.port);return
@@ -257,7 +263,8 @@ export function makeNavy(scene,g,chart,{send,note,ashore,wave,pause}){
       get('route-error').textContent='Plotting course…'
       return
      }
-     const route=range(planOrigin,s)>42?map.route(s,selected):routePreview
+     const from=courseStart(s)
+     const route=range(planOrigin,from)>42?map.route(from,selected):routePreview
      if(op==='follow'&&!route.length){
       get('route-error').textContent='No open channel from here. Move into deeper water or choose another point.'
       return
@@ -355,7 +362,11 @@ export function makeNavy(scene,g,chart,{send,note,ashore,wave,pause}){
  }
  // The distance can arrive after the player has picked a different
  // harbour. Update the card in place so the chart stays under the hand.
+ // Both captains can have the chart up, which pauses the lake. Give
+ // the pilot the course now, beginning at the end of the cast-off.
+ const courseStart=s=>s.pilotage?.kind==='off'?{...s,...pilotEnd(s.pilotage)}:s
  function preview(s){
+  s=courseStart(s)
   const origin=planOrigin={x:s.x,z:s.z}
   routePreview=[]
   if(!selected||selected.dry)return
@@ -377,7 +388,7 @@ export function makeNavy(scene,g,chart,{send,note,ashore,wave,pause}){
   const s=ship()
   hover=null
   if(q?.site){
-   const landing=approach(chart,q.site,s)
+   const landing=approach(chart,q.site,courseStart(s))
    if(!landing){get('route-error').textContent='No open channel from here. Try a nearby bay.';return}
    g.shorePin=q.site.id
    selected=landing.point;routePreview=landing.route;planOrigin={x:s.x,z:s.z}
@@ -1312,7 +1323,8 @@ export function makeNavy(scene,g,chart,{send,note,ashore,wave,pause}){
   const alert=s.pilotage?'':s.turnIn?(wait>0?'Automatic docking in about '+Math.ceil(wait/5)*5+' s':'Waiting for a clear berth'):aground?s.poled?'Crew poling off':'Aground · '+(pad.on?'Pull LS back':'Hold ↓')+' to reverse':brake?brake+'  ·  '+(pad.on?'A':'Space')+' to anchor':
    chaseHint(g.w.fleet,s,g.w.time)||save||fight.alert||inspectionHint||(s.freezeWatch?'Ice closing · '+Math.max(1,Math.ceil((s.freezeWatch.at-g.w.time)/60))+' min · Orders':'')||focus.aimWarning||rowingHint||shoalHint(port,s)||(focus.surrender?'White flag · Come alongside':uncharted?'No clear course · Try deeper water':s.pilot?'Pilot steering  ·  P to cancel':'')
   const context=aim?'aim':deck.pos?shipRoom(s,deck.pos)?'cabin':'walking':close?'combat':railReady(g.p)?'fish':!s.lift&&s.route.length&&!s.pilot?'pilot':'helm'
-  const rows={
+  const passage=context==='helm'&&mine()&&!g.scope.on&&passageHints(s,g.w.fleet.enemies)
+  const rows=passage||{
    aim:[['Click','Fire','RT'],['Shift','Nearer','L3']],
    combat:[['RMB','Aim','LT']],
    cabin:[['B','Furnish ship','B']],
@@ -1323,7 +1335,7 @@ export function makeNavy(scene,g,chart,{send,note,ashore,wave,pause}){
   }[context]
   const short=!aim&&!deck.pos&&!close&&!s.board&&!s.pilotage&&s.id===g.p.id&&s.crew<specs(s).hands
   if(short)rows.unshift(['Tab','Short-handed · Sign hands at an inn or your fire','Wheel'])
-  const tip=critical?'':focus.aimRange?focus.aimRange:close&&!fight.brief?'':hints(g,'nav/'+(short?'short':context)+'/'+pad.on,rows).map(([key,label,b])=>
+  const tip=critical?'':focus.aimRange?focus.aimRange:close&&!fight.brief?'':hints(g,'nav/'+(short?'short':passage?s.passage?'passage':'course':context)+'/'+pad.on,rows).map(([key,label,b])=>
    (pad.on?(b==='Wheel'?'Hold ':'')+cap(b):'<kbd>'+key+'</kbd>')+' '+label).join(' &nbsp; · &nbsp; ')
   set('crew',crewLine(s))
   ui.dataset.hints=g.options.controlHints
@@ -1331,7 +1343,7 @@ export function makeNavy(scene,g,chart,{send,note,ashore,wave,pause}){
   const bend=bound&&(s.sail||s.pilot||Math.abs(s.speed)>1)&&bendHint(s,focus.course)
   // Sea starts share the same short-lived directions as the quest book.
   const outing=!deck.pos&&!aim&&g.jobs?.outing?.()
-  hudUI(set,s,depthAt(chart,s),g.w.time,flow,port,text,alert,focus.bank,tip,!!(close||aim||['left','right','deck'].some(k=>s.ready[k]>g.w.time)),bend?{...bound,tip:bend}:bound,g.p.hp,!!deck.pos,deck.job,freight,focus.berth,outing?.text)
+  hudUI(set,s,depthAt(chart,s),g.w.time,flow,port,text,alert,focus.bank,tip,!!(close||aim||['left','right','deck'].some(k=>s.ready[k]>g.w.time)),bend?{...bound,tip:bend}:bound,g.p.hp,!!deck.pos,deck.job,freight,focus.berth,outing?.text||(!deck.pos&&!aim&&!close&&g.jobs?.crossingHint?.()))
   if(deck.pos){
    const post=deck.label()
    if(post)set('use',post)

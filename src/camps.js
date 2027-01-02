@@ -1,3 +1,4 @@
+import {newGround} from './newGround.js'
 import {seatKinds} from './clanGates.js'
 import {campPoint} from '../shared/combat.js'
 import {stencil,hex} from './bandColours.js'
@@ -141,11 +142,16 @@ function* ridgeTent(baseMason,ground,cloth,u0=0,v0=0,rot=0){
 }
 
 export function makeCamp(scene,game,c){
+ const came=newGround((game.t.source||game.t).country,180,700)
+ let stale=false
  let job=pitch(scene,game,c),animate,disposed=false,flag=game.w.encounters?.[c.id]?.garrison
  const step=(dt,camera)=>{
   if(disposed)return
   const next=game.w.encounters?.[c.id]?.garrison
-  if(animate&&flag!==next){
+  const r=c.radius||80
+  if(came()?.(c.x-r,c.z-r,2*r))stale=true
+  if(animate&&(flag!==next||stale)){
+   stale=false
    animate.dispose();animate=null;flag=next
    job=pitch(scene,game,c)
   }

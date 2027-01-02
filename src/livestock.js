@@ -1,3 +1,4 @@
+import {newGround} from './newGround.js'
 import {frozenFields} from '../shared/season.js'
 import {ration,wellFed,sheltered} from '../shared/winterStock.js'
 import {henRun} from '../shared/campHens.js'
@@ -222,11 +223,16 @@ function yard(scene,chart,g,throng,b){
 }
 export function makeLivestock(scene,chart,g,throng){
  const live=new Map()
+ const came=newGround((chart.source||chart).country,160,700)
  let scan=-1,clock,queue=[],cursor=0
  function update(dt,camera){
   const v=g.w.province,q=camera.position,until=performance.now()+.4
   if(clock==null||abs(clock-g.w.time)>.65)clock=g.w.time
   clock+=dt+(g.w.time-clock)*min(1,dt)
+  const under=came()
+  if(under)for(const [id,f] of live)if(f.b.platform===undefined&&under(f.b.x-28,f.b.z-28,56)){
+   f.yard.dispose();live.delete(id);scan=-1
+  }
   if(g.clock>scan){
    scan=g.clock+.45
    const next=new Map()

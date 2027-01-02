@@ -1,3 +1,4 @@
+import {newGround} from './newGround.js'
 // Metres east and south of the survey origin. All shader coordinates smaller
 // than a metre are relative to the eye. Phases cross grid and UTM boundaries
 // in double precision on the CPU, including when the wind changes heading.
@@ -121,6 +122,7 @@ function changes(chart){
 // the survey samples. Only newly exposed strips need exact coastline tests.
 // Bias the packed zero to allow interpolation across a dry/wet cell.
 function soundings(chart,near){
+ const came=newGround((chart.source||chart).country,180,750)
  const n=near?48:160,step=near?1.75:20,scale=near?16:5
  // R is a historical sounding. G is the signed geometric bottom. This
  // retains a fine contact line even on a broad, nearly level sandbar.
@@ -130,7 +132,7 @@ function soundings(chart,near){
  map.magFilter=map.minFilter=T.LinearFilter
  const window=new T.Vector4(0,0,1/(n*step),1/scale)
  const changed=changes(chart),still=(chart.source||chart).still
- let col=Infinity,row=Infinity,revision=-1
+ let col=Infinity,row=Infinity,revision=-1,refresh=0
  function sample(a,b){
   const px=(col+a+.5)*step,pz=(row+b+.5)*step
   let y=near?(chart.floor?chart.floor(px,0,pz):chart.height(px,pz)):chart.fast(px,pz)
@@ -153,6 +155,12 @@ function soundings(chart,near){
  }
  function follow(x,z){
   const i=floor(x/step)-n/2,j=floor(z/step)-n/2
+  // A distant sounding spans 25,600 cells. Sweep it in world-row
+  // stripes while the window keeps moving. The contact line is immediate.
+  if(came()?.(i*step,j*step,n*step)){
+   if(near)col=row=Infinity
+   else refresh=16
+  }
   const revised=near&&revision!==chart.version
   if(revised&&(!chart.map?.size||chart.version<revision))col=row=Infinity
   revision=chart.version
@@ -160,13 +168,14 @@ function soundings(chart,near){
   col=i;row=j
   window.x=x/(step*n)-i/n;window.y=z/(step*n)-j/n
   const reset=Math.abs(dx)>=n||Math.abs(dz)>=n
-  if(!dx&&!dz&&!revised)return
+  if(reset)refresh=0
+  if(!dx&&!dz&&!revised&&!refresh)return
   if(!reset&&dz){
    if(dz>0)pixels.copyWithin(0,2*dz*n)
    else pixels.copyWithin(-2*dz*n,0)
   }
   for(let b=0;b<n;b++){
-   const vertical=reset||b+dz<0||b+dz>=n
+   const vertical=reset||b+dz<0||b+dz>=n||refresh&&((row+b)&15)===refresh-1
    const offset=2*b*n
    if(!vertical&&dx){
     if(dx>0)pixels.copyWithin(offset,offset+2*dx,offset+2*n)
@@ -175,6 +184,7 @@ function soundings(chart,near){
    const start=vertical||dx<0?0:n-dx,end=vertical||dx>=0?n:-dx
    for(let a=start;a<end;a++)sample(a,b)
   }
+  if(refresh)refresh--
   // Apply cuts after the strip copy if we moved during the same tick.
   if(near&&chart.map?.size&&(reset||revised)){
    changed(i*step,j*step,n*step,reset,reset?null:patch)
@@ -382,6 +392,7 @@ export function waveTrain(chart,quality,u,fft){
 // it. Use the first floor below lake level there and occlude the sky.
 // Leave the immutable survey cheap everywhere outside an edit footprint.
 export function excavations(chart,u){
+ const came=newGround((chart.source||chart).country,180,750)
  const n=192,span=n/3
  const bytes=new Uint8ClampedArray(n*n*4)
  const texture=new T.DataTexture(new Uint8Array(bytes.buffer),n,n)
@@ -414,7 +425,7 @@ export function excavations(chart,u){
  return camera=>{
   if(!chart.map?.size||!chart.floor){x=Infinity;window.z=0;return}
   const p=camera.position
-  const reset=chart.version<version||Math.abs(x-p.x)>13||Math.abs(z-p.z)>13
+  const reset=came()?.(x-span/2,z-span/2,span)||chart.version<version||Math.abs(x-p.x)>13||Math.abs(z-p.z)>13
   if(chart.version!==version||reset){
    if(reset){
     x=Math.round(p.x/16)*16;z=Math.round(p.z/16)*16

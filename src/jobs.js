@@ -1,3 +1,11 @@
+import {distance} from '../shared/rules.js'
+import {helmOf} from '../shared/crewmates.js'
+import {jollyId} from '../shared/shipTrades.js'
+import {firstFire,inWestBay,grove} from '../shared/firstFire.js'
+import {hasFlag,flying} from '../shared/colours.js'
+import {ours} from '../shared/flotilla.js'
+import {gangway} from '../shared/gangway.js'
+import {hulls} from '../shared/navy.js'
 import {makeEvening} from './duskWatch.js'
 import {padStart} from './startGroups.js'
 import {pad,buttonNames} from './pad.js'
@@ -9,7 +17,7 @@ import {lowHouse,narrows,rookBoat,archway,ironMooring} from '../shared/watchPlac
 import {brokenDrum,crossing} from '../shared/tow.js'
 import {pillows} from '../shared/fortyOars.js'
 import {crossingMark,workAtChoice,workPose,benchWork,placeWork} from './oarWork.js'
-import {dens,remembered} from '../shared/greatBeasts.js'
+import {dens,remembered,onHaddo} from '../shared/greatBeasts.js'
 import {ownId,slipOf} from '../shared/skiffs.js'
 import {rankOf} from '../shared/orders.js'
 import {hullRunes} from '../shared/shipTrades.js'
@@ -57,17 +65,95 @@ export function createJobs(g,api){
   if(chart)setTowns(chart)
   const b=state()
   if(!b.track)return null
-  const e=readJob(b.track,b,true)
+  const e=readJob(b.track,b,true,g.w)
   return e?.step||e?.offer?e:null
  }
 
  function outing(){
   const b=state(),o=b.outing
   if(!o||b.track!==o.track||g.w.time>=o.until||o.id==='litter'&&g.p.companion)return
-  return {id:'~outing',kind:'Expedition',tag:'Starting point',title:o.title,text:pad.on?padStart(o.text):o.text}
+  let text=o.text
+  if(o.id==='airship'){
+   const s=g.p.ship,move=s?.ballast
+   if(s?.hull!=='packet')return
+   const storm=weatherAt(g.w.time,s.x,s.z).storm>.5
+   if(g.walker?.row&&g.walker.row===jollyId(s)){
+    const key=pad.on?buttonNames[pad.map.interact]:'E'
+    text='Row alongside '+s.name+' · '+key+' to climb aboard.'
+   }else if(g.walker&&!g.walker.aboard)return
+   else if(!s.active){
+    if(!g.walker?.aboard)return
+    text='Alongside · Walk ashore or press E at the wheel to cast off.'
+   }else if(s.pilotage)text=s.pilotage.kind==='off'?'Casting off · Wait for the harbour turn before lifting off.':'Coming alongside · Stay aboard until the gangway is down.'
+   else if(helmOf(g.players,s)!==g.p.id)text='Explore the cabin and the decks below. Take a station at the rail.'
+   else if(move){
+    const seconds=Math.max(1,Math.ceil(move.at+move.time-g.w.time))
+    text=(move.b.y>move.a.y?'Rising':storm?'Storm · Landing':'Landing')+' · '+seconds+' s · Press E to leave the wheel and explore.'
+   }else if(s.anchor&&Math.abs(s.speed)>.4)text='Anchored · Wait for the ship to stop.'
+   else if(storm)text=s.mast?'Stormbound · Explore the deck until the wind drops.':'Storm · Press W to sail. Lift off when the wind drops.'
+   else if(s.mast)text='At the mast · Press U to lift off.'
+   else if(s.lift)text=(!s.anchor?'Press Space to anchor. ':'Press W to fly. ')+'Press U to land over deep water or at a mast.'
+   else if(!s.anchor)text='Press Space to anchor. Press U to lift off.'
+   else text='Press U to lift off. Press E to leave the wheel and explore.'
+  }
+  return {id:'~outing',kind:'Expedition',tag:'Starting point',title:o.title,text:pad.on?padStart(text):text}
  }
- function passage(){
-  return cutPassage(g.walker,g.w.province?.skiffs?.[ownId(g.p)],pad.on?buttonNames[pad.map.interact]:'E',g.w)
+ // A plotted course to Sylhaven continues through two changes of task.
+ // Keep the next action visible without taking the wheel away from the pilot.
+ function crossingHint(s=g.p.ship){
+  const p=g.p,b=state()
+  if(b.track!==grove||b.open[grove]?.s!==0||!s||p.mate)return
+  const fire=firstFire(p)
+  if(fire){
+   if(!fire.id&&inWestBay(s))return 'West Bay · Go ashore for a bonfire · 2 timber'
+   return
+  }
+  if(b.warren||b.firstNight||!hasFlag(p,'elf')||inWestBay(s))return
+  if(hulls[s.hull]?.tier<3)return 'Take the sloop from Still Water for Warren Bay'
+  if(flying(s)!=='elf')return (pad.on?'Hold Y':'Tab')+' · Orders · Hoist the Elven fir before Warren Bay'
+  return 'Sail between the lamps at Warren Bay'
+ }
+ function passage(home=false){
+  const boats=g.w.province?.skiffs,q=g.walker
+  let boat=boats?.[ownId(g.p)]
+  // The stern passenger may have left their own canoe at Shanty Bay.
+  if(q&&!q.row&&(!boat||distance(q,boat)>=40)&&!home){
+   for(const p of g.players||[]){
+    const other=boats?.[ownId(p)]
+    if(other&&distance(q,other)<40&&(!boat||distance(q,other)<distance(q,boat)))boat=other
+   }
+  }
+  return cutPassage(q,boat,pad.on?buttonNames[pad.map.interact]:'E',g.w,home)
+ }
+ // The sloop can be on either pier, with the skiff still on the other.
+ // Cross on the strip of paving between the shops and the charter desk.
+ function westQuay(town,e,line){
+  const q=g.walker,p=g.p
+  if(town?.port.id!=='west'||!q||q.swim||q.row||q.gang||q.aboard||q.deck||p.mate)return
+  const fir=e.id===grove&&crossingHint(),out=e.id==='still.colours'&&line.afloat||fir
+  if(out){
+   const s=p.ship.hull==='skiff'?ours(g.w.province,p).find(o=>o.hull==='swift'&&o.port==='west'&&!o.active):p.ship
+   const dock=s?.port==='west'&&gangway(api.chart(),g.w.province,s)
+   if(!dock?.foot)return
+   line.plank=true
+   line.person=false
+   line.target=dock.foot
+   line.text='Go aboard '+s.name+' at the plank'+(fir?' · '+crossingHint(s):'')
+  }else if(e.id!=='still.colours'||!line.target)return
+  const a=town.local(q.x,q.z),b=town.local(line.target.x,line.target.z)
+  const side=town.piers.find(o=>o.x>0)?.x
+  if(!side)return
+  // Once on the correct pier the plank itself is in sight.
+  const from=a.z>5&&Math.abs(a.x-side)<3,to=b.z>8&&Math.abs(b.x-side)<3
+  let x
+  if(from&&!to)x=side
+  else if(to&&(a.z<2.9||a.z>5&&Math.abs(a.x)<4))x=1.5
+  else if(to&&Math.abs(a.x-side)>1)x=side
+  else if(!to&&a.z>2.5&&a.x>2.25&&b.x<5)x=1.5
+  if(x!==undefined){
+   line.target={...town.world(x,3.9),name:'Quay'}
+   line.person=false
+  }
  }
  function guide(town,talkKey,fighting=false){
   const first=outing()
@@ -77,21 +163,43 @@ export function createJobs(g,api){
   const e=trackedEntry()
   if(!e||fighting&&e.step?.do!=='clear')return null
   const line=guideLine(e,player(),g.w,g.population?.live,town,talkKey)
+  if(e.step?.afloat)line.afloat=e.step.label
   if(e.id==='haddo.light'&&evening.ready())line.text='Light the ridge lamp now'
-  if(e.id==='corkwater.line'&&e.index===0&&g.p.gear?.skiff&&line.spot.range>100&&g.walker){
-   const leg=passage()
+  // Both boats are called Thumb Knot. Point at this sailor's ladder
+  // until aboard, then the wheel. Keep the ridge on the chart.
+  if(e.id==='haddo.light'&&e.index===1&&g.walker&&!g.p.mate){
+   const q=g.walker,s=g.p.ship
+   if(s?.hull==='skiff'&&s.waiting&&!s.active&&hypot(s.x+35144,s.z-5006)<112&&distance(q,s)<180){
+    const key=pad.on?buttonNames[pad.map.interact]:'E'
+    if(!q.aboard)return {...line,person:false,target:{x:s.x,z:s.z,name:s.name},
+     text:'Your Row-Skiff off the long pier · '+(q.row?'Row':'Swim')+' alongside · '+key+' to board'}
+    const helm=g.dock?.()?.helm
+    if(helm)return {...line,person:false,target:helm,text:'At the wheel · '+key+' to cast off for Haddo'}
+   }
+  }
+  // The chart keeps Kit. From the ridge at night, point down to the
+  // boat the sailor actually left, not across the bay to the far shore.
+  if(e.id==='still.witness'&&!e.index&&g.walker&&!g.walker.row&&!g.walker.aboard){
+   const q=g.walker,s=g.p.ship
+   if(s?.active&&s.anchor&&s.hull==='skiff'&&hypot(s.x-q.x,s.z-q.z)<400&&onHaddo(api.chart(),q.x,q.z))
+    return {...line,person:false,target:{x:s.x,z:s.z,name:s.name},text:'Return to your skiff at the water’s edge · Row to Still Water'}
+  }
+  if((e.id==='corkwater.line'||e.id==='shanty.cut')&&e.index===0&&g.p.gear?.skiff&&line.spot.range>65&&g.walker){
+   const leg=passage(e.id==='shanty.cut')
    if(leg)return {...line,...leg}
   }
   if(fighting&&!(line.spot.range<=45))return null
   if(e.id==='tide.crossing'&&e.step?.rite==='light'&&line.spot.here&&g.p.spell==='light')
    line.text=(pad.on?'Hold RB':'Press /')+' to cast Weak Light on the glow in the water'
   const fire=e.step?.fire
-  if(e.offer&&line.spot.range>60){
+  if(e.offer&&g.walker&&!g.walker.swim&&line.spot.range>60&&line.spot.range<240){
    if(e.id==='powder.keel')line.text='Turn left off the pier · '+line.text
    if(e.id==='elm.proof')line.text='Turn left past the inn · '+line.text
   }
-  if(fire&&!fire.id&&line.spot.here&&g.p.goods.wood>=2)
-   line.text=(pad.on?'D-pad down, then RT':'Press B, then click')+' to place a bonfire on clear ground'
+  if(fire&&!fire.id&&inWestBay(g.walker)&&!g.walker.swim&&!g.walker.row&&!g.walker.aboard&&!g.walker.deck){
+   line.text=g.p.goods.wood>=2?(pad.on?'D-pad down, then RT':'Press B, then click')+' · Bonfire on any free ground in West Bay':'Fell a tree for two timber'
+   line.target=null
+  }
   if(line.target&&e.job.order==='redwake'&&line.target.name!=='Door'){
    // Keep the cue above the deck or water instead of the lake bed.
    line.target.y=line.spot.target?.y??Math.max(0,api.chart()?.height(line.target.x,line.target.z)??0)
@@ -109,6 +217,7 @@ export function createJobs(g,api){
     }
    }
   }
+  westQuay(town,e,line)
   // Until we clear the doorway, the next speaker may be straight through
   // a wall. Keep their real location on the chart.
   const hall=g.great?.on,inside=hall&&line.target&&g.great.inside()
@@ -122,6 +231,10 @@ export function createJobs(g,api){
  function pin(){
   const info=guide(),target=info?.spot.target
   if(!target||target.anywhere)return null
+  if(info.afloat&&g.p.ship?.active&&!g.walker){
+   const tip=info.spot.here?'':'Slow down · Come within '+target.r+' m'
+   return {x:target.x,z:target.z,name:info.afloat,job:true,tip}
+  }
   return {x:target.x,z:target.z,name:info.title,job:true}
  }
 
@@ -181,6 +294,7 @@ export function createJobs(g,api){
   // arrive before the journal does, while the old pin is still in place.
   const next=b.track===id?from.onward:b.track
   if(!next||b.done[next])return ''
+  if(id==='shanty.morning'&&next==='shanty.cut'&&g.p.gear?.skiff)return passage(true)?.text||''
   if(id==='shanty.cut'&&next==='corkwater.line'&&g.p.gear?.skiff)return passage()?.text||''
   const job=jobById(next)
   if(!job?.main&&!job?.personal)return ''
@@ -268,7 +382,7 @@ export function createJobs(g,api){
   if(entry?.job?._slim){
    if(g.walker&&face)g.parley?.face(face)
    try{await ensurePlaceById(entry.job._place)}catch{return}
-   entry=readJob(entry.id,state(),true)||entry
+   entry=readJob(entry.id,state(),true,g.w)||entry
    if(!entry?.step)return
   }
   const {id,job,step}=entry,w=g.w,p=player()
@@ -283,6 +397,7 @@ export function createJobs(g,api){
   const mark={id:who?.id||'step',face,story:!!(job.main||job.personal),talk:{exact:!!voice,voice,name,title:job.title,tale:job.title,nodes:{}}}
 
   if(!who&&!step.work&&firstWitness(id)){
+   if(id==='corkwater.line'&&step.afloat&&spot.here)sendOp(id,'alongside')
    mark.focus=firstLook(entry,api.chart())
    if(mark.focus)mark.talk.name=mark.focus.name
   }
@@ -292,7 +407,7 @@ export function createJobs(g,api){
   if(step.do==='find'&&step.work&&!worked&&g.handiwork){
    api.resume()
    g.handiwork.begin(entry,()=>{
-    const next=readJob(id,state(),true)
+    const next=readJob(id,state(),true,g.w)
     if(!next?.step||next.index!==entry.index)return
     if(step.release){
      if(g.walker){g.walker.pitch=-.08;g.walker.yaw=step.yaw+.48}
@@ -318,7 +433,7 @@ export function createJobs(g,api){
     if(c.work){
      api.resume()
      g.handiwork.begin(entry,choice=>{
-      const next=readJob(id,state(),true)
+      const next=readJob(id,state(),true,g.w)
       if(!next?.step||next.index!==entry.index)return
       if(choice===undefined)return showStep(next,face,more,true)
       mark.pick({choice})
@@ -328,7 +443,7 @@ export function createJobs(g,api){
     if(c.choice===undefined)return false
     const rev=sendOp(id,'step',{choice:c.choice})
     waitChange(rev,b=>{
-     const next=readJob(id,b,true)
+     const next=readJob(id,b,true,g.w)
      if(!next||next.done)return talkDone(site,mark,next||entry)
      const ns=locateJob(next,player(),g.w?.time,g.w)
      if(ns.here&&(next.step?.do==='choose'||ns.personKey&&ns.personKey===spot.personKey))return showStep(next,face,more)
@@ -499,7 +614,7 @@ export function createJobs(g,api){
    // for an open errand without putting a second person in the street.
    if(t.hidden){
     if(e.step.do==='ask'&&hypot(t.x-q.x,t.z-q.z)<=talkReach&&!absent(w,t.personKey))
-     consider(.8,t,{focus:true,text:'Knock for '+t.name,go:()=>showStep(e,null,null)})
+     consider(.8,t,{urgent:id===b.track&&firstWitness(id),focus:true,text:'Knock for '+t.name,go:()=>showStep(e,null,null)})
     continue
    }
    if(!t||t.anywhere||t.hidden||t.dive)continue
@@ -510,12 +625,16 @@ export function createJobs(g,api){
    if(e.step.trick==='duel'&&d<=t.r)return {at:t,urgent:true,focus:true,text:'Surrender to Patch',go:()=>sendOp(id,'surrender')}
    if(e.step.rite)continue
    if(e.step.site||t.kind==='choose'&&!t.who||t.kind==='find'||t.kind==='mend'){
+    // Either seat can reach down, even when the float slips astern.
+    if(q.row&&id==='corkwater.line'&&e.step.afloat&&d<=t.r)
+     return {at:t,focus:true,text:e.step.label,go:()=>showStep(e,null,null)}
     // Two hands often share the same winch. Let either work it without
     // opening a trade with the other person standing over the handle.
     let urgent=e.step.onSunday&&d<=t.r&&abs(q.y-t.y)<.45
     // The millers walk between the wheel and the door. Looking at the
     // tool should use it. Turn to the miller to talk or trade instead.
     if(id===b.track&&d<=t.r&&!q.row){
+     if(e.step.site==='powder.work'||e.step.work==='joint')urgent=true
      // Both readers can face the chalk ring through the same doorway
      // without offering a trade to the one in front.
      if(id==='shanty.morning'&&(e.index===0||e.index===2)&&(t.x-q.x)*sin(q.yaw)-(t.z-q.z)*cos(q.yaw)>.85*d)urgent=true
@@ -581,7 +700,7 @@ export function createJobs(g,api){
  }
 
  return {
-  evening,state,outing,why:choiceBlock,lead,ask,pinned:()=>!!trackedEntry(),guide,pin,list,offer,rail,conversations,event,
+  evening,state,outing,crossingHint,why:choiceBlock,lead,ask,pinned:()=>!!trackedEntry(),guide,pin,list,offer,rail,conversations,event,
   joinOrder:id=>sendOp(id,'joinOrder'),
   leaveOrder:id=>sendOp(id,'leaveOrder'),
   atone:id=>sendOp(id,'atone'),

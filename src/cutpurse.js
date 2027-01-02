@@ -1,3 +1,4 @@
+import {newGround} from './newGround.js'
 import {crowns} from '../shared/purse.js'
 import {prisonerAt,rogueAt} from '../shared/squarePeople.js'
 import {absent,reactionAt} from '../shared/citizens.js'
@@ -11,7 +12,7 @@ import {dyed,present} from './figures.js'
 import {single,has} from './props.js'
 import {rogues,cries,pages,held,grab,empty} from '../shared/cutpurse.js'
 import {townAt} from '../shared/lakeside.js'
-import {lawAt} from '../shared/lawPlaces.js'
+import {forgetPrecincts,lawAt} from '../shared/lawPlaces.js'
 import {feel} from './pad.js'
 import {culprits,wet,itch,thanks} from '../shared/pillory.js'
 import {visage} from './visages.js'
@@ -58,6 +59,7 @@ function stocks(palette){
 let pad=null,padGeo=null
 
 export function makeThieves(scene,chart,g,palette,{send=()=>{},modal=()=>{},resume=()=>{}}={}){
+ const came=newGround((chart.source||chart).country,160,700)
  const all=new Map(),v=new T.Vector3(),pears=[],drops=[],o=new T.Object3D()
  const mark=document.createElement('div');mark.id='thief';mark.innerHTML=purse+'<b></b>';document.body.append(mark)
  // What falls out of a purse that is being carried at a run.
@@ -166,8 +168,21 @@ export function makeThieves(scene,chart,g,palette,{send=()=>{},modal=()=>{},resu
   }
   // --- the boards in the square
   // A town's boards, or those of whatever place has a watch.
+  const under=came()
+  if(under)forgetPrecincts(chart,under)
   const at=(q&&[townAt(chart,q.x,q.z),lawAt(chart,q.x,q.z,90)].find(d=>d?.boards&&hypot(d.boards.x-q.x,d.boards.z-q.z)<130))||null
-  if(at!==town){town=at;boards?.removeFromParent();boards=null;if(town){boards=stocks(palette);const w=town.boards;boards.position.set(w.x,w.y,w.z);boards.rotation.y=-w.yaw;boards.traverse(m=>{if(m.isMesh)m.castShadow=m.receiveShadow=true});scene.add(boards);boards.updateMatrixWorld(true);boards.traverse(m=>{m.matrixAutoUpdate=false;m.matrixWorldAutoUpdate=false})}}
+  if(at!==town){
+   town=at
+   if(!town)boards?.removeFromParent()
+   else{
+    boards??=stocks(palette)
+    const w=town.boards
+    boards.position.set(w.x,w.y,w.z);boards.rotation.y=-w.yaw
+    boards.traverse(m=>{m.matrixAutoUpdate=m.matrixWorldAutoUpdate=true;if(m.isMesh)m.castShadow=m.receiveShadow=true})
+    scene.add(boards);boards.updateMatrixWorld(true)
+    boards.traverse(m=>{m.matrixAutoUpdate=m.matrixWorldAutoUpdate=false})
+   }
+  }
   const mine=pinned()
   if(mine){serve(dt,t);vacant=true}else if(term)term=null
   // Nobody else is put in while one is still rubbing one's neck beside it.
