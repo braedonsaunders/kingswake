@@ -7,9 +7,12 @@ import {ease,toShip} from './monsters.js'
 
 const {sin,cos,min,max,hypot,PI,abs,sign}=Math
 export const armCount=8,points=49
+// It comes at her a little side on, so that one eye bears. heave is how far the
+// head rears.
+export const headTurn=.36,heave=3.6
 export const windup={lash:2.4,grab:3.1},slam=.34,lie=1.5,lift=1.4
 export const headRadius=4.6,bulk=1.5
-const face=.95
+const face=1.05,flank=2.45
 const mix=(a,b,t)=>a+(b-a)*t
 const blend=(a,b,t)=>a.map((p,i)=>({x:mix(p.x,b[i].x,t),y:mix(p.y,b[i].y,t),z:mix(p.z,b[i].z,t)}))
 const bezier=(a,b,c,d,s)=>{const r=1-s,A=r*r*r,B=3*r*r*s,C=3*r*s*s,D=s*s*s;return {x:A*a.x+B*b.x+C*c.x+D*d.x,y:A*a.y+B*b.y+C*c.y+D*d.y,z:A*a.z+B*b.z+C*c.z+D*d.z}}
@@ -45,15 +48,17 @@ function surfaced(m,t){
 export const reared=(m,t)=>m.phase==='dying'?1:m.up>t?ease((t-m.upAt)/1.2)*ease((m.up-t)/1.2):0
 export function body(m,s,t){
  const b=toShip(s,m.x,m.z),u=surfaced(m,t),r=reared(m,t)
- return {x:b.x,z:b.z,y:-20*(1-u)+.7+3.6*r+.25*sin(t*.9),r,u}
+ return {x:b.x,z:b.z,y:-20*(1-u)+.7+heave*r+.25*sin(t*.9),r,u}
 }
 export const headCentre=(m,s,t)=>{const b=body(m,s,t);return {x:b.x,y:b.y+.6,z:b.z}}
 // Where arm i leaves the body, deep inside it, and which way it naturally reaches.
 function root(m,s,arm,t){
  const b=body(m,s,t),toward=Math.atan2(-b.z,-b.x)
- // Arms stand out to either side and behind, and leave the face open to her.
- const a=toward+face+(arm.id+.5)/armCount*2*(PI-face)
- return {b,a,p:{x:b.x+cos(a)*3.6,y:min(b.y-4,-3.4),z:b.z+sin(a)*3.6}}
+ // Arms are rooted round the mouth side, four to each, clear of the mantle
+ // behind and leaving the face open to her.
+ const half=armCount/2,side=arm.id<half?1:-1,rank=side>0?arm.id:armCount-1-arm.id
+ const a=toward+side*(face+(rank+.5)/half*(flank-face))
+ return {b,a,p:{x:b.x+cos(toward)*1.4+cos(a)*3.8,y:min(b.y-4,-3.4),z:b.z+sin(toward)*1.4+sin(a)*3.8}}
 }
 // Keep a loose arm outside the planks.
 const clear=(hull,p)=>{
