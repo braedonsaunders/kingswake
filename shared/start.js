@@ -8,6 +8,7 @@ export const startPlace='shanty-bay'
 export const shipless=p=>!!p?.shipless
 // Nobody needs a boat of their own while they sail with a friend.
 export const boatless=p=>!p?.mate&&shipless(p)
+export const needsCanoe=p=>boatless(p)&&!!p.gear?.skiff&&!!(p.jobs?.open?.['shanty.morning']||p.jobs?.open?.['shanty.cut']||p.jobs?.open?.['corkwater.line'])
 export const noShip='You have no ship yet. Osric Grey sells them on the pier at Still Water.'
 // Metres to the right of the landing and out onto the water. Yaw 0 looks at the village.
 export const startFrame=()=>{const p=places.find(o=>o.id===startPlace);return {yaw:-p.yaw,at:(x,z)=>placeWorld(p,x,z)}}
