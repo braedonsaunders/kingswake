@@ -309,6 +309,16 @@ export function onJobShipKill(world,enemy,killer,prize){
  }
 }
 
+// Invitees can witness the first pages together. Public lakes, other
+// jobs, personal choices and ownership all keep the usual company rules.
+const openingParty=(world,id)=>world.openingParty&&firstWitness(id)
+function listeners(world,p,id,r,at=p.travel){
+ if(!openingParty(world,id))return beside(world,p,r,at)
+ if(!at||!p.travel)return []
+ return [...world.active.values()].filter(o=>o!==p&&o.hp>0&&!o.down&&o.travel&&
+  Math.abs(o.travel.y-p.travel.y)<3&&distance(o.travel,at)<=
+  (sameCompany(world.w,p,o)?r:Math.min(9,r)))
+}
 function ensureClearSpawns(world,p,id,entry,rec){
  const v=world.w.province,step=entry.step
  if(!v||!p.travel)return
@@ -330,7 +340,7 @@ function ensureClearSpawns(world,p,id,entry,rec){
   // Different choices can converge on the very same fight.
   const o=world.active.get(e.jobSpawn.owner)
   if(!o?.travel)return false
-  if(!allies.has(o))allies.set(o,sameCompany(world.w,p,o)&&readJob(id,o.jobs)?.step===step)
+  if(!allies.has(o))allies.set(o,(openingParty(world,id)||sameCompany(world.w,p,o))&&readJob(id,o.jobs)?.step===step)
   return allies.get(o)
  })
  if(live.length>=need)return
@@ -397,7 +407,7 @@ function westernEnding(book,id,compact){
 }
 function shareResult(world,leader,id,bundle,flat,job,companions){
  const text=bundleText(bundle)
- for(const ally of partners(world,leader)){
+ for(const ally of openingParty(world,id)?companions:partners(world,leader)){
   // In the story a bid or a choice belongs to the person making it.
   if((job.main||job.order||job.personal||id==='still.colours')&&!companions.includes(ally))continue
   const ab=ally.jobs??=emptyJobs()
@@ -546,7 +556,7 @@ function abreast(world,p,id,rec,step){
   if(hand&&readJob(id,hand.jobs)?.step?.trick==='sheets'&&hand.jobs.open[id]?.s===rec.s)return [hand]
  }
  if(step?.rite||alone.has(step?.do)&&!step?.relay)return []
- return beside(world,p,85).filter(o=>{
+ return listeners(world,p,id,85).filter(o=>{
   const r=o.jobs?.open?.[id]
   if(!r||(r.s||0)!==(rec.s||0)||path(r)!==path(rec))return false
   if(r.fire)return false
@@ -678,11 +688,11 @@ export function onJobClearKill(world,killer,enemy){
  const p=world.active.get(owner)
  if(!p)return
  // Owner or nearby company/clan friend can clear the camp.
- if(actor&&actor!==p&&!sameCompany(world.w,p,actor))return
+ if(actor&&actor!==p&&!openingParty(world,jobId)&&!sameCompany(world.w,p,actor))return
  const step=readJob(jobId,p.jobs)?.step
  if(step?.do!=='clear')return
  for(const pl of world.active.values()){
-  if(pl!==p&&(!sameCompany(world.w,p,pl)||!pl.travel||distance(pl.travel,enemy)>90))continue
+  if(pl!==p&&(!openingParty(world,jobId)&&!sameCompany(world.w,p,pl)||!pl.travel||distance(pl.travel,enemy)>90))continue
   const book=pl.jobs,rec=book?.open?.[jobId]
   if(!rec)continue
   const e=readJob(jobId,book)
@@ -748,7 +758,7 @@ function witness(world,p,id,page){
  const last=speaking.get(p)
  if(last&&w.time-last.time<(last.text===text?6:.42))return
  speaking.set(p,{text,time:w.time})
- for(const o of beside(world,p,9,target)){
+ for(const o of listeners(world,p,id,9,target)){
   if(!o.travel||o.jobs?.open?.[id]?.s!==entry.index||Math.abs(o.travel.y-p.travel.y)>3)continue
   world.emit({type:'job',op:'listen',only:o.id,id,key:personKey,name:who.name,text,at:{x:target.x,y:(target.y??p.travel.y)+1.4,z:target.z}})
  }

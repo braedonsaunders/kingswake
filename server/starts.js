@@ -1154,7 +1154,10 @@ card('Top of the ladder','master','Tier 15','Hold R or LB for spells. Scroll or 
 export function placePlayer(world,p,i,point){
  if(point.opening){
   if(point.month===1)dress(p,1,'fur')
-  if(i)walkUp(world,p)
+  // The last turn of the film comes down the landing. Keep a late
+  // arrival there once the skipper is past the end of the pier.
+  const lead=i&&skipper(world,p)
+  if(lead?.travel&&range(lead.travel,p.travel)<18)walkUp(world,p,lead)
   return
  }
  // Enough time for the first page and the other player's arrival.

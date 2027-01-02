@@ -82,7 +82,14 @@ function pierSpace(world,p,town,at){
 // landing at Shanty Bay. Their canoe is there too, unless they took her along.
 export function begin(world,p){
  const land=world.w.province,all=land.skiffs??={},id=ownId(p),mine=all[id]
- p.travel=startSpot(world.atlas,[...world.active.values()].filter(o=>o!==p&&o.travel&&distance(o.travel,startSpot(world.atlas))<9).length)
+ // The first sailor can still be between admission and the initial
+ // save when a second arrives. Reserve their place on the boards too.
+ const people=[...world.active.values()]
+ if(world.joining)for(const key of world.joining.keys())people.push(world.people[key])
+ for(let n=0;n<8;n++){
+  p.travel=startSpot(world.atlas,n)
+  if(!people.some(o=>o!==p&&o?.travel&&distance(o.travel,p.travel)<1))break
+ }
  p.atYard=false;p.district='';p.gear.skiff=true
  if(!mine||distance(mine,p.travel)>60){
   delete all[id]
