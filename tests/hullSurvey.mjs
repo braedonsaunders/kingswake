@@ -1,6 +1,7 @@
 // Compare the same quarters at ten metres and a full working harbour.
 import assert from 'node:assert/strict'
 import {voyage,wait} from './harness.mjs'
+import {huntById} from '../shared/patrols.js'
 import {encounter} from './prizeFixture.mjs'
 import {bearing,vessel,hulls} from '../shared/navy.js'
 import {starts,placePlayer} from '../server/starts.js'
@@ -80,31 +81,37 @@ try{
  const {page}=v
  await page.addStyleTag({content:'body > *:not(#game){visibility:hidden!important}'})
  for(const name of process.env.HULLS?.split(',')||['frigate','schooner','liner','gunscow','queen']){
-  const hull=name===id?e.hull:name
+  const watch=name==='assize'?{hull:'frigate',time:1790}:{}
+  const prize=name===id?e:huntById.has(name)?encounter(name,watch).e:null
+  const hull=prize?.hull||name
   const {L,H,B}=hulls[hull],z=L/2,x=B/2
   const boat=vessel(e.id,e,hull)
   Object.assign(boat,{active:true,anchor:false,sail:2,canvas:.68,crew:10,company:1})
   boat.fit.paint=hulls[hull].people
-  await v.ask('({w,arg})=>{w.fleet.enemies=[arg]}',name===id?e:boat)
+  await v.ask('({w,arg})=>{w.fleet.enemies=[arg]}',prize?{...prize,id:e.id,x:e.x,z:e.z,yaw:e.yaw}:boat)
   for(const [key,...args] of [
    ['side',[x+9.6,H+2.15,z*.62+2.8],[x*.8,H+.54,z*.64],54],
-   ['stern',[6,H+1,z+8],[0,H+.6,z],53]
+   ['stern',[6,H+1,z+8],[0,H+.6,z],53],
+   ['boat',[x+4,1.61,z*.88],[x*.78,H+.64,z*.88],68],
+   ...process.env.DISTANT?[['far',[90,H+12,z+120],[0,H+.72,z],6]]:[]
   ]){
    await page.evaluate(o=>{window.tourShip=null;window.rigView=o},[hull,...args])
    await page.waitForFunction(()=>window.tourShip,null,{timeout:30000})
    await wait(key==='side'?3700:1200)
+   if(key==='side')assert.equal(await page.evaluate(()=>kw.options.quality),'high')
    await v.snap(name+'-'+key)
    const cost=await page.evaluate(()=>{
-    let faces=0,batches=0
+    let faces=0,batches=0,skipped=0
     window.tourShip.traverseVisible(o=>{
      if(!o.isMesh||!o.material.visible)return
      const g=o.geometry
+     if(g.drawRange.start>0&&!o.isGoods)skipped+=g.drawRange.start/3
      if(o._main?.counts){
       for(let i=0;i<o._main.count;i++)faces+=o._main.counts[i]/3
-     }else faces+=Math.min(g.drawRange.count,g.index?.count??g.attributes.position.count)/3*(o.isInstancedMesh?o.count:g.isInstancedBufferGeometry?g.instanceCount:1)
+     }else faces+=Math.min(g.drawRange.count,(g.index?.count??g.attributes.position.count)-g.drawRange.start)/3*(o.isInstancedMesh?o.count:g.isInstancedBufferGeometry?g.instanceCount:1)
      batches++
     })
-    return {faces,batches}
+    return {faces,batches,skipped}
    })
    assert.ok(cost.faces>0&&Number.isFinite(cost.faces),hull)
    if(measure&&key==='side')cost.ms=await sample(page)
