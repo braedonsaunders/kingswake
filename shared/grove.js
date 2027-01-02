@@ -1,5 +1,5 @@
 import {leaveOpen} from './lotDistricts.js'
-import {lotCleared} from './lots.js'
+import {lotCleared,groveRevision,lotCuts} from './lots.js'
 import {archway,lowHouse} from './watchPlaces.js'
 import {mill} from './millwright.js'
 import {dens as greatDens,galeTrack} from './greatBeasts.js'
@@ -568,10 +568,13 @@ const caches=new WeakMap()
 // for every eviction walked all the earlier deleted keys on every miss.
 const capacity=4096
 function groveCache(chart){
- let cache=caches.get(chart)
- if(!cache||cache.stamp!==chart.country?.stamp){
-  cache={stamp:chart.country?.stamp,ring:new Int32Array(capacity),next:0,trees:new Map()}
-  caches.set(chart,cache)
+ let lakes=caches.get(chart)
+ if(!lakes)caches.set(chart,lakes=new WeakMap())
+ const cuts=lotCuts()||chart
+ let cache=lakes.get(cuts)
+ if(!cache||cache.stamp!==chart.country?.stamp||cache.lots!==groveRevision){
+  cache={stamp:chart.country?.stamp,lots:groveRevision,ring:new Int32Array(capacity),next:0,trees:new Map()}
+  lakes.set(cuts,cache)
  }
  return cache
 }
