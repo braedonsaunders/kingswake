@@ -28,7 +28,7 @@ import {wheel as spokes} from './padWheel.js'
 import * as T from 'three'
 import './navy.css'
 import {
- sinkingTime,ammo,hulls,builder,brakeCue,grapple,clashTime,beach,bearing,boardable,clamp,damp,design,drive,fitKey,loadTime,maxDock,nearest,offset,orders,orderInfo,
+ sinkingTime,ammo,hulls,hullVersion,builder,brakeCue,grapple,clashTime,beach,bearing,boardable,clamp,damp,design,drive,fitKey,loadTime,maxDock,nearest,offset,orders,orderInfo,
  pi,range,sailing,solution,specs,tiedToPort,traverse,windAt,wrap
 } from '../shared/navy.js'
 import {district} from '../shared/streets.js'
@@ -197,7 +197,7 @@ export function makeNavy(scene,g,chart,{send,note,ashore,wave,pause}){
    case 'fit':
     if(k==='hull'){
      const stored=v===s.hull?s:s.plans?.[v]||{fit:{paint:builder(v,port(s.port)||{})}}
-     draft={hull:v,powder:powderLearned(g.w.workshop)||stored?.powder,fit:{...draft.fit,...stored?.fit},name:v===s.hull?s.name:stored?.name||hulls[v].name}
+     draft={hull:v,hullVersion:hullVersion(s,v),powder:powderLearned(g.w.workshop)||stored?.powder,fit:{...draft.fit,...stored?.fit},name:v===s.hull?s.name:stored?.name||hulls[v].name}
     }else draft.fit[k]=v
     paint()
     sound('wood');return

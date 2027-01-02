@@ -398,6 +398,20 @@ function* decks(b,s,k,ports){
  return {deck,quarterZ:z,run:flight,hold:open?{w,d,z:hz,y:hy+.55}:null}
 }
 
+export function castRam(b,from,to,radius){
+ // A cast ram: three blades on a ribbed snout, bolted over the stem.
+ const metal=0x8a6038,snout=t=>radius*(1-.62*t),line=t=>mix(from,to,t)
+ b.tube('brass',metal,[0,.2,.4,.6,.8,1].map(line),snout,14)
+ for(const t of [.05,.3,.56,.8])b.tube('brass',metal,[line(t),line(t+.035)],snout(t)+.035,14)
+ for(const [dx,dy] of [[1,0],[-1,0],[0,1],[0,-1]]){
+  const q=(t,r)=>add(line(t),[dx*r,dy*r,0]);slab(b,'brass',metal,[q(.12,.12),q(.5,.54),q(1.06,.3),q(1.1,.04)],.07)
+ }
+}
+export function chainClaw(b){
+ b.beam('oak',dark,[0,0,-.3],[0,1.5,-.3],.16,.16);b.beam('oak',oiled,[0,1.44,-.5],[0,1.62,.95],.13,.15)
+ for(let i=0;i<9;i++)b.at(0,1.5-i*.075,.86,i%2*pi/2).tube('plain',iron,Array.from({length:11},(_,j)=>[.026*cos(j*tau/10),.048*sin(j*tau/10),0]),.0095,5)
+ for(let i=0;i<4;i++)b.at(0,.72,.86,i*pi/2+.4).tube('plain',iron,[[0,.12,0],[.02,-.06,0],[.1,-.2,0],[.2,-.18,0],[.24,-.06,0],[.22,.0,0]],q=>.022*(1.15-.8*q),7)
+}
 function bow(b,s,k){
  const {H,half,width,sheer,wall,L}=k,[,paint,trim]=liveries[s.fit.paint],f=sqrt(L/14)
  // The stem follows the ends of the planking and stands up past the rail.
@@ -453,13 +467,8 @@ function bow(b,s,k){
   for(const e of sides)b.cord([[e*width(-.84),sheer(-.84)+.35,-half*.84],mix(heel,tip,.9)],.02,tarred,5)
  }
  if(k.ram||s.fit.frame==='beak'||s.hull==='frigate'){
-  // A cast ram: three blades on a ribbed snout, bolted over the stem.
-  const metal=0x8a6038,snout=t=>(s.hull==='frigate'?.58:.3)*(1-.62*t),line=t=>mix([0,.24,-half*.9],ahead(.48,s.hull==='frigate'?2.8:1.5),t)
-  b.tube('brass',metal,[0,.2,.4,.6,.8,1].map(line),snout,14)
-  for(const t of [.05,.3,.56,.8])b.tube('brass',metal,[line(t),line(t+.035)],snout(t)+.035,14)
-  for(const [dx,dy] of [[1,0],[-1,0],[0,1],[0,-1]]){
-   const q=(t,r)=>add(line(t),[dx*r,dy*r,0]);slab(b,'brass',metal,[q(.12,.12),q(.5,.54),q(1.06,.3),q(1.1,.04)],.07)
-  }
+  const long=s.hull==='frigate'
+  castRam(b,[0,.24,-half*.9],ahead(.48,long?2.8:1.5),long?.58:.3)
  }
 }
 function* standing(b,fine,s,k,made){
@@ -1633,9 +1642,7 @@ function* fitout(root,b,fine,s,k,deck,lights,tie){
   for(const q of [-.16,.16])b.beam('oak',dark,[e*W*.5+q,floorY+.4,tz-.75],[e*W*.5+q,floorY+.2,tz+.6],.07,.1)
   b.put('barrel',e*W*.5,floorY+.72,tz-.42,0,.62,0xb06a50,pi/2);b.put('barrel',e*W*.5,floorY+.62,tz+.16,0,.62,0xb06a50,pi/2)
  }else if(kit==='claw'){
-  b.beam('oak',dark,[W*.45,floorY,tz-.3],[W*.45,floorY+1.5,tz-.3],.16,.16);b.beam('oak',oiled,[W*.45,floorY+1.44,tz-.5],[W*.45,floorY+1.62,tz+.95],.13,.15)
-  for(let i=0;i<9;i++)b.at(W*.45,floorY+1.5-i*.075,tz+.86,i%2*pi/2).tube('plain',iron,Array.from({length:11},(_,j)=>[.026*cos(j*tau/10),.048*sin(j*tau/10),0]),.0095,5)
-  for(let i=0;i<4;i++)b.at(W*.45,floorY+.72,tz+.86,i*pi/2+.4).tube('plain',iron,[[0,.12,0],[.02,-.06,0],[.1,-.2,0],[.2,-.18,0],[.24,-.06,0],[.22,.0,0]],q=>.022*(1.15-.8*q),7)
+  chainClaw(b.at(W*.45,floorY,tz))
  }else for(const e of sides)for(let i=0;i<3;i++){
   const x=e*(W*.32+i*.3);b.put('keg',x,floorY+.08,tz-.32,i,.42)
   b.box('oak',dark,x,floorY+.02,tz-.32,.36,.06,.4)

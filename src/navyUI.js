@@ -5,7 +5,6 @@ import {rankOf} from '../shared/orders.js'
 import {runs,runFor,offerFor} from '../shared/running.js'
 import {colours,flagFinds,flying,hasFlag} from '../shared/colours.js'
 import {winterLine,breakerFare} from '../shared/iceLock.js'
-import {spars} from '../shared/hullDeck.js'
 import {bySettlement} from './chartSettlements.js'
 import {patterns,measured} from '../shared/longSlip.js'
 import {balance} from '../shared/slipPatterns.js'
@@ -16,7 +15,7 @@ import {duties,dutyOf} from '../shared/stations.js'
 import {crowns,copper,pileOf} from '../shared/purse.js'
 import {distanceKm} from '../shared/harbors.js'
 import {pad,cap,words} from './pad.js'
-import {spoils,hulls,fitKey,liveries,prows,sails,emblems,ammo,special,lockerRoom,missing,priceOf,refillCost,orders,orderInfo,clashTime,commands,tells,fittings,estimate,specs,range,travelCredit,gearNames,steamNames,loadTime,clamp} from '../shared/navy.js'
+import {spoils,hulls,ratedHull,fitKey,liveries,prows,sails,emblems,ammo,special,lockerRoom,missing,priceOf,refillCost,orders,orderInfo,clashTime,commands,tells,fittings,estimate,specs,range,travelCredit,gearNames,steamNames,loadTime,clamp} from '../shared/navy.js'
 import {degrees,depthAt,distanceLabel,heading} from './navyChart.js'
 import {end as pilotEnd} from '../shared/pilotage.js'
 const icons={
@@ -49,39 +48,22 @@ const gauge=(n,d)=>'<span class="nv-track"><i style="width:'+pct(n,d)+'%"></i></
 // A hull or fitting changes the yard model. It is still a draft until the
 // player signs the one bill for the whole ship, including any changes of rig.
 const byTab={hull:['hull'],rig:['rig','cloth'],gun:['battery','deck','stern'],deck:['frame','hold']}
-const stamp=k=>icon(k).replace('<svg ','<svg fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round" ')
-function swatch(v){
- const cloth='#'+v.colour.toString(16).padStart(6,'0')
- return '<svg viewBox="0 0 76 76"><path fill="'+cloth+'" stroke="#dec599" d="M12 12Q38 17 64 12Q52 35 66 63Q37 54 10 63Q22 36 12 12Z"/>'+
-  '<path fill="none" stroke="#fff4cd" opacity=".42" stroke-dasharray="2 2" d="M24 15Q30 38 23 59M38 16V58M52 15Q46 38 53 59"/>'+
-  '<path fill="none" stroke="#e2c584" d="M6 11Q38 17 70 11M14 56Q38 50 62 56"/>'+
-  Array.from({length:v.tier},(_,i)=>'<path fill="#f2d697" transform="translate('+(26+i%5*6)+' '+(36+Math.floor(i/5)*6)+')" d="M0 -2L2 0 0 2 -2 0Z"/>').join('')+'</svg>'
-}
-function drawing(id,h){
- const yards=spars(id),scale=44/Math.max(14,...yards.map(m=>m.height))
- const masts=yards.map(({z,height,width,cut})=>{
-  const x=62+z/h.L*94,top=53-height*scale,w=width/h.L*32,y=top+5
-  const cloth=cut==='lateen'?'M'+(x-10)+' '+y+'l22 12L'+(x-7)+' 47Z':'M'+(x-w)+' '+y+'h'+(2*w)+'L'+(x+w+1)+' 46H'+(x-w-1)+'Z'
-  return '<path stroke="#dec599" d="M'+x+' 55V'+top+'"/>'+(width?'<path fill="#dac9a5" d="'+cloth+'"/>':'')
- }).join('')
- const deck=h.steam?'<path fill="#d9c6a1" d="M34 51V39h46v12zM47 38V26h19v12z"/><path fill="#ae5d38" d="M70 38V11h8v27z"/>':''
- return '<svg viewBox="0 0 124 78"><path fill="#75422d" stroke="#e0be78" d="M9 49l97 2 11-4-10 15H20z"/>'+masts+deck+'<path stroke="#749fa7" d="M7 65h108m-90 4h40m4 0h18"/></svg>'
-}
 export function yardStock(s,d,tab,slot,purse,ws,book,choose){
  const sections=[]
  for(const place of byTab[tab]){
-  const hull=place==='hull',table=hull?hulls:fittings[place],before=table[hull?s.hull:s.fit[place]]
+  const hull=place==='hull',table=hull?hulls:fittings[place],before=hull?ratedHull(s):table[s.fit[place]]
   const groups=hull?Array.from(new Set(Object.values(table).map(h=>h.tier)),tier=>[tier,'Tier '+tier]):[[place,labels[place]]]
   for(const [group,name] of groups){
    const items=[]
-   for(const [id,v] of Object.entries(table)){
+   for(const id of Object.keys(table)){
+    const v=hull?ratedHull(s,id):table[id]
     if(hull&&v.tier!==group||spoils(id)&&!s.owned.includes(id))continue
     const lock=hull&&buildLock(ws,s,{hull:id},book)
     const owned=!lock&&onboard(s,id,v),on=id===(hull?d.hull:d.fit[place])
     const stat=(k,name,unit='',lower=false,read=x=>x)=>({name,value:read(v[k]),compare:before&&read(before[k]),unit,lower})
     const stats=hull?[stat('L','Length',' m'),stat('mph','Speed',' mph'),stat('guns','Mounts a side'),stat('cargo','Cargo')]:
      v.reach?[stat('dmg','Damage'),stat('reach','Range',' m'),stat('load','Reload',' s',true),stat('v','Velocity',' m/s')]:v.load?[stat('load','Reload',' s',true)]:[]
-    items.push({id:place+'/'+id,name:v.name,art:hull?drawing(id,v):place==='cloth'&&v.tier?swatch(v):stamp(tab),price:owned?undefined:v.cost,badge:lock?yardCity(v.tier):on?'Selected':owned?'Owned':'',
+    items.push({id:place+'/'+id,name:v.name,art:'yard-'+id,price:owned?undefined:v.cost,badge:lock?yardCity(v.tier):on?'Selected':owned?'Owned':'',
      grade:s.prizePart?.id===id?'Prize from '+s.prizePart.from:name,text:hull?(lock?lock+' ':'')+yardNote(id,v):v.desc,stats,actions:{buy:'Preview'},preview:true})
    }
    if(hull)items.sort((a,b)=>(a.price||0)-(b.price||0))
@@ -91,11 +73,11 @@ export function yardStock(s,d,tab,slot,purse,ws,book,choose){
  if(tab==='gun'){
   const items=special.map(k=>{
    const n=Math.min(ammo[k].lot,missing(s,k))
-   return {id:'shot/'+k,name:ammo[k].name,art:stamp(k),price:n?priceOf(k,n,s):undefined,disabled:n?'':'Full',
+   return {id:'shot/'+k,name:ammo[k].name,art:'yard-'+k,price:n?priceOf(k,n,s):undefined,disabled:n?'':'Full',
     have:s.mag[k]||0,grade:lockerRoom(s,k)+' spaces',text:ammo[k].sold,actions:{buy:'Buy '+n}}
   })
   const cost=refillCost(s)
-  items.push({id:'shot/all',name:'Fill every locker',art:stamp('gun'),price:cost,disabled:cost?'':'Full'})
+  items.push({id:'shot/all',name:'Fill every locker',art:'yard-all',price:cost,disabled:cost?'':'Full'})
   sections.push({name:'Shot lockers',place:'shot',items})
  }
  return {title:'Shipyard',keeper:tabs[tab],purse,sections,section:slot==='hull'?0:sections.findIndex(o=>o.place===slot)+1,

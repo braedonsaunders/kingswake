@@ -322,6 +322,8 @@ const seaTrial=(port,yaw,full=true)=>({
    const q=d.world(0,d.tip+100),distance=33.528*SECS+85
    w.time=660;p.shipless=false;p.travel=null;p.atYard=false;p.district=''
    Object.assign(p.ship,vessel(p.id,{id:port,...q},'heron'),{active:true,anchor:true,x:q.x-distance*Math.sin(yaw),z:q.z+distance*Math.cos(yaw),yaw,port,grace:1e8,ambush:1e8,total:9000})
+   // Keep the same 75 mph Wind-Runner as the original measurements.
+   p.ship.hullVersion=1
    p.ship.fit.cloth=full?'silk':'linen'
   },
   async prepare(v){

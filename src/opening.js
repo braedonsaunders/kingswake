@@ -128,5 +128,6 @@ export function makeOpening(g){
   document.body.classList.toggle('pier-hint',elapsed>(skipped?.55:1.65)&&(skipped||!sound.talking))
  }
  return {prepare,camera,skip,update,get active(){return active},get quiet(){return quiet},get night(){return night},
+  get progress(){return active?Math.min(pass/keys.length,1):0},
   get warming(){return active&&!skipped&&(pass<keys.length||!loaded)}}
 }

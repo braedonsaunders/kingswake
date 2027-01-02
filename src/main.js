@@ -178,7 +178,7 @@ g.quests=createQuests(g,{send,note,pose,modal,resume,converse,stow:()=>stow(fals
 g.haulage=haulage(g,{send,note})
 g.jobs=createJobs(g,{send,note,pose,modal,resume,converse,stow:()=>stow(false),dialog:key=>menuPage=key,chart:()=>ocean?.chart})
 g.places=makeAnnouncer(g)
-watchLoading($('loading'))
+watchLoading($('loading'),g,()=>view?.renderer?.late)
 g.scope=makeSpyglass(g)
 g.gun=gunPlay(g,{send,aim:pose})
 g.book=later(()=>import('./lakebook.js').then(m=>m.makeLakebook(g,{send,modal,resume,note,chart:()=>ocean?.chart})),{values:['tab','drawer'],waits:['open','show','pick'],rest:{tally:()=>'',tab:'places'}})
@@ -437,8 +437,7 @@ let veiled=0,calm=0,landed=null,curtain=false
 function unveil(ms){
  const late=view.renderer?.late
  if(late){
-  const holds=late.curtain.holds(ms),left=late.curtain.left(ms)
-  write('loading-left',left?`Preparing graphics: ${left} left. This takes longer the first time after an update.`:'')
+  const holds=late.curtain.holds(ms)
   // The hidden draws use the real scaled target, colour attachments and
   // shadows. A second scene compile can outlive the frame it sampled.
   if(late.people){
@@ -452,7 +451,7 @@ function unveil(ms){
   if(calm<4&&holds)return
   window.kwLate=Math.round(ms-veiled);late.all=false
  }
- veiled=0;write('loading-left','')
+ veiled=0
  const el=$('loading');if(g.mode==='loading')return
  el.classList.add('lifting')
  late?.background?.()
@@ -1939,7 +1938,9 @@ async function start(){
    told()
    for(const update of pending)await onmessage(update)
    // The lake says where they are.
+   view.renderer.late.opening=newcomer&&!!g.p.travel
    await embark(g.p.travel?'restore':'yard')
+   view.renderer.late.opening=false
    // Nobody steps off a boat with an axe in the air.
    if(newcomer){if(g.p.travel&&g.p.tool!=='hands')stow();landed=g.p.travel&&g.opening?g.opening.prepare():()=>sound.play('arrival')}
    if(m.fleetNotice){const before=landed;landed=()=>{before?.();note(m.fleetNotice)}}

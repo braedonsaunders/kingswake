@@ -165,9 +165,11 @@ export function initNavy(world,chart){
   if(s.hull)s.hull=key(s.hull)
   s.fit={...defaults,...s.fit}
   if(Object.hasOwn(old,s.fit.paint))s.fit.paint=hulls[s.hull]?.steam?'dwarf':old[s.fit.paint]
+  if(s.plans?.heron)s.plans.heron.hullVersion??=1
   for(const plan of Object.values(s.plans||{}))restore(plan)
  }
  function keep(s,was){
+  s.hullVersion=1
   if(hulls[s.hull].tier>=5)s.powder=true
   // The new watch may be larger. Keep the number of missing hands, so a
   // fully crewed launch does not wake up with four of eighteen at work.
@@ -191,7 +193,6 @@ export function initNavy(world,chart){
     if(port){westSlip(world,s,port);reberth(world,p,s,port,true)}
    }
    if(s.hullVersion||!was)continue
-   s.hullVersion=1
    keep(s,was)
    // Two different working boats in a pre-fleet book may now share a
    // design. Give each its own berth before normalising the plan keys.
@@ -512,7 +513,7 @@ function yard(world,p,a){
    s.owned=s.owned.filter(k=>k!==old)
    for(const k of ['paint','prow','sail','crest'])fit[k]=s.fit[k]
    delete s.oldTurn;delete s.oldDraft;delete s.oldSpeed
-   s.hull=hull;s.fit=fit
+   s.hull=hull;s.hullVersion=2;s.fit=fit
    const upgraded=specs(s)
    s.hp+=Math.max(0,upgraded.hp-s.rating);s.rating=upgraded.hp
    if(other)returnFittings(world,p,s,true)

@@ -385,3 +385,35 @@ test('a late title frame gives idle time back only once and still respects visib
  await Promise.all(turns)
  assert.deepEqual(done,[1,2,3])
 })
+
+test('the opening keeps people, traffic and the immediate skip in the first pass',t=>{
+ const pending=[],calls=[],late={opening:true,pending:0},idle=globalThis.requestIdleCallback
+ globalThis.requestIdleCallback=f=>pending.push(f)
+ t.after(()=>{if(idle)globalThis.requestIdleCallback=idle;else delete globalThis.requestIdleCallback})
+ const eye={},lightsNode={getLights:()=>[],setLights(){}}
+ const renderer={late,shadowMap:{enabled:false},_renderObjectDirect(o){calls.push('draw '+o.name)},
+  _createObjectPipeline(object,material,scene,camera){
+   this._compilationPromises.push({object,material,scene,camera,lightsNode,precompilationState:{}})
+  },
+  _beginPreCompile(){},_finishPreCompile(){},
+  _objects:{get:object=>({object,getBindings:()=>[]})},
+  _nodes:{updateBefore(){},updateAfter(){},updateForRender(){}},
+  _geometries:{updateForRender(){}},_bindings:{updateForRender(){}},
+  _pipelines:{getForRender(work){calls.push(work.object.name)}}
+ }
+ const sample=(name,n=0)=>({name,material:new EventTarget(),geometry:Object.assign(new EventTarget(),{drawRange:{count:n}})})
+ const stage={...sample('unused wall',3),warmOnly:true,isStageBatch:true}
+ const objects=[stage,sample('Posed · people'),{...sample('sail'),userData:{approach:true}},sample('pier',3),sample('lamp')]
+ const draw=o=>renderer._renderObjectDirect(o,o.material,{},eye)
+ const steps=landingDraws(renderer,()=>objects.forEach(draw),eye)
+ while(!steps.next().done){}
+ assert.deepEqual(calls,['Posed · people','sail','pier','unused wall'])
+ assert.equal(late.survey,1)
+ late.nextGroup();late.nextGroup()
+ draw(objects[4])
+ stage.warmOnly=false
+ draw(stage)
+ late.background()
+ while(pending.length)pending.shift()()
+ assert.deepEqual(calls,['Posed · people','sail','pier','unused wall','draw unused wall','lamp'])
+})
