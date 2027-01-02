@@ -1,3 +1,4 @@
+import {apron,galleryRise,fightingRail} from '../shared/hullDeck.js'
 import {crowShield} from './blackWake.js'
 import {liveries,gunAt,tower} from '../shared/navy.js'
 import {sides,iron,tau} from './portsMason.js'
@@ -71,18 +72,7 @@ function shield(m,id,r,body,edge){
 
 // Hang shields on the outside, leaving the plank, guns and paddle boxes
 // free. The fighting castles are built out on knees above the existing decks.
-export function galleryRise(hull,t){
- if(hull!=='longbarge'&&hull!=='crown')return 0
- return (t<0?1.95:3.55)*(.61+.39*(abs(t)-.68)/.318)
-}
-// The brig carries her aft shield boards outboard of the planks,
-// leaving the crenels just above the rail and below the helmsman's eye.
-const apron=(s,end)=>s.hull==='brig'&&end>0?1.08:0
-export function fightingRail(s,k,end){
- if(k.kind!=='war'||['scow','frigate','barge','gunscow'].includes(s.hull))return 0
- return (s.hull==='crown'?1.57:1.12)*(end<0?.87:1)-apron(s,end)
-}
-export function rails(b,s,k){
+export function rails(b,s,k,fine){
  const {half,width,sheer,wall,gang}=k,id=s.fit.paint,[,paint,trim]=liveries[id]
  const war=k.kind==='war',long=s.hull==='schooner'||s.hull==='heron'||s.hull==='frigate'
  const guns=Array.from({length:k.guns},(_,i)=>gunAt(k.h,i))
@@ -102,13 +92,19 @@ export function rails(b,s,k){
   }
   if(s.hull==='frigate'||s.hull==='schooner'){
    for(let i=-8;i<=8;i++){
-    const t=i*.083,p=k.skinAt(e,t,.826,.106)
+    const t=i*.083,p=k.skinAt(e,t,.826,.179)
     const q=b.at(...p,e*(PI/2+Math.atan((width(t+.01)-width(t-.01))/(half*.02))))
-    const rim=(j,r)=>[r*cos(tau*j/8),r*sin(tau*j/8),.045]
-    for(let j=0;j<8;j++){
-     q.face('oak',bronze,rim(j,.224),rim(j+1,.224),rim(j+1,.17),rim(j,.17))
-     q.face('plain',0x120e0c,rim(j,.17),rim(j+1,.17),[0,0,.033])
+    // A recessed dark deadlight in a bronze coaming. The rolled lip
+    // and the dogs on the plate drop out with the ship's fine rigging.
+    const m=fine.at(...p,q.a),n=18
+    const rim=(j,r,z)=>[r*cos(tau*j/n),r*sin(tau*j/n),z]
+    for(let j=0;j<n;j++){
+     q.face('brass',bronze,rim(j,.215,-.038),rim(j+1,.215,-.038),rim(j+1,.169,.04),rim(j,.169,.04),.51)
+     q.face('plain',j<9?0x141318:0x36424a,rim(j,.172,.035),rim(j+1,.172,.035),[0,0,.035])
+     m.face('oak',tar,rim(j,.172,.045),rim(j+1,.172,.045),rim(j+1,.147,.019),rim(j,.147,.019))
+     m.face('oak',tar,rim(j,.215,-.202),rim(j+1,.215,-.202),rim(j+1,.215,-.036),rim(j,.215,-.036))
     }
+    for(const v of sides)m.box('oak',0xe5ac63,.181*v,-.026,.023,.048,.052,.044)
    }
   }
   if(!fightingRail(s,k,1))continue
@@ -138,12 +134,15 @@ export function rails(b,s,k){
 }
 
 export function lanternCap(b,s,x,y,z,f){
- const id=s.fit.paint,[,paint,trim]=liveries[id],m=b.at(x,y+.55*f,z)
- const n=id==='dwarf'?4:id==='orc'?5:8,h=id==='elf'?.52:.31
- m.round('oak',trim,0,-.56*f,0,.22*f,.1*f,.274*f,n)
- m.round('oak',trim,0,0,0,.34*f,.06*f,.34*f,n)
- m.round('oak',paint,0,.055*f,0,.32*f,h*f,.06*f,n)
- m.round('plain',bronze,0,(h+.05)*f,0,.064*f,.092*f,.026*f,n)
+ // Keep the six windows and domed roof of the original ship lantern.
+ const [,paint,trim]=liveries[s.fit.paint],m=b.at(x,y,z)
+ for(let j=0;j<6;j++){
+  const p=m.at(0,0,0,j*PI/3)
+  p.beam('plain',iron,[0,.153*f,.15*f],[0,.513*f,.193*f],.026*f)
+  p.beam('plain',iron,[0,.513*f,.193*f],[0,.652*f,.089*f],.028*f)
+  p.face('glass',0xb6d2c6,[0,.18*f,.142*f],[.123*f,.18*f,.071*f],[.16*f,.49*f,.092*f],[0,.49*f,.184*f])
+ }
+ for(const [h,a,c] of [[.036,.082,paint],[.15,.161,iron],[.491,.207,iron],[.53,.2,trim]])m.facets('plain',c,0,h*f,0,a*f,.032*f,a*f,6)
 }
 
 // Dye and patch the same bolts used by the reefing and battle damage passes.

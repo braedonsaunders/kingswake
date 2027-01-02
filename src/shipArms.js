@@ -1,13 +1,88 @@
 import * as T from 'three'
 import {Mason,sides,tau,iron,brass} from './portsMason.js'
 import {single} from './props.js'
-import {lathe,band} from './timbers.js'
-import {gunMount} from '../shared/hullDeck.js'
-import {muzzle,pi,damp,wrap} from '../shared/navy.js'
+import {lathe,band,ringed} from './timbers.js'
+import {legendary} from '../shared/legendParts.js'
+import {gunMount,gunSeat} from '../shared/hullDeck.js'
+import {muzzle,pi,damp,wrap,special} from '../shared/navy.js'
 
 const {sin,cos,abs,max}=Math
 const bronze=0x936036,edge=0xe4b061,tar=0x35251a
 let cast
+// A pair of brackets over the after rail. Keep the deck itself clear
+// for the watch, even on the short space beside a canoe's steering pole.
+export function railShelf(k,side){
+ const boat=k.oared,t=boat?-.49:.785,z=k.half*t
+ const edge=k.hull==='raft'?1.58:k.width(t),slope=(k.width(t+.02)-k.width(t-.02))/(.04*k.half)
+ const a=(k.hull==='raft'?0:Math.atan(side*slope))-side*pi/2
+ const lashed=['crown','sovereign','frigate'].includes(k.hull)
+ const y=boat?k.H+(k.hull==='raft'?.05:.29):Math.max(k.floorY+.68,k.sheer(t)+k.wall(t))+(lashed?.46:0)
+ return {x:side*(edge+(boat?.08:0)),y,z,a}
+}
+function brackets(b,k,side,length){
+ const {x,y,z,a}=railShelf(k,side),m=b.at(x,y,z,a)
+ const d=k.oared?.36:.52
+ m.box('oak',0x82512b,0,0,0,length,.064,d)
+ for(const e of sides){
+  const u=e*length*.37
+  m.beam('plain',iron,[u,-.23,-.08],[u,-.012,d*.46],.044,.048)
+  m.box('brass',brass,u,-.22,-.07,.059,.235,.124)
+  m.box('oak',tar,0,.032,e*(d*.5-.018),length,.054,.04)
+  m.box('brass',brass,u,.029,0,.057,.009,d)
+  m.box('oak',tar,e*(length*.5-.014),.028,0,.032,.065,d)
+ }
+ return m.at(0,.037,0)
+}
+export function deckStores(b,k,hold){
+ const m=brackets(b,k,-1,k.oared?.94:1.41),q=k.oared?.62:1
+ if(hold==='shop'){
+  m.put('anvil',-.2*q,0,0,0,.73*q)
+  m.put('hammer',-.16*q,.57*q,0,.3,1.19*q,null,pi/2)
+  m.put('brazier',.36*q,0,0,.3,.59*q)
+ }else if(hold==='locker'){
+  m.put('chest',-.218*q,0,0,pi,.79*q)
+  m.put('keg',.411*q,0,0,.3,.55*q)
+  for(const e of sides)m.box('brass',brass,(.41+.13*e)*q,0,.189*q,.03,.21*q,.03)
+ }else if(hold==='hammocks'){
+  for(const e of [-1,0,1])m.put('bedroll',e*.384*q,0,0,.05*e,.63*q)
+  m.put('bedroll',0,.226*q,0,0,.63*q)
+ }else{
+  for(const e of sides){
+   m.put('crate',e*.305*q,0,0,pi/2,.506*q)
+   m.box('oak',0x935630,e*.62*q,0,0,.047,.42*q,.41*q)
+  }
+  m.put('coil',.21*q,.238*q,0,.12,.56*q)
+  m.cord([[-.62*q,.36*q,.18*q],[0,.2*q,.2*q],[.62*q,.36*q,.18*q]],.022,0xd2bf96,6)
+ }
+}
+// One sample of each special load until its locker runs dry. The
+// blacksmith fills the same three trays when the captain buys all.
+export function readyShot(root,b,k,palette){
+ const rack=brackets(b,k,1,1.48)
+ const trays=special.map((kind,i)=>{
+  const x=(i-1)*.47,m=new Mason()
+  const ball=(x,y,z,r,c=iron)=>lathe(m,'plain',c,x,y,z,Array.from({length:9},(_,j)=>[r*sin(j*pi/8),-r*cos(j*pi/8)]),12)
+  if(kind==='chain'){
+   for(const e of sides)ball(e*.124,.1,-.012,.105)
+   for(let j=-2;j<=2;j++)m.tube('plain',0x909495,ringed([.061*j,.074,.128-.017*abs(j)],[0,j%2,1-abs(j%2)],.043,0,1),.012,6)
+  }else if(kind==='grape'){
+   for(let r=0;r<3;r++)for(let u=r;u<3;u++)for(let v=r;v<3;v++)ball((u-1-r/2)*.132,.068+r*.094,(v-1-r/2)*.132,.066,0x545155)
+  }else{
+   m.round('plain',0x38211b,0,0,0,.19,.098,.214,12)
+   ball(0,.162,0,.141,0xe64513)
+   for(const e of sides)m.box('brass',brass,e*.176,.045,0,.04,.07,.32)
+  }
+  if(i)rack.box('oak',tar,x-.235,0,0,.037,.071,.444)
+  const tray=m.finish(palette)
+  tray.position.set(...rack.point(x,0,0));tray.rotation.y=rack.a
+  tray.name='Shot · '+kind
+  root.add(tray)
+  return tray
+ })
+ return (ship,far)=>{
+  for(let i=0;i<trays.length;i++)trays[i].visible=far<60&&(ship.mag?.[special[i]]??1)>0
+ }
+}
 // The mouth stays at the old firing point. A fat powder chamber sits
 // well forward in a bed of squared oak, bound with iron and breeching.
 export function bombard(){
@@ -89,7 +164,7 @@ function engine(catapult){
 }
 
 const gunMat=new T.Matrix4(),gunPos=new T.Vector3(),gunQuat=new T.Quaternion(),gunScale=new T.Vector3(),gunAxis=new T.Vector3(0,1,0)
-export function armament(root,b,s,k,material){
+export function armament(root,b,s,k,material,palette){
  const parts=[]
  // Batch broadside guns into one instanced mesh so idle batteries cost one draw.
  const broad=k.guns>0?new T.InstancedMesh(k.shot.bow?engine(false):k.plant==='tug'?engine(true):bombard(),material,k.guns*2):null
@@ -105,8 +180,8 @@ export function armament(root,b,s,k,material){
  }
  let idx=0
  for(const bank of ['left','right'])for(let i=0;i<k.guns;i++){
-  const side=bank==='left'?-1:1,{x:bx,y,z,sx,sz,wall,rope}=gunMount(s.hull,side,i,s.fit.battery)
-  const deck=k.sheer(z/k.half)+.03,sy=(y-deck)/.66,rotY=-side*pi/2
+  const side=bank==='left'?-1:1,{x:bx,y,z,sx,sy,sz,deck,wall,rope}=gunMount(s.hull,side,i,s.fit.battery)
+  const rotY=-side*pi/2
   gunMat.compose(gunPos.set(bx,deck,z),gunQuat.setFromAxisAngle(gunAxis,rotY),gunScale.set(sx,sy,sz))
   broad.setMatrixAt(idx,gunMat)
   parts.push({bank,i,idx:idx++,kick:0,rotY,bx,by:deck,bz:z,sx,sy,sz,moving:false})
@@ -143,30 +218,53 @@ export function armament(root,b,s,k,material){
    })
   }
  }
- const kind=k.deck
+ const kind=parts.kind=k.deck
  for(let i=0;i<(k.twins?2:1);i++){
- const [x,y,z]=muzzle(k.h,'deck',i)
+ const {x,y,z,scale}=gunSeat(s,k.h,'deck',i)
+ if(s.yard&&!i&&!k.twins)root.userData.deckPin=[x,y,z]
  if(k.twins){
-  put(null,[x,y-.68*2.34,z],2.34,i)
+  put(null,[x,y,z],scale,i)
   continue
  }
- const at=[x,y,z+.85],foot=k.sheer(at[2]/k.half)+.03
+ const at=[x,y,z],foot=k.sheer(z/k.half)+.03
  const name=kind==='bolt'?'ballista':null
- if(kind==='pot')lathe(b,'oak',0x664632,x,foot,at[2],[[.62,0],[.62,.08],[.5,.12],[.5,y-.5-foot]],16)
+ // Iron-bound drum and knees under the elevated pivot. The whole foot
+ // stays inside the post already reserved in the walking plan.
+ const rim=y-(name?.49:.68)
+ for(const side of sides){
+  b.beam('oak',tar,[side*.31,foot,z],[side*.15,rim,z],.099,.17)
+  b.beam('oak',tar,[0,foot,z+side*.31],[0,rim,z+side*.15],.17,.099)
+ }
+ b.round('oak',0x754424,x,rim-.09,z,.29,.09,.41,16)
+ b.round('brass',brass,x,rim,z,.42,.048,.42,16)
+ for(let v=foot+.17;v<rim-.12;v+=.58)b.round('plain',iron,x,v,z,.21,.071,.21,16)
+ if(kind==='pot')lathe(b,'oak',0x664632,x,foot,z,[[.41,0],[.41,.08],[.27,.12],[.19,rim-foot]],16)
  else lathe(b,'oak',0xa07853,0,foot,at[2],[[.24,0],[.24,.06],[.17,.1],[.13,.3],[.115,.6],[.14,.68],[.14,.74],[.115,.78],[.12,y-.42-foot],[.0,y-.42-foot]],16),
   b.tube('plain',iron,[[0,y-.5,at[2]],[0,y-.44,at[2]]],.13,16)
  put(name,at,1,i)
  }
+ if(legendary(s,'swivel'))for(const side of sides){
+  const i=side<0?2:3,{x,y,z}=gunSeat(s,k.h,'deck',i)
+  lathe(b,'brass',iron,x,y-.64,z,[[.13,0],[.11,.14],[.07,.64],[.12,.69]],8)
+  const m=new Mason()
+  m.tube('brass',brass,[[0,0,.32],[0,.04,.11],[0,.09,-.63],[0,.1,-.71]],t=>.14-.05*t+.026*cos(6*pi*t),12)
+  m.tube('plain',tar,[[0,.1,-.708],[0,.1,-.72]],.072,10)
+  m.beam('oak',tar,[0,0,.2],[0,-.22,.93],.065)
+  const obj=m.finish(palette)
+  obj.position.set(x,y,z);obj.rotation.y=-side*.32
+  root.add(obj)
+  parts.push({obj,bank:'deck',i,kick:0,base:obj.position.clone(),swivel:side})
+ }
  parts.kick=(bank,i,yaw)=>{
-  const g=parts.find(o=>o.bank===bank&&o.i===i)
-  if(!g)return
-  g.kick=1;g.aim=yaw+root.rotation.y
-  if(g.idx==null)return
-  g.moving=true
-  // Bow trucks can be shorter than the nominal gun. Light the mouth
-  // of the barrel actually on screen, before the carriage recoils.
-  broad.getMatrixAt(g.idx,gunMat)
-  return root.localToWorld(new T.Vector3(0,.66,-1.226).applyMatrix4(gunMat))
+  const g=parts.find(o=>o.bank===bank&&o.i===i),aim=yaw+root.rotation.y
+  if(g){
+   g.kick=1;g.aim=aim
+   if(g.idx!=null)g.moving=true
+   else g.obj.rotation.set(0,-aim,0)
+  }
+  // Use the trained muzzle before recoil, including fixed lower ports.
+  const {x,y,z,rise,reach}=gunSeat(s,k.h,bank,i)
+  return root.localToWorld(new T.Vector3(x+sin(aim)*reach,y+rise,z-cos(aim)*reach))
  }
  return parts
 }
@@ -185,10 +283,11 @@ export function train(guns,s,aim,dt){
    g.moving=off>0||g.kick>0||abs(diff)>1e-4
    continue
   }
-  const a=g.kick>0?g.aim:(aim??0)
+  const selected=s.ammo==='grape'&&s.mag?.grape>0&&legendary(s,'swivel')
+  const a=g.kick>0?g.aim:g.swivel?selected&&aim!=null&&(aim<0?-1:1)===g.swivel?aim:g.swivel*.32:selected?0:aim??0
   g.obj.rotation.y+=wrap(-a-g.obj.rotation.y)*(g.kick>.8?1:1-Math.exp(-dt*13))
-  g.obj.rotation.x=damp(g.obj.rotation.x,s.fit.deck==='pot'?0:aim==null&&!g.kick?-.23:0,10,dt)
-  g.obj.position.copy(g.base);g.obj.translateZ(g.kick*.44)
+  g.obj.rotation.x=damp(g.obj.rotation.x,g.swivel||guns.kind==='pot'?0:aim==null&&!g.kick?-.23:0,10,dt)
+  g.obj.position.copy(g.base);g.obj.translateZ(g.kick*(g.swivel?.09:.44))
   g.kick=max(0,g.kick-dt*1.7)
  }
  if(broadDirty)guns.broad.instanceMatrix.needsUpdate=true

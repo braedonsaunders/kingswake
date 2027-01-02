@@ -7,7 +7,8 @@ import {dateOn} from './seasonView.js'
 import {adrift} from '../shared/treasure.js'
 import {givesIn} from '../shared/galleys.js'
 import * as T from 'three'
-import {specs,range,clamp,wrap,pi,bearing,solution,grapple,boardable,pursuer,muzzle,offset} from '../shared/navy.js'
+import {trainedGun} from '../shared/hullDeck.js'
+import {muzzle,gunAt as gunStation,specs,range,clamp,wrap,pi,bearing,solution,grapple,boardable,pursuer,offset} from '../shared/navy.js'
 import {degrees,distanceLabel} from './navyChart.js'
 
 const gold='#ffda93',red='#ff9369',cream='#fff5e1',cyan='#8de7db'
@@ -22,8 +23,8 @@ export function showPins(panel,ship,h,camera){
  const {L,B,H,masts}=h,[station,top]=masts.reduce((a,b)=>a[1]>b[1]?a:b,[0,H])
  const side=Math.sin(ship.rotation.y-camera.rotation.y)>0?-1:1
  const spots={
-  rig:[0,top*.7,L*station],deck:[0,H+1.46,-L*.405],battery:[side*B*.52,H+.64,L*.13],
-  hold:[0,H+.25,0],frame:[side*B*.41,H*.49,-L*.25],stern:[0,H*1.32+(H>2.08?2.2:1.4),L*.499]
+  rig:[0,top*.7,L*station],deck:ship.userData.deckPin||muzzle(h,'deck',side>0?1:0),battery:[side*B*.52,H+.64,gunStation(h,Math.floor(h.guns/2))],
+  hold:ship.userData.holdPin||[0,H+.25,0],frame:[side*B*.41,H*.49,-L*.25],stern:[0,H*1.32+(H>2.08?2.2:1.4),L*.499]
  }
  const w=innerWidth,hh=innerHeight,rail=panel.parentNode.getBoundingClientRect().left
  const base=panel.nextElementSibling.getBoundingClientRect().top-20
@@ -97,7 +98,7 @@ export function targetAt(camera,s,mouse,enemies,game){
 }
 export function lead(s,enemy,bank){
  const h=specs(s),weapon=bank==='deck'?h.gun:h.shot
- const [x,,z]=muzzle(h,bank,(h.guns-1)*.5),origin=offset(s,x,z)
+ const origin=trainedGun(s,h,bank,bank==='deck'?0:(h.guns-1)*.5,enemy)
  let p=enemy
  for(let i=0;i<3;i++){
   // Aim the middle shot of a rolling broadside. The midpoint bearing
