@@ -3,6 +3,25 @@ export const frame='kingswake-view'
 export const inside=typeof window!=='undefined'&&window.name===frame&&window.parent!==window
 export const zoom=()=>inside&&parent.kwZoom||1
 
+// Size is personal, even on a shared machine. Store it separately from
+// graphics options so a later quality save cannot undo a change of account.
+export const textSizes=[[85,'Small'],[100,'Normal'],[112,'Large'],[125,'Extra large']]
+const key=name=>'kwTextSize:'+name.trim().toLowerCase()
+export function textSize(name='',storage=localStorage){
+ try{
+  const size=Number(storage.getItem(key(name)))
+  return textSizes.some(([n])=>n===size)?size:100
+ }catch{return 100}
+}
+export function saveTextSize(name,size,storage=localStorage){
+ if(!textSizes.some(([n])=>n===size))return
+ storage.setItem(key(name),String(size))
+ fitAccount(name)
+}
+export function fitAccount(name){
+ if(inside)parent.kwFit(name)
+}
+
 // The browser sizes an iframe in whole CSS pixels. Where possible choose a
 // whole frame with the screen's exact aspect ratio. Otherwise round outwards
 // so a resize between standard sizes never uncovers a strip along the edge.

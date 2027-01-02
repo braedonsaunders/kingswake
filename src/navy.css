@@ -7,7 +7,7 @@
 #navy svg{width:1.25em;height:1.25em;fill:none;stroke:currentColor;stroke-width:1.68;stroke-linecap:round;stroke-linejoin:round;vertical-align:-.27em;flex:none}
 #navy small,#navy h4{display:block;color:var(--brass);text-transform:uppercase;letter-spacing:.17em;font:500 14px/1.28 var(--face);letter-spacing:.16em}
 #navy h4{margin:13px 0 7px}
-#navy h2{color:var(--cream);font:500 clamp(25px,2.3vw,39px)/1.25 var(--title);margin:3px 0 0;letter-spacing:.045em}
+#navy h2{color:var(--cream);font:500 clamp(25px,2.3 * var(--font-vw),39px)/1.25 var(--title);margin:3px 0 0;letter-spacing:.045em}
 #navy b{font-weight:500}
 #navy p{color:#dfdbcf;font:14px/1.52 Lora,Georgia,serif;max-width:43em}
 #navy kbd{display:inline-block;background:#14232599;color:var(--cream);padding:1px 5px 2px;min-width:1.46em;text-align:center;font:500 .86em/1.2 var(--face);border:1px solid #e1cba27d;border-radius:3px;box-shadow:0 1px 1px #04121480}
@@ -55,7 +55,7 @@
 #navy .nv-pin:is(:hover,:focus-visible):before{background:#694923}
 #navy .nv-pin:is(:hover,:focus-visible) i:after{background:white;transform:scale(1.4)}
 .nv-bill{width:100%;padding:16px clamp(23px,3vw,58px) 4vh;display:grid;grid-template-columns:1.1fr 1fr minmax(222px,.56fr);align-items:end;gap:clamp(21px,2vw,44px);cursor:default}
-#navy .nv-bill h2{font-size:clamp(31px,3.7vw,63px);margin:0}
+#navy .nv-bill h2{font-size:clamp(31px,3.7 * var(--font-vw),63px);margin:0}
 .nv-launch{flex-direction:column;align-items:stretch}
 .nv-launch small{text-align:center}
 #navy .nv-launch .nv-gold{white-space:nowrap;padding-inline:12px}

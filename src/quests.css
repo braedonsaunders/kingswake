@@ -13,7 +13,7 @@
 #q-book :where(header,nav,footer,.q-row,.q-goal,.q-call,.q-reply,.q-track){display:flex;align-items:center}
 #q-book header{padding:0 66px 0 23px;border-bottom:1px solid var(--q-line);gap:13px;background:#07171a73}
 #q-book header>.icon{font-size:24px;color:var(--gold)}
-#q-book h2{font-size:clamp(20px,2.2vw,27px);letter-spacing:.025em;white-space:nowrap}
+#q-book h2{font-size:clamp(20px,2.2 * var(--font-vw),27px);letter-spacing:.025em;white-space:nowrap}
 #q-book nav{flex:1;justify-content:end}
 #q-book nav button,#q-book small,#q-book .q-track,#q-book summary,#q-book .q-drop{
  font:500 15px/1.35 var(--small);text-transform:uppercase;letter-spacing:.12em;color:#e1bf85
@@ -41,7 +41,7 @@
 #q-book .q-hero svg,#q-book .q-hero:after{position:absolute;inset:0;width:100%;height:100%;z-index:-2}
 #q-book .q-hero:after{content:'';z-index:-1;background:linear-gradient(90deg,#08181cfa,#0b1c23d9 30%,transparent 72%),linear-gradient(0deg,#091a1cd9,transparent 50%)}
 #q-book .q-hero>div{width:66%;text-shadow:0 1px 8px #041318}
-#q-book h3{font-size:clamp(24px,2.55vw,34px);line-height:1.2;letter-spacing:.02em;margin-top:6px}
+#q-book h3{font-size:clamp(24px,2.55 * var(--font-vw),34px);line-height:1.2;letter-spacing:.02em;margin-top:6px}
 #q-book h4{font:400 20px/1.35 'Lora',serif;color:var(--lit);margin:4px 0 0}
 #q-book .q-body{padding:20px var(--q-pad) 26px}
 #q-book p{margin:12px 0;color:#e0e2d7;user-select:text}

@@ -133,7 +133,7 @@ import {makeWheel} from './wheelStep.js'
 import {harbour} from '../shared/harbours.js'
 import {heed} from '../shared/tidings.js'
 import {makeAccount} from './account.js'
-import {inside} from './zoom.js'
+import {inside,textSizes,textSize,saveTextSize} from './zoom.js'
 import {watchVersion} from './asset.js'
 import {ensureSiteText,hydratePlayerJobs} from './dialogueStream.js'
 import {atTitle,nextTask,endTitle} from './landing.js'
@@ -719,7 +719,7 @@ function options(){
  const bar=([k,label,min,max])=>`<label class="bar"><span>${label}</span><output id="val${k}">${settings[k]}</output><input type="range" min="${min}" max="${max}" id="${k}" value="${settings[k]}"></label>`,tick=(k,label)=>`<label class="tick"><span>${label}</span><input type="checkbox" id="${k}" ${settings[k]?'checked':''}></label>`
  modal('Settings',`<div class="two settings-grid"><div><h3>Picture</h3><label class="pick"><span>Graphics</span><select id="quality"><option value="high">High</option><option value="balanced">Balanced</option><option value="low">Performance</option></select></label>
  <div class="hint" id="quality-hint"></div><label class="pick"><span>Resolution</span><select id="resolution"><option value="auto">Automatic</option><option value="full">Native</option><option value="quality">Quality</option><option value="balanced">Balanced</option><option value="performance">Performance</option><option value="75" hidden>75%</option></select></label>
- <div class="hint" id="resolution-hint"></div><label class="pick"><span>Text and buttons</span><select id="uiSize"><option value="80">Smaller</option><option value="100">Normal</option><option value="120">Larger</option><option value="145">Largest</option></select></label>${bar(['fov','Field of view',55,95])+bar(['crowd','People in the towns',0,100])+tick('hudFull','Always show gear, stores and keys')+tick('blood','Blood')+btn(fullLabel(),'fullscreen')}
+ <div class="hint" id="resolution-hint"></div><label class="pick"><span>Text size</span><select id="uiSize">${textSizes.map(([n,label])=>`<option value="${n}">${label}</option>`).join('')}</select></label>${bar(['fov','Field of view',55,95])+bar(['crowd','People in the towns',0,100])+tick('hudFull','Always show gear, stores and keys')+tick('blood','Blood')+btn(fullLabel(),'fullscreen')}
  <h3>Coming alongside</h3><label class="tick"><span>Refill supplies from hold and stores on docking</span><input type="checkbox" id="autoRefill" ${(g.p?g.p.autoRefill!==false:settings.autoRefill!==false)?'checked':''}></label><label class="tick"><span>Spend coin to buy missing supplies and shot on docking</span><input type="checkbox" id="refillBuy" ${(g.p?!!(g.p.refillBuy??g.p.ship?.refill):!!settings.refillBuy)?'checked':''}></label>
  <h3>For looking round</h3>${tick('flying','Flying and god mode')}
  <div id="preview-month" ${settings.flying?'':'hidden'}><label class="pick"><span>Preview month</span><select id="preview"><option value="0">Lake time</option>${months.map((name,i)=>`<option value="${i+1}">${name}</option>`).join('')}</select></label>
@@ -735,7 +735,7 @@ function options(){
   $('preview-month').hidden=!game.testing
  }
  $('preview').value=view&&g.p?.preview||0;$('preview').disabled=!view||game?.testing===false
- $('quality').value=settings.quality;$('captions').value=settings.captions||'muted';$('uiSize').value=settings.uiSize||100;$('resolution').value=settings.resolution==='50'?'performance':settings.resolution||'auto'
+ $('quality').value=settings.quality;$('captions').value=settings.captions||'muted';$('uiSize').value=textSize(account.name);$('resolution').value=settings.resolution==='50'?'performance':settings.resolution||'auto'
  const chip=graphics(),hint=()=>{$('quality-hint').innerHTML=(view&&settings.quality!==view.drawn?btn('Restart with this setting','redraw','small'):'')+`Drawn by ${chip.name||'an unknown chip'}. ${chip.rank?'Performance prioritizes frame rate.':switchOver(chip)}`}
  // What is really being drawn, in points, so that nobody has to guess.
  const drawn=()=>{
@@ -745,6 +745,11 @@ function options(){
  }
  hint();drawn()
  $('dialog').querySelectorAll('input,select').forEach(el=>el.oninput=()=>{
+  if(el.id==='uiSize'){
+   saveTextSize(account.name,+el.value)
+   requestAnimationFrame(()=>el.scrollIntoView({block:'nearest'}))
+   return
+  }
   if(el.id==='preview')return send('season',{op:'preview',month:+el.value})
   if(el.id==='autoRefill'||el.id==='refillBuy'){
    const v=el.checked
@@ -758,7 +763,6 @@ function options(){
   if(el.id==='volume')settings.mute=false
   if(el.id==='quality')hint()
   if(el.id==='resolution'){view?.refit();if(view)view.pace=0;drawn()}
-  if(el.id==='uiSize'){save();if(inside)parent.kwFit()}
   saveOptions(settings,el.id==='quality');sound.volume();if(el.id==='flying'){wings();$('preview-month').hidden=!settings.flying}
   if(el.id==='vibration')pad.rumble(.5,.6,200)
  })

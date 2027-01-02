@@ -6,14 +6,14 @@
 #dialog.parley>.panel{position:absolute;inset:0;z-index:1;width:auto;max-height:none;padding:0;background:none;border:0;box-shadow:none;overflow:visible;animation:none}
 #dialog.parley>.panel>:is(.close,.label,h2){display:none}
 .pl{position:absolute;inset:0}
-.pl-said{position:absolute;left:6.2vw;bottom:9.4vh;width:min(50vw,860px);animation:said .5s .12s both ease-out}
+.pl-said{position:absolute;max-height:78vh;overflow-y:auto;overflow-wrap:anywhere;left:6.2vw;bottom:9.4vh;width:min(50vw,860px);animation:said .5s .12s both ease-out}
 @keyframes said{from{opacity:0;transform:translateY(10px)}}
-.pl-who{display:flex;align-items:baseline;gap:14px;margin-bottom:9px;text-shadow:0 1px 8px #000}
-.pl-who strong{font:600 clamp(23px,2vw,32px)/1.1 var(--title);color:var(--lit)}
+.pl-who{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 14px;overflow-wrap:anywhere;margin-bottom:9px;text-shadow:0 1px 8px #000}
+.pl-who strong{font:600 clamp(23px,2 * var(--font-vw),32px)/1.1 var(--title);color:var(--lit)}
 .pl-who small{order:2;font:500 14px var(--small);letter-spacing:.15em;text-transform:uppercase;color:var(--gold);margin:0}
-.pl-line{padding-top:11px;border-top:1px solid #d8b06a59;font:400 clamp(19px,1.5vw,25px)/1.52 var(--body,Lora,serif);color:#f4efdf;text-shadow:0 1px 3px #000,0 0 14px #000,0 0 34px #000a;max-height:38vh;overflow:auto;scrollbar-width:none}
+.pl-line{padding-top:11px;border-top:1px solid #d8b06a59;font:400 clamp(19px,1.5 * var(--font-vw),25px)/1.52 var(--body,Lora,serif);color:#f4efdf;text-shadow:0 1px 3px #000,0 0 14px #000,0 0 34px #000a;max-height:38vh;overflow:auto;scrollbar-width:none}
 .pl-line:empty{display:none}
-.pl-line.long{font-size:clamp(17px,1.25vw,21px)}
+.pl-line.long{font-size:clamp(17px,1.25 * var(--font-vw),21px)}
 .pl-line :is(p,blockquote){margin:0 0 .5em;padding:0;border:0;background:none;font:inherit;color:inherit}
 .pl-line :is(p,blockquote):last-child{margin:0}
 .pl-line p.did{font-style:italic;color:#c9bfae;margin-bottom:.6em}
@@ -21,12 +21,12 @@
 .pl-line .does{font-style:italic;color:#cdbf9f}
 .pl-line.telling s{opacity:.74}
 .pl-line.telling s.on{opacity:1}
-.pl-answers{position:absolute;right:5vw;bottom:9.4vh;width:min(33vw,540px);max-height:76vh;overflow:auto;scrollbar-width:thin;scrollbar-color:#c9a75c55 transparent;display:flex;flex-direction:column;gap:3px;counter-reset:n;animation:answers .5s .3s both ease-out}
+.pl-answers{position:absolute;overflow-wrap:anywhere;right:5vw;bottom:9.4vh;width:min(33vw,540px);max-height:76vh;overflow:auto;scrollbar-width:thin;scrollbar-color:#c9a75c55 transparent;display:flex;flex-direction:column;gap:3px;counter-reset:n;animation:answers .5s .3s both ease-out}
 @keyframes answers{from{opacity:0;transform:translateX(16px)}}
 .pl.again .pl-said{animation:none}.pl.again .pl-answers{animation-duration:.18s;animation-delay:0s}
 .pl-answers h3{margin:0 0 7px;font:600 21px var(--title);color:var(--lit)}
 .pl-answers p{margin:2px 0;font-size:16px;line-height:1.5}
-#dialog.parley .pl-answers button{position:relative;width:100%;margin:0;padding:11px 16px 11px 46px;text-align:left;justify-content:flex-start;border:0;border-left:2px solid transparent;background:linear-gradient(90deg,#0c1b1fb8,#0c1b1f3d);font:400 clamp(17px,1.2vw,20px)/1.35 var(--body,Lora,serif);letter-spacing:0;text-transform:none;color:#ece6d3;display:flex;align-items:center;gap:10px;transition:background .16s,border-color .16s,padding .16s;box-shadow:none;clip-path:none}
+#dialog.parley .pl-answers button{position:relative;width:100%;margin:0;padding:11px 16px 11px 46px;text-align:left;justify-content:flex-start;border:0;border-left:2px solid transparent;background:linear-gradient(90deg,#0c1b1fb8,#0c1b1f3d);font:400 clamp(17px,1.2 * var(--font-vw),20px)/1.35 var(--body,Lora,serif);letter-spacing:0;text-transform:none;color:#ece6d3;display:flex;align-items:center;gap:10px;transition:background .16s,border-color .16s,padding .16s;box-shadow:none;clip-path:none}
 #dialog:not(.parley) .talk-panel .replies{counter-reset:n}
 body:not(.pad) #dialog:not(.parley) .replies button[data-say]{position:relative;padding-left:46px}
 body:not(.pad) #dialog:not(.parley) .replies button[data-say]:before,
@@ -48,7 +48,7 @@ body.pad #dialog.parley .pl-answers button:before{display:none}
 body.pad #dialog.parley .pl-answers button{padding-left:18px}
 #dialog.parley:not([hidden])~#subtitle{display:none}
 #dialog.parley:not([hidden])~#notices{top:7.4vh;bottom:auto;left:10px;transform:none;text-align:left}
-@media(max-width:900px){.pl-said{width:88vw;bottom:auto;top:8vh}.pl-answers{width:88vw;right:6vw}}
+@media(max-width:900px){.pl-said{width:88vw;bottom:auto;top:8vh;max-height:34vh}.pl-answers{width:88vw;right:6vw;max-height:46vh}}
 #dialog .pl-tale{order:4;margin-left:auto;color:var(--lit);letter-spacing:.08em}
 #dialog .pl-tale:before{content:'◆';font-size:10px;margin-right:8px;vertical-align:2px;color:var(--gold)}
 #dialog .pl-gain{margin:12px 0 0;font:500 16px var(--small);letter-spacing:.03em;color:var(--gold)}

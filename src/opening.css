@@ -1,7 +1,7 @@
 body.prologue> :not(#game,#loading,#opening,#subtitle){visibility:hidden!important}
 body.prologue,body.prologue *{cursor:none!important}
 #opening{position:fixed;inset:0;z-index:3;pointer-events:none;opacity:0;display:grid;place-items:center;color:#fff1d5;background:radial-gradient(ellipse,#17120626 0%,transparent 66%)}
-#opening h1{background:none;color:#fff1cf;font:500 clamp(38px,4.6vw,90px)/1.2 var(--title);letter-spacing:.15em;text-indent:.15em;text-shadow:0 2px 5px #150f0e,0 3px 26px #0a0d0e;margin:0 0 68vh}
+#opening h1{background:none;color:#fff1cf;font:500 clamp(38px,4.6 * var(--font-vw),90px)/1.2 var(--title);letter-spacing:.15em;text-indent:.15em;text-shadow:0 2px 5px #150f0e,0 3px 26px #0a0d0e;margin:0 0 68vh}
 #opening small{position:absolute;right:4%;bottom:5%;font:500 16px var(--small);letter-spacing:.05em;opacity:.85;text-shadow:0 1px 4px #000}
 #opening h1:after{content:'';display:block;width:52%;height:1px;background:linear-gradient(90deg,transparent,#ffdb94,transparent);margin:.16em auto}
 body.first-pier #hud>:not(#prompt,#heading),body.first-pier :is(#padline,#padhelp,#pad-cursor),body.first-pier #notices,body.first-pier #landfall{visibility:hidden!important}

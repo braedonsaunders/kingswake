@@ -1,8 +1,10 @@
+/* The wheel has its own item name and key row in the belt's space. */
+body:has(#quick-arms:not([hidden])) :is(#bar,#tool,#keys,#prompt,#padline,#padhelp,#reticle,#marker){visibility:hidden}
 #quick-arms{position:fixed;inset:0;z-index:80;pointer-events:none;background:radial-gradient(ellipse,#061015a6,#08141b61 56%,#050d1305);color:#ffefd1;text-align:center;font:600 16px "Barlow Condensed",sans-serif;--size:min(71vh,76vw,576px)}
 .qa-ring,.qa-choice,.qa-item,.qa-keys{position:absolute;transform:translate(-50%,-50%);left:50%;top:50%}
 .qa-ring{width:var(--size);height:var(--size);border-radius:50%;border:1px solid #dfbf80a8;background:radial-gradient(circle,#0e2024f5 33%,#152831c9 34%,#10212bea 69%,#efd19d 70%,#10212bea);box-shadow:0 0 0 6px #081016ac,0 14px 40px #0006}
 .qa-choice{width:49%;display:grid;gap:6px}
-.qa-choice b{font:clamp(18px,3.6vh,27px) Georgia,serif}
+.qa-choice b{font:clamp(18px,3.6 * var(--font-vh),27px) Georgia,serif}
 .qa-choice small{color:#e2b675;letter-spacing:2px;text-transform:uppercase}
 .qa-item{width:17%;aspect-ratio:1;background:#10242acd;border:1px solid #a6926c;border-radius:50%;box-shadow:0 3px 10px #0008}
 .qa-item svg{width:77%;height:94%;color:#e1bb76}
@@ -13,11 +15,11 @@
 .qa-choice strong{color:#9edcec;font-weight:600}
 .qa-choice strong:empty{display:none}
 .qa-choice .qa-warn,.qa-short small{color:#ffbb8c}
-.qa-spell small,.qa-gift small{font-size:clamp(13px,1.8vh,17px);line-height:1.14;max-width:155%;white-space:normal;width:max-content;bottom:-13%;padding:3px 6px}
+.qa-spell small,.qa-gift small{font-size:clamp(13px,1.8 * var(--font-vh),17px);line-height:1.14;max-width:155%;white-space:normal;width:max-content;bottom:-13%;padding:3px 6px}
 .qa-spell svg{width:64%;height:77%}
-.qa-choice span{font-size:clamp(15px,2.1vh,19px);line-height:1.15}
+.qa-choice span{font-size:clamp(15px,2.1 * var(--font-vh),19px);line-height:1.15}
 .qa-keys{max-width:96vw;white-space:normal;width:max-content}
-@media(max-height:700px),(max-width:640px){
+@media(max-height:600px),(max-width:640px){
  .qa-choice{gap:3px;font-size:14px}
  .qa-choice small{letter-spacing:.6px}
  .qa-spell small,.qa-gift small{font-size:12px}
