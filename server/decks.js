@@ -1,3 +1,5 @@
+import {detect,observed} from './concealment.js'
+import {posture} from '../shared/posture.js'
 import {allowance,correct,jumpHeight} from './footsteps.js'
 import {duel} from './combat.js'
 import {deckhand} from './stations.js'
@@ -15,7 +17,12 @@ export function standOn(p,s){const q=p.travel,d=q.deck,at=toWorld(s,d.x,d.z);q.x
 // One tick of one of them, hunting whoever is nearest on the same ship.
 export function deckTick(world,e,s,nav){
  const now=world.w.time,{pacing,unwalled}=nav;onDeck(e,s)
- const foes=[...world.active.values()].filter(p=>p.travel?.deck?.id===e.deck.id&&p.hp>0&&!p.down&&!world.still.has(p.id))
+ const foes=[...world.active.values()].filter(p=>p.travel?.deck?.id===e.deck.id&&p.hp>0&&!p.down&&!world.still.has(p.id)).filter(p=>{
+  const q=p.travel
+  if(!posture(q))return true
+  if(e.target===p.id&&e.wind){observed(e,q,1,'seen',hypot(e.x-q.x,e.z-q.z),now);return true}
+  return detect(e,q,now,()=>abs(q.deck.y-e.deck.y)<2&&unwalled(e.deck,q.deck),{type:'deck',range:24,actor:p})
+ })
  e.walk=0;e.guard=false;if(!foes.length){e.target=e.wind=0;return}
  const far=q=>hypot(q.travel.deck.x-e.deck.x,q.travel.deck.z-e.deck.z)+abs(q.travel.deck.y-e.deck.y)*3,p=foes.reduce((a,b)=>far(a)<=far(b)?a:b),d=p.travel.deck
  // Two who want the same gap: the one who is nearer goes first, and does not
