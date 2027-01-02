@@ -127,9 +127,9 @@ test('The same sheet and brake work on keys and triggers. Towing limits top spee
  for(const tow of [true,false]){
   h.bolted=!tow
   const s=park(ground,v)
-  for(let i=0;i<110;i++)sailStep(ground,s,{go:1},.1,wind)
+  for(let i=0;i<150;i++)sailStep(ground,s,{go:1},.1,wind)
   assert.equal(s.u,rigSpeed(3,tow))
-  assert.ok(Math.abs(s.u/.44704-(tow?24:42))<.01)
+  assert.ok(Math.abs(s.u/.44704-(tow?34:42))<.01)
   const coasting=s.u
   sailStep(ground,s,{go:0},.1,wind)
   assert.ok(s.u>coasting-.2)

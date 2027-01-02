@@ -77,7 +77,7 @@ for(const packed of [false,true])test('existing rights survive 1200 ticks and an
   assert.equal(planLock(who,'dread15'),'')
   assert.equal(planLock(who,'baseHut'),'')
   if(packed){assert.equal(who.workshop.dread14,1);assert.ok(hasPlan(who,'yacht'))}
-  else assert.equal(Object.values(copy.w.province.vehicles).filter(v=>v.kind==='dread').length,1)
+  else assert.deepEqual(Object.values(copy.w.province.vehicles).filter(v=>v.kind==='dread').map(v=>v.fuel),[1800])
   assert.ok(!hasPlan(who,'steam'))
   if(!i){for(let j=0;j<1200;j++)copy.tick();copy=load(copy)}
  }

@@ -1,3 +1,5 @@
+import {coalScuttle} from './iceEngines.js'
+import {shop} from './coachShop.js'
 import {tradeGoods} from '../shared/tradeGoods.js'
 import {sample} from './tradeModels.js'
 import {pennies} from './pennies.js'
@@ -9,6 +11,7 @@ import {firearm} from './firearms.js'
 
 // The pack turntable and the workshop share the same objects and lighting.
 export function smallGoods(k){
+ if(k==='forgeCoal')return coalScuttle(shop)
  if(Object.hasOwn(tradeGoods,k))return sample(k)
  if(Object.hasOwn(valuables,k)){
   const m=valuableModel(k)

@@ -1,6 +1,6 @@
 import {iceBerth} from '../shared/iceBerth.js'
 import {townAt} from '../shared/lakeside.js'
-import {rigs,rigOf,kitKey,hasPlan,icePlans,planSale,planLock,nearFire} from '../shared/iceFleet.js'
+import {rigs,rigOf,kitKey,hasPlan,icePlans,planSale,planLock,nearFire,worn} from '../shared/iceFleet.js'
 import {crowns} from '../shared/purse.js'
 import {hutAt,towing} from '../shared/iceRig.js'
 import {ours} from '../shared/clans.js'
@@ -113,12 +113,13 @@ export function createWorkshop(g,{send,note,pose,mode,resume,modal,planDeck,dial
   const r=rigs[ice],a=icePlans[ice],key=grade===3?r.hut:kitKey(r.first+grade)
   const [,name,,cost,,,desc]=recipes[key],known=hasPlan(p,ice),here=planSale(p,ice,port)
   const options=list([0,1,2,3],i=>button('grade:'+i,i===3?r.house:'Material grade '+(r.first+i),'wk-line'+(grade===i?' wk-on':'')))
+  const help=r.engine?'Load 30 timber or 10 sledge charcoal in the stern rack for 30 minutes. Stoke from the seat. A cold boiler takes a minute.':'Catch a fair wind on smooth ice. Drifts slow the runners.'
   const issue=fire&&useError(g.w,p,fire,key)
   const act=!known?message(a.hint)+(here?button('icePlan:'+ice,a.price?'Buy plans · '+crowns(a.price):'Collect plans','wk-primary',p.gold<a.price):''):
    fire&&ice==='runner'?button('campCraft:'+key,'Build by the fire','wk-primary',!!issue)+(issue?message(issue):''):
    button('pattern:'+key,'At the crafting table ›','wk-primary')
   return '<div class="wk-list">'+tag('Ice plans · One pattern for all three grades and the hut')+'<div class="wk-grid">'+cards+'</div></div>'+
-   details(name,act+copy(desc)+(ice==='runner'&&!fire?message('You can also build beside a bonfire.'): '')+costs(cost)+options)
+   details(name,act+copy(desc)+(grade!==3?message(help):'')+(ice==='runner'&&!fire?message('You can also build beside a bonfire.'): '')+costs(cost)+options)
  }
  function craft(b){
   const stations=recipesFor(b)
@@ -199,6 +200,10 @@ export function createWorkshop(g,{send,note,pose,mode,resume,modal,planDeck,dial
    if(!r||v.carrier||v.lifting||!ours(v.owner,g.p))continue
    if(v.hauled&&v.owner===g.p.id)out+=button('return:'+v.id,'Launch saved '+r.name+' #'+v.id,'wk-secondary')
    else if(!v.hauled&&(distance(a,v)<r.half+2.7||v.hut?.bolted&&distance(a,v.hut)<3||towing(v)&&distance(a,v)<r.half+r.hz+3.6)){
+    if((v.runnerUse||v.boilerUse)&&distance(a,v)<r.half+2.7&&Math.abs(a.y-v.y)<=2.4){
+     const label=(worn(v)?'Overhaul due':'Overhaul')+' · '+r.name+' · 1 timber, 1 iron'
+     out+=button('overhaul:'+v.id,label,'wk-secondary')
+    }
     if(towing(v))out+=button('bolt:'+v.id,'Unpin and bolt down hut','wk-secondary')
     else if(v.hut||kit?.[r.hut])out+=button('hitch:'+v.id,'Hitch '+r.house.toLowerCase()+' to '+r.name+' #'+v.id,'wk-secondary')
    }
@@ -256,7 +261,7 @@ export function createWorkshop(g,{send,note,pose,mode,resume,modal,planDeck,dial
   if(op==='grade')grade=Number(key)
   if(op==='icePlan'||op==='campCraft')return sendAction(op,{kind:key})
   if(op==='hoist'||op==='lower'){close();return send('transport',{op,id:Number(key)})}
-  if(['launch','return','hitch','bolt'].includes(op)){
+  if(['launch','return','hitch','bolt','overhaul'].includes(op)){
    close();pose()
    return send('transport',op==='launch'?{op,tier:Number(key)}:{op:op==='return'?'launch':op,id:Number(key)})
   }

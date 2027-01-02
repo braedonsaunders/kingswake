@@ -28,10 +28,11 @@ export const wares={
  ammo:{name:'Ammo',base:95,from:'Gunsmith’s bench'},
  gunparts:{name:'Gun parts',base:280,from:'Gunsmith’s bench'},
  ...Object.fromEntries(Object.entries(expendables).map(([k,{name,base,station}])=>[k,{name,base,from:({table:'Crafting table',kiln:'Bellows furnace',bench:'Weapons bench',gunsmith:'Gunsmith’s bench'})[station]}])),
- ...ingredients,...herbs,...finds,...refined,...deepFinds,...stock,...specialities
+ ...ingredients,...herbs,...finds,...refined,...deepFinds,...stock,...specialities,
+ forgeCoal:{name:'Sledge charcoal',base:52,from:'Bellows furnace, Stone Keel or High-Anchor'}
 }
 // Older market books store a row of prices without the names.
-const additions=['heartwood','resin','bark','ribs',...Object.keys(stock),'goldOre','silverOre',...Object.keys(specialities)]
+const additions=['heartwood','resin','bark','ribs',...Object.keys(stock),'goldOre','silverOre',...Object.keys(specialities),'forgeCoal']
 export const wareKeys=[...Object.keys(wares).filter(k=>!additions.includes(k)),...additions]
 // Made here, cheap. Wanted here, dear. Anything else they will take off your
 // hands for less, and never have to sell.
@@ -64,6 +65,7 @@ const depth=id=>give[shores[id]?.kind]||.02
 // Small specialist trades alongside the staple cargoes. Two suppliers
 // and three distinct buyers, distributed along the lake.
 const specialist=Object.fromEntries(Object.entries(specialities).map(([k,v])=>[k,v.ports]))
+specialist.forgeCoal=['lamp','crown','powder','saint','kiln']
 // Keep the old routes stable when a new quay opens. The oak market
 // sells timber by the tree through its own shop counters.
 const routes=Object.keys(trades).filter(id=>id!=='powder')
