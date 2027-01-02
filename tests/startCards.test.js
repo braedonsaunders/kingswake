@@ -283,6 +283,16 @@ test('both airships can lift at once',()=>{
   world.action(player,{type:'navy',op:'ballast'})
   assert.ok(player.ship.ballast)
  }
+ assert.match(jobs.guide().text,/^Rising · \d+ s/)
+ world.w.time+=125
+ delete p.ship.ballast
+ p.ship.lift=190
+ assert.match(jobs.guide().text,/Press W to fly.*Press U to land/)
+ assert.equal(jobs.pin(),null)
+ world.action(p,{type:'navy',op:'ballast'})
+ assert.match(jobs.guide().text,/^Landing/)
+ p.jobs.track=null
+ assert.equal(jobs.outing(),undefined)
 })
 
 test('Martha hails both schooners and lays her guns on the crossing after the toll offer',()=>{

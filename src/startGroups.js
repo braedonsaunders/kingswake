@@ -26,6 +26,8 @@ export function padStart(line){
   .replace('Raise sail with W','Push LS forward to raise sail')
   .replace('Press W to','Push LS forward to')
   .replace('Hold Backslash, point the mouse','Hold the right stick down, point the left stick')
+  .replace('Press Space to anchor','Tap A to anchor')
+  .replace('Press U to land','Hold Y and choose Land')
   .replace('Press U to lift off','Hold Y and choose Lift')
   .replace('Press E to leave the wheel','Hold Y and choose Leave helm')
   .replace('Press G for the Town book','Hold Y and choose Town book')

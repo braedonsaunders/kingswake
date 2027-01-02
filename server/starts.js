@@ -980,7 +980,7 @@ for(const [id,hull,title,line] of [
  ['fleet','brig','Five captains','Hold Backslash, point the mouse at an order, then release to signal all four escorts.'],
  ['airship','packet','An airship for a home','Press U to lift off. Press E to leave the wheel and explore.'],
  ['crown','crown','Man-o’-War','Press Tab for Orders. Choose Gunners under Crew stations. Press W to set sail.']
-])card('Fleet',id,title,line,10,{hull,place:company,chapter:'crown.keys',time:680})
+])card('Fleet',id,title,line,10,{hull,place:company,chapter:'crown.keys',time:id==='airship'?320:680})
 
 const X=-18390,Z=2271
 function mine(world,p,x,z){
@@ -1188,7 +1188,7 @@ export function placePlayer(world,p,i,point){
   if(id==='apart')text=i%2?'Sail with The Lock. Your rival flies the colours of The Sedge-Barge.':'Sail with The Sedge-Barge. Your rival flies the colours of The Lock.'
   if(point.place===iceYard&&!p.travel?.aboard)text=p.district?'The crew has moved on. Join them from the crew list.':'Press E to ride the Timber Ice-Yacht. Look back to see the captain working the yard.'
   if(i&&id==='harbour-office')text='Wait by the stocks. Lift the pin if your friend is arrested.'
-  p.jobs.outing={id,title,text,track:p.jobs.track,until:world.w.time+120}
+  p.jobs.outing={id,title,text,track:p.jobs.track,until:world.w.time+(id==='airship'?1800:120)}
  }
 }
 export function buildStart(point,people,emit){

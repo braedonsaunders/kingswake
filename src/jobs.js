@@ -64,7 +64,20 @@ export function createJobs(g,api){
  function outing(){
   const b=state(),o=b.outing
   if(!o||b.track!==o.track||g.w.time>=o.until||o.id==='litter'&&g.p.companion)return
-  return {id:'~outing',kind:'Expedition',tag:'Starting point',title:o.title,text:pad.on?padStart(o.text):o.text}
+  let text=o.text
+  if(o.id==='airship'&&!g.p.mate){
+   const s=g.p.ship,move=s?.ballast
+   if(s?.hull!=='packet'||!s.active||g.walker&&!g.walker.aboard)return
+   if(move){
+    const seconds=Math.max(1,Math.ceil(move.at+move.time-g.w.time))
+    text=(move.b.y>move.a.y?'Rising':'Landing')+' · '+seconds+' s · Press E to leave the wheel and explore.'
+   }else if(s.mast==='storm')text='Stormbound · Press U to lift off when the storm passes.'
+   else if(s.mast)text='At the mast · Press U to lift off.'
+   else if(s.lift)text=(s.sail?'':'Press W to fly. ')+'Press U to land over deep water or at a mast.'
+   else if(!s.anchor)text='Press Space to anchor. Press U to lift off.'
+   else text='Press U to lift off. Press E to leave the wheel and explore.'
+  }
+  return {id:'~outing',kind:'Expedition',tag:'Starting point',title:o.title,text:pad.on?padStart(text):text}
  }
  function passage(){
   return cutPassage(g.walker,g.w.province?.skiffs?.[ownId(g.p)],pad.on?buttonNames[pad.map.interact]:'E',g.w)
