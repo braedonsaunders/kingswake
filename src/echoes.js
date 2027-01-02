@@ -1,3 +1,4 @@
+import {newGround} from './newGround.js'
 import {crowns} from '../shared/purse.js'
 import './echoes.css'
 import * as T from 'three/webgpu'
@@ -162,7 +163,10 @@ export function makeEchoes(scene,chart,g,palette,quality,{send,wave,dusk,hush}){
   }
   for(;n<revealed.length;n++)revealed[n].hidden=true
  }
+ const came=newGround((chart.source||chart).country,150,600)
  function update(dt,camera){
+  const under=came()
+  if(under)for(const show of shows.values())if(playing?.e!==show.e&&under(show.e.sx-120,show.e.sz-120,240))clear(show)
   clock+=dt
   const c=camera.position,q=mine(),night=isNight(g.w?.time||0),day=g.day??1
   if(clock-look>.3){

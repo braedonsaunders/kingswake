@@ -1,3 +1,4 @@
+import {newGround} from './newGround.js'
 import {teams} from '../shared/warAnimals.js'
 import {fieldCalls} from './fieldCalls.js'
 import {fieldcraft} from '../shared/fieldcraft.js'
@@ -53,8 +54,10 @@ function followers(root,g,chart,country){
  gulls.mesh.visible=false
  gulls.mesh.living.warm=true
  root.add(gulls.mesh)
+ const came=newGround(country)
  let crows,field=null,behind=95,heading=0
  function furrow(q){
+  if(field&&came()?.(field.x-3,field.z-3,6))field=null
   if(!country||field&&hypot(field.x-q.x,field.z-q.z)<64)return
   field=null
   // Pick a fixed patch within each square, well clear of the hedge.
@@ -145,7 +148,17 @@ export function makeWildlife(scene,chart,g,quality,palette){
  }
  // Keep the survey nearest the eye first. A jump across several towns
  // must not do the whole new district (or obsolete work) in one frame.
- const jobs=new Map()
+ const jobs=new Map(),came=newGround(country,250,1200)
+ let settling=false
+ function renew(under){
+  fieldSigns.renew(under)
+  // A half-built herd must not publish old heights after the cache clears.
+  for(const [key,p] of jobs)if(under(p.x-400,p.z-400,800))jobs.delete(key)
+  for(const [id,log] of logs)if(under(log.position.x,log.position.z,0)){
+   log.removeFromParent();logs.delete(id)
+  }
+  settling=true
+ }
  let lastX,lastZ
  function defer(key,finish,x,z){
   if(!jobs.has(key))jobs.set(key,{finish,x,z})
@@ -395,6 +408,8 @@ export function makeWildlife(scene,chart,g,quality,palette){
    const range=hypot(q.x-peak.x,q.z-peak.z)
    const high=range<3210&&!tracks[galeTrack]&&!(taken[galeTrack]>w)&&!g.p?.gifts?.windcall&&
     (!me||me.swim||me.row||me.deck||range>110)&&wildGround(g.w.province,peak)
+   const under=came()
+   if(under)renew(under)
    const scan=g.clock>nextScan||zoom!==!!g.scope?.on
    crossing(q,g.w.province,w)
    nets(q,g.w.province,w)
@@ -422,6 +437,14 @@ export function makeWildlife(scene,chart,g,quality,palette){
     // The arrival camera sweeps back across the pier. It says nothing
     // about where the player will walk after skipping the shot.
     planAhead(g.opening?.active&&me?me:q,radius)
+    if(settling){
+     const byId=new Map(near.map(h=>[h.id,h]))
+     for(const a of live.values()){
+      const h=byId.get(a.h.id)
+      if(h&&h.kind===a.h.kind)a.h=h
+     }
+     settling=jobs.size>0
+    }
     builds=(g.w.province.builds||[]).filter(b=>abs(b.x-q.x)<far+125&&abs(b.z-q.z)<far+125)
     const want=[],keep=new Set(),banks=new Set()
     for(const h of near){

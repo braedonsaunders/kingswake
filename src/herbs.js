@@ -1,3 +1,4 @@
+import {newGround} from './newGround.js'
 import {Fn,vec2,vec3} from 'three/tsl'
 import {moving,matrix} from './webgpu/land.js'
 import * as T from 'three/webgpu'
@@ -5,7 +6,7 @@ import {Mason} from './portsMason.js'
 import {snowOn} from './seasonView.js'
 import {calendar} from '../shared/season.js'
 import {plate,herb,leafy} from './foliage.js'
-import {herbsNear,standing,arm} from '../shared/herbs.js'
+import {herbsNear,standing,arm,forgetHerbs} from '../shared/herbs.js'
 // The herbs by the way, each drawn once and set out wherever it grows. Leaves
 // are cut from the same pictures as the rest of the undergrowth; the flowers,
 // berries and stems somebody has to spot are really there.
@@ -120,6 +121,7 @@ export function juniperMat(kit,x,z,w,turn){
 function herbShape(k){const b=new Mason();makes[k](b);return Object.entries(b.batches).map(([name,o])=>[name,o.geometry()])}
 
 export function makeHerbs(scene,chart,g,quality){
+ const came=newGround((chart.source||chart).country,150,600)
  const most=48,stock={},paint=paints(),low=quality==='low',far=low?46:reach
  let near=[],at=null,survey=null,then=-9,season=null,month=0
  const m=new T.Matrix4(),q=new T.Quaternion(),up=new T.Vector3(0,1,0),p=new T.Vector3(),s=new T.Vector3()
@@ -129,6 +131,11 @@ export function makeHerbs(scene,chart,g,quality){
  function update(camera){
   paint.clock.value=g.clock
   const {x,y,z}=camera.position,aloft=y-chart.height(x,z)>60
+  const under=came()
+  if(under){
+   forgetHerbs(chart,under)
+   if(under(x-far-9,z-far-9,2*far+18))at=survey=null
+  }
   const moved=!at||hypot(at.x-x,at.z-z)>2.5
   if(!moved&&g.clock-then<.6)return
   // Small steps accumulate from the last search, even as the plants fade each frame.

@@ -1,7 +1,8 @@
+import {newGround} from '../newGround.js'
 import {bridgeKeeper} from '../../shared/eventPeople.js'
 import {absent,reactionAt} from '../../shared/citizens.js'
 import {reactFigure} from '../reactFigure.js'
-import {verge} from '../../shared/roadVerge.js'
+import {verge,forgetVerges} from '../../shared/roadVerge.js'
 import * as T from 'three/webgpu'
 import {Mason,sides} from '../portsMason.js'
 import {makePerson} from '../people.js'
@@ -419,13 +420,16 @@ function enamel(m,value,y,w,h,colour=0xffe9ab){
 // One opaque group per occupied patch. Its posts share the truss paint
 // batch. Only crossing a patch boundary changes the set of instances.
 export function roadside(stage,chart,palette){
+ const came=newGround((chart.source||chart).country,150,600)
  const active=new Map()
  let u,v
  return ({x,z})=>{
   const i=Math.floor(x/256),j=Math.floor(z/256)
-  if(i===u&&j===v)return
+  const under=came()
+  if(under)forgetVerges(chart,under)
+  else if(i===u&&j===v)return
   u=i;v=j
-  for(const [key,o] of active)if(Math.abs(o.a-u)>1||Math.abs(o.b-v)>1){
+  for(const [key,o] of active)if(Math.abs(o.a-u)>1||Math.abs(o.b-v)>1||under?.(o.a*256,o.b*256,256)){
    o.h?.remove()
    o.mesh?.geometry.dispose()
    active.delete(key)

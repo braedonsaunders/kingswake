@@ -50,6 +50,14 @@ export function placeAt(x,z,margin=0){
 // A place in the shape the watch already reads a town: a local frame, the
 // ground, what is solid, and where a beat can be walked.
 const plans=new WeakMap()
+export function forgetPrecincts(chart,under){
+ const places=plans.get(chart.source||chart)
+ if(!places)return
+ for(const [id,d] of places){
+  const r=d.r+60
+  if(under(d.port.x-r,d.port.z-r,2*r))places.delete(id)
+ }
+}
 export function precinct(chart,place){
  chart=chart.source||chart
  let made=plans.get(chart)

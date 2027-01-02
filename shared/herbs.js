@@ -33,6 +33,14 @@ function herbAt(chart,i,j){
  return {id:i+','+j,k,x,y,z,turn:roll(i,j,4)*6.2832,size:.85+.3*roll(i,j,5)}
 }
 const caches=new WeakMap()
+export function forgetHerbs(chart,under){
+ const cache=caches.get(chart)
+ if(!cache)return
+ for(const key of cache.keys()){
+  const j=Math.round(key/65536),i=key-j*65536
+  if(under(i*patch,j*patch,patch))cache.delete(key)
+ }
+}
 function herbFrom(chart,i,j){
  let cache=caches.get(chart);if(!cache)caches.set(chart,cache=new Map())
  const key=i+j*65536;let h=cache.get(key)
