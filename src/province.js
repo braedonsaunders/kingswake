@@ -159,6 +159,7 @@ export async function prepareScenery(renderer,chart,g,quality,{x,y,z,yaw}){
    yield
    ready.lamp=lampsFor(scene)
    ready.towns=makePorts(scene,chart,quality,renderer)
+   ready.lots=makeLots({scene,chart,renderer,quality,g,palette:ready.towns.palette})
    yield
    ready.compose=optics(renderer,camera,sea.uniforms,quality)
    ready.graph=renderer.graph
@@ -194,12 +195,14 @@ export async function prepareScenery(renderer,chart,g,quality,{x,y,z,yaw}){
   // The stage already knows the layouts of every harbour material.
   // Don't put the entire waterfront and its uploads ahead of the sun.
   const streets=ready.towns.prepare(x,z)
+  const blocks=ready.lots.prepare({position:{x,y:y??chart.height(x,z),z}},g)
   function* alongside(work){
    for(;;){
     const step=work.next()
     if(step.done)return step.value
     yield step.value
     if(atTitle()&&!streets.next().done)yield
+    if(atTitle()&&!blocks.next().done)yield
    }
   }
   ready.forests=await assemble(alongside(woodland(scene,chart,quality,renderer,sea.uniforms)))
@@ -236,6 +239,7 @@ export async function prepareScenery(renderer,chart,g,quality,{x,y,z,yaw}){
    for(const mesh of samples.children)mesh.geometry.dispose()
   }
   while(atTitle()&&!streets.next().done)await nextTask()
+  while(atTitle()&&!blocks.next().done)await nextTask()
   if(atTitle())await upload()
   while(atTitle()&&ready.coast.stats().pending){
    await nextTask()
@@ -340,7 +344,7 @@ export async function province(renderer,chart,g,api,ready){
  await nextTask()
  const forests=ready?.forests||await assemble(woodland(scene,chart,quality,renderer,sea.uniforms))
  const towns=ready?.towns||makePorts(scene,chart,quality,renderer);g.towns=towns
- const lots=g.lots=makeLots({scene,chart,renderer,quality,g,palette:towns.palette})
+ const lots=g.lots=ready?.lots||makeLots({scene,chart,renderer,quality,g,palette:towns.palette})
  if(ready)ready.lots=lots
  // Doors and inn windows arrive together on the last stretch into
  // town, even from inland. Keep their layouts between towns. Moored
@@ -807,6 +811,7 @@ export async function province(renderer,chart,g,api,ready){
    g.safe('galleys',()=>line.update(dt,camera,helm))
    g.safe('boarders',()=>g.boarders?.update(dt,camera))
    g.safe('moorings',()=>moorings(dt,helm,mine))
+   if(landing)yield* steps('lots',lots.prepare(camera,g))
    g.safe('lots',()=>lots.update(camera,g,dt))
    towns.defer=shadowDue
    if(landing){
