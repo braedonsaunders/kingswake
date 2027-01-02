@@ -13,7 +13,7 @@ export function light(m,lot){
   if(!i)a.panel('plain',0x342720,0,0,Z+.04,1.65,2.39)
   for(const f of [-1,1])a.panel('plain',wood,f*(W/2-.1),0,Z+.02,.19,eave)
   for(let j=0;j<Math.min(floors,4);j++){
-   const y=j*3.3
+   const y=j*eave/floors
    if(j)a.panel('plain',wood,0,y-.13,Z+.04,W,.21)
    for(const f of [-1,1])a.panel('lit',0xc2cacc,f*W*.285,y+.92,Z+.06,Math.min(1.64,W*.17),1.35)
   }
