@@ -1,11 +1,32 @@
 // Read only rigs which have been posed. The crowd atlas supplies the other
 // feet. An unmounted rig leaves the set on the next draw.
 import {Vector3} from 'three'
+import {cylinder} from '../shared/combat.js'
 const posed=new Set(),near=[],point=new Vector3()
 const {hypot,abs,max,sqrt}=Math
 export const bodyRadius=.72
 const eyeGap=.48
 export function posedBody(group){if(group.parent)posed.add(group)}
+const crowd=new Set(),aim=new Vector3(),feet=new Vector3()
+export function crowdBody(q){crowd.add(q)}
+// Use the poses we already collect for the eye, including the distant atlas.
+export function friendlySight(scene,camera,w){
+ const eye=camera.position
+ camera.getWorldDirection(aim).multiplyScalar(46).add(eye)
+ let first=Infinity,who
+ function check(v,id){
+  if(!id||abs(v.x-eye.x)>47||abs(v.z-eye.z)>47)return
+  const hit=cylinder(eye,aim,v,.385,.385,.08,1.9,0)
+  if(hit&&hit.u<first){first=hit.u;who=id}
+ }
+ for(const group of posed){
+  if(!group.shotId||!inScene(group,scene))continue
+  check(feet.setFromMatrixPosition(group.matrixWorld),group.shotId)
+ }
+ for(const q of crowd)check(q,q.shotId)
+ if(typeof who==='string')return !who.startsWith('crew.-')
+ return who!=null&&!!(w.justice?.guards?.some(g=>g.id===who&&!g.target&&g.hp>0)||w.traffic?.some(v=>v.id===who))
+}
 export function closeBodies(){return near}
 
 function inScene(o,scene){
@@ -53,7 +74,7 @@ function gap(eye){
  }
 }
 export function roomForEyes(scene,camera,q){
- near.length=0
+ crowd.clear();near.length=0
  if(!q){posed.clear();return}
  const eye=camera.position
  for(const group of posed){

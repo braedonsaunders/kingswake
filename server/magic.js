@@ -1,3 +1,4 @@
+import {passage} from './factions.js'
 import {stringers} from '../shared/resources.js'
 import {cure} from './conditions.js'
 import {touchWork} from './tideWork.js'
@@ -155,12 +156,19 @@ function release(world,p,c){
  for(const k of ['x','y','z'])v[k]*=a.speed
  launchSpell(game,q,c.key,pos,v,range/a.speed,c.force)
 }
-export function launchSpell(game,source,key,pos,v,life,damage){
+// Secondary effects cannot choose a bystander, a protected animal or a company at peace.
+export function spellBystander(game,p,e){
+ if(e.contact)return !game.world.watch.contacts.get(e.id)?.t.foe
+ if(e.roadParty||e.friend||e.ally||e.calm||e.surrendered||e.fled||e.placeAnimal||e.tame||e.spar)return true
+ if(e.team)return true
+ return !!(e.faction&&p&&passage(game.world,game.world?.active?.get(p.id)||p,e.faction))
+}
+export function launchSpell(game,source,key,pos,v,life,damage,spread=false){
  const {w,combat}=game,fields=w.fields??=[]
  if(fields.length>=300)return
  const f={spell:key,k:'spell',by:source.id,id:++w.serial,pos,v,life,start:w.time,land:w.time+life,until:w.time+life+.86,...pos}
  fields.push(f)
- combat.shots.push({id:++combat.serial,source,pos,v,life,damage,t:0,spell:f})
+ combat.shots.push({id:++combat.serial,source,pos,v,life,damage,t:0,spell:f,spread})
  return f
 }
 // The usual ground, trees and builds, plus the same doors and plank
@@ -254,6 +262,7 @@ export function spellHit(game,shot,at,e,targets,defend){
   else game.msg('Aim at open water.','',p.id)
   return
  }
+ if(e&&shot.spread&&spellBystander(game,p,e))return
  touchWork(game,p,f,at)
  const water=at.y<=.13&&game.t.water(at.x,at.z)
  if(water)f.water=true
@@ -290,7 +299,7 @@ export function spellHit(game,shot,at,e,targets,defend){
    for(let i=0;i<3;i++){
     let to,d=6
     for(const b of targets){
-     if(used.has(b)||b.contact||!b.wild&&!b.beast||!wet(b)||b.hp<=0||b.spar)continue
+     if(used.has(b)||b.contact||!b.wild&&!b.beast||!wet(b)||b.hp<=0||spellBystander(game,p,b))continue
      const q=point(b,.78),gap=distance(q,prev)
      if(gap<d&&!spellStop(game,prev,q)){to=b;d=gap}
     }
@@ -312,7 +321,7 @@ export function spellHit(game,shot,at,e,targets,defend){
   const q=b.kind==='torch'?flameOf(b):point(b,.5)
   if(!spellStop(game,shot.pos,q))b.doused=key==='frost'?t+18:0
  }
- if(e)game.hit(e,p,shot.damage,'pierce',e.kind==='borrower'?{...at,spell:key}:at,.09)
+ if(e)game.hit(e,p,shot.damage,'pierce',e.contact||e.roadParty||e.kind==='borrower'?{...at,spell:key}:at,.09)
 }
 
 // Aim once. A sidestep after the tell is enough even on a slow crossing.
@@ -381,12 +390,12 @@ function icePath(game,q,pos,end){
  }
  if(!laid)game.msg('Wait for calm water clear of boats.','',q.id)
 }
-const foe=e=>e.wild&&!e.contact&&!e.spar&&!e.calm&&e.hp>0
+const foe=(game,q,e)=>e.wild&&!e.contact&&e.hp>0&&!spellBystander(game,q,e)
 function springCoal(world,f,t){
  const p=world.active.get(f.by),q=p?.travel,game=world.marches
  if(!q||p.down||p.hp<=0||distance(f,q)>60){f.until=t;return}
  for(const e of game.w.enemies){
-  if(!foe(e)||distance(e,f)>3.8)continue
+  if(!foe(game,q,e)||distance(e,f)>3.8)continue
   const at=point(e,.85)
   if(spellStop(game,f,at))continue
   const damage=f.coal
@@ -412,7 +421,7 @@ function furtherCast(world,p,c,pos,v,a){
   for(const side of [-.17,.17]){
    const speed=spells.fire.speed
    const d={x:speed*(v.x*cos(side)-v.z*sin(side)),z:speed*(v.x*sin(side)+v.z*cos(side)),y:speed*v.y}
-   launchSpell(game,q,'fire',pos,d,a.range/speed,c.force)
+   launchSpell(game,q,'fire',pos,d,a.range/speed,c.force,true)
   }
  }else if(c.key==='road'){
   const r=spells.frost.speed
@@ -465,7 +474,7 @@ function furtherCast(world,p,c,pos,v,a){
   }
   if(frost)for(const f of game.w.fields||[])if((f.k==='firepot'||f.coal)&&catches(point(f,.22)))f.until=t
   for(const e of game.w.enemies){
-   if(!foe(e))continue
+   if(!foe(game,q,e))continue
    const at=point(e,.9)
    if(!catches(at))continue
    if(frost){

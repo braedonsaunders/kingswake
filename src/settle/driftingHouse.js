@@ -134,7 +134,47 @@ function curtain(b,x,z,side){
   b.face('washing',c,q,p,v,r,.83,[w,t,u,t,u,h,w,h])
  }
 }
+// A pall with seven drops, one for each peg. The white seam is also
+// the line to follow across the deck when snow hides the planking.
+function pall(b,far){
+ const yard=b.at(0,0,-2.5)
+ yard.beam('oak',bark,[0,8.32,-3.65],[0,8.32,3.65],.11)
+ for(const side of sides){
+  const z=3.36*side
+  yard.cord([[0,9.1,0],[0,8.31,z],[0,5.47,z]],.032)
+  for(let i=0;i<8;i++){
+   const edge=(n,x)=>[x+.14*sin(n*1.7),8.27-n*.32,z+.06*sin(n*1.4)]
+   const lo=i===7?.01:.57
+   yard.face('flag',i===1?linen:i===6?gold:red,edge(i,-.57),edge(i,.57),edge(i+1,lo),edge(i+1,-lo))
+  }
+  // Gold piping follows the two curves of the red canvas.
+  for(const x of [.44,4.22]){
+   const y=curve(side*x,0)[1]+.042
+   b.beam('brass',gold,[side*x,y,-9.35],[side*x,y,4.36],.059)
+  }
+ }
+ for(let j=-3;j<=3;j++){
+  const x=j*1.1,h=curve(x,0)[1]
+  const edge=(k,f)=>[x+f*.55,curve(x+f*.55,0)[1]-k,4.37]
+  b.face('canvas',j%2?wine:red,edge(.03,-1),edge(.47,-1),edge(.47,1),edge(.03,1))
+  b.face('canvas',j%2?wine:red,edge(.47,-1),[x,h-.88,4.38],edge(.47,1))
+  b.tube('brass',gold,[edge(.46,-1),[x,h-.88,4.395],edge(.46,1)],.036,5)
+  if(!far){
+   b.tube('brass',gold,Array.from({length:17},(_,k)=>[x+.142*sin(k*PI/8),h-.395+.142*cos(k*PI/8),4.4]),.022,5)
+   b.round('canvas',linen,x,h-1.04,4.38,.06,.17,.028,6)
+  }
+ }
+ if(far)return
+ b.box('canvas',wine,0,.943,4.65,1.6,.019,3.15)
+ for(const s of sides){
+  for(const x of [.68,.74])b.box('canvas',x>.7?gold:linen,s*x,.962,4.65,.028,.005,3.15)
+  for(let j=0;j<16;j++)b.box('canvas',linen,s*(j+.5)*.047,.947,6.29,.025,.011,.16+.03*sin(j))
+  b.beam('brass',gold,[0,.968,4.04],[s*.43,.968,4.65],.037)
+  b.beam('brass',gold,[0,.968,5.26],[s*.43,.968,4.65],.037)
+ }
+}
 export function drapedHull(b,far=false){
+ pall(b,far)
  b.box('oak',tar,0,-1.18,0,9.84,2,21.98)
  for(const s of sides){
   for(let j=0;j<5;j++)b.box('oak',j===3?red:j===4?honey:tar,s*(4.76+.051*j),-.59+j*.28,0,.14,.278,22)

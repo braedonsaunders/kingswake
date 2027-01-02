@@ -1146,6 +1146,11 @@ export function tickJobs(world){
    const entry=readJob(id,book)
    const step=entry?.step
    if(!step)continue
+   // Let the normal recovery clear the body even with both travellers still here.
+   if(shipless(p)&&entry.job.main&&p.travel&&w.province.casualties&&['ask','bring','choose','carry'].includes(step.do)){
+    const mark=stepTarget(entry,w.time,w,p.id),key=mark?.personKey,c=w.province.casualties[key]
+    if(c?.back>w.time&&distance(p.travel,mark)<25&&!escorted(w,key))c.back=Math.min(c.back,c.at+8)
+   }
    if(id==='sunday.weight'&&rec.s===5&&p.travel&&hypot(p.travel.x-slip.x+8.2,p.travel.z-slip.z-84)<9){
     const state=w.province.sites.state
     if(!(state['long-slip.witness']?.until>w.time+3))state['long-slip.witness']={who:rec.b[0]?'kee':'doss',until:w.time+10}

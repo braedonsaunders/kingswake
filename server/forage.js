@@ -18,7 +18,7 @@ const {atan2,min,max,hypot}=Math
 const chase=new WeakMap(),next=new WeakMap(),danger=new WeakMap()
 const heading=(e,p)=>atan2(p.x-e.x,e.z-p.z)
 function free(game,e){
- return e&&game.hunt.animals[e.id]===e&&e.hp===quarry[e.kind]?.hp&&!e.target&&!e.wind&&!e.den&&!e.placeAnimal&&!e.jobSpawn&&!e.testing&&!e.young&&!e.flush&&!e.passage&&!game.hunt.herds.get(e.id)?.local
+ return e&&game.hunt.animals[e.id]===e&&e.hp===quarry[e.kind]?.hp&&!e.target&&!e.wind&&!e.den&&!e.placeAnimal&&!e.jobSpawn&&!e.testing&&!e.young&&!e.submerged&&!e.flush&&!e.passage&&!game.hunt.herds.get(e.id)?.local
 }
 export function pursuer(e,now){
  const a=danger.get(e)

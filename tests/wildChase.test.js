@@ -36,8 +36,8 @@ test('watch a wild pack break cover, scatter the hares and feed without rewardin
  assert.equal(end.x,body.x)
  assert.match(describeSign(s,end,.6),/trail ends/)
 })
-test('a predator ignores a young animal, a wounded quarry, a village animal and a quest animal',()=>{
- for(const change of [{young:true},{hp:4},{placeAnimal:true},{jobSpawn:true},{testing:true},{den:'wolf'}]){
+test('a predator ignores a young animal, submerged or wounded quarry, a village animal and a quest animal',()=>{
+ for(const change of [{young:true},{submerged:true},{hp:4},{placeAnimal:true},{jobSpawn:true},{testing:true},{den:'wolf'}]){
   const h={id:'h',kind:'lynx',seed:.17},e={x:0,y:1,z:0,id:'h/0',kind:'lynx',hp:32}
   const p={x:1,y:1,z:2,id:'p/0',kind:'hare',hp:13,...change}
   const game={w:{time:8},hunt:{animals:{[e.id]:e,[p.id]:p},herds:new Map()}}

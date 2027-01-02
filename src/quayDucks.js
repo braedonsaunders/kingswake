@@ -2,6 +2,7 @@ import * as T from 'three'
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js'
 import {Mason} from './portsMason.js'
 import {band,norm} from './timbers.js'
+import {brushAnimal} from './brushAnimals.js'
 import {markers} from './animalPose.js'
 import {flies,floats} from '../shared/flush.js'
 
@@ -151,29 +152,13 @@ function game(o,k){
   }
  }else o(ink,0,.146,.271,.057,.025,.202,.22)
 }
-function small(o,k){
- const chip=k==='chipmunk',frog=k==='frog',fur=frog?0x648435:chip?0xab7441:0xa3451d
- o(fur,0,.105,.018,.09,.076,.152)
- o(frog?0xbcc367:cream,0,.072,-.027,.085,.044,.125)
- o(fur,0,.15,-.118,.076,.066,.081)
- for(const f of [-1,1]){
-  o(fur,.071*f,.074,.075,.046,.062,.082,.34)
-  o(fur,.062*f,.063,-.08,.021,.06,.028,-.24)
-  o(frog?0x89994b:0x69331d,.091*f,.014,.061,.03,.016,.071)
-  o(frog?0xaabb42:0xcd9154,.062*f,.165,-.158,.019,.02,.023)
-  o(ink,.072*f,.165,-.161,.011,.012,.013)
-  o(cream,.081*f,.17,-.168,.002,.002,.002)
-  if(!frog)o(fur,.048*f,.211,-.089,.022,.037,.019,.34)
-  if(chip)for(let j=0;j<3;j++)o(j===1?cream:0x301d16,f*(.038+.013*j),.17-.009*j,.022,.009,.009,.137)
- }
- if(!frog)o(0x482324,0,.14,-.193,.026,.021,.025)
-}
-const sizes={canadaGoose:1.77,swan:2.44,grouse:.96,woodpecker:.42,chickadee:.44,squirrel:.96,chipmunk:.74,frog:.34,merganser:1.17}
+const sizes={canadaGoose:1.77,swan:2.44,grouse:.96,woodpecker:.42,chickadee:.44,merganser:1.17}
 export function little(kind,scale,k=0,detail=true){
+ if(kind==='squirrel'||kind==='chipmunk'||kind==='frog')return brushAnimal(kind,scale,detail)
  const swan=kind==='swan',canada=kind==='canadaGoose',long=swan||canada
  const group=new T.Group(),hen=k%2!==0,wet=canada||floats(kind),wings=[]
- const mesh=wet?new T.Mesh(afloat(kind,hen,false),coat):skin(kind,o=>flies(kind)?game(o,kind):small(o,kind))
- let tail,close=false
+ const mesh=wet?new T.Mesh(afloat(kind,hen,false),coat):skin(kind,o=>game(o,kind))
+ let close=false
  if(kind!=='loon'){
   if(canada||flies(kind))for(const f of [-1,1]){
    const wing=wet?new T.Mesh(flightFeathers(f,hen,false,swan,canada),coat):skin('wing'+kind+f,o=>{
@@ -188,15 +173,6 @@ export function little(kind,scale,k=0,detail=true){
    })
    wing.position.set((wet?.087:.065)*f,wet?.11:.226,-.073)
    group.add(wing);wings.push(wing)
-  }
-  if(kind==='squirrel'||kind==='chipmunk'){
-   tail=skin(kind+'tail',o=>{
-    for(let i=0;i<9;i++){
-     const a=i*.33,r=(kind==='chipmunk'?.028:.056)*(.6+.4*sin(a))
-     o(i%2?0x98461f:0xa34c26,0,.137*(1-cos(a)),.13*sin(a),r,r,r*1.33)
-    }
-   })
-   tail.position.set(0,.103,.142);group.add(tail)
   }
  }
  group.add(mesh);group.scale.setScalar(scale*(sizes[kind]||1))
@@ -233,7 +209,6 @@ export function little(kind,scale,k=0,detail=true){
    wings[i].rotation.set(0,-f*1.39*(1-flap),f*(flap*1.03*sin(t*47)-.19),'YXZ')
    wings[i].scale.setScalar(.57+.43*flap)
   }
-  if(tail)tail.rotation.x=.24+.28*sin(t*7)
   mesh.rotation.x=wet?.04*sin(t*2)-.79*(want.dive||0)+.32*(want.rise||0):.05*sin(t*3)
   mesh.position.y=wet?.012*sin(t*2.1+k):Math.min(speed,2)*.014*Math.abs(sin(t*14))
   bones.head.position.y=(long?.434-.228*flight:kind==='loon'?.32:wet?.217:flies(kind)?.28:.15)+mesh.position.y
