@@ -38,10 +38,19 @@ export const rankOf=j=>ranks[min(5,max(0,j?.level||0))]
 
 // How far off somebody standing in the open at noon is picked out.
 const far=72
+const cover=new WeakMap()
+function inCover(w,q,v){
+ let sample=cover.get(q)
+ if(!sample||sample.at!==w.w.time||sample.x!==q.x||sample.z!==q.z){
+  sample={at:w.w.time,x:q.x,z:q.z,brush:inBoughs(w.atlas.source||w.atlas,q,v.felled)>.1}
+  cover.set(q,sample)
+ }
+ return sample.brush
+}
 function senses(w,d,g,p,alert,pace){
  const q=p.travel,r=distance(g,q),v=w.w.province
  if(q.deck||q.depth>.4||r>far*1.25||abs(q.y-g.y)>12)return false
- const low=posture(q),brush=low&&inBoughs(w.atlas.source||w.atlas,q,v.felled)>.1
+ const low=posture(q),brush=low&&inCover(w,q,v)
  return detect(g,q,w.w.time,()=>!v.fields?.some(f=>f.mist&&f.until>w.w.time&&hypot(q.x-f.x,q.z-f.z)<f.mist)&&
   clearSight(w.atlas,g.x,g.y+1.6,g.z,q.x,q.y,q.z,stature(q),v.felled,v.builds)&&
   !walled(d,g,q)&&!screened(g,q,v.sites,low===2?-1:low?-.5:0),

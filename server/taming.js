@@ -25,6 +25,8 @@ function gesture(game,e,q,refs){
 export function tameAnimal(game,e,players,pack,refs,stride,hp){
  if(e.young||!['fox','hare','deer','wolf'].includes(e.kind))return false
  const now=game.w.time,old=meetings.get(e)
+ // Avoid a second walk of the party unless somebody is offering a hand.
+ if(!old&&!players.some(q=>q.tool==='hands'&&q.posture===1&&q.pitch<-.045))return false
  const alarm=e.hp<hp||e.target||e.wind||e.flee>now||e.hurt>now||
   players.some(p=>(p.gunAt>now-1.6||p.cutAt>now-.6)&&distance(e,p)<38)
  if(old&&(alarm||now-old.last>.35||!players.includes(old.q)||distance(e,old.q)>28||
