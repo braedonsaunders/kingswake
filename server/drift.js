@@ -1,3 +1,4 @@
+import {learn,perk} from '../shared/growth.js'
 import {valuables,cargoNames} from '../shared/goods.js'
 import {quayGuard} from '../shared/citizens.js'
 import {stallsOpen} from '../shared/attend.js'
@@ -139,6 +140,7 @@ function uncover(world,p,id,hit){
   const late=h.rival&&world.w.time>=book.state['race.'+id]
   const gold=late?floor(h.gold/2):h.gold
   book.found['hoard.'+id]=p.name
+  learn(world,p,'salvaging',120,'dig:'+id)
   const origin=h.frost?hit:h,near=[p]
   for(const q of world.active.values()){
    const at=charts[id]?whereabouts(q):q.travel
@@ -239,6 +241,8 @@ export function takeBottle(world,p,id){
 function meet(world,p,o){
  const {w}=world,list=w.province.drift
  list.splice(list.indexOf(o),1)
+ learn(world,p,'salvaging',o.k==='crate'?55:25,'drift:'+o.k)
+ if(o.k==='crate'&&perk(p,'cratePegs'))award(world,p,{peg:2})
  const say=(title,text,extra)=>world.emit({type:'fished',only:p.id,k:o.k,title,text,x:o.x,z:o.z,...extra})
  if(o.k==='bottle'){
   if(random()>=.42||!grantMap(world,p))say('A letter in a bottle',fresh(p,'letter.',letters))

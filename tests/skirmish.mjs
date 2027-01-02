@@ -1,3 +1,4 @@
+import {setRank} from '../shared/growth.js'
 // A fight at a bandit camp, filmed. Keys and mouse only.
 // CAMP=<port id> STYLE=brave|parry|bow SECS= FILM=1 (every frame) MARK=1 (one picture for each blow)
 import {voyage,wait} from './harness.mjs'
@@ -7,7 +8,7 @@ const c=byRoad.get('road-'+(process.env.CAMP||'west')),style=process.env.STYLE||
 const v=await voyage(process.env.NAME||'skirmish',({p,w,world,ashore})=>{
  w.time=+process.env.CLOCK||800;const x=c.x+12*Math.sin(+process.env.FROM||0),z=c.z+12*Math.cos(+process.env.FROM||0)
  ashore(x,z,undefined,Math.atan2(c.x-x,z-c.z));p.hp=+process.env.HP||100
- Object.assign(p.gear,{sword:true,steel:style!=='plain',bow:true,coat:true});p.skills.fighting=+process.env.SKILL||2;p.belt=['sword','bow','axe'];p.tool=style==='bow'?'bow':style==='lose'?'hands':'sword'
+ Object.assign(p.gear,{sword:true,steel:style!=='plain',bow:true,coat:true});setRank(p,style==='bow'?'marksman':'block',+process.env.SKILL||10);p.belt=['sword','bow','axe'];p.tool=style==='bow'?'bow':style==='lose'?'hands':'sword'
 },{quality:process.env.QUALITY||'balanced',dpr:+process.env.DPR||1,width:1280,height:760})
 const {page}=v,film=[],log=[]
 const cdp=await page.context().newCDPSession(page)

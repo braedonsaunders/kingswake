@@ -1,4 +1,4 @@
-// What the player sees of their own hands. OUT=x.jpg [ONLY=axe,sword] [AT=0,.3,.5] [COAT=1 STEEL=1 GUARD=1 AIM=1 FIGHT=3] node tests/grips.mjs
+// What the player sees of their own hands. OUT=x.jpg [ONLY=axe,sword] [AT=0,.3,.5] [COAT=1 STEEL=1 GUARD=1 AIM=1 FIGHT=30] node tests/grips.mjs
 import {chromium} from 'playwright'
 const e=process.env,url=e.URL||'http://127.0.0.1:4181',only=(e.ONLY||'hands,axe,hammer,shovel,pick,sword,drill,lantern,bow').split(','),at=(e.AT||'0,.2,.46').split(',').map(Number)
 const w=+(e.W||620),h=Math.round(w*9/16)
@@ -10,11 +10,13 @@ try{
  await page.goto(url+'/blank')
  await page.evaluate(async([only,at,w,h,e])=>{
   const {T,r,photo}=await (await import('/tests/studio.mjs')).studio()
+  const {setRank}=await import('/shared/growth.js')
   const {loadProps}=await import('/src/props.js'),{loadSurfaces}=await import('/src/surfaces.js'),{makeHands}=await import('/src/hands.js')
   await Promise.all([loadProps(r),loadSurfaces(r)]);await new Promise(f=>setTimeout(f,1500))
   let i=0
   for(const kind of only)for(const s of at){
-   const hands=makeHands(),game={w:{time:9},p:{gear:{steel:!!e.STEEL,coat:!!e.COAT},skills:{fighting:+(e.FIGHT||0)},guard:!!e.GUARD,lamp:20},day:1,aim:!!e.AIM,drawWeight:e.AIM?1:undefined}
+   const hands=makeHands(),game={w:{time:9},p:{gear:{steel:!!e.STEEL,coat:!!e.COAT},guard:!!e.GUARD,lamp:20},day:1,aim:!!e.AIM,drawWeight:e.AIM?1:undefined}
+   setRank(game.p,'block',+e.FIGHT||1)
    for(let k=0;k<60;k++)hands.update(1/60,k/60,kind,0,0,w/h,game)
    for(let k=1;k<=20&&s;k++)hands.update(1/60,1+k/60,kind,s*k/20,0,w/h,game)
    hands.scene.background=new T.Color(0x8b9a90)

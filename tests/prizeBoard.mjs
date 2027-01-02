@@ -1,3 +1,4 @@
+import {setRank} from '../shared/growth.js'
 // From the wheel all the way to the enemy colours, using the same
 // paths as the crew and ordinary sword, guard, walking and use inputs.
 import {setTimeout as wait} from 'node:timers/promises'
@@ -10,7 +11,7 @@ export async function boardTrial(id,boat,observe){
  const tier=boats[id]?2*hulls[boat||boats[id][0]].tier-1:id==='night'&&boat!=='skiff'?4:7
  const {g,p,e,s,stats}=await trial(id,'board',0,{boat,perfect:boat==='skiff',observe({j,p}){
   if(j)return
-  p.skills.fighting=Math.min(6,tier-1);p.gear.sword=tier
+  setRank(p,'blade',Math.min(100,1+6*(tier-1)));p.gear.sword=tier
   if(boats[id]&&tier>=7){
    const shield=tier===7||tier===11?'heater':'buckler'
    p.gear[shield]=tier;(p.worn??={}).shield=shield

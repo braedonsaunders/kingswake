@@ -1,3 +1,4 @@
+import {setRank} from '../shared/growth.js'
 // A live fight on the cleared ground outside Ash. Use the belt and game
 // controls, including a simulated Xbox controller. Only the save is seeded.
 import assert from 'node:assert/strict'
@@ -10,7 +11,7 @@ import {fighters} from '../shared/combat.js'
 process.env.VITE_DIAG='1'
 const camp=byRoad.get('road-ash'),kind=process.env.FOE||'captain',latency=Number(process.env.DELAY??150)
 const v=await voyage('duel',({world,p,w,ashore})=>{
- w.time=700;p.shipless=false;p.skills.fighting=3;p.tool='sword'
+ w.time=700;p.shipless=false;setRank(p,'block',20);p.tool='sword'
  Object.assign(p.goods,{ammo:3})
  p.gear.pistol=true;p.belt=['axe','pick','shovel','sword','pistol','hammer',null,'lantern']
  const x=camp.x-6,z=camp.z+9,Z=z-2.58

@@ -1,3 +1,4 @@
+import {maxHealth} from '../shared/growth.js'
 import {loseHands,strikingPower} from './shipHands.js'
 import {prizeMate,prizePeople,seaPrizes} from '../shared/seaPrizes.js'
 import {crowns} from '../shared/purse.js'
@@ -229,7 +230,7 @@ export function boardersAction(world,p,a){
   if(!e.chest)open(world,s,e,p,true)
   dismiss(world,e);s.board=null
   // Somebody has a look at the worst of it.
-  for(const q of crew){q.hp=max(q.hp,min(100,q.hp+35));home(world,q,'prize',{name:e.name})}
+  for(const q of crew){q.hp=max(q.hp,min(maxHealth(q),q.hp+35));home(world,q,'prize',{name:e.name})}
   return defeat(world,e,s,true)
  }
 }

@@ -1,3 +1,4 @@
+import {newGrowth} from '../shared/growth.js'
 // The close-up tools run inside a blank Vite page. Use the same WebGPU
 // device and material library as the lake, with each tool's own lights.
 import * as T from 'three/webgpu'
@@ -55,7 +56,7 @@ export function mooredShip(chart,port){
 export function stageWorld(g){
  g.w.province.sites??={state:{},found:{},open:{}}
  g.w.fleet??={enemies:[],wrecks:[],shots:[]}
- g.p.gear??={};g.p.skills??={}
+ g.p.gear??={};g.p.growth??=newGrowth()
  return {
   safe:(k,f)=>f(),pace:0,steps:0,swings:{},swing:0,earth:[],heard:[],report(){},
   scope:{k:0,lens:(dt,f)=>f,turn:()=>1,aloft(){},draw(){}},

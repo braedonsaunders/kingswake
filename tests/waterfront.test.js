@@ -1,3 +1,4 @@
+import {setRank} from '../shared/growth.js'
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {World} from './sailors.js'
@@ -66,7 +67,8 @@ test('a crane doubles the next load only within reach and slipway repairs respec
  navyAction(world,p,{op:'repair'})
  assert(!s.repair)
  d.keep.wood=n-2
+ setRank(p,'shipwright',60);s.rig=10
  navyAction(world,p,{op:'repair'})
- assert.equal(s.repair,7)
+ assert.equal(s.repair,7);assert.equal(s.rig,100)
  assert.equal(d.stock.wood,n-2)
 })
