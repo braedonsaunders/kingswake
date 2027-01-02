@@ -1,3 +1,5 @@
+import {learn} from '../shared/growth.js'
+import {fightRates} from '../shared/fighting.js'
 import {give as credit} from './goods.js'
 import {butts,stand,marks,fly,push,rivals,attempt,shown,clear,rank,limit,eyes,quick,most} from '../shared/archery.js'
 import {bowVelocity} from '../shared/combat.js'
@@ -51,7 +53,12 @@ export function tickArchery(world){
  }
  if(!s.list.some(c=>!c.npc)){world.shoot=null;return say(world,{op:'off'})}
  let landed=false
- s.air=s.air.filter(h=>{if(h.lands>now)return true;h.c.scores[h.mark].push(h.score);h.c.total+=h.score;landed=true;return false})
+ s.air=s.air.filter(h=>{
+  if(h.lands>now)return true
+  h.c.scores[h.mark].push(h.score);h.c.total+=h.score;landed=true
+  if(h.score>0&&!h.c.npc)learn(world,world.active.get(h.c.id),'marksman',fightRates.shot,'butt:'+h.mark)
+  return false
+ })
  if(landed)say(world,{op:'state',...state(s)})
  if(s.phase==='gather'){if(now>=s.until)call(world,s)}
  else if(s.phase==='mark'){

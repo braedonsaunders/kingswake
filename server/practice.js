@@ -13,7 +13,9 @@ export function endPractice(game,p,done=false){
  if(!p.practice)return
  const e=game.w.enemies.find(e=>e.id===p.practice&&e.trainer===p.id)
  if(e)e.hp=e.wind=0
- delete p.practice
+ p.practice=undefined
+ const actor=game.world?.active.get(p.id)
+ if(actor)actor.practiceEnd=game.w.time+1
  const s=game.combat.stances.get(p.id)
  if(s)s.riposte=0
  lesson(game,p,done?'done':'leave')

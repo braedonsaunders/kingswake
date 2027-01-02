@@ -14,7 +14,7 @@ export const duelRules={
  quiet:.018,point:.018,masterCap:.21,lag:.20,press:.65,
  reply:.84,replyTime:.095,chain:.97,feint:.16,wrist:.06,feintCost:4,
  pair:{contact:.12,delay:.31,cost:7},hands:{contact:.16,delay:.36,heavy:.36,power:.68,damage:10,cost:6},
- light:9,heavy:26,dodge:28,bash:32,shove:25,block:18,crush:34,
+ maul:41,recovery:23,dodgeTime:.72,light:9,heavy:26,dodge:28,bash:32,shove:25,block:18,crush:34,
  dualBlock:1.45,glance:.6,breakTime:.68,open:1.22,broken:1.48,
  glanceCost:8,glanceForce:.72,giant:62,answer:24,repeat:7,repeatMax:3,rest:.74,
  gap:1.62,disarm:1.65,down:1.35,knockback:1.25,
@@ -39,3 +39,9 @@ const blows={
 const lines=new Map(Object.entries(blows).flatMap(([z,list])=>list.split(' ').map(move=>[move,z])))
 export const strikeZone=move=>lines.get(move)||'right'
 export const zoneOf=e=>zones.includes(e?.zone)?e.zone:strikeZone(e?.move)
+
+// One commitment lasts until the edge arrives. Repeating one cut at the
+// first available moment is progressively more tiring than changing line.
+export function feintWindow(p){
+ return r.feint+(perk(p,'recoverPoint')&&gripTree(p.tool)==='oneHanded'?r.wrist:0)
+}

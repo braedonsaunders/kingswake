@@ -1,5 +1,5 @@
-import {learn,maxHealth,perk,rank} from '../shared/growth.js'
 import {travelPractice} from './concealment.js'
+import {learn,rank,perk,maxHealth} from '../shared/growth.js'
 import {lifeRate} from '../shared/life.js'
 import {nearWarmFire} from '../shared/cookFire.js'
 import {hutAt} from '../shared/iceRig.js'

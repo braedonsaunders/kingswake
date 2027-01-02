@@ -116,7 +116,7 @@ test('a bow requires ownership and aiming at a person escalates faster than open
 
 test('only accepted combat starts a disturbance, no client-supplied crime or target',()=>{
  const {w,p,v}=crew()
- for(const a of [{type:'justice',op:'assault',level:3},{type:'combat',move:'attack'},
+ for(const a of [{type:'justice',op:'assault',level:3},{type:'combat',move:'pair'},
   {type:'combat',move:'bash'},{type:'combat',move:'unknown'}])w.action(p,a)
  tick(w)
  assert.ok(!p.justice)
