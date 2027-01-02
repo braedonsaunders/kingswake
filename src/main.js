@@ -41,13 +41,15 @@ import {makeBarter} from './barter.js'
 import {makeLine} from './line.js'
 import {makeMotion} from './remoteMotion.js'
 import {openTesting} from './testing.js'
+import {makeSkillBook,riseNote} from './skillBook.js'
+import './skillBook.css'
 import {makeLedger} from './ledger.js'
 import {sayAt} from './throng.js'
 import './style.css'
 import './opening.css'
 import {makeOpening} from './opening.js'
 import {BEDROCK} from '../shared/digging.js'
-import {heading,goods,plans,crafts,talents,tools,distance,strokes,narrow,wide,brushAt} from '../shared/rules.js'
+import {heading,goods,plans,crafts,tools,distance,strokes,narrow,wide,brushAt} from '../shared/rules.js'
 import {makePenBook} from './penBook.js'
 import {waterHUD} from './swimming.js'
 import {diveFind} from '../shared/dives.js'
@@ -775,6 +777,7 @@ function back(){
   const leave=talkNow?.mark?.leave;resume();leave?.();return
  }
  if(menuPage==='kitOut'&&g.equipment.back())return
+ if(menuPage==='journal'&&tab==='Skills'&&g.skillBook.back())return
  if(menuPage==='pack'&&g.inventory.padBack())return
  if(menuPage==='bind'){pads.cancel();options()}
  else if(menuPage==='guide'&&guideFrom==='settings')options()
@@ -785,7 +788,7 @@ function back(){
 }
 function registerKey(){
  const {w,p}=g
- return JSON.stringify([suppliesAt(g.w,g.p),p.gear,p.perks,p.skills,w.province.builds,w.province.encounters])
+ return JSON.stringify([suppliesAt(g.w,g.p),p.gear,w.province.builds,w.province.encounters])
 }
 // Where one is, on foot or at the wheel.
 const here=()=>g.walker||g.p.ship
@@ -841,18 +844,19 @@ function shoreLedger(){
 function journal(which=tab){
  menuPage='journal';tab=which
  const {p,w}=g
- const carried=suppliesAt(w,p),skill=which==='Skills',make=which==='Crafting',outpost=which==='Settlement'
+ if(which==='Skills'){
+  modal(which,'<section id="skill-book"></section>','',true)
+  return g.skillBook.open($('skill-book'))
+ }
+ const carried=suppliesAt(w,p),make=which==='Crafting',outpost=which==='Settlement'
  const list=make?Object.entries(crafts).map(([k,c])=>{
   const done=p.gear[k==='order'?'steel':k],image={order:'steel',meal:'trailbread',glass:'lantern'}[k]||k
   const art=k==='skiff'?icon('compass'):k==='glass'?icon('lantern'):`<img alt="" src="/art/gear/${image}.webp">`
   return `<button class="card jl-craft" data-do="craft-${k}" ${done?'disabled':''}><i>${art}</i><div><strong>${c.name}</strong><span class="desc">${c.desc}</span>${done?'<small>Owned</small>':stock(c.cost,carried,true)}</div></button>`
- }).join(''):skill?Object.entries(talents).map(([k,[name,desc,s,r]])=>{
-  const done=p.perks[k],level=p.skills[s],art={logger:'axe',mason:'pick',guard:'sword',sailor:'compass',artisan:'hammer'}[k]
-  return `<button class="card jl-skill" data-do="talent-${k}" ${done?'disabled':''}>${icon(art)}<div><small>${s}</small><strong>${name}</strong></div><span class="desc">${desc}</span><div class="jl-progress"><small>${done?'Learned':level>=r?'Ready to learn':'Level '+level+' / '+r}</small><i style="--rank:${Math.min(100,level*100/r)}%"></i></div></button>`
  }).join(''):which==='Bounties'?warrants():shoreLedger()
  const title=outpost?'Outposts':which
- const hint=skill?'Practice a skill to unlock its perk. Select an unlocked perk to learn it.':make?'Use materials from your pack and nearby town stores. Visit a workshop for advanced recipes.':outpost?'Locate a building or change the order of construction.':'Track a camp, defeat the fighters and collect the reward from their chest.'
- const summary=make?stock(carried):skill?Object.keys(talents).filter(k=>p.perks[k]).length+' / '+Object.keys(talents).length+' learned':outpost?many(w.province.builds.length,'building'):marches.filter(c=>!w.province.encounters?.[c.id]?.looted).length+' rewards remaining'
+ const hint=make?'Use materials from your pack and nearby town stores. Visit a workshop for advanced recipes.':outpost?'Locate a building or change the order of construction.':'Track a camp, defeat the fighters and collect the reward from their chest.'
+ const summary=make?stock(carried):outpost?many(w.province.builds.length,'building'):marches.filter(c=>!w.province.encounters?.[c.id]?.looted).length+' rewards remaining'
  modal(title,`<section class="jl"><header><div><h2>${title}</h2><span>${hint}</span></div><aside>${summary}</aside></header><div class="grid">${list}</div></section>`,'',true)
  modalKey=registerKey()
 }
@@ -1226,7 +1230,6 @@ function trigger(k){
  }
  else if(k.startsWith('tab-'))journal(k.slice(4))
  else if(k.startsWith('craft-'))send('craft',{kind:k.slice(6)})
- else if(k.startsWith('talent-'))send('talent',{key:k.slice(7)})
  else if(k.startsWith('priority-')||k.startsWith('cancel-'))ocean.move(k.split('-')[0],{id:+k.split('-')[1]})
 }
 $('sound').onclick=()=>{settings.mute=!settings.mute;sound.unlock();sound.volume();save();$('sound').innerHTML=icon(settings.mute?'mute':'sound');document.body.classList.toggle('muted',settings.mute)}
@@ -1531,6 +1534,7 @@ window.addEventListener('keydown',e=>{
   }
  }
  if(g.mode==='nav'||g.mode==='workshop')return
+ if(g.mode==='dialog'&&menuPage==='journal'&&tab==='Skills'&&g.skillBook.key(e)){e.preventDefault();return}
  if(g.counter.active&&g.counter.key(e))return
  if(e.target.matches('input,select')&&e.code!=='Escape')return
  if(g.earthTools.key(e.code)){e.preventDefault();return}
@@ -1568,6 +1572,7 @@ function standing(){
  pose();menuPage='standing'
  modal('Standing',standingPage(g.p))
 }
+g.skillBook=makeSkillBook(g,send)
 const ledger=makeLedger(g,{testing:()=>openTesting(g,send),page:()=>menuPage,tab:()=>tab,resume,pack,journal,standing,map:()=>openBook()})
 const soar=g.soar=later(()=>import('./soar.js').then(m=>m.makeSoar(g,{send,note,modal,btn,mode,lock,pause,resume,fullscreen,page:k=>menuPage=k,book:()=>openBook(),ocean:()=>ocean,sound:k=>sound.play(k,.6),
  release(){keys.clear();mouseDown=guard=false;g.aim=false}})),{values:['on','body','approach'],waits:['start','go','trigger'],rest:{ending:()=>'',preview:()=>'',choices:()=>({})}})
@@ -1597,6 +1602,7 @@ else if(!earlyFront)home()
 if(sessionStorage.kwBack||invited){joining=sessionStorage.kwGame||invited;delete sessionStorage.kwGame;delete sessionStorage.kwBack;account.known().then(me=>{if(me.name&&g.mode==='menu')start()})}
 // The journal is drawn again when something on it has changed, where it was.
 function freshen(){
+ if(tab==='Skills')return g.skillBook.refresh()
  if(modalKey===registerKey())return
  const scroll=$('dialog').firstChild.scrollTop,focused=document.activeElement.dataset.do
  journal();$('dialog').firstChild.scrollTop=scroll
@@ -2043,6 +2049,7 @@ async function start(){
    const ear=g.walker||(m.local&&g.helm)
    if(ear)sound.near(m.sound,m.at,ear,m.local?(sound.talking?.42:1)*m.v:1)
   }
+  if(m.type==='growth'){const line=riseNote(m);if(line)note(line);return}
   if(m.type==='notice'){g.ferry.refused();
    if(m.call)sound.say(m.call.text,{exact:true,voice:skipper[m.call.hunt].who,subtitle:false,wait:1})
    if((m.text==='Move closer and face a resource'||m.text==='Aim at earth within reach')&&(mouseDown||keys.has('KeyX'))&&g.clock-(g.lastHint||0)<3)return

@@ -1,0 +1,40 @@
+// An incoming left is met on the left of the defender's screen. Keep
+// these names through wind-up, contact, replay and the fighting lesson.
+import {attr,perk,rank} from './growth.js'
+import {edgeTree,gripTree} from './fighting.js'
+import {melee} from './weapons.js'
+
+export const zones=['top','left','right','low']
+export const canGuard=k=>k==='hands'||melee(k)
+export const offhand=p=>p.tool==='sword'&&p.belt?.find(k=>(k==='knife'||k==='wand')&&p.gear?.[k])||null
+
+// Seconds on the lake clock, points of breath and relative force.
+export const duelRules={
+ perfect:.32,master:.085,blade:.025,blockSkill:.00045,weaponSkill:.00025,dexterity:.0015,
+ quiet:.018,point:.018,masterCap:.21,lag:.20,press:.65,
+ reply:.84,replyTime:.095,chain:.97,feint:.16,wrist:.06,feintCost:4,
+ pair:{contact:.12,delay:.31,cost:7},hands:{contact:.16,delay:.36,heavy:.36,power:.68,damage:10,cost:6},
+ light:9,heavy:26,dodge:28,bash:32,shove:25,block:18,crush:34,
+ dualBlock:1.45,glance:.6,breakTime:.68,open:1.22,broken:1.48,
+ gap:1.62,disarm:1.65,down:1.35,knockback:1.25,
+}
+const r=duelRules
+export const perfectWindow=()=>r.perfect
+export function masterWindow(p){
+ const edge=edgeTree(p.tool)
+ return Math.min(r.masterCap,r.master+(edge==='blade'?r.blade:0)+
+  (rank(p,'block')-1)*r.blockSkill+(rank(p,edge||gripTree(p.tool))-1)*r.weaponSkill+
+  (attr(p,'dexterity')-1)*r.dexterity+(perk(p,'shieldQuiet')?r.quiet:0)+(perk(p,'bladePoint')&&edge==='blade'?r.point:0))
+}
+
+// Fixed attacks, including the water and winter hunts. Side cuts which
+// alternate with a return are assigned a hand at the start of the wind.
+const blows={
+ top:'crush fang thump reply lastbeat castbranch bill stoop hookbill coalroar caststake shroud mawsnap sound keel hewer heave quake rockfall snap stamp bound tear savage wingRake peck talons trample houndBite maul leap',
+ low:'thrust shove roll bankrush afterwind painter breach pin whitehart tines upwell undertow upstrike hookice bough uproot surge buck gore toss prong ankles rush charge',
+ left:'return hook longshadow theft filaments wingbeat clout broadtail scythe sweep rake rack',
+ right:'cut knife pair feint slough gunwale crosswind pendulum rakeOars lash swipe arrow shot'
+}
+const lines=new Map(Object.entries(blows).flatMap(([z,list])=>list.split(' ').map(move=>[move,z])))
+export const strikeZone=move=>lines.get(move)||'right'
+export const zoneOf=e=>zones.includes(e?.zone)?e.zone:strikeZone(e?.move)

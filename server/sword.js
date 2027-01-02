@@ -1,3 +1,4 @@
+import {maxStamina} from '../shared/growth.js'
 import {costs,parryWindow,replyWindow} from '../shared/combat.js'
 import {blockShare,blockWidth,shieldOut,setOf} from '../shared/armour.js'
 
@@ -9,7 +10,7 @@ export function meet(p,s,now,move,front){
  const hard=move==='crush'||move==='shove'||move==='hook'
  const cost=(hard?costs.crush:costs.block)*blockShare(p)
  if(now-s.guardAt<=parryWindow&&p.stamina>=costs.block*blockShare(p)){
-  s.guardAt=-10;p.stamina=min(100,p.stamina+14)
+  s.guardAt=-10;p.stamina=min(maxStamina(p),p.stamina+14)
   if(move!=='arrow'||setOf(p)==='lakeguard')s.riposte=now+replyWindow
   return 'parry'
  }

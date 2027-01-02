@@ -1,4 +1,4 @@
-import {learn,perk,maxHealth} from '../shared/growth.js'
+import {maxHealth,learn,perk} from '../shared/growth.js'
 import {give as credit,reward as award} from './goods.js'
 import {homeNear} from '../shared/farms.js'
 import {jobs,jobOf,pickings,mowPoint,hayBed,reach,ladder} from '../shared/farmFolk.js'

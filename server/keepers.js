@@ -25,7 +25,7 @@ export const barOf=town=>{const l=town.lots.find(l=>l.room);if(!l)return null;co
 // The trainer stands at the staffed bar. Check again when silver changes hands.
 export function trainerAt(world,p){
  const q=p.travel
- if(!q||p.down||p.soar||p.justice?.level||q.row||q.ride||q.deck)return
+ if(!q||p.down||p.flight||p.soar||p.justice?.level||q.row||q.ride||q.deck)return
  const d=townAt(world.atlas,q.x,q.z),bar=d&&barOf(d)
  if(!bar||!(hypot(q.x-bar.x,q.z-bar.z)<=6.5&&Math.abs(q.y-bar.y)<=3))return
  const at=d.local(q.x,q.z),l=bar.lot

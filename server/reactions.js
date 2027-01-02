@@ -43,13 +43,15 @@ export function recoil(e,hit,now){
 export function interrupt(game,p,hit){
  p.wound=hit;p.reload=null
  if(!hit.hard)return
+ const stance=game.combat.stances.get(p.id)
+ if(!hit.grave&&stance?.brace>game.w.time){delete stance.brace;return true}
  const wearer=game.world?.active.get(p.id),brace=wearer?.braced
  if(!hit.grave&&brace?.until>game.w.time&&wearer.worn?.body===brace.key){
   delete wearer.braced
   game.msg('The seam holds.','block',p.id)
   return true
  }
- const s=game.combat.stances.get(p.id)
+ const s=stance
  p.stagger=max(p.stagger||0,game.w.time+(hit.grave?.86:.38))
  p.aim=p.guard=false
  if(s){s.guard=false;s.aimAt=null;s.step=0}

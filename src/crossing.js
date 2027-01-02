@@ -1,5 +1,5 @@
-import {digSkill} from '../shared/kit.js'
 import {maxHealth} from '../shared/growth.js'
+import {digSkill} from '../shared/kit.js'
 import {orderEntry,hallEntry} from './orderEntry.js'
 import {watchPlace} from '../shared/watchPlaces.js'
 import {millOffer} from './millwright.js'
