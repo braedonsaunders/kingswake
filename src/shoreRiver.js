@@ -105,7 +105,7 @@ export function lift(b,ground,lights,kit){
   }
   for(const f of sides)stake(m,f*(rows[0]*.31+.15),-.3,0,1.2,.09)
  }
- pile(8.6,-6.2,[5,4,3,2],.15,1);pile(8.9,-.6,[4,3],1.45,6)
+ pile(12.6,.6,[5,4,3,2],.15,1);pile(11.6,9.4,[4,3],1.45,6)
  // Logs on their way up.
  const riding=[0,1,2,3].map(i=>kit.moving(m=>{
   log(m,[-1.55,0,0],[1.55,0,0],.3,{m:'bark',tint:pick(bark,i+2),end:0xd6b488,sides:12})

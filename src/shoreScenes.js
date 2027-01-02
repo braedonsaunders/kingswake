@@ -212,7 +212,7 @@ function raft(b,ground,lights){
  }
  m.put('bedroll',-.4,0,-.4,1.4,1.3);m.put('basket',.9,0,-.5,0,1);m.put('jug',.5,0,.1,0,1.2)
  // Washing on a line: the river got into everything.
- const a=[1.9,ground(1.9,5.2),5.2],c=[6.2,ground(6.2,6.6),6.6]
+ const a=[-7.6,ground(-7.6,10.2),10.2],c=[-3.3,ground(-3.3,11.6),11.6]
  for(const p of [a,c])b.tube('bark',0x6d5a47,[[p[0],p[1]-.3,p[2]],[p[0],p[1]+1.95,p[2]]],t=>.07-.02*t,8)
  const line=t=>{const p=along(a,c,t);p[1]+=1.85-.18*sin(PI*t);return p}
  b.cord(Array.from({length:13},(_,i)=>line(i/12)),.011,flax)

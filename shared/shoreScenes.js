@@ -131,7 +131,7 @@ export const shoreScenes=[
   // The ladder that dragged the logs up out of the gorge, and its wheel.
   id:'shore-scene.lift',scene:'lift',name:'The Log Ladder',x:41465.98,z:4540.51,y:0,yaw:-.393,r:30,
   floors:[],
-  solids:[box(3.4,-5.4,6,2.8,12),box(8.6,-6.2,3.6,5,10),box(8.9,-.6,5,2.8,8),box(7.6,6.8,4,3.4,10,.5),post(4.4,5.6,.7,9),post(4.9,-3.7,.2,12),box(-3,-5.4,5,2.4,8)],
+  solids:[box(3.4,-5.4,6,2.8,12),box(12.6,.6,3.6,5,10),box(11.6,9.4,5,2.8,8),box(7.6,6.8,4,3.4,10,.5),post(4.4,5.6,.7,9),post(4.9,-3.7,.2,12),box(-3,-5.4,5,2.4,8)],
   clear:[{x:2,z:-3,r:10,lawn:true},{x:8,z:4,r:6,lawn:true},{x0:-16,z0:-5,x1:2,z1:-5,r:4},{x:9,z:-6,r:4},{x:-13,z:1,r:9},
    // Open across the gorge, to be seen from the other bank.
    {x0:-6,z0:-2,x1:-52,z1:4,r:11,sight:true},{x0:-8,z0:-8,x1:-36,z1:-52,r:12,sight:true},{x0:-14,z0:2,x1:-46,z1:42,r:11,sight:true}],
