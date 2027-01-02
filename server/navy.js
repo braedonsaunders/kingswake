@@ -1319,7 +1319,8 @@ function hit(w,v,attacker,damage,kind,x=v.x,z=v.z,ball){
  if(v.id<0&&boarded(w,v))return
  if(v.ruse&&chaseHit(w,v,attacker,kind,creditCrew))return
  if(v.hunt==='assize'&&!v.ruse&&attacker?.id>0&&!smallFry(attacker)&&!challenged(attacker))return
- if(v.id<0&&attacker?.id>0&&kind!=='ram')provoke(w,v,attacker)
+ // Harbour fire carries the visitor's id for credit, not consent to a duel.
+ if(v.id<0&&attacker?.id>0&&kind!=='ram'&&!ball?.battery)provoke(w,v,attacker)
  const brace=v.brace>7||v.drumUntil>w.w.time?.38:1
  const line=flagship(v),closed=line&&v.hp>v.rating*.5
  const shelteredCrew=v.raidFit||v.hunt==='toll'||v.contract?.convoy
