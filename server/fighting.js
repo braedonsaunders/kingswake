@@ -14,7 +14,7 @@ export function opponent(game,p,e){
   !e.friend&&!e.ally&&!e.calm&&!e.surrendered&&!e.yield&&!e.fled&&!e.leaving&&!e.placeAnimal&&!e.tame&&!e.team&&!e.testing&&
   !(e.faction&&passage(game.world,game.world.active.get(p.id),e.faction)))
 }
-export function train(game,p,e,tree,n){
+function train(game,p,e,tree,n){
  const who=game.world.active.get(p.id)
  if(who?.growth===p.growth)learn(game.world,who,tree,n,'fight:'+e.id)
 }
@@ -27,7 +27,7 @@ export function bleed(p,e,t,d=3,n=3,burn=false){
  if(e.den&&!e.index||e.bleed?.until>t&&(e.bleed.n||5)>n)return
  e.bleed={at:e.bleed?.at>t?e.bleed.at:t+1,by:p.id,until:t+d+.05,n,burn}
 }
-export const slow=(e,t)=>{e.slow=max(e.slow||0,t+2.5)}
+const slow=(e,t)=>{e.slow=max(e.slow||0,t+2.5)}
 export const spoil=(e,t)=>{e.limp=max(e.limp||0,t+4)}
 export function interruptFoe(e,t,stun){
  if(!e.den&&!e.danger&&!(e.stun>t))stun(e,t,.62)

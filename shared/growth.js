@@ -90,6 +90,7 @@ export function setRank(p,tree,n){
  const g=p.growth??=newGrowth(),xp=threshold(n,pace.practice)
  g.total=Math.min(threshold(maxLevel,pace.character),g.total+Math.max(0,xp-(g.xp[tree]||0)))
  g.xp[tree]=xp
+ for(const row of byTree.get(tree).perks)if(row.rank>n&&row.options.length>1)delete g.choices[tree+row.rank]
  return true
 }
 const practice=new WeakMap()
@@ -114,6 +115,8 @@ export function discover(world,p,amount=pace.place){
  if(p?.growth&&Number.isFinite(amount)&&amount>0)return award(world,p,null,amount)
  return 0
 }
+// Keep fractional travel on the same rank boundaries as whole seconds.
+const seconds=n=>Math.round(n*1e6)/1e6
 function award(world,p,tree,gain){
  const g=p.growth,before=level(p)
  let rise=0
@@ -121,10 +124,10 @@ function award(world,p,tree,gain){
   const n=rank(p,tree),xp=g.xp[tree]||0
   gain=Math.min(threshold(100,pace.practice)-xp,gain)
   if(gain<=0)return 0
-  g.xp[tree]=xp+gain
+  g.xp[tree]=seconds(xp+gain)
   if(rank(p,tree)>n)rise=rank(p,tree)
  }
- g.total=Math.min(threshold(maxLevel,pace.character),g.total+gain)
+ g.total=Math.min(threshold(maxLevel,pace.character),seconds(g.total+gain))
  const next=level(p)
  if(rise||next>before)world.emit?.({type:'growth',only:p.id,tree,rank:rise,level:next>before?next:0})
  return gain

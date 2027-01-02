@@ -200,3 +200,19 @@ test('healing food and medicines still work beyond the initial bars',()=>{
  treat(world,p,'tonic')
  assert.equal(p.stamina,120)
 })
+
+test('fractional practice crosses the same boundaries as whole seconds, and lower test ranks clear locked forks',()=>{
+ const p=player(),world={w:{time:0}}
+ for(let i=0;i<500;i++){
+  learn(world,p,'navigation',.2)
+  if(i===109)assert.equal(rank(p,'navigation'),2)
+ }
+ assert.equal(p.growth.total,100)
+ assert.equal(level(p),2)
+ setRank(p,'navigation',75)
+ choose(p,'pinShoal');choose(p,'pinKeel')
+ setRank(p,'navigation',60)
+ assert.ok(validGrowth(p))
+ assert.equal(choice(p,'navigation',75),undefined)
+ assert.equal(choice(p,'navigation',30),'pinKeel')
+})

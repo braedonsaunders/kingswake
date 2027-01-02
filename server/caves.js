@@ -8,7 +8,7 @@ import {fighters} from '../shared/combat.js'
 import {give} from './goods.js'
 import {holdTool} from '../shared/kit.js'
 import {DAY} from '../shared/skies.js'
-const {hypot,abs,min,max,sin,cos,atan2,sign}=Math
+const {hypot,abs,min,max,sin,atan2,sign}=Math
 
 export const caveState=(world,id)=>{
  const book=world.w.province.caves??={}
