@@ -1,3 +1,4 @@
+import {rank} from './growth.js'
 import {shopPoint} from './shops.js'
 import {byRoad} from './marches.js'
 
@@ -28,7 +29,7 @@ export function townSite(step,d,w){
 }
 
 export const progressOf=p=>({
- victory:p.ship?.victories||0,logging:p.skills?.logging||0,mining:p.skills?.mining||0,
+ victory:p.ship?.victories||0,logging:p.jobs?.logging||0,mining:p.jobs?.mining||0,
  landed:p.angling?.landed||0,released:p.angling?.released||0
 })
 const tasks={victory:'Defeat a hostile ship at sea',logging:'Split a fresh trunk',mining:'Mine stone or dig with a spade',landed:'Land a fresh fish',released:'Release a fresh catch'}
@@ -40,7 +41,7 @@ export function choiceBlock(w,p,entry,option){
   if(!camp?.cleared&&!camp?.retired)return 'Clear the camp first.'
  }
  if(!need)return ''
- if(need==='sailing'&&!(p.skills?.sailing>=3))return 'Reach Sailing 3'
+ if(need==='sailing'&&rank(p,'sailing')<3)return 'Reach Sailing 3'
  if(need.startsWith('road-')){
   const camp=w.province.encounters?.[need]
   if(!camp?.cleared&&!camp?.retired)return 'Clear '+byRoad.get(need).name

@@ -83,6 +83,9 @@ test('Cabins keep the actual workshop, store and cooking rules at sea, survive r
  g.w.workshop.known.salt=true;p.goods.food=4;p.food=24
  act({op:'craft',id:pot.id,kind:'serve'})
  assert.equal(p.food,100);assert.equal(p.goods.food,3)
+ assert.equal(p.growth.xp.provisioning,36)
+ act({op:'craft',id:pot.id,kind:'serve'})
+ assert.equal(p.growth.xp.provisioning,36,'no practice for an unserved meal')
  assert.equal(nearby(g.w,p).find(o=>o.at==='hold').goods,s.goods)
  const loaded=new World(JSON.parse(JSON.stringify(g.save()))).add('a','Katherine')
  assert.deepEqual(loaded.ship.furniture,s.furniture)

@@ -1,3 +1,4 @@
+import {perk} from '../shared/growth.js'
 import {watchChart} from './watchChart.js'
 import {fair,fairOpen,postedRoads} from '../shared/winter.js'
 import {shipless} from '../shared/start.js'
@@ -29,7 +30,7 @@ import {pad} from './pad.js'
 import {chartAim,landCourse} from './waypoint.js'
 import {races,raceById} from '../shared/races.js'
 import {awake,eras} from '../shared/echoes.js'
-import {maxWaypoints,clamp,range,nearest,plot,draught,hulls,channel,tau,pi,sailWind,apparentWind,specs,ammo} from '../shared/navy.js'
+import {maxWaypoints,bearing,clamp,range,nearest,plot,draught,hulls,channel,tau,pi,sailWind,apparentWind,specs,ammo} from '../shared/navy.js'
 import {plans} from '../shared/rules.js'
 import {roomMap} from '../shared/rooms.js'
 import {places} from '../shared/gazetteer.js'
@@ -50,6 +51,52 @@ const wind8=['N','NE','E','SE','S','SW','W','NW']
 export const heading=b=>degrees(b)+' '+wind8[((Math.round(b*4/pi)%8)+8)%8]
 // Keep the hydrographic reading separate from the survey used for collision.
 const barge={}
+// Called when selecting a pin or receiving its course, never in the map draw loop.
+function readings(p,s,q,chart,path,length,town){
+ if(!perk(p,'pinBearing'))return ''
+ const notes=['Out '+degrees(bearing(s,q))]
+ if(perk(p,'pinTime')&&Math.abs(s.speed)>.5){
+  const secs=Math.ceil((length||range(s,q))/Math.abs(s.speed))
+  notes.push(secs<60?secs+' s':Math.ceil(secs/60)+' min')
+ }
+ if(perk(p,'pinKeel')&&!q.dry)notes.push((depthAt(chart,q)-draught(specs(s))).toFixed(1)+' m clear')
+ if(perk(p,'pinPort')&&town)notes.push(distanceLabel(range(q,town))+' to '+town.name)
+ if(perk(p,'pinReturn'))notes.push('Back '+degrees(bearing(q,s)))
+ if(perk(p,'pinTurn')){
+  const turn=delta(bearing(s,path[0]||q),s.yaw)
+  notes.push(turn===0?'Ahead':(turn>0?'Right ':'Left ')+Math.abs(turn)+'°')
+ }
+ if(length&&perk(p,'pinApproach'))notes.push('Approach '+degrees(bearing(path.at(-2)||s,path.at(-1))))
+ if(length&&perk(p,'pinShoal')){
+  // A lead line gives spot soundings, never a promise that a channel is clear.
+  let depth=Infinity
+  for(const [i,to] of path.entries()){
+   const from=path[i-1]||s,n=Math.min(12,Math.ceil(range(from,to)/40))
+   for(let j=1;j<=n;j++)depth=Math.min(depth,depthAt(chart,{x:from.x+(to.x-from.x)*j/n,z:from.z+(to.z-from.z)*j/n}))
+  }
+  notes.push('Least sampled '+depth.toFixed(1)+' m')
+ }
+ if(length&&perk(p,'pinLeg'))notes.push('Longest '+distanceLabel(Math.max(...path.map((to,i)=>range(path[i-1]||s,to)))))
+ if(path.length>1&&perk(p,'pinBend')){
+  let bend=0,at=0
+  for(let i=1;i<path.length;i++){
+   const turn=Math.abs(delta(bearing(path[i-1],path[i]),bearing(path[i-2]||s,path[i-1])))
+   if(turn>bend){bend=turn;at=i}
+  }
+  notes.push(bend?'Turn '+bend+'° at mark '+at:'Straight course')
+ }
+ return '<small>'+notes.join(' · ')+'</small>'
+}
+const delta=(a,b)=>Math.round(Math.atan2(Math.sin(a-b),Math.cos(a-b))*180/Math.PI)
+export function chartInfo(s,q,chart,route,p){
+ if(!q)return ''
+ const pos=chart.lonlat(q.site?.x??q.x,q.site?.z??q.z),town=chart.nearest(q.x,q.z)
+ const path=route?.length?route:s.route.length&&range(s.route.at(-1),q)<1?s.route:[]
+ const length=path.reduce((sum,p,i)=>sum+range(p,i?path[i-1]:s),0)
+ const kind=q.kindName||(q.id&&bySettlement.get('h.'+q.id)?.kind)
+ return '<b>'+(q.name||(range(q,town)<12?town.name:'Chart pin'))+'</b><small>'+(kind?kind+' · ':'')+(length?distanceLabel(length)+' by water':distanceLabel(range(q,s))+' direct')+
+ (q.site?' &nbsp; · &nbsp; '+distanceLabel(range(q.site,q))+' from anchorage':'')+'</small><small>'+pos.lat.toFixed(4)+'° N &nbsp; '+Math.abs(pos.lon).toFixed(4)+'° W &nbsp; / &nbsp; '+(q.dry?Math.round(chart.height(q.x,q.z))+' m above the lake':'Depth '+depthAt(chart,q).toFixed(1)+' m')+'</small>'+readings(p,s,q,chart,path,length,town)
+}
 export function depthAt(chart,q){
  const d=chart.sounding?.(q.x,q.z)
  return Number.isFinite(d)?Math.max(0,d):Math.max(0,-chart.height(q.x,q.z))

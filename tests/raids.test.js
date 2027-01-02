@@ -70,7 +70,7 @@ test('left to it, the town fights back, and loses no more than it can bear',()=>
 })
 test('knock the captain down and it is over, and what was in the sacks stays',()=>{
  const t=town();const b=t.talk();t.say('fight');t.run(1);const had=t.stock.wood+t.stock.stone+t.stock.food
- t.world.marches.strike(b,{skills:{fighting:0}},400);assert.equal(b.hp,1);assert.ok(b.yield);assert.ok(t.run(120,()=>t.ev('won').length));assert.equal(t.d.flags,1);assert.ok(t.stock.gold>100);assert.ok(t.stock.wood+t.stock.stone+t.stock.food>=had-8);assert.equal(t.ev('yield').length,1)
+ t.world.marches.strike(b,{ally:true},400);assert.equal(b.hp,1);assert.ok(b.yield);assert.ok(t.run(120,()=>t.ev('won').length));assert.equal(t.d.flags,1);assert.ok(t.stock.gold>100);assert.ok(t.stock.wood+t.stock.stone+t.stock.food>=had-8);assert.equal(t.ev('yield').length,1)
 })
 test('a guard in the tower gives more warning, and shoots',()=>{
  const t=town({souls:6,tower:true});t.run(60,()=>t.call()?.k==='raid');assert.ok(t.run(4,()=>t.ev('sight').length));t.talk();t.say('fight');t.heard.length=0;assert.ok(t.run(30,()=>t.heard.some(m=>m.type==='combat'&&m.kind==='arrow'&&!m.hostile)),'no arrow');assert.ok(t.run(60,()=>t.heard.some(m=>m.type==='combat'&&['pierce','head'].includes(m.kind))),'never hit')

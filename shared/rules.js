@@ -1,3 +1,4 @@
+import {perk} from './growth.js'
 import {stature} from './posture.js'
 import {arms,thrown} from './weapons.js'
 import {guns} from './arms.js'
@@ -20,20 +21,13 @@ export const plans = {
 export const crafts={
   meal:{name:'Trail bread',cost:{food:1},desc:'Bake a loaf for your pack. Restores 32 health and 46 hunger when eaten.'},
   bow:{name:'Bow',cost:{wood:4,stone:2},desc:'Shoot up to 30 metres. You never run out of arrows.'},
-  drill:{name:'Crank borer',cost:{wood:3,ore:2,stone:4},desc:'Drive a passage through rock and hill. Requires a forge or 3 ranks in mining.'},
-  steel:{name:'Refit cutlass',cost:{ore:4,wood:3},desc:'Deal 46 damage. Requires the forge and 3 ranks in mining.'},
+  drill:{name:'Crank borer',cost:{wood:3,ore:2,stone:4},desc:'Drive a passage through rock and hill. Requires a forge or Gathering 10.'},
+  steel:{name:'Refit cutlass',cost:{ore:4,wood:3},desc:'Deal 46 damage. Requires the forge and Gathering 10.'},
   order:{name:'Commission blade',cost:{gold:6},desc:'Buy the same cutlass from the town smith. Requires a forge.'},
   coat:{name:'Riveted coat',cost:{ore:3,gold:3},desc:'Stops a quarter of every blow and a fifth of every shot. Requires a forge.'},
   glass:{name:'Beacon lens',cost:{stone:5,ore:2},desc:'Fit it to your lantern, and the light reaches half as far again. Requires a forge.'},
   skiff:{name:'Rowing skiff',cost:{wood:12,ore:2},desc:'A boat of your own. Put it in the water from any shore. Every town also keeps one at its pier.'},
   axe:{name:'Hardwood haft',cost:{wood:3,ore:1},desc:'Double cutting power. Split a trunk in one stroke.'},
-}
-export const talents={
-  logger:['Forester','Double timber yield.','logging',3],
-  mason:['Stonecutter','Take extra stone and iron from outcrops.','mining',3],
-  guard:['Riposte','A timed guard damages the attacker.','fighting',2],
-  sailor:['Lakeborn','Swim 45% faster.','sailing',2],
-  artisan:['Master builder','Double the speed of all your building crews.','building',2],
 }
 export const tools=['axe','pick','shovel','sword','hammer','bow','drill','lantern','grain',...Object.keys(guns),...Object.keys(arms),...Object.keys(thrown)]
 const said=k=>Object.fromEntries(Object.entries({...arms,...thrown}).map(([n,o])=>[n,o[k]]))
@@ -209,9 +203,9 @@ export function laneTargets(t,p,brush,level,lead=0){
  return {lane,hits:out}
 }
 // level: a height that was set for the grade. Without one it is where they stand.
-export const miningGrade=skill=>skill>=80?3:skill>=20?2:1
-export function digTarget(t,p,tool,stroke=2,width,level=p.y,skill=0){
- const brush=tool==='shovel'?brushAt(stroke,width):strokes[2],grade=miningGrade(skill)
+export const miningGrade=p=>perk(p,'deepPick')?3:perk(p,'ironWedge')?2:1
+export function digTarget(t,p,tool,stroke=2,width,level=p.y,grade=1){
+ const brush=tool==='shovel'?brushAt(stroke,width):strokes[2]
  const r=tool==='drill'?[0,1.83,2,2.15][grade]:tool==='pick'?[0,.72,.91,1.12][grade]:brush.r,eye={x:p.x,y:p.y+1.4,z:p.z}
  const v=heading(p.yaw,p.pitch)
  if(brush.tunnel){

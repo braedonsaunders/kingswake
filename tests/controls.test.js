@@ -69,7 +69,7 @@ test('empty hands clear guard and aim and never consume or move a belt assignmen
  assert.deepEqual(p.belt,belt)
 })
 test('swimming obeys the bottom, reserves air to return, and restores dry motion',()=>{
- const p={perks:{},guard:true},g={clock:0,p,swim:true}
+ const p={guard:true},g={clock:0,p,swim:true}
  const input={fwd:1,right:0,dive:true,run:true},dt=1/60
  function advance(n,floor){
   for(let i=0;i<n;i++){
@@ -94,7 +94,7 @@ test('swimming obeys the bottom, reserves air to return, and restores dry motion
 })
 test('off a pier it is a plunge and up again, and from a wade it is a push off the bottom',()=>{
  const input={right:0,fwd:0},go=(viewEye,floor,pool=0)=>{
-  const q={pool},g={clock:0,p:{perks:{}},viewEye:viewEye+pool,leaping:0},eyes=[]
+  const q={pool},g={clock:0,p:{},viewEye:viewEye+pool,leaping:0},eyes=[]
   for(let i=0;i<240;i++){g.clock+=1/60;swimSpeed(g,q,input,1/60);swimDepth(g,q,input,1/60,floor+pool);eyes.push(g.swimmer.eye-pool)}
   return eyes
  }

@@ -1,3 +1,5 @@
+import {rank,perk} from './growth.js'
+import {fightRates} from './fighting.js'
 import {twoHands} from './weapons.js'
 import {windAt} from './navy.js'
 import {seasonAt} from './season.js'
@@ -57,7 +59,7 @@ export const armour={
  mailLegs:piece('legs','mail','Steel cuisses','Jointed thigh plates. Forge the set at a weapons bench.',{bar:2,leather:1},'bench','arms',{wear:'breeches',dye:0x44464a}),
  // A shield counts only when it is up. breath: how much of the usual breath a block takes.
  scalebuckler:{at:'shield',name:'Scale buckler',desc:'Old Iron-Jaw’s scales turn a blow with little effort.',breath:.45,wide:-.08,weight:4},
- buckler:{at:'shield',name:'Round shield',desc:'Everybody on the lake has one behind the door. You can use it from fighting rank 2.',breath:1,wide:.12,weight:0,free:true},
+ buckler:{at:'shield',name:'Round shield',desc:'Everybody on the lake has one behind the door. Use it from Block 10.',breath:1,wide:.12,weight:0,free:true},
  targe:{at:'shield',name:'Wooden targe',desc:'Hide over oak, with a boss in the middle. Light on the arm, and blocks take a quarter less breath.',cost:{wood:2,leather:2,peg:1},bench:'tanner',need:'hides',breath:.75,wide:.12,weight:5},
  heater:{at:'shield',name:'Metal shield',desc:'Faced and rimmed with steel. Blocks take half the breath, and it covers more of your side.',cost:{wood:2,bar:3,leather:1},bench:'bench',need:'arms',breath:.5,wide:-.12,weight:11}
 }
@@ -192,15 +194,19 @@ export const setOf=p=>wearing(p).set
 const flying=new Set(['arrow','shot','pierce'])
 // What is left of a blow by the time it arrives. A shove is a matter of weight, and teeth are a blow.
 export function soak(p,kind='cut'){
- const o=wearing(p);return 1-Math.min(.85,(flying.has(kind)?o.shot:o.guard)/100)
+ const o=wearing(p),coat=wornOf(p,'body')
+ const skill=coat?(rank(p,heavyPiece(coat)?'heavyArmor':'lightArmor')-1)*fightRates.soak:0
+ return damageShare(1-(flying.has(kind)?o.shot:o.guard)/100-skill)
 }
+// Apply again after combining armour, magic, medicine and a cracked guard.
+export const damageShare=fraction=>Math.max(.35,fraction)
 // How quickly breath comes back under all that, and what a move costs.
 export const breathing=p=>Math.max(.7,1-Math.max(0,wearing(p).weight-14)/190)*(chilled(p)?.75:1)*(p.guards?.energy>0?1.35:1)
 export const dodgeShare=p=>setOf(p)==='quilt'?.67:1
 export const blockShare=p=>(setOf(p)==='crease'?.75:1)*(!shieldOut(p)?1:piecePower(wornOf(p,'shield'),armourTier(p,wornOf(p,'shield'))).breath)
 export const blockWidth=p=>(shieldOut(p)?armour[wornOf(p,'shield')].wide:.12)-(setOf(p)==='crease'?.1:0)
-// Whoever has made a shield uses it; the round one takes a second rank in fighting to be any use.
-export const shieldOut=p=>!twoHands(p.tool)&&(wornOf(p,'shield')!=='buckler'||p.skills?.fighting>=2)
+// Crafted shields are usable straight away.
+export const shieldOut=p=>!twoHands(p.tool)&&(wornOf(p,'shield')!=='buckler'||perk(p,'roundGuard'))
 export const steady=p=>['mail','parade'].includes(setOf(p))
 export const hunger=p=>['fur','dairy'].includes(setOf(p))?.5:1
 export const quiet=p=>['hide','moose'].includes(setOf(p))?.5:1+.3*loadPenalty(p)

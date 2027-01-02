@@ -1,3 +1,4 @@
+import {setRank} from '../shared/growth.js'
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import {World} from './sailors.js'
@@ -8,7 +9,7 @@ import {portions} from '../shared/consume.js'
 import {greatFish,mountKey} from '../shared/greatFish.js'
 import {furniture} from '../shared/workshop.js'
 import {greetings} from '../shared/strangers.js'
-import {haunt,smeltRun,spot,castLane,rank,seam,species,kept} from '../shared/angling.js'
+import {haunt,smeltRun,spot,castLane,rod,seam,species,kept} from '../shared/angling.js'
 import {iceHeight} from '../shared/ice.js'
 import {yearStartFor,frozenFields} from '../shared/season.js'
 import {activeHerd,herds} from '../shared/wildlife.js'
@@ -16,7 +17,7 @@ import {activeHerd,herds} from '../shared/wildlife.js'
 // Use the same strike, tension and landing controls as a player, reacting
 // every two tenths. A perfect lift is optional for an ordinary supper.
 function fishAt(world,p,lure,work=false){
- const {w,atlas}=world,q=p.travel,lane=castLane(atlas,q,rank(p.angling.xp))
+ const {w,atlas}=world,q=p.travel,lane=castLane(atlas,q,rod(p))
  assert.ok(lane)
  const held=Math.acos(1-2*seam(q,lane,w.time))*1.32/Math.PI
  const act=(op,a={})=>anglingAction(world,p,{op,...a})
@@ -86,7 +87,7 @@ test('named fish have distinct surveyed haunts, fights and a replica after relea
   w.time=({Dusk:1360,Night:1750,Dawn:20})[g.light]??680
   w.yearStart=yearStartFor(w.time,1,8)
   checkIce(world)
-  p.angling.xp=84;p.district=''
+  setRank(p,'fishing',45);p.district=''
   const [x,z,yaw]=banks[id]||[g.x,g.z+1.45,0]
   p.travel={x,z,y:g.water?atlas.height(x,z):iceHeight,yaw,pitch:0,steps:0}
   const lane=castLane(atlas,p.travel,3)

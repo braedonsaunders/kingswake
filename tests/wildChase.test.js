@@ -13,7 +13,7 @@ test('watch a wild pack break cover, scatter the hares and feed without rewardin
  const h=herdById(a,'-38.-4.glade4'),q=roam(a,h,0,w.time)
  p.travel={x:q.x+46,z:q.z,y:a.height(q.x+46,q.z),yaw:0,pitch:0,steps:0}
  const herdId='-38.-4.wood4',id=herdId+'/1',s={type:'tracks',kind:'hare',index:1,herdId,x:q.x,z:q.z}
- const gold=p.gold,skill=p.skills.fighting
+ const gold=p.gold,skill=(p.growth.xp.blade||0)
  let chase=false,flight=false,fed=false
  for(let i=0;i<158;i++){
   world.tick()
@@ -31,7 +31,7 @@ test('watch a wild pack break cover, scatter the hares and feed without rewardin
  const body=w.province.bodies.find(o=>o.actor===id)
  assert.ok(body)
  assert.ok(!w.province.loot.some(o=>o.id===body.id))
- assert.equal(p.gold,gold);assert.equal(p.skills.fighting,skill)
+ assert.equal(p.gold,gold);assert.equal((p.growth.xp.blade||0),skill)
  const end=trailEnd(a,w,s,new Map())
  assert.equal(end.x,body.x)
  assert.match(describeSign(s,end,.6),/trail ends/)

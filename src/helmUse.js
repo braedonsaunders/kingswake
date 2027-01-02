@@ -4,7 +4,7 @@ import {iceLanding} from '../shared/navy.js'
 import {alongside} from '../shared/galleyDeck.js'
 import {Vector3} from 'three'
 import {spars} from '../shared/hullDeck.js'
-import {range,grapple,beach,boardCheck,specs,flagship,clamp,hulls} from '../shared/navy.js'
+import {range,salvageReach,grapple,beach,boardCheck,specs,flagship,clamp,hulls} from '../shared/navy.js'
 import {district} from '../shared/streets.js'
 import {walled} from '../shared/sightline.js'
 import {placeAt} from '../shared/places.js'
@@ -12,7 +12,7 @@ import {siteAt} from '../shared/sites.js'
 import {holdAt} from '../shared/holds.js'
 const {sin,cos,abs,hypot,PI}=Math
 const eye=new Vector3()
-export const helmRange={hail:36,galley:70,horn:95,echo:38,beach:43,board:grapple,salvage:42,approach:110}
+export const helmRange={hail:36,galley:70,horn:95,echo:38,beach:43,board:grapple,approach:110}
 
 // Project from the camera, but measure bearing and distance from the hull.
 // Otherwise the chase camera offers boats behind the player and boats
@@ -100,7 +100,7 @@ export function helmPrompt({g,s,chart,camera,yaw,port,foe,wreck,beaten,captain,p
  }
  const cutter=g.w?.fleet?.enemies.find(e=>e.hunt==='toll'&&e.warned&&e.hp>0&&range(e,s)<370)
  if(captain&&cutter&&beaten!==cutter&&!(s.tollUntil>g.w.time))return {op:'toll',id:cutter.id,text:'Pay Martha Gate '+crowns(12)}
- if(wreck)offer('loot','Recover salvage',wreck,look(wreck,helmRange.salvage,.45,34)-.16,wreck.id??wreck.x)
+ if(wreck)offer('loot','Recover salvage',wreck,look(wreck,salvageReach(g.p),.45,34)-.16,wreck.id??wreck.x)
  if(!leaving){
   if(danger>=200){
    const liner=!s.board&&g.galley?.sea(s,look)

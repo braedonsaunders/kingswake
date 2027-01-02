@@ -1,5 +1,5 @@
 import {crowns} from './purse.js'
-import {talents} from './rules.js'
+import {trees} from './growth.js'
 import {hulls} from './navy.js'
 import {fighters} from './combat.js'
 import {quarry} from './hunt.js'
@@ -56,9 +56,11 @@ add('Trouble','raid','attack','Raid','sword',{hint:'Attack your settlement'})
 for(const [k,f] of Object.entries(fighters))add('Trouble','fighter',k,f.name,f.gun||'sword',{hint:'Bandit'})
 for(const [k,h] of Object.entries(quarry))if(h.warn)add('Trouble','animal',k,k==='wolf'?'Wolves':creatures[k].name,'bow')
 
-for(const [k,[name,hint,skill,rank]] of Object.entries(talents)){
- add('Skills','points',skill,skill[0].toUpperCase()+skill.slice(1)+' points','whole',{stack:true})
- add('Skills','talent',k,name,'whole',{skill,rank,hint})
+for(const tree of trees){
+ add('Skills','practice',tree.id,tree.name,'whole',{stack:true,hint:'Raise the rank by the selected amount, up to 100'})
+ for(const step of tree.perks)if(step.options.length>1)for(const o of step.options){
+  add('Skills','fork',o.id,o.name,'whole',{tree:tree.id,rank:step.rank,hint:tree.name+' '+step.rank+' · '+o.text})
+ }
 }
 add('Skills','pardon','wanted','Clear wanted level','gold')
 add('Sky','sky','reset','End time and weather preview','compass')

@@ -1,3 +1,4 @@
+import {perk} from './growth.js'
 import {starter} from './equipment.js'
 import {guns,loadText} from './arms.js'
 import {suppliesAt} from './stores.js'
@@ -63,7 +64,7 @@ export function bindSlot(p,k,index){
 }
 export function needs(w,p,k){
  if(supplies[k]?.station)return supplies[k].station
- if(k==='wedge'&&p.skills.mining<1)return 'Requires mining 1'
+ if(k==='wedge'&&!perk(p,'ironWedge'))return 'Requires Gathering 10'
  if(k==='oil'&&!built(w,'cottage'))return 'Requires a hearth hall'
  if(!afford(suppliesAt(w,p),supplies[k].cost))return 'Not enough materials'
  return ''

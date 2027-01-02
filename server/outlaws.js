@@ -1,10 +1,12 @@
+import {detect,observed} from './concealment.js'
+import {perk} from '../shared/growth.js'
+import {lifeRate} from '../shared/life.js'
 import {musterTeam} from './warAnimals.js'
 import {crowns,plusCoin} from '../shared/purse.js'
 import {bowLike} from '../shared/weapons.js'
 import {shipmate} from '../shared/anchorages.js'
 import {refuge} from '../shared/encounters.js'
 import {challengeAt} from './encounters.js'
-import {setOf} from '../shared/armour.js'
 import {support,enlist,taken,passage,reoccupy,factionEvent} from './factions.js'
 import {campPoint,fighters,shelter} from '../shared/combat.js'
 import {campTask,coverSpots,prisonerPoint} from '../shared/campLife.js'
@@ -14,7 +16,6 @@ import {hideouts,marches,byRoad} from '../shared/marches.js'
 import {coves} from '../shared/anchorages.js'
 import {distance,inside} from '../shared/rules.js'
 import {weatherAt,DAY} from '../shared/skies.js'
-import {isNight} from '../shared/talk.js'
 import {posture,eyes} from '../shared/posture.js'
 import {inFight,unseen} from './relief.js'
 import {reserveAt} from '../shared/reserves.js'
@@ -23,15 +24,7 @@ import {isGun} from '../shared/arms.js'
 
 const {sin,cos}=Math
 export function notice(e,p,now,rain,clear){
- const d=distance(e,p),low=posture(p)
- if(p.gunAt>now-1.6&&d<84-24*rain)return true
- if(e.act==='sleep')return d<2.4&&!low||p.cutAt>now-.6&&d<7
- if(e.beast&&d<12||d<2||p.cutAt>now-.6&&d<11||p.moving>now-.4&&d<[9,3,1][low]*(1-.4*rain))return true
- const dot=(e.x-p.x)*sin(e.angle)+(e.z-p.z)*cos(e.angle)
- const dark=isNight(now)&&p.tool!=='lantern'
- if(dark&&low&&e.task==='lookout'&&p.worn?.head==='rangerHead'&&!(p.moving>now-.4)&&setOf(p)==='ranger')return false
- const reach=(e.task==='lookout'?45:e.task==='cards'||e.act==='cards'?13:31)*[1,.65,.36][low]*(dark?.56:1)*(1-.36*rain)
- return d<reach&&dot>.34*d&&clear(e,p)
+ return !!detect(e,p,now,clear,{rain})
 }
 const call=(game,c,key,at,more)=>game.emit({type:'outlaw',camp:c.id,key,who:typeof at.id==='number'?at.id:0,at:{x:at.x,y:at.y??game.t.height(at.x,at.z),z:at.z},...more})
 function add(game,c,state,i,point){
@@ -62,7 +55,7 @@ export function cutRope(game,p,reach,clear,camps=[...hideouts,...marches,...cove
   const s=game.w.encounters?.[c.id]
   if(!c.bell||!s?.spawned||s.retired||s.silent||s.rang||s.cleared||distance(p,c)>14)continue
   const q=rope(c),d=distance(p,q)
-  if(d>reach||d>.45&&((q.x-p.x)*sin(p.yaw)-(q.z-p.z)*cos(p.yaw))<d*.76)continue
+  if(d>reach+(posture(p)&&perk(p,'hookKnife')?lifeRate.hook:0)||d>.45&&((q.x-p.x)*sin(p.yaw)-(q.z-p.z)*cos(p.yaw))<d*.76)continue
   q.y=game.t.height(q.x,q.z)
   if(Math.abs(p.y-q.y)>1.55||!clear(game,p,q))continue
   s.silent=s.cut=true;s.pull=0;s.changed=game.w.time
@@ -195,6 +188,7 @@ function watch(game,c,state,crew,players,ops){
    if(e.challenged&&now>(e.challengeUntil||0)+1.5){e.challenged=0;e.challengeUntil=0;if(e.act==='warn')e.act=''}
    e.target=e.wind=0;continue
   }
+  if(e.target===p.id)observed(e,p,1,'seen',distance(e,p),now)
   // Warning challenge before full alarm when spotted at outer range (never delaying close ambush or gunshots).
   const d=distance(e,p),loud=p.gunAt>now-1.6||p.cutAt>now-.6||d<14||e.beast||e.target===p.id||state.hunt>now
   if(!loud){
@@ -495,7 +489,7 @@ function releaseChute(game,p,c,state,impact){
   if(lu>-13&&lu<-2&&lv>1&&lv<18){
    e.stun=Math.max(e.stun||0,now+3.5)
    if(impact)impact(game,e,p,95,'smash',{x:e.x,y:e.y+1,z:e.z},1)
-   else if(p?.skills)game.strike(e,p,95)
+   else if(p?.growth)game.strike(e,p,95)
     else e.hp=Math.max(0,e.hp-95)
   }
  }

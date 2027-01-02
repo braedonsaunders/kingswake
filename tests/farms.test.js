@@ -1,3 +1,4 @@
+import {setRank} from '../shared/growth.js'
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {World} from './sailors.js'
@@ -48,7 +49,7 @@ test('five sheaves under a roof before it rains, by two people',()=>{
  const {world,w,p,act,stand}=make(),h=all.find(h=>jobOf(land,h,0)==='sheaves'),o=world.add('b'.repeat(64),'Wren'),gold=p.gold
  stand(h.x,h.z);stand(h.x+1,h.z,o)
  assert.equal(act({op:'meet'})[0].n,1);assert.equal(act({op:'meet'}).length,0)
- assert.equal(act({op:'help'})[0].kind,'sheaves');act({op:'help'},o);p.food=20
+ assert.equal(act({op:'help'})[0].kind,'sheaves');act({op:'help'},o);p.food=20;setRank(p,'gathering',90)
  const list=pickings(land,h);assert.ok(list.length>=7);const m=mowPoint(h);let last
  for(let n=0;n<5;n++){
   const who=n%2?o:p,t=list[n]
@@ -56,6 +57,7 @@ test('five sheaves under a roof before it rains, by two people',()=>{
   stand(t.x+1.2,t.z,who);assert.equal(act({op:'take',k:t.k},who)[0].op,'take');assert.equal(who.farm.carry,t.kind);assert.equal(act({op:'take',k:list[n+1].k},who).length,0,'two at once')
   assert.ok(!farmBlocked(land,t.x,t.z,land.height(t.x,t.z),w.province),'what is gone is in nobody’s way')
   assert.equal(act({op:'put'},who).length,0,'out in the field');stand(m.x,m.z,who);last=act({op:'put'},who)
+  if(!n)assert.equal(p.food,32)
   assert.equal(last[0].op,n<4?'put':'over')
  }
  assert.equal(last.length,2,'both are thanked');assert.ok(p.gold>gold+20&&p.food>=60&&!p.farm&&!o.farm);assert.equal(p.farms.n,1)

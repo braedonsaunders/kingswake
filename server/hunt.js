@@ -40,7 +40,8 @@ const duskOrDark=now=>{const t=(now%2400+2400)%2400;return isNight(now)||t<180||
 const siteBookOf=game=>game.w.sites||game.world?.w?.province?.sites
 const activePlayersOf=game=>game.world?.active?[...game.world.active.values()]:[]
 const placeMeta=new WeakMap()
-const crouchFactor=p=>[1,.68,.48][posture(p)]
+import {tameAnimal} from './taming.js'
+import {fieldcraft} from '../shared/fieldcraft.js'
 export function initHunt(game){
  // A trail position and a half-finished attack expire with the session.
  // Only the time before each animal returns has to survive a restart.
@@ -522,6 +523,7 @@ function respond(game,e,players,refs,pack,leaders){
  if(floats(e.kind)||flies(e.kind))return startled(game,e,h,players,refs)
  if(!clear(game,h,e.x,e.z,e.jobSpawn||e.testing)){delete hunt.animals[e.id];delete w.tracks[e.id];hunt.herds.delete(e.id);return}
  if(e.stun>now)return
+ if(tameAnimal(game,e,players,pack,refs,stride,s.hp))return
  // A wild predator gives an occupied den a wide berth. Don't start
  // a second fight in the middle of the great animal's warning.
  if(s.warn&&!e.wind&&e.hp===s.hp&&leaders.some(o=>distance(e,o)<36)){
@@ -550,8 +552,13 @@ function respond(game,e,players,refs,pack,leaders){
  // The parent warns a hunter standing between it and its young.
  const child=!e.index&&h.brood&&hunt.animals[e.group+'/'+h.n]
  const guard=child?.hp>0&&foe&&distance(foe,child)<s.warn&&nearest<s.warn+4
+ let hidden=false
  if(!e.target&&!e.wind&&!(e.flee>now)){
   const focus=listen(game,e,players,refs)
+  if(s.warn&&!guard&&foe&&posture(foe)&&fieldcraft[e.kind]){
+   if(focus?.score>=1){foe=focus.foe;nearest=focus.d}
+   else hidden=true
+  }
   if((e.young||!s.warn)&&focus){
    foe=focus.foe;nearest=focus.d
    if(standStill(e,focus,now))return
@@ -592,7 +599,7 @@ function respond(game,e,players,refs,pack,leaders){
  if(e.coverStop>now&&foe&&nearest<18){e.listen=now+.8;e.yaw=heading(e,foe);return}
  // Lanterns make wolves and bears keep a slightly wider margin unless pushed close.
  const lampWary=foe&&foe.tool==='lantern'&&duskOrDark(now)&&!e.target&&(e.kind==='wolf'||e.kind==='bear')
- if(e.young||!s.warn||!foe||refuge(game.world,foe)||!e.target&&(!guard&&nearest>(lampWary?s.stand*1.35:s.warn)*quietClothes(foe)*crouchFactor(foe)||e.next>now||shelter(w,foe)||!refs.visible(game,e,foe)))return trail(game,e,h)
+ if(hidden||e.young||!s.warn||!foe||refuge(game.world,foe)||!e.target&&(!guard&&nearest>(lampWary?s.stand*1.35:s.warn)*quietClothes(foe)||e.next>now||shelter(w,foe)||!refs.visible(game,e,foe)))return trail(game,e,h)
  if(!e.target){
   e.target=foe.id;e.warn=now+(wolf?1.48+e.index*.21:1.94);e.yaw=heading(e,foe)
  }

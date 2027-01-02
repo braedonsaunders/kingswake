@@ -1,3 +1,4 @@
+import {learn,maxHealth,perk} from '../shared/growth.js'
 import {offset} from '../shared/navy.js'
 import {keepsakes,trophyKey} from '../shared/huntTrophies.js'
 import {townAt} from '../shared/lakeside.js'
@@ -53,6 +54,10 @@ export function issueGear(p,key,tier,pack=false){
  }
 }
 
+const offcuts={
+ pins:['pinBark',{cloth1:1}],cast:['castCoal',{forgeCoal:1}],spin:['loomRag',{dressing:1}],
+ recast:['recastPeg',{peg:2}],parts:['powderCase',{ammo:3}],mat:['loomThread',{cloth:1}]
+}
 function produce(world,p,b,id,t=nextTier(p,id),binding=t,splints=false){
  const {w}=world,[,,,,key,n]=recipes[id],cost=costOf(p,id,t,binding,splints),ws=w.workshop
  if(!pay(w,p,cost))return false
@@ -65,11 +70,11 @@ function produce(world,p,b,id,t=nextTier(p,id),binding=t,splints=false){
   reward(world,p,{[key]:n})
   newItem(p,key)
  }else if(key==='meal'){
-  p.hp=Math.min(100,p.hp+60)
+  p.hp=Math.min(maxHealth(p),p.hp+60)
   p.food=100
  }else if(key==='fed'||key==='rest'){
   if(key==='rest'){
-   p.hp=Math.min(100,p.hp+30+comfort(b)*5)
+   p.hp=Math.min(maxHealth(p),p.hp+30+comfort(b)*5)
    kit.rest=w.time+60
   }
   p.fed=Math.max(p.fed||0,end)
@@ -80,7 +85,17 @@ function produce(world,p,b,id,t=nextTier(p,id),binding=t,splints=false){
   issueGear(p,key,tiered(key)?t:undefined)
   if(id==='elfbow')p.elfbow=true
  }
- if(!ws.made[id])p.skills.building++
+ const [station]=recipes[id]
+ if(id==='sharpen'&&perk(p,'honeBoth'))kit.edge=Math.max(kit.edge||0,end)
+ if(isWeapon(key)&&perk(p,'bladeHone'))kit.edge=Math.max(kit.edge||0,w.time+180)
+ const extra=offcuts[id]
+ if(extra&&perk(p,extra[0]))reward(world,p,extra[1])
+ if(isArmour(key)&&perk(p,'armourLining'))reward(world,p,{dressing:1})
+ if(station==='pot'||station==='still'||supplies[key]?.skill==='Medicine'){
+  learn(world,p,'provisioning',36,'brew:'+key)
+ }else if(Object.values(cost).some(n=>n>0)){
+  learn(world,p,id==='ribs'?'shipwright':'crafting',tiered(key)||id==='ribs'?50:14,'make:'+id)
+ }
  ws.made[id]=(ws.made[id]||0)+1
  return true
 }
@@ -131,6 +146,7 @@ export function workshopAction(world,p,a){
   if(prerequisites(ws,k).length)return fail('Study the preceding trades first')
   if(!pay(w,p,tech[k].cost))return fail('More materials needed')
   ws.known[k]=true
+  learn(world,p,'crafting',55,'study:'+k)
   return world.msg(p.name+' discovered '+tech[k].name,'success')
  }
  if(a.op==='sleep'){
@@ -140,7 +156,7 @@ export function workshopAction(world,p,a){
   const tod=((w.time%DAY)+DAY)%DAY,left=((34-tod)%DAY+DAY)%DAY
   if(left<120)return fail('It is as good as morning already')
   const h=!ship&&landOf(w.province,b),holdId=ship?'ship:'+s.id:h?h.id:'bed:'+(bay?.id||b.id)
-  p.hp=100;p.resting=holdId
+  p.hp=maxHealth(p);p.resting=holdId
   const up=[...world.active.values()].filter(o=>!o.resting&&!world.still?.has(o.id))
   if(up.length)world.msg(p.name+' has turned in. The night will pass when '+up.map(o=>o.name).join(' and ')+' does the same.','')
   else{world.rest={till:w.time+left,hold:holdId};world.emit({type:'rest',on:true,till:world.rest.till,from:w.time,hold:holdId})}
@@ -224,6 +240,7 @@ export function workshopAction(world,p,a){
    if(!['buy','make'].includes(a.source))return
    const cost=a.source==='buy'?{gold:design.price}:design.cost
    if(!pay(w,p,cost))return fail('More materials needed')
+   if(a.source==='make'||ship)learn(world,p,ship?'shipwright':'crafting',24,'furnish:'+kind)
   }
   if(ship){
    if(p.id!==s.id)f.maker=p.id

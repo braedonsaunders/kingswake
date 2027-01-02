@@ -1,3 +1,4 @@
+import {setRank,choose} from '../shared/growth.js'
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {World} from './sailors.js'
@@ -44,7 +45,7 @@ test('tree damage survives reload, another player fells and splits it only after
  g.action(owner,{type:'goods',op:'take',id:v(g).piles.find(o=>o.timber).id})
  assert.equal(owner.goods.wood,6)
  assert.equal(v(g).logs[n.id],undefined)
- assert.equal(owner.skills.logging,1)
+ assert.equal(owner.jobs.logging,1)
 })
 test('supplies, custom slots and upgrades persist for each character',()=>{
  const g=new World(),a=g.add('a','Emil'),b=g.add('b','Wren')
@@ -57,7 +58,7 @@ test('supplies, custom slots and upgrades persist for each character',()=>{
  Object.assign(a.goods,{wood:12,ore:4})
  act(g,a,'pack',{kind:'wedge'})
  assert.ok(!a.goods.wedge)
- a.skills.mining=1
+ setRank(a,'gathering',10)
  act(g,a,'pack',{kind:'wedge'})
  assert.equal(a.goods.wedge,3)
  act(g,a,'use',{kind:'wedge'})
@@ -99,4 +100,37 @@ test('trestles price their actual depth and allow air and water beneath a hall o
  shore(g,p,'salvage',{id:b.id})
  assert.equal(p.goods.wood,Math.ceil(quote.cost.wood*.7))
  assert.equal(land.builds.length,0)
+})
+
+test('field practice unlocks both grades and delivers the selected byproducts even at maximum rank',async()=>{
+ const {miningGrade}=await import('../shared/rules.js')
+ const {seamOf,timberParts}=await import('../shared/materials.js')
+ const g=new World(),p=g.add('worker','Pine'),v=g.w.province
+ for(const [level,grade] of [[9,1],[10,2],[44,2],[45,3],[100,3]]){
+  setRank(p,'gathering',level);assert.equal(miningGrade(p),grade)
+ }
+ choose(p,'peelLogs');choose(p,'heartCut')
+ const nearby=nearbyGrove(g.atlas.source,-21000,383,180).filter(n=>n.y>1)
+ const n=nearby.find(n=>n.type==='tree'&&timberParts(n).wood1)
+ doWork(g,p,n,treeStrikes(n));run(g,Math.ceil(settleTime*10))
+ doWork(g,p,n)
+ const stack=v.piles.find(o=>o.timber)
+ assert.equal(stack.goods.peg,2);assert.equal(stack.goods.wood1,4);assert.equal(p.jobs.logging,1)
+ choose(p,'stonePins',true);choose(p,'seamBar',true)
+ const rock=nearby.find(n=>n.type==='rock'&&seamOf(n))
+ p.wedge=3
+ doWork(g,p,rock,Math.ceil(rockStrikes(rock)/2))
+ assert.equal(p.wedge,2);assert.equal(p.jobs.mining,1)
+ assert.equal(p.goods.metal1,3);assert.equal(p.goods.bar,1)
+ assert.ok(p.workshop.tools>g.w.time)
+})
+test('master plans let an outpost crew fit two pieces in one visit',async()=>{
+ const {workOutposts}=await import('../server/expedition.js')
+ const g=new World(),p=g.add('worker','Pine'),job={owner:p.id,id:123,kind:'cottage',done:false}
+ g.w.province.builds.push(job);g.w.time=2
+ let pieces=0
+ g.work=b=>b===job&&++pieces
+ workOutposts(g);assert.equal(pieces,1)
+ setRank(p,'crafting',100)
+ workOutposts(g);assert.equal(pieces,3)
 })

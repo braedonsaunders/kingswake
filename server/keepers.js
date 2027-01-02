@@ -1,3 +1,4 @@
+import {maxHealth,maxStamina} from '../shared/growth.js'
 import {deedAt} from '../shared/lotDeeds.js'
 import {lotShopAt} from '../shared/lotShops.js'
 import {counterAt} from '../shared/shops.js'
@@ -21,6 +22,16 @@ import {about,homes,step} from '../shared/doors.js'
 // Business at the bar. What it costs is taken here, and nowhere else.
 const {hypot,min,max,floor,round}=Math,DAY=2400
 export const barOf=town=>{const l=town.lots.find(l=>l.room);if(!l)return null;const {x,z}=town.world(l.x+l.room.host.x,l.z+l.room.host.z);return {x,z,y:l.y,lot:l}}
+// The trainer stands at the staffed bar. Check again when silver changes hands.
+export function trainerAt(world,p){
+ const q=p.travel
+ if(!q||p.down||p.flight||p.soar||p.justice?.level||q.row||q.ride||q.deck)return
+ const d=townAt(world.atlas,q.x,q.z),bar=d&&barOf(d)
+ if(!bar||!(hypot(q.x-bar.x,q.z-bar.z)<=6.5&&Math.abs(q.y-bar.y)<=3))return
+ const at=d.local(q.x,q.z),l=bar.lot
+ if(Math.abs(at.x-l.x)>l.w/2||Math.abs(at.z-l.z)>l.d/2+.3)return
+ if(!absent(world.w,townKey(d.port.id,d.npc.length+d.paths.length+vendorsOf(d).findIndex(s=>s.host))))return keeperOf(d.port.id)?.name
+}
 // The same night clock serves a harbour inn, an upstairs room on a
 // trade street and a bed held by deed. No charge until the stay is valid.
 function turnIn(world,p,a,id,pay,fail,k){
@@ -33,7 +44,7 @@ function turnIn(world,p,a,id,pay,fail,k){
  const guest=k&&p.jobs&&hospitality(p.jobs,k.id)
  if(guest){(p.jobs.stays??=[]).push(k.id);p.jobs.rev++;p.food=100;world.msg('A night on the house · '+k.name+' would not hear of money','food',p.id)}
  else if(!pay(prices.bed))return true
- p.hp=100
+ p.hp=maxHealth(p)
  p.resting='inn:'+id
  const up=[...world.active.values()].filter(o=>!o.resting&&!world.still?.has(o.id))
  if(up.length)world.msg(p.name+' has turned in. The night will pass when '+up.map(o=>o.name).join(' and ')+' does the same.','')
@@ -82,9 +93,9 @@ export function innAction(world,p,a){
  if(a.op==='hands'){signHands(world,p);return true}
  if(a.op==='farewell'){partCompany(world,p,a,k.id);return true}
  if(a.op==='meal'){
-  if(p.hp>=100&&p.food>99&&(p.fed||0)>w.time+30)return fail('You could not eat another thing')
+  if(p.hp>=maxHealth(p)&&p.food>99&&(p.fed||0)>w.time+30)return fail('You could not eat another thing')
   if(!pay(prices.meal))return true
-  p.hp=100;p.food=100;p.fed=max(p.fed||0,w.time+wellFed);p.stamina=100
+  p.hp=maxHealth(p);p.food=100;p.fed=max(p.fed||0,w.time+wellFed);p.stamina=maxStamina(p)
   return say('meal',{till:round(p.fed)})
  }
  if(a.op==='bed')return turnIn(world,p,a,k.id,pay,fail,k)
@@ -99,7 +110,7 @@ export function innAction(world,p,a){
   if(me.r===today)return fail('They are still drinking the last one')
   if(!pay(prices.round))return true
   me.r=today;me.d=today;me.t=0;p.rounds=(p.rounds||0)+1
-  for(const o of world.active.values())if(o.travel&&hypot(o.travel.x-bar.x,o.travel.z-bar.z)<16){o.fed=max(o.fed||0,w.time+wellFed);o.stamina=100}
+  for(const o of world.active.values())if(o.travel&&hypot(o.travel.x-bar.x,o.travel.z-bar.z)<16){o.fed=max(o.fed||0,w.time+wellFed);o.stamina=maxStamina(o)}
   world.emit({type:'inn',op:'cheer',id:k.id,by:p.id});return say('round',{news:hear(world,p,q)})
  }
 }
@@ -113,9 +124,9 @@ function sill(world,p,q,a){
 // A crown for the musician. The next song is about somewhere, and he will say where if asked nicely.
 function bite(world,p,q,k){
  const {w}=world,o=typeof k==='string'&&Object.hasOwn(street,k)&&street[k],town=townAt(world.atlas,q.x,q.z);if(!o||!town||w.time-(p.bitten||-99)<3)return
- if(p.hp>=100&&p.food>96)return world.msg('You could not eat another thing','',p.id),true
+ if(p.hp>=maxHealth(p)&&p.food>96)return world.msg('You could not eat another thing','',p.id),true
  if(p.gold<o.n){world.msg('That is '+crowns(o.n)+'. You have '+crowns(p.gold),'',p.id);return true}
- p.bitten=w.time;debit(p,{gold:o.n});p.food=min(100,p.food+o.food);p.hp=min(100,p.hp+o.hp);if(o.fed)p.fed=max(p.fed||0,w.time+o.fed)
+ p.bitten=w.time;debit(p,{gold:o.n});p.food=min(100,p.food+o.food);p.hp=min(maxHealth(p),p.hp+o.hp);if(o.fed)p.fed=max(p.fed||0,w.time+o.fed)
  world.emit({type:'inn',only:p.id,op:'bite',id:town.port.id,k});return true
 }
 function tip(world,p,q){

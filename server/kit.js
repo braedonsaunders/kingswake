@@ -1,3 +1,6 @@
+import {learn,maxHealth} from '../shared/growth.js'
+import {practice} from '../shared/life.js'
+import {isMedicine} from '../shared/medicine.js'
 import {consumeLabel,portions} from '../shared/consume.js'
 import {cargoNames} from '../shared/goods.js'
 import {isMeal} from '../shared/meals.js'
@@ -32,10 +35,10 @@ function finishFood(game,p,k,spend,combat,plain=false){
  if(isMeal(k)){
   eat(game,p,k,take,plain)
  }else if(k==='trailbread'){
-  if(p.hp>=100&&p.food>99)return game.msg('Already well fed','',p.id)
+  if(p.hp>=maxHealth(p)&&p.food>99)return game.msg('Already well fed','',p.id)
   if(!take())return
   p.food=Math.min(100,p.food+46)
-  if(p.hp<100&&!plain)p.heal={left:Math.max(32,p.heal?.left||0),rate:Math.max(6.4,p.heal?.rate||0)}
+  if(p.hp<maxHealth(p)&&!plain)p.heal={left:Math.max(32,p.heal?.left||0),rate:Math.max(6.4,p.heal?.rate||0)}
   game.msg('Trail bread  ·  '+p.name,'food',p.id)
  }else{
   if(k==='stew'?p.fed>w.time&&p.food>=95:full(p,k))return game.msg('Already well fed','',p.id)
@@ -90,13 +93,13 @@ export function kitAction(game,p,a){
   const spend=()=>spendOne(game,p,a)
   if(treat(game,p,k,spend))return
   if(k==='dressing'){
-   if(p.hp>=100&&!p.ills?.bleeding)return game.msg('Already at full health','',p.id)
+   if(p.hp>=maxHealth(p)&&!p.ills?.bleeding)return game.msg('Already at full health','',p.id)
    if(!spend())return
-   cure(p,'bleeding');p.hp=Math.min(100,p.hp+35)
+   cure(p,'bleeding');p.hp=Math.min(maxHealth(p),p.hp+35)
    return game.msg('Linen dressing used','page',p.id)
   }
   if(isFood(k)){
-   if(k==='trailbread'&&p.hp>=100&&p.food>99)return game.msg('Already well fed','',p.id)
+   if(k==='trailbread'&&p.hp>=maxHealth(p)&&p.food>99)return game.msg('Already well fed','',p.id)
    if(k==='stew'&&p.fed>w.time&&p.food>=95)return game.msg('Already well fed','',p.id)
    if(Object.hasOwn(portions,k)&&full(p,k))return game.msg('Already well fed','',p.id)
    if(!inFight(w,p))return finishFood(game,p,k,spend,false)
@@ -120,6 +123,7 @@ export function kitAction(game,p,a){
   const block=needs(w,p,k)
   if(block)return fail(block)
   if(!makeSupply(w,p,item.cost,{[k]:item.batch}))return fail('Make room in your pack first.')
+  if(isMedicine(k)||k==='stew'||k==='trailbread')learn(game,p,'provisioning',practice.pack,k)
   newItem(p,k)
   game.msg(item.name+'  ×  '+item.batch,'build',p.id)
   return

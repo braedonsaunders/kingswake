@@ -1,3 +1,4 @@
+import {rank} from './growth.js'
 import {fishingHole} from './iceRig.js'
 import {calendar} from './season.js'
 import {greatFish} from './greatFish.js'
@@ -9,18 +10,18 @@ import {townAt} from './lakeside.js'
 
 export const clamp=(n,lo=0,hi=1)=>Math.max(lo,Math.min(hi,n))
 export const ranks=[
- {xp:0,name:'Willow & flax',reach:17,drag:1,benefit:'Waxed flax line'},
- {xp:12,name:'Ash & brass',reach:20,drag:1.09,benefit:'Brass reel · +3 m'},
- {xp:36,name:'Split cane',reach:23,drag:1.2,benefit:'Silk line · softer runs'},
- {xp:84,name:'Kingfisher',reach:26,drag:1.32,benefit:'Fine drag · longer strikes'}
+ {level:1,name:'Willow & flax',reach:17,drag:1,benefit:'Waxed flax line'},
+ {level:10,name:'Ash & brass',reach:20,drag:1.09,benefit:'Brass reel · +3 m'},
+ {level:20,name:'Split cane',reach:23,drag:1.2,benefit:'Silk line · softer runs'},
+ {level:45,name:'Kingfisher',reach:26,drag:1.32,benefit:'Fine drag · longer strikes'}
 ]
-export const rank=xp=>ranks.findLastIndex(r=>xp>=r.xp)
-export const lureSkill=b=>Math.max(b.xp,b.spoon?12:0)
+export const rod=p=>ranks.findLastIndex(r=>rank(p,'fishing')>=r.level)
+export const lureSkill=p=>Math.max(rank(p,'fishing'),p.angling?.spoon?10:1)
 export const lures=[
- {name:'Earthworm',hint:'Perch, sunfish & bullhead',xp:0,action:'Lift the worm',sink:.31},
- {name:'Silvered minnow',hint:'Bass & pickerel',xp:0,action:'Twitch the minnow',sink:.13},
- {name:'Copper spoon',hint:'Pike & muskie',xp:12,action:'Flash the spoon',sink:.21},
- {name:'Glow jig',hint:'Deep & night fish',xp:36,action:'Bounce the jig',sink:.46}
+ {name:'Earthworm',hint:'Perch, sunfish & bullhead',level:1,action:'Lift the worm',sink:.31},
+ {name:'Silvered minnow',hint:'Bass & pickerel',level:1,action:'Twitch the minnow',sink:.13},
+ {name:'Copper spoon',hint:'Pike & muskie',level:10,action:'Flash the spoon',sink:.21},
+ {name:'Glow jig',hint:'Deep & night fish',level:20,action:'Bounce the jig',sink:.46}
 ]
 // The fish of Lake Nipissing, from the province's netting and creel surveys and
 // its list of what lives here: how common, how long and how heavy they really
@@ -207,11 +208,11 @@ export function haunt(a,lure){
   return id
  }
 }
-export function specimen(a,lure,accurate,rng,worked=false,luck=0){
+export function specimen(a,lure,accurate,rng,worked=false,luck=0,fortune=1){
  const options=feeding(a,lure)
  let roll=rng()*options.reduce((n,o)=>n+o.weight,0)
  const {id}=options.find(o=>(roll-=o.weight)<=0)||options[0]
- const s=species[id],trophy=rng()<(accurate?.052:.014)+(worked?.035:0)
+ const s=species[id],trophy=rng()<((accurate?.052:.014)+(worked?.035:0))*(1+.02*(fortune-1))
  const size=Math.min(1,luck+(trophy?.905+rng()*.095:.05+Math.pow(rng(),worked?1.18:1.75)*.81+(accurate?.035:0)))
  const cm=Math.round((s.min+size*(s.max-s.min))*10)/10
  const g=Math.round(gramsAt(s,cm)*(.91+rng()*.18))

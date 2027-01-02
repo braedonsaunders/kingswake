@@ -1,4 +1,4 @@
-import {grades} from './spells.js'
+import {rank} from './growth.js'
 import {mill} from './millwright.js'
 import {haul} from './lastHaul.js'
 import {reserveAt} from './reserves.js'
@@ -200,7 +200,7 @@ export const dens={
 // A saved sailor may know the turn without ever meeting the Last Hatch.
 // Only a true kill earns the glide, the trophy and credit in the mill book.
 export const knowsGift=(p,k)=>p.gifts?.[k]
-export const windSeconds=p=>gifts.windcall.burst+grades.reduce((n,at)=>n+(p.skills?.magic>=at?3:0),0)
+export const windSeconds=p=>gifts.windcall.burst+Math.floor((Math.max(rank(p,'restoration'),rank(p,'combatMagic'))-1)/33)*3
 export function giftHint(p,k){
  const line=gifts[k].line
  return k==='windcall'||k==='hatchwing'?line+' Wind lasts '+windSeconds(p)+' seconds and grows with magic.':line

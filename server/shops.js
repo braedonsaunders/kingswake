@@ -1,3 +1,7 @@
+import {askKeeper} from './wordOfMouth.js'
+import {dealPrice} from '../shared/bargains.js'
+import {learn,perk,maxHealth} from '../shared/growth.js'
+import {practice} from '../shared/life.js'
 import {lotShopAt} from '../shared/lotShops.js'
 import {lotScreened} from '../shared/lotRules.js'
 import {reportCrime} from './reputation.js'
@@ -92,9 +96,13 @@ export function shopAction(world,p,a){
  const at={...s.lot?point:town.world(point.x,point.z),y:here.l.y+1}
  if(s.lot&&lotScreened(world.atlas,q,{...at,y:here.l.y}))return
  const ring=(sound='coin')=>world.emit({type:'shoreHit',local:true,sound,v:.66,at})
+ if(a.op==='ask'&&!s.bank&&c&&seller===c)return askKeeper(world,p,s,a.k)
  const before=p.gold
  const reply=(line,text='')=>{
-  if(!s.bank&&p.gold!==before)ring()
+  if(!s.bank&&p.gold!==before){
+   ring()
+   if(!rob)learn(world,p,'speech',practice.deal,'deal:'+keeper)
+  }
   world.emit({type:'shop',only:p.id,id:s.id,by:seller.keeper.name,line:counterReply(seller.keeper.name,line)||seller.keeper.lines[line],text})
  }
  if(['consider','invest','collect'].includes(a.op)){
@@ -168,10 +176,13 @@ export function shopAction(world,p,a){
  if(!o)return
  const {k,qty=1}=o,book=books(w,s),till={coins:book,goods:{},limit:Infinity}
  if((o.chart||o.goods||o.horse||o.heal)&&a.op!=='buy')return
- const price=cost(s,o),equipment=stowable(k)
- if(a.op==='repair'){
+ const price=dealPrice(p,s,o),equipment=stowable(k)
+ if(a.op==='repair'||a.op==='repairCloth'){
   if(!equipment||!hasGear(p,k)||!(p.condition?.[k]<100))return
-  if(!move(p,till,{gold:3}))return reply(9)
+  if(a.op==='repairCloth'){
+   if(!perk(p,'fairMending')||!c||!pay(p,{cloth:1}))return
+   learn(world,p,'speech',practice.deal,'deal:'+keeper)
+  }else if(!move(p,till,{gold:3}))return reply(9)
   p.condition[k]=100
   return reply(5,'Repaired')
  }
@@ -212,9 +223,9 @@ export function shopAction(world,p,a){
  if(equipment&&hasGear(p,k)&&!upgrade(p,o)&&!(k==='axe'&&!p.gear.axe))return world.msg('You have one already.','',p.id)
  if(o.heal){
   if(!w.province.jobs?.changes?.['deux-boot'])return world.msg('Ask Iris about the leak.','',p.id)
-  if(p.hp>=100)return world.msg('In good health.','',p.id)
+  if(p.hp>=maxHealth(p))return world.msg('In good health.','',p.id)
   if(!move(p,till,{gold:price}))return reply(9)
-  p.hp=Math.min(100,p.hp+o.heal)
+  p.hp=Math.min(maxHealth(p),p.hp+o.heal)
   book.sold[k]=(book.sold[k]||0)+1
   return reply(5,'Ça fait du bien ! You feel better. The tub squeaks when you move your toes.')
  }
@@ -241,7 +252,7 @@ export function shopAction(world,p,a){
  const total=price*lots,amount=qty*lots
  if(p.gold<total)return reply(9)
  if(o.tackle){
-  if(!p.angling||p.angling[k]||k==='spoon'&&p.angling.xp>=12)return
+  if(!p.angling||p.angling[k]||k==='spoon'&&perk(p,'ashRod'))return
   if(!move(p,till,{gold:price}))return
   p.angling[k]=true
   book.sold[k]=(book.sold[k]||0)+1

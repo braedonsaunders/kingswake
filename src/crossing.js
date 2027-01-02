@@ -1,3 +1,5 @@
+import {onFoot,skipBrush,firmStep,bendLow,iceStop,jumpFromLow} from '../shared/life.js'
+import {maxHealth} from '../shared/growth.js'
 import {orderEntry,hallEntry} from './orderEntry.js'
 import {watchPlace} from '../shared/watchPlaces.js'
 import {millOffer} from './millwright.js'
@@ -741,7 +743,7 @@ export async function crossing(g,view,api){
    // Hold the predicted landing until the lake names the deck or shore.
    const f=q.fall
    if(f.landed)return
-   const {slow}=burden(g.p),pace=(input.run&&slow<.5?8.1:footPace(q))*walkingFactor(g.p,g.w.time)*(1-slow*.5)/Math.max(1,Math.hypot(input.fwd,input.right))
+   const {slow}=burden(g.p),pace=(input.run&&slow<.5?8.1:footPace(q))*onFoot(g.p,q)*walkingFactor(g.p,g.w.time)*(1-slow*.5)/Math.max(1,Math.hypot(input.fwd,input.right))
    const c=Math.cos(q.yaw),s=Math.sin(q.yaw)
    steerFall(f,pace*(input.fwd*s+input.right*c),pace*(input.right*s-input.fwd*c),dt)
    wasJump=input.jump;g.leaping=f.vy
@@ -816,22 +818,23 @@ export async function crossing(g,view,api){
   // Jump at the edge of a dock and up you go.
   if(press&&(q.swim||q.wade>0||q.y<.55)&&!q.aboard&&!q.deck&&!q.row&&!g.haul&&pierLanding(townAt(chart,q.x,q.z),q,g.w.province,chart)){transfer('haul');return}
   if(rising&&!input.jump)rising=false
-  if(posture(q)&&press&&roomToRise(chart,g.w.province,q,0)){q.posture=0;rising=true}
+  if(posture(q)&&press&&roomToRise(chart,g.w.province,q,0)){q.posture=0;rising=true;if(jumpFromLow(g.p,rising))spring=g.clock+.13}
   else if(press&&!posture(q))spring=g.clock+.13
   if(posture(q)||rising)input={...input,run:!posture(q)&&input.run,jump:false}
   if(slow>=.5)input={...input,run:false}
   g.sprinting=!!(input.run&&Math.hypot(input.fwd,input.right)>.8&&!q.swim)
+  if(iceStop(g.p,g.skating,input))vx=vz=0
   g.skating=input.run&&input.fwd>0&&onSheet(chart,q)
   // A walking shepherd can stay behind a trotting flock. Running still
   // lets either keeper pass the sheep to turn them from the other side.
   const herding=g.players.some(o=>o.flock&&(o.id===g.p.id||g.p.kin?.includes(o.id))&&o.flock.heads.some(h=>Math.hypot(h.x-q.x,h.z-q.z)<11))
-  const pace=(q.swim?swimSpeed(g,q,input,dt):(g.skating?12.3:input.run?8.1:herding?Math.min(2.85,footPace(q)):footPace(q))*walkingFactor(g.p,g.w.time)*wading(q)*(q.deck||q.lift?1:1-.4*inBoughs(chart.source||chart,q,g.w.province?.felled)))*(1-slow*.5)
+  const pace=(q.swim?swimSpeed(g,q,input,dt):(g.skating?12.3:input.run?8.1:herding?Math.min(2.85,footPace(q)):footPace(q))*onFoot(g.p,q)*walkingFactor(g.p,g.w.time)* (firmStep(g.p,q)?1:wading(q))*(q.deck||q.lift||skipBrush(g.p,input.run)?1:1-.4*inBoughs(chart.source||chart,q,g.w.province?.felled)))*(1-slow*.5)
   const rate=q.swim?6.4:g.skating?2.25:22
   const c=Math.cos(q.yaw),s=Math.sin(q.yaw),speed=pace/Math.max(1,Math.hypot(input.fwd,input.right))
   vx+=(speed*(input.fwd*s+input.right*c)-vx)*(1-Math.exp(-rate*dt))
   vz+=(speed*(input.right*s-input.fwd*c)-vz)*(1-Math.exp(-rate*dt))
   const gust=galeAt(g.w,q)
-  if(gust&&!q.swim&&!g.p.guard){
+  if(gust&&!q.swim&&!g.p.guard&&!bendLow(g.p,q)){
    const yaw=windAt(g.w.time).yaw
    vx+=Math.sin(yaw)*gust*24*dt
    vz-=Math.cos(yaw)*gust*24*dt
@@ -843,7 +846,7 @@ export async function crossing(g,view,api){
   const front=summitWind(g.w.province,chart,q,g.w.time)
   if(front&&!q.swim){
    // Add to the requested pace, independent of the display frame rate.
-   const push=windDrift(q.airTime,g.p.guard)*(1-Math.exp(-rate*dt))
+   const push=windDrift(q.airTime,g.p.guard||bendLow(g.p,q))*(1-Math.exp(-rate*dt))
    vx+=front.x*push;vz+=front.z*push
   }
   if(q.lift&&!q.aboard&&!q.deck&&!q.gang)bump(q,airRoom(chart,q,g.w.province))
@@ -966,7 +969,7 @@ export async function crossing(g,view,api){
   // The sound captions and the crew's names sit above however many lines there are here.
   const extra=wrong.length+(willing?1:0);if(extra!==ailing)document.body.style.setProperty('--ills',ailing=extra)
   const reserve=willing?`<div class="stat will">Will<div class="track"><i style="background:linear-gradient(90deg,#3f80a0,#a0ece7);width:${100*power.now/power.max}%"></i></div>${Math.ceil(power.now)}</div>`:''
-  write('vitals',wrong.map(o=>`<div class="ill ${o.key}">${icon(o.key)}<b>${o.name}</b>${o.left==null?'':`<i>${minutes(Math.ceil(o.left))}</i>`}<span>${o.help}</span></div>`).join('')+`<div class="stat">${icon('hp')}<div class="track"><i style="width:${p.hp}%"></i></div>${Math.floor(p.hp)}</div><div class="stat fare ${p.fed>w.time?'fed':p.food<25?'low':''}">${icon('food')}<div class="track"><i style="width:${p.food}%"></i></div>${p.fed>w.time?'Well fed':p.food<25?'Hungry'+(quickFood(p)?' '+(pad.on?cap(buttonNames[pad.map.food]):'<kbd>Q</kbd>'):''):Math.ceil(p.food)}</div>`+reserve)
+  write('vitals',wrong.map(o=>`<div class="ill ${o.key}">${icon(o.key)}<b>${o.name}</b>${o.left==null?'':`<i>${minutes(Math.ceil(o.left))}</i>`}<span>${o.help}</span></div>`).join('')+`<div class="stat">${icon('hp')}<div class="track"><i style="width:${100*p.hp/maxHealth(p)}%"></i></div>${Math.floor(p.hp)}</div><div class="stat fare ${p.fed>w.time?'fed':p.food<25?'low':''}">${icon('food')}<div class="track"><i style="width:${p.food}%"></i></div>${p.fed>w.time?'Well fed':p.food<25?'Hungry'+(quickFood(p)?' '+(pad.on?cap(buttonNames[pad.map.food]):'<kbd>Q</kbd>'):''):Math.ceil(p.food)}</div>`+reserve)
   const where=document.getElementById('coords'),fix=coords.lat.toFixed(4)+'° N &nbsp; '+(-coords.lon).toFixed(4)+'° W';if(where.kw!==fix)where.innerHTML=where.kw=fix
   const aloft=g.balloons.ends()
   const boating=q.row&&g.skiffs.keys(),log=boating?null:aimLog(v,q,chart)
@@ -994,14 +997,14 @@ export async function crossing(g,view,api){
   let minePrompt=q.rung?.e==='track'||q.rung?.e==='shaft'
   g.digBlocked=false;g.digAt=null;if(p.tool!=='shovel')g.trackPlan=null
   if(!boating&&(p.tool==='shovel'||p.tool==='drill'||p.tool==='pick'&&!node)){
-   const brush=brushAt(g.stroke,g.width),skill=p.skills.mining
+   const brush=brushAt(g.stroke,g.width),grade=miningGrade(p)
    const spade=p.tool==='shovel',level=spade&&(brush.level||brush.ramp||brush.steps)?g.gradeAt():undefined
    const fill=spade&&g.earthTools.id==='fill'
-   const d=spade&&(brush.water||brush.fit)?{ok:true}:digCheck({atlas:chart,v,q,skill,tool:p.tool,stroke:g.stroke,width:g.width,level,fill,earthCount:worked(g.earth),people:g.players||[],me:p.id})
+   const d=spade&&(brush.water||brush.fit)?{ok:true}:digCheck({atlas:chart,v,q,grade,tool:p.tool,stroke:g.stroke,width:g.width,level,fill,earthCount:worked(g.earth),people:g.players||[],me:p.id})
    g.digAt=d.hit
    g.digBlocked=!d.ok&&!!d.hit&&d.reason!=='grade'
    if(!spade){
-    const head=(p.tool==='pick'?'Iron pick':'Crank borer')+' · Grade '+miningGrade(skill)
+    const head=(p.tool==='pick'?'Iron pick':'Crank borer')+' · Grade '+grade
     const work=d.reason==='aim'?'Aim at bare ground within 5 m':p.tool==='pick'&&d.ok&&!d.rock?'Hold to chip the ground · Spade for tunnels':d.prompt
     prompt=work?head+' &nbsp; · &nbsp; '+(d.ok?work:'<span class="warn">'+work+'</span>'):head
    }else if(!q.rung){

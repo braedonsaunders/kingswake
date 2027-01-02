@@ -1,3 +1,4 @@
+import {rank,setRank,choose,perk,maxHealth} from '../shared/growth.js'
 import {returnFittings} from './shipRooms.js'
 import {amounts,testingItems} from '../shared/testing.js'
 import {BEST} from '../shared/armour.js'
@@ -204,10 +205,12 @@ function grant(world,p,o,n,tier,wear){
   case 'sky':delete p.testSky;return 'Live sky'
   case 'time':(p.testSky??={}).time=k;return o.name+' preview'
   case 'weather':(p.testSky??={}).front=o.front;return o.name+' preview'
-  case 'points':p.skills[k]+=n;return o.name+' +'+n
-  case 'talent':
-   p.skills[o.skill]=Math.max(p.skills[o.skill],o.rank)
-   p.perks[k]=true
+  case 'practice':
+   setRank(p,k,Math.min(100,rank(p,k)+n))
+   return o.name+' · '+rank(p,k)
+  case 'fork':
+   if(rank(p,o.tree)<o.rank)setRank(p,o.tree,o.rank)
+   if(!perk(p,k)&&!choose(p,k))choose(p,k,true)
    return o.name+' learned'
   case 'pardon':{
    const j=p.justice
@@ -240,7 +243,7 @@ function grant(world,p,o,n,tier,wear){
    }
    return o.name+(wear?' equipped':' added')
   case 'heal':
-   p.hp=100;cure(p,'cold',...Object.keys(p.ills||{}))
+   p.hp=maxHealth(p);cure(p,'cold',...Object.keys(p.ills||{}))
    return 'Full health'
   case 'feed':p.food=100;return 'Fed'
   case 'repair':{

@@ -1,3 +1,4 @@
+import {setRank} from '../shared/growth.js'
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {World} from './sailors.js'
@@ -48,7 +49,7 @@ test('harvests stay with the gatherer and a private plan waits for its owner',()
  assert.equal(v.damage[tree.id],1,'attack cooldown')
  gather(game,b,tree)
  assert.equal(a.goods.wood,0);assert.equal(b.goods.wood,6)
- assert.equal(a.skills.logging,0);assert.equal(b.skills.logging,1)
+ assert.equal(a.jobs.logging||0,0);assert.equal(b.jobs.logging,1)
  stand(game,a);stand(game,b)
  const hall=plan(game,a,'cottage',X-15,Z)
  game.remove(a);shore(game,a,'cancel',{id:hall.id});tick(game,60)
@@ -59,8 +60,7 @@ test('harvests stay with the gatherer and a private plan waits for its owner',()
  act(game,a,'goods',{op:'take',id:v.piles[0].id})
  tick(game,60);assert.equal(hall.count,6);assert.equal(hall.short,'stone')
  gather(game,a,rock);stand(game,a);tick(game,30)
- assert.ok(hall.done);assert.equal(a.skills.building,2)
- act(game,a,'talent',{key:'artisan'});assert.ok(a.perks.artisan)
+ assert.ok(hall.done);assert.equal(a.growth.xp.crafting,hall.total*2)
  const wall=plan(game,a,'wall',X-8,Z);a.goods.stone=3
  game.remove(a);tick(game,7)
  assert.equal(wall.count,0,'no automatic spending from an absent player')
@@ -69,8 +69,8 @@ test('harvests stay with the gatherer and a private plan waits for its owner',()
  assert.equal(JSON.stringify(game.save()),paused)
  const next=restore(game)
  next.add('b','Ash');const owner=next.add('a','Elm')
- tick(next,17);assert.ok(next.w.province.builds.find(b=>b.kind==='wall').done)
- assert.equal(owner.skills.building,4)
+ tick(next,28);assert.ok(next.w.province.builds.find(b=>b.kind==='wall').done)
+ assert.equal(owner.growth.xp.crafting,(hall.total+wall.total)*2)
 })
 
 test('a visitor cannot refit an unshared wall or spend its owner’s stone',()=>{
@@ -82,7 +82,7 @@ test('a visitor cannot refit an unshared wall or spend its owner’s stone',()=>
  assert.equal(wall.count,0)
  assert.equal(a.goods.stone,3);assert.equal(b.goods.stone,3)
  tick(game,28);assert.ok(wall.done)
- assert.equal(a.skills.building,2);assert.equal(b.skills.building,0)
+ assert.equal(a.growth.xp.crafting,wall.total*2);assert.equal(b.growth.xp.crafting,undefined)
 })
 
 test('a plan holds back the trees on its site and a cancelled one gives them back as they were',()=>{
@@ -114,10 +114,10 @@ test('forge recipes, commissioning, meals and perks enforce prerequisites and pa
  Object.assign(a.goods,{wood:50,stone:40,ore:35});a.gold=40
  const stock={...a.goods}
  for(const k of ['steel','order','coat','glass','drill'])craft(game,a,k)
- act(game,a,'talent',{key:'logger'})
+ act(game,a,'growth',{op:'choose',id:'rainStep'})
  assert.deepEqual(a.goods,stock)
  assert.deepEqual(a.gear,{sword:1})
- assert.deepEqual(a.perks,{})
+ assert.deepEqual(a.growth.choices,{})
  a.hp=45;a.food=34
  craft(game,a,'meal')
  assert.deepEqual([a.hp,a.food,a.goods.food,a.goods.trailbread],[45,34,3,1])
@@ -143,7 +143,7 @@ test('forge recipes, commissioning, meals and perks enforce prerequisites and pa
  assert.ok(!b.gear.steel)
  craft(game,b,'order')
  assert.deepEqual(b.gear,{sword:1,drill:true,axe:true,bow:true,coat:true,glass:true,steel:true})
- a.skills.mining=3
+ setRank(a,'gathering',10)
  craft(game,a,'steel')
  assert.deepEqual(a.gear,{sword:1,steel:true})
  const paid={...b.goods},own={...a.goods}
@@ -151,14 +151,14 @@ test('forge recipes, commissioning, meals and perks enforce prerequisites and pa
  for(const k of made)craft(game,b,k)
  craft(game,a,'order')
  assert.deepEqual(b.goods,paid)
- b.skills.logging=3
- act(game,b,'talent',{key:'logger'})
- act(game,a,'talent',{key:'mason'})
+ const xp=a.growth.xp.gathering
  gather(game,b,wild(game,'tree')[0])
  gather(game,a,wild(game,'rock')[0])
- assert.equal(b.goods.wood,paid.wood+12)
- assert.equal(a.goods.stone,own.stone+10)
- assert.equal(a.goods.ore,own.ore+4)
+ assert.equal(b.goods.wood,paid.wood+6)
+ assert.ok(b.growth.xp.gathering>0)
+ assert.equal(a.goods.stone,own.stone+5)
+ assert.ok(a.growth.xp.gathering>xp)
+ assert.equal(a.goods.ore,own.ore+2)
  a.shipless=false;act(game,a,'expedition',{op:'yard'})
  craft(game,a,'axe')
  assert.ok(!a.gear.axe,'not from the deck of a ship')
@@ -171,7 +171,8 @@ test('bad inputs cannot grant items, move a character, affect others or dig unde
  for(const key of [null,{},['cottage'],['drill'],['guard'],'__proto__','constructor',{toString:null}]){
   shore(game,p,'plan',{kind:key,x:x+5,z,r:0})
   act(game,p,'craft',{kind:key})
-  act(game,p,'talent',{key})
+  act(game,p,'growth',{op:'attribute',key})
+  act(game,p,'growth',{op:'choose',id:key})
  }
  for(const data of [null,[],true,{type:[]},{type:'pose'},{type:'admin',stock:500}])game.action(p,data)
  for(const data of [{x:Infinity},{x:x+60},{z:NaN},{pitch:Infinity},{yaw:'0'}])shore(game,p,'move',{x,z,yaw:0,pitch:0,tool:'hands',...data})
@@ -180,7 +181,7 @@ test('bad inputs cannot grant items, move a character, affect others or dig unde
  p.travel.pitch=-1.4
  for(const tool of ['shovel','drill'])swing(game,p,tool)
  assert.equal(game.earth.length,0)
- assert.equal(p.skills.mining,0)
+ assert.equal(p.jobs.mining||0,0)
 })
 
 test('nobody is built into a hall, whether they are there or away',()=>{

@@ -1,3 +1,4 @@
+import {setRank} from '../shared/growth.js'
 import {carried} from '../shared/goods.js'
 import test from 'node:test'
 import assert from 'node:assert/strict'
@@ -80,7 +81,7 @@ test('camp clear, morale break and a single shared cache persist across crew cha
   attack();tick(2)
   assert.ok(captain.hp<=0)
   assert.ok(w.enemies.every(e=>e.stun>game.w.time))
-  assert.equal(p.skills.fighting,1)
+  assert.ok(p.growth.xp.oneHanded>0&&p.growth.xp.blade>0)
   for(const e of w.enemies)game.marches.strike(e,p.travel,e.hp)
   tick(1)
   assert.equal(w.encounters[camp.id].cleared,true)
@@ -138,7 +139,7 @@ test('heavy overheads chip through an early guard, a timed block interrupts and 
   a.p.guard=true;a.tick(14)
   assert.equal(a.p.hp,88)
   const b=opponent('captain')
-  b.p.perks.guard=true
+  setRank(b.p,'block',20)
   b.tick(11);b.p.guard=true;b.tick(3)
   assert.equal(b.p.hp,100)
   assert.equal(b.e.hp,96)
@@ -223,7 +224,7 @@ test('buckler requires training and guard, costs stamina, interrupts a windup an
   tick(1)
   move('bash');p.guard=true;move('bash')
   assert.equal(p.stamina,100)
-  p.skills.fighting=2;move('bash');move('bash')
+  setRank(p,'block',10);move('bash');move('bash')
   assert.equal(p.stamina,100-costs.bash)
   assert.equal(e.hp,120)
   tick(2)
@@ -276,7 +277,7 @@ test('disconnection removes pending cuts and focus, guard and transient combat s
 })
 test('shield fronts turn aside the first two cuts, the third breaks and cleaves after training',()=>{
   const {game,p,tick,attack}=party()
-  p.skills.fighting=3
+  setRank(p,'blade',10)
   const target=dummy(game,p,1.5,{angle:Math.PI,guard:true}),flank=dummy(game,p,1.5,{angle:Math.PI,guard:true,x:p.travel.x+1})
   for(let i=0;i<3;i++){
     attack();tick(4)
@@ -301,15 +302,15 @@ test('bow shots have travel time, elevation and drop, cover blocks hits and near
   }
 })
 test('only a focused shot with sufficient training can pierce a captain helmet',()=>{
-  for(const rank of [0,6]){
+  for(const rank of [1,10]){
     const {game,p,tick,attack}=party(),q=p.travel
-    p.skills.fighting=rank
+    setRank(p,'marksman',rank)
     p.tool='bow';p.gear.bow=true;p.aim=true
     const e=dummy(game,p,5,{kind:'captain'})
     tick(8)
     q.pitch=Math.atan2(e.y-q.y-.04,q.z-e.z)
     attack();tick(2)
-    assert.equal(e.hp,rank===6?62:85)
+    assert.equal(e.hp,rank===10?62:85)
   }
 })
 test('attack poses raise and extend the weapon, with real contact on the long grip',()=>{
@@ -351,7 +352,7 @@ test('a companion keeps both grips through the crank turn and the sliding spade 
 })
 test('all first-person tools, equipment and character rigs articulate with finite geometry',()=>{
   const hands=makeHands()
-  const game={p:{gear:{steel:true,coat:true},skills:{fighting:3},guard:true},day:.3,gold:.5,aim:true}
+  const game={p:{gear:{steel:true,coat:true},guard:true},day:.3,gold:.5,aim:true}
   for(const kind of tools){
     const model=makeTool(kind)
     assert.ok(new Box3().setFromObject(model).getSize(new Vector3()).length()>1)
@@ -694,7 +695,7 @@ test('an exhausted fighter at the vault can step back for breath until a friend 
  for(const pair of [false,true]){
   const {game,p,e,tick,place}=opponent()
   e.squad='vault'
-  p.skills.fighting=8
+  setRank(p,'block',50)
   if(pair)place(field.x+5,field.z,game.add('friend','Friend'))
   tick(1)
   assert.ok(e.wind)

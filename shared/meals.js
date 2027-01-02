@@ -38,7 +38,7 @@ export const supplies={},recipes={
 }
 for(const [key,d] of Object.entries(dishes)){
  const fire=d.tech==='fire',station=fire?'Roast at a fire.':'Cook at a copper range.'
- const desc='Restore '+d.fill+' food. '+benefits[d.effect][1]+' for '+d.seconds/60+' minutes. Two different benefits at once.'
+ const desc='Restore '+d.fill+' food. '+benefits[d.effect][1]+' for '+d.seconds/60+' minutes. Different dishes can work together.'
  supplies[key]={name:d.name,desc,station,skill:'Cookery',icon:'food',batch:1,cost:d.cost}
  if(!fire)recipes['cook'+key]=['pot',d.name,d.tech,d.cost,key,1,desc]
 }
@@ -50,7 +50,7 @@ export const benefit=(p,effect)=>!!p.dishes?.some(d=>d.left>0&&dishes[d.k]?.effe
 // Best dish first: highest food restore, then longest effect, then richer recipe.
 const sumCost=c=>Object.values(c).reduce((a,b)=>a+b,0)
 const dishOrder=Object.keys(dishes).sort((a,b)=>dishes[b].fill-dishes[a].fill||dishes[b].seconds-dishes[a].seconds||sumCost(dishes[b].cost)-sumCost(dishes[a].cost))
-export const canMake=(stock,k)=>!!stock&&Object.hasOwn(dishes,k)&&Object.entries(dishes[k].cost).every(([g,n])=>(stock[g]||0)>=n)
+const canMake=(stock,k)=>!!stock&&Object.hasOwn(dishes,k)&&Object.entries(dishes[k].cost).every(([g,n])=>(stock[g]||0)>=n)
 export const cookable=stock=>dishOrder.filter(k=>canMake(stock,k))
 export const bestDish=stock=>cookable(stock)[0]||null
 export const roastTime=4

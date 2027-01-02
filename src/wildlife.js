@@ -1,3 +1,4 @@
+import {spotting} from '../shared/life.js'
 import {newGround} from './newGround.js'
 import {teams} from '../shared/warAnimals.js'
 import {fieldCalls} from './fieldCalls.js'
@@ -629,10 +630,10 @@ export function makeWildlife(scene,chart,g,quality,palette){
   const at=g.walker||g.p?.ship
   if(at&&g.w?.province?.enemies?.some(e=>e.hp>0&&!e.calm&&e.target===g.p?.id&&hypot(e.x-at.x,e.z-at.z)<48))return
   const scope=!!g.scope?.on
-  if(g.p.beasts?.includes(h.kind)||d>(scope?700:88))return
+  if(g.p.beasts?.includes(h.kind)||d>(scope?700:88)*spotting(g.p))return
   const vh=visualHeight(h.kind,beastScale(h,k))
   const px=pixelHeight(vh,d,camera.fov||68,typeof window!=='undefined'?window.innerHeight||1080:1080)
-  if(px<(scope?14:20))return
+  if(px*spotting(g.p)<(scope?14:20))return
   _v.set(x,y+vh*.55,z)
   _p.copy(_v).project(camera)
   if(_p.z<0||_p.z>1||abs(_p.x)>(scope?.25:.78)||abs(_p.y)>.8)return

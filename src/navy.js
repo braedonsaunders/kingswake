@@ -1,3 +1,4 @@
+import {maxHealth} from '../shared/growth.js'
 import {cutAt,cuts} from '../shared/cuts.js'
 import {prizeOffer,shipParts,ownsPart,chaseHint,prizeShot} from '../shared/seaPrizes.js'
 import {gigNear,searchAdvice} from '../shared/tradeGoods.js'
@@ -42,12 +43,12 @@ import {buildShip,lookout} from './shipwright.js'
 import {ship as shipCompany} from './dress.js'
 import {lakeBattle,sinkingHulls} from './navyEffects.js'
 import {surveyCourse} from './chartCourse.js'
-import {approach,pinCourse,plotting,depthAt,heading,mapTools} from './navyChart.js'
+import {approach,chartInfo,pinCourse,plotting,depthAt,heading,mapTools} from './navyChart.js'
 import {makeMarines} from './marines.js'
 import {shipWorkshop} from './cabinUse.js'
 import {shipRoom} from '../shared/shipRooms.js'
 import {helmOf,shipmates,canTakeHelm,whereabouts,apart} from '../shared/crewmates.js'
-import {prizeUI,boarding,chartInfo,chartUI,guestUI,guide,helmLine,helmUI,hudUI,wheelUI,stationUI,yardUI,yardStock,changed,pinTabs,invoice,launch} from './navyUI.js'
+import {prizeUI,boarding,chartUI,guestUI,guide,helmLine,helmUI,hudUI,wheelUI,stationUI,yardUI,yardStock,changed,pinTabs,invoice,launch} from './navyUI.js'
 import {lead,sight,targetAt,showPins} from './navySight.js'
 import {bankFor,gunsight} from './navyGuns.js'
 
@@ -128,7 +129,7 @@ export function makeNavy(scene,g,chart,{send,note,ashore,wave,pause}){
   else html=helmUI()
   ui.innerHTML=html
   if(page==='map'){
-   get('selection').innerHTML=chartInfo(s,aimed(),chart,routePreview);keysNow=''
+   get('selection').innerHTML=chartInfo(s,aimed(),chart,routePreview,g.p);keysNow=''
    const canvas=get('map');chartControls(canvas,map,pickMap)
    canvas.chartKeys=()=>{
     if(pad.hit(3)){handle('book/'+g.book.tab);return true}
@@ -377,7 +378,7 @@ export function makeNavy(scene,g,chart,{send,note,ashore,wave,pause}){
    if(planOrigin!==origin||page!=='map'||!enabled)return
    origin.pending=false
    routePreview=path
-   get('selection').innerHTML=chartInfo(ship(),selected,chart,routePreview)
+   get('selection').innerHTML=chartInfo(ship(),selected,chart,routePreview,g.p)
    get('card').cardSize=null
    if(origin.command){
     get('route-error').textContent=''
@@ -1350,7 +1351,7 @@ export function makeNavy(scene,g,chart,{send,note,ashore,wave,pause}){
   const bend=bound&&(s.sail||s.pilot||Math.abs(s.speed)>1)&&bendHint(s,focus.course)
   // Sea starts share the same short-lived directions as the quest book.
   const outing=!deck.pos&&!aim&&g.jobs?.outing?.()
-  hudUI(set,s,depthAt(chart,s),g.w.time,flow,port,text,alert,focus.bank,tip,!!(close||aim||['left','right','deck'].some(k=>s.ready[k]>g.w.time)),bend?{...bound,tip:bend}:bound,g.p.hp,!!deck.pos,deck.job,freight,focus.berth,outing?.text||(!deck.pos&&!aim&&!close&&g.jobs?.crossingHint?.()))
+  hudUI(set,s,depthAt(chart,s),g.w.time,flow,port,text,alert,focus.bank,tip,!!(close||aim||['left','right','deck'].some(k=>s.ready[k]>g.w.time)),bend?{...bound,tip:bend}:bound,g.p.hp,!!deck.pos,deck.job,freight,focus.berth,outing?.text||(!deck.pos&&!aim&&!close&&g.jobs?.crossingHint?.()),maxHealth(g.p))
   if(deck.pos){
    const post=deck.label()
    if(post)set('use',post)

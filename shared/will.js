@@ -1,8 +1,9 @@
+import {maxWill} from './growth.js'
 import {cloakPower} from './ladder.js'
 // Spells and the old blood draw on the same reserve. A hunter can use an
 // earned gift before the Cut wakes their hand. Spells require awake.
 export function will(p){
- const max=100+cloakPower(p).will
+ const max=maxWill(p)+cloakPower(p).will
  return {now:Math.min(max,Math.max(0,p.will??max)),max,awake:!!p.awakened}
 }
 export function spend(p,n){

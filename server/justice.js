@@ -1,3 +1,5 @@
+import {learn} from '../shared/growth.js'
+import {practice} from '../shared/life.js'
 import {patrolTip} from './patrols.js'
 import {district} from '../shared/streets.js'
 import {crowns} from '../shared/purse.js'
@@ -19,12 +21,12 @@ import {meet,timber,inArc} from './sword.js'
 import {streetTime} from '../shared/rounds.js'
 import {absent,child,women} from '../shared/citizens.js'
 import {muster,reinforce,ride} from './relief.js'
-import {track,waves,rankOf,ring,searchSpot,shotNear,pointTo} from './pursuit.js'
+import {passingWatch,track,waves,rankOf,ring,searchSpot,shotNear,pointTo} from './pursuit.js'
 import {reaction,recoil,interrupt} from './reactions.js'
 import {interruptEating} from './kit.js'
 import {paidOff,recordOffence,tickReputation,pauseWarrant,escalate} from './reputation.js'
 import {leaveLoot} from './loot.js'
-import {soak} from '../shared/armour.js'
+import {soak,damageShare} from '../shared/armour.js'
 import {isGun} from '../shared/arms.js'
 import {isNight} from '../shared/talk.js'
 import {rankOf as orderRank} from '../shared/orders.js'
@@ -110,6 +112,7 @@ function greet(w,p,key){
  if(d&&['docker','sailor','deckhand'].includes(t.as))patrolTip(w,p,t.name||'Quayside')
  const a=atan2(t.x-p.travel.x,t.z-p.travel.z)+(d?.yaw||0)
  if(prev?.until>now){prev.until=now+5;return}
+ learn(w,p,'speech',practice.talk,key)
  const resume=streetTime(law,key,now)
  // A frightened speaker can be several metres from their usual round.
  // Remember the position checked here for the duration of this conversation.
@@ -654,7 +657,7 @@ function duel(w,post,g,p,now){
  const hard=g.move==='crush'||g.move==='shove'
  // A cut into an exposed flank or an overextended attack bites deeper.
  const exposed=!shot&&(cos(q.yaw+facing(q,g))<0||now-s?.last<.48)
- const damage=Math.ceil((shot?14:hard?33:25)*rank.force*(exposed?1.25:1)*(block?.4:1)*soak(p,shot?'shot':hard?'blunt':'cut'))
+ const damage=Math.ceil((shot?14:hard?33:25)*rank.force*(exposed?1.25:1)*damageShare((block?.4:1)*soak(p,shot?'shot':hard?'blunt':'cut')))
  // A watchman's last hit subdues the offender. It never fires the death
  // or raid rescue path, moves their ship, or awards loot to anyone.
  const n=min(max(0,p.hp-1),damage)
@@ -993,6 +996,7 @@ export function prepareJustice(w){
    if(inside&&inside!==d&&!(inside.precinct&&post.hunts.get(p.id)?.cold===false)){post.hunts.delete(p.id);continue}
    noticeWeapon(w,p,list,d,(a,b)=>clear(d,a,b))
    if(j?.level)track(w,post,p,inside,now)
+   else if(inside&&p.travel.posture&&!passingWatch(w,post,p,now))relax(w,p,now)
    else if(!inside){
     if(j){j.pursuit=false;j.searching=false;j.arrest=0;j.grab=null;relax(w,p,now)}
    }else if(armed(p))checkWeapon(w,p,post,now)

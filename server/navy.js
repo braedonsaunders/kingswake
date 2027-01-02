@@ -1,3 +1,4 @@
+import {learn as practise,perk,maxHealth} from '../shared/growth.js'
 import {cutAt} from '../shared/cuts.js'
 import {legendary} from '../shared/legendParts.js'
 import {loseHands,strikingPower,shareLoot,mess,handCall} from './shipHands.js'
@@ -82,7 +83,7 @@ import {fleetPayFrom} from './banking.js'
 import {give as credit,pay as debit,reward as award,exchange,captain,prize as splitPrize} from './goods.js'
 import {emptyGoods} from './goods.js'
 import {crowns} from '../shared/purse.js'
-import {fitWatch,repairRate,maxWaypoints,sinkingTime,hulls,ammo,special,missing,priceOf,boardable,boardCheck,flagship,grapple,clashTime,crossing,beach,bearing,clamp,damp,design,direction,drive,estimate,fittings,knownKey,loadTime,maxDock,nearest,offset,orders,draught,channel,plot,burst,loft,volley,pi,range,sailing,specs,supply,tiedToPort,travelCredit,traverse,vessel,warpMax,wrap,beamOf} from '../shared/navy.js'
+import {fitWatch,salvageReach,repairRate,maxWaypoints,sinkingTime,hulls,ammo,special,missing,priceOf,boardable,boardCheck,flagship,grapple,clashTime,crossing,beach,bearing,clamp,damp,design,direction,drive,estimate,fittings,knownKey,loadTime,maxDock,nearest,offset,orders,draught,channel,plot,burst,loft,volley,pi,range,sailing,specs,supply,tiedToPort,travelCredit,traverse,vessel,warpMax,wrap,beamOf} from '../shared/navy.js'
 import {distanceKm,isPort} from '../shared/harbors.js'
 import {harbours,harbour,mooring,isOwn,dockTarget,pierside} from '../shared/harbours.js'
 import {inTurn} from './fairway.js'
@@ -440,6 +441,11 @@ function yard(world,p,a){
   else fitWatch(s)
   // A broader ship lies a little further off her own pier.
   const at=portOf(world,s.port);if(at){westSlip(world,s,at);reberth(world,p,s,at)}
+  const bought=d.items.filter(k=>k===hull||Object.values(fittings).some(group=>Object.hasOwn(group,k)))
+  if(bought.length){
+   if(perk(p,'yardKit'))s.kits=Math.min(5,s.kits+1)
+   practise(world,p,'shipwright',bought.includes(hull)?120:45*bought.length,'yard:'+bought[0])
+  }
   msg(world,s,name+' ready for sea',other?'launch':'build')
  }else if(a.op==='exchange'){
   const stock=p.goods
@@ -718,9 +724,22 @@ function towPrize(world,s,h){
  if(!clearTow(world,o,to))return letGo(world,s)
  Object.assign(o,to)
 }
-function loot(world,s,id){
+function beginRepair(world,p,s,method){
+ const h=specs(s)
+ const damage=(h.hp-s.hp)/h.hp+(100-s.rig)/100+(s.fire?.2:0)
+ s.repair=method==='ribs'?10:7
+ s.fire=0
+ if(perk(p,'bailHull'))s.flood=0
+ if(perk(p,'hullPlug'))s.hp=Math.min(h.hp,s.hp+10)
+ if(perk(p,'rigSplice'))s.rig=Math.min(100,s.rig+20)
+ if(method==='slip'&&perk(p,'slipBrace'))s.rig=100
+ if(method==='ribs'&&perk(p,'ribBrace'))s.hp=Math.max(h.hp/2,s.hp)
+ practise(world,p,'shipwright',Math.min(75,damage*180),'repair:'+s.id)
+}
+function loot(world,p,s,id){
+ const reach=salvageReach(p)
  const f=world.w.fleet,q=nearest(s,f.wrecks)
- if(!q||id!=null&&id!==q.id||range(s,q)>42)return msg(world,s,'Bring the wreck within 42 m')
+ if(!q||id!=null&&id!==q.id||range(s,q)>reach)return msg(world,s,'Bring the wreck within '+reach+' m')
  f.wrecks.splice(f.wrecks.indexOf(q),1)
  // The cask and crate come in on the same hook for everyone watching.
  // The splinters and upturned boat keep drifting after the claim.
@@ -729,8 +748,18 @@ function loot(world,s,id){
  if(drift)drift.hook=hook
  else (f.hauls??=[]).push({id:q.id,x:q.x,z:q.z,sunk:q.sunk,hook})
  const tier=regionTier(q.x,q.z)
- award(world,captain(world,s),{gold:q.pay,wood:4,ore:2,...bundle(tier)});s.kits=Math.min(5,s.kits+1)
- const shot=q.shot&&stow(s,{[q.shot]:3})
+ const goods={gold:q.pay,wood:4,ore:2,...bundle(tier)},rounds=q.shot?{[q.shot]:3}:{}
+ if(perk(p,'wreckLinen'))goods.cloth=1
+ if(!s.kits&&perk(p,'wreckRibs'))goods.ribs=1
+ if(perk(p,'wreckDress'))goods.dressing=2
+ if(perk(p,'wreckBar'))goods.bar=1
+ if(perk(p,'wreckChain'))rounds.chain=(rounds.chain||0)+2
+ if(perk(p,'wreckGrape'))rounds.grape=(rounds.grape||0)+2
+ if(perk(p,'wreckPatch'))s.rig=Math.min(100,s.rig+12)
+ if(perk(p,'wreckPump'))s.flood=0
+ award(world,captain(world,s),goods);s.kits=Math.min(5,s.kits+1)
+ const shot=stow(s,rounds)
+ practise(world,p,'salvaging',120,'wreck:'+q.id)
  msg(world,s,'Salvaged  ·  +'+crowns(q.pay)+', tier '+tier+' parts & repair kit'+(shot?'  ·  '+shot:''),'coin')
 }
 export function clearToLower(world,s){
@@ -821,12 +850,17 @@ export function navyAction(world,p,a){
    if(!Number.isFinite(a.helm)||![-1,0,1].includes(a.oars))return
    c.helm=clamp(a.helm,-1,1);c.until=now+.6;c.burst=a.burst===true
    s.oars=a.oars
+   if(s.oars<0&&perk(p,'backWater'))s.canvas=0
+   if(s.oars>0&&s.anchor&&perk(p,'oarStart'))s.sail=1
    if(s.oars){s.anchor=false;s.passage=false}
    if(s.oars||Math.abs(c.helm)>.08)s.pilot=false
    if(c.burst&&s.passage)s.passage=false
    break
   case 'canvas':
    if(![0,1,2,3].includes(a.sail))return
+   if(!a.sail&&perk(p,'dropCloth'))s.canvas=0
+   if(a.sail===1&&perk(p,'reefFast'))s.canvas=Math.min(s.canvas,1/3)
+   if(a.sail===3&&s.anchor&&perk(p,'spreadCloth'))s.canvas=Math.max(s.canvas,.5)
    s.sail=a.sail;s.anchor=false
    if(!a.sail){s.passage=false;s.pilot=false}
    break
@@ -835,8 +869,16 @@ export function navyAction(world,p,a){
    break
   case 'anchor':
    c.helm=0
-   if(s.anchor)s.anchor=false
-   else hold(s)
+   if(s.anchor){
+    s.anchor=false
+    if(perk(p,'looseSheet'))s.trim=null
+   }else{
+    hold(s)
+    if(perk(p,'checkDrift'))s.sway=0
+    if(perk(p,'holdHeading'))s.turn=0
+    if(perk(p,'squareHelm'))s.rudder=0
+    if(perk(p,'stopWay')&&Math.abs(s.speed)<=1.6)s.speed=0
+   }
    msg(world,s,s.anchor?'Dropping anchor':'Weighing anchor','anchor')
    break
   case 'releasePrize':return letGo(world,s)
@@ -894,18 +936,32 @@ export function navyAction(world,p,a){
      if(!manages(h,p))continue
      const d=v.hearths[h.id]
      if(spare(d,'wood')<2||!debit(store(world.w,h),{wood:2}))continue
-     s.repair=7;s.fire=0
+     beginRepair(world,p,s,'slip')
      return msg(world,s,'Repairing at the slipway · 2 timber from '+h.name,'build')
     }
    }
    if(!s.kits&&s.goods?.ribs&&debit(cargoHold(s),{ribs:1})){
-    s.repair=10;s.fire=0
+    beginRepair(world,p,s,'ribs')
     return msg(world,s,'Carpenters fitting fresh ribs.','build')
    }
+   if(!s.kits){
+    const stopped=s.anchor&&Math.abs(s.speed)<.5
+    if(stopped&&s.hp>=specs(s).hp&&s.rig<100&&perk(p,'ropePatch')&&debit(p,{cloth:2})){
+     beginRepair(world,p,s,'linen')
+     return msg(world,s,'Patching the rig · 2 linen','build')
+    }
+    if(stopped||perk(p,'seaWood')){
+     const timber=perk(p,'woodPatch')&&debit(p,{wood:6})
+     if(timber||perk(p,'ironPatch')&&debit(p,{bar:1})){
+      beginRepair(world,p,s,'patch')
+      return msg(world,s,'Patching with '+(timber?'6 timber':'a billet'),'build')
+     }
+    }
+   }
    if(!s.kits)return msg(world,s,'No repair kits left  ·  Dock for a fresh set, or salvage a beaten ship')
-   s.kits--;s.repair=7
+   s.kits--
    msg(world,s,'Carpenters at work'+(s.fire>0?'  ·  Fire out':'')+'  ·  '+s.kits+(s.kits===1?' kit left':' kits left'),'build')
-   s.fire=0
+   beginRepair(world,p,s,'kit')
    break
   case 'brace':
    if(!s.brace)s.brace=9
@@ -919,7 +975,7 @@ export function navyAction(world,p,a){
    return msg(world,s,'Toll paid. Five minutes to get through.','toll')
   }
   case 'board':return board(world,s,a.id!=null&&world.w.fleet.enemies.find(e=>e.id===a.id&&e.hp>0&&boardable(e)))
-  case 'loot':return loot(world,s,a.id)
+  case 'loot':return loot(world,p,s,a.id)
   case 'challenge':
    if(now<(s.challenge||0)||danger(world,s,550))return msg(world,s,'Finish the current hunt first')
    if(!sheltered(world,s)&&spawn(world,s,true))s.challenge=now+25
@@ -2341,9 +2397,9 @@ export function tickNavy(world){
  f.events=f.events.filter(q=>q.t>now-.85)
  f.wrecks=f.wrecks.filter(q=>q.until>now)
  // Between one thing and the next, somebody aboard can always find a bandage.
- if(Math.floor(now*2)!==Math.floor((now-dt)*2))for(const s of players)if(s.active&&now-(s.hitAt||-9)>5&&!s.fire)for(const p of hands(world,s))if(aboard(p)&&!p.travel&&p.hp>0&&p.hp<100)p.hp=Math.min(100,p.hp+2)
+ if(Math.floor(now*2)!==Math.floor((now-dt)*2))for(const s of players)if(s.active&&now-(s.hitAt||-9)>5&&!s.fire)for(const p of hands(world,s))if(aboard(p)&&!p.travel&&p.hp>0&&p.hp<maxHealth(p))p.hp=Math.min(maxHealth(p),p.hp+2)
  for(const s of players){
-  const c=world.helms.get(helmsman(world,s))||{helm:0,until:0},p=world.active.get(s.id)
+  const helm=helmsman(world,s),c=world.helms.get(helm)||{helm:0,until:0},p=world.active.get(s.id)
   // A second player can join a paused voyage. Secure the unattended
   // ship on the first live tick without stopping the other crew's clock.
   if(c.paused&&!s.anchor&&!s.pilotage)hold(s)
@@ -2367,7 +2423,8 @@ export function tickNavy(world){
   const old=s.total,h=specs(s)
   if(s.flood)s.flood=Math.min(s.flood,Math.max(0,h.hp-s.hp))
   stations(world,s,h,dt)
-  seenBy(world,world.active.get(helmsman(world,s))||p,()=>step(world,s,h,c.helm))
+  const pilot=world.active.get(helm),mark=s.route[0],before=mark&&range(s,mark)
+  seenBy(world,pilot||p,()=>step(world,s,h,c.helm))
   if(s.winch){
    const e=f.enemies.find(o=>o.id===s.winch.id)
    if(!e||e.lock||!boardable(e)||range(s,e)>150||s.winch.until<now||s.board||s.lift||refuge(world,e,true))delete s.winch
@@ -2377,8 +2434,16 @@ export function tickNavy(world){
    }
   }
   if(s.hawser)towPrize(world,s,h)
-  const far=Math.floor(s.total/500)-Math.floor(old/500)
-  if(far)for(const q of hands(world,s))if(q.skills&&aboard(q))q.skills.sailing+=far
+  // Only time making way counts. Never multiply it by passage speed.
+  if(pilot?.growth&&pilot.hp>0&&aboard(pilot)&&!s.anchor&&s.total-old>.05){
+   c.sailingTicks=(c.sailingTicks||0)+1
+   if(mark&&range(s,mark)<before)c.chartTicks=(c.chartTicks||0)+1
+   if(c.sailingTicks===50){
+    practise(world,pilot,'sailing',5)
+    if(c.chartTicks)practise(world,pilot,'navigation',c.chartTicks*dt)
+    c.sailingTicks=c.chartTicks=0
+   }
+  }
   if(!s.lift&&!s.ballast&&!f.enemies.some(e=>e.ruse?.hands?.includes(s.id)))piratePass(world,p,s,()=>!danger(world,s,550)&&range(s,closePort(world,s))>1100&&spawn(world,s))
  }
  f.enemies=f.enemies.filter(e=>e.hp>0&&(e.haven||e.hunt||waitingAtRail(world,e)||players.some(p=>range(p,e)<(e.struck||e.pie!==undefined?1800:720))))
