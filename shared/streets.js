@@ -1,3 +1,4 @@
+import {track} from './roads.js'
 import {quayLanes} from './quayLanes.js'
 import {movedYards} from './movedYards.js'
 import {powderWork,proofWharf} from './powderWork.js'
@@ -385,7 +386,10 @@ export function survey(chart,port,bare=false){
   deck('stairs',width+w/2,w,back,edge,court,sill)
   deck('stairs',width+lowerWidth/2,lowerWidth,edge,foot,sill,low)
  }
- deck('dais',0,2*width,high,high-depth,top)
+ // The Stone Keel road crosses the brow diagonally. Set the Long Wick
+ // and its towers back together, leaving their full processional landing.
+ const recess=id==='lamp'?13:0
+ deck('dais',0,2*width,high,high-depth-recess,top)
  if(bridge)gate(0,street-2.1,court,15,capital?16:10,'castle')
  const center=(street+back)*.5
  const square=capital?18:id==='powder'?10:kind==='market'?13:rustic?8.5:10
@@ -426,25 +430,28 @@ export function survey(chart,port,bare=false){
   }
   if(square>12){
    const at=wardPlan?.strand?f*(r-3.5):wardPlan?.bend?wardPlan.centre+(f===wardPlan.f?4.45:3.66)*f:f*8.1
-   lot('cart',at,wardPlan?.strand?street-6:wardPlan?.bend?(f===wardPlan.f?back+3.05:street-4):back+5.5,court,2.13,4.23,.17*f)
-   lot('planter',wardPlan?.bend?wardPlan.centre+f*3.7:wardPlan?at:f*8.85,wardPlan?.strand?center+2.4:street-(wardPlan?9.95:9),court,2.23,2.23)
+   const cartZ=wardPlan?.strand?street-6:wardPlan?.bend?(f===wardPlan.f?back+3.05:street-4):back+5.5
+   const potX=wardPlan?.bend?wardPlan.centre+f*3.7:wardPlan?at:f*8.85
+   const potZ=wardPlan?.strand?center+2.4:street-(wardPlan?9.95:9)
+   lot('cart',at,id==='salt'?-43:cartZ,court,2.13,4.23,.17*f)
+   lot('planter',id==='salt'?f*27.4:potX,id==='salt'?-40.3:potZ,court,2.23,2.23)
   }
-  lot('planter',f*(width-4.35),high-2.61,top,2.85,2.85)
+  lot('planter',f*(width-4.35),high-2.61-(recess?16:0),top,2.85,2.85)
   fire(f*curb,wardPlan?.strand?back+5:back+1.15,court)
-  fire(f*curb,high-1.15,top)
+  fire(f*curb,high-1.15-recess,top)
  }
  const [wx,wz]=wardPlan?.well||[side*(square-4.52),center-1.7]
  const axis=wardPlan?.centre||0
- lot('lamp',wardPlan?axis+side*(wardPlan.green?1.9:4.85):-side*(square-2.39),center+1.26,court,.21,.21)
+ lot('lamp',wardPlan?axis+side*(wardPlan.green?1.9:4.85):-side*(square-2.39),id==='salt'?-41.4:center+1.26,court,.21,.21)
  lot('well',wx,wz,court,3.05,3.05,0,{fountain:capital||kind==='abbey'||kind==='market'})
  // The crosswalk is supported by the first pair of gables. At Ash it
  // links the two ends of the fish market, over the rear arch.
  const garland=lot('garland',axis,id==='ash'?back+5.3:center+length*.24,court,
   wardPlan?.close?21.8:wardPlan?.bend?22:wardPlan?16:square*2+.8,0,0,{},false)
- if(id==='salt')for(const f of [-1,1])for(const j of [-1,0,1])plot(f*13.4,center+j*length*.29+.81,.32,.32,true)
+ if(wardPlan?.pennants)for(const f of [-1,1])for(const z of wardPlan.pennants)plot(f*13.4,z,.32,.32,true)
  if(wardPlan?.green)for(const f of [-1,1])plot(axis+f*(garland.w/2+.34),garland.z,.32,.32,true)
  const civicX=width-(capital?3:1)
- const baseZ=high-depth/2-2.5
+ const baseZ=high-depth/2-2.5-recess
  // Describe the actual wings, including inset front doors and round towers.
  // The processional terrace doubles as a way into the surrounding woods.
  lot('monument',0,baseZ,top,civicX*2,depth-7,0,{landmark},false)
@@ -462,8 +469,8 @@ export function survey(chart,port,bare=false){
  }
  // On larger shores an exit stair follows a surveyed strip from the side
  // of the hall down to a real trailhead. The last riser meets the bedrock.
- for(const f of [-1,1]){
-  const run=capital?22:id==='cairn'?32:16
+ if(id!=='lamp')for(const f of [-1,1]){
+  const run=capital?22:id==='cairn'?32:id==='salt'&&f<0?9:16
   const x=(width-1.94)*f,from=high-depth,to=from-run
   const land=height(x,to),end=max(land+.19,bed(x,to,3.55,.2).hi+.093)
   if(land<.7||end-land>.59||abs(end-top)>run*.42)continue
@@ -474,7 +481,7 @@ export function survey(chart,port,bare=false){
   }
   if(clear)deck(id==='cairn'?'bridge':'trail',x,3.55,from,to,top,end)
  }
- if(!decks.some(p=>p.type==='trail'||p.type==='bridge'&&p.back<high)){
+ if(id!=='lamp'&&!decks.some(p=>p.type==='trail'||p.type==='bridge'&&p.back<high)){
   // On a narrow spit the only dry approach may run sideways. Expose
   // true X/Z bounds to water reflections and the shared walk index.
   for(const f of [-1,1]){
@@ -591,6 +598,21 @@ export function survey(chart,port,bare=false){
    plot(x,z,l.w,l.d,true,null,a)
   }
  }
+ // Fit the approaches after the house survey. The old rear stairs at
+ // Stone Keel turn outwards to meet the two ends of the same road.
+ if(id==='lamp'){
+  for(const f of [-1,1]){
+   const z=f<0?-75.6:-60.2,run=16
+   deck('trail',f*(width+run/2),run,z+5,z-5,top,height(f*(width+run),z)+.04).cross=f
+  }
+ }
+ if(id==='salt'){
+  // Two low aprons ease the drop from the market edge to the cart ruts.
+  for(const f of [-1,1]){
+   deck('trail',f*37.25,4.5,back+6,back,court)
+   deck('trail',f*32.25,14.5,back,back-2.7,court,height(f*32,back-2.7)+.05)
+  }
+ }
  // Sylhaven is named after somebody, and it was not a person.
  if(id==='oak')lot('elder',25,-54.5,height(25,-54.5)-.04,3.9,3.9)
  lot('great',great.x,baseZ,top,great.w,great.d,0,{great},false).inside=great
@@ -649,7 +671,12 @@ export function survey(chart,port,bare=false){
  // clear of doors, stalls and every line that anybody takes across the square.
  const boards=(()=>{
   const routes=wardPlan?[...paths,{points:wardPlan.through}]:paths
-  const away=(x,z)=>{let d=9;for(const {points} of routes)for(let i=1;i<points.length;i++){
+  const away=(x,z)=>{
+   if(id==='salt'){
+    const at=world(x,z)
+    if(track(at.x,at.z,1.55))return 0
+   }
+   let d=9;for(const {points} of routes)for(let i=1;i<points.length;i++){
    const [ax,az]=points[i-1],[bx,bz]=points[i],l=(bx-ax)**2+(bz-az)**2,t=l?min(1,max(0,((x-ax)*(bx-ax)+(z-az)*(bz-az))/l)):0
    d=min(d,hypot(ax+(bx-ax)*t-x,az+(bz-az)*t-z))
   }return d}

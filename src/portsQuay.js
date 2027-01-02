@@ -139,7 +139,7 @@ export function deck(b,p,stage,town){
  if(stage===1&&!p.x)quayside(b,p,town)
  if(p.type==='knee')return knee(b,p,stage)
  if(p.breakwater)for(const wall of p.breakwater)breakwater(b,p,wall,stage)
- if(p.cross)return deck(b.at(0,0,0,-p.cross*PI/2),{...p,w:p.d,d:p.w,cross:0},stage,town)
+ if(p.cross)return deck(b.at(0,0,0,-p.cross*PI/2),{...p,w:p.d,d:p.w,cross:0,footX:p.x+p.cross*p.w/2},stage,town)
  if(p.type==='slip'){
   // The bathing steps and two handrails rise clear of the waves.
   if(stage===0){
@@ -233,12 +233,21 @@ export function deck(b,p,stage,town){
   if(type==='trail'&&!p.cross){
    // Bed a splayed sill in the road, just proud of the ground at
    // the survey line. Carry it under the ends of both side kerbs.
-   const level=town.height(p.x,p.back)-y+.026
+   const level=(p.footX==null?town.height(p.x,p.back):town.height(p.footX,p.z))-y+.026
    b.box('stone',0xd6bba5,0,level-.64,-z-.21,w+.39,.64,.38,.74,bond([0,p.x]),null,0,'street')
   }
   if(stairs){
    const n=max(1,ceil(Math.abs(h)/.165)),step=d/n,rand=streetRandom(town.seed+p.front*709)
    const drain=town.port.id==='powder'&&p.front===-5&&cartway(p,town)
+   // The stair climbs square to the terrace. Two runs of granite take
+   // the cart wheels on the diagonal of the street through Stone Keel.
+   if(p.footX!=null&&town.port.id==='lamp'){
+    const pieces=16
+    for(const f of sides)for(let i=0;i<pieces;i++){
+     const t=(i+.5)/pieces,a=f*.89+(t-.5)*4.38
+     b.at(a,h*t,z-t*d,-.267).box('granite',0xb1a08b,0,-.15,0,.68,.255,Math.hypot(d,4.38)/pieces-.006,.82,laidBy('dwarf'),null,h/pieces,'street')
+    }
+   }
    const worn=type==='trail'&&town.port.id==='west'
    for(let j=0;j<n;j++){
     const v=h*(j+.5)/n,u=z-(j+.5)*step
