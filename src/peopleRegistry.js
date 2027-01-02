@@ -1,3 +1,4 @@
+import {berthStory,handStories} from '../shared/handStories.js'
 import {firstFire,fireVisit} from '../shared/firstFire.js'
 import {crowns} from '../shared/purse.js'
 import {reading} from '../shared/rook.js'
@@ -169,7 +170,8 @@ export function makePeople(g,{send,note}={}){
    g.converse({id:cast.id,name:cast.site?.name||cast.name||''},mark,'first')
    return true
   }
-  if(p.deck!=null&&g.converse&&(g.mode==='nav'||p.officer||options(p).length))return atSea(p,c,line)
+  const story=p.deck!=null&&!p.officer&&berthStory(g.p.ship,p.index)
+  if(p.deck!=null&&g.converse&&(g.mode==='nav'||p.officer||story||options(p).length))return atSea(p,c,line,story)
   say(p,line.text,c,news?2:3,secs,line.line)
   return true
  }
@@ -190,11 +192,12 @@ export function makePeople(g,{send,note}={}){
   if(g.sound?.say)return g.sound.say(line||text,{caption:line?text:undefined,voice:c.voice,at,rank,wait:2.5,group,by:c.name,place:c.town,kind:c.as}).then(ok=>{if(!ok)caption()})
   if(!g.sound?.words?.(text,{at,by:c.name,rank,secs,voice:c.voice}))caption()
  }
- function atSea(p,c,{text,line,tail}){
+ function atSea(p,c,{text,line,tail},story){
   const s=g.p.ship
   if(tail)remember(tail,g.clock)
   const choices=Object.entries(orders).filter(([k])=>s.order!==k).map(([order,say])=>({order,say}))
   const answers=options(p).map(action=>({say:action.label,action}))
+  if(story)answers.unshift({say:'About “'+handStories[story].title+'”',action:{open:()=>g.fleet.yarn(story)}})
   if(g.mode==='nav')answers.push({say:'Crew orders',to:'orders'})
   const mark={id:'hand'+p.seed,talk:{name:c.name,voice:c.voice,nodes:{
    first:{text,line,tail,choices:answers},
