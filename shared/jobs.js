@@ -136,7 +136,7 @@ export function personSpot(p,person,time=0,estimate=false,w=null){
  if(!p||!person)return null
  const site=bySite.get(p.id)
  if(site&&site.settle===p&&!(estimate&&p.roadside)){
-  const loc=personAt(site,person,time,undefined,p.gathering||person.returns||p.id==='long-slip'?w:undefined)
+  const loc=personAt(site,person,time,undefined,p.gathering||person.returns||p.id==='long-slip'||p.id==='kestrel-mill'?w:undefined)
   const pose=site.crawler?.(w?.time??time,w)
   const at=pose?movingToWorld(loc.x,loc.z,pose):placeWorld(p,loc.x||0,loc.z||0)
   const y=pose?(loc.y||0)+movingWaveAt(loc.x,loc.z,pose):site._ground&&loc.y!=null?(site.y||0)+loc.y:undefined

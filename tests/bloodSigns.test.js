@@ -1,0 +1,46 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import {bloodSigns,showingBlood} from '../src/bloodSigns.js'
+import {oldBlood} from '../src/greatBeasts.js'
+import {dens,gifts} from '../shared/greatBeasts.js'
+
+test('a tap between frames reaches the lake exactly once',()=>{
+ const sends=[],g={p:{blood:'holdnote'},mode:'play'}
+ const keys=oldBlood(g,(k,o)=>sends.push([k,o]))
+ keys.up(true);keys.up()
+ assert.deepEqual(sends,[['blood',{tap:true}]])
+ g.p.blood='packscent';keys.up(true)
+ assert.deepEqual(sends[1],['blood',{howl:true}])
+ g.mode='dialog';keys.up(true)
+ assert.equal(sends.length,2)
+})
+
+test('the witness sees the same sign while the power lasts, with no gift of their own',()=>{
+ const show=bloodSigns(),q={x:4,y:.15,z:-4,yaw:.31},eye={x:4,y:1.6,z:0}
+ const p={id:1,travel:q},g={p:{id:2},players:[p],w:{province:{skiffs:{}}}}
+ const crew=new Map([[1,{group:{position:q}}]])
+ let n
+ function count(...args){
+  assert.ok(args.flatMap(a=>typeof a==="number"?[a]:Object.values(a)).every(Number.isFinite))
+  n++
+ }
+ const mist={add:count,line:count}
+ const check=(t,at=eye)=>{n=0;show(mist,g,crew,at,t);return n}
+ const physical=['mistmire','lifeline','raftwood','borrowedstep','rootsnare']
+ for(const {gift:key} of Object.values(dens)){
+  if(!key||physical.includes(key))continue
+  assert.ok(gifts[key])
+  p.blood=key;p.untilBlood=11
+  if(key==='hatchwing')q.fall={wings:11}
+  if(key==='windcall')q.sideWind=11
+  if(key==='drykeel'){
+   q.row='own.1';g.w.province.skiffs[q.row]={...q,portage:{until:11}}
+  }
+  if(key==='emberroar'){p.untilBlood=0;p.bloodCall={key,...q,until:11}}
+  assert.ok(showingBlood(p,10))
+  assert.ok(check(10)>0,key)
+  assert.equal(check(10,{x:1000,z:0}),0)
+  assert.equal(check(12),0)
+  delete p.bloodCall;delete q.row;delete q.fall;delete q.sideWind
+ }
+})

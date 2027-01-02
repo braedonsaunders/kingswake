@@ -1,6 +1,6 @@
 import {hutFloors} from '../shared/iceRig.js'
 import * as T from 'three'
-import {furniture,limit,storeysOf} from '../shared/workshop.js'
+import {cleat,furniture,limit,storeysOf} from '../shared/workshop.js'
 import {panelHearths} from '../shared/cookFire.js'
 import {buildersOf} from '../shared/stores.js'
 import {fittings} from './peoples/fittings.js'
@@ -15,11 +15,11 @@ import {needSurface} from './surfaces.js'
 const brickwork=kind=>kind==='kiln'||kind==='pot'||kind==='still'
 
 // A piece on its own, for the catalogue and the floor plan.
-export function model(kind,lit=true,builders){
+export function model(kind,lit=true,builders,wall=0,piece=null){
  if(brickwork(kind))needSurface('brick')
  const b=new Mason()
  b.style=fittings(builders)
- furnish(b,kind)
+ furnish(b,kind,piece,wall)
  const root=b.finish(yard()),fires=lit?flames(b.fx):[]
  if(fires.length)root.add(burning(fires))
  root.userData.dims=[furniture[kind].w,Math.max(.06,furniture[kind].h),furniture[kind].d]
@@ -106,7 +106,7 @@ export function drawFurniture(g){
    if(!gr)groups.set(ck,gr={cx:(ci+.5)*CELL,cz:(cj+.5)*CELL,list:[],sig:[]})
    const lift=b.y+(b.joinery?.floor?.032:.004)
    gr.list.push(b);gr.sig.push(b.id,lift,list.length,buildersOf(g.w.province,b))
-   for(const f of list)gr.sig.push(f.kind,f.x,f.z,f.r)
+   for(const f of list)gr.sig.push(f.kind,f.x,f.z,f.r,f.hung,f.rise,cleat(b,f))
   }
   let built=0
   const start=performance.now()
@@ -121,7 +121,7 @@ export function drawFurniture(g){
     for(const b of gr.list){
      const lift=b.y+(b.joinery?.floor?.032:.004)
      m.style=fittings(buildersOf(g.w.province,b))
-     for(const f of b.furniture)if(!(carried&&f.id===carried&&b.id===hand))furnish(m.at(f.x-gr.cx,lift,f.z-gr.cz,f.r*Math.PI/2),f.kind,f)
+     for(const f of b.furniture)if(!(carried&&f.id===carried&&b.id===hand))furnish(m.at(f.x-gr.cx,lift,f.z-gr.cz,f.r*Math.PI/2),f.kind,f,cleat(b,f))
     }
     const root=m.finish(yard()),fires=roomFires(m.fx)
     if(fires.length)root.add(burning(fires))
@@ -143,10 +143,13 @@ export function drawFurniture(g){
   if(p&&p.base){
    const b=p.base,lift=b.y+(p.rise||0)+(b.joinery?.floor?.032:.004),spec=furniture[p.kind]
    const builders=buildersOf(g.w.province,b)
-   if(placer.kind!==p.kind||placer.builders!==builders){
+   const wall=cleat(b,p)
+   if(placer.kind!==p.kind||placer.builders!==builders||placer.wall!==wall||placer.hung!==p.hung){
+    placer.hung=p.hung
+    placer.wall=wall
     placer.builders=builders
     if(placer.mesh){placer.piece.remove(placer.mesh);release(placer.mesh)}
-    placer.mesh=model(p.kind,false,builders)
+    placer.mesh=model(p.kind,false,builders,wall,p.hung?{hung:true}:null)
     placer.holo.apply(placer.mesh)
     placer.piece.add(placer.mesh)
     placer.kind=p.kind

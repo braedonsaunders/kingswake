@@ -9,7 +9,8 @@ import {localPlayer} from './cabinUse.js'
 import {seesPiece} from './fixtureSight.js'
 import {suppliesAt} from '../shared/goods.js'
 import {mayBuild} from '../shared/stores.js'
-import {tech,learned,missing,furniture,extents,limit,snap,snapInside,firstSpace,placementError,within,storeysOf} from '../shared/workshop.js'
+import {local} from '../shared/foundation.js'
+import {fishPeg,tech,learned,missing,furniture,extents,limit,snap,snapInside,firstSpace,placementError,within,storeysOf} from '../shared/workshop.js'
 
 const {abs,max,min,hypot}=Math
 const ray=new T.Raycaster(),hit=new T.Vector3(),inverse=new T.Matrix4()
@@ -43,7 +44,7 @@ export function roomBuilder(g,{send,pose}){
  function fault(b,o){
   const f=furniture[o.kind],from=source(o)
   if(from!=='move'&&!learned(g.w.workshop,f.need))return 'Study '+tech[f.need].name+' in the workshop first'
-  if(from==='stores'&&!(g.p.stores?.[o.kind]>0))return f.id.startsWith('replica-')?'Release this fish first':f.trophy?'Won from a stronghold’s strongroom':'None left in stores'
+  if(from==='stores'&&!(g.p.stores?.[o.kind]>0))return f.gift?'Earn this from the hunt first.':f.id.startsWith('replica-')?'Release this fish first':f.trophy?'Won from a stronghold’s strongroom':'None left in stores'
   if(aboard()?!ours(g.p.ship.id,g.p):!mayBuild(g.w.province,g.p,b))return aboard()?'Only the captain and clan can furnish this ship':'This building is not shared with you'
   if(aboard()&&from==='move'&&g.p.id!==g.p.ship.id&&b.furniture.find(f=>f.id===o.id)?.maker!==g.p.id)return 'Ask the captain to move that piece.'
   if(from==='move'&&o.home!==b.id)return 'Pack this away before changing floors.'
@@ -70,15 +71,41 @@ export function roomBuilder(g,{send,pose}){
    ray.ray.at(t,hit);const span=(b.span??(b.kind==='deck'?1.5:2.5))+.35
    if(abs(hit.x-b.x)<=span&&abs(hit.z-b.z)<=(b.runBelow??span)){best=t;to={b,x:hit.x,z:hit.z}}
   }
+  o.hung=false
+  if(o.kind.startsWith('replica-')){
+   // Only snap a level look at a solid panel. Looking down keeps the stand.
+   for(const b of list)for(let side=0;side<4;side++){
+    const wall={...b,r:side},[x,z]=local(wall,e),[u,v]=local({x:0,z:0,r:side},d)
+    if(v<=.01)continue
+    const t=((b.kind==='cottage'?2.16:1.4)-z)/v,h=e.y+t*d.y-b.y
+    if(t<=.1||t>=best||h<.87||h>2.32||Math.abs(z)>2.2)continue
+    const peg=fishPeg(b,o.kind,side,x+t*u)
+    if(peg){best=t;to={b,peg}}
+   }
+   if(to?.peg){
+    const {b,peg}=to
+    Object.assign(o,peg,{baseId:b.id,base:b,y:b.y,rise:0})
+    o.error=fault(b,o)
+    return o
+   }
+  }
   const b=to?.b||list.find(b=>b.id===o.baseId)||list[0]
   if(b.runBelow&&o.fitted!==o.kind&&!o.from){
    o.fitted=o.kind
    if(!o.r)o.r=firstSpace(b,o.kind,[]).r
   }
-  const [u,v]=extents(o)
   // Past the wall, or straight ahead: as far along the floor as one is looking.
   const flat=hypot(d.x,d.z)||1,far=min(3.4,abs(d.y)>.02&&d.y*(b.y-e.y)>0?(b.y-e.y)/d.y*flat:3.4)
   const x=to?to.x:e.x+d.x/flat*far,z=to?to.z:e.z+d.z/flat*far
+  if(furniture[o.kind].gift&&!o.rise&&(b.kind==='cottage'||b.kind==='deck')){
+   // Looking at a wall turns the face back into the room.
+   const dx=x-b.x,dz=z-b.z
+   if(max(abs(dx),abs(dz))>=limit(b)-.26){
+    const r=abs(dx)>abs(dz)?dx>0?3:1:dz>0?2:0
+    if(b.kind==='cottage'||b.joinery?.['e0'+((r+6-b.r)%4)]?.kind==='wall')o.r=r
+   }
+  }
+  const [u,v]=extents(o)
   if(b.runBelow){
    // A narrow frame may only have a single legal five-centimetre snap.
    // Guide the piece into the bay in sight, never past a partition.
@@ -118,7 +145,7 @@ export function roomBuilder(g,{send,pose}){
   const o=at();if(!o?.base||o.error)return false
   if(g.mode!=='nav')pose()
   const from=source(o)
-  send('workshop',{op:from==='move'?'move':'place',base:o.base.id,kind:o.kind,x:o.x,z:o.z,r:o.r,rise:o.rise||0,source:from,...from==='move'?{id:o.id,rev:o.rev}:{}})
+  send('workshop',{op:from==='move'?'move':'place',base:o.base.id,kind:o.kind,x:o.x,z:o.z,r:o.r,hung:o.hung,rise:o.rise||0,source:from,...from==='move'?{id:o.id,rev:o.rev}:{}})
   g.sound?.play('page',.5)
   // Whatever was carried to a new place is out of one's hands again.
   if(from==='move'){delete o.from;delete o.home;delete o.id;delete o.rev}

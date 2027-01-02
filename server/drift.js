@@ -29,7 +29,7 @@ export function grantMap(world,p,id){
 // One roll per victory. Never issue a second copy of a sheet already
 // carried by that sailor or a chart for a chest that has been opened.
 export function pirateMap(world,p,odds){
- if(p&&random()<odds&&grantMap(world,p))world.tell(p)
+ if(p&&world.w.province&&random()<odds&&grantMap(world,p))world.tell(p)
 }
 export function treasureAction(world,p,a){
  if(a.op==='receipt'){

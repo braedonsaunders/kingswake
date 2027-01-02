@@ -520,7 +520,8 @@ export async function province(renderer,chart,g,api,ready){
    else if(other.loose){other.loose.cloth?.dispose();other.loose=null}
    if(!busy&&path&&!p.travel.swim&&!p.travel.rung)pivot(other,path,dt)
    else if(path)path.heading=path.yaw
-   if(!busy&&path?.lift)airborne(other,path.lift)
+   if(here.fall?.wings>g.w.time)flying(other,{lift:1,speed:6,bank:0,pitch:here.pitch||0},g.clock,p.sign)
+   else if(!busy&&path?.lift)airborne(other,path.lift)
    if(!air&&p.fishing)angleRod(other,p.fishing,g.clock,g.w.time)
    if(parcel||other.parcel)carryParcel(other,!!parcel,g.clock)
    if(cradle||other.cradle)holdBasket(other,!!cradle,sites.palette,g.clock)

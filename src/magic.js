@@ -1,3 +1,4 @@
+import {bloodSigns,showingBlood} from './bloodSigns.js'
 import {heldLight} from './lessonLight.js'
 import {stillMist} from './stillMist.js'
 import {castingPose} from './spellPose.js'
@@ -11,6 +12,7 @@ const {min,max,sin,cos,PI,hypot}=Math
 const fade=u=>min(1,max(0,u)),smooth=u=>fade(u)**2*(3-2*fade(u))
 const steam=[1.5,1.65,1.85],gold=[4,1.74,.38],silver=[1.2,3.3,4],white=[5,4.7,3.3]
 export function magicView(scene,g){
+ const signs=bloodSigns()
  let mist,last=-1
  const hand=new Vector3()
  const spark=(q,r,c,k=1,h=1)=>mist.add(GLOW,q.x,q.y,q.z,r,0,0,k,c,0,h)
@@ -36,7 +38,7 @@ export function magicView(scene,g){
   g.conjuring=g.handLight=null
   const {fields,enemies,tracks}=g.w.province
   const warning=e=>e.casting?.release>t&&e.hp>0
-  if(!mist&&!near&&!awake&&!light&&!p.awakened&&!enemies?.some(warning)&&!Object.values(tracks||{}).some(warning)&&!fields?.some(f=>f.spell)&&!g.players.some(o=>o.wisp||o.cast))return
+  if(!mist&&!near&&!awake&&!light&&!p.awakened&&!enemies?.some(warning)&&!Object.values(tracks||{}).some(warning)&&!fields?.some(f=>f.spell)&&!g.players.some(o=>o.wisp||o.cast||showingBlood(o,t)))return
   if(!mist){mist=vapour(3600,{close:true});effects=spellLight(mist,g,scene);scene.add(mist.mesh)}
   mist.begin();effects.begin(camera,t)
   function curl(side,k,c){
@@ -66,7 +68,7 @@ export function magicView(scene,g){
   }else last=-1
   function charge(c,q){
    const k=fade((t-c.start)/(c.release-c.start))
-   effects.thread(q,t,c.key,.09+.23*k,.4+k)
+   effects.thread(q,t,spells[c.key].base||c.key,.09+.23*k,.4+k)
    if(!g.handLight)g.handLight={at:q,colour:spells[c.key].colour,power:4+9*k,reach:7}
   }
   function tell(e){
@@ -79,7 +81,7 @@ export function magicView(scene,g){
   else if(prior&&prior.release>t+.15&&(prior.hp!=null||t>prior.start+.35))prior=null
   if(g.priming){prior=g.priming;g.priming=null}
   if(prior&&t<prior.release+.44&&t>=prior.start-.15&&!p.down){
-   const c=g.conjuring=castingPose(prior,t,p),key=prior.key
+   const c=g.conjuring=castingPose(prior,t,p),key=spells[prior.key].base||prior.key
    const k=c.k*(1-c.push),lens=Math.tan(camera.fov*PI/360)/Math.tan(51*PI/360)
    hand.copy(c.tip).multiplyScalar(.1);hand.x*=lens;hand.y*=lens
    hand.applyQuaternion(camera.quaternion).add(eye)
@@ -95,6 +97,8 @@ export function magicView(scene,g){
    }
   }
   for(const f of fields||[])if(f.spell&&hypot(f.x-eye.x,f.z-eye.z)<105){
+   if(f.lamp){if(f.until>t)wisp(f,t,.52*fade(f.until-t));continue}
+   if(f.coal){if(f.until>t)effects.thread(f,t,'fire',.15,fade(f.until-t));continue}
    const tip=f.by===p.id&&g.conjuring?.key===f.spell?hand:null
    effects.draw(f,t,crew,tip)
   }
@@ -103,7 +107,11 @@ export function magicView(scene,g){
     const a=o.travel,d=o.cast.focus==='staff'?1.54:o.cast.focus==='wand'?.87:.49
     const q=crew.get(o.id)?.spellTip||{x:a.x+d*sin(a.yaw)+.24*cos(a.yaw),y:a.y+1.44+.28*d,z:a.z-d*cos(a.yaw)+.24*sin(a.yaw)}
     charge(o.cast,q)
-    if(o.cast.key==='mend')effects.restore(crew.get(o.id),fade((t-o.cast.start)/(o.cast.release-o.cast.start)),1)
+    if((spells[o.cast.key].base||o.cast.key)==='mend')effects.restore(crew.get(o.id),fade((t-o.cast.start)/(o.cast.release-o.cast.start)),1)
+   }
+   if(o.rod>t&&o.travel&&hypot(eye.x-o.travel.x,eye.z-o.travel.z)<75){
+    const a=o.travel
+    effects.thread({x:a.x+.43*cos(t*4),y:a.y+1.16,z:a.z+.43*sin(t*4)},t,'bolt',.13,fade(o.rod-t))
    }
    if(o.waking!=null||o.wisp?.tucked>t||!(o.wisp?.until>t))continue
    const a=o.travel||o.ship
@@ -113,6 +121,7 @@ export function magicView(scene,g){
   }
   heldLight(mist,g,eye,t)
   stillMist(g,eye,mist,t)
+  signs(mist,g,crew,eye,t)
   mist.end();effects.end()
  }
 }

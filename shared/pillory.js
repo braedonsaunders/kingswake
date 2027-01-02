@@ -91,7 +91,12 @@ const list=[
   hello:'“I <i>won,</i>” says Rollo Hask. Nobody seems to have told his face.',
   why:'“Hundreds have tried it. I got both feet on the anvil, and I pulled, and it came out. I held it up. I was King, for about as long as it takes to say it.” He looks at his boots. “Then the smith gave me the bill.”',
   nose:'“I thank you, good subject,” says Rollo Hask. He thinks. “That is the first thing I have said as King that went well.”',
-  pear:'You dare! I was nearly King!',sore:'“When I am King,” says Rollo Hask, “there will be a law about pears.”'}
+  pear:'You dare! I was nearly King!',sore:'“When I am King,” says Rollo Hask, “there will be a law about pears.”'},
+ {id:'powder',name:'Sol Wicket',as:'deckhand',crime:'Ringing the wind bell for a wedding',
+  hello:'“Lovely sound, isn’t it?” Sol Wicket tips his head as far as the boards will let him.',
+  why:'“I wanted them to come out and see her in the dress. And out they came, every man and woman on the quay. With buckets.”',
+  nose:'“A little higher. Oh, bless you. She’s hung the dress up to dry. We’re going to try again on Sunday.”',
+  pear:'Save one for the bride!',sore:'“That one was from her mother,” says Sol. “She used to bowl for the yard.”'}
 ]
 export const culprits=Object.fromEntries(list.map(p=>[p.id,p]))
 export const wet=['“Yes,” says NAME, before you can say anything. “I know. It is raining.”','NAME is looking at a puddle. “I have been watching it since it was small,” says NAME.','“Do not mind me,” says NAME, dripping. “I needed a wash.”']

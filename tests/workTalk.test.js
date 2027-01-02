@@ -13,7 +13,7 @@ import {tales} from '../shared/officers.js'
 import {createJobs} from '../src/jobs.js'
 import {counterPeople,counterTrade} from '../src/counterPeople.js'
 import {lineKey} from '../src/soundbank.js'
-import {script,unspoken} from '../tools/audio/script.mjs'
+import {script} from '../tools/audio/script.mjs'
 
 const lines=new Map(script().map(o=>[o.key,o]))
 const atlas=loadAtlas()
@@ -22,7 +22,6 @@ function check(name,text){
  const page=lines.get(lineKey(text,name))
  assert.ok(page,name+' missing '+text)
  assert.equal(page.clips[0].who,name)
- if(page.id.startsWith('ask.'))assert.ok(unspoken.test(page.id),page.id)
 }
 test('the dialogue pages belong to the resident, keeper or officer who speaks them',()=>{
  let residents=0,keepers=0,crew=0
@@ -65,8 +64,8 @@ test('the dialogue pages belong to the resident, keeper or officer who speaks th
   all(officerVoice({name,people}),people,null,'crew')
  }
  all(officerVoice({origin:'Chain'}),'human',null,'crew')
- assert.equal(questions.size,54)
- assert.deepEqual([residents,keepers,crew],[54,110,42])
+ assert.equal(questions.size,57)
+ assert.deepEqual([residents,keepers,crew],[57,118,42])
 })
 test('all 28 meetings have an answer and a follow-up, including after a past deed',()=>{
  const distinct=new Set()

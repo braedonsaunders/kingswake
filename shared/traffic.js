@@ -1,3 +1,5 @@
+import {district} from './streets.js'
+import {hulls} from './navy.js'
 import {iceState,previewing,yearOf,waterfrontOf} from './ice.js'
 import {lanes} from './lanes.js'
 import {ends,aground} from './laneEnds.js'
@@ -116,7 +118,11 @@ function on(loop,u,out,closed=true){
 }
 // Where a boat is. yaw as a ship's: 0 is north, forward is (sin, -cos).
 export function whereAt(o,time,out={}){
- out.laid=false;out.winterCamp=null
+ out.laid=false;out.winterCamp=null;out.pier=null
+ if(o.quay){
+  const {x,z,yaw}=o.quay
+  return Object.assign(out,{x,z,yaw,speed:0,way:0,berth:true,stop:true,pier:o.a,gone:false})
+ }
  if(o.line){
   return whereBarge(o.line,o.line.at&&bySleigh(o.chart,o.line,time)?o.line.at-1:time,out)
  }
@@ -215,6 +221,7 @@ export function around(chart,time,x,z,r,out=[],patience=Infinity){
   for(const o of boatsOf(chart,i+a,j+b))if(!late||hauled(o)>late)out.push(o)
  }
  for(const o of memo(chart).own){whereAt(o,time,at);if(abs(at.x-x)<r&&abs(at.z-z)<r)out.push(o)}
+ quaysNear(chart,x,z,r,out)
  // Every lookout asks about the same lanes on the same clock.
  const m=memo(chart),year=yearOf(chart),preview=previewing(chart)
  const fresh=time!==m.time||m.year!==year||m.preview!==preview
@@ -232,6 +239,8 @@ const at={}
 const hauled=o=>.02+.13*((o.seed%97)/97)
 export function boatById(chart,id){
  if(!Number.isInteger(id))return null
+ const post=-id-firstQuay
+ if(post>=0&&post<workingPorts.length*100)return atQuay(chart,floor(post/100))[post%100]||null
  const lane=laneBoats(chart).find(o=>o.id===id)||memo(chart).own.find(o=>o.id===id);if(lane)return lane
  const late=iceState(chart)?.level||0
  if(late>.15)return null
@@ -242,3 +251,35 @@ export function boatById(chart,id){
 // The barges people run for themselves.
 export const enlist=(chart,list)=>{for(const o of list)o.chart=chart;memo(chart).own=list}
 export {laidUp}
+
+// Along the working piers, in the district's own coordinates.
+// Hull, centre across and out, quarter turns, ring on the pier.
+const quayPlan={
+ elm:[['trader',-39,29,0,-30,34],['swift',-16,32,0,-26,35],['brig',40,29,0,30,31],['mackinaw',22,42,0,26,32],['scow',57,31,1,54,21]],
+ saint:[['trader',-36,26,0,-23.5,28],['swift',-20,37,1,-22,29],['mackinaw',-50,23,1,-49,13],['scow',26,23,0,23,8],['brig',41,24,0,22,8]],
+ crown:[['schooner',-65,38,0,-59,40],['trader',-41,38,0,-47,40],['brig',66,39,0,59,40],['heron',42,36,0,47,40],['swift',-18,32,0,-29,39]],
+ powder:[['trader',-24,50,0,-29,29],['swift',-13,42,0,-28.5,29],['brig',-39,53,0,-31,29],['mackinaw',25,63,0,40,52],['tug',48,84,1,48,71]]
+}
+export const craftOf=o=>o.quay||craft[o.k]
+const workingPorts=Object.keys(quayPlan),firstQuay=108000000
+// Survey only a port in sight. IDs stay with the berth, including in
+// damage records. A ship remains secured on the night watch.
+function atQuay(chart,n){
+ const m=memo(chart),id=workingPorts[n],cache=m.quays??=[]
+ if(cache[n])return cache[n]
+ const port=chart.ports.find(p=>p.id===id)
+ if(!port)return []
+ const d=district(chart.source||chart,port)
+ return cache[n]=quayPlan[id].map(([hull,x,z,a,u,v],i)=>{
+  const h=hulls[hull],seed=n*100+i
+  return {id:-firstQuay-seed,k:'trader',a:id,seed,v:0,stops:[{u:0,stay:day}],quay:{hull,...d.world(x,z),yaw:d.yaw+a*PI/2,ring:{...d.world(u,v),y:d.level(u,v)},name:h.name,L:h.L,B:h.B,H:h.H,crew:3}}
+ })
+}
+export function quaysNear(chart,x,z,r,out=[]){
+ for(const p of chart.ports){
+  if(abs(p.landX-x)>r+140||abs(p.landZ-z)>r+140)continue
+  const n=workingPorts.indexOf(p.id)
+  if(n>=0)for(const o of atQuay(chart,n))if(abs(o.quay.x-x)<r&&abs(o.quay.z-z)<r)out.push(o)
+ }
+ return out
+}

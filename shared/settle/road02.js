@@ -1,3 +1,4 @@
+import {smiths,reeds} from '../watch.js'
 import {pin} from '../warmBay.js'
 // The original survey of the lake, in local metres. +Z faces the approach.
 export default [
@@ -2808,6 +2809,7 @@ export default [
   {"id":"slab-stash","x":-11,"z":-9,"y":0.7,"label":"Check behind the cedar slab stack","text":"Two split cedar wedges and a small leather pouch of nails and coin.","give":{"gold":3,"wedge":1,"peg":2}}
  ],
  jobs:[
+  smiths,reeds,
   {"id":"kestrel-mill.split-ledger","giver":"nora","title":"The Belt Across the Middle","kind":"build","offer":"Alistair and Wallace have let the mill sit silent three days because the drive-frame cracked directly over the centre line. Talk to both stubborn brothers, bring three timber and four wooden pins to mend the frame, and settle whose name goes on the front board.","ask":"Mend Kestrel Mill and settle the sign","steps":[{"do":"ask","who":"kestrel-mill.alistair","text":"Tell Nora I’ll cut shingles till my arms drop, provided the board out front reads ALISTAIR KESTREL first!","log":"Alistair wants his name first on the signboard."},{"do":"ask","who":"kestrel-mill.wallace","text":"Not a chance! Pine lath paid for the new kettle! Put WALLACE KESTREL on top or let the belt rot!","log":"Wallace insists his name goes on top."},{"do":"mend","good":{"wood":3,"peg":4},"at":"kestrel-mill","x":0,"z":7,"label":"Mend the mill drive-frame","text":"You scarf three sound timbers across the cracked beam, drive four maple pins home and slip the broad leather belt back onto the pulley.","log":"Repaired the centre drive-frame of Kestrel Mill."},{"do":"choose","text":"The belt hums again. What do you paint on the mill signboard?","options":[{"say":"Paint \"KESTREL BROTHERS: ONE MILL\" so neither name sits above the other.","then":[{"do":"ask","who":"kestrel-mill.nora","text":"Ha! Look at their faces! Neither one can complain without looking foolish! You’ve got twice the sense of a judge.","log":"Painted both brothers equally on the board; Nora is delighted."}],"end":"both-names"},{"say":"Paint \"A. KESTREL SHINGLES\" on top and collect Alistair’s extra wood bonus.","then":[{"do":"ask","who":"kestrel-mill.alistair","text":"Now that’s proper respect for the elder son! Take your silver and let Wallace stew in his green shed!","log":"Put Alistair on top of the board."}],"end":"alistair-top"}]}],"reward":{"gold":32,"wood":4,"bannock":2},"after":"Hear that saw singing again? Sweetest noise on the south shore. Come back for soup whenever you pass.","changes":{"prop":"mill-mended"}}
  ],
  race:"human",

@@ -37,7 +37,8 @@ for(const point of starts.values())test('two players · '+point.id,t=>{
   const q=p.travel||p.ship
   assert.ok(Number.isFinite(q.x+q.z))
   const entry=readJob(p.jobs.track,p.jobs)
-  assert.ok(entry?.step,p.jobs.track)
+  if(point.id==='powder')assert.ok(entry.offer&&entry.job.giver==='powder.rusk')
+  else assert.ok(entry?.step,p.jobs.track)
   const at=stepTarget(entry,w.time,w,p.id)
   assert.ok(at&&Number.isFinite(at.x+at.z),p.jobs.track)
   if(point.opening)assert.ok(p.shipless)

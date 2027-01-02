@@ -29,7 +29,7 @@ export function pierside(chart,port,ship){
  // Still Water has a second launch on the outside of its narrower pier.
  const aux=ship.second&&port.id==='west'&&D.piers.find(p=>p.x>0)
  const centre=aux?aux.x:0,rim=aux?centre+aux.w/2:3.8,walk=aux?centre+.65:2.25
- const x=rim+.7+beamOf(h)/2;let z=(aux?aux.front+3:D.tip-2)-h.L/2;const bow=z-h.L/2,wide=x+beamOf(h)/2+.5
+ const x=rim+.7+beamOf(h)/2;let z=(aux?aux.front+3:(port.shipBerth??D.tip)-2)-h.L/2;const bow=z-h.L/2,wide=x+beamOf(h)/2+.5
  if(bow<10.6)return null
  for(const b of D.boats)if(!b.front&&b.x>rim&&b.x-1.1<wide&&b.z+4>bow)return null
  for(const p of D.piers)if(p.x>rim&&p.x-p.w/2<wide&&p.front>bow)return null

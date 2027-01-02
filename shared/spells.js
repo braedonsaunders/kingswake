@@ -26,7 +26,7 @@ export const spells={
 export const practised=p=>(p.skills?.magic||0)>=75
 export function casting(p,key,focus=p.focus){
  const a=spellBook[key],f=focusPower(focus?{tool:focus,gear:p.gear}:p)
- return {focus:f.kind,tier:f.tier,cost:Math.ceil(a.cost*f.thrift),force:Math.round(a.force*f.power*(key==='mend'?1:1+forceGrade(p.skills?.magic)/100)*(1+cloakPower(p).power))}
+ return {focus:f.kind,tier:f.tier,cost:Math.ceil(a.cost*f.thrift),force:Math.round(a.force*f.power*(key==='mend'||a.base==='mend'?1:1+forceGrade(p.skills?.magic)/100)*(1+cloakPower(p).power))}
 }
 export function flight(f,time){
  const age=Math.min(f.life,Math.max(0,time-f.start)),{pos,v}=f
@@ -49,6 +49,23 @@ export function casterOf(e){
 
 // The first five remain the Cut's whole gift. A teacher lends just the
 // current movement, at the practice ledge, until the lesson is finished.
+// A finished lesson leaves a second use for one of the five old gestures.
+// Neither a borrowed gesture nor a higher focus buys the teacher's lesson.
+function further(base,tier,lesson,name,hint,cost,wind,range,force,sign){
+ return {...spell(name,cost,wind,0,range,force,spells[base].colour,sign),tier,base,job:'tide.'+lesson,hint}
+}
+export const later={
+ fork:further('fire',2,'catch','Forked Wick','Throw fire to either side of your aim',34,.8,32,24,'M12 22 V15 L4 8 7 2 9 8 12 10 16 7 18 2 21 9 12 15'),
+ road:further('frost',2,'thumb','Rime Road','Aim at calm water to lay stepping stones',38,1,18,0,'M2 20 L8 16 15 19 9 22 Z M9 13 L15 9 22 12 16 15 Z M6 6 L11 2 17 5 12 8 Z'),
+ clap:further('bolt',2,'nail','Thunderclap','Interrupt foes all around you',35,.45,6,0,'M3 7 L8 11 3 16 M21 7 L16 11 21 16 M14 2 L10 12 H14 L10 22'),
+ trail:further('light',2,'wick','Candlewake','Leave a trail of lamps for friends',22,.6,30,0,'M6 22 Q24 15 12 12 Q1 7 12 2 M3 18 H9 M6 15 V21 M15 6 H21 M18 3 V9'),
+ wash:further('mend',2,'stop','Clean Water','Clear poison, bleeding and chill',36,1.2,10,0,'M12 2 Q0 16 12 19 Q24 16 12 2 M2 20 Q9 16 13 20 T22 19'),
+ kiln:further('fire',3,'press','Kiln Door','Leave a coal to ambush a pursuer',42,.85,5,44,'M3 21 V10 A9 9 0 0 1 21 10 V21 Z M12 18 Q4 15 11 9 L13 13 15 10 Q19 16 12 18'),
+ cuff:further('frost',3,'walkers','White Cuff','Douse fires and slow a fan of foes',39,.66,12,0,'M2 9 L12 21 22 9 M12 3 V17 M5 6 L12 12 19 6 M8 3 L12 7 16 3'),
+ rod:further('bolt',3,'mould','Lightning Rod','Catch one hostile spell as Will for 8s',26,.4,0,0,'M4 4 L12 8 20 4 M12 2 V21 M5 21 H19 M6 9 L12 13 18 9'),
+ glint:further('light',3,'other','Prospector’s Light','Point towards the nearest gold or silver seam',24,.7,12,0,'M2 12 L10 4 22 12 10 20 Z M10 4 L14 12 10 20 M2 12 H22'),
+ share:further('mend',3,'stair','Bread Between','Divide healing among the injured nearby',48,1.4,9,70,'M10 3 Q-4 13 10 21 L8 14 12 9 Z M15 3 Q28 13 14 21 L12 14 16 9 Z')
+}
 export const forms={
  borrow:{...spell('Borrowed Light',16,.6,0,22,0,0xffda81,'M4 19 V9 A8 8 0 0 1 20 9 V19 Z M9 15 L12 7 15 15 Z'),tier:2,job:'tide.wash',step:0,x:-12006,z:-912},
  sound:{...spell('Sounding',12,.5,0,26,0,0x72ecff,'M3 7 Q12 12 21 7 M3 13 Q12 18 21 13 M12 2 V22 M8 18 L12 22 16 18'),job:'tide.wick',step:2,x:-16249,z:-2032},
@@ -62,16 +79,18 @@ export const forms={
  shore:{...spell('Second Shore',32,.76,0,24,0,0xffedbe,'M3 12 H21 M7 9 Q12 -2 17 9 M7 15 Q12 26 17 15'),tier:3,job:'tide.other',step:3,x:-7901,z:10077},
  homeward:{...spell('Homeward',38,.69,0,24,0,0xffb976,'M2 12 L8 6 V10 H16 A5 5 0 1 1 11 15 H8 V18 Z'),tier:3,job:'tide.coat',step:3,x:2639,z:1492},
  unclasp:{...spell('Unclasp',36,.56,0,11,0,0xfbd2a7,'M10 5 H6 Q-1 12 6 19 H10 M14 5 H18 Q25 12 18 19 H14 M14 7 L10 17'),job:'tide.tender',step:3,x:-13600,z:-2404},
- relief:{...spell('Relief',34,1,0,9,0,0xafeccd,'M11 4 A8 8 0 1 0 11 20 M13 4 A8 8 0 1 1 13 20 M6 12 H18'),tier:2,job:'tide.stop',step:2,x:-12004,z:-919}
+ relief:{...spell('Relief',34,1,0,9,0,0xafeccd,'M11 4 A8 8 0 1 0 11 20 M13 4 A8 8 0 1 1 13 20 M6 12 H18'),tier:2,job:'tide.stop',step:2,x:-12004,z:-919},
+ ...later
 }
 export const spellBook={...spells,...forms}
 export function learned(p,key){
  if(Object.hasOwn(spells,key))return true
  if(!Object.hasOwn(forms,key))return false
  const a=forms[key],q=p.travel,s=p.jobs?.open?.[a.job]?.s
- return !!p.jobs?.done?.[a.job]||!!(q&&(s===a.step||s===a.step+1&&['relief','pin','hush','run'].includes(key))&&Math.hypot(q.x-a.x,q.z-a.z)<9)
+ return !!p.jobs?.done?.[a.job]||!!(!a.base&&q&&(s===a.step||s===a.step+1&&['relief','pin','hush','run'].includes(key))&&Math.hypot(q.x-a.x,q.z-a.z)<9)
 }
 export const purpose={fire:'Burn on impact',frost:'Slow their advance',bolt:'Chain through water',light:'Light the way',mend:'Heal a friend',borrow:'Hold a shadow',sound:'Find climbing ledges',relief:'Take their burden',ember:'Keep heat burning',hold:'Anchor your ice',hush:'Quiet the wood',pin:'Ground a bolt',breakwater:'Block one shot',run:'Trip a wire',watch:'Leave healing here',shore:'Project the shadow',homeward:'Recall your ember',unclasp:'Open a binding'}
+for(const [k,a] of Object.entries(later))purpose[k]=a.hint
 export const grades=[25,75,150]
 const forceGrade=n=>grades.filter(x=>n>=x).length*10
 export function forceLine(n){

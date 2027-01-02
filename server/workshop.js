@@ -1,3 +1,4 @@
+import {keepsakes,trophyKey} from '../shared/huntTrophies.js'
 import {patterns} from '../shared/iceFleet.js'
 const icePatterns=patterns()
 import {hutFloors,insideHut} from '../shared/iceRig.js'
@@ -19,7 +20,19 @@ import {resyncHold} from './holds.js'
 import {seats,atStation,comfort,costOf,tiered,nextTier,duration,furniture,learned,materials,placementError,prerequisites,
  reach,within,recipes,snap,baseOf,storeyOf,tech,usable,useError} from '../shared/workshop.js'
 
+// Old saves may already have won the gift. Mark the award on the gift
+// itself so a trophy placed in somebody else's hall never duplicates.
+export function giveTrophies(p){
+ for(const key in p.gifts){
+  const won=p.gifts[key]
+  if(!won||won.trophy||!Object.hasOwn(keepsakes,key))continue
+  const id=trophyKey(key),stores=p.stores??={}
+  stores[id]=(stores[id]||0)+1
+  p.gifts[key]={...won,trophy:true}
+ }
+}
 export function initWorkshop(world){
+ for(const p of Object.values(world.people))giveTrophies(p)
  world.w.workshop??={known:{},made:{}}
 }
 
@@ -168,6 +181,7 @@ export function workshopAction(world,p,a){
  if(!has(furniture,kind)||!learned(ws,furniture[kind].need))return fail('Study this design first')
  if(!Number.isFinite(a.x)||!Number.isFinite(a.z)||!Number.isInteger(a.r)||a.r<0||a.r>3)return
  const f={kind,x:snap(a.x),z:snap(a.z),r:a.r}
+ if(a.hung||item?.hung)f.hung=a.hung===true
  if(a.rise||item?.rise)f.rise=a.rise||0
  if(ship&&Math.hypot(f.x-q.x,f.z-q.z)>11)return fail('Move closer to the spot.')
  if(a.op==='move')f.id=item.id
@@ -183,6 +197,7 @@ export function workshopAction(world,p,a){
    if(!ship&&p.stores[kind]<=p.packedFittings?.filter(f=>f.kind===kind).length)return fail('Unpack this locker aboard and empty it first.')
    p.stores[kind]--
   }else{
+   if(design.gift)return fail('Earn this from the hunt first.')
    if(design.trophy)return fail(kind.startsWith('replica-')?'Release this fish first':'Earned from a stronghold strongroom chest')
    if(!['buy','make'].includes(a.source))return
    const cost=a.source==='buy'?{gold:design.price}:design.cost

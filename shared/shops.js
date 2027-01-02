@@ -122,7 +122,7 @@ function hardware(s){
  if(s.large)list.push(['nsteel',9,1,'Temper two tier 8 edges at a furnace.'])
  return list.map(([k,base,qty,desc])=>({k,base,qty,desc:desc||provisions[k][1]}))
 }
-const dyes=[0x385668,0x516038,0x286759,0x893934,0x4a4e69,0x37483c,0x9d642e,0x485268,0x416379,0x974931,0x323237,0xaba08e,0x682e49,0x365659,0x2f5348,0x725442,0x764636,0x54454b]
+const dyes=[0x385668,0x516038,0x286759,0x893934,0x4a4e69,0x37483c,0x9d642e,0x485268,0x416379,0x974931,0x323237,0xaba08e,0x682e49,0x365659,0x2f5348,0x725442,0x764636,0x54454b,0x21626b]
 // The old pilots' linings have their original dyes and wardrobe receipts.
 const pilots={
  elm:[['deux',11,'North bank'],['vieux',2,'South bank']],
@@ -147,6 +147,11 @@ function clothes(s,port){
   const {guard,shot,warm,breath}=piecePower(k,s.tier)
   const desc=k==='cloak'?a.desc:a.at==='shield'?'Spend '+Math.round(100-100*breath)+'% less stamina to block.':'Stop '+guard+'% of cuts and '+shot+'% of shots and add '+warm+' warmth.'
   list.push({k,tier:s.tier,base:s.tier*2+((set?.price||({quilt:7,hide:10,fur:13,mail:19})[a.make])*(a.at==='body'?2:1)||(k==='targe'?14:25)),desc:set?.source?a.desc+' '+desc:desc})
+ }
+ // Welt cuts cloth for the mill crews. Wardrobe purchases stay in the closet.
+ if(port.id==='powder'){
+  const [base,desc]=provisions.cloth
+  list.push({k:'cloth',base,desc,section:'Cloth by the yard'})
  }
  return list
 }

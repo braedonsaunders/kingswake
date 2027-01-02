@@ -33,7 +33,7 @@ let kept=null,since=-1e9,whose=null
 export function book(g){
  const now=performance.now();if(kept&&whose===g.w&&now-since<450)return kept
  since=now;whose=g.w
- const rooms=groups.map(k=>({id:k,page:'rooms',name:k,sign:svg(signs[k]),items:Object.values(furniture).filter(f=>f.group===k&&(!f.trophy||g.p.stores?.[f.id]>0)).map(f=>({key:'room-'+f.id,kind:f.id,name:f.name,room:true,n:g.p.stores?.[f.id]||0,lock:learned(g.w.workshop||{known:{}},f.need)?'':'Needs research'}))}))
+ const rooms=groups.map(k=>({id:k,page:'rooms',name:k,sign:svg(signs[k]),items:Object.values(furniture).filter(f=>f.group===k&&(!f.trophy||g.p.stores?.[f.id]>0||g.survey?.room?.kind===f.id)).map(f=>({key:'room-'+f.id,kind:f.id,name:f.name,room:true,n:g.p.stores?.[f.id]||0,lock:learned(g.w.workshop||{known:{}},f.need)?'':'Needs research'}))}))
  const town=(g.town.shelves?.()||[]).map(q=>({id:q.id,page:'plans',name:q.name,sign:svg(signs[q.id]||signs.home),items:q.items.map(o=>({key:'choose-'+o.kind,kind:o.kind,name:plans[o.kind].name,img:'/art/plans/'+o.kind+'.webp',...o}))}))
  return kept=[...parts,...town,...rooms]
 }
@@ -64,7 +64,10 @@ export function stuff(g){
  const s=g.survey,h=s.house
  if(s.room){
   if(s.room.from==='move')return null
-  return {name:'From',at:g.rooms.source(s.room),list:g.rooms.sources(s.room.kind).map(k=>({id:k,key:'room-from-'+k,name:ways[k]}))}
+  // The last copy can leave stores while the fitting is still in hand.
+  const sources=g.rooms.sources(s.room.kind)
+  if(!sources.length)return null
+  return {name:'From',at:g.rooms.source(s.room),list:sources.map(k=>({id:k,key:'room-from-'+k,name:ways[k]}))}
  }
  if(!h)return null
  if(h.base)return {name:'Material',at:h.kind,list:Object.entries(footings).map(([id,[name,tint]])=>({id,key:'join-tool-'+id,name,tint}))}
@@ -76,7 +79,7 @@ export function turnStuff(g,d,trigger){const o=stuff(g);if(!o||o.list.length<2)r
 // How high it goes, in words, or nothing where there is no choice about it.
 export function height(g){
  const s=g.survey,h=s.house,metres=n=>(n>0?'+':n<0?'−':'')+Math.abs(n*.5).toFixed(1)+' m'
- if(s.room){const o=s.room,b=o.base?.load;return [o.rise?Math.round(o.rise*100)+' cm':'',b?b.count+'/'+b.limit+' pieces · '+b.weight+'/'+b.kg+' kg · '+o.base.weigh(o.kind)+' kg each':''].filter(Boolean).join(' · ')}
+ if(s.room){const o=s.room,b=o.base?.load;return [o.hung?'Hang on wall':o.rise?Math.round(o.rise*100)+' cm':'',b?b.count+'/'+b.limit+' pieces · '+b.weight+'/'+b.kg+' kg · '+o.base.weigh(o.kind)+' kg each':''].filter(Boolean).join(' · ')}
  if(!h)return s.ghost?.on||!supportsStilts(s.kind)?'':s.trestle?'On posts'+(s.rise?' '+metres(s.rise):''):'On the ground'
  if(h.base)return s.site?.tied?s.rise?metres(s.rise)+' from the next floor':'Level with the next floor':s.rise>0?metres(s.rise):'On the ground'
  const type=panels[h.kind][1]

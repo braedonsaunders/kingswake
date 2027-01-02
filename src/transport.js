@@ -1,3 +1,4 @@
+import {saddles} from './saddle.js'
 import {rigOf} from '../shared/iceFleet.js'
 import {windAt} from '../shared/navy.js'
 import {hutAt,towPlace} from '../shared/iceRig.js'
@@ -31,8 +32,10 @@ const {cos,sin,abs,min,max,hypot,atan2}=Math
 // Whatever you drive, you drive here: a hundred and more small steps of
 // shared/driving.js in every frame, and the picture is of
 // exactly that. The lake is told a dozen times a second where you have got to.
-export function transport(g,{note,send}){
+export function transport(g,ui){
+ const {note,send}=ui
  const huts=new Map(),drawn=new Map(),panel=ridePanel(g),chase=rideCamera(g),sound=rideSound(g)
+ const horses=saddles(g,ui,drawn)
  let told=-10,mine=null,world=null,ride=null,pending=null,tracks,marks,dust,scenery,leaving=0,leaveWait=false,bumped=-9,skidded=-9,stuckFor=0
  const list=()=>Object.values(g.w.province.vehicles||{}).filter(v=>!v.carrier&&!v.lifting)
  const current=()=>g.w.province.vehicles?.[g.walker?.ride]||g.w.traffic?.find(v=>v.id===g.walker?.ride)
@@ -54,7 +57,7 @@ export function transport(g,{note,send}){
   const name=called(v),trunk=trunkHere(q,v)
   if(trunk)return {text:'Open '+trunk.name.toLowerCase(),go:()=>g.inventory.open(trunk)}
   if(v.hauled)return {text:'Launch from Workshop on thick ice',go:()=>note('Stand on firm ice and open Workshop.')}
-  if(v.owner)return rideOffer(g,v,name,send)
+  if(v.owner)return horses.offer(v,q)||rideOffer(g,v,name,send)
   const line='Take '+name.replace(/^The /,'the ')
   const pct=pending?.item.id===v.id?' · '+Math.min(100,Math.round((performance.now()*.001-pending.at)*139))+'%':''
   return {vehicle:true,still:true,text:line+'<br>Hold <kbd>E</kbd>'+pct,go:()=>{
@@ -201,6 +204,10 @@ export function transport(g,{note,send}){
   }
   for(const [id,o] of huts)if(!used.has(id)){o.removeFromParent();huts.delete(id)}
  }
+ function movingHorse(m,t){
+  if(t<m.nextHoof)return false
+  m.nextHoof=t+.28;return true
+ }
  function draw(scene,chart,dt,eye){
   const visible=new Set(),riding=g.walker?.ride
   scenery=scene;self.moving=false
@@ -225,6 +232,11 @@ export function transport(g,{note,send}){
    }
    if(own)same(m,mine.s,v);else followRide(m,v,chart,dt,g.clock,v.id<0?g.w.time-g.w.stamp:null)
    const a=m.at,see=m.see,player=v.id<0?driver(m,v):own?g.p:driverOf(v,g.players)||undefined
+   if(v.kind==='horse'){
+    see.nuzzle=v.nuzzle>g.w.time&&!player
+    see.grazing=see.nuzzle&&v.grazing
+    if(v.coming&&d<35&&movingHorse(m,g.clock))g.sound.emit('hoof',{v:.45,at:a})
+   }
    showLoad(m,v)
    let bank=a.roll
    if(v.rightAt>g.w.time)bank=v.fall*1.28*min(1,(v.rightAt-g.w.time)*.86)
@@ -331,6 +343,6 @@ export function transport(g,{note,send}){
   const v=riding()
   if(rigOf(v)?.mounts)send('transport',{op:'swivel',yaw:chase.aim})
  }
- const self={rootOf:id=>drawn.get(id)?.root,stoke(){if(mine?.s.kind==='steam')send('transport',{op:'stoke'})},swivel,moving:false,trunk,hold,offer,stop,event,ran,canReach,aim:()=>chase.aim,service(){if(mine?.s.kind==='steam')return send('transport',{op:'arm'});if(g.walker?.passenger)return ride&&reins()&&send('transport',{op:'reins'})},view:()=>chase.swap(),drive,draw,camera,turn:chase.turn,get own(){return mine?.s}}
+ const self={stroke:horses.stroke,rootOf:id=>drawn.get(id)?.root,stoke(){if(mine?.s.kind==='steam')send('transport',{op:'stoke'})},swivel,moving:false,trunk,hold,offer,stop,event,ran,canReach,aim:()=>chase.aim,service(){if(mine?.s.kind==='steam')return send('transport',{op:'arm'});if(g.walker?.passenger)return ride&&reins()&&send('transport',{op:'reins'})},view:()=>chase.swap(),drive,draw,camera,turn:chase.turn,get own(){return mine?.s}}
  return self
 }

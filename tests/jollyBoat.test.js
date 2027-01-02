@@ -2,7 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import {World} from './sailors.js'
 import {draught,hulls,offset,plot} from '../shared/navy.js'
-import {jollyId} from '../shared/shipTrades.js'
+import {jollyId,loweringSeconds} from '../shared/shipTrades.js'
 import {floats,landing,launch,pull,spotOn,seats} from '../shared/skiffs.js'
 import {boatOffer} from '../src/jolly.js'
 import {tickSkiffs} from '../server/skiffs.js'
@@ -15,13 +15,15 @@ function lake(hull='trader'){
  const world=new World(),p=world.add('owner','Rowan'),s=p.ship,{w}=world
  p.travel=null;w.fleet.enemies=[]
  Object.assign(s,{x:2369,z:3759,yaw:.4,active:true,anchor:true,hp:100,hull,speed:0})
- const act=(o,op,id=jollyId(s))=>world.action(o,{type:'skiff',op,id})
+ const pullLine=(o,op='lower',id=jollyId(s))=>world.action(o,{type:'skiff',op,id})
+ const finish=()=>{w.time+=loweringSeconds+.01;tickSkiffs(world)}
+ const act=(o,op,id)=>{pullLine(o,op,id);if(s.davits?.at!=null)finish()}
  const climb=o=>world.action(o,{type:'cabin',op:'climb'})
  const offer=o=>boatOffer({p:o,w,players:[...world.active.values()],report:(type,a)=>world.action(o,{type,...a})})
- return {world,p,s,act,climb,w,offer}
+ return {world,p,s,act,climb,w,offer,pullLine,finish}
 }
 test('Only tiers four to seven carry a jolly boat. Their oars and second seat lie within reach of the ladder',()=>{
- const {world,p,s,act,climb,w,offer}=lake()
+ const {world,p,s,act,climb,w,offer,finish}=lake()
  const b=world.add('mate','Jane')
  b.travel=null;b.own=b.ship;b.ship=s;b.mate=p.id
  for(const [key,h] of Object.entries(hulls)){
@@ -33,6 +35,8 @@ test('Only tiers four to seven carry a jolly boat. Their oars and second seat li
   assert.equal(offer(p).op,'lower',key)
   p.atYard=true // A returning helm can still have the yard flag.
   offer(p).go()
+  assert.ok(s.davits&&!p.travel)
+  finish()
   assert.equal(p.atYard,false)
   assert.equal(p.travel?.row,id,key)
   assert.equal(p.travel.seat,0)
@@ -141,4 +145,43 @@ test('The boat in the water uses the very same planks. The empty chocks stand on
   assert.equal(a[11*i+2],b[11*i+2])
  }
  assert.ok(lines.within(0,lines.floor)>.29)
+})
+
+test('Two players take separate lines and both ride the same boat. A second press alone cannot launch it.',()=>{
+ const {world,p,s,w,pullLine,offer}=lake('brig')
+ const b=world.add('mate','Jean'),id=jollyId(s)
+ Object.assign(b,{travel:null,own:b.ship,ship:s,mate:p.id})
+ s.crew=1
+ pullLine(p);assert.equal(s.davits.first,p.id)
+ pullLine(p);assert.ok(!s.davits&&!p.travel)
+ pullLine(p);w.time+=16;tickSkiffs(world)
+ assert.ok(!s.davits&&!p.travel)
+ pullLine(p)
+ assert.equal(offer(b).text,'Take the other line')
+ offer(b).go()
+ assert.equal(s.davits.second,b.id)
+ assert.equal(s.davits.at,w.time)
+ w.time+=2;tickSkiffs(world)
+ assert.ok(!p.travel&&!b.travel&&!w.province.skiffs[id])
+ w.time+=loweringSeconds-2+.01;tickSkiffs(world)
+ assert.equal(p.travel.row,id);assert.equal(p.travel.seat,0)
+ assert.equal(b.travel.row,id);assert.equal(b.travel.seat,1)
+ assert.ok(!s.davits)
+})
+
+test('A line cannot move somebody who left the deck or launch onto a new obstruction',()=>{
+ const {world,p,s,w,pullLine,finish}=lake('brig')
+ const b=world.add('mate','Jean'),id=jollyId(s)
+ Object.assign(b,{travel:null,own:b.ship,ship:s,mate:p.id})
+ s.crew=0
+ pullLine(p);pullLine(b);b.travel={x:1,z:0};finish()
+ assert.ok(!s.davits&&!p.travel&&!w.province.skiffs[id])
+ s.crew=3
+ pullLine(p);s.anchor=false;finish()
+ assert.ok(!s.davits&&!p.travel&&!w.province.skiffs[id])
+ s.anchor=true
+ pullLine(p)
+ w.province.skiffs.visitor={...offset(s,s.davits.x,s.davits.z),yaw:s.yaw,at:w.time}
+ finish()
+ assert.ok(!s.davits&&!p.travel&&!w.province.skiffs[id])
 })

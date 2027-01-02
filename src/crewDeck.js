@@ -57,7 +57,7 @@ export function walkingDeck(g,act){
   }
   pos.yaw=wrap(yaw);pos.pitch=pitch
   if(g.clock-stamp>.074||Math.hypot(dx,dz)>.52||!len&&(dx||dz))flush(yaw)
-  post=role||pos.seated?null:cabinOffer(g,pos)
+  post=role||pos.seated?null:g.p.ship.davits?boatOffer(g,pos):cabinOffer(g,pos)
   if(!role&&!pos.seated&&!post){
    const hand=g.people?.offer(pos,g.p.ship.id),station=facingPost(deck,pos,yaw)
    post=hand&&(!station||hand.aim>.95)?hand:station||boatOffer(g,pos)
