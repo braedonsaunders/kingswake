@@ -61,3 +61,31 @@ test('yard ducks walk on their own webbed feet and share one pen draw',()=>{
  pen.dispose()
  assert.equal(root.children.length,0)
 })
+
+test('the raven keeps its pose, attachments and one draw across the change of primaries',()=>{
+ const old=load('ravenfly'),plumes=load('corvid')
+ const bird=makeBeast('raven'),o=bird.mesh,m=o.material
+ const letter=new Group()
+ o.add(letter)
+ for(const [d,index] of [[25,1],[3,0],[8,0],[90,2],[5,0]]){
+  bird.update(1,.016,10,{beat:.9},d)
+  assert.equal(o.geometry,index?old.levels[index]:plumes.levels[0])
+  assert.equal(o.material.userData.pose,m.userData.pose)
+  assert.equal(letter.parent,o)
+  assert.ok(o.visible)
+  assert.equal(bird.group.children.filter(x=>x.visible&&x.isMesh).length,1)
+ }
+ const g=o.geometry
+ g.computeBoundingBox()
+ const {max,min}=g.boundingBox
+ assert.ok(max.x-min.x>=1.16&&max.x-min.x<=1.18)
+ assert.ok(max.z-min.z>=.56&&max.z-min.z<=.69)
+ assert.ok(g.index.count<=4800*3)
+ bird.dispose()
+ for(const kind of ['peregrine','owl']){
+  const other=makeBeast(kind)
+  other.update(1,.016,10,{beat:.8},3)
+  assert.equal(other.mesh.geometry,old.levels[0])
+  other.dispose()
+ }
+})

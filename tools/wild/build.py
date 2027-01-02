@@ -124,6 +124,7 @@ def build(name,e,rigid):
   uv=None;maps=dict(colour=None,orm=None)
  elif e.get('sculpt'):
   if name in waterfowl:from waterfowl import sculpt
+  elif name=="corvid":from corvid import sculpt
   elif name=="bat":from bat import sculpt
   elif name in mustelids:from mustelids import sculpt
   elif name in divers:from fishing import sculpt
@@ -252,7 +253,7 @@ BEASTS['cinderback']=dict(BEASTS['bear'],source='bear',solid=219,fit=True,hump=T
 lake=['ironjaw','sturgeon','drowned']
 waterfowl=['drake','henDuck','trumpeter','honker','sawbill','redheadDuck','diver','yardDuck']
 for bird in waterfowl:STATUES[bird]=dict(sculpt=True)
-for bird in ['hooded','ravenfly']:STATUES[bird]=dict(sculpt=True)
+for bird in ['hooded','ravenfly','corvid']:STATUES[bird]=dict(sculpt=True)
 brush=['chipmunk','squirrel','frog']
 woodland=['chickadee','woodpecker','grouse']
 divers=['osprey','cormorant']
@@ -263,6 +264,6 @@ upright=['lasthatch','reddrummer','longcarry','borrower','galebreaker','pineweav
 BEASTS.update({name:dict(upright=True) for name in upright})
 book_=root/'src/wildCast.js';book=json.loads(book_.read_text().split('export default ',1)[1]) if book_.exists() else {}
 for name in (sys.argv[4].split(',') if len(sys.argv)>4 else [*BEASTS,*STATUES]):
- if 'source' not in BEASTS.get(name,{}) and name not in livestock+upright+waterfowl and name not in ('hooded','ravenfly') and 'of' not in {**BEASTS,**STATUES}[name] and not (models/(name+'.glb')).exists():print('missing',name);continue
+ if 'source' not in BEASTS.get(name,{}) and name not in livestock+upright+waterfowl and name not in ('hooded','ravenfly','corvid') and 'of' not in {**BEASTS,**STATUES}[name] and not (models/(name+'.glb')).exists():print('missing',name);continue
  book[name]=build(name,{**BEASTS,**STATUES}[name],name in STATUES)
  book_.write_text('// Written by tools/wild/build.py\nexport default '+json.dumps(book,separators=(',',':'))+'\n')
