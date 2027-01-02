@@ -16,6 +16,7 @@ import {stopRace} from './races.js'
 import {resetCombat} from './combat.js'
 import {castOffDeck,deckTick,deckStep,standOn} from './decks.js'
 import {holdTool} from '../shared/kit.js'
+import {outside,vacant} from './flotilla.js'
 import {pullUp} from './navy.js'
 import {hands,aboard} from './mates.js'
 import {roadThreat} from '../shared/marches.js'
@@ -59,7 +60,11 @@ function board(world,p,a,closing=false){
   if(p.ship?.bill&&!p.mate)return tell(world,p,'Your freight has to go by ship')
   if(p.gold<fare)return tell(world,p,'A ticket is '+crowns(fare))
   debit(p,{gold:fare});L.paid=a.id;L.stow=false
-  settle(world,p,a.id,GATE.x,GATE.z,-.45)
+  const busy=[...world.active.values()].some(o=>{
+   const d=deckOf(o)
+   return d?.id===a.id&&d.y<Y0+1&&hypot(d.x-GATE.x,d.z-GATE.z)<.7
+  })
+  settle(world,p,a.id,busy?GATE.x-1:GATE.x,GATE.z,-.45)
   send(world,p,{galley:{id:a.id,op:'aboard'}});say(world,a.id,'bell');return
  }
  const o=p.ship;if(!o?.active||p.mate||o.hp<=0)return
@@ -102,11 +107,18 @@ function fetch(world,p,s){
 }
 function loose(o){if(!o)return;delete o.tow;o.rev=(o.rev||0)+1}
 function ashore(world,p,s){
- const {w}=world,D=s.head.D,q=D.world(.6,s.head.front-2.2),inn=D.world(0,-30),o=p.ship
- if(o?.tow){loose(o);pullUp(world,o,world.atlas.ports.find(k=>k.id===s.port))}
- else if(o&&!o.active&&!p.mate&&!hands(world,o).some(k=>k!==p&&aboard(k)))pullUp(world,o,world.atlas.ports.find(k=>k.id===s.port))
+ const {w}=world,D=s.head.D,inn=D.world(0,-30),o=p.ship
+ const z=s.head.front-2.2,first=D.world(.6,z)
+ const x=[...world.active.values()].some(k=>k!==p&&k.travel&&hypot(k.travel.x-first.x,k.travel.z-first.z)<.8)?-.6:.6
+ const q=D.world(x,z)
+ if(o?.tow||o&&!o.active&&!p.mate&&!hands(world,o).some(k=>k!==p&&aboard(k))){
+  const port=world.atlas.ports.find(k=>k.id===s.port)
+  if(o.tow)loose(o)
+  pullUp(world,o,port)
+  if(!vacant(world,o,port))outside(world,o,port)
+ }
  resetCombat(world.marches,p);if(p.line)p.line.paid=null
- p.travel={x:q.x,z:q.z,y:D.level(.6,s.head.front-2.2),yaw:atan2(inn.x-q.x,q.z-inn.z),pitch:0,steps:0,swim:false,depth:0};p.district=s.port;p.walkAt=w.time;p.walkCredit=1
+ p.travel={x:q.x,z:q.z,y:D.level(x,z),yaw:atan2(inn.x-q.x,q.z-inn.z),pitch:0,steps:0,swim:false,depth:0};p.district=s.port;p.walkAt=w.time;p.walkCredit=1
 }
 export function leave(world,p,how){
  const d=deckOf(p);if(!d)return
