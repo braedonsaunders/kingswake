@@ -152,9 +152,9 @@ export function baths(b,p,l,s,U,lantern){
 
 // Lanterns over the tables. The ends carry the colours, leaving the
 // middle clear so the hall can be seen from the pier.
-export function feasting(b,l,d){
- for(let i=0;i<3;i++){
-  const z=(i-1)*d*.29,n=24,w=13.4
+export function feasting(b,l,p){
+ for(const at of p.square.pennants){
+  const z=at-p.z,n=24,w=13.4
   const point=j=>[w*(j*2/n-1),9.83-2.83*sin(PI*j/n),z]
   for(const f of sides){
    b.round('oak',weathered,f*w,0,z,.16,10.42,.11,8)

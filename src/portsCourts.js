@@ -62,7 +62,7 @@ export function square(b,p,l,stage){
  }
  if(plan?.strand){
   for(const f of sides)b.box('pave',granite,0,.008,f*2,w-.8,.012,.24)
-  if(id==='salt')feasting(b,l,d)
+  if(id==='salt')feasting(b,l,p)
   return
  }
  if(type==='bridge'&&w>8){
