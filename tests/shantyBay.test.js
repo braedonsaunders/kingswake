@@ -41,6 +41,19 @@ test('the same bay can be whole in one lake and burned in another',()=>{
  assert.equal(count(a),2)
 })
 
+test('the rod, canoe and blade each have two metres of working space in their own village',()=>{
+ const {w,atlas}=new World(),s=siteById.get('shanty-bay')
+ for(const [id,phase] of [['shanty.line','before'],['shanty.canoe','before'],['shanty.morning','after']]){
+  w.shanty.phase=phase
+  const work=s.settle.jobs.find(j=>j.id===id).steps.find(o=>o.do==='mend'&&o.personal)
+  for(let i=-10;i<=10;i++)for(let j=-10;j<=10;j++){
+   if(i*i+j*j>100)continue
+   const {x,z}=toWorld(s,work.x+i*.2,work.z+j*.2)
+   assert.ok(!siteBlocked(x,atlas.height(x,z),z,w.province.sites),id+' at '+[i,j])
+  }
+ }
+})
+
 test('the camera can rejoin the strike from a canoe or a house without moving the witness',async()=>{
  const {PerspectiveCamera}=await import('three')
  const {raidCamera,hillAt}=await import('../src/shantyRaid.js')
