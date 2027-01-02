@@ -8,8 +8,11 @@ const {PI,min,max,floor}=Math
 const low=new Set(['tent','cellar','henhouse','privy'])
 export const cramped=(b,sp)=>low.has(b.type)||sp.h+sp.ridge*.4<2.15&&!sp.openFront&&!sp.tower
 const made=new Map()
+// The lower bunk and the sitter share this edge. Leave a narrow return
+// behind the right bank where a stair opens at either end of the room.
+export const bunkEdge=(sp,f)=>f*(sp.w/2-.42-.98)-(sp.stairs&&f>0?.93:0)
 export function placesIn(b,sp){
- const type=b.soup?'soup':b.type,key=(b.custom||'')+'|'+type+'|'+sp.w+'|'+sp.d+'|'+sp.h
+ const type=b.soup?'soup':b.type,key=(b.custom||'')+'|'+type+'|'+sp.w+'|'+sp.d+'|'+sp.h+(sp.stairs?'|stairs':'')
  let got=made.get(key);if(!got){
   // The Long Tooth mess has its own benches and stove on the west wall.
   if(b.custom==='casimir-cook-shanty')got=lay('sawcamp',sp)
@@ -86,8 +89,8 @@ function lay(type,sp){
    seat(-X+1.5,Z*.55,R-.4);seat(X-1.4,Z*.62,L);break
   case 'bunkhouse':{
    const n=max(2,floor((d-1.6)/2.05))
-   for(let i=0;i<n;i++)for(const g of [.35,-.45])for(const f of [1,-1])seat(f*(X-.98),-Z+1.1+i*2+g,-f*R,{own:true})
-   stand(0,-Z+1.95,PI,{for:'warm'});stand(-1.3,-Z+1.4,R);stand(1.3,Z*.1,L);stand(-.9,Z*.55,.4);stand(1.2,Z*.6,-.4);break
+   for(let i=0;i<n;i++)for(const g of [.35,-.45])for(const f of [1,-1])seat(bunkEdge(sp,f),-Z+1.1+i*2+g,-f*R,{own:true})
+   stand(0,-Z+1.95,PI,{for:'warm'});stand(-1.3,-Z+1.4,R);stand(sp.stairs?.61:1.3,Z*.1,L);stand(-.9,Z*.55,.4);stand(sp.stairs?.58:1.2,Z*.6,-.4);break
   }
   case 'sawcamp':
    stand(-1.12,-.55,L,{keeper:true})

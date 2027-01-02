@@ -90,6 +90,12 @@ export function room(m,lot,opts={}){
   const sp={...plan.room,h:h-.11,door:plan.door,race,wood:l.style.wood,stone:l.rock,ridge:0,open:true}
   const holes=openings(plan,i,type),n=(seed+i*1717)%65521
   const hearth=frame(b,sp,n).find(q=>q.stack)
+  // The surveyed hearth is normally in the corner. In a stair house
+  // keep the stove on the back wall, a pace in from the landing.
+  if(stairs&&hearth){
+   if(type==='house'){hearth.x-=.83;hearth.z=-sp.d/2+.78}
+   if(type==='school'||type==='chapel')hearth.x=-Math.abs(hearth.x)
+  }
   const work=a.at(offset,0,0)
   const wallStyle=race==='orc'?'log':race==='dwarf'?'brick':'plaster'
   furnishRoom(opts,work.at(0,-.08,0),b,sp,{seed:n,place:l.port,holes,hearth,stairs,ridge:0,frontGable:true,
