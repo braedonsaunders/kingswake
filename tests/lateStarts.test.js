@@ -207,3 +207,22 @@ test('leaving a flight stops the engine without dropping the ship or losing the 
  assert.equal(again.ship.speed,0)
  assert.equal(again.ship.anchor,true)
 })
+
+test('two captains from Tusk Water get a usable invitation when Cross Wake is occupied',async()=>{
+ const {pullUp}=await import('../server/navy.js')
+ const world=buildStart(starts.get('chapter3'),[{key:'a',name:'Iris'},{key:'b',name:'Rowan'}])
+ const a=world.add('a','Iris'),b=world.add('b','Rowan'),port=world.atlas.ports.find(o=>o.id==='powder')
+ const notices=[]
+ world.msg=text=>notices.push(text)
+ pullUp(world,b.ship,port)
+ b.travel={x:-21764,z:-347}
+ a.travel=null
+ Object.assign(a.ship,{x:-21896.02,z:-389.96,yaw:1.39,active:true,anchor:true})
+ const dock=()=>world.action(a,{type:'navy',op:'dock',port:port.id,rev:a.ship.rev})
+ dock()
+ assert.match(notices.at(-1),/Join Rowan ashore/)
+ b.travel.swim=true
+ dock()
+ assert.match(notices.at(-1),/Wait offshore/)
+ assert.ok(!a.ship.pilotage)
+})

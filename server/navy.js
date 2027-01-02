@@ -499,7 +499,16 @@ function bringIn(world,s,port,again=false){
  }
  const now=world.w.time,{plan,first,late,clearAt}=inTurn(world,s,port,(wait,foul)=>comeIn(world.atlas,port,s,now,{wait,foul,land,ships}))
  if(!plan){
-  if(!first){delete s.turnIn;return msg(world,s,'No clear way in from here. Sail to open water in front of the pier and try again.')}
+  if(!first){
+   delete s.turnIn
+   if(!vacant(world,s,port)){
+    const friend=[...world.active.values()].find(p=>p.ship!==s&&p.ship.port===port.id&&!p.ship.active&&
+     p.travel&&!p.travel.swim&&!p.travel.row&&!p.travel.aboard&&range(p.travel,port)<240&&range(s,p.travel)>30)
+    return msg(world,s,friend?'Berth taken. Open the pause menu and choose Join '+friend.name+' ashore.':
+     'Berth taken. Wait offshore until the other ship casts off.')
+   }
+   return msg(world,s,'No clear way in from here. Sail to open water in front of the pier and try again.')
+  }
   hold(s);s.turnIn={port:port.id,next:now+2,clearAt:again?s.turnIn.clearAt:clearAt,until:again?s.turnIn.until:now+240}
   if(!again)msg(world,s,(first.ship?'The '+first.ship.name:'The packet boat')+' is in the way. Your ship waits here and docks by itself when the way is clear.','bell-ship')
   return

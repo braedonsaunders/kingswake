@@ -109,7 +109,7 @@ export function createJobs(g,api){
   if(e.id==='tide.crossing'&&e.step?.rite==='light'&&line.spot.here&&g.p.spell==='light')
    line.text=(pad.on?'Hold RB':'Press /')+' to cast Weak Light on the glow in the water'
   const fire=e.step?.fire
-  if(e.offer&&line.spot.range>60&&line.spot.range<240){
+  if(e.offer&&g.walker&&!g.walker.swim&&line.spot.range>60&&line.spot.range<240){
    if(e.id==='powder.keel')line.text='Turn left off the pier · '+line.text
    if(e.id==='elm.proof')line.text='Turn left past the inn · '+line.text
   }
