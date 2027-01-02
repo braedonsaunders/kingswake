@@ -195,7 +195,7 @@ export function shipDeckPeople(w,s,players=[],fleet=[],opts={}){
   const a=p.travel
   if(!a&&p.ship?.id===s.id){
    const feet=p.deckhand||opts.helms?.get(p.id)?.deck
-   if(feet&&feet.ship===s.id&&feet.hull===s.hull)deckPlayers.push(feet)
+   if(feet&&(feet.ship??s.id)===s.id&&(feet.hull??s.hull)===s.hull)deckPlayers.push(feet)
   }
   if(a?.deck?.id===deckId)deckPlayers.push({x:a.deck.x,y:a.deck.y,z:a.deck.z})
   else if(a?.aboard&&hypot(a.x-s.x,a.z-s.z)<hulls[s.hull].L){

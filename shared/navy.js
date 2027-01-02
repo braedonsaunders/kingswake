@@ -243,6 +243,8 @@ export function boardCheck(s,e,now=0){
 // Seconds from the fatal hit until the keel disappears. The recovery
 // action can still take a lone captain straight back to the yard.
 export const sinkingTime=28
+// Use the same clock as the keel, including when joining a sinking in progress.
+export const sinkingShade=(now,lost)=>clamp((now-lost-sinkingTime+2)/1.8,0,1)
 export const supply=s=>{
  delete s.breaches;delete s.mastAt;delete s.mastSide;delete s.scorched
  // A new ship comes with her lockers full. After that they hold what was put in them.
