@@ -4,7 +4,7 @@ import {rigs} from '../shared/iceFleet.js'
 import {skiff} from './runnerSkiff.js'
 import {makePerson} from './people.js'
 import {dressed as uniform} from './figures.js'
-import {fitTeam} from './workingBeasts.js'
+import {fitTeam,dressPatrol} from './workingBeasts.js'
 import {absent,reactionAt} from '../shared/citizens.js'
 import {reactFigure} from './reactFigure.js'
 import {reek} from './reek.js'
@@ -149,7 +149,7 @@ export function coach(kind,look,tier){
  const team=new T.Group(),hitch=horse?0:spec.shafts?spec.shafts.horse-spec.shafts.pivot:0
  if(animal){
   root.add(team);team.position.z=spec?.shafts?.pivot||0;team.updateMatrix();team.matrixAutoUpdate=false
-  tack=mount?fitTeam(animal,root):dressHorse(animal,horse)
+  tack=look?.team==='charger'?dressPatrol(animal,look.team):mount?fitTeam(animal,root):dressHorse(animal,horse)
   animal.group.position.z=hitch;animal.group.updateMatrix();animal.group.matrixAutoUpdate=false;team.add(animal.group)
   if(!horse){
    traces=new T.InstancedMesh(leather,reinMat,2);traces.frustumCulled=false;traces.matrixAutoUpdate=false;team.add(traces)

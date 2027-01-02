@@ -32,7 +32,7 @@ import {putFighter} from './muster.js'
 export {putFighter}
 import {fighters} from '../shared/combat.js'
 import {companyHealth,remembered} from '../shared/greatBeasts.js'
-import {quarry,beastScale} from '../shared/hunt.js'
+import {quarry,beastScale,animalSpec} from '../shared/hunt.js'
 import {creatures} from '../shared/wildlife.js'
 import {floats} from '../shared/flush.js'
 import {machines,seats,travelSeat,ahead} from '../shared/transport.js'
@@ -270,7 +270,7 @@ export function putAnimal(world,herd,spot,k,source){
  const {kind,id:group}=herd,id=group+'/'+k,{hunt}=world.marches
  const e={
   id,group,index:k,beast:true,kind,name:creatures[kind]?.name||kind,
-  hp:quarry[kind].hp,scale:beastScale(herd,k),...spot,yaw:(k*1.3)%(2*PI),
+  hp:animalSpec(kind).hp,scale:beastScale(herd,k),...spot,yaw:(k*1.3)%(2*PI),
   speed:0,beat:0,next:0,...source
  }
  hunt.herds.set(id,herd)

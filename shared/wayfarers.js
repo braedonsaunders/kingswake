@@ -179,4 +179,4 @@ export function walkingLane(j,t){
 export function placement(j,time,delay=0){
  return station(j,progress(j,time,delay),walkingLane(j,time-delay))
 }
-export const livery=j=>j.role==='mews'?{mount:'buck'}:j.role==='ore'?{mount:'moose'}:({coat:['chestnut','black','dun','grey','bay','cream','roan','liver'][j.seed%8]})
+export const livery=j=>j.role==='patrol'?{team:'charger'}:j.role==='mews'?{mount:'buck'}:j.role==='ore'?{mount:'moose'}:({coat:['chestnut','black','dun','grey','bay','cream','roan','liver'][j.seed%8]})
