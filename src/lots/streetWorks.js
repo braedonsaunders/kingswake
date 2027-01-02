@@ -6,7 +6,7 @@ import {otherCivic,otherHalls} from '../../shared/otherWards.js'
 import {lotById,lotsNear,lotDistance2,lotExcluded,lotRevision,lotCuts} from '../../shared/lots.js'
 import {districtAt} from '../../shared/lotDistricts.js'
 import {lotBase} from '../../shared/lotPlan.js'
-import {roadAt,spans} from '../../shared/roads.js'
+import {bridges,roadAt,spans} from '../../shared/roads.js'
 import {stallsOpen} from '../../shared/attend.js'
 import {Mason,pigments} from '../portsMason.js'
 import {millSails} from '../portsCivic.js'
@@ -27,28 +27,46 @@ for(const o of [...anchorCivic,...otherCivic]){
  if(o.kind==='wall'||o.kind==='arch'||o.kind==='bastion')b.long=true
 }
 
+// The three long crossings on the way to Ragged Hem get paired
+// standards set back from the ends of the parapets, on the dry banks.
+const landings=[]
+for(const b of bridges){
+ if(b.long<12||districtAt(b.x,b.z)?.city!=='crown')continue
+ for(const end of [0,-1]){
+  const [x,,z]=b.p.at(end),[u,,v]=b.p.at(end?-2:1)
+  const n=hypot(x-u,z-v),c=(x-u)/n,t=(z-v)/n
+  for(const side of [-1,1]){
+   const d=(b.w/2+.67)*side
+   landings.push({x:x+c*2.2+t*d,z:z+t*2.2-c*d,yaw:Math.atan2(-c*side,-t*side),road:b.road})
+  }
+ }
+}
+
 // Alternate sides by chainage. Neither the survey sample spacing nor a
 // boundary between two blocks changes which side carries a lantern.
 export function standards(i,j){
  const x=(i+.5)*size,z=(j+.5)*size,out=[]
+ function place(X,Z,yaw,road,flag){
+  if(floor(X/size)!==i||floor(Z/size)!==j)return
+  const ward=districtAt(X,Z)
+  if(!ward?.paved||lotExcluded(X,Z,.5)||wardReserved(X,Z,1))return
+  if(lotsNear(X,Z,6).some(q=>{
+   if(lotDistance2(q,X,Z)<1.45**2)return true
+   return abs((X-q.x)*Math.cos(q.yaw)-(Z-q.z)*Math.sin(q.yaw))<1.5
+  }))return
+  const street=roadAt(X,Z,2)
+  if(!street||street.road!==road||street.edge<.87)return
+  if(out.some(o=>(o.x-X)**2+(o.z-Z)**2<25))return
+  out.push({kind:'lamp',x:X,z:Z,yaw,w:.68,city:ward.city,colour:ward.colour,flag})
+ }
+ for(const p of landings)place(p.x,p.z,p.yaw,p.road,true)
  for(const s of spans(x,z,size/2+6)){
   if(!s.on||s.bridge)continue
   const step=s.r>2?23:29,c=s.dx/s.long,t=s.dz/s.long
   for(let n=ceil((s.at-9)/step);n*step+9<s.at+s.long;n++){
    const u=n*step+9-s.at,side=n%2?1:-1,d=(s.r+1.07)*side
    const X=s.u+c*u+t*d,Z=s.v+t*u-c*d
-   if(floor(X/size)!==i||floor(Z/size)!==j)continue
-   const ward=districtAt(X,Z)
-   if(!ward?.paved||lotExcluded(X,Z,.5)||wardReserved(X,Z,1))continue
-   if(lotsNear(X,Z,6).some(q=>{
-    if(lotDistance2(q,X,Z)<1.45**2)return true
-    return abs((X-q.x)*Math.cos(q.yaw)-(Z-q.z)*Math.sin(q.yaw))<1.5
-   }))continue
-   const street=roadAt(X,Z,2)
-   if(!street||street.road!==s.road||street.edge<.87)continue
-   if(out.some(o=>(o.x-X)**2+(o.z-Z)**2<25))continue
-   out.push({kind:'lamp',x:X,z:Z,yaw:Math.atan2(-c*side,-t*side),w:.68,
-    city:ward.city,colour:ward.colour,flag:s.r>2&&n%5===0})
+   place(X,Z,Math.atan2(-c*side,-t*side),s.road,s.r>2&&n%5===0)
   }
  }
  return out
