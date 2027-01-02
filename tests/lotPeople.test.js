@@ -161,3 +161,20 @@ test('adults, old folk and children of all seven peoples can answer with an exis
  }
  assert.equal(heard.size,7)
 })
+
+test('two adults keep separate places at their own door across every change of errand',t=>{
+ const {at,lots}=street(t),w=world(),q=at(0,0)
+ const adults=roster(w,q).filter(p=>p.home===lots[2]&&!p.kid)
+ assert.equal(adults.length,2)
+ const entries=adults.map(p=>{
+  const starts=p.day.map(slot=>{
+   w.time=slot.start
+   const o=pose(p,w,q)
+   assert.ok(o&&!lotBlocked(atlas,o.x,o.y,o.z,.29,1.6))
+   return {x:o.x,z:o.z}
+  })
+  for(const at of starts)assert.ok(Math.hypot(at.x-starts[0].x,at.z-starts[0].z)<.001)
+  return starts[0]
+ })
+ assert.ok(Math.hypot(entries[0].x-entries[1].x,entries[0].z-entries[1].z)>.6)
+})

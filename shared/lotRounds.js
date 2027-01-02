@@ -7,8 +7,11 @@ import {openShop} from './shops.js'
 const {abs,atan2,cos,floor,hypot,max,min,PI,sin}=Math
 const distance=(a,b)=>hypot(a.x-b.x,a.z-b.z)
 const floorPoint=(lot,x,z)=>({...lotWorld(lot,x,z),floor:lot})
-const door=lot=>lotPlan(lot).enter?floorPoint(lot,0,lot.d/2):lotWorld(lot,0,lot.d/2+.38)
-const foot=lot=>lotWorld(lot,0,lot.d/2+max(.52,lotPlan(lot).ramp.d))
+// Two adults can pass on the ramp. Use the same side of the threshold
+// on all of one person's rounds, including the walk to their own chair.
+const sideOf=p=>!p||p.kid?0:p.member?-.34:.34
+const door=(lot,p)=>lotPlan(lot).enter?floorPoint(lot,sideOf(p),lot.d/2):lotWorld(lot,sideOf(p),lot.d/2+.38)
+const foot=(lot,p)=>lotWorld(lot,sideOf(p),lot.d/2+max(.52,lotPlan(lot).ramp.d))
 const seatAt=(lot,i)=>{
  const plan=lotPlan(lot),room=placesIn(plan,plan.room)
  const seat=room.seats[i]
@@ -33,7 +36,7 @@ function path(points){
 
 // A short round down one street. Never cut a corner across a back garden.
 // The lane runs on the home side of the street. Cross at the other door.
-export function streetPath(home,to,lane,onStreet){
+export function streetPath(home,to,lane,onStreet,walker){
  const a=home.road,b=to.road
  const len=distance(a,b)
  if(len<2||len>64||distance(home,a)>32||distance(to,b)>32)return
@@ -45,7 +48,7 @@ export function streetPath(home,to,lane,onStreet){
  for(let i=0;i<=n;i++){
   if(!onStreet(p.x+(q.x-p.x)*i/n,p.z+(q.z-p.z)*i/n,-.38))return
  }
- return [door(home),foot(home),p,q,foot(to)]
+ return [door(home,walker),foot(home,walker),p,q,foot(to)]
 }
 
 // The ground can arrive under a visitor. Spread rechecks of the stationary
@@ -94,7 +97,7 @@ function choresAt(list,lot,p,start,end,job,side,task){
  const farm=lot.kind==='farm',far=min(farm?14:5,lot.set+.85)
  const x=p.kid?0:side*.72
  const place=lotWorld(lot,x,lot.d/2+max(1.5,far*(p.kid?.94:.67)))
- const points=[door(lot),foot(lot),place]
+ const points=[door(lot,p),foot(lot,p),place]
  if(p.kid)trip(list,start,end,job,points,lot.yaw+PI,'wave'===task[0]?task:['gaze'],run,walk,1.9,14)
  else trip(list,start,end,job,points,lot.yaw+side*.85,task,farm?['pail','bucket']:walk,walk,1.1,46)
 }
@@ -128,16 +131,16 @@ export function dayRounds(p,lot,visits){
  let home=supper
  if(visits.inn){
   const {points,to,seat}=visits.inn,{aisle,chair,angle}=seatAt(to,seat+4)
-  trip(list,supper,1476,'tavern',[...points,door(to),aisle,chair],angle,['sup','tankard'],walk,walk,1.34,300)
-  home=1476
+  home=1466+(s>>>12)%25
+  trip(list,supper,home,'tavern',[...points,door(to),aisle,chair],angle,['sup','tankard'],walk,walk,1.34,300)
  }else if(!child&&errand&&s&128){
-  trip(list,supper,1460,'visit',errand.points,errand.to.yaw+PI,['chat'],walk,walk,1.23,13)
-  home=1460
+  home=1436-i*35+(s>>>12)%25
+  trip(list,supper,home,'visit',errand.points,errand.to.yaw+PI,['chat'],walk,walk,1.23,13)
  }
  const plan=lotPlan(lot)
  if(plan.enter&&plan.type==='house'){
   const {aisle,chair,angle}=seatAt(lot,[1,2,3][i])
-  trip(list,home,night,'home',[door(lot),aisle,chair],angle,['sit'],walk,walk,1.1,350)
+  trip(list,home,night,'home',[door(lot,p),aisle,chair],angle,['sit'],walk,walk,1.1,350)
  }else choresAt(list,lot,p,home,night,'home',side,['gaze'])
  return list
 }
