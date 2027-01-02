@@ -60,3 +60,17 @@ export function notice(kind,e,p,d,pace,quiet,wind,night,snow,lamp,visible){
  if(eye>best&&visible())return {strength:eye,sense:'seen'}
  return {strength:best,sense:nose>ear?'scent':'heard'}
 }
+
+// The final slot in a family is seasonal. A short delay on the same
+// surveyed trail puts the small tracks behind the leading animal's.
+const broods={
+ bear:[42,108,.48],deer:[54,108,.58],wolf:[53,94,.56],fox:[48,89,.57],coyote:[54,97,.54],
+ hare:[46,93,.62],skunk:[60,95,.59],raccoon:[58,106,.55],porcupine:[55,92,.61],
+ beaver:[57,110,.56],muskrat:[58,92,.67],otter:[56,103,.57],mink:[61,95,.64],
+ mallard:[54,86,.43],merganser:[60,93,.45],swan:[55,102,.43],loon:[62,94,.48],grouse:[57,87,.51]
+}
+export function family(h){
+ if(h.local||h.perch||h.trunk||h.log?.kind==='moss'||h.kind==='deer'&&h.n<2)return
+ const brood=broods[h.kind]
+ if(brood&&(h.seed*17%1)<.47)return brood
+}

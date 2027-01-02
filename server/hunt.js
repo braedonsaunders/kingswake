@@ -15,7 +15,7 @@ import {flies,floats,flight,flush,passage,passing} from '../shared/flush.js'
 import {leaveLoot} from './loot.js'
 import {beside,hitBy,wounded} from './together.js'
 import {quiet as quietClothes} from '../shared/armour.js'
-import {creatures,herds,activeHerd,habitat,roam,perchHeight,roomForAnimal} from '../shared/wildlife.js'
+import {creatures,herds,herdSize,activeHerd,habitat,roam,perchHeight,roomForAnimal} from '../shared/wildlife.js'
 import {attacks,quarry,animalSpec,beastScale,butcher} from '../shared/hunt.js'
 import {placeAnimalId,placeAnimalTraits,placeAnimalPose} from '../shared/animals.js'
 import {sitesNear,toWorld,siteBlocked} from '../shared/sites.js'
@@ -120,7 +120,7 @@ function wakePlaceSites(game,sources,reachFn){
 export function scatter(game,p,radius){
  wakePlaceSites(game,[p],radius+12)
  for(const e of Object.values(game.hunt.animals)){
-  if(e.hp>0&&!animalSpec(e.kind)?.warn&&distance(e,p)<radius)bolt(e,p,game.w.time)
+  if(e.hp>0&&(e.young||!animalSpec(e.kind)?.warn)&&distance(e,p)<radius)bolt(e,p,game.w.time)
  }
 }
 export function hitAnimal(game,e,p,n,knife=false){
@@ -180,7 +180,7 @@ export function hitAnimal(game,e,p,n,knife=false){
  }
  for(const o of Object.values(game.hunt.animals)){
   if(o.hp<=0||o.group!==e.group)continue
-  if(!s.warn||!e.hp&&e.kind==='wolf'){bolt(o,p,now);continue}
+  if(o.young||!s.warn||!e.hp&&e.kind==='wolf'){bolt(o,p,now);continue}
   if(!o.wind){
    if(!o.target||o.warn)o.next=now+.52
    o.target=p.id;o.warn=0;o.alert=now+12;o.flee=0
@@ -215,20 +215,23 @@ export function survey(game,players){
    }
    continue
   }
+  if(e.young&&e.index>=herdSize(hunt.herds.get(id),game.world.w)){
+   delete hunt.animals[id];delete w.tracks[id];hunt.herds.delete(id);continue
+  }
   const eyes=waterside(e.kind)?watching:walking
   if(e.hp>0&&(e.flush||waterside(e.kind)&&w.tracks[id])&&eyes.some(p=>distance(e,p)<850||e.flush&&distance(e.flush.start,p)<850))continue
   if(e.hp<=0?now>e.fell+1.4:!eyes.some(p=>distance(e,p)<reach(p)+(e.hurt>now?90:18))||!nearby.has(e.group)&&!e.target&&!(e.flee>now)&&!(e.hurt>now)){
    delete hunt.animals[id];delete w.tracks[id];hunt.herds.delete(id)
   }
  }
- for(const h of nearby.values())for(let k=0;k<h.n;k++){
+ for(const h of nearby.values())for(let k=0;k<herdSize(h,game.world.w);k++){
   const id=h.id+'/'+k
   if(hunt.animals[id]||w.taken[id]>now)continue
   const home=roam(t,h,k,now),at=crossing&&passage(t,h,k,home,game.world.w,w.taken[id])||home
   if(!(waterside(h.kind)?watching:walking).some(p=>distance(p,at)<reach(p))||!at.passage&&!habitat(t,h,at.x,at.z)||!h.fishing&&!roomForAnimal(game.buildsAt?.(at.x,at.z)||w.builds,at.x,at.z))continue
   hunt.herds.set(id,h)
   hunt.animals[id]={id,group:h.id,index:k,beast:true,kind:h.kind,name:creatures[h.kind].name,
-   hp:quarry[h.kind].hp,scale:beastScale(h,k),...at,y:at.y??(floats(h.kind)?0:t.height(at.x,at.z)),beat:at.beat||0,next:0}
+   ...(k===h.n?{young:true}:{}),hp:quarry[h.kind].hp,scale:beastScale(h,k),...at,y:at.y??(floats(h.kind)?0:t.height(at.x,at.z)),beat:at.beat||0,next:0}
  }
 }
 const clear=(game,h,x,z,job)=>job?(h.kind==='longcarry'?game.t.height(x,z)>-1.9:floats(h.kind)?game.t.height(x,z)<-.15:game.t.height(x,z)>.15):habitat(game.t,h,x,z)&&roomForAnimal(game.buildsAt?.(x,z)||game.w.builds,x,z)
@@ -410,6 +413,16 @@ function startled(game,e,h,players,refs){
  if(!e.flush&&!(e.settle>now)&&(focus?.score>=1||e.flee>now)){
   const foe=focus?.foe||{x:e.awayX,z:e.awayZ}
   const f=e.flush=flush(t,e,foe,now,(h.seed*11+e.index*.23+now*.017)%1)
+  // While a drake draws attention away, the hen stays on the water
+  // with the brood. Both follow the same safe escape line.
+  if(wet&&flies(e.kind)&&h.brood&&(e.young||e.index===1&&hunt.animals[e.group+'/'+h.n]?.hp>0)){
+   f.paddle=true;f.span=5
+   const hen=hunt.animals[e.group+'/1']?.flush
+   if(e.young&&hen?.paddle){
+    const wetLine=Array.from({length:11},(_,j)=>j+1).every(d=>t.height(e.x+sin(hen.yaw)*d,e.z-cos(hen.yaw)*d)<-.13)
+    if(wetLine)f.yaw=hen.yaw
+   }
+  }
   const end=roam(t,h,e.index,now+f.span)
   f.home={x:end.x,y:end.y??(wet?0:t.height(end.x,end.z)),z:end.z}
   e.flee=0
@@ -497,15 +510,28 @@ function respond(game,e,players,refs,pack,leaders){
   calm(e);e.next=now+2
   return
  }
+ // The parent warns a hunter standing between it and its young.
+ const child=!e.index&&h.brood&&hunt.animals[e.group+'/'+h.n]
+ const guard=child?.hp>0&&foe&&distance(foe,child)<s.warn&&nearest<s.warn+4
  if(!e.target&&!e.wind&&!(e.flee>now)){
   const focus=listen(game,e,players,refs)
-  if(!s.warn&&focus){
+  if((e.young||!s.warn)&&focus){
    foe=focus.foe;nearest=focus.d
    if(standStill(e,focus,now))return
    if(focus.score>=1)bolt(e,foe,now)
    else{e.listen=now+.65;e.yaw=heading(e,foe);return}
-  }else if(s.warn&&focus&&nearest>s.warn){
+  }else if(s.warn&&!guard&&focus&&nearest>s.warn){
    e.listen=now+.65;e.yaw=heading(e,focus.foe);return
+  }
+ }
+ if(e.young){
+  const parent=hunt.animals[e.group+'/0']
+  if(parent?.hp>0){
+   const d=distance(e,parent)
+   if((parent.flee>now||e.flee>now||d>3.5)&&d>1.35&&(!foe||distance(parent,foe)>nearest*.78)){
+    e.listen=now+.4
+    return stride(game,e,heading(e,parent),min(s.run*.105,(d-.9)*.47))
+   }
   }
  }
  if(e.flee>now){
@@ -525,14 +551,14 @@ function respond(game,e,players,refs,pack,leaders){
  if(e.coverStop>now&&foe&&nearest<18){e.listen=now+.8;e.yaw=heading(e,foe);return}
  // Lanterns make wolves and bears keep a slightly wider margin unless pushed close.
  const lampWary=foe&&foe.tool==='lantern'&&duskOrDark(now)&&!e.target&&(e.kind==='wolf'||e.kind==='bear')
- if(!s.warn||!foe||refuge(game.world,foe)||!e.target&&(nearest>(lampWary?s.stand*1.35:s.warn)*quietClothes(foe)*crouchFactor(foe)||e.next>now||shelter(w,foe)||!refs.visible(game,e,foe)))return trail(game,e,h)
+ if(e.young||!s.warn||!foe||refuge(game.world,foe)||!e.target&&(!guard&&nearest>(lampWary?s.stand*1.35:s.warn)*quietClothes(foe)*crouchFactor(foe)||e.next>now||shelter(w,foe)||!refs.visible(game,e,foe)))return trail(game,e,h)
  if(!e.target){
   e.target=foe.id;e.warn=now+(wolf?1.48+e.index*.21:1.94);e.yaw=heading(e,foe)
  }
  if(e.warn){
   e.yaw=heading(e,foe)
-  if(nearest>s.warn+1||nearest>s.stand*quietClothes(foe)&&now>e.warn+4){calm(e);e.next=now+4;return}
-  if(now<e.warn||nearest>s.stand*quietClothes(foe))return
+  if(!guard&&(nearest>s.warn+1||nearest>s.stand*quietClothes(foe)&&now>e.warn+4)){calm(e);e.next=now+4;return}
+  if(now<e.warn||nearest>s.stand*quietClothes(foe)&&!(guard&&distance(foe,child)<s.stand*.85))return
   e.warn=0;e.alert=now+8
  }
  // The snake holds its patch of sun. One step back ends the threat.

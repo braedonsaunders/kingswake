@@ -31,7 +31,7 @@ import {lotAt,lotEdge} from '../shared/farmland.js'
 import {makeBeast,dressBeasts,warmEyes} from './beasts.js'
 import {flies,floats,passage,passing} from '../shared/flush.js'
 import {makeHeron,makeEagle,warmBirds} from './wildfowl.js'
-import {herds,herdById,roam,perchHeight,activeHerd,creatures,habitat,roomForAnimal} from '../shared/wildlife.js'
+import {herds,herdById,roam,perchHeight,herdSize,activeHerd,creatures,habitat,roomForAnimal} from '../shared/wildlife.js'
 import {nearbyGrove} from '../shared/grove.js'
 import {walled} from '../shared/sightline.js'
 import {clearSight,visualHeight,pixelHeight} from '../shared/sight.js'
@@ -190,7 +190,7 @@ export function makeWildlife(scene,chart,g,quality,palette){
    root.add(fowl.group);return {body:fowl,fowl,h,k,ox:0,oz:0,scare:0}
   }
   const kind=h.kind==='deer'?k?'doe':'buck':h.kind,scale=h.scale??beastScale(h,k)
-  body=winter.fighter(kind)||makeBeast(kind,{crowns:g.crowns,seed:h.seed*10+k,scale,index:k,prey:h.prey,close:quality!=='low'})
+  body=winter.fighter(kind)||makeBeast(kind,{crowns:g.crowns,seed:h.seed*10+k,scale,index:k,prey:k===0&&h.prey,close:quality!=='low'})
   if(!body)return null
   if(dens[kind]?.deep)dressDeep(body,palette)
   if(!h.passenger){body.group.shotBones=body.bones;body.group.shotId=h.id+'/'+k;body.group.shotAs={kind:h.kind,scale}}
@@ -220,7 +220,7 @@ export function makeWildlife(scene,chart,g,quality,palette){
   const jaw=e.den==='ironjaw'
   const heave=jaw&&e.move==='upstrike'&&e.swung&&!(e.caught>clock)?max(0,1-abs(clock-e.swung-.16)/.56):0
   const keel=h.kind==='borrower'&&e.fell?max(chart.height(x,z),level-4.9*max(0,clock-e.fell)**2):jaw?min(level,e.caught>clock?-.18:-.54+.94*heave):level
-  const y=keel+wave-(e.tide||0)+(e.den==='sedgemaw'?(e.bellow>clock?-.76:e.target?e.stage===2?-.68:-.99:-1.545)+(e.move==='upwell'&&e.swung?.62*max(0,1-abs(clock-e.swung-.18)/.61):0):deep?0:h.kind==='marshdrake'?-.398+(e.running?.184:e.wind?.095:0):dens[h.kind]?.water?-.44:h.kind==='muskrat'?-.127:h.kind==='beaver'?-.208:h.kind==='otter'?-.398:0)
+  const y=keel+wave-(e.tide||0)+(e.den==='sedgemaw'?(e.bellow>clock?-.76:e.target?e.stage===2?-.68:-.99:-1.545)+(e.move==='upwell'&&e.swung?.62*max(0,1-abs(clock-e.swung-.18)/.61):0):deep?0:h.kind==='marshdrake'?-.398+(e.running?.184:e.wind?.095:0):dens[h.kind]?.water?-.44:(h.kind==='muskrat'?-.127:h.kind==='beaver'?-.208:h.kind==='otter'?-.398:0)*(k===h.n&&h.brood?h.brood[2]:1))
   if(body.trim)body.trim.visible=d<(jaw?35:84)
   if(body.teeth)body.teeth.visible=d<24
   if(deep&&d<90){
@@ -250,7 +250,7 @@ export function makeWildlife(scene,chart,g,quality,palette){
     splash(x,z,1.25);g.sound?.near(e.phase==='dash'?'wings':h.kind==='beaver'?'slap':'plop',{x,y:0,z},q)
    }
   }
-  if(e.flush&&flies(h.kind)&&a.flight!==e.flush.at){
+  if(e.flush&&!e.flush.paddle&&flies(h.kind)&&a.flight!==e.flush.at){
    a.flight=e.flush.at
    g.sound?.near(wet&&h.kind!=='swan'?'duck':'wings',{x,y,z},q)
   }
@@ -426,7 +426,7 @@ export function makeWildlife(scene,chart,g,quality,palette){
       if(out)continue
       const at=roam(chart,h,0,clock)
       if(hypot(at.x-q.x,at.z-q.z)>(zoom?700:310))continue
-      for(let k=0;k<h.n;k++){
+      for(let k=0;k<herdSize(h,g.w);k++){
        const id=h.id+'/'+k
        if(taken[id]>w)continue
        keep.add(id)
@@ -447,7 +447,7 @@ export function makeWildlife(scene,chart,g,quality,palette){
       if(!logs.has(h.id))logs.set(h.id,baskingLog(root,h,palette))
      }
      if(gap>(water?crossing?1700:1010:h.woods?(g.scope?.on?700:168):far+(h.local?24:85)))continue
-     for(let k=0;k<h.n;k++){
+     for(let k=0;k<herdSize(h,g.w);k++){
       const id=h.id+'/'+k,e=tracks[id]
       if(!e&&(out||taken[id]>w))continue
       if(water){
@@ -514,6 +514,7 @@ export function makeWildlife(scene,chart,g,quality,palette){
    prints(live,q,clock,snow)
    fieldSigns.update(q,clock,defer)
    for(const [id,a] of live){
+    if(a.h.brood&&a.k>=herdSize(a.h,g.w)){drop(id,a);continue}
     if(a.h.kind==='loon'&&season.ice>0){a.body.group.visible=false;a.at=null;continue}
     if(id===galeTrack&&high){
      const flight=overCrag(w,chart.height(peak.x,peak.z))

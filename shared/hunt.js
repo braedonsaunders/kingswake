@@ -32,7 +32,7 @@ export const quarry={
  raccoon:{hp:19,body:[.16,.3,.39],head:[.27,.38,.13],run:4.4,meat:1,furs:1}
 }
 export const animalSpec=kind=>quarry[kind]||dens[kind]?.quarry||ANIMAL_KINDS[kind]
-export const beastScale=(h,k)=>(h.kind==='bear'?1.18:h.kind==='wolf'?1.1:h.kind==='skunk'?1.15:k&&h.kind==='moose'?.86:1)*(.94+.12*((h.seed*37+k*.31)%1))
+export const beastScale=(h,k)=>(k===h.n&&h.brood?h.brood[2]:1)*(h.kind==='bear'?1.18:h.kind==='wolf'?1.1:h.kind==='skunk'?1.15:k&&h.kind==='moose'?.86:1)*(.94+.12*((h.seed*37+k*.31)%1))
 export const attacks={
  fang:{wind:.83,lock:.48,reach:1.46,damage:4,rest:2.7,label:'Fangs',sound:'hiss'},
  ...greatBlows,
