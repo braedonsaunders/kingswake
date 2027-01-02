@@ -1,5 +1,5 @@
-import {leaveOpen} from './lotDistricts.js'
-import {lotCleared,groveRevision,lotCuts} from './lots.js'
+import {leaveOpen,districtAt} from './lotDistricts.js'
+import {lotCleared,lotAt,groveRevision,lotCuts} from './lots.js'
 import {archway,lowHouse} from './watchPlaces.js'
 import {mill} from './millwright.js'
 import {dens as greatDens,galeTrack} from './greatBeasts.js'
@@ -71,9 +71,9 @@ const reservations=new WeakMap()
 const [sx,sz,yaw]=dens.mouth,ac=Math.cos(yaw),as=Math.sin(yaw)
 const [gx,gz,heading]=dens.depot,gc=Math.cos(heading),gs=Math.sin(heading)
 export function reserved(chart,x,z,pad=0,low=false){
- return lotCleared(x,z,pad)||leaveOpen(x,z,pad)||reservedGround(chart,x,z,pad,low)
+ return (pad>=5&&inBlock(x,z))||lotCleared(x,z,pad)||leaveOpen(x,z,pad)||reservedGround(chart,x,z,pad,low)
 }
-export function reservedGround(chart,x,z,pad=0,low=false){
+export function reservedGround(chart,x,z,pad=0,low=false,walk=false){
  // Keep the walk between the two jambs clear down to the landing.
  if(Math.abs(x-archway.x)<6+pad&&Math.abs(z-archway.z+3)<12+pad)return true
  if(Math.abs(x-lowHouse.x)<4.2+pad&&Math.abs(z-lowHouse.z)<4.2+pad)return true
@@ -92,7 +92,7 @@ export function reservedGround(chart,x,z,pad=0,low=false){
   const u=gc*(x-gx)-gs*(z-gz),v=gs*(x-gx)+gc*(z-gz)
   if(v>20&&v<40&&Math.abs(u+1.3)<2.2)return true
  }
- if(caveClear(x,z,pad,low)||track(x,z,low?.1:Math.min(4,pad+1))||siteCleared(x,z,pad,low))return true
+ if(caveClear(x,z,pad,low)||!walk&&track(x,z,low?.1:Math.min(4,pad+1))||siteCleared(x,z,pad,low))return true
  let index=reservations.get(chart)
  if(!index){
   index=new Map()
@@ -314,7 +314,29 @@ function standing(chart,i,j,tile,within){
  }
  return null
 }
+// A ward may extend into wild country. Thin only occupied blocks, so the
+// forest returns between settlements and when a street is excluded.
+function inBlock(x,z){
+ const ward=districtAt(x,z)
+ return ward&&lotAt(x,z,64)?ward.tier:0
+}
+function keepTree(n){
+ const tier=inBlock(n.x,n.z)
+ if(tier&&at(floor(n.x*10),floor(n.z*10))>(tier===3?.035:.11))return false
+ // Both the measured crowns and procedural boughs need to miss the roof.
+ const crown=max(bulk(n),n.diameter/2||3.35*n.s)
+ return !lotCleared(n.x,n.z,crown+.8)
+}
 export function groveCell(chart,i,j,within){
+ let first=uncutCell(chart,i,j,within),prev=null
+ for(let n=first;n;n=n.next){
+  if(n.type!=='tree'||keepTree(n))prev=n
+  else if(prev)prev.next=n.next
+  else first=n.next||null
+ }
+ return first
+}
+function uncutCell(chart,i,j,within){
  const real=chart.country?.woodsAt?.((i+.5)*spacing,(j+.5)*spacing)
  if(real)return standing(chart,i,j,real,within)
  const tile=chart.country?.crowns?.((i+.5)*spacing,(j+.5)*spacing)

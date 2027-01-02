@@ -119,7 +119,7 @@ test('late plans remove cached trunks atomically, and a cut restores them only i
  const tree=nearbyGrove(chart,33500,-10000,120).find(o=>o.type==='tree')
  const {x,z}=tree,id=sheetKey(Math.floor(x/sheetSide),Math.floor(z/sheetSide))
  const trunk=()=>nearbyGrove(chart,x,z,1).some(o=>o.id===tree.id)
- const row=n=>JSON.stringify([n,x+n*50,z,0,8,9,2,'house','human',1,2,x+n*50,z+10,3])
+ const row=n=>JSON.stringify([n,x+n*120,z,0,8,9,2,'house','human',1,2,x+n*120,z+10,3])
  const steps=lotSheetSteps(id,new TextEncoder().encode('['+row(0)+',\n'+row(1)+']'))
  t.after(()=>dropLotSheet(id))
  assert.ok(trunk())
