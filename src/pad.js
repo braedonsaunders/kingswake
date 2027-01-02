@@ -140,6 +140,9 @@ function tidy(root){
 // The same thing for a line of plain words.
 export function words(s){
  if(!pad.on||typeof s!=='string')return s
+ s=s.replace('Minus or the wheel to call','Hold Y and choose Call horse')
+  .replace(/Backslash or the wheel to wait (?:or|and) come/,'Hold Y and choose Wait here or Call dog')
+  .replace('Hold R or LB','Hold LB')
  return s.replace(/^([A-Z])(?=\s+·)/,(m,k)=>{const n=lookup(k);return n?({Wheel:'Hold Y',L3:'Press LS',R3:'Press RS'}[n]||n):m}).replace(/((?:^|·)\s*|\b[Pp]ress |\b[Hh]old |\bwith )(Space|Shift|Tab|[A-Z0-9])(?=$|<|[.,]| +(?:to|for|and|or|there|anywhere|at|beside|near|close|again|there|in)\b)/g,(m,a,k)=>{const n=lookup(k);return n?a+({Up:'D-pad up',Down:'D-pad down',Left:'D-pad left',Right:'D-pad right',Wheel:'Y wheel',LS:'left stick',L3:'left stick',R3:'right stick'}[n]||n):m})
 }
 export const prompted=s=>words(s).replace(/\bHold to /,'Hold '+cap(buttonNames[pad.map.attack])+' to ').replace('WASD lean out','Lean out')

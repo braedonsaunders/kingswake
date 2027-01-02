@@ -39,6 +39,9 @@ test('a pad without the standard layout is read all the same',()=>{
 })
 test('written hints name the buttons, and leave other words alone',()=>{
  page='foot';step(16,[2]);step(16,[])
+ assert.equal(words('Chestnut  ·  Minus or the wheel to call.'),'Chestnut  ·  Hold Y and choose Call horse.')
+ assert.equal(words('Backslash or the wheel to wait and come.'),'Hold Y and choose Wait here or Call dog.')
+ assert.equal(words('Hold R or LB to choose a spell.'),'Hold LB to choose a spell.')
  assert.equal(words('Plan a building with B, then work beside it'),'Plan a building with D-pad down, then work beside it')
  assert.equal(words('Open the council  ·  G'),'Open the council  ·  Y wheel')
  assert.equal(words('Moth wants a game  ·  Y to sit down'),'Moth wants a game  ·  Y to sit down')
