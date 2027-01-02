@@ -42,7 +42,7 @@ group('World',[
 // small; a hundred is strong without being absurd.
 export const base=5
 export const per={health:2,stamina:2,speed:.002,strength:.004,will:2,willRegen:.006,dexterity:.004,
- window:.0006,perception:.004,intelligence:.003,charisma:.0015,resolve:.005,recover:.01,fist:.012,grapple:.005,carry:.6}
+ window:.0006,perception:.004,intelligence:.003,charisma:.0015,resolve:.005,recover:.01,fist:.03,grapple:.0125,carry:1}
 // What a character was before all this: given once, on one page.
 export const opening={points:15,most:10,majors:10,rank:10}
 export const attributes=[

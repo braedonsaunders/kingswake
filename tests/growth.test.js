@@ -87,7 +87,7 @@ test('attribute spending changes existing bars, keeps their missing amounts and 
  const spend=key=>world.action(p,{type:'growth',op:'attribute',key})
  spend('health')
  assert.equal(maxHealth(p),100)
- discover(world,p,2500)
+ discover(world,p,1600)
  assert.equal(points(p),10)
  p.hp=70;p.stamina=42;p.will=80
  for(const key of ['constructor','__proto__','',null,{},['health']])spend(key)
@@ -97,22 +97,25 @@ test('attribute spending changes existing bars, keeps their missing amounts and 
  assert.equal(attributes.length,10)
  assert.equal(points(p),0)
  spend('health')
- assert.deepEqual([p.hp,maxHealth(p),p.stamina,maxStamina(p),p.will,will(p).max],[74,104,46,104,85,105])
+ assert.deepEqual([p.hp,maxHealth(p),p.stamina,maxStamina(p),p.will,will(p).max],[72,102,44,102,82,102])
  p.worn.cloak='cloak';p.gear.cloak=2
- assert.equal(will(p).max,117)
- assert.equal(willRegen(p),1.02)
- assert.equal(moveFactor(p),1.01)
- assert.equal(learn(world,p,'sailing',100),101)
- assert.equal(attr(q,'health'),1)
+ assert.equal(will(p).max,114)
+ assert.equal(willRegen(p),1.006)
+ assert.equal(moveFactor(p),1.002)
+ assert.ok(Math.abs(learn(world,p,'sailing',100)-100.3)<1e-9)
+ assert.equal(attr(q,'health'),5)
  assert.equal(points(q),0)
- discover(world,p,1e6)
+ // A full life: three hundred points, nowhere near enough for everything.
+ discover(world,p,1e7)
+ assert.equal(level(p),151)
+ assert.equal(points(p),290)
  for(const a of attributes){
-  for(let n=2;n<20;n++)assert.ok(spendPoint(p,a.id))
-  assert.equal(attr(p,a.id),20)
-  assert.ok(!spendPoint(p,a.id))
+  while(spendPoint(p,a.id));
+  if(points(p))assert.equal(attr(p,a.id),100)
  }
  assert.equal(points(p),0)
- assert.ok(validGrowth(p))
+ assert.ok(attributes.some(a=>attr(p,a.id)<10))
+ assert.ok(maxHealth(p)<=300&&validGrowth(p))
 })
 
 test('the server checks the inn, old choice and exact silver before a paid change, including retries',()=>{
@@ -184,7 +187,7 @@ test('a stamped lake preserves gear, gifts, ships, recipes and quests while star
 
 test('healing food and medicines still work beyond the initial bars',()=>{
  const world=new World(),p=world.add('one','One')
- discover(world,p,2500)
+ discover(world,p,1600)
  for(let i=0;i<5;i++){
   spendPoint(p,'health')
   spendPoint(p,'stamina')
@@ -198,7 +201,7 @@ test('healing food and medicines still work beyond the initial bars',()=>{
  treat(world,p,'poultice')
  assert.equal(p.heal.left,60)
  treat(world,p,'tonic')
- assert.equal(p.stamina,120)
+ assert.equal(p.stamina,110)
 })
 
 test('fractional practice crosses the same boundaries as whole seconds, and lower test ranks clear locked forks',()=>{

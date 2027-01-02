@@ -2,42 +2,13 @@
 // skills on the right, three answers ready made and a last look before it
 // counts. It can be shut; nothing is given until it is answered.
 import {trees,attributes,attr,rank,effect,opening,pace} from '../shared/growth.js'
-import {about,suggestions,offered,nearCut,question} from '../shared/beginnings.js'
+import {about,suggestions,offered,nearCut,question,draft} from '../shared/beginnings.js'
 import {bayLesson} from '../shared/start.js'
 import {image,esc} from './skillBook.js'
 import './beforePage.css'
 
 const columns=[['Fighting'],['Armour and movement','Magic'],['World']]
 const first=t=>t.perks[0].options[0]
-const left=give=>opening.points-Object.values(give).reduce((n,v)=>n+v,0)
-
-// Nothing here but the choosing itself, so it can be tried without a screen.
-export function draft(){
- const d={give:{},majors:[]}
- return Object.assign(d,{
-  left:()=>left(d.give),
-  ready:()=>left(d.give)===0&&d.majors.length===opening.majors,
-  more(p,key){
-   const n=d.give[key]||0
-   if(!left(d.give)||n>=opening.most||attr(p,key)+n>=pace.limit)return false
-   d.give[key]=n+1;return true
-  },
-  less(key){if(!d.give[key])return false;d.give[key]--;return true},
-  pick(id){
-   const i=d.majors.indexOf(id)
-   if(i>=0)d.majors.splice(i,1)
-   else if(d.majors.length<opening.majors)d.majors.push(id)
-   else return false
-   return true
-  },
-  take(s){d.give={...s.give};d.majors=[...s.majors]},
-  wants(){
-   const n=left(d.give),m=opening.majors-d.majors.length
-   return [n?'Give '+n+' more '+(n===1?'point':'points'):'',m?'Choose '+m+' more '+(m===1?'skill':'skills'):''].filter(Boolean).join('  ·  ')
-  }
- })
-}
-
 function choosing(p){
  const rows=attributes.map(a=>`<div class="bf-row" data-row="${a.id}">
   <span><strong>${a.name}</strong><small></small></span>

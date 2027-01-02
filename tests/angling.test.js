@@ -1,4 +1,4 @@
-import {newGrowth,setRank,choose,attr} from '../shared/growth.js'
+import {newGrowth,setRank,choose} from '../shared/growth.js'
 import {cabinOf} from '../shared/cabins.js'
 import {hulls,vessel} from '../shared/navy.js'
 import {hullPlan} from '../shared/hullDeck.js'
@@ -421,7 +421,7 @@ test('A passenger can trail a line out of the moving stern but not cast across t
  act();assert.equal(other.fishing,null)
 })
 
-test('rods follow Fishing, a bought spoon works early, and Luck only changes the trophy roll',()=>{
+test('rods follow Fishing, a bought spoon works early, and rare finds come at one fair chance',()=>{
  const {p,input}=lake()
  input('wind',{lure:2});assert.ok(!p.fishing)
  p.angling.spoon=true;input('wind',{lure:2});assert.equal(p.fishing.phase,'wind')
@@ -433,9 +433,8 @@ test('rods follow Fishing, a bought spoon works early, and Luck only changes the
    assert.equal(p.fishing.phase,'wind');input('stop')
   }
  }
- const roll=()=>specimen({x:0,z:0,depth:4,light:'Dusk'},0,true,()=>.065,false,0,attr(p,'luck'))
- assert.ok(!roll().trophy)
- p.growth.spent.luck=19;assert.ok(roll().trophy)
+ const roll=n=>specimen({x:0,z:0,depth:4,light:'Dusk'},0,true,()=>n)
+ assert.ok(roll(.05).trophy&&!roll(.06).trophy)
 })
 test('a line has one reprieve and only of the kind chosen',()=>{
  for(const snap of [false,true]){

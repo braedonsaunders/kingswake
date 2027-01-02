@@ -1,6 +1,6 @@
 // Who a person was before the raid: one page, fifteen points and ten skills,
 // asked after the first blade is made and before the Cut.
-import {trees,opening} from './growth.js'
+import {trees,opening,attr,pace} from './growth.js'
 import {mornings} from './shanty.js'
 
 export const about={
@@ -36,3 +36,31 @@ export const offered=(p,w)=>!!p?.growth&&!p.growth.majors&&w?.shanty?.phase!=='b
 export const nearCut=(p,q)=>!!q&&!p.jobs?.done?.['shanty.cut']&&Math.hypot(q.x+35400,q.z-4946)<300
 export const marks=['asked','seen','cut']
 export const question='“Stop a while. What were you good at, before all this?”'
+const left=give=>opening.points-Object.values(give).reduce((n,v)=>n+v,0)
+
+// Nothing here but the choosing itself, so it can be tried without a screen.
+export function draft(){
+ const d={give:{},majors:[]}
+ return Object.assign(d,{
+  left:()=>left(d.give),
+  ready:()=>left(d.give)===0&&d.majors.length===opening.majors,
+  more(p,key){
+   const n=d.give[key]||0
+   if(!left(d.give)||n>=opening.most||attr(p,key)+n>=pace.limit)return false
+   d.give[key]=n+1;return true
+  },
+  less(key){if(!d.give[key])return false;d.give[key]--;return true},
+  pick(id){
+   const i=d.majors.indexOf(id)
+   if(i>=0)d.majors.splice(i,1)
+   else if(d.majors.length<opening.majors)d.majors.push(id)
+   else return false
+   return true
+  },
+  take(s){d.give={...s.give};d.majors=[...s.majors]},
+  wants(){
+   const n=left(d.give),m=opening.majors-d.majors.length
+   return [n?'Give '+n+' more '+(n===1?'point':'points'):'',m?'Choose '+m+' more '+(m===1?'skill':'skills'):''].filter(Boolean).join('  ·  ')
+  }
+ })
+}

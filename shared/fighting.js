@@ -10,7 +10,8 @@ export const gripTree=k=>k==='hands'?null:twoHands(k)?'twoHanded':'oneHanded'
 // Keep the pattern printed in the book and the move the server reads identical.
 export const finishers=trees.flatMap(tree=>tree.perks.flatMap(row=>row.options.filter(o=>o.zones).map(({id,zones,effect})=>({tree:tree.id,id,zones,effect}))))
 export const forceOf=(p,tree,ranged=false)=>grown(p,ranged?'dexterity':'strength')+(tree?rank(p,tree)-1:0)*fightRates.damage
-export const fistForce=p=>grown(p,'strength',per.fist)
+// Quick to tell on a bare hand, and slower after the first twenty-five points.
+export const fistForce=p=>{const n=attr(p,'strength')-base;return 1+per.fist*(Math.min(n,25)+Math.max(0,n-25)/4)}
 // Whether a man held in a clinch can be thrown. A weak one often squirms out.
 export const grappleChance=p=>Math.min(1,.55+per.grapple*(attr(p,'strength')-base))
 export function cutCount(p,k,heavy){

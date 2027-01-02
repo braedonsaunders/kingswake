@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {existsSync} from 'node:fs'
-import {attributes,trees,choose,newGrowth,ranks,setRank,spendPoint,points,pace,changeCost} from '../shared/growth.js'
+import {attributes,trees,choose,newGrowth,ranks,setRank,spendPoint,points,pace,base,changeCost} from '../shared/growth.js'
 import {amountOf,fromSilver} from '../shared/purse.js'
 import {riseNote,canopy,detail} from '../src/skillBook.js'
 import {stations} from '../src/skillTree.js'
@@ -59,7 +59,7 @@ test('points in the book stop at the shared cap and at an empty balance',()=>{
   assert.equal(points(p),0)
   assert.ok(!read().action)
   setRank(p,trees[0].id,100)
-  for(let n=1;n<pace.limit;n++){
+  for(let n=base;n<pace.limit;n++){
    assert.deepEqual(read().action,{op:'attribute',key:a.id})
    assert.ok(spendPoint(p,a.id))
   }

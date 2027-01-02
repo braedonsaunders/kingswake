@@ -160,7 +160,7 @@ test('an empty hand can clinch and grapple, a staff can shove',()=>{
  for(const k of ['hands','staff']){
   const {p,move,e,w,tick}=yard(k)
   // A man of full strength never loses his hold.
-  p.growth.spent.strength=19
+  p.growth.spent.strength=95
   p.guard=true;move('shove');tick(5)
   assert.ok(e.hp<999)
   if(k==='staff'){assert.equal(p.clinchAt,undefined);continue}
