@@ -20,8 +20,8 @@ export const plans = {
 export const crafts={
   meal:{name:'Trail bread',cost:{food:1},desc:'Bake a loaf for your pack. Restores 32 health and 46 hunger when eaten.'},
   bow:{name:'Bow',cost:{wood:4,stone:2},desc:'Shoot up to 30 metres. You never run out of arrows.'},
-  drill:{name:'Crank borer',cost:{wood:3,ore:2,stone:4},desc:'Drive a passage through rock and hill. Requires a forge or 3 ranks in mining.'},
-  steel:{name:'Refit cutlass',cost:{ore:4,wood:3},desc:'Deal 46 damage. Requires the forge and 3 ranks in mining.'},
+  drill:{name:'Crank borer',cost:{wood:3,ore:2,stone:4},desc:'Drive a passage through rock and hill. Requires a forge or Gathering 10.'},
+  steel:{name:'Refit cutlass',cost:{ore:4,wood:3},desc:'Deal 46 damage. Requires the forge and Gathering 10.'},
   order:{name:'Commission blade',cost:{gold:6},desc:'Buy the same cutlass from the town smith. Requires a forge.'},
   coat:{name:'Riveted coat',cost:{ore:3,gold:3},desc:'Stops a quarter of every blow and a fifth of every shot. Requires a forge.'},
   glass:{name:'Beacon lens',cost:{stone:5,ore:2},desc:'Fit it to your lantern, and the light reaches half as far again. Requires a forge.'},

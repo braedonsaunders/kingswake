@@ -11,7 +11,7 @@ export const trees=[]
 function group(group,rows){
  for(const [id,name] of rows){
   const perks=ranks.map((rank,i)=>{
-   const options=[data[id]?.[i]??[]].flat()
+   const row=data[id][i],options=Array.isArray(row)?row:[row]
    for(const o of options){
     if(!o.id||byPerk.has(o.id))throw Error('Duplicate or missing perk in '+id+' at '+rank)
     byPerk.set(o.id,{tree:id,rank,choice:options.length>1})
@@ -88,7 +88,7 @@ export function spendPoint(p,key){
 export function setRank(p,tree,n){
  if(!byTree.has(tree)||!Number.isInteger(n)||n<1||n>100)return false
  const g=p.growth??=newGrowth(),xp=threshold(n,pace.practice)
- g.total=Math.min(threshold(maxLevel,pace.character),Math.max(g.total,xp))
+ g.total=Math.min(threshold(maxLevel,pace.character),g.total+Math.max(0,xp-(g.xp[tree]||0)))
  g.xp[tree]=xp
  return true
 }
