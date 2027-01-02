@@ -8,6 +8,8 @@ import {sheetKey,sheetSide} from '../shared/lidar.js'
 import {easternLimit} from '../shared/mattawa.js'
 import {reserveAt} from '../shared/reserves.js'
 import {siteAt,bigCutBank} from '../shared/sites.js'
+import {harbourCourts} from '../shared/harbourCourts.js'
+import {district,plot} from '../shared/streets.js'
 import {yardAt} from '../shared/farms.js'
 import {reservedGround} from '../shared/grove.js'
 import {districtAt,leaveOpen} from '../shared/lotDistricts.js'
@@ -65,10 +67,24 @@ function covered(q,p,walk,save){
 function bad(x,z,r){
  return !bounds(x,z)||reserveAt(x,z)||siteAt(x,z,r)||bigCutBank(x,z,r)||yardAt(chart,x,z,r)||leaveOpen(x,z,r)
 }
+// Protect the actual turned gardens, not only the centres of the
+// cottages. Their front paths are already in the street plan.
+const old=chart.ports.map(port=>{
+ const d=district(chart,port)
+ const yards=d.lots.filter(l=>l.use==='outskirts').map(l=>{
+  const g=plot(l),u=(g.X0+g.X1)/2,v=(g.z1+l.d/2)/2
+  const centre=d.world(l.x,l.z),c=cos(l.a-d.yaw),s=sin(l.a-d.yaw)
+  return {x:centre.x+c*u+s*v,z:centre.z-s*u+c*v,c,s,a:(g.X1-g.X0)/2+2,b:(l.d/2-g.z1)/2+3}
+ })
+ return {port,yards}
+})
 function survey(q){
  const p=house(q),walk=path(q,p)
  if(covered(q,p,walk))return 'occupied'
  if(bad(q.x,q.z,hypot(p.a,p.b)))return 'reserved'
+ for(const {port,yards} of old)if(abs(q.x-port.landX)<520&&abs(q.z-port.landZ)<520){
+  if(yards.some(y=>!apart(p,y,.5)||!apart(walk,y,.5)))return 'garden'
+ }
  if(spans(q.x,q.z,16).some(s=>touches(p,s)))return 'street'
  let lo=Infinity,hi=-Infinity,last
  for(const u of [-p.a,0,p.a])for(const v of [-p.b,0,p.b]){
@@ -104,7 +120,11 @@ function seat(road,at,side){
  return {x:l[2*i]+(at-S[i])*dx,z:l[2*i+1]+(at-S[i])*dz,r:r[2]/2,tx:dx,tz:dz,side}
 }
 function variety(tier,seed,big){
- if(big)return tier?seed%7?'warehouse':'market':'barn'
+ if(big){
+  if(!tier)return 'barn'
+  // A modern wide frontage becomes a row, with a working end to it.
+  return ['row','row','row','row','warehouse','market','shop','workshop','row','house'][seed%10]
+ }
  if(!tier)return 'house'
  const v=seed%100
  if(v<47)return tier===3?'row':'house'
@@ -125,6 +145,18 @@ function make(o,front,w,d,set,tag,big=false){
  const id='L'+sheetKey(band(x),band(z))+'.'+n
  return {id,x,z,yaw,w,d,floors,kind,people,seed,tier,road:{x:cm(front.x),z:cm(front.z)},set}
 }
+// The headlands with no road have hand-sited courts on dry rock.
+// The open end of each walk is on a shared landing instead of a road.
+const courts={}
+if(!anchor)for(const q of harbourCourts){
+ const tag='court/'+q.x+'/'+q.z
+ q.seed=hash(tag)
+ q.id='L'+sheetKey(band(q.x),band(q.z))+'.'+(q.seed*65536+(hash('lot/'+tag)&65535))
+ const city=districtAt(q.x,q.z)?.city
+ const result=survey(q)||city
+ courts[result]=(courts[result]||0)+1
+}
+console.log('Courts',courts)
 const shapes=JSON.parse(readFileSync(process.argv[2]))
 const homes=new Map(),sources=[]
 for(const corners of shapes){
