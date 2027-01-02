@@ -39,8 +39,10 @@ export function makeQuickArms(g,{send,select,pose,note}){
   const kit=own.includes('shovel')?['miner']:[]
   pages=[...group('Belt',[...new Set(p.belt.filter(k=>own.includes(k))),...kit]),
    ...group('Weapons',gear.filter(k=>arms[k]||isGun(k)||k==='sword'||k==='bow')),
-   ...group('Old blood',Object.keys(gifts).filter(k=>p.gifts?.[k])),...group('Throws and traps',shots),...group('Arrows',owns(p,'bow')||owns(p,'crossbow')?available():[]),
+   ...group('Throws and traps',shots),...group('Arrows',owns(p,'bow')||owns(p,'crossbow')?available():[]),
    ...group('Tools',[...gear.filter(k=>['axe','pick','shovel','hammer','drill','lantern'].includes(k)),...kit])]
+  const known=Object.keys(gifts).filter(k=>p.gifts?.[k])
+  for(let i=0;i<known.length;i+=8)pages.push(['Old blood',known.slice(i,i+8)])
   if(p.awakened){
    if(g.walker.ride||g.skiffs?.mine())pages=[]
    g.sound?.warm?.('spells')
@@ -66,15 +68,15 @@ export function makeQuickArms(g,{send,select,pose,note}){
     const cost=casting(g.p,k,focus).cost
     return {k,name:spells[k].name,focus,cost,count:spells[k].name}
    }
-   if(name==='Old blood')return {k,name:gifts[k].name,picture:k==='packscent'?'pelt':'moosehide',gift:true}
+   if(name==='Old blood')return {k,name:gifts[k].name,count:gifts[k].name,picture:k==='packscent'?'pelt':'moosehide',gift:true}
    if(k==='miner')return {k,name:'Miner’s kit'}
    const a=name==='Arrows',tier=weaponTier(g.p,k==='sword'&&g.p.gear.steel?'steel':k)
    return {k,a,name:a?arrowName(k)+' arrows':title(g.p,k),picture:k==='sword'&&g.p.gear.steel?'steel':k,
     count:k==='plain'?'∞':isThrown(k)||ammo[k]?g.p.goods[k]:tier>1?'T'+tier:''}
   })
-  el.innerHTML='<div class="qa-ring">'+items.map(({k,picture,count,focus,cost},i)=>{
+  el.innerHTML='<div class="qa-ring">'+items.map(({k,picture,count,focus,cost,gift},i)=>{
    const t=i*2*Math.PI/items.length
-   return '<div class="qa-item'+(focus?' qa-spell':'')+(cost>will(g.p).now?' qa-short':'')+'" data-item="'+k+'" style="left:'+(50+42*Math.sin(t))+'%;top:'+(50-42*Math.cos(t))+'%">'+(focus?'<svg width="62%" viewBox="0 0 24 24" fill="none" stroke="#'+spells[k].colour.toString(16)+'" stroke-width="1.3"><path d="'+spells[k].sign+'"/></svg>':k==='miner'?earthArt('kit'):'<img src="/art/gear/'+picture+'.webp">')+(count?'<small>'+count+'</small>':'')+'</div>'
+   return '<div class="qa-item'+(focus?' qa-spell':gift?' qa-gift':'')+(cost>will(g.p).now?' qa-short':'')+'" data-item="'+k+'" style="left:'+(50+42*Math.sin(t))+'%;top:'+(50-42*Math.cos(t))+'%">'+(focus?'<svg width="62%" viewBox="0 0 24 24" fill="none" stroke="#'+spells[k].colour.toString(16)+'" stroke-width="1.3"><path d="'+spells[k].sign+'"/></svg>':k==='miner'?earthArt('kit'):'<img src="/art/gear/'+picture+'.webp">')+(count?'<small>'+count+'</small>':'')+'</div>'
   }).join('')+'<div class="qa-choice"><small>'+name+' · '+(page+1)+' / '+pages.length+'</small><b>Choose an item</b><span>'+(padOn?'Move the stick':'Move the mouse')+'</span><strong>'+hint+'</strong></div></div><div class="qa-keys">'+swap+help+'</div>'
   el.dataset.hint=hint
  }
@@ -86,7 +88,7 @@ export function makeQuickArms(g,{send,select,pose,note}){
   const item=items[i]
   el.querySelectorAll('.qa-item').forEach((o,j)=>o.classList.toggle('selected',j===i))
   el.querySelector('b').textContent=item?.name||'Choose an item'
-  el.querySelector('span').textContent=!item?'':item.action?item.action.hint:item.focus?purpose[item.k]:item.gift?'Choose gift · Hold comma to use':item.a?'Equip bow':trap(item.k)?'Place on the ground':isThrown(item.k)?'Throw':'Take in hand'
+  el.querySelector('span').textContent=!item?'':item.action?item.action.hint:item.focus?purpose[item.k]:item.gift?(device==='pad'?'Open the Y wheel and '+(gifts[item.k].tap?'tap':'hold')+' RB':'Choose gift · '+(gifts[item.k].tap?'Tap':'Hold')+' comma to use'):item.a?'Equip bow':trap(item.k)?'Place on the ground':isThrown(item.k)?'Throw':'Take in hand'
   const status=el.querySelector('strong')
   status.classList.remove('qa-warn')
   status.textContent=el.dataset.hint
@@ -101,7 +103,9 @@ export function makeQuickArms(g,{send,select,pose,note}){
   if(!pages[page][2]||foci.length<2)return
   const dx=x,dy=y
   focusAt=(focusAt+1)%foci.length
-  draw();x=dx;y=dy;turn(x/100,y/100)
+  draw()
+  if(device==='pad'){const s=pad.R.d>pad.L.d?pad.R:pad.L;turn(s.x,s.y)}
+  else{x=dx;y=dy;turn(x/100,y/100)}
  }
  function change(n){page=(page+pages.length+n)%pages.length;draw()}
  function end(accept=false){

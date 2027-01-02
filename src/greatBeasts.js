@@ -1,4 +1,5 @@
 import {onShell} from '../shared/longCarry.js'
+import {pad} from './pad.js'
 import {summitWind} from '../shared/grove.js'
 import {iceMargin} from '../shared/ice.js'
 import {byRoad} from '../shared/marches.js'
@@ -78,7 +79,7 @@ function windSign(g,e,chart){
 }
 
 export function oldBlood(g,send,chart){
- let start,again,held=false,last=0,sample=0,chosen
+ let start,again,held=false,last=0,sample=0,chosen,onPad=false
  const point=new Vector3(),trails=new Map(),thin=[]
  let iceAt=0
  function up(pressed=false){
@@ -99,7 +100,9 @@ export function oldBlood(g,send,chart){
  function update(keys){
   const p=g.p,t=g.w.time
   if(!p.blood)return
-  if(!['play','nav'].includes(g.mode)||!keys.has('Comma'))up()
+  const released=onPad&&(!pad.on||!pad.down(5))
+  if(released)onPad=false
+  if(!['play','nav'].includes(g.mode)||!keys.has('Comma')&&!onPad)up(released)
   else if(start==null){start=g.clock;again=start+.18}
   else if(!gifts[p.blood]?.tap&&g.clock>=again){send('blood',{hold:true});again=g.clock+.42;held=true}
   const at=p.gifts?.[p.blood]?.at
@@ -206,7 +209,7 @@ export function oldBlood(g,send,chart){
   if(p.untilBlood>t||pool.now<pool.max||held||p.howl>t||p.nextGift>t){
    const until=gifts[p.blood]?.burst?p.untilBlood:0
    const ready=gifts[p.blood]?.burst?p.nextGift:(gifts[p.blood]?.tap||p.blood==='packscent')&&p.howl
-   text((p.note?'Aim · Comma to release':gifts[p.blood].name)+(until>t?'  ·  '+Math.ceil(until-t)+'s':ready>t?'  ·  Ready in '+Math.ceil(ready-t)+'s':''),x,leader?foot-21:foot,'#eec78d',15)
+   text((p.note?(pad.on?'Aim · Hold Y, tap RB to release':'Aim · Comma to release'):gifts[p.blood].name)+(until>t?'  ·  '+Math.ceil(until-t)+'s':ready>t?'  ·  Ready in '+Math.ceil(ready-t)+'s':''),x,leader?foot-21:foot,'#eec78d',15)
   }
   if(awake(p,'deepcurrent',t)&&g.walker){
    const q=g.walker
@@ -246,7 +249,7 @@ export function oldBlood(g,send,chart){
   }
   ctx.restore()
  }
- return {update,up,draw,cycle}
+ return {update,up,draw,cycle,usePad(){onPad=true}}
 }
 
 // The former watch on the burnt shore. Each panel falls about its own
